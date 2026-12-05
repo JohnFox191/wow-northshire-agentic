@@ -36,11 +36,32 @@ function slotLabel(slot: string): string {
   return slot.charAt(0).toUpperCase() + slot.slice(1);
 }
 
+/**
+ * Real mouse hover needs one more thing: `#ui-root` is `pointer-events:none` and the
+ * allow-list in ui.css is only `.clickable / .panel / button`, so bag cells and action-bar
+ * slots never received a `mouseenter` at all and BOTH item and ability tooltips were
+ * unreachable with a real cursor (measured on the base build: elementFromPoint over a bag
+ * slot returns `#game`, and the lane's evidence driver failed both hover rows).
+ * Injected here rather than in ui.css/hud2.css because those files belong to sibling lanes.
+ * Slots are also the mouse-cast targets the action bar already listens for (mousedown).
+ */
+const HIT_STYLE_ID = 'ui-hit-regions';
+function ensureHitStyle(): void {
+  if (typeof document === 'undefined' || document.getElementById(HIT_STYLE_ID)) return;
+  const s = document.createElement('style');
+  s.id = HIT_STYLE_ID;
+  s.textContent = `
+#bag-bar .bag-slot, #action-bars .slot.filled { pointer-events: auto; }
+`;
+  (document.head || document.documentElement).appendChild(s);
+}
+
 /** Build/locate the shared tooltip element. Idempotent. */
 export function installTooltip(game: Game): void {
   void game;
   const root = byId('ui-root');
   if (!root) return;
+  ensureHitStyle();
   tipEl = byId('tooltip');
   if (!tipEl) {
     tipEl = el('div', 'hidden', root);
