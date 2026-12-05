@@ -18,6 +18,7 @@ import type { LootSystem } from '../combat/Loot';
 import type { FloatingText } from '../combat/FloatingText';
 import type { QuestSystem, MarkerInfo } from '../quests/QuestSystem';
 import type { AudioEngine } from '../audio/AudioEngine';
+import { installCharacterPanel } from './CharacterPanel';
 
 export interface Runtime {
   game: Game | null;
@@ -184,10 +185,22 @@ export const QUALITY_COLOR = ['#8a8a8a', '#ffffff', '#1eff00', '#40c0ff'];
 
 // ---------------------------------------------------------------- debug surface
 
+/**
+ * B15: optional framing controls for `__WOW_DEBUG__.teleport`. Kept OPTIONAL so every
+ * existing two-argument call (`teleport(x, z)`) keeps compiling and behaving exactly as
+ * before — QA drivers depend on that signature.
+ *   face — [x, z] world point to turn the camera toward (aimAt-equivalent yaw).
+ *   seat — re-seat the spring camera's pitch + distance to a framed default so a
+ *          teleport can no longer land looking at empty sky (the B15 residual of B2).
+ */
+export interface TeleportOpts { face?: [number, number]; seat?: boolean }
+
 export interface DebugSnapshot {
   version: string;
   fps: number;
   phase: string;
+  /** B20: the GM day/night clock (0–24). Defaults to 12 (noon). Stable key, additive. */
+  timeOfDay: number;
   quality: { grass: boolean; lowFx: boolean };
   player: {
     x: number; y: number; z: number; yaw: number; moving: boolean; anim: string;
@@ -218,7 +231,9 @@ declare global {
       quests(): DebugSnapshot['quests'];
       mobs(): DebugSnapshot['mobs'];
       npcs(): DebugSnapshot['npcs'];
-      teleport(x: number, z: number): void;
+      teleport(x: number, z: number, opts?: TeleportOpts): void;
+      /** B15: orbit the follow-camera onto a mob/npc (aimAt-equivalent + a framing re-seat). */
+      frame(id: string): boolean;
       aimAt(x: number, z: number): void;
       screenPos(x: number, y: number, z: number): { x: number; y: number; inFront: boolean };
       enemyScreenPos(id: string): { x: number; y: number; inFront: boolean; name: string; alive: boolean } | null;
@@ -233,6 +248,10 @@ declare global {
         addBag(itemId: string, n?: number): number;
         killAll(kind: string): number;
         aggroAll(kind?: string): number;
+        /** B20: grant XP through the real CombatSystem.addXp path (returns the new level, 0 if unavailable). */
+        grantXp(n: number): number;
+        /** B20: drive the day/night clock (returns the applied, clamped 0–24 hour). */
+        setTimeOfDay(h: number): number;
       };
     };
   }
@@ -252,22 +271,121 @@ function projectToScreen(x: number, y: number, z: number): { x: number; y: numbe
   };
 }
 
+// ---------------------------------------------------------------- GM day/night (B20)
+//
+// BASELINE_DIRECTOR_CHECK B20: there is NO day/night clock in the engine yet — Sky.ts is a
+// static baked gradient dome (it takes no hour input) and Game.ts's `time` is elapsed-session
+// seconds, NOT an hour-of-day. perf-render owns Sky.ts and is adding a PUBLIC `setTimeOfDay`
+// there. Until that public setter exists, this GM command exposes only what is safe without
+// touching World's private lights: it (a) calls a public `setTimeOfDay` on game / game.world
+// when one is present (guarded — so it silently defers to perf-render once merged), and
+// (b) drives a UI-layer night veil OWNED BY THIS LANE so the command visibly darkens the
+// viewport for honest playtests today. Nothing in the shipped game path reads any of it.
+
+/** The GM hour-of-day, 0–24, defaulted to noon. Read by buildSnapshot(). */
+let gmHour = 12;
+let nightVeil: HTMLElement | null = null;
+
+/** 0 at high noon, 1 through the deep-night band (≈21:00–05:00). */
+export function nightFactor(hour: number): number {
+  // sun elevation proxy: 1 at 12–13h, 0 at 06h/18h, negative after dusk / before dawn.
+  const elevation = Math.sin(((hour - 6) / 12) * Math.PI);
+  return clamp((0.12 - elevation) / 0.6, 0, 1);
+}
+
+function ensureNightVeil(): HTMLElement | null {
+  if (typeof document === 'undefined') return null;
+  if (nightVeil && document.body.contains(nightVeil)) return nightVeil;
+  const root = byId('ui-root');
+  if (!root) return null;
+  const v = document.createElement('div');
+  v.id = 'gm-night-veil';
+  // z-index:-1 inside #ui-root's stacking context → sits ABOVE the WebGL canvas (which is
+  // under #ui-root entirely) but BELOW every HUD panel, so night dims the world, not the UI.
+  v.setAttribute('style',
+    'position:absolute;inset:0;pointer-events:none;z-index:-1;background:#0a1230;opacity:0;'
+    + 'transition:opacity .6s ease;');
+  root.insertBefore(v, root.firstChild);
+  nightVeil = v;
+  return v;
+}
+
+/**
+ * Apply a GM hour (B20). Clamped to a sane 0–24 BEFORE anything downstream reads it — a GM
+ * clock must never go negative: B19's negative `game.time` is what drove the Minimap/Hud
+ * frame accumulators into debt and blanked the minimap disc (see report). This never writes
+ * `game.time` (that is elapsed-session, not hour-of-day). Returns the applied, clamped hour.
+ */
+function setGmTimeOfDay(hourRaw: number): number {
+  const h = clamp(Number.isFinite(hourRaw) ? hourRaw : 12, 0, 24);
+  gmHour = h;
+  // Prefer a real, PUBLIC engine day/night setter if perf-render has landed one (guarded —
+  // do not reach into World's private lights). When it handles the hour, the UI veil steps
+  // aside so the genuine relight is what a playtest sees.
+  const g = RT.game as (Game & { setTimeOfDay?: (x: number) => void }) | null;
+  const w = g?.world as ({ setTimeOfDay?: (x: number) => void } | null | undefined);
+  let handled = false;
+  if (g && typeof g.setTimeOfDay === 'function') { g.setTimeOfDay(h); handled = true; }
+  else if (w && typeof w.setTimeOfDay === 'function') { w.setTimeOfDay(h); handled = true; }
+  const veil = ensureNightVeil();
+  if (veil) veil.style.opacity = handled ? '0' : (nightFactor(h) * 0.82).toFixed(3);
+  return h;
+}
+
 export function installDebugApi(game: Game): void {
   RT.game = game;
   if (typeof window === 'undefined') return;
+  // B21: the read-only Character Panel self-installs from this already-live seam
+  // (installDebugApi is called once from CombatSystem.init), so no edit to the frozen
+  // main.ts is needed — it just needs its own window keydown listener.
+  installCharacterPanel(game);
   const snap = (): DebugSnapshot => buildSnapshot(game);
+  /**
+   * B15 framing re-seat. Writes ONLY the avatar's own spring-camera fields (the same
+   * mechanism the existing aimAt already uses via a structural cast — PlayerAvatar exposes
+   * no public reseat/face API yet, see report) and lets PlayerAvatar's own spring swing the
+   * camera there next frame, so this never fights an external camera.
+   */
+  const reseat = (opts?: TeleportOpts): void => {
+    const p = game.player;
+    if (!p || !opts) return;
+    const cam = p as unknown as { camYaw: number; camPitch: number; camDist: number };
+    if (opts.face) {
+      const yaw = Math.atan2(opts.face[0] - p.position.x, opts.face[1] - p.position.z);
+      cam.camYaw = yaw;
+      p.yaw = yaw;
+    }
+    if (opts.seat) {
+      // Classic over-the-shoulder framing: a modest downward pitch + comfortable distance
+      // so the target lands mid-frame instead of the boot pitch/distance framing pure sky.
+      cam.camPitch = 0.32;
+      cam.camDist = 8.2;
+    }
+  };
   const mine = {
     state: snap,
     player: () => snap().player,
     quests: () => snap().quests,
     mobs: () => snap().mobs,
     npcs: () => snap().npcs,
-    teleport: (x: number, z: number) => {
+    teleport: (x: number, z: number, opts?: TeleportOpts) => {
       const p = game.player;
       if (!p) return;
       const h = game.world ? game.world.heightAt(x, z) : 0;
       p.position.set(x, h, z);
       p.object3d.position.copy(p.position);
+      if (opts) reseat(opts);   // B15: optional framing; 2-arg calls are unchanged
+    },
+    /** B15: orbit the camera onto a mob/npc by id (aimAt-equivalent + framing re-seat). */
+    frame: (id: string) => {
+      const p = game.player;
+      if (!p) return false;
+      const mob = RT.enemy?.find(id);
+      const npc = mob ? null : RT.npc?.byId(id);
+      const pos = mob?.pos ?? npc?.pos;
+      if (!pos) return false;
+      reseat({ face: [pos.x, pos.z], seat: true });
+      return true;
     },
     /** swing the follow-camera around until (x,z) is in front of it (playtests that
      *  need to click a world unit after a teleport — a human would just RMB-orbit). */
@@ -316,6 +434,14 @@ export function installDebugApi(game: Game): void {
         }
         return n;
       },
+      /** B20: XP through the real public CombatSystem.addXp path (fires the level-up chain). */
+      grantXp: (n: number) => {
+        const c = RT.combat;
+        if (c && typeof c.addXp === 'function') c.addXp(n);   // B20: public API + feature-check
+        return c?.level ?? 0;
+      },
+      /** B20: drive the day/night clock (clamped 0–24). Returns the applied hour. */
+      setTimeOfDay: (h: number) => setGmTimeOfDay(h),
     },    enemyScreenPos: (id: string) => {
       const m = RT.enemy?.find(id);
       if (!m) return null;
@@ -403,6 +529,7 @@ function buildSnapshot(game: Game): DebugSnapshot {
       id: c.id, x: +c.pos.x.toFixed(1), z: +c.pos.z.toFixed(1), taken: c.taken,
     })),
     money: RT.loot?.moneyCopper ?? 0,
+    timeOfDay: gmHour,
     stats: { kills: c?.stats.kills ?? 0, crits: c?.stats.crits ?? 0, damageDealt: c?.stats.damageDealt ?? 0, damageTaken: c?.stats.damageTaken ?? 0, questsDone: qs?.doneCount() ?? 0, mobsAlive: enemies.filter((m) => m.alive).length },
   };
   return out;
