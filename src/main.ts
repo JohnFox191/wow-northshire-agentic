@@ -28,6 +28,9 @@ import { BigMap } from './ui/BigMap';
 import { LevelUpFx } from './ui/LevelUpFx';
 import { BootCard } from './ui/BootCard';
 import { AudioEngine } from './audio/AudioEngine';
+// B13 save chain (Director-applied per docs/SAVE_WIRING_REQUEST.md §2 — main.ts is Director-owned).
+import { SaveSystem, makeCombatSaveHost } from './state/save';
+import { SavePrompt } from './ui/SavePrompt';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const game = new Game();
@@ -64,6 +67,16 @@ game.registerSystem(new AudioEngine(game));
 // ── 3a-extras / 3b-extras append point: new systems (Grass, Tooltip, Abilities, Guards, Save,
 //    Vfx, …) register HERE, in one contiguous block, keeping world-first / audio-last.
 //    (VfxSystem merge wiring per src/vfx/NOTES_INTEGRATION.md goes to the orchestrator.)
+
+// ── B13 persistence (ui-vfx-contract, Director-applied): six statements in the append block.
+//    ?nosave=1 makes the system ignore any existing save, never create #save-prompt, and never
+//    read or write the SAVE_KEY entry — the fleet's fresh-boot proof (docs/QA_BOOT_HELPER.md).
+const nosave = new URLSearchParams(location.search).get('nosave') === '1';
+const save = new SaveSystem(game, { ignoreExisting: nosave });
+save.injectCombat(makeCombatSaveHost(combat, loot));
+save.injectQuests(quests);
+game.registerSystem(save);
+SavePrompt.init({ save, nosave });
 
 game.start();
 
