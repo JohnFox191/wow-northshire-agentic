@@ -859,7 +859,7 @@ variance being invented.
 | B31 frame ≤ 2 % grey | 6 | 0.0072 / 0.0086 / 0.0089 / 0.0090 / 0.0093 / 0.0093 | spans both dressing states | 1.3× | **≈ 0.9 %, always ≪ the 25 % threshold** |
 | B30 ground lattice | 3 stills | none detected, 3/3 | detector self-tests first | 3/3 | **no significant lattice** |
 | gm `hours → t01` | 2 | 9/9 exact, out-of-range clamps, determinism exact | tier not relevant | **exact, twice** | **CONVERSION_CORRECT** |
-| B38 corpse-click loot rate | 7 runs + Director's probe | Mine: 15 recorded attempts (all in-bounds, all pick-confirmed on a corpse) = **9 valid tests (4 LINK-2 drops, 5 opens) + 6 re-clicks on already-looted corpses** (§9 items 19-20). His: 15 clicks on 15 distinct corpses, all valid. | tier not recorded (input timing–bound, not fill-bound) | per-row opens 0 %-100 % | **pooled valid-only 9/24 = 37.5 % (Wilson 21.2-57.3)**; mine valid-only 4/9 = 44 % (18.9-73.3); raw pooled **9/30 = 30 % (16.7-49.2)** — the README's "9/29 = 31 %" does not match my artifacts, which hold 15 raw attempts, not 14 |
+| B38 corpse-click loot rate | 7 runs + Director's probe | Mine: 15 recorded attempts (all in-bounds, all pick-confirmed on a corpse) = **9 valid tests (4 LINK-2 drops, 5 opens) + 6 re-clicks on already-looted corpses** (§9 items 19-20). His: 15 clicks on 15 distinct corpses, all valid. | tier not recorded (input timing–bound, not fill-bound) | per-row opens 0 %-100 % | **pooled valid-only 9/24 = 37.5 % (Wilson 21.2-57.3)**; mine valid-only 4/9 = 44 % (18.9-73.3); raw pooled **9/30 = 30 % (Wilson 16.7-47.9)** — the README's "9/29 = 31 %" does not match my artifacts, which hold 15 raw attempts, not 14 |
 | TTK, Kobold Vermin, shipped kit | 7 kills | 6.0 / 6.02 / 6.2 / 6.4 / 8.1 / 8.1 / 8.13 `sim` s | Daytona `minimal` and on-host; sim clock | **1.36×** | **median 6.4 s, range 6.0-8.1 s** |
 | XP per kill | 7 | 35 (×6), 40 (×1) | — | near-exact | **35** |
 | B35 bag capacity / HUD slots | 2 | 6 and 6 | tier not recorded | exact | 6 / 6 |
@@ -896,7 +896,11 @@ one click per corpse, 0 empty** — so his denominator is fully valid and the ho
 "no evidence the two instruments disagree", not "they agree" — at n = 9 and n = 15 nothing else could be
 detected either way. The README's raw-pool row reads **9/29 = 31 %**, but my committed artifacts hold **15**
 raw attempts, not 14 (the 14 was my earlier chain-trace run's own denominator, not my census); the raw pool
-is **9/30 = 30 % (16.7-49.2)** and should read that way. None of it changes B38's verdict (open, game-side,
+is **9/30 = 30 % (Wilson 16.7-47.9)** and should read that way — and the "16.7-49.2" I first attached to that
+row was my own transcription error, not a second method: my re-audit script printed `9/29 -> 17.3-49.2` and
+`9/30 -> 16.7-47.9` on consecutive lines and I carried the 49.2 from the line above onto the 9/30 row, so the
+mixed interval belonged to neither (the Director's Wilson recompute of 47.9 was right and is what stands).
+None of it changes B38's verdict (open, game-side,
 intermittent, fully attributed) — only the percentage was unstable.
 
 **One pattern worth stealing for the prop-census problem.** My Forma counts came out byte-identical across
