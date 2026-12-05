@@ -7,10 +7,10 @@
 //      (vermin first, then worker/laborer, then any mob near the camp), stand 3 m
 //      off it with the camera on it → key screenshot #1 combat_camp.jpg
 //   3. take it the way a player does: Tab-target (world-click fallback through
-//      enemyScreenPos), arm auto-attack with Digit1
+//      enemyScreenPos); auto-attack ships ON and is ASSERTED (B36: Digit1 is Charge)
 //   4. CDP screencast (jpeg q70, everyNthFrame 2) for 25-35 s of CONTINUOUS
 //      fighting: the loop re-targets whenever the target dies or drops, presses
-//      Digit6 (Bandage) when hp goes low, and keeps swinging until the capture
+//      Digit5 (Bandage, post-B36 map) when hp goes low; keeps swinging until capture
 //      budget is spent, so the clip is damage numbers rather than a standstill.
 //      A page-side 250 ms sampler counts #floaters .floater nodes the whole time,
 //      which is how the clip is PROVEN to contain damage floaters: telemetry gets
@@ -18,6 +18,11 @@
 //      nearest the peak is copied out as combat_floater_frame.jpg.
 //   5. two more key screenshots inside the window: the mid-fight frame taken the
 //      moment floaters are on screen (combat_mid.jpg) and the kill frame taken on
+// B36 REMAP (driver-side only, gate SHA untouched): the shipped map is
+// Digit1=Charge, Digit2=Heroic Strike, Digit3=Intimidating Shout, Digit4=Rend,
+// Digit5=Bandage, Digit6=Auto-Attack. Pressing Digit1 as an 'auto-attack recovery' fires
+// Charge (20 rage + a target, cannot restore a toggle) and pressing Digit6 for Bandage
+// toggles auto-attack OFF -- both manufacture the B12 zero-swing player.
 //      mob.died (combat_kill.jpg) → three key stills in total.
 //   6. encodes INSIDE the sandbox exactly like video_spawn_vista.cjs:
 //        ffmpeg -y -framerate <real captured fps> -i frames/frame_%04d.jpg \
@@ -309,10 +314,10 @@ async function ensureAutoAttack(page) {
   const before = await read();
   let presses = 0;
   const autoBefore = before && before.combat ? before.combat.autoAttack : null;
-  if (autoBefore !== true) { await page.keyboard.press('Digit1'); presses++; }
+  if (autoBefore !== true) { /* B36: Digit1 auto-attack recovery removed — Digit1 is Charge now, it cannot restore a toggle */ }
   await page.waitForTimeout(200);
   let after = await read();
-  if (after && after.combat && after.combat.autoAttack === false) { await page.keyboard.press('Digit1'); presses++; await page.waitForTimeout(200); after = await read(); }
+  if (after && after.combat && after.combat.autoAttack === false) { /* B36: Digit1 auto-attack recovery removed — Digit1 is Charge now, it cannot restore a toggle */ await page.waitForTimeout(200); after = await read(); }
   return {
     digit1_presses: presses,
     auto_attack_before: autoBefore,
@@ -603,8 +608,8 @@ function finishVideo(s) {
           mob_hp: mhp, mob_state: m ? m.state : (m === null ? 'gone/corpse' : null),
           floaters: isErr(nowFl) ? null : nowFl, swings: c['combat.swing'] || 0, died: c['mob.died'] || 0,
         });
-        // stay alive so the shot keeps rolling — Digit6 is the shipped Bandage
-        if (st.player.hp < st.player.hpMax * 0.35 && bandages < 2) { await page.keyboard.press('Digit6'); bandages++; }
+        // stay alive so the shot keeps rolling — Digit5 is the shipped Bandage (B36)
+        if (st.player.hp < st.player.hpMax * 0.35 && bandages < 2) { await page.keyboard.press('Digit5'); bandages++; }
         // keep the camera on the action (a player would nudge the mouse)
         if (m) await aim(m.x, m.z);
         // a fleeing or out-of-reach target (kobolds ROUTE — "Yiieeeee! Me run!"):
