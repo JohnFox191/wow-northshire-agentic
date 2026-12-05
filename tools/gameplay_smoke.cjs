@@ -695,13 +695,15 @@ async function killOne(page, tag) {
       destroyed: rewardPost.destroyed });
 
   // ── keybind contract: the two bindings the QA fleet's scenario scripts assume ──
-  // Behavioural, not label-based: tools/qa/scenario_lib.cjs and six daytona scenarios press Digit6
-  // "for Bandages" (the pre-rework slot-6 meaning) and press Digit1 "for auto-attack" as a recovery.
-  // Both are wrong on this build — Digit5 is Bandage, Digit6 is the auto-attack TOGGLE — so a
-  // low-HP branch in those scripts silently switches auto-attack OFF and the recovery press fires
-  // Charge instead of restoring it. This oracle does not fix them (tools/qa/** and tools/daytona/**
-  // are not this lane's files); it makes the collision loud here so a re-bind can never strand the
-  // fleet again unnoticed. Placed at the end of the run and self-restoring.
+  // Behavioural, not label-based. Two different stale assumptions are live in the fleet:
+  //   * Digit6 pressed "for Bandages" (the pre-rework slot-6 meaning) — interact_loot_corpse.cjs:407 and
+  //     video_combat_kobold.cjs:607 — on this build it is the auto-attack TOGGLE, so they switch their
+  //     own swings OFF at low HP and count it as a heal;
+  //   * Digit1 pressed "for auto-attack" as a recovery — scenario_lib.cjs:291,294 plus 5 inlined scenario
+  //     copies — on this build it is Charge, which cannot restore the toggle.
+  // Digit5 is Bandage and Digit4 is Rend now. Both stale assumptions are tabulated per site in
+  // docs/QA_HOOK_REQUESTS.md H-8. Those files are not this lane's, so what this lane can do is make the
+  // collision impossible to pass silently. Self-restoring, end-of-run, before the B14 default check.
   const kbPre = await page.evaluate(() => window.__WOW_DEBUG__.state().combat.autoAttack);
   await page.keyboard.press('Digit6');
   await page.waitForTimeout(400);
