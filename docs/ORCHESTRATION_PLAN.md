@@ -36,6 +36,27 @@ ask before exceeding). Every sandbox must be namespaced per lane, created with
 `auto_stop_interval=30..60`, torn down in `try/finally`, and reconciled against a per-lane ledger —
 no lane may delete a sandbox it does not own. The Director reallocates spare capacity as lanes close.
 
+## Shared-container rules (all lanes, hard requirements)
+
+1. **Never `pkill -f vite` / `pkill -f chromium` / `fuser -k <port>`.** Every lane shares this
+   container; a bare pattern kills sibling worktrees' servers (one lane already did this). Kill only
+   PIDs you started and recorded. Use only your assigned preview-port range.
+2. Daytona env: `/root/.daytona_env` exports `DAYTONA_KEY`; the SDK requires `DAYTONA_API_KEY`.
+   SDK is 2.x — the v0 platform is `Daytona().v0` and `v0.list()` returns a generator; teardown is
+   asynchronous so poll `list()` until your ids disappear.
+3. ImageMagick on this image has no `helvetica` alias — `montage -title` aborts the whole sheet
+   unless a real font is resolved (`-font DejaVu-Sans`).
+4. `page.evaluate(fn, a, b)` forwards ONE argument; pass an array.
+5. No lane writes to `main`; no lane edits files outside its ownership row of the table above.
+
+## Known dependency: save/load scenario is red until `save-3f` lands
+
+`tools/daytona/scenarios/save_load_roundtrip.cjs` exits 1 honestly on the current build: no
+persistence ships at all (no Save system among the 18 registered systems, no save-shaped debug
+function, all browser storage empty before/after reload; quests revert active→available, XP 245→0,
+position snaps to spawn; the reload itself is clean). `ui-vfx-contract` owns the fix; the script
+turns green without edits once the Save system is registered.
+
 ## Gate status
 
 - `npx tsc --noEmit` + `npm run build`: green at `1cb95c5` (Director baseline) and at `d7dd9bb`
