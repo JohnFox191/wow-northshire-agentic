@@ -23,6 +23,15 @@ chromium instances; my own re-shoot read p50 2.2 fps where the same script had r
 earlier. Frame rates come from sandboxes. Still images, `renderer.info` censuses, draw counts and
 pixel stats stay admissible on-host.
 
+A third rule, issued after `qa-fleet-interim` measured a kobold **`swing_median` of 3879 ms of wall
+time while the in-game swing timer reads 2.0 s** (the `dt` clamp makes the two diverge ~2× at
+SwiftShader frame rates): **every timing claim names its clock** — `wall` (`performance.now()`: what
+the machine experienced), `sim` (`window.__game.time`: what the player experienced, frame-rate
+independent), or `frames` (counted rAF ticks: screenshot/DOM settling). Gameplay pacing, kill time
+and accept→Level 2 are `sim`; harness budgets, phase timeouts and sandbox setup are `wall`; settling
+is `frames`. Comparing a `sim` observation against a `wall` threshold changes the answer by ~2×,
+which is precisely how B12's stale premise survived this long.
+
 ## 2. Round-1 verdict as it stands
 
 **Not passing yet.** Two P0 gates are open and both are known, measured, and have fixes in flight:
