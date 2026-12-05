@@ -869,11 +869,14 @@ const EV = {
       const garrick = (result.shack_camp || []).find((c) => c.kind === 'garrick_padfoot');
       const lanePicket = (result.shack_camp || []).find((c) => c.kind === 'defias_thug' && !c.packId && c.x < 110);
       const eastPicket = (result.shack_camp || []).find((c) => c.kind === 'defias_thug' && !c.packId && c.x > 110);
-      const phase = async (name, at, face, targetId, needS, retries) => {
+      const phase = async (name, at, face, targetId, needS, retries, shotName) => {
         if (left() < needS || hardLeft() < needS + 25) { campFights.push({ phase: name, skipped: 'budget ' + Math.round(hardLeft()) + 's to the hard deadline, needs ' + needS + 's + 25 s of write headroom' }); return null; }
         let f = null;
         for (let attempt = 0; attempt <= (retries || 0); attempt++) {
           await pose(at, face);
+          // photograph the body before it dies: the picket shots are what show the gang is spread
+          // along the lane rather than stacked in one clump at the door
+          if (shotName) shots.push(await shot(shotName));
           f = await fight(targetId, { maxWallMs: Math.min(70000, (left() - needS + 20) * 1000), bigFight: true, reserveS: needS - 15 });
           campFights.push({ attempt, phase: name, at, outcome: f.outcome, sec: f.sec, hp_end: f.hp_end, targeted: targetId });
           if (f.outcome === 'target_dead') break;
@@ -896,8 +899,8 @@ const EV = {
         if (objDone(o)) break;
       }
       result.head_loot = headLoot;
-      await phase('picket_lane', POSE_PICKET_LANE, lanePicket ? [lanePicket.x, lanePicket.z] : [99, 47.2], lanePicket && lanePicket.id, 34);
-      await phase('picket_east', POSE_PICKET_EAST, eastPicket ? [eastPicket.x, eastPicket.z] : [125.2, 71.4], eastPicket && eastPicket.id, 30);
+      await phase('picket_lane', POSE_PICKET_LANE, lanePicket ? [lanePicket.x, lanePicket.z] : [99, 47.2], lanePicket && lanePicket.id, 36, 0, 'defias_05_picket_lane');
+      await phase('picket_east', POSE_PICKET_EAST, eastPicket ? [eastPicket.x, eastPicket.z] : [125.2, 71.4], eastPicket && eastPicket.id, 32, 0, 'defias_05_picket_east');
       result.camp_fights = campFights;
       result.mob_state_after = (await page.evaluate(EV.mobs)).filter((m) => /garrick|thug/.test(m.kind)).map((m) => `${m.kind}:${m.alive ? 'alive' : 'dead'}`);
       result.after_fight = await brief();
