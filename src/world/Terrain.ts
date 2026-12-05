@@ -10,7 +10,7 @@
  */
 import * as THREE from 'three';
 import { PAL } from '../data/palette';
-import { VALLEY, RIVER_PATH, RIVER_WIDTH, ROADS, ABBEY, LANDMARKS } from '../data/layout';
+import { VALLEY, RIVER_PATH, RIVER_WIDTH, ROADS, ABBEY, LANDMARKS, WATERFALL } from '../data/layout';
 import { lam } from './Kit';
 import { mulberry32, cfbm, cnoise, rgba, mixHex, blob, stroke, makeCanvas, toTex, grassDetailTextures } from './ProceduralTextures';
 
@@ -109,6 +109,54 @@ function riverCut(x: number, z: number): number {
   return -3.1 * bank;
 }
 
+// ---------------------------------------------------------------- north gorge (V1-05 / D4)
+// NOTES_WATER_BRIDGES §2: the river drops through a NOTCH between two huge rounded granite
+// walls. V1-05 said the cliff did not exist at all — the river crawled down a grass slope.
+// This is one analytic step: the upstream plateau is raised DROP metres inside a narrow
+// notch around the channel (two rounded spurs flank it), and a plunge bowl is scooped out
+// below the lip. The River builder reads these constants so the collars/veils fit the rock.
+export const FALLS = {
+  x: WATERFALL.x, z: WATERFALL.z,
+  drop: 7.0,            // cliff step height (V1-05 brief: 6-8 m)
+  notchHalf: 6.8,       // full raise within this |dx| of the channel
+  wallHalf: 22,         // raise fades to zero (rounded granite wall shoulders)
+  slide: 3.4,           // rounded lip: the last metres before the free fall
+  poolCz: WATERFALL.z + 5.2, poolR: 13, poolDepth: 2.6,
+} as const;
+
+/** river channel centreline x around the gorge (segment (30,-140)→(33,-110)) */
+export function gorgeChannelX(z: number): number { return 30 + (z + 140) * 0.1; }
+
+/** 0 outside the gorge, 1 deep inside the notch (shared by carve + paint) */
+export function gorgeMask(x: number, z: number): number {
+  const dx = Math.abs(x - gorgeChannelX(z));
+  if (dx > FALLS.wallHalf || z > FALLS.z + FALLS.poolR + 8 || z < FALLS.z - 40) return 0;
+  const lat = 1 - smooth01((dx - FALLS.notchHalf) / (FALLS.wallHalf - FALLS.notchHalf));
+  return lat;
+}
+
+function smooth01(t: number): number {
+  const u = Math.min(1, Math.max(0, t));
+  return u * u * (3 - 2 * u);
+}
+
+/** height contribution of the gorge: plateau above the lip, bowl below it */
+function gorgeCut(x: number, z: number): number {
+  const lat = gorgeMask(x, z);
+  if (lat <= 0) return 0;
+  let h = 0;
+  // upstream plateau, ramped over `slide` metres into the lip at FALLS.z
+  if (z < FALLS.z) {
+    const along = smooth01((FALLS.z - z) / FALLS.slide);
+    h += FALLS.drop * lat * along;
+  }
+  // plunge bowl scooped under the lip, dead-centred slightly downstream
+  const r = Math.hypot(x - FALLS.x, (z - FALLS.poolCz) * 1.15) / FALLS.poolR;
+  if (r < 1.05) h -= FALLS.poolDepth * lat * (1 - smooth01((r - 0.18) / 0.87));
+  return h;
+}
+
+
 /** spurs and ridges that close the valley in: Echo Ridge (N, the mine hill), the
  *  west wood ridge along the farm road, and the east bank rise behind the vineyards.
  *  Without these the valley reads as a plain, so this is what makes the place. */
@@ -144,7 +192,7 @@ function spurHeight(x: number, z: number): number {
 
 /** the height function everything samples (single source of truth) */
 export function groundHeight(x: number, z: number): number {
-  let h = rimHeight(x, z) + spurHeight(x, z) + meadow(x, z) + riverCut(x, z);
+  let h = rimHeight(x, z) + spurHeight(x, z) + meadow(x, z) + riverCut(x, z) + gorgeCut(x, z);
   // keep the plaza / abbey approaches flat enough to walk and to read architecturally
   const dPlaza = Math.hypot(x - ABBEY.plaza.x, z - ABBEY.plaza.z);
   if (dPlaza < 26) {
@@ -251,7 +299,27 @@ export function bakeGroundMap(hf: HeightField): readonly [THREE.CanvasTexture, T
           const bt = (rd - hw) / 7;
           if (bt < 0.3) col = mixHex(col, mixHex(PAL.dirt, PAL.stoneMid, 0.4), (1 - bt / 0.3) * 0.85);
           else col = mixHex(col, PAL.soil, (1 - bt) * 0.55);
-          paved = Math.max(paved, 0.4 * Math.max(0, 1 - Math.abs(bt) ));
+          // V1-05: NO paving-detail dots in the gorge — from the lip to the pool tail the
+          // bed is smooth wet granite + pebbles, and the dot lattice there read as a
+          // bathroom mat on the falls slope (V1-03 family, worst right here).
+          if (z > FALLS.z + FALLS.poolR + 6) paved = Math.max(paved, 0.4 * Math.max(0, 1 - Math.abs(bt)));
+        }
+      }
+      // --- north gorge rock (V1-05): warm sunlit granite on the notch walls and the
+      // shelf above the lip; NOTES samples ~#928973 sunlit / #3D4632 shade.
+      {
+        const gm = gorgeMask(x, z);
+        if (gm > 0) {
+          const shelf = z < FALLS.z + 3 ? 1 : Math.max(0, 1 - (z - FALLS.z - 3) / 10);
+          const gran = mixHex(PAL.stoneMid, 0x928973, 0.55);
+          const shade = mixHex(0x3d4632, 0x5b6060, 0.4);
+          const rn = 0.5 + 0.5 * cnoise(x * 0.22, z * 0.22, 777, 3);
+          const wallRock = Math.max(slope > 0.32 ? (slope - 0.32) * 1.5 : 0, shelf * 0.5);
+          const granite = mixHex(shade, gran, rn * shelf + 0.35);
+          col = mixHex(col, granite, Math.min(1, wallRock) * gm * (0.55 + rn * 0.4));
+          // plunge bowl floor: dark teal-wet stone so the calm pool reads deep
+          const pr = Math.hypot(x - FALLS.x, (z - FALLS.poolCz) * 1.15) / FALLS.poolR;
+          if (pr < 0.9) col = mixHex(col, mixHex(0x404c4c, 0x374c45, pr), (1 - pr) * 0.8 * gm);
         }
       }
       // --- roads

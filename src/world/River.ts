@@ -5,10 +5,11 @@
  */
 import * as THREE from 'three';
 import { RIVER_PATH, WATERFALL, LANDMARKS, ABBEY } from '../data/layout';
-import { Kit, lam, twoSided, wavePlane } from './Kit';
+import { Kit, geoSphere, lam, uni, twoSided, wavePlane } from './Kit';
+import { boulderTexture, fallsVeilTexture } from './ProceduralTextures';
 import type { Mats } from './Mats';
 import type { Ctx } from './Ctx';
-import { riverHalf, groundHeight } from './Terrain';
+import { riverHalf, groundHeight, FALLS, gorgeChannelX } from './Terrain';
 
 /** point along the river polyline at arc-length fraction t (0 source → 1 mouth) */
 function sampleRiver(t: number): { x: number; z: number; nx: number; nz: number; dist: number } {
@@ -71,7 +72,7 @@ export function bridgeDeckAt(x: number, z: number): number | null {
   return null;
 }
 
-export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex: THREE.Texture; foamTex: THREE.Texture } {
+export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex: THREE.Texture; foamTex: THREE.Texture; veilTex: THREE.Texture } {
   const g = new THREE.Group();
   g.name = 'river';
 
@@ -125,48 +126,103 @@ export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex
   foam.visible = false; // only near the falls: toggled by distance in World.update
   g.add(foam);
 
-  // ---- waterfall at the source (D4): rounded granite collars, 2-3 tan veil ribbons,
-  // thin mist ≤0.15, and the plunge pool runs DEAD CALM downstream.
-  const k = new Kit();
+  // ---- waterfall at the source (D4 / V1-05): real gorge — a ~7 m granite lip carved by
+  // Terrain.gorgeCut, rounded wall spurs, a granite collar, THREE tan veil ribbons over the
+  // face (NOTES §2: rock reads THROUGH the veil, #AB9877-keyed, α≈0.7 — never a white
+  // column), a thin trickle on the right flank, a muted beige foam ring, and thin mist
+  // (α ≤ 0.15). The plunge pool below runs DEAD CALM — that calmness is the Classic look.
   const wf = WATERFALL;
-  const poolY = waterY(wf.x, wf.z + 6);
-  const lipY = poolY + 4.1;
+  const chx = gorgeChannelX(FALLS.z);
+  const poolY = waterY(wf.x, FALLS.poolCz);
+  const crestY = waterY(chx, FALLS.z - FALLS.slide - 1);   // upstream surface on the plateau
   const hw = riverHalf(wf.z);
-  // ledge across the river — rounded granite collars (rock tile, never timber)
+  const dropY = crestY - poolY;
+
+  // bright warm granite — the same boulder idiom as the field rocks, sunlit tan-grey
+  const GRAN = boulderTexture(11);
+  const mixc = (hex: number, t: number): number => {
+    const r = Math.min(255, Math.round(((hex >> 16) & 255) * t));
+    const g = Math.min(255, Math.round(((hex >> 8) & 255) * t));
+    const b = Math.min(255, Math.round((hex & 255) * t));
+    return (r << 16) | (g << 8) | b;
+  };
+  const graniteOf = (tint: number): THREE.MeshLambertMaterial =>
+    lam('gorgeGranite' + tint, { map: GRAN, flat: true, color: mixc(0xbfb09a, tint), emissive: 0x2e3133 });
+  const boulder = (r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, tint = 1): THREE.Mesh => {
+    const m = new THREE.Mesh(geoSphere(r, 9, 6), graniteOf(tint));
+    m.position.set(x, y, z);
+    m.scale.set(sx * (0.9 + ((x * 31 + z * 17) % 1 + 1) % 1 * 0.24), sy, sz);
+    m.rotation.y = (x * 7 + z * 13) % 6.28;
+    return m;
+  };
+  const falls = new THREE.Group();
+  falls.name = 'waterfall';
+  // bulging lip/shoulder across the channel (water spills over its crown)
   for (let i = -2; i <= 2; i++) {
-    k.sphereT(mats.atlas, 'rock', 2.1 + (2 - Math.abs(i)) * 0.5, { p: [wf.x + i * (hw * 0.55), lipY - 1.15, wf.z - 2.2], s: [1.15, 0.62, 1] }, 8, 5, 2.2, 0.96 + (i % 2) * 0.06);
+    falls.add(boulder(2.1 + (2 - Math.abs(i)) * 0.55, chx + i * (hw * 0.55), crestY - 1.35, FALLS.z - 2.4, 1.15, 0.62, 1.1, 0.94 + (i % 2) * 0.06));
   }
-  k.sphereT(mats.atlas, 'rock', 2.4, { p: [wf.x, lipY - 2.2, wf.z - 4.2], s: [1.6, 0.75, 1] }, 8, 5, 2.2, 0.9);
-  for (const s of [-1, 1]) { // jaw rocks
-    k.sphereT(mats.atlas, 'rock', 2.5, { p: [wf.x + s * (hw + 1.6), lipY - 1.4, wf.z - 0.4], s: [1, 0.8, 1] }, 7, 5, 2.2, 0.94);
-    k.sphereT(mats.atlas, 'rock', 1.7, { p: [wf.x + s * (hw + 3.4), poolY + 0.6, wf.z + 1.6], s: [1, 0.7, 1] }, 7, 5, 2.2, 0.88);
+  // the two HUGE rounded walls flanking the notch (NOTES §2 setting)
+  for (const s of [-1, 1]) {
+    falls.add(boulder(6.8, chx + s * (hw + 4.6), crestY - 3.4, FALLS.z - 2.0, 1.0, 0.9, 1.35, s < 0 ? 1 : 0.92));
+    falls.add(boulder(3.1, chx + s * (hw + 2.4), crestY - 4.8, FALLS.z + 0.8, 1.1, 0.7, 1.1, 0.96));
+    // fat rounded masses at the pool edge — right side is the stacked cluster
+    falls.add(boulder(s < 0 ? 2.3 : 1.7, chx + s * (hw + 2.9), poolY - 0.2, FALLS.poolCz - 2.6, 1, 0.72, 1, 0.9));
   }
-  k.sphereT(mats.atlas, 'rock', 1.3, { p: [wf.x - 1.2, poolY + 0.3, wf.z + 3.2], s: [1, 0.6, 1] }, 7, 5, 2.2, 0.82);
-  const falls = k.build('waterfall');
+  const stack = [[1.7, 0.35, -1.4], [1.35, 1.35, -0.6], [1.0, 2.2, 0.15]] as const;
+  for (const [r, dy, dz] of stack) falls.add(boulder(r, chx + hw + 3.3, poolY + dy, FALLS.poolCz + dz, 1, 0.85, 1, 0.97));
+  // two boulders closing the LEFT of the pool + a cushion at the impact (reads through the veil)
+  falls.add(boulder(2.4, chx - hw - 3.6, poolY - 0.3, FALLS.poolCz + 1.4, 1.1, 0.75, 1.2, 0.88));
+  falls.add(boulder(1.6, chx - hw - 1.4, poolY - 0.4, FALLS.poolCz + 4.2, 1, 0.68, 1, 0.93));
+  falls.add(boulder(1.5, chx - hw * 0.35, poolY - 0.9, FALLS.z + 2.4, 1.2, 0.6, 1.1, 0.85));
   g.add(falls);
 
-  // three tan veil ribbons of different width/length over the lip
-  const veil = lam('fallsVeil', { map: mats.foam.map ?? null, color: 0xcbb89a, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide });
-  for (const [i, vw, vh] of [[-1, 0.62, 4.5, 1.0], [0, 1.0, 4.9, 1.12], [1, 0.55, 4.2, 0.95]] as const) {
-    const rib = new THREE.Mesh(wavePlane(hw * vw * 1.9, vh, 4, 3), veil);
-    rib.position.set(wf.x + i * hw * 0.52, lipY - vh / 2 - 0.15, wf.z - 0.9);
-    rib.rotation.x = 0.16;
+  // ---- three tan veil ribbons over the face + the lip slide + a right-flank trickle
+  const veilTex = fallsVeilTexture();
+  const veil = uni('fallsVeil', { map: veilTex, color: 0xffffff, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide });
+  const ribbon = (w: number, h: number, x: number, y: number, z: number, tilt: number, spd: number): THREE.Mesh => {
+    const rib = new THREE.Mesh(wavePlane(w, h, 5, 4), veil);
+    rib.position.set(x, y, z);
+    rib.rotation.x = tilt;
     rib.renderOrder = 2;
-    ctx.registerBanner(rib, 0.05, 2.2 + i); // gentle flutter, same billboard rig as banners
-    g.add(rib);
-  }
-  const sheetFoam = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2.0, 4.6), mats.foam);
-  sheetFoam.position.set(wf.x, lipY - 2.05, wf.z - 0.45);
-  sheetFoam.rotation.x = 0.16;
+    ctx.registerBanner(rib, 0.05, spd); // gentle wobble, same rig as banners
+    return rib;
+  };
+  const vh = dropY + 2.6;                       // reach from above the crest into the pool
+  const vcy = (crestY + 0.9 + poolY - 0.5) / 2; // face centre
+  g.add(ribbon(hw * 1.18, vh, chx - hw * 0.5, vcy, FALLS.z + 0.15, 0.1, 2.1));
+  g.add(ribbon(hw * 1.55, vh + 0.5, chx + hw * 0.16, vcy - 0.12, FALLS.z + 0.3, 0.11, 2.6));
+  g.add(ribbon(hw * 1.0, vh - 0.5, chx + hw * 0.72, vcy + 0.25, FALLS.z + 0.05, 0.09, 1.7));
+  // the rounded-lip slide: water gathered on the plateau spills over the collar crown
+  const slide = new THREE.Mesh(wavePlane(hw * 1.9, FALLS.slide + 2.2, 5, 3), veil);
+  slide.position.set(chx, crestY - 0.28, FALLS.z - FALLS.slide * 0.52);
+  slide.rotation.x = Math.PI / 2 - 0.5;         // near-horizontal, tilting down to the lip
+  slide.renderOrder = 2;
+  g.add(slide);
+  // thin secondary trickle cascade on the right flank (visible in northshire_river_falls.jpg)
+  const trickle = uni('fallsTrickle', { map: veilTex, color: 0xd8c8a8, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+  const tri = new THREE.Mesh(wavePlane(hw * 0.5, dropY * 0.72, 3, 3), trickle);
+  tri.position.set(chx + hw * 1.34, poolY + dropY * 0.46, FALLS.z + 0.6);
+  tri.renderOrder = 2;
+  g.add(tri);
+
+  // ---- muted BEIGE foam: impact ring + sheet foot + a shy downstream fade (never white)
+  const sheetFoam = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2.3, 3.2), mats.foam);
+  sheetFoam.position.set(chx, poolY + 1.5, FALLS.z + 1.15);
+  sheetFoam.rotation.x = 0.55;
   g.add(sheetFoam);
-  const plunge = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2.4, 2.6), mats.foam);
+  const plunge = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2.6, 3.4), mats.foam);
   plunge.rotation.x = -Math.PI / 2;
-  plunge.position.set(wf.x, poolY + 0.12, wf.z + 1.6);
+  plunge.position.set(chx, poolY + 0.14, FALLS.z + 2.0);
   g.add(plunge);
+  const fadeFoam = new THREE.Mesh(new THREE.PlaneGeometry(hw * 1.8, 3.6), mats.foam);
+  fadeFoam.rotation.x = -Math.PI / 2;
+  fadeFoam.position.set(chx + 0.6, poolY + 0.13, FALLS.poolCz + 2.6);
+  fadeFoam.renderOrder = 2;
+  g.add(fadeFoam);
   const mist: THREE.Mesh[] = [];
   for (let i = 0; i < 4; i++) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(7 + i * 2.5, 6 + i * 2), mats.mist);
-    m.position.set(wf.x + (i - 1.5) * 2.2, poolY + 1.6 + i * 0.7, wf.z + 2.6 + i * 0.5);
+    m.position.set(chx + (i - 1.5) * 2.2, poolY + 1.6 + i * 0.7, FALLS.z + 2.6 + i * 0.5);
     mist.push(m);
     g.add(m);
   }
@@ -224,7 +280,7 @@ export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex
   }
   g.add(fs.build('ford'));
 
-  return { group: g, waterTex: mats.water.map ?? mats.atlasTex, foamTex: mats.foam.map ?? mats.atlasTex };
+  return { group: g, waterTex: mats.water.map ?? mats.atlasTex, foamTex: mats.foam.map ?? mats.atlasTex, veilTex };
 }
 
 /**

@@ -58,7 +58,8 @@ export class World implements System {
 
   private nav!: Uint8Array;
   private riverTex: THREE.Texture | null = null;
-  private foamMesh: THREE.Object3D | null = null;
+  private veilTex: THREE.Texture | null = null;
+  private foamMeshes: THREE.Object3D[] = [];
   private qualityCheck = 0;
   private buildMs = 0;
 
@@ -93,8 +94,9 @@ export class World implements System {
     const river = buildRiver(this.ctx, this.mats);
     this.scene.add(river.group);
     this.riverTex = river.waterTex;
+    this.veilTex = river.veilTex;
     river.group.traverse((o) => { if (o.name === 'riverWater') this.waterLevelY = o.position.y; });
-    river.group.children.forEach((c) => { if ((c as THREE.Mesh).material === this.mats.foam) this.foamMesh = c; });
+    river.group.traverse((o) => { if ((o as THREE.Mesh).material === this.mats.foam) this.foamMeshes.push(o); });
 
     this.scene.add(buildAbbey(this.ctx, this.mats));
     this.scene.add(buildMine(this.ctx, this.mats));
@@ -144,7 +146,9 @@ export class World implements System {
 
     // foam only shows near the falls
     const p = this.game.player?.position;
-    if (this.foamMesh && p) this.foamMesh.visible = Math.hypot(p.x - 31, p.z + 128) < 60;
+    const near = p ? Math.hypot(p.x - 31, p.z + 128) < 60 : false;
+    for (const f of this.foamMeshes) f.visible = near;
+    if (this.veilTex) this.veilTex.offset.y += dt * 0.9;   // the veils scroll DOWN-face
 
     // auto-quality governor: honour game.quality.grass (checked every 2 s)
     this.qualityCheck -= dt;
