@@ -147,7 +147,19 @@ sweep-proven sufficient floor.
 
 **AFTER v3 — `0ed49b1` (minimal lands at 0.45), fleet2d, 2 samples:**
 
-<!-- PACING_AFTER_V3 -->
+| sample | p95 | % >250ms | stalls BOOT/SETTLE/**STEADY** | steady-window %>250 | settle |
+|---|---|---|---|---|---|
+| A | 300 | **8.1** | 3 / 2 / **12** | 4.6 % | full@0 → low@6.2s → **minimal@8.2s** |
+| B | 233 | **4.9** | 7 / 0 / **5** | 2.2 % | full@0 → low@3.5s → **minimal@5.5s** |
+
+Better (STEADY 8/17 → 12/5, steady-window ≤5 % on both samples), but the FULL-window number still
+missed on 1 of 2 — the abbey tail at 0.45 sits ~1 point under the wire, and the harness's own
+locked-floor mode had measured **0.40 at 1.0/1.1 % with STEADY 0/0 four independent times**, at
+*slightly better fps* than 0.45 (sweep abbey 6.5 vs 6.0). So the landing floor moved one last notch:
+
+**AFTER v4 — `5f4f807` (minimal lands at 0.40), fleet2e, governor LIVE, 2 samples:**
+
+<!-- PACING_AFTER_V4 -->
 
 ---
 
@@ -197,10 +209,12 @@ Montages in `docs/PERF_2b/` (order **1.0 | 0.40 | 0.33**): `sharp_spawn_vista.pn
   look is largely gone.
 
 This is a real cost to every player on every machine — which is why the sharpness-free culling lever
-(§6) is preferred if it exists. **Note on the shipped minimal tier:** after B41v3 the governor's
-`minimal` lands at renderScale **0.45** (576×324), between the 0.40 and 1.0 captures here — so the
-0.40 column slightly **overstates** today's minimal softening, while 0.33 remains the worst-case a
-manual floor could choose.
+(§6) is preferred if it exists. **Note on the shipped minimal tier:** after B41v4 the governor's
+`minimal` lands at renderScale **0.40** (512×288) — i.e. exactly the middle column of these montages.
+The 0.40 characterization above is therefore not hypothetical worst-case; it is the shipped look of
+the minimal tier on slow machines, chosen because the same column's pacing measurements (1.0–1.1 %,
+STEADY 0) are the only floor that wins the pacing half of the gate. 0.33 remains reachable only by
+explicit bench override.
 
 ---
 
