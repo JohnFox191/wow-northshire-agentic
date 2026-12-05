@@ -508,7 +508,10 @@
 .tt-interact.attack { color: #ff6a6a; }
 
 /* loot + bag pane */
-.loot-window { position: absolute; left: 360px; bottom: 180px; width: 300px; padding: 8px 10px 10px; z-index: 26; }
+.loot-window {
+  position: absolute; left: 360px; bottom: 180px; width: 300px; padding: 8px 10px 10px; z-index: 26;
+  transform: none;
+}
 .loot-title { color: var(--gold-bright); font-size: 13px; text-align: center; margin-bottom: 6px; letter-spacing: .05em; }
 .loot-row { display: flex; flex-wrap: wrap; gap: 6px 8px; row-gap: 20px; }
 .loot-tile {
@@ -525,7 +528,10 @@
 .loot-empty { color: #9d9683; font-size: 12px; text-align: center; padding: 8px 0; }
 .loot-close { position: absolute; top: 4px; right: 5px; width: 18px; height: 18px; border-radius: 3px; border: 1px solid #000; background: #6d1f1f; color: #ffd9d9; font-size: 11px; cursor: pointer; }
 
-.bag-pane { position: absolute; top: 90px; right: 12px; width: 232px; padding: 8px 10px 10px; z-index: 24; }
+.bag-pane {
+  position: absolute; top: 90px; right: 12px; width: 232px; padding: 8px 10px 10px; z-index: 24;
+  transform: none;
+}
 .bag-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 4px; }
 .bag-cell {
   width: 62px; height: 62px; border-radius: 3px; background-color: var(--slot-inner); background-size: 44px;

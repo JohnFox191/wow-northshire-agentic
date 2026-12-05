@@ -268,7 +268,10 @@ export function installDebugApi(game: Game): void {
     enemyScreenPos: (id: string) => {
       const m = RT.enemy?.find(id);
       if (!m) return null;
-      const p = projectToScreen(m.pos.x, m.pos.y + 1.1, m.pos.z);
+      // click anchor = torso centre, NOT the nameplate height: a wolf's back is ~0.6 m
+      // high, so a flat +1.1 offset aimed every world-click over the wolves.
+      const cy = m.stats.kind === 'wolf' ? 0.55 : m.stats.kind === 'kobold' ? 0.85 : 1.25;
+      const p = projectToScreen(m.pos.x, m.pos.y + cy, m.pos.z);
       return { ...p, name: m.name, alive: m.alive };
     },
     npcScreenPos: (id: string) => {

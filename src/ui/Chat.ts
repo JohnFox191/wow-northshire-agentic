@@ -144,6 +144,8 @@ export class Chat implements System {
   }
 
   private push(channel: Channel, text: string): void {
+    const last = this.lines[this.lines.length - 1];
+    if (last && last.channel === channel && last.text === text) return;   // no "Me run!" spam
     this.lines.push({ channel, text });
     if (this.lines.length > MAX_LINES) this.lines.shift();
     const def = TABS.find((t) => t.id === this.tab)!;
