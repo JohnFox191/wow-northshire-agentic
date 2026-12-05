@@ -35,6 +35,12 @@ const CLOAK_TINT: Record<string, number> = {
   wine_stained_cloak: 0x7a2f3a,
 };
 
+/**
+ * How many armour pieces turn a recruit into an armed man. See groupDef('helm'): the shipped data
+ * has no `head` item, so the kit's helmet rides the armour count until the data lane ships one.
+ */
+const FULL_KIT_TIER = 3;
+
 export class Wearer {
   private game: Game;
   private sockets: HeroSockets | null = null;
@@ -60,8 +66,9 @@ export class Wearer {
     if (def) this.worn.set(slot, def); else this.worn.delete(slot);
     this.dirty = true;
     this.applyNow();
-    const driver = this.groupDef(this.groupOf(slot));
-    return driver ? visualFor(driver) : null;
+    const group = this.groupOf(slot);
+    const driver = this.groupDef(group);
+    return driver ? this.visualOf(group, driver) : null;
   }
 
   /** Attach (or re-attach) everything. False = the rig is not up yet, try again next tick. */
@@ -86,12 +93,13 @@ export class Wearer {
   /** Death/respawn: the gear ghosts with its owner (one material, so one write). */
   setAlpha(alpha: number): void { setGearOpacity(alpha); }
 
-  /** Which of the five visual groups hold a mesh right now (evidence + `__gear.wearables()`). */
+  /** Which of the five visual groups are on the hero right now (evidence + `__gear.wearables()`). */
   visualNames(): string[] {
     const out: string[] = [];
     for (const g of GROUPS) {
       const a = this.anchors.get(g);
       if (a && a.children.length > 0) out.push(g);
+      else if (g === 'cloak' && this.capeTinted) out.push('cloak');   // a tinted cape is still a cloak
     }
     return out;
   }
@@ -118,8 +126,16 @@ export class Wearer {
   private groupDef(group: Group): ItemDef | null {
     if (group === 'mainhand') return this.worn.get('mainhand') ?? null;
     if (group === 'offhand') return this.worn.get('offhand') ?? null;
-    if (group === 'helm') return this.worn.get('head') ?? null;
     if (group === 'cloak') return this.worn.get('back') ?? null;
+    if (group === 'helm') {
+      const head = this.worn.get('head');
+      if (head) return head;
+      // NO `head` equip item exists in src/data/items.ts (the data lane owns that file — requested
+      // in the lane report), so a third piece of issued armour completes the kit: that is the only
+      // player-reachable way to put the QA complaint's "pauldrons/helm" silhouette on screen today.
+      // The day a head item is registered, it wins outright and this branch stops firing.
+      return this.armourTier() >= FULL_KIT_TIER ? this.groupDef('plate') : null;
+    }
     let best: ItemDef | null = null;
     for (const s of SOFT_SLOTS) {
       const d = this.worn.get(s);
@@ -136,15 +152,19 @@ export class Wearer {
 
   private buildGroup(group: Group, s: HeroSockets): void {
     const def = this.groupDef(group);
-    const visual = def ? visualFor(def) : null;
-    // a soft-slot change re-tiers the plate even when the driving item did not change
-    const sig = def && visual ? `${visual}:${def.id}:${def.quality}:${group === 'plate' ? this.armourTier() : 0}` : '';
+    const visual = def ? this.visualOf(group, def) : null;
+    // a soft-slot change re-tiers the plate/helm even when the driving item did not change
+    const sig = def && visual
+      ? `${visual}:${def.id}:${def.quality}:${group === 'plate' || group === 'helm' ? this.armourTier() : 0}`
+      : '';
     if (this.built.get(group) === sig) return;
 
     const anchor = this.anchor(group, s);
     clearAnchor(anchor);
     this.built.set(group, sig);
     if (!def || !visual) return;
+    // a cloak on a hero who already owns a cape is a COLOUR, not a sixth mesh
+    if (group === 'cloak' && this.heroCapeMat) return;
 
     const mesh = buildWearable(visual, def, this.armourTier());
     if (!mesh) return;
@@ -153,6 +173,11 @@ export class Wearer {
     mesh.userData.gearMesh = true;                    // ours ⇒ ours to dispose (see clearAnchor)
     anchor.add(mesh);
     this.maybeSwapShipped(def, mesh);
+  }
+
+  /** 'helm' is the one group whose shape is not read off the item (see groupDef's full-kit rule). */
+  private visualOf(group: Group, def: ItemDef): WearableVisual | null {
+    return group === 'helm' ? 'helm' : visualFor(def);
   }
 
   /**
@@ -207,6 +232,9 @@ export class Wearer {
     const cloak = this.worn.get('back');
     if (cloak) {
       if (!this.capeTinted) { this.capeBase.copy(mat.color); this.capeTinted = true; }
+      // the cape won: anything the procedural stand-in had put up comes down (no doubled cloak)
+      const anchor = this.anchors.get('cloak');
+      if (anchor && anchor.children.length) { clearAnchor(anchor); this.built.set('cloak', ''); }
       mat.color.setHex(CLOAK_TINT[cloak.id] ?? (cloak.quality >= 2 ? PAL.stormwindBlue : PAL.stoneMid));
     } else if (this.capeTinted) {
       mat.color.copy(this.capeBase);
