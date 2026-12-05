@@ -1,0 +1,1356 @@
+'use strict';
+/**
+ * probe.cjs — read-only in-page inspection library, injected with page.addInitScript so it
+ * survives reloads. It NEVER writes game state (no teleports, no stat pokes); it only reads
+ * `window.__game` / `window.__WOW_DEBUG__`, the scene/camera matrices (for projection) and the
+ * HUD DOM, and it subscribes to the game's own EventBus to count real gameplay events.
+ *
+ * The library source is generated from probeLibrary() below via Function.toString() so there is
+ * exactly one copy of the page-side code.
+ */
+
+function probeLibrary() {
+  const API = {};
+
+  const num = (v, d = null) => (typeof v === 'number' && Number.isFinite(v) ? +v.toFixed(3) : d);
+
+  /** JSON-safe clone that keeps THREE vectors/objects small instead of exploding. */
+  function strip(v, depth) {
+    depth = depth || 0;
+    try {
+      return JSON.parse(
+        JSON.stringify(v, (k, val) => {
+          if (val && typeof val === 'object') {
+            if (val.isVector3) return { x: +val.x.toFixed(2), y: +val.y.toFixed(2), z: +val.z.toFixed(2) };
+            if (val.isVector2) return { x: +val.x.toFixed(2), y: +val.y.toFixed(2) };
+            if (val.isEuler) return { x: +val.x.toFixed(2), y: +val.y.toFixed(2), z: +val.z.toFixed(2) };
+            if (val.isColor) return '#' + val.getHexString();
+            if (val.isObject3D) return `[obj3d:${val.name || val.type}]`;
+            if (val.isMatrix4) return '[mat4]';
+            if (depth > 5) return '[deep]';
+          }
+          if (typeof val === 'function') return undefined;
+          return val;
+        }),
+      );
+    } catch (e) {
+      return String(v);
+    }
+  }
+
+  /** Manual projection with the live camera (column-major mat4 maths, no THREE import). */
+  function proj(cam, x, y, z) {
+    try {
+      if (!cam || !cam.matrixWorldInverse || !cam.projectionMatrix) return null;
+      const mv = cam.matrixWorldInverse.elements;
+      const p = cam.projectionMatrix.elements;
+      const ex = mv[0] * x + mv[4] * y + mv[8] * z + mv[12];
+      const ey = mv[1] * x + mv[5] * y + mv[9] * z + mv[13];
+      const ez = mv[2] * x + mv[6] * y + mv[10] * z + mv[14];
+      const ew = mv[3] * x + mv[7] * y + mv[11] * z + mv[15];
+      const cx = p[0] * ex + p[4] * ey + p[8] * ez + p[12] * ew;
+      const cy = p[1] * ex + p[5] * ey + p[9] * ez + p[13] * ew;
+      const cw = p[3] * ex + p[7] * ey + p[11] * ez + p[15] * ew;
+      if (Math.abs(cw) < 1e-6) return null;
+      const ndcX = cx / cw;
+      const ndcY = cy / cw;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const sx = (ndcX * 0.5 + 0.5) * w;
+      const sy = (1 - (ndcY * 0.5 + 0.5)) * h;
+      return {
+        x: Math.round(sx),
+        y: Math.round(sy),
+        onScreen: sx >= 0 && sy >= 0 && sx <= w && sy <= h && ez / cw > 0,
+        depth: +(ez / cw).toFixed(2),
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function game() {
+    return window.__game || null;
+  }
+  function debug() {
+    return window.__WOW_DEBUG__ || null;
+  }
+
+  /**
+   * The game's authoritative playtest snapshot. The merged v0.1 build exposes
+   * `window.__WOW_DEBUG__.state()` (per src/ui/Runtime.ts), which returns a full DebugSnapshot:
+   * player{h p,level,rage,xp,xpNext,dead} · combat{fighting,charges,rageMax,gcd,heroic,range,swingIn} ·
+   * target · quests[] · npcs[] · mobs[] · markers[] · bag · crates · money · stats · fps · phase.
+   * Older/stub builds used `snapshot()`; try both. This is the single source of truth for every
+   * gameplay oracle — the best-effort scene-graph scan below is only a fallback.
+   */
+  function gameState() {
+    const d = debug();
+    try {
+      if (d && typeof d.state === 'function') return d.state();
+      if (d && typeof d.snapshot === 'function') return d.snapshot();
+    } catch (e) {}
+    return null;
+  }
+
+  /** Best-effort system lookup: getSystem() > systems[] > own props > debug.system(name). */
+  function findSystem(name) {
+    const g = game();
+    const d = debug();
+    try {
+      if (d && typeof d.system === 'function') {
+        const s = d.system(name);
+        if (s) return s;
+      }
+    } catch (e) {}
+    try {
+      if (g) {
+        if (typeof g.getSystem === 'function') {
+          const s = g.getSystem(name);
+          if (s) return s;
+        }
+        if (Array.isArray(g.systems)) {
+          const s = g.systems.find((x) => x && x.name === name);
+          if (s) return s;
+        }
+        if (g.systems && typeof g.systems === 'object') {
+          for (const k of Object.keys(g.systems)) {
+            const s = g.systems[k];
+            if (s && s.name === name) return s;
+          }
+        }
+        if (g.systemsByName && g.systemsByName[name]) return g.systemsByName[name];
+        for (const k of Object.keys(g)) {
+          const v = g[k];
+          if (v && typeof v === 'object' && v.name === name) return v;
+        }
+        if (g.systems_ && Array.isArray(g.systems_)) {
+          const s = g.systems_.find((x) => x && x.name === name);
+          if (s) return s;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function vecOf(o) {
+    if (!o) return null;
+    if (o.isVector3) return { x: +o.x.toFixed(2), y: +o.y.toFixed(2), z: +o.z.toFixed(2) };
+    if (typeof o.x === 'number' && typeof o.z === 'number') return { x: +o.x.toFixed(2), y: num(o.y, 0), z: +o.z.toFixed(2) };
+    if (o.position) return vecOf(o.position);
+    return null;
+  }
+
+  function visible(el) {
+    if (!el) return false;
+    try {
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return false;
+      if (el.offsetParent === null && cs.position !== 'fixed') {
+        const rr = el.getClientRects();
+        if (!rr.length) return false;
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function textOf(el, cap) {
+    try {
+      return (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, cap || 260);
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // ------------------------------------------------------------------ snapshot
+  API.snapshot = function (opts) {
+    opts = opts || {};
+    const out = { ok: true, probeErrors: [], hasGame: false, hasDebug: false, hasBus: false, ts: Date.now() };
+    const g = game();
+    const d = debug();
+    out.hasGame = !!g;
+    out.hasDebug = !!d;
+    try {
+      out.debugKeys = d ? Object.keys(d).slice(0, 40) : [];
+    } catch (e) {}
+
+    // 1) the game's own authoritative debug snapshot (state()), if it exposes one (per contract)
+    try {
+      const gs = gameState();
+      if (gs) out.debugSnapshot = strip(gs);
+    } catch (e) {
+      out.probeErrors.push('debug.state: ' + e.message);
+    }
+
+    if (!g) {
+      out.probeErrors.push('window.__game missing');
+      out.dom = API.domState();
+      return out;
+    }
+    try {
+      out.hasBus = !!(g.bus && typeof g.bus.on === 'function');
+      out.time = num(g.time);
+      out.quality = strip(g.quality);
+      out.version = (window.__northshire && window.__northshire.version) || null;
+    } catch (e) {
+      out.probeErrors.push('game basics: ' + e.message);
+    }
+
+    // 2) player + camera
+    try {
+      const p = g.player;
+      if (p) {
+        const pv = vecOf(p.position || p.object3d);
+        out.player = {
+          x: pv ? pv.x : null,
+          y: pv ? pv.y : null,
+          z: pv ? pv.z : null,
+          yaw: num(p.yaw),
+          moving: !!p.moving,
+          animState: p.animState || null,
+          hp: num(p.hp),
+          teleport: typeof p.teleport === 'function' || typeof p.setPosition === 'function' || typeof p.warp === 'function',
+        };
+      }
+    } catch (e) {
+      out.probeErrors.push('player: ' + e.message);
+    }
+    try {
+      const c = g.camera;
+      const cv = vecOf(c && c.position);
+      let camYaw = null;
+      if (c && cv && out.player && out.player.x !== null) {
+        const fx = out.player.x - cv.x;
+        const fz = out.player.z - cv.z;
+        const len = Math.hypot(fx, fz);
+        if (len > 0.2) camYaw = +Math.atan2(fx / len, fz / len).toFixed(4);
+      }
+      out.camera = cv
+        ? { x: cv.x, y: cv.y, z: cv.z, fov: num(c.fov), camYaw, dist: num(Math.hypot(cv.x - (out.player && out.player.x), cv.z - (out.player && out.player.z))) }
+        : null;
+      out.viewport = { w: window.innerWidth, h: window.innerHeight };
+    } catch (e) {
+      out.probeErrors.push('camera: ' + e.message);
+    }
+
+    // 3) renderer budget / scene stats (design §1 compliance)
+    try {
+      const info = g.renderer && g.renderer.info;
+      if (info) {
+        out.renderer = {
+          calls: info.render.calls,
+          triangles: info.render.triangles,
+          lines: info.render.lines,
+          geometries: info.memory.geometries,
+          textures: info.memory.textures,
+          programs: (info.programs && info.programs.length) || null,
+        };
+      }
+      if (g.scene) {
+        let meshes = 0;
+        let visited = 0;
+        g.scene.traverse((o) => {
+          if (++visited > 20000) return;
+          if (o.isMesh) meshes++;
+        });
+        out.sceneStats = { rootChildren: g.scene.children.length, meshes, visited };
+      }
+    } catch (e) {
+      out.probeErrors.push('renderer: ' + e.message);
+    }
+
+    // 4) progression (combat system holds hp/rage/level/xp in the frozen contract)
+    try {
+      const cs = findSystem('combat');
+      if (cs) {
+        out.combat = {
+          hp: num(cs.playerHp, num(cs.hp)),
+          hpMax: num(cs.playerHpMax, num(cs.hpMax)),
+          rage: num(cs.playerRage, num(cs.rage)),
+          rageMax: num(cs.rageMax),
+          level: num(cs.level),
+          xp: num(cs.xp),
+          xpMax: num(cs.xpMax ?? cs.xpNext ?? cs.xpToNext),
+          inCombat: typeof cs.inCombat === 'boolean' ? cs.inCombat : null,
+          dead: typeof cs.dead === 'boolean' ? cs.dead : (cs.isDead === true || cs.animState === 'dead' || null),
+        };
+        const t = cs.target;
+        if (t && typeof t === 'object') {
+          const tv = vecOf(t.pos || t.object3d);
+          out.target = {
+            id: t.id || null,
+            kind: t.kind || null,
+            name: t.name || null,
+            level: num(t.level),
+            hp: num(t.hp),
+            hpMax: num(t.maxHp),
+            alive: t.alive,
+            x: tv ? tv.x : null,
+            z: tv ? tv.z : null,
+            screen: tv && g.camera ? proj(g.camera, tv.x, (tv.y || 0) + 1.6, tv.z) : null,
+          };
+        }
+      }
+    } catch (e) {
+      out.probeErrors.push('combat: ' + e.message);
+    }
+    // merge from __WOW_DEBUG__ where the game chose to expose the truth
+    try {
+      const ds = out.debugSnapshot || {};
+      out.combat = out.combat || {};
+      if (ds.level !== undefined && out.combat.level === undefined) out.combat.level = num(ds.level);
+      if (ds.xp !== undefined && out.combat.xp === undefined) out.combat.xp = num(ds.xp);
+      if (ds.hp !== undefined && out.combat.hp === undefined) out.combat.hp = num(ds.hp);
+      if (ds.hpMax !== undefined && out.combat.hpMax === undefined) out.combat.hpMax = num(ds.hpMax);
+      if (ds.rage !== undefined && out.combat.rage === undefined) out.combat.rage = num(ds.rage);
+      if (ds.fps !== undefined) out.debugFps = num(ds.fps);
+      if (ds.player && !out.player) out.player = strip(ds.player);
+    } catch (e) {}
+
+    // 5) quests
+    try {
+      const qs = findSystem('quests');
+      out.quests = { systemFound: !!qs, active: [], status: {}, logText: null };
+      if (qs) {
+        if (typeof qs.activeList === 'function') {
+          out.quests.active = strip(qs.activeList()) || [];
+        } else if (Array.isArray(qs.active)) {
+          out.quests.active = strip(qs.active);
+        }
+        if (typeof qs.status === 'function' && Array.isArray(opts.questIds)) {
+          for (const id of opts.questIds) {
+            try {
+              out.quests.status[id] = String(qs.status(id));
+            } catch (e) {
+              out.probeErrors.push('quest status ' + id + ': ' + e.message);
+            }
+          }
+        }
+        if (Array.isArray(qs.list)) out.quests.active = out.quests.active.concat(strip(qs.list));
+      }
+      const ds = out.debugSnapshot || {};
+      if (ds.quests && !out.quests.active.length) out.quests.active = strip(ds.quests);
+      const trk = document.getElementById('quest-tracker');
+      out.quests.trackerText = trk ? textOf(trk, 500) : null;
+    } catch (e) {
+      out.probeErrors.push('quests: ' + e.message);
+    }
+
+    // 6) NPCs (positions + projected screen pos)
+    try {
+      const ns = findSystem('npcs');
+      const raw = ns ? (Array.isArray(ns.npcs) ? ns.npcs : Array.isArray(ns.entities) ? ns.entities : []) : [];
+      const cam = g.camera;
+      out.npcs = raw
+        .slice(0, opts.maxNpcs || 60)
+        .map((n) => {
+          const v = vecOf(n.pos || n.position || n.object3d);
+          const px = v ? v.x : null;
+          const pz = v ? v.z : null;
+          const pl = out.player;
+          return {
+            id: n.id || (n.def && n.def.id) || null,
+            name: (n.def && n.def.name) || n.name || null,
+            role: (n.def && n.def.role) || null,
+            x: px,
+            z: pz,
+            dist: pl && px !== null ? +Math.hypot(px - pl.x, pz - pl.z).toFixed(1) : null,
+            screen: v && cam ? proj(cam, px, (v.y || 0) + 2.3, pz) : null,
+            quests: (n.def && n.def.quests) || null,
+            turnIns: (n.def && n.def.turnIns) || null,
+          };
+        })
+        .filter((n) => n.id || n.name);
+      if (!ns) out.probeErrors.push('npc system not found');
+    } catch (e) {
+      out.probeErrors.push('npcs: ' + e.message);
+    }
+    try {
+      const ds = out.debugSnapshot || {};
+      if (Array.isArray(ds.npcs) && (!out.npcs || !out.npcs.length)) {
+        out.npcs = strip(ds.npcs).map((n) => ({ id: n.id, name: n.name || n.id, x: num(n.x), z: num(n.z ?? n.zPos), dist: null, screen: null }));
+      }
+    } catch (e) {}
+
+    // 7) Mobs
+    try {
+      const es = findSystem('enemies') || findSystem('mobs');
+      const raw = es ? (Array.isArray(es.mobs) ? es.mobs : Array.isArray(es.enemies) ? es.enemies : []) : [];
+      const cam = g.camera;
+      const pl = out.player;
+      out.mobs = raw
+        .slice(0, opts.maxMobs || 120)
+        .map((m) => {
+          const v = vecOf(m.pos || m.position || m.object3d);
+          const px = v ? v.x : null;
+          const pz = v ? v.z : null;
+          return {
+            id: m.id || null,
+            kind: m.kind || null,
+            name: m.name || null,
+            level: num(m.level),
+            hp: num(m.hp),
+            hpMax: num(m.maxHp),
+            alive: m.alive !== false,
+            targetable: m.targetable !== false,
+            x: px,
+            z: pz,
+            dist: pl && px !== null ? +Math.hypot(px - pl.x, pz - pl.z).toFixed(1) : null,
+            screen: v && cam ? proj(cam, px, (v.y || 0) + 1.2, pz) : null,
+          };
+        });
+      if (!es) out.probeErrors.push('enemy system not found');
+    } catch (e) {
+      out.probeErrors.push('mobs: ' + e.message);
+    }
+
+    // 8) loot / bag
+    try {
+      const ls = findSystem('loot');
+      if (ls) {
+        out.bag = {
+          items: Array.isArray(ls.bag) ? strip(ls.bag) : null,
+          count: Array.isArray(ls.bag) ? ls.bag.length : null,
+          copper: num(ls.moneyCopper, num(ls.copper)),
+        };
+      }
+      const corpses = findSystem('corpses');
+      if (corpses && Array.isArray(corpses.list)) out.corpses = strip(corpses.list).slice(0, 20);
+    } catch (e) {
+      out.probeErrors.push('loot: ' + e.message);
+    }
+
+    // 9) AUTHORITATIVE game snapshot. window.__WOW_DEBUG__.state() is the playtest contract the
+    //    merged build maintains (src/ui/Runtime.ts), so it wins over the best-effort scene scan
+    //    above for EVERY gameplay field, and we add real camera-projected screen positions so the
+    //    driver can click/target units (a scene scan that found no combat/npc system leaves these
+    //    empty — which used to make target/npc/mob/combat oracles read blank and false-FAIL).
+    try {
+      const ds = out.debugSnapshot;
+      if (ds && (ds.player || ds.combat || ds.target !== undefined || ds.quests || ds.npcs || ds.mobs)) {
+        const cam = g.camera;
+        const pl = out.player || (ds.player ? { x: num(ds.player.x), z: num(ds.player.z) } : null);
+        const d2 = (x, z) => (pl && x != null ? +Math.hypot(x - pl.x, z - pl.z).toFixed(1) : null);
+        if (ds.player && out.player) {
+          const dp = ds.player;
+          out.player.hp = num(dp.hp, out.player.hp);
+          out.player.hpMax = num(dp.hpMax, out.player.hpMax);
+          out.player.rage = num(dp.rage, out.player.rage);
+          out.player.level = num(dp.level, out.player.level);
+          out.player.xp = num(dp.xp, out.player.xp);
+          out.player.xpNext = num(dp.xpNext, out.player.xpNext);
+          out.player.dead = dp.dead === true;
+          out.player.moving = dp.moving === true || !!out.player.moving;
+          out.player.animState = dp.anim || out.player.animState || null;
+        }
+        out.combat = out.combat || {};
+        if (ds.combat) {
+          const dc = ds.combat;
+          out.combat.inCombat = dc.fighting === true;
+          out.combat.autoAttack = dc.autoAttack;
+          out.combat.gcd = num(dc.gcd);
+          out.combat.charges = num(dc.charges);
+          out.combat.heroic = dc.heroic;
+          out.combat.rageMax = num(dc.rageMax, out.combat.rageMax);
+          out.combat.swingIn = num(dc.swingIn);
+          out.combat.range = num(dc.range);
+        }
+        if (ds.player) {
+          const dp = ds.player;
+          out.combat.hp = num(dp.hp, out.combat.hp);
+          out.combat.hpMax = num(dp.hpMax, out.combat.hpMax);
+          out.combat.rage = num(dp.rage, out.combat.rage);
+          out.combat.level = num(dp.level, out.combat.level);
+          out.combat.xp = num(dp.xp, out.combat.xp);
+          out.combat.xpMax = num(dp.xpNext, out.combat.xpMax);
+          out.combat.dead = dp.dead === true;
+        }
+        // target — authoritative null when nothing is targeted (do not let a stale scan linger)
+        out.target = ds.target
+          ? {
+              id: ds.target.id || null,
+              kind: ds.target.kind || null,
+              name: ds.target.name || null,
+              level: num(ds.target.level),
+              hp: num(ds.target.hp),
+              hpMax: num(ds.target.maxHp, num(ds.target.hp)),
+              alive: true,
+              x: num(ds.target.x),
+              z: num(ds.target.z),
+              dist: d2(num(ds.target.x), num(ds.target.z)),
+              screen: cam && num(ds.target.x) != null ? proj(cam, num(ds.target.x), num(ds.target.y, 0) + 1.4, num(ds.target.z)) : null,
+            }
+          : null;
+        if (Array.isArray(ds.quests)) {
+          out.quests = out.quests || { active: [], status: {} };
+          out.quests.active = ds.quests.map((q) => ({ internal: q.internal, id: q.id || q.internal, title: q.title, status: q.status, objectives: q.objectives || [] }));
+          out.quests.systemFound = true;
+        }
+        if (Array.isArray(ds.npcs)) {
+          out.npcs = ds.npcs.map((n) => {
+            const x = num(n.x), z = num(n.z);
+            return { id: n.id, name: n.name || n.id, x, z, dist: n.dist != null ? num(n.dist) : d2(x, z), screen: cam && x != null ? proj(cam, x, 1.6, z) : null };
+          });
+        }
+        if (Array.isArray(ds.mobs)) {
+          out.mobs = ds.mobs.map((m) => {
+            const x = num(m.x), z = num(m.z);
+            return { id: m.id, kind: m.kind || null, name: m.name || null, level: num(m.level), hp: num(m.hp), hpMax: num(m.maxHp, num(m.hp)), alive: m.alive !== false, state: m.state || null, x, z, dist: m.dist != null ? num(m.dist) : d2(x, z), screen: cam && x != null ? proj(cam, x, 1.2, z) : null };
+          });
+        }
+        if (ds.bag) out.bag = { items: ds.bag, count: Array.isArray(ds.bag) ? ds.bag.length : null, copper: num(ds.money, out.bag && out.bag.copper) };
+        if (Array.isArray(ds.crates)) out.crates = strip(ds.crates);
+        if (ds.money !== undefined) out.money = num(ds.money);
+        if (ds.stats) out.stats = strip(ds.stats);
+        if (ds.phase) out.phase = ds.phase;
+        if (ds.fps !== undefined) out.debugFps = num(ds.fps);
+        if (Array.isArray(ds.markers) && (!out.markers || !out.markers.length)) out.markers = strip(ds.markers);
+        out.usingGameDebugSurface = true;
+      }
+    } catch (e) {
+      out.probeErrors.push('game debug merge: ' + e.message);
+    }
+
+    out.dom = API.domState();
+    out.markers = API.markerDom();
+    return out;
+  };
+
+  /** Cheap per-poll read for tight loops: player + target + hp/level + nearest hostiles. */
+  API.light = function () {
+    const out = { ok: true };
+    const g = game();
+    out.player = API.playerPos();
+    const ds = gameState();
+    const hasDs = !!(ds && (ds.combat || ds.player || ds.target !== undefined));
+    if (hasDs) {
+      // AUTHORITATIVE path: the game's own combat/target/mobs snapshot (Runtime.ts state()).
+      try {
+        const dc = ds.combat || {};
+        const dp = ds.player || {};
+        out.combat = {
+          hp: num(dp.hp), hpMax: num(dp.hpMax), rage: num(dp.rage), rageMax: num(dc.rageMax),
+          level: num(dp.level), xp: num(dp.xp),
+          inCombat: dc.fighting === true, dead: dp.dead === true,
+          charges: num(dc.charges), gcd: num(dc.gcd), heroic: dc.heroic, range: num(dc.range), swingIn: num(dc.swingIn),
+        };
+        const t = ds.target;
+        out.target = t
+          ? {
+              id: t.id || null, kind: t.kind || null, name: t.name || null, level: num(t.level),
+              hp: num(t.hp), hpMax: num(t.maxHp, num(t.hp)), alive: true,
+              x: num(t.x), z: num(t.z),
+              dist: out.player && num(t.x) != null ? +Math.hypot(num(t.x) - out.player.x, num(t.z) - out.player.z).toFixed(1) : null,
+              screen: g && g.camera && num(t.x) != null ? proj(g.camera, num(t.x), num(t.y, 0) + 1.4, num(t.z)) : null,
+            }
+          : null;
+        out.usingGameDebugSurface = true;
+      } catch (e) {
+        out.error = String(e && e.message);
+      }
+    } else {
+      // fallback: best-effort scene-graph scan (stub builds that expose no __WOW_DEBUG__.state)
+      try {
+        const cs = findSystem('combat');
+        if (cs) {
+          const t = cs.target;
+          const tv = t ? vecOf(t.pos || t.object3d) : null;
+          out.combat = {
+            hp: num(cs.playerHp, num(cs.hp)),
+            hpMax: num(cs.playerHpMax, num(cs.hpMax)),
+            rage: num(cs.playerRage, num(cs.rage)),
+            level: num(cs.level),
+            xp: num(cs.xp),
+            inCombat: typeof cs.inCombat === 'boolean' ? cs.inCombat : null,
+            dead: typeof cs.dead === 'boolean' ? cs.dead : null,
+          };
+          out.target = t
+            ? {
+                id: t.id || null, kind: t.kind || null, name: t.name || null, level: num(t.level),
+                hp: num(t.hp), hpMax: num(t.maxHp), alive: t.alive !== false,
+                x: tv ? tv.x : null, z: tv ? tv.z : null,
+                dist: out.player && tv ? +Math.hypot(tv.x - out.player.x, tv.z - out.player.z).toFixed(1) : null,
+                screen: tv && g && g.camera ? proj(g.camera, tv.x, (tv.y || 0) + 1.4, tv.z) : null,
+              }
+            : null;
+        }
+      } catch (e) {
+        out.error = String(e && e.message);
+      }
+    }
+    try {
+      const pl = out.player;
+      const near = [];
+      let corpses = 0;
+      if (hasDs && Array.isArray(ds.mobs)) {
+        for (const m of ds.mobs) {
+          if (m.alive === false) { corpses++; continue; }
+          const x = num(m.x), z = num(m.z);
+          const dist = pl && x != null ? Math.hypot(x - pl.x, z - pl.z) : 999;
+          near.push({ id: m.id, kind: m.kind, name: m.name, hp: num(m.hp), maxHp: num(m.maxHp, num(m.hp)), x, z, dist: +dist.toFixed(1), screen: g && g.camera && x != null ? proj(g.camera, x, 1.2, z) : null });
+        }
+      } else {
+        const es = findSystem('enemies') || findSystem('mobs');
+        const raw = es ? (Array.isArray(es.mobs) ? es.mobs : Array.isArray(es.enemies) ? es.enemies : []) : [];
+        for (const m of raw) {
+          const v = vecOf(m.pos || m.object3d);
+          if (!v) continue;
+          if (m.alive === false) { corpses++; continue; }
+          const dist = pl ? Math.hypot(v.x - pl.x, v.z - pl.z) : 999;
+          near.push({ id: m.id, kind: m.kind, name: m.name, hp: num(m.hp), maxHp: num(m.maxHp), x: v.x, z: v.z, dist: +dist.toFixed(1), screen: g && g.camera ? proj(g.camera, v.x, (v.y || 0) + 1.2, v.z) : null });
+        }
+      }
+      near.sort((a, b) => a.dist - b.dist);
+      out.nearest = near.slice(0, 8);
+      out.mobCountAlive = near.length;
+      out.corpses = corpses;
+    } catch (e) {}
+    try {
+      out.floaters = document.querySelectorAll('.floater').length;
+      out.markers = document.querySelectorAll('.qmarker, .quest-marker, [data-marker]').length;
+    } catch (e) {}
+    try {
+      const bus = window.__hfpbus;
+      out.busCounts = bus ? bus.counts : null;
+    } catch (e) {}
+    return out;
+  };
+
+  // ------------------------------------------------------------------ DOM state
+  const PANELS = {
+    dialogue: ['#dialogue', '#npc-dialogue', '[data-panel="dialogue"]', '#gossip'],
+    questlog: ['#quest-log', '#questlog', '#quest-pane'],
+    bigmap: ['#bigmap', '#world-map', '#big-map', '#map'],
+    tooltip: ['#tooltip', '#game-tooltip'],
+    levelup: ['#levelup-fx', '#level-up', '#levelup'],
+    boot: ['#boot-card', '#bootcard', '#loading-card'],
+    tracker: ['#quest-tracker', '#tracker'],
+    chat: ['#chat-log', '#chat'],
+    actionbars: ['#action-bars', '#actionbar'],
+    xpbar: ['#xp-bar', '#experience-bar'],
+    playerframe: ['#player-frame', '#player-frame .portrait'],
+    targetframe: ['#target-frame'],
+    minimapWrap: ['#minimap-wrap', '#minimap'],
+    bagbar: ['#bag-bar'],
+    bagPane: ['#bag-pane', '#bag', '#bag-panel', '#inventory'],
+    lootWindow: ['#loot-window', '#loot', '#loot-window-panel'],
+    endCard: ['#end-card', '#endcard', '#zone-complete', '#endcard-panel'],
+    deathPane: ['#death-pane', '#death', '#respawn-pane'],
+    uiRoot: ['#ui-root'],
+    hud: ['#hud'],
+  };
+
+  function pick(sels) {
+    for (const s of sels) {
+      try {
+        const el = document.querySelector(s);
+        if (el) return el;
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  API.domState = function () {
+    const out = { panels: {}, counts: {}, ui: {} };
+    for (const key of Object.keys(PANELS)) {
+      const el = pick(PANELS[key]);
+      if (!el) {
+        out.panels[key] = { exists: false };
+        continue;
+      }
+      const r = el.getBoundingClientRect();
+      out.panels[key] = {
+        exists: true,
+        visible: visible(el),
+        sel: (function () {
+          for (const s of PANELS[key]) {
+            try {
+              if (document.querySelector(s) === el) return s;
+            } catch (e) {}
+          }
+          return null;
+        })(),
+        cls: (el.className || '').toString().slice(0, 80),
+        text: textOf(el, 320),
+        textLen: (el.innerText || '').replace(/\s+/g, ' ').trim().length,
+        children: el.children.length,
+        rect: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) },
+        pointerEvents: getComputedStyle(el).pointerEvents,
+      };
+    }
+    for (const cls of ['qmarker', 'floater', 'nameplate', 'hotkey', 'action-slot', 'slot', 'btn', 'quest-item', 'chat-line']) {
+      try {
+        out.counts[cls] = document.querySelectorAll('.' + cls).length;
+      } catch (e) {}
+    }
+    try {
+      const ui = document.getElementById('ui-root');
+      out.ui.uiRootChildren = ui ? ui.children.length : 0;
+      const hud = document.getElementById('hud');
+      const cs = hud ? getComputedStyle(hud) : null;
+      out.ui.hudDisplay = cs ? cs.display : null;
+      out.ui.hudOpacity = cs ? cs.opacity : null;
+      out.ui.hudVisibility = cs ? cs.visibility : null;
+      let hiddenCount = 0;
+      if (hud) for (const c of hud.children) if (!visible(c)) hiddenCount++;
+      out.ui.hudHiddenChildren = hiddenCount;
+      out.ui.hudTotalChildren = hud ? hud.children.length : 0;
+      out.ui.anyPanelVisible = !!(out.panels.dialogue.visible || out.panels.questlog.visible || out.panels.bigmap.visible || out.panels.bagPane.visible);
+    } catch (e) {
+      out.ui.error = String(e && e.message);
+    }
+    try {
+      const chat = pick(PANELS.chat);
+      out.chatTail = chat ? textOf(chat, 900) : null;
+      out.chatLines = chat ? (chat.innerText || '').split('\n').map((s) => s.trim()).filter(Boolean).slice(-14) : [];
+    } catch (e) {}
+    try {
+      const tr = pick(PANELS.tracker);
+      out.trackerText = tr ? textOf(tr, 500) : null;
+    } catch (e) {}
+    try {
+      const xp = pick(PANELS.xpbar);
+      if (xp) {
+        const inner = xp.querySelector('div,span,i');
+        const w = xp.getBoundingClientRect().width;
+        const iw = inner ? inner.getBoundingClientRect().width : 0;
+        out.xpBar = { width: Math.round(w), fill: Math.round(iw), ratio: w > 4 ? +(iw / w).toFixed(3) : null, text: textOf(xp, 80) };
+      }
+    } catch (e) {}
+    try {
+      const ab = pick(PANELS.actionbars);
+      if (ab) {
+        const slots = ab.querySelectorAll('div,button,span');
+        out.actionBar = { slots: slots.length, text: textOf(ab, 240), keys: Array.prototype.slice.call(slots, 0, 12).map((s) => textOf(s, 24)).filter(Boolean) };
+      }
+    } catch (e) {}
+    try {
+      const mm = document.getElementById('minimap') || pick(PANELS.minimapWrap);
+      out.minimap = mm ? { tag: mm.tagName, w: mm.getBoundingClientRect().width, h: mm.getBoundingClientRect().height } : null;
+      out.minimapControls = document.querySelectorAll('#minimap-wrap button, #minimap-wrap .zoom, [data-minimap-zoom]').length;
+    } catch (e) {}
+    return out;
+  };
+
+  API.markerDom = function () {
+    const out = [];
+    try {
+      const els = document.querySelectorAll('.qmarker, .quest-marker, [data-marker]');
+      for (const el of els) {
+        const r = el.getBoundingClientRect();
+        out.push({
+          text: textOf(el, 8),
+          cls: (el.className || '').toString().slice(0, 60),
+          npcId: el.getAttribute('data-npc') || el.getAttribute('data-npcid') || null,
+          visible: visible(el),
+          x: Math.round(r.x + r.width / 2),
+          y: Math.round(r.y + r.height / 2),
+          fontSize: getComputedStyle(el).fontSize,
+          color: (function () { try { return getComputedStyle(el).color; } catch (e) { return null; } })(),
+        });
+      }
+    } catch (e) {
+      out.push({ error: String(e && e.message) });
+    }
+    return out;
+  };
+
+  /** Buttons / clickable text candidates for a regex (innermost matches first). */
+  API.findText = function (opts) {
+    const res = [];
+    try {
+      const rx = new RegExp(opts.pattern, opts.flags || 'i');
+      const scope = opts.within ? document.querySelectorAll(opts.within) : [document];
+      const seen = new Set();
+      const nodes = [];
+      const sel = 'button, a, [role="button"], .btn, .clickable, li, span, div, label, input[type="button"], input[type="submit"], td, h1, h2, h3, h4, p, b, u';
+      for (const root of scope) {
+        for (const el of root.querySelectorAll(sel)) {
+          if (seen.has(el)) continue;
+          seen.add(el);
+          const t = textOf(el, 200);
+          if (!t || t.length > 160) continue;
+          if (!rx.test(t)) continue;
+          if (!visible(el)) continue;
+          const own = Array.prototype.some.call(el.children, (c) => rx.test(textOf(c, 200)) && visible(c));
+          if (own) continue; // keep the innermost clickable text only
+          const r = el.getBoundingClientRect();
+          let pe = 'auto';
+          try {
+            pe = getComputedStyle(el).pointerEvents;
+          } catch (e) {}
+          res.push({
+            tag: el.tagName,
+            cls: (el.className || '').toString().slice(0, 60),
+            id: el.id || null,
+            text: t.slice(0, 120),
+            x: Math.round(r.x + r.width / 2),
+            y: Math.round(r.y + r.height / 2),
+            w: Math.round(r.width),
+            h: Math.round(r.height),
+            pointerEvents: pe,
+            disabled: !!el.disabled,
+          });
+        }
+      }
+      res.sort((a, b) => a.w * a.h - b.w * b.h);
+    } catch (e) {
+      res.push({ error: String(e && e.message) });
+    }
+    return res.slice(0, opts.max || 12);
+  };
+
+  // ------------------------------------------------------------------ EventBus probe
+  API.busInstall = function (names) {
+    const g = game();
+    if (!g || !g.bus || typeof g.bus.on !== 'function') return false;
+    if (window.__hfpbus && window.__hfpbus.installed) return true;
+    const st = { installed: true, counts: {}, events: [], t0: performance.now() };
+    window.__hfpbus = st;
+    const scalars = ['kind', 'npcId', 'quest', 'counter', 'have', 'need', 'amount', 'total', 'level', 'inCombat', 'hit', 'crit', 'channel', 'text', 'phase', 'count', 'copper', 'hp', 'max', 'overkill', 'item'];
+    for (const name of names) {
+      try {
+        g.bus.on(name, (p) => {
+          try {
+            st.counts[name] = (st.counts[name] || 0) + 1;
+            const rec = { t: Math.round(performance.now() - st.t0), name };
+            if (p && typeof p === 'object') {
+              for (const k of scalars) {
+                const v = p[k];
+                if (typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') rec[k] = v;
+              }
+              if (p.item && typeof p.item === 'object' && p.item.name) rec.item = p.item.name;
+              if (p.mob && typeof p.mob === 'object') {
+                rec.mobKind = p.mob.kind;
+                rec.mobName = p.mob.name;
+              }
+              if (p.pos && typeof p.pos === 'object' && typeof p.pos.x === 'number') rec.pos = [Math.round(p.pos.x), Math.round(p.pos.z)];
+            }
+            if (st.events.length < 3000) st.events.push(rec);
+          } catch (e) {}
+        });
+      } catch (e) {
+        if (!st.errors) st.errors = [];
+        st.errors.push(name + ': ' + e.message);
+      }
+    }
+    return true;
+  };
+
+  API.busRead = function (reset) {
+    const st = window.__hfpbus;
+    if (!st) return null;
+    const out = { counts: st.counts, events: st.events.slice(0, 1200), errors: st.errors || null, elapsed: Math.round(performance.now() - st.t0) };
+    if (reset) st.events = [];
+    return out;
+  };
+
+  // ------------------------------------------------------------------ misc probes
+  /** Cheap content hash of the minimap canvas (detects zoom/redraw). */
+  API.minimapStats = function () {
+    try {
+      const c = document.getElementById('minimap');
+      if (!c) return null;
+      const ctx = c.getContext('2d');
+      if (!ctx) return { tag: 'no2d', w: c.width, h: c.height };
+      const d = ctx.getImageData(0, 0, c.width, c.height).data;
+      let sum = 0;
+      let nonBlack = 0;
+      for (let i = 0; i < d.length; i += 4 * 17) {
+        const v = d[i] + d[i + 1] + d[i + 2];
+        sum = (sum * 31 + v) >>> 0;
+        if (v > 30) nonBlack++;
+      }
+      return { hash: sum, nonBlack, w: c.width, h: c.height, cssW: Math.round(c.getBoundingClientRect().width) };
+    } catch (e) {
+      return { error: String(e && e.message) };
+    }
+  };
+
+  /** Player position only (cheap, used by the walking steering loop). */
+  API.playerPos = function () {
+    const g = game();
+    try {
+      if (g && g.player) {
+        const v = vecOf(g.player.position || g.player.object3d);
+        if (v) {
+          const out = { x: v.x, y: v.y, z: v.z, yaw: num(g.player.yaw), moving: !!g.player.moving };
+          const c = g.camera;
+          if (c && c.position) {
+            const fx = v.x - c.position.x;
+            const fz = v.z - c.position.z;
+            const len = Math.hypot(fx, fz);
+            if (len > 0.2) out.camYaw = +Math.atan2(fx / len, fz / len).toFixed(4);
+          }
+          return out;
+        }
+      }
+      const d = debug();
+      if (d && typeof d.playerPos === 'function') return strip(d.playerPos());
+      if (d && typeof d.snapshot === 'function') {
+        const s = d.snapshot();
+        if (s && s.player) return strip(s.player);
+      }
+    } catch (e) {}
+    return null;
+  };
+
+  /** Used by --teleport only: single explicit, logged warp. */
+  API.teleport = function (x, z) {
+    const g = game();
+    const d = debug();
+    try {
+      if (d && typeof d.teleport === 'function') {
+        d.teleport(x, z);
+        return 'debug.teleport';
+      }
+      if (g && g.player) {
+        for (const fn of ['teleport', 'setPosition', 'warp']) {
+          if (typeof g.player[fn] === 'function') {
+            g.player[fn](x, 0, z);
+            return 'player.' + fn;
+          }
+        }
+        if (g.player.position && typeof g.player.position.set === 'function') {
+          g.player.position.set(x, 0, z);
+          return 'player.position.set';
+        }
+      }
+    } catch (e) {
+      return 'error: ' + e.message;
+    }
+    return null;
+  };
+
+  // ------------------------------------------------------------------ HUD fidelity (§F oracles)
+  /** getBoundingClientRect + style for every contract HUD id (TEST_PLAN T-F1/T-F2). */
+  API.hudRects = function () {
+    const ids = ['player-frame', 'target-frame', 'buff-row', 'minimap-wrap', 'minimap', 'zone-label',
+      'quest-tracker', 'chat-log', 'action-bars', 'xp-bar', 'bag-bar', 'floaters', 'markers',
+      'nameplates', 'hud', 'ui-root'];
+    const out = { viewport: { w: window.innerWidth, h: window.innerHeight }, rects: {} };
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (!el) { out.rects[id] = { exists: false }; continue; }
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      out.rects[id] = {
+        exists: true, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height),
+        right: Math.round(r.right), bottom: Math.round(r.bottom),
+        display: cs.display, visibility: cs.visibility, opacity: cs.opacity, zIndex: cs.zIndex,
+        fontFamily: (cs.fontFamily || '').slice(0, 80),
+      };
+    }
+    return out;
+  };
+
+  /** XP text exactly per TEST_PLAN T-F3 oracle. */
+  API.xpText = function () {
+    try {
+      const bar = document.getElementById('xp-bar');
+      if (!bar) return { exists: false };
+      const texts = [bar, ...bar.querySelectorAll('*')].map((e) => e.textContent || '');
+      const hit = texts.find((t) => /XP:\s*\d+\/\d+/.test(t)) || null;
+      const rx = hit ? /XP:\s*(\d+)\/(\d+)/.exec(hit) : null;
+      const inner = bar.querySelector('div,span,i');
+      const w = bar.getBoundingClientRect().width;
+      const iw = inner ? inner.getBoundingClientRect().width : 0;
+      return {
+        exists: true,
+        text: (bar.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120),
+        match: hit ? hit.replace(/\s+/g, ' ').trim().slice(0, 120) : null,
+        have: rx ? Number(rx[1]) : null,
+        need: rx ? Number(rx[2]) : null,
+        fillRatio: w > 4 ? +(iw / w).toFixed(3) : null,
+      };
+    } catch (e) {
+      return { error: String(e && e.message) };
+    }
+  };
+
+  API.zoneLabel = function () {
+    const el = document.getElementById('zone-label');
+    return el ? { exists: true, text: el.textContent || '' } : { exists: false, text: '' };
+  };
+
+  /** Floating combat text children with computed colours (T-D3). */
+  API.floaters = function () {
+    const out = [];
+    try {
+      const host = document.getElementById('floaters');
+      if (!host) return { exists: false, childCount: 0, children: out };
+      for (const el of host.children) {
+        if (out.length >= 24) break;
+        const cs = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        out.push({
+          text: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 24),
+          cls: (el.className || '').toString().slice(0, 40),
+          color: cs.color, opacity: cs.opacity, x: Math.round(r.x), y: Math.round(r.y),
+          visible: r.width > 0 && r.height > 0 && cs.opacity !== '0' && cs.display !== 'none',
+        });
+      }
+      return { exists: true, childCount: host.children.length, children: out };
+    } catch (e) {
+      return { exists: !!document.getElementById('floaters'), error: String(e && e.message), childCount: 0, children: out };
+    }
+  };
+
+  /** Hostile nameplates with computed colour + text (T-F6). */
+  API.nameplates = function () {
+    const out = [];
+    try {
+      const host = document.getElementById('nameplates');
+      if (!host) return { exists: false, childCount: 0, children: out };
+      for (const el of host.children) {
+        if (out.length >= 12) break;
+        out.push({ text: textOf(el, 60), cls: (el.className || '').toString().slice(0, 40), color: getComputedStyle(el).color, visible: visible(el) });
+      }
+      return { exists: true, childCount: host.children.length, children: out };
+    } catch (e) {
+      return { exists: !!document.getElementById('nameplates'), error: String(e && e.message), childCount: 0, children: out };
+    }
+  };
+
+  /** Chat lines with the computed channel colour (T-F8). */
+  API.chatLines = function () {
+    const out = [];
+    try {
+      const host = document.getElementById('chat-log');
+      if (!host) return { exists: false, lines: out, rawLines: [] };
+      const walk = (el) => {
+        for (const c of el.children) {
+          if (out.length >= 40) return;
+          if (c.children.length) walk(c);
+          else {
+            const t = (c.textContent || '').replace(/\s+/g, ' ').trim();
+            if (t) out.push({ text: t.slice(0, 160), color: getComputedStyle(c).color, cls: (c.className || '').toString().slice(0, 30) });
+          }
+        }
+      };
+      walk(host);
+      const raw = (host.innerText || '').split('\n').map((s) => s.trim()).filter(Boolean).slice(-20);
+      return { exists: true, lines: out, rawLines: raw };
+    } catch (e) {
+      return { exists: !!document.getElementById('chat-log'), error: String(e && e.message), lines: out, rawLines: [] };
+    }
+  };
+
+  /** Tooltip palette proxy (T-F9 machine half). */
+  API.tooltipStyle = function () {
+    try {
+      const el = document.getElementById('tooltip') || document.querySelector('.tooltip');
+      if (!el) return { exists: false };
+      const cs = getComputedStyle(el);
+      return { exists: true, visible: visible(el), bg: cs.backgroundColor, border: cs.borderColor, color: cs.color, text: textOf(el, 120) };
+    } catch (e) {
+      return { exists: false, error: String(e && e.message) };
+    }
+  };
+
+  /** Font substitution telemetry (Appendix 2 proxy). */
+  API.fontReport = function () {
+    const out = { checks: {}, hudFont: null, status: null };
+    try {
+      out.status = document.fonts ? String(document.fonts.status) : null;
+      for (const fam of ['"FRIZ"', 'Cinzel', '"EB Garamond"', 'MedievalSharp', 'Georgia', 'serif']) {
+        try { out.checks[fam] = document.fonts ? document.fonts.check('12px ' + fam) : null; } catch (e) { out.checks[fam] = 'err'; }
+      }
+      const hud = document.getElementById('hud') || document.getElementById('ui-root');
+      out.hudFont = hud ? getComputedStyle(hud).fontFamily.slice(0, 90) : null;
+    } catch (e) {
+      out.error = String(e && e.message);
+    }
+    return out;
+  };
+
+  /** JS heap drift (T-G2). */
+  API.memory = function () {
+    try {
+      const m = performance.memory || null;
+      return { available: !!m, usedJSHeapSize: m ? m.usedJSHeapSize : null, totalJSHeapSize: m ? m.totalJSHeapSize : null, now: Math.round(performance.now()) };
+    } catch (e) {
+      return { available: false, error: String(e && e.message) };
+    }
+  };
+
+  /** Audio proxy (Appendix 2): counts AudioContexts the game creates via the init-script hook. */
+  API.audioState = function () {
+    try {
+      const a = window.__hfaudio || null;
+      if (!a) return { available: false };
+      const states = a.instances.map((i) => i.state);
+      return { available: true, created: a.created, states, running: states.filter((s) => s === 'running').length, suspended: states.filter((s) => s === 'suspended').length };
+    } catch (e) {
+      return { available: false, error: String(e && e.message) };
+    }
+  };
+
+  /**
+   * Scene-region census for world-content tests with no system API yet (vineyard crates, Defias
+   * camps, Garrick shack): walks the live scene graph, reports meshes inside a world radius
+   * clustered into 2 m cells with their material colours. Read-only.
+   */
+  API.regionCensus = function (opts) {
+    const g = game();
+    const out = { ok: false, x: opts.x, z: opts.z, radius: opts.radius, meshes: 0, clusters: [], clusterCount: 0, names: {} };
+    try {
+      if (!g || !g.scene) return out;
+      const R = opts.radius || 20;
+      const cells = new Map();
+      let visited = 0;
+      const tmp = new g.camera.position.constructor();
+      g.scene.traverse((o) => {
+        if (++visited > 40000) return;
+        if (!(o.isMesh || o.isSprite || o.isPoints)) return;
+        try { o.getWorldPosition(tmp); } catch (e) { return; }
+        if (Math.hypot(tmp.x - opts.x, tmp.z - opts.z) > R) return;
+        out.meshes++;
+        const key = Math.round(tmp.x / 2) + ':' + Math.round(tmp.z / 2);
+        const c = cells.get(key) || { x: +tmp.x.toFixed(1), z: +tmp.z.toFixed(1), n: 0, colors: {}, names: {} };
+        c.n++;
+        try {
+          for (const m of [].concat(o.material || [])) {
+            if (m && m.color && m.color.getHexString) {
+              const hx = '#' + m.color.getHexString();
+              c.colors[hx] = (c.colors[hx] || 0) + 1;
+            }
+          }
+        } catch (e) {}
+        const nm = o.name || o.type;
+        c.names[nm] = (c.names[nm] || 0) + 1;
+        out.names[nm] = (out.names[nm] || 0) + 1;
+        cells.set(key, c);
+      });
+      out.clusters = Array.from(cells.values()).sort((a, b) => b.n - a.n).slice(0, 40);
+      out.clusterCount = cells.size;
+      out.ok = true;
+      return out;
+    } catch (e) {
+      out.error = String(e && e.message);
+      return out;
+    }
+  };
+
+  /** Named-object audit of the scene graph (world-content debugging, read-only). */
+  API.sceneNames = function () {
+    const g = game();
+    const out = { ok: false, named: [], rootChildren: 0 };
+    try {
+      if (!g || !g.scene) return out;
+      out.rootChildren = g.scene.children.length;
+      let i = 0;
+      g.scene.traverse((o) => {
+        if (i++ > 20000) return;
+        if (o.name) out.named.push({ name: o.name, type: o.type, children: o.children.length });
+      });
+      out.named = out.named.slice(0, 200);
+      out.ok = true;
+      return out;
+    } catch (e) {
+      out.error = String(e && e.message);
+      return out;
+    }
+  }
+
+  return API;
+}
+
+const AUDIO_HOOK = `(() => {
+  // read-only instrumentation: count AudioContexts the game creates (Appendix 2 audio proxy)
+  try {
+    if (window.__hfaudio) return;
+    const st = (window.__hfaudio = { created: 0, instances: [] });
+    const patch = (Name) => {
+      const Orig = window[Name];
+      if (typeof Orig !== 'function') return;
+      const Wrapped = function (...a) {
+        const inst = new Orig(...a);
+        st.created++;
+        st.instances.push({ name: Name, get state() { try { return inst.state; } catch (e) { return 'unknown'; } } });
+        return inst;
+      };
+      Wrapped.prototype = Orig.prototype;
+      window[Name] = Wrapped;
+    };
+    patch('AudioContext');
+    patch('webkitAudioContext');
+  } catch (e) {}
+})();`;
+
+const PROBE_SOURCE = `window.__hfp = (${probeLibrary.toString()})();
+${AUDIO_HOOK}`;
+
+// ---------------------------------------------------------------- node-side wrappers
+/** Evaluate a page fn, never throw; records a finding on failure. */
+async function safeEval(ctx, label, fn, arg) {
+  try {
+    const value = await ctx.page.evaluate(fn, arg);
+    return { ok: true, value };
+  } catch (e) {
+    const msg = String((e && e.message) || e).split('\n')[0].slice(0, 300);
+    ctx.findings.add('P2', `probe-failed-${label}`, `Probe ${label} threw`, msg, { label });
+    return { ok: false, value: null, error: msg };
+  }
+}
+
+async function installProbe(ctx) {
+  try {
+    await ctx.page.addInitScript({ content: PROBE_SOURCE });
+    return true;
+  } catch (e) {
+    ctx.findings.add('P1', 'probe-init-script-failed', 'Harness probe library could not be injected', String(e && e.message));
+    return false;
+  }
+}
+
+/** After navigation the init script has run, but verify the probe object really exists. */
+async function ensureProbe(ctx) {
+  const r = await safeEval(ctx, 'probe-present', () => !!window.__hfp);
+  if (r.ok && r.value) return true;
+  // fallback: inject as a real <script> tag post-navigation
+  try {
+    await ctx.page.addScriptTag({ content: PROBE_SOURCE });
+    const r2 = await ctx.page.evaluate(() => !!window.__hfp);
+    if (r2) {
+      ctx.log('probe: injected via addScriptTag fallback (init script did not take)');
+      return true;
+    }
+  } catch {}
+  ctx.findings.add('P1', 'probe-missing', 'Harness probe library is not present in the page', 'window.__hfp is undefined after injection — DOM/scene snapshots degrade to screenshot-only evidence.');
+  return false;
+}
+
+async function snapshot(ctx, opts = {}) {
+  const r = await safeEval(ctx, 'snapshot', (o) => (window.__hfp ? window.__hfp.snapshot(o) : { ok: false, probeMissing: true }), opts);
+  return r.value;
+}
+
+async function playerPos(ctx) {
+  const r = await safeEval(ctx, 'player-pos', () => (window.__hfp ? window.__hfp.playerPos() : null));
+  return r.value;
+}
+
+async function domState(ctx) {
+  const r = await safeEval(ctx, 'dom-state', () => (window.__hfp ? window.__hfp.domState() : null));
+  return r.value;
+}
+
+/** Cheap loop-friendly read (player, target, hp, nearest mobs, floater/marker counts, bus counts). */
+async function light(ctx) {
+  const r = await safeEval(ctx, 'light', () => (window.__hfp ? window.__hfp.light() : null));
+  return r.value;
+}
+
+async function findText(ctx, pattern, { flags = 'i', within = null, max = 12 } = {}) {
+  const r = await safeEval(ctx, `find-text-${pattern}`, (o) => (window.__hfp ? window.__hfp.findText(o) : []), { pattern, flags, within, max });
+  return (r.value || []).filter((x) => !x.error);
+}
+
+async function markers(ctx) {
+  const r = await safeEval(ctx, 'marker-dom', () => (window.__hfp ? window.__hfp.markerDom() : []));
+  return r.value || [];
+}
+
+async function installBusProbe(ctx, names) {
+  const r = await safeEval(ctx, 'bus-install', (n) => (window.__hfp ? window.__hfp.busInstall(n) : false), names);
+  return !!r.value;
+}
+
+async function readBus(ctx, reset = false) {
+  const r = await safeEval(ctx, 'bus-read', (resetArg) => (window.__hfp ? window.__hfp.busRead(resetArg) : null), reset);
+  return r.value;
+}
+
+async function minimapStats(ctx) {
+  const r = await safeEval(ctx, 'minimap-stats', () => (window.__hfp ? window.__hfp.minimapStats() : null));
+  return r.value;
+}
+
+/** One-shot HUD/DOM oracle bundle for the §F tests (never throws). */
+async function hudRects(ctx) {
+  const r = await safeEval(ctx, 'hud-rects', () => (window.__hfp ? window.__hfp.hudRects() : null));
+  return r.value;
+}
+async function xpText(ctx) {
+  const r = await safeEval(ctx, 'xp-text', () => (window.__hfp ? window.__hfp.xpText() : null));
+  return r.value;
+}
+async function zoneLabel(ctx) {
+  const r = await safeEval(ctx, 'zone-label', () => (window.__hfp ? window.__hfp.zoneLabel() : null));
+  return r.value;
+}
+async function floaters(ctx) {
+  const r = await safeEval(ctx, 'floaters', () => (window.__hfp ? window.__hfp.floaters() : null));
+  return r.value;
+}
+async function nameplates(ctx) {
+  const r = await safeEval(ctx, 'nameplates', () => (window.__hfp ? window.__hfp.nameplates() : null));
+  return r.value;
+}
+async function chatLines(ctx) {
+  const r = await safeEval(ctx, 'chat-lines', () => (window.__hfp ? window.__hfp.chatLines() : null));
+  return r.value;
+}
+async function tooltipStyle(ctx) {
+  const r = await safeEval(ctx, 'tooltip-style', () => (window.__hfp ? window.__hfp.tooltipStyle() : null));
+  return r.value;
+}
+async function fontReport(ctx) {
+  const r = await safeEval(ctx, 'font-report', () => (window.__hfp ? window.__hfp.fontReport() : null));
+  return r.value;
+}
+async function memory(ctx) {
+  const r = await safeEval(ctx, 'memory', () => (window.__hfp ? window.__hfp.memory() : null));
+  return r.value;
+}
+async function audioState(ctx) {
+  const r = await safeEval(ctx, 'audio-state', () => (window.__hfp ? window.__hfp.audioState() : null));
+  return r.value;
+}
+async function regionCensus(ctx, x, z, radius = 20) {
+  const r = await safeEval(ctx, 'region-census', (o) => (window.__hfp ? window.__hfp.regionCensus(o) : null), { x, z, radius });
+  return r.value;
+}
+async function sceneNames(ctx) {
+  const r = await safeEval(ctx, 'scene-names', () => (window.__hfp ? window.__hfp.sceneNames() : null));
+  return r.value;
+}
+
+async function teleport(ctx, x, z) {
+  const r = await safeEval(ctx, 'teleport', (a) => (window.__hfp ? window.__hfp.teleport(a.x, a.z) : null), { x, z });
+  return r.value;
+}
+
+module.exports = {
+  PROBE_SOURCE,
+  hudRects,
+  xpText,
+  zoneLabel,
+  floaters,
+  nameplates,
+  chatLines,
+  tooltipStyle,
+  fontReport,
+  memory,
+  audioState,
+  regionCensus,
+  sceneNames,
+  installProbe,
+  ensureProbe,
+  safeEval,
+  snapshot,
+  light,
+  playerPos,
+  domState,
+  findText,
+  markers,
+  installBusProbe,
+  readBus,
+  minimapStats,
+  teleport,
+};
