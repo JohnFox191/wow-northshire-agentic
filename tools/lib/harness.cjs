@@ -931,6 +931,15 @@ class Harness {
       }
     }
 
+    // PROVENANCE tripwire (PIN C6 pins this behaviour): a uiState ledger riding the artifact must
+    // carry projectUiState's stamp. Only the projector writes it, so a re-inlined copy — the exact
+    // failure C4's wiring decision guards — surfaces here as a loud P0 at artifact time instead of
+    // drifting from the pinned key set silently.
+    {
+      const unstamped = ledgerProvenance(this.shots);
+      if (unstamped.length) this.findings.add('P0', 'uiState-unstamped-ledger', `${unstamped.length} shot(s) carry a uiState ledger that did not come from projectUiState`, `unstamped: ${unstamped.join(', ')} — restore the projectUiState call; an inline ledger drifts from its pinned key set silently.`);
+    }
+
     const errors = this.errorSnapshot();
     const counts = (recCountInfo && recCountInfo.counts) || (recFull && recFull.events ? countEvents(recFull.events) : {});
     const busEvents = recFull ? recFull.events : [];
@@ -1388,8 +1397,18 @@ function summarizeGameplay({ counts = {}, busEvents = [], counters = {} }) {
  *  so the KEY SET is testable (tools/tests_decision_pins.cjs asserts the exact 13 names) — the
  *  telemetry shots projection already silently dropped fields once this round, and a pose card
  *  missing camPitchDeg or forma is exactly the "guard whose input is dropped upstream" shape. */
+// The projector stamps its output. A constant ONLY this function writes — prose cannot emit it,
+// and an inline re-copy of the ledger enumerates fields by hand, so it arrives UNSTAMPED and the
+// provenance tripwire below fails LOUD at artifact time. tests_decision_pins C5/C6 assert this
+// BEHAVIOUR (stamp in the runtime artifact, unstamped copy flagged), never the name in the text.
+const LEDGER_STAMP = 'v1';
 function projectUiState(st) {
-  return { hp: st.hp, dead: st.dead, overlays: st.overlays, camera: st.camera, player: st.player, camDist: st.camDist, camPitchDeg: st.camPitchDeg, wantedCamDist: st.wantedCamDist, springSettled: st.springSettled, tier: st.tier, urlTier: st.urlTier, forma: st.forma, gamePhase: st.gamePhase };
+  return { _ledger: LEDGER_STAMP, hp: st.hp, dead: st.dead, overlays: st.overlays, camera: st.camera, player: st.player, camDist: st.camDist, camPitchDeg: st.camPitchDeg, wantedCamDist: st.wantedCamDist, springSettled: st.springSettled, tier: st.tier, urlTier: st.urlTier, forma: st.forma, gamePhase: st.gamePhase };
 }
 
-module.exports = { Harness, summarizeSnapshot, summarizeGameplay, exitCode, BUS_NAMES, projectUiState };
+/** Names of shots whose uiState was NOT issued by projectUiState (unstamped ledger = inline copy). */
+function ledgerProvenance(shots) {
+  return (shots || []).filter((s) => s && s.uiState && s.uiState._ledger !== LEDGER_STAMP).map((s) => s.name);
+}
+
+module.exports = { Harness, summarizeSnapshot, summarizeGameplay, exitCode, BUS_NAMES, projectUiState, ledgerProvenance, LEDGER_STAMP };

@@ -16,8 +16,11 @@
  *         DIFFERENT (tier carries renderScale). Prose adoption is not the rule; this pin is.
  * PIN C — the pose-card ledger: projectUiState's exact key set (SIZE PRINTED AT RUNTIME
  *  by C1 — this file does not restate it, per the least-verified-number rule: metadata a
- *  suite could pin but prose cannot), and the anti-re-inlining
- *         wiring check that shot() calls it (a re-inlined copy would drift from the pin silently).
+ *  suite could pin but prose cannot); the anti-re-inlining wiring count, taken on
+ *  COMMENT-STRIPPED code so prose cannot satisfy it (C4 — a whole-file count passed on a
+ *  comment on 2026-12-06); and the stamp-provenance pair C5/C6, which assert BEHAVIOUR
+ *  (only executing the projector stamps its output; the artifact choke point flags an
+ *  unstamped inline-shaped ledger) — a behavioural assertion cannot be satisfied by text.
  *
  * Exit: 0 all pins hold · 1 a pin fails (a decision has been quietly undone) · 2 a dependency
  * cannot be loaded (refuses to certify what it could not run).
@@ -87,7 +90,7 @@ const path = require('path');
 
 // ── PIN C: the pose-card ledger key set + wiring ─────────────────────────────────────────────
 {
-  const LEDGER = ['hp', 'dead', 'overlays', 'camera', 'player', 'camDist', 'camPitchDeg', 'wantedCamDist', 'springSettled', 'tier', 'urlTier', 'forma', 'gamePhase'];
+  const LEDGER = ['_ledger', 'hp', 'dead', 'overlays', 'camera', 'player', 'camDist', 'camPitchDeg', 'wantedCamDist', 'springSettled', 'tier', 'urlTier', 'forma', 'gamePhase'];
   if (typeof H.projectUiState !== 'function') {
     assert('C0 projectUiState exported', false, 'not exported — the ledger is back to being inline prose');
   } else {
@@ -97,10 +100,26 @@ const path = require('path');
     assert(`C1 ledger is exactly the pinned ${LEDGER.length}-name key set`, JSON.stringify(keys) === JSON.stringify(LEDGER.slice().sort()), keys.join(','));
     assert('C2 values pass through (camPitchDeg + forma are the seat/era detectors)', rec.camPitchDeg === 14.1 && rec.forma.visible === 222 && rec.springSettled === true, `pitch=${rec.camPitchDeg} forma=${JSON.stringify(rec.forma)} [FIXTURE INPUT, not a census]`);
     assert('C3 unknown fields do not ride the ledger', !('junkField' in rec), Object.keys(rec).includes('junkField') ? 'LEAKED' : 'clean');
+    // C4 — WIRING, read from CODE only. A whole-file regex is prose-satisfiable: deleting the
+    // real call and leaving `projectUiState(` in a comment kept this row GREEN (found
+    // 2026-12-06, tools/prose_satisfiability_audit.py). Count only on a comment-stripped copy —
+    // same conservative policy as the auditor (block comments + full-line //; trailing // kept,
+    // under-stripping is the safe direction).
     const srcTxt = fs.readFileSync(path.join(__dirname, 'lib', 'harness.cjs'), 'utf8');
-    const calls = (srcTxt.match(/(?<!function )projectUiState\(/g) || []).length;
-    const inlined = /rec2\.uiState = \{/.test(srcTxt);
-    assert('C4 shot() CALLS projectUiState and the inline copy stays dead', calls >= 1 && !inlined, `calls=${calls} inline-copy-present=${inlined}`);
+    const strippedCode = srcTxt.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
+    const calls = (strippedCode.match(/(?<!function )projectUiState\(/g) || []).length;
+    const inlined = /\buiState\s*=\s*\{/.test(strippedCode);
+    assert('C4 shot() CALLS projectUiState in CODE (comments stripped) and no inline ledger literal is written', calls >= 1 && !inlined, `calls=${calls} inline-copy-present=${inlined}`);
+    // C5/C6 — BEHAVIOUR, not spelling: only executing the projector emits the stamp, and the
+    // artifact choke point (ledgerProvenance, P0 tripwire in the telemetry assembly) flags any
+    // ledger that did not come from it. Prose cannot satisfy either verdict.
+    assert('C5 runtime ledger output carries the provenance stamp', rec._ledger === H.LEDGER_STAMP && !!H.LEDGER_STAMP, `_ledger=${rec._ledger}`);
+    const inlineCopy = { name: 'sabotage-sim' }; // what a re-inlined writer produces: the fields, hand-enumerated, no stamp
+    inlineCopy.uiState = {};
+    for (const kk of LEDGER) if (kk !== '_ledger' && kk !== 'ok') inlineCopy.uiState[kk] = st[kk];
+    const honest = [{ name: 'a', uiState: rec }, inlineCopy];
+    const flagged = H.ledgerProvenance(honest);
+    assert('C6 artifact choke point flags an unstamped (inline-shaped) ledger and clears a real one', flagged.length === 1 && flagged[0] === 'sabotage-sim', `flagged=${JSON.stringify(flagged)}`);
   }
 }
 
