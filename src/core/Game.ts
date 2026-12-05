@@ -37,13 +37,36 @@ export class Game implements GameContract {
   headless = params.get('headless') === '1';
   /** ?perf=1 — force the low tier from boot (Daytona perf runs) */
   perf = params.get('perf') === '1';
+  /** ?tier=full|low|minimal — force AND lock a tier for deterministic benchmarking.
+   *  No shipped URL uses this; the ?tier-less default path keeps the live auto-governor.
+   *  (Render Performance & SwiftShader FPS Lead — bench hook.) */
+  tierLock = ['full', 'low', 'minimal'].includes((params.get('tier') || '').toLowerCase());
   time = 0;
 
   private systems: System[] = [];
   private running = false;
   private fpsSamples: number[] = [];
-  /** render-buffer scale applied by the tier governor (1 / 0.8 / 0.65) */
+  /** B17 hysteresis governor: minimum real-time ms between any two tier changes, so a
+   *  transient combat dip can neither cascade multiple tiers nor flicker back and forth. */
+  private lastTierChange = performance.now();
+  private static readonly TIER_DWELL = 5000;      // ms between tier moves
+  private static readonly DROP_TO_LOW = 9;         // step DOWN full→low below this avg fps
+  private static readonly DROP_TO_MIN = 6;         // step DOWN low→minimal below this avg fps
+  private static readonly RISE_TO_LOW = 22;        // step UP minimal→low above this avg fps
+  private static readonly RISE_TO_FULL = 40;       // step UP low→full above this avg fps
+  /** render-buffer scale applied by the tier governor (1 / 0.85 / 0.55 — CSS-upscaled) */
   private renderScale = 1;
+  /**
+   * Tier-side world knobs the frozen `quality` contract doesn't cover, so they live as
+   * plain Game fields (the {grass,fps,lowFx,tier} contract shape is untouched). World /
+   * Dressing / Ctx read these and shed per-frame work when the governor steps down:
+   *   dressLevel — 0 full, 1 low (thin farm/bush/rock density), 2 minimal (also drop far
+   *                pines + rocks + farm crops).
+   *   sway       — when false, Ctx skips the per-frame banner vertex-waves + flicker
+   *                (CPU) and World freezes the wind uniform (GPU trig) on all foliage.
+   */
+  dressLevel: 0 | 1 | 2 = 0;
+  sway = true;
 
   registerSystem(s: System): void {
     this.systems.push(s);
@@ -88,14 +111,35 @@ export class Game implements GameContract {
     // P0 perf (CI1 addendum): ?perf=1 forces the low tier from start — AFTER system inits, so
     // World's own ?perf hook (setPixelRatio 0.85) cannot out-rank the governor's viewport.
     if (this.perf) this.setTier('low');
+    // B22: the documented ?quality=low|medium|minimal entry point existed in the docs but was
+    // never read, so it changed nothing. Map it to setTier so it actually applies the tier's
+    // pixel/geometry work (renderScale + far + dressing). Like ?perf it sets the START tier and
+    // leaves the live governor free to adapt; ?tier=... below still wins and freezes.
+    const qParam = (params.get('quality') || '').toLowerCase();
+    if (qParam === 'low' || qParam === 'medium') this.setTier('low');
+    else if (qParam === 'minimal' || qParam === 'potato' || qParam === 'lowest') this.setTier('minimal');
+    // ?tier=full|low|minimal — force AND lock one tier (deterministic FPS bench +
+    // before/after art A/B). setTier still steps down to low/minimal; ?tier=full simply
+    // freezes the default high tier. The lock then stops the live governor.
+    const tierParam = (params.get('tier') || '').toLowerCase();
+    if (tierParam === 'full' || tierParam === 'low' || tierParam === 'minimal') {
+      this.setTier(tierParam as QualityTier);
+      this.tierLock = true;
+    }
     this.bus.emit('game.ready', undefined);
-    let last = performance.now();
+    // B19/B22: seed `last` from the FIRST rAF timestamp, NOT construction time. rAF timestamps
+    // can lag performance.now() at boot, so the first (now - last) went NEGATIVE, driving
+    // game.time — and every HUD/minimap/VFX accumulator that reads it — into debt (the minimap
+    // disc was transparent for the first several seconds). dt is now clamped on both ends.
+    let last = 0;
     const loop = (now: number) => {
-      const raw = (now - last) / 1000;                 // TRUE frame time…
-      // W1b: the rAF timestamp can briefly run *behind* performance.now() in headless
-      // SwiftShader — a negative dt turns the camera's 1-0.0015^dt follow factor negative
-      // and the lerp diverges (camPos.y -118000 observed). Clamp both ends.
-      const dt = Math.max(0, Math.min(0.1, raw));      // …physics stays clamped (anti-tunnel)
+      if (last === 0) { last = now; requestAnimationFrame(loop); return; }  // first frame: seed only
+      const raw = (now - last) / 1000;                 // TRUE frame time (now always >= 0)
+      // W1b: a negative dt (the rAF timestamp briefly lagging performance.now() in headless
+      // SwiftShader) turns the camera's 1-0.0015^dt follow factor negative and the lerp
+      // diverges (camPos.y -118000 observed). The first-frame seed above kills the bogus first
+      // delta; clamping both ends here is belt-and-braces (anti-tunnel + no accumulator debt).
+      const dt = Math.min(0.1, Math.max(0, raw));      // …physics stays clamped
       last = now;
       this.time += dt;
       this.sampleFps(raw, now);                        // governor must see the UCLAMPED delta
@@ -112,11 +156,12 @@ export class Game implements GameContract {
    * 1/dt, so a 2 fps frame still reported ≥10 and `avg < 9` could never fire. FPS is now
    * measured from the raw, unclamped delta; the 30-sample window ≈ 15 s in a 2 fps
    * SwiftShader run, and an 8 s real-time grace keeps init/first-bake stutter from tripping it.
-   * Tiers (one-way down): avg <10 → 'low' (grass off, viewport ×0.8, far 260);
+   * Tiers (B17 two-way hysteresis): avg <10 → 'low' (grass off, viewport ×0.8, far 260);
    *                      avg <5  → 'minimal' (viewport ×0.65; sway/banner/extra shaders off
    *                                 by reading quality.lowFx/tier).
    */
   private sampleFps(raw: number, now: number): void {
+    if (this.tierLock) return;                        // bench: tier frozen — never retune
     if (raw <= 0 || raw > 2) return;                   // skip hidden-tab rAF pauses entirely
     this.fpsSamples.push(1 / raw);
     if (this.fpsSamples.length > 30) this.fpsSamples.shift();
@@ -124,25 +169,40 @@ export class Game implements GameContract {
     const avg = this.fpsSamples.reduce((a, b) => a + b, 0) / this.fpsSamples.length;
     this.quality.fps = Math.round(avg);
     if (this.fpsSamples.length < 30 || now - this.startedAt < 8000) return;
-    if (avg < 5 && this.quality.tier !== 'minimal') this.setTier('minimal');
-    else if (avg < 10 && this.quality.tier === 'full') this.setTier('low');
+    // B17 hysteresis: one notch per change, Game.TIER_DWELL minimum between changes, and a
+    // wide dead-band (RISE_* well above DROP_*) so a transient combat dip can neither cascade
+    // two tiers nor flicker, and the game climbs back once the load clears.
+    if (now - this.lastTierChange < Game.TIER_DWELL) return;
+    const t = this.quality.tier;
+    if (t === 'full' && avg < Game.DROP_TO_LOW) this.setTier('low');
+    else if (t === 'low' && avg < Game.DROP_TO_MIN) this.setTier('minimal');
+    else if (t === 'minimal' && avg > Game.RISE_TO_LOW) this.setTier('low');
+    else if (t === 'low' && avg > Game.RISE_TO_FULL) this.setTier('full');
   }
 
   /** Step DOWN a quality tier (never back up mid-session). Viewport scale + far plane are
    *  applied here; scene-side consumers read quality.grass/lowFx (World polls) or listen
    *  to 'quality.tier' / 'quality.changed'. */
   setTier(tier: QualityTier): void {
-    const rank: Record<QualityTier, number> = { full: 0, low: 1, minimal: 2 };
-    if (rank[tier] <= rank[this.quality.tier]) return;
+    if (tier === this.quality.tier) return;            // B17: both directions now (recover allowed)
+    this.lastTierChange = performance.now();           // arm the dwell for whichever way we moved
     this.quality.tier = tier;
-    if (tier !== 'full') { this.quality.grass = false; this.quality.lowFx = true; }
-    this.renderScale = tier === 'minimal' ? 0.65 : tier === 'low' ? 0.8 : 1;
+    this.quality.grass = tier === 'full';
+    this.quality.lowFx = tier !== 'full';
+    // Real work per tier — the fixed per-frame cost (draw calls + vertices) is what the
+    // governor must attack, not just pixels. far-plane + dressing density + sway are the
+    // geometry/CPU levers; renderScale is the pixel lever (the canvas stays full-viewport
+    // and the compositor upscales the smaller backing store, so low internal res = free).
+    this.renderScale = tier === 'minimal' ? 0.55 : tier === 'low' ? 0.85 : 1;
+    this.dressLevel = tier === 'minimal' ? 2 : tier === 'low' ? 1 : 0;
+    this.sway = tier === 'full';
     this.applyViewport();
-    this.camera.far = tier === 'full' ? 400 : 260;
+    this.camera.far = tier === 'full' ? 400 : tier === 'low' ? 260 : 160;
     this.camera.updateProjectionMatrix();
-    this.bus.emit('chat', { channel: 'system', text: tier === 'minimal'
-      ? 'Auto-quality: minimal (render scale 65%, far plane 260)'
-      : 'Auto-quality: reduced (render scale 80%, far plane 260)' });
+    this.bus.emit('chat', { channel: 'system', text:
+      tier === 'minimal' ? 'Auto-quality: minimal (render 55%, far 160, dressing thinned)'
+        : tier === 'low' ? 'Auto-quality: reduced (render 85%, far 260, dressing reduced)'
+          : 'Auto-quality: restored to full quality' });
     this.bus.emit('quality.changed', { grass: this.quality.grass, lowFx: this.quality.lowFx, fps: this.quality.fps });
     this.bus.emit('quality.tier', { tier });
     this.fpsSamples.length = 0;                        // re-baseline the window post-change

@@ -659,8 +659,16 @@ export function lancetTexture(seed = 1): THREE.CanvasTexture {
 }
 
 /** Soft round puff used for clouds, mist and glow (alpha-only look, white rgb). */
+// PERF(B1): memoised by (power,seed) so a mist/cloud puff is never re-baked or re-uploaded on a
+// later request. It is one large radial blob plus nine soft sub-blobs — all very low frequency —
+// so a 64² source minifies to the same silhouette as 128² on screen while using a quarter of the
+// VRAM and a shorter mip chain. Signature unchanged (power still accepted, still unused).
+const _puff: Record<string, THREE.CanvasTexture> = {};
 export function puffTexture(power: number = 1.6, seed = 5): THREE.CanvasTexture {
-  const N = 128;
+  const key = `${power}|${seed}`;
+  const hit = _puff[key];
+  if (hit) return hit;
+  const N = 64;
   const k = makeCanvas(N); const { c, w, h } = k; const R = mulberry32(seed);
   c.fillStyle = 'rgba(255,255,255,0)'; c.fillRect(0, 0, w, h);
   blob(c, w / 2, h / 2, w * 0.5, 'rgba(255,255,255,0.95)');
@@ -668,12 +676,22 @@ export function puffTexture(power: number = 1.6, seed = 5): THREE.CanvasTexture 
   const t = toTex(k.canvas, { srgb: false });
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   void power;
+  _puff[key] = t;
   return t;
 }
 
 /** Radial glow (lantern halos, level-up burst, waterfall mist). */
+// PERF(B1): the warm AND cold glow materials ask for the SAME (0.9,0.0) mask, so the map is
+// cached by (inner,outer) — one shared 64² texture instead of two identical 128² uploads.
+// A pure radial gradient carries no high-frequency detail, so 64² is indistinguishable from
+// 128² once the additive billboard is minified through the mipmap chain. Static + memoised:
+// zero re-paint/re-upload risk if a caller ever reaches for it again.
+const _glow: Record<string, THREE.CanvasTexture> = {};
 export function glowTexture(inner: number = 0.9, outer: number = 0.0): THREE.CanvasTexture {
-  const N = 128;
+  const key = `${inner}|${outer}`;
+  const hit = _glow[key];
+  if (hit) return hit;
+  const N = 64;
   const k = makeCanvas(N); const { c, w, h } = k;
   const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
   g.addColorStop(0, `rgba(255,255,255,${inner})`);
@@ -682,12 +700,17 @@ export function glowTexture(inner: number = 0.9, outer: number = 0.0): THREE.Can
   c.fillStyle = g; c.fillRect(0, 0, w, h);
   const t = toTex(k.canvas, { srgb: false });
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  _glow[key] = t;
   return t;
 }
 
 /** Sun disc with a long soft corona (billboard, additive). */
+// PERF(B1): 256² → 128². The corona is a smooth radial gradient and the 16 rays are additive
+// and α≤0.11, so a 128² source (with the ray radii + widths halved to keep the composition
+// identical) minifies to the same sky disc at a quarter of the VRAM and a shorter mip chain.
+// ClampToEdge additive billboard — never tiles across a wall/ground, so no blur risk.
 export function sunTexture(): THREE.CanvasTexture {
-  const N = 256;
+  const N = 128;
   const k = makeCanvas(N); const { c, w, h } = k;
   const cx = w / 2, cy = h / 2;
   const g = c.createRadialGradient(cx, cy, 0, cx, cy, cx);
@@ -697,12 +720,12 @@ export function sunTexture(): THREE.CanvasTexture {
   g.addColorStop(0.55, 'rgba(255,190,130,0.14)');
   g.addColorStop(1, 'rgba(255,180,120,0)');
   c.fillStyle = g; c.fillRect(0, 0, w, h);
-  for (let i = 0; i < 16; i++) { // rays
+  for (let i = 0; i < 16; i++) { // rays (radii/width halved from the old 256² source)
     const a = (i / 16) * Math.PI * 2;
     c.strokeStyle = `rgba(255,236,200,${0.05 + (i % 3) * 0.03})`;
-    c.lineWidth = 3 + (i % 4) * 3;
-    c.beginPath(); c.moveTo(cx + Math.cos(a) * 20, cy + Math.sin(a) * 20);
-    c.lineTo(cx + Math.cos(a) * 118, cy + Math.sin(a) * 118); c.stroke();
+    c.lineWidth = 1.5 + (i % 4) * 1.5;
+    c.beginPath(); c.moveTo(cx + Math.cos(a) * 10, cy + Math.sin(a) * 10);
+    c.lineTo(cx + Math.cos(a) * 59, cy + Math.sin(a) * 59); c.stroke();
   }
   const t = toTex(k.canvas);
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;

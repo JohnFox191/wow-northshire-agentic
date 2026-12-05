@@ -209,6 +209,21 @@ export function withVC(mat: THREE.Material): THREE.Material {
   return c;
 }
 
+/**
+ * ONE shared vertex-coloured white lambert. Every solid-colour, untextured prop that
+ * Kit.flat() folds in merges into a single draw because they all reference this exact
+ * material instance. MeshLambert multiplies material.color(white) × vertexColor, so a
+ * solid colour set on the vertex `color` attribute shades identically to a per-material
+ * `lam({colour})` — the high-tier look is preserved while ~N materials collapse to 1.
+ */
+let _flatMat: THREE.MeshLambertMaterial | null = null;
+export function flatMat(): THREE.MeshLambertMaterial {
+  if (_flatMat) return _flatMat;
+  _flatMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
+  _flatMat.name = 'flatVC';
+  return _flatMat;
+}
+
 export class Kit {
   private parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
   private m = new THREE.Matrix4();
@@ -276,6 +291,38 @@ export class Kit {
   /** plain box in a named tile material (terrace slabs, plaza stone, etc.) */
   boxTile(tile: AtlasTile, w: number, h: number, d: number, xf: Xf = {}, mpt = 1.6, tint: number | readonly [number, number, number] = 1): void {
     this.add(geoBox(w, h, d, mpt), tileMat(tile), xf, tint);
+  }
+
+  /**
+   * FLAT-COLOUR merge path — the primary draw-call killer. Every untextured,
+   * solid-colour primitive routed through here lands in ONE shared vertex-coloured
+   * material bucket (`flatMat`), so dozens of bespoke `lam('book'/'gold'/'blood'/…)`
+   * fittings collapse to a SINGLE draw call. The colour is baked into the per-vertex
+   * `color` attribute and the material base is white, so MeshLambert renders
+   * pixel-for-pixel like a solid `lam(colour)` did — the HIGH-tier look is identical.
+   * `colour` is a hex sRGB value (same space as the old `lam({color})`).
+   */
+  flat(geo: THREE.BufferGeometry, colour: number, xf: Xf = {}): void {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    if (g.getAttribute('uv1')) g.deleteAttribute('uv1');
+    if (g.getAttribute('color')) g.deleteAttribute('color');
+    const n = g.getAttribute('position').count;
+    const c = new THREE.Color(colour);            // sRGB hex → linear working space
+    const carr = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { carr[i * 3] = c.r; carr[i * 3 + 1] = c.g; carr[i * 3 + 2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(carr, 3));
+    const { p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1] } = xf;
+    this.q.setFromEuler(this.e.set(r[0], r[1], r[2]));
+    this.m.compose(new THREE.Vector3(p[0], p[1], p[2]), this.q, new THREE.Vector3(s[0], s[1], s[2]));
+    g.applyMatrix4(this.m);
+    const mat = flatMat();
+    let list = this.parts.get(mat);
+    if (!list) { list = []; this.parts.set(mat, list); }
+    list.push(g);
+  }
+  /** convenience: a flat-colour box (metre UVs unused — flat colour has no texture). */
+  flatBox(colour: number, w: number, h: number, d: number, xf: Xf = {}): void {
+    this.flat(geoBox(w, h, d), colour, xf);
   }
 
   /** box in an explicit (already tile-textured) material — keeps a whole building on one draw */
