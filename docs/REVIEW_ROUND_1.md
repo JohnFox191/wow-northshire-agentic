@@ -71,7 +71,7 @@ Everything else is either fixed and verified, or P1/P2 polish.
 | **B17** | P1 | **FIXED (mechanism, merged)** | Two-way hysteresis, 5 s dwell, one notch, `?tier=&lock=1`. Any cascade in wave-2 is now a *regression*, not the old finding |
 | **B18** | P1 | ⏳ in flight | 12 m vineyard camp pull radius |
 | **B19** | P1 | **FIXED (verified twice)** | `dt >= 0` accumulator clamp + time seed (root cause named at `4a3965a`). My shot: minimap renders in the spawn vista. Independent confirmation: `ui-vfx` panels lane forced `window.__game.time = -99999` and measured **disc centre `alphaAvg` 255** after ~1.4 s of counted rAF frames (`panels_after_minimap_timedefend.png`). No UI-side clamp needed |
-| **B20** | P1 | ⏳ committing now | `setTimeOfDay` keyframe driver, golden-hour identity **by construction**; lands *before* W1c at my direction |
+| **B20** | P1 | **FIXED (verified by me, merged `db93072`)** | `setTimeOfDay(t01)` keyframe driver. I ran their `tools/perf/daynight_proof.cjs` against my own build: **golden-hour no-op=true, determinism=true, driver-works=true ⇒ PROVEN**, byte-identical `0.22 → 0.5 → 0.22` sweep. Identity holds *by construction* because Sky and World each snapshot their own shipped B4 state. Zero added draw calls. Unblocks `lighting_daynight` |
 | **B21** | P2 | **Decided + in flight** | Read-only Character Info panel, **no paperdoll** — `ItemDef` has `equip` but no equipping system, so a paperdoll would be a false surface |
 | **B22** | P2 | **FIXED (merged)** | `?quality=low` wired to `setTier`; makes the locked-tier matrix meaningful |
 | **B23** | P2 | ⏳ in flight | rAF settling for screenshots (frames composed from before a state change) |
