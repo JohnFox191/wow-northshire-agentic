@@ -60,6 +60,9 @@ const DESCENT_S = (() => {
 /** One floor bay of the drift. The visible floor slabs in buildTunnel are built at exactly
  *  these heights, so feet and rock coincide; the old drift laid ONE flat slab per polyline
  *  segment (up to 0.76 m off the analytic ramp) while heightAt walked a smooth incline. */
+/** Brightness gain on the mine's own rock (see buildMine): 1.0 shipped an albedoMean of 0.236. */
+const CAVE_ROCK_GAIN = 1.95;
+
 const BAY = DESCENT_S / Math.max(1, Math.round(DESCENT_S / 0.9));
 /** Which bay's lantern card carries the drift's PointLight: the card nearest 40% down the
  *  drift (just past the first bend). Kept on the same 8-bay rhythm as the cards themselves. */
@@ -202,10 +205,18 @@ export function buildMine(ctx: Ctx, mats: Mats): THREE.Group {
   const inn = LANDMARKS.mineInterior;
 
   // ---- dedicated single-tile materials (never the shared atlas — see header) -------------
+  // ATMOSPHERE-LANE FOLD-IN (measured, routed through the coordinator): caveRockTexture's
+  // albedoMean is 0.236 — roughly a fifth of the grass outside — and the seam carried a cool
+  // #a9bccf tint on top, so the drift read as painted black at any sun position and the
+  // lanterns below had nothing to light. Colour components ABOVE 1 are legal in three and
+  // simply scale the map, so the gain lives here rather than in ProceduralTextures.ts (not
+  // this lane's file): R>G>B keeps it a warm Elwynn sandstone grey instead of a blue cast.
   const caveRock = lam('mineCaveRock', { map: caveRockTexture() });
+  caveRock.color.setRGB(CAVE_ROCK_GAIN, CAVE_ROCK_GAIN * 0.89, CAVE_ROCK_GAIN * 0.75);
   const shingle = lam('mineShingle', { map: shingleTexture() });
   const spoil = lam('mineSpoil', { map: spoilTexture() });
-  const seam = lam('mineSeam', { map: caveRockTexture(), color: 0xa9bccf });
+  const seam = lam('mineSeam', { map: caveRockTexture() });
+  seam.color.setRGB(CAVE_ROCK_GAIN * 0.72, CAVE_ROCK_GAIN * 0.66, CAVE_ROCK_GAIN * 0.62);
   const timber = mats.plankDark;
   const timberPale = mats.plank;
 
@@ -503,7 +514,7 @@ function buildTunnel(ctx: Ctx, mats: Mats, caveRock: THREE.Material, x1: number,
   const k = new Kit();
   const ceil = TUN_CEIL;
   const timber = mats.plankDark;
-  const seam = lam('mineSeam', { map: caveRockTexture(), color: 0xa9bccf });   // cached: same instance as the yard
+  const seam = lam('mineSeam', { map: caveRockTexture() });   // cached: same instance as the yard
   // One bay per BAY metres of drift: the floor/ceiling/walls of a bay sit at EXACTLY the
   // height tunnelFloor() returns inside it, so the avatar never walks knee-deep in the floor
   // slab or floats over it (the old shell was one flat slab per polyline segment).
