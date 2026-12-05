@@ -5,8 +5,11 @@
 - `f95b1d6` — `branch build (perf-render)`: `?scale` bench override, `?noforms` props seam, governor
   notice de-accumulation, and the four measurement scenarios. → the floor sweep, overdraw, props cost,
   sharpness pair, and pacing-BEFORE tables.
-- `0ddea52` — `branch build (perf-render)`: `?nodress` dressing seam, governor **fast startup-probe**,
-  SHA/clock labelling, `dressing_2b` ladder. → the dressing kill-or-cure and pacing-AFTER tables.
+- `0ddea52` — `branch build (perf-render)`: `?nodress` dressing seam, governor **fast startup-probe
+  (first cut, failed honestly in Daytona)**, SHA/clock labelling, `dressing_2b` ladder. → the dressing
+  kill-or-cure tables.
+- `621f61c` — `branch build (perf-render)`: B41 governor fix v2 (**harmonic** window fps + 8 s
+  healthy-disarm gate) — the pacing-AFTER table, measured in `fleet2c`.
 
 **Clock on every timing number:** wall-clock `requestAnimationFrame` timestamps, patched before any
 page script, `fps = frames/Δt`, p50/p95/worst from raw consecutive timestamps (never Game.ts's
