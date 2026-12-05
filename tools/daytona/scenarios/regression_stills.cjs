@@ -346,12 +346,58 @@ async function drainSentinels(page) {
     return !!(ov && cs && cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05);
   }).catch(() => null);
 
+  // ── PER-POSE CAMERA FRAMING (the trap the Director found). teleport(x,z,{seat:true}) and frame(id)
+  // both write camPitch = 0.32 / camDist = 8.2 (Runtime.ts:379-391) and NOTHING in the seam puts it
+  // back — measured on this build: rest 14.09 deg / camDist 7.40 m, one seat -> 20.42-21.07 deg /
+  // 8.20 m, and every later plain teleport keeps it. So a row that seats once, early, silently grades
+  // every later still at a framing it believes it did not use. Elevation is read from the camera's
+  // world forward AFTER settled frames, and positive means looking DOWN (cameras look down local -Z;
+  // reading +col2 inverts the sign, which this lane already did once).
+  const camFraming = () => page.evaluate(() => {
+    const g = window.__game; const cam = g && g.camera; const p = g && g.player;
+    if (!cam) return { measurable: false, why: 'no camera handle at this SHA (window.__game.camera)' };
+    cam.updateMatrixWorld(true);
+    const e = cam.matrixWorld.elements;
+    const f = { x: -e[8], y: -e[9], z: -e[10] };
+    const len = Math.hypot(f.x, f.y, f.z) || 1;
+    return { measurable: true,
+             elevation_deg: +(-Math.asin(f.y / len) * 180 / Math.PI).toFixed(2),
+             cam_height_m: +cam.position.y.toFixed(2),
+             cam_dist_m: +Math.hypot(cam.position.x - p.position.x, cam.position.y - p.position.y,
+                                      cam.position.z - p.position.z).toFixed(2),
+             cam_pitch_written: p && p.camPitch != null ? +p.camPitch.toFixed(4) : null,
+             cam_dist_written: p && p.camDist != null ? +p.camDist.toFixed(2) : null };
+  }).catch((e) => ({ measurable: false, why: String(e).slice(0, 70) }));
+
+  // This row never asks for a seat and never calls frame(); assert that rather than assume it, and
+  // print it, so a future edit that adds one cannot silently reframe every pose after it.
+  const seatDiscipline = { this_row_passed_seat_or_frame: false,
+    because: 'poses are yaw-only (teleport {face} / aimAt). A seat would move elevation from ~14 deg '
+           + 'to ~20.7 deg and camDist 7.40 -> 8.20 m, and the seam cannot undo it.',
+    audit: 'verified two ways: grep of this file for seat:true and .frame( returns nothing, AND every '
+         + 'pose below carries camera_framing.cam_pitch_written, which is 0.32 only if something seated '
+         + 'the camera. The runtime check is the one that cannot rot.' };
+
+  let firstFraming = null;
+  const framingAt = async (poseKey) => {
+    const f = await camFraming();
+    if (f.measurable && firstFraming == null && f.elevation_deg != null) firstFraming = f.elevation_deg;
+    if (f.measurable && firstFraming != null) {
+      f.drift_from_first_pose_deg = +(f.elevation_deg - firstFraming).toFixed(2);
+      f.seated = f.cam_pitch_written != null && f.cam_pitch_written >= 0.3;   // 0.32 is the seat constant
+      f.framing_note = f.seated ? 'POSE IS SEATED (camPitch 0.32): this still is NOT at the resting framing'
+        : (Math.abs(f.drift_from_first_pose_deg) > 1.5 ? 'elevation drifted >1.5 deg from the row\'s first pose without a seat — framing is not what the pose claims'
+          : 'elevation consistent with the resting spring camera; residual drift follows terrain height, not seating');
+    }
+    return f;
+  };
+
   const gameStateAt = async () => {
     const s = await st();
     return { phase: s && s.phase ? s.phase : 'play (assumed; snapshot has no phase field)',
              hp: s && s.player ? s.player.hp : null,
              death_overlay_visible: await overlayNow(),
-             claim: 'shot alive, in play — the precondition HARNESS-15 was filed for' };
+             claim: 'shot alive, in play — the precondition HARNESS-15 was written for' };
   };
 
   // The B8 pose is DERIVED from the riverWater mesh rather than typed in. The first B8 row filed
@@ -424,7 +470,9 @@ async function drainSentinels(page) {
     // of one. Without these fields the row could not even show that the derived pose had been used.
     const aliveState = await ensureAlive(p.key);
     await frames(4);
-    const row = { state_precondition: aliveState, game_state: await gameStateAt(),
+    const camAtPose = await framingAt(p.key);
+    const row = { camera_framing: camAtPose, seat_discipline: seatDiscipline,
+      state_precondition: aliveState, game_state: await gameStateAt(),
       pose: p.why, pose_at_xz: p.at, pose_aim_xz: p.aim,
       pose_source: p.pose_source || 'hand-specified in the scenario',
       pose_reachable_in_normal_play: p.reachable, frame_content, water_in_frame: waterInFrame,
@@ -571,35 +619,63 @@ async function drainSentinels(page) {
   //    another FAIL manufactured by my own instrument. So: turn the camera to face the objective and
   //    see whether the marker MOVES ONTO IT. A pointer tracks its target; a beacon floating in the
   //    room does not. That is a measurement, not an opinion about what a marker means.
-  let turnTest = null;
-  if (objProj && objProj.measurable && objProj.in_front === false && visN > 0) {
-    await page.evaluate(() => {
-      const s = window.__WOW_DEBUG__.state();
-      const n = (s.npcs || []).find((x) => /willem/i.test(x.id || ''));
-      if (n) { window.__WOW_DEBUG__.aimAt(n.x, n.z); }
-    }).catch(() => {});
-    await frames(6);
-    turnTest = await page.evaluate(() => {
-      const g = window.__WOW_DEBUG__.game || window.__game;
-      const s = window.__WOW_DEBUG__.state();
-      const n = (s.npcs || []).find((x) => /willem/i.test(x.id || ''));
-      const host = document.querySelector('#markers');
-      const vis = host ? Array.from(host.children).filter((e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
-        return r.width > 2 && r.height > 2 && cs.display !== 'none' && !/hidden/.test(e.className || ''); }) : [];
-      const rects = vis.map((e) => { const r = e.getBoundingClientRect(); return { text: (e.textContent || '').trim().slice(0, 20),
-        cx: Math.round(r.x + r.width / 2), cy: Math.round(r.y + r.height / 2) }; });
-      let proj = null;
-      if (n && g) { const v = new (g.camera.position.constructor)(n.x, (n.y || 0) + 1.2, n.z).project(g.camera);
-        proj = { screen: [+(((v.x * 0.5) + 0.5) * window.innerWidth).toFixed(0), +((1 - ((v.y * 0.5) + 0.5)) * window.innerHeight).toFixed(0)],
-                 in_front: v.z < 1 }; }
-      const nearest = (proj && proj.in_front && rects.length)
-        ? Math.min.apply(null, rects.map((r) => Math.hypot(r.cx - proj.screen[0], r.cy - proj.screen[1]))) : null;
-      return { objective_projection_after_turn: proj, markers_after_turn: rects,
-               nearest_marker_to_objective_px: nearest != null ? Math.round(nearest) : null,
-               tracks_objective: nearest != null && nearest < 70 };
-    }).catch((e) => ({ error: String(e).slice(0, 90) }));
+  // ── THE DISCRIMINATOR, second version. The first asked "is the marker within 70 px of the
+  //    projected objective after one turn?" and it was a coin flip: the objective is 145 m away, so
+  //    the glyph lands near the horizon and a few degrees of final yaw put it either 62 px away
+  //    (run 1: NOT-A-DEFECT) or at y = -58, off the top of the frame, 208 px away (run 2: FAIL).
+  //    Two runs, opposite verdicts, same game — so pixel distance to a distant projected point is
+  //    not an oracle. What IS range-tolerant is MOTION: turn the camera through a yaw sweep and see
+  //    whether the marker sweeps WITH the objective. A pointer tracks its target across a sweep; a
+  //    beacon welded into this room does not move. And when the glyph leaves the viewport the row
+  //    says UNDETERMINED instead of guessing.
+  let sweepTest = null;
+  if (objProj && objProj.measurable && visN > 0) {
+    const samples = [];
+    for (const dyaw of [0, 18, -18, 36]) {
+      await page.evaluate((d) => {
+        const s = window.__WOW_DEBUG__.state(); const p = s.player;
+        const n = (s.npcs || []).find((x) => /willem/i.test(x.id || ''));
+        const g = window.__game;
+        if (!n || !g) return;
+        // orbit the objective's bearing by d degrees around the player: a real yaw sweep
+        const base = Math.atan2(n.x - p.x, n.z - p.z) + (d * Math.PI / 180);
+        window.__WOW_DEBUG__.aimAt(p.x + Math.sin(base) * 40, p.z + Math.cos(base) * 40);
+      }, dyaw).catch(() => {});
+      await frames(8);
+      samples.push(await page.evaluate(() => {
+        const g = window.__game; const s = window.__WOW_DEBUG__.state();
+        const cam = g && g.camera; if (!cam) return { measurable: false };
+        cam.updateMatrixWorld(true);
+        const W = window.innerWidth, H = window.innerHeight;
+        const proj = (x, y, z) => { const v = new (g.camera.position.constructor)(x, y, z).project(g.camera);
+          return { x: ((v.x * 0.5) + 0.5) * W, y: (1 - ((v.y * 0.5) + 0.5)) * H, in_front: v.z < 1 }; };
+        const n = (s.npcs || []).find((x) => /willem/i.test(x.id || ''));
+        const host = document.querySelector('#markers');
+        const vis = host ? Array.from(host.children).filter((e) => { const r = e.getBoundingClientRect();
+          const cs = getComputedStyle(e); return r.width > 2 && r.height > 2 && cs.display !== 'none' && !/hidden/.test(e.className || ''); }) : [];
+        const mk = vis.map((e) => { const r = e.getBoundingClientRect(); return { cx: r.x + r.width / 2, cy: r.y + r.height / 2 }; })[0] || null;
+        const o = n ? proj(n.x, (n.y || 0) + 1.2, n.z) : null;
+        return { measurable: !!(o && mk && o.in_front),
+                 objective: o ? { x: Math.round(o.x), y: Math.round(o.y) } : null,
+                 marker: mk ? { x: Math.round(mk.cx), y: Math.round(mk.cy) } : null,
+                 marker_on_screen: !!mk && mk.cy >= 0 && mk.cy <= H && mk.cx >= 0 && mk.cx <= W };
+      }).catch((e) => ({ measurable: false, why: String(e).slice(0, 60) })));
+    }
+    const good = samples.filter((x) => x.measurable);
+    const onScreen = samples.filter((x) => x.marker_on_screen).length;
+    // sign of movement between the first sample and each later one
+    const moves = [];
+    for (let i = 1; i < good.length; i++) {
+      const dm = good[i].marker.x - good[0].marker.x, dop = good[i].objective.x - good[0].objective.x;
+      if (Math.abs(dop) > 60) moves.push({ pair: i, objective_dx: dop, marker_dx: dm, same_sign: Math.sign(dm) === Math.sign(dop) });
+    }
+    const tracked = moves.length > 0 && moves.every((m) => m.same_sign);
+    sweepTest = { samples, usable_pairs: moves.length, marker_on_screen_at: onScreen + '/' + samples.length,
+                  movements: moves, tracks_objective_across_sweep: tracked,
+                  range: (((objProj || {}).distance_m) || null) };
   }
-  const tracksObjective = !!(turnTest && turnTest.tracks_objective);
+  const tracksObjective = !!(sweepTest && sweepTest.tracks_objective_across_sweep);
+  const undeterminable = !!(visN > 0 && sweepTest && (sweepTest.usable_pairs === 0 || sweepTest.marker_on_screen_at.split('/')[0] < 2));
   const mkc = (((indoor || {}).markers_visible_while_player_in_mine_chamber || [])[0]) || {};
   const mkCx = mkc.x != null ? mkc.x + (mkc.w || 0) / 2 : null;
   const mkCy = mkc.y != null ? mkc.y + (mkc.h || 0) / 2 : null;
@@ -607,7 +683,9 @@ async function drainSentinels(page) {
     && Math.hypot(mkCx - objProj.screen[0], mkCy - objProj.screen[1]) < 60);
   R.b32_indoor_marker = Object.assign({}, indoor, {
     state_precondition: b32Alive, game_state: b32State,
-    objective_projection: objProj, marker_center_screen: [mkCx, mkCy], turn_to_objective_test: turnTest,
+    objective_projection: objProj, marker_center_screen: [mkCx, mkCy], yaw_sweep_tracking_test: sweepTest,
+    discriminator_history: 'run 1 (v9) said tracks at 62 px, run 2 (v10) said FAIL at 208 px with the glyph at y=-58;'
+      + ' both were the single-frame pixel-distance test, and the disagreement was the test, not the game',
     instrument_note: 'the objective was 145 m BEHIND the camera in the shooting pose, so a single-frame '
       + 'projection comparison cannot distinguish a pointer from a beacon; the camera is turned and the '
       + 'marker is re-read, which can',
@@ -620,14 +698,13 @@ async function drainSentinels(page) {
             + ' pointer to the outdoor target')),
     verdict: b32State.death_overlay_visible !== false ? 'UNMEASURABLE: death overlay visible (HARNESS-15)'
       : (indoor && /NO #markers host/.test(String(indoor.markers_host))) ? 'UNMEASURABLE: no markers host to read'
-      : (visN > 0 && tracksObjective) ? 'NOT-A-DEFECT as reported: the marker follows the objective when the camera is'
-          + ' turned toward it (' + JSON.stringify(turnTest && turnTest.objective_projection_after_turn) + ', nearest marker'
-          + ' ' + (turnTest && turnTest.nearest_marker_to_objective_px) + ' px), so it is a pointer to an outdoor objective,'
-          + ' not a beacon floating inside this room'
-      : (visN > 0 && turnTest && turnTest.error) ? 'INCONCLUSIVE: the turn-to-objective discriminator threw (' + turnTest.error + ')'
-      : (visN > 0 && turnTest) ? 'FAIL: the player was turned to face the objective and the marker did NOT move onto it'
-          + ' (objective projects to ' + JSON.stringify(turnTest.objective_projection_after_turn) + ', markers at '
-          + JSON.stringify(turnTest.markers_after_turn) + ') — the floating-indoor-marker behaviour stands'
+      : (visN > 0 && undeterminable) ? 'UNDETERMINED: the marker glyph leaves the viewport for most of the yaw sweep (on screen at '
+          + sweepTest.marker_on_screen_at + ' samples) at an objective ' + JSON.stringify(sweepTest.range) + ' m away, so pointer-versus-beacon cannot be decided from screen motion. NOT filed as FAIL: my instrument ran out of frame, it did not find a defect'
+      : (visN > 0 && tracksObjective) ? 'NOT-A-DEFECT as reported: across a +-18/36 deg yaw sweep the marker moves with the projected objective at every usable pair ('
+          + JSON.stringify(sweepTest.movements) + '), so it tracks an outdoor target rather than sitting fixed in this room'
+      : (visN > 0 && sweepTest && sweepTest.usable_pairs > 0) ? 'FAIL: the objective sweeps ' + JSON.stringify(sweepTest.movements.map((m) => m.objective_dx))
+          + ' px across the yaw sweep while the marker moves ' + JSON.stringify(sweepTest.movements.map((m) => m.marker_dx))
+          + ' px without tracking it — a marker pinned in this room, which is the reported behaviour'
       : (visN > 0 && objProj && objProj.measurable === false) ? 'INCONCLUSIVE: a marker is on screen (' + JSON.stringify(mkc) + ') but the'
           + ' objective projection could not be read (' + String((objProj || {}).error) + '), so pointer-to-outdoor-target'
           + ' versus beacon-floating-in-the-room is UNDETERMINED. Not filed as FAIL: my instrument failed, not the game'

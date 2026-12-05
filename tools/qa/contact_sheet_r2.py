@@ -25,7 +25,7 @@ PRIORITY = [
     ('stills_v9', 'still_b8_bridge_river.jpg', 'B8 river at the gate build, alive, water-rect sample'),
     ('stills_v9', 'still_b8_first_pose_invalid.jpg', 'B8 control: the old pose (correctly refused)'),
     ('stills_v9', 'still_b3_mine_entrance.jpg', 'B3 mine entrance, shot ALIVE (HARNESS-15)'),
-    ('stills_v9', 'still_b32_indoor.jpg', 'B32 indoors with quest active: pointer, not beacon'),
+    ('stills_v11', 'still_b32_indoor.jpg', 'B32 indoors with quest active: yaw-sweep test shows the marker TRACKS the outdoor objective (~10 px over 500 px) - pointer, not beacon'),
         ('regression_stills', 'still_b33_abbey_floor.jpg', 'B33 Abbey plaza floor'),
     ('regression_stills', 'still_b33_mine_floor.jpg', 'B33 mine-yard paving'),
     ('regression_stills', 'still_b34_sky.jpg', 'B34: no debug-seam call can move pitch (rest -14.09 deg); an RMB drag reaches 4.42-46.11 deg, so this is NOT-OBSERVABLE-BY-SEAM'),

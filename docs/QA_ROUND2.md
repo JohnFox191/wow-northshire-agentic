@@ -127,7 +127,7 @@ that discovers it inconvenient mid-round. My recommendation is in §11.
 | **B38** | `b38_loot` ×6 | **OPEN (intermittent)** | Daytona + on-host | 4 of 14 verified clicks dropped at the queue→`openLoot` boundary (§6) |
 | **B39** | `regression_stills` | captured, not reproduced | Daytona | at both measured overlap points **the window wins** (§8) |
 | **B12 / core loop** | `core_loop` | UNMEASURED at this frame rate (arithmetic says completable) | Daytona | §5 |
-| B30/B31/B32 | `regression_stills`, shot **alive** | B30 **PASS**, B31 **PASS**, B32 **INCONCLUSIVE (instrument failed)** | on-host (gate build) | §12a: 0 lattice detected · 0 black-material meshes + 0.93 % frame near-black · one marker on screen indoors but the objective-projection discriminator threw |
+| B30/B31/B32 | `regression_stills`, shot **alive**, ×3 runs | B30 **PASS**, B31 **PASS**, B32 **NOT-A-DEFECT** (pointer, not beacon) | on-host (gate build) | §12a: no ground lattice; 0 black-material meshes + 0.9 % frame near-black; and the marker tracks the projected objective to ~10 px across a ±18/36° yaw sweep (on screen 4/4). Run 2's FAIL was the glyph leaving the viewport — kept on record |
 | **B3** | `regression_stills`, alive | **PASS** | on-host | frame mean 0.184 (a death screen reads ≈0.06), entrance σ 0.0538 |
 | L2 survivability | `l2_survivability` | UNMEASURABLE (driver could not hold targets) | on-host | 0 deaths in 20 engagements, 224 damage taken total; 17/20 lost-target; camp phase never reached (§12b) |
 | B34 | `regression_stills` + `probe_pitch` | **NOT-OBSERVABLE-BY-SEAM** (corrected from NOT-OBSERVABLE-IN-GAME) | on-host (gate build) | §16: no seam call can move pitch (resting −14.09°); the Director's RMB drag reaches 4.42°-46.11°, so sky art is reachable in play. Filed as `HOOK-CAMPITCH`, not a camera defect |
@@ -327,6 +327,27 @@ before I caught them**, which is the only reason they are worth listing:
     `#quest-marker`, `.hotbar-slot` and `__WOW_DEBUG__.game` mistakes: **query the seam's real surface before
     treating an absent field as a fact about the game.** A field-name census of `state()` belongs in the QA
     docs for exactly this reason.
+16. **A single-frame pixel-distance oracle for a distant subject is a coin flip.** B32's "is the marker
+    within 70 px of the projected objective" test returned **tracks at 62 px** on one run and **FAIL at
+    208 px** on the next — same pose, same build — because at a 145 m objective the glyph lands near the
+    horizon and can leave the viewport (`y = −58`). Replaced with a **yaw-sweep motion test** (does the
+    marker move *with* the objective across ±18/36°, refusing when it is off-screen), which agrees to
+    ~10 px over 500 px of sweep and is range-tolerant. Recorded so nobody reinstates the pixel version.
+17. **Pixel metrics from one still are not reproducible to the decimals I published.** Three identical
+    re-shoots: B8 water b−g **−0.0318 / −0.0866 / −0.0901** (sign stable, magnitude 2.8× spread), B3 frame
+    mean 0.184 / 0.214 / 0.214. The camera framing is identical (14.09°), so the cause is the **quality
+    governor settling at a different tier each run** — the change is texture/dressing detail, visible in
+    the game's own chat line `Auto-quality: reduced (render 85%, far 260, dressing reduced)`. Verdicts
+    keyed to named thresholds survive; four-decimal quotes do not, and §12a now publishes the spread
+    instead of a single run's digits.
+18. **The camera-seam trap worth knowing before writing any pose row:** `teleport(…, { seat: true })` and
+    `__WOW_DEBUG__.frame(id)` both write `camPitch = 0.32 / camDist = 8.2` and **nothing in the seam
+    reverses it** — every later teleport, `face` or not, keeps the seated framing (§17). `frame`'s
+    docstring advertises orbiting and mentions the re-seat only in passing. My rows are provably clean
+    (`camPitch_written = 0.20` at 7/7 measurable poses), and the stills row now carries per-pose
+    `camera_framing` with a `seated` flag so a future edit cannot reframe silently. Assert
+    `camPitch_written`, not the angle: terrain and wall collision move the measured elevation by ~1°
+    legitimately, while a seat is a 6.6° step.
 
 ---
 
@@ -340,7 +361,7 @@ before I caught them**, which is the only reason they are worth listing:
   **harness-only** and is not in §2. It agrees with Daytona, which is reassuring, not load-bearing.
 * **The +58 frame-time draw** from an earlier round is not reproduced here and is not claimed either way. Only the
   tier-to-tier bound is quoted, because that is what the data supports.
-* **No B30/B31/B32 verdict.** The Director has recorded those three as UNMEASURED for this round, correctly:
+* **No B30/B31/B32 verdict.** The Director had recorded those three as UNMEASURED for this round, correctly at the time; §12a now carries measured verdicts for all three after the alive-state re-shoots:
   they were a gap in the catalog hand-off, not a gap in the run, and silence in a results table is how the next
   B29 gets born. My stills and probe numbers are attached for whoever picks them up.
 * **B33's PASS is a detector PASS.** `dot_pattern.py` self-tests against a lattice I plant at a known period
@@ -393,33 +414,52 @@ build locally (local is admissible for pixel/geometry checks — no fps claim is
 | **B32** floating indoor quest marker | **NOT-A-DEFECT as reported** (pointer, not beacon) | see below |
 | all poses | overlay hidden, `was_dead: false` | 8/8 poses carry the proof |
 
-**B32 was nearly a FAIL manufactured by my own instrument, twice.** The first version queried
-`#quest-marker`/`.quest-marker`, which do not exist (markers are children of `#markers`), so it reported
-"no marker element" as a fact about the game — the same class of mistake as my `#nameplates` one. The
-rewrite found **one marker on screen (23×46 at 652,124, label `"?"`) while the player stands in the mine
-chamber with a quest active**, then tried to decide "pointer at an outdoor objective" versus "beacon
-floating in this room" by projecting the objective to screen — and the projection threw, because I wrote
-`window.__WOW_DEBUG__.game` and **`__WOW_DEBUG__.game` does not exist at this SHA**
-(`tools/qa/probe_keys.cjs` lists the debug surface; `window.__game` is the live handle). The row then
-correctly refused the verdict and printed `INCONCLUSIVE`.
+**B32 took three runs and one reversal, and the reversal was my oracle, not the game.**
 
-Even fixed, that test could not have decided anything: **the objective is 145 m away and behind the camera
-in that pose**, and a point behind the eye projects to mirrored nonsense. So the row now performs the test
-that *can* decide it — **turn the camera to face the objective and see whether the marker moves onto it.**
-A pointer tracks; a beacon in the room does not:
+Run 1 (`stills_v9`) used a single-frame test — turn to face the objective, is the marker within 70 px of
+its projected position? — and passed at 62 px. Run 2 (`stills_v10`, re-shot after the seat investigation)
+**returned FAIL at 208 px**: same pose, same build, same objective (Willem, 145.3 m), and the marker glyph
+sat at **y = −58, off the top of the viewport**. Two runs, opposite verdicts. At 145 m the glyph lands near
+the horizon, so a few degrees of final yaw decide the pixel distance and a fixed 70 px threshold is a coin
+flip. That is not an oracle, and the fix was not to pick the run I liked.
 
-```
-objective projection after turning:  screen (631, 148), in_front: true
-marker after turning:                centre (626, 86),  label "?"
-nearest marker to objective:         62 px        → tracks_objective: true
-```
+Run 3 (`stills_v11`) asks a range-tolerant question instead: **sweep the yaw and see whether the marker
+moves with the objective.** A pointer tracks; a beacon welded into the room does not.
 
-**Verdict: NOT-A-DEFECT as reported.** The marker is the objective pointer aimed at Willem 145 m outside,
-drawn 62 px above his projected position (the offset is where a pointer puts its glyph, not a bug).
-**Residual, for the owner rather than for the ledger:** the marker is labelled `"?"` rather than the
-objective's name, and it stays on screen while the player is indoors — if the design intent is "no marker
-once the objective is unreachable from this room", that is a design decision, and this row's evidence says
-the marker is *behaving*, not *malfunctioning*. B32 can be closed as reported, or re-scoped to the label.
+| yaw offset | objective x | marker x | marker y | on screen |
+|---|---|---|---|---|
+| 0° | 629 | 621 | 71 | yes |
+| +18° | 864 | 865 | 112 | yes |
+| −18° | 415 | 423 | 112 | yes |
+| +36° | 1138 | 1140 | 106 | yes |
+
+Across every usable pair the marker's displacement matches the objective's to within ~10 px over sweeps of
+235, −214 and 509 px, and it stayed on screen at 4/4 samples with a consistent vertical offset (the glyph is
+drawn above the target's head). **Verdict: NOT-A-DEFECT — it is the objective pointer aimed at an outdoor
+target 145 m away, not a beacon floating in the mine chamber.** The FAIL run stays in the artifacts and in
+the row's `discriminator_history` field rather than being deleted, because *2 valid runs agree and the
+disagreement was the instrument* is the kind of statement worth being able to audit.
+
+**Residual, for the owner rather than the ledger:** the marker is labelled `"?"` rather than the objective's
+name, and it stays on screen while the player is indoors — if the intent is "no marker once the objective is
+unreachable from this room", that is a design decision, and this row's evidence says the marker is
+*behaving*, not *malfunctioning*.
+
+**And re-shooting exposed a precision problem in my own numbers.** Three runs of the identical poses:
+
+| metric | run 1 | run 2 | run 3 | what is claimable |
+|---|---|---|---|---|
+| B8 water b − g | −0.0318 | −0.0866 | −0.0901 | **sign**, negative 3/3 — not the third decimal (spread 2.8×) |
+| B3 frame mean | 0.1844 | 0.2139 | 0.2135 | the PASS (criterion > 0.12), with ~16 % run-to-run spread |
+| B3 entrance σ | 0.0512 | 0.0721 | 0.0717 | the PASS (> 0.05), same spread |
+| B31 near-black fraction | 0.0089 | 0.0090 | 0.0086 | 0.9 %, stable |
+
+The camera elevation is identical across runs (14.09°), so the drift is not pose — it is the **quality
+governor settling at a different tier per run** (chat even says so: `Auto-quality: reduced (render 85%, far
+260, dressing reduced)`), which changes texture and dressing detail and therefore pixel statistics. Any
+single-still metric quoted to four decimals at this build is over-claiming; sign plus a named threshold is
+what survives. That applies to numbers I published earlier today, and they are corrected above rather than
+quietly re-quoted.
 
 ### 12b. Does a fresh Level 2 survive `kobold_camp_cleanup`?
 
@@ -706,7 +746,7 @@ changes them. Consequences, in order of who cares:
 3. **For every visual row in this report, including my own:** every "pose aimed at X" I wrote controls
    **yaw only**, over a fixed downward tilt. That is why the discipline of *proving the subject is inside
    the frame numerically* mattered — B2 (inverse-distance arithmetic on the board), B8 (sampling inside the
-   water's own projected rectangle) and B32 (turn-to-objective, marker lands within 62 px) all survive this
+   water's own projected rectangle) and B32 (yaw-sweep tracking, marker agrees with the objective to ~10 px over 500 px of sweep) all survive this
    finding precisely because none of them trusted the pose description. Rows that had relied on "the pose
    says it is looking at the thing" would have been wrong, and I checked which those were: the ones that
    made in-frame proofs are the ones quoted in this report.
@@ -721,6 +761,64 @@ And the two instruments I got wrong on the way, because they are the same story 
 * **Reading `+Z` as forward.** three.js cameras look down their local **−Z**; reading column 2 unsigned
   reported a camera looking 14° *down* as looking 14° *up*. A sign error of that kind would have inverted
   every statement above, including "the sky is unobservable" → "the ground is unobservable".
+
+---
+
+## 17. The seat trap: one call reframes every later still, and none of mine took it
+
+The Director found that `teleport(x, z, { seat: true })` moves the camera pitch and **never gives it
+back**. Measured on the gate build (`tools/qa/probe_seat_stickiness.cjs`, 12 settled frames after each
+step, elevation read from the camera's world forward — positive looks down):
+
+| step | elevation | camera height | `camPitch` written | `camDist` written |
+|---|---|---|---|---|
+| rest | **14.09°** | 3.04 m | 0.20 | 7.40 |
+| teleport + `{face}` (no seat) ×2 | 13.98 / 15.10° | 3.02 / −1.02 m | 0.20 | 7.40 |
+| `aimAt` only | 15.23° | −1.03 m | 0.20 | 7.40 |
+| **one `teleport(…, { seat: true })`** | **20.70°** | 4.12 m | **0.32** | **8.20** |
+| plain 2-arg teleport afterwards | 20.42° | −0.49 m | 0.32 | 8.20 |
+| `{face}` teleport afterwards | 21.07° | 4.10 m | 0.32 | 8.20 |
+| `aimAt` afterwards | 20.83° | 4.17 m | 0.32 | 8.20 |
+| `teleport(…, { seat: false })` | 20.83° | 4.13 m | 0.32 | 8.20 |
+| `frame(mobId)` | 20.70° | 4.13 m | 0.32 | 8.20 |
+
+So it is sticky **in the sense that matters**: the written pitch never returns to 0.20, and no seam call
+restores it (`seat: false` does not undo it — `reseat` only ever *writes* the seat constants, never an
+inverse). It is not a frozen angle: the observed elevation wobbles 20.42-21.07° the way the resting
+elevation wobbles 13.98-15.23°, because terrain height and wall collision compose into the spring. A
+strict "value unchanged" test reports `sticky = false` on that wobble and would be wrong — **the invariant
+to assert is `camPitch_written`, not the angle.**
+
+**Two ways in, not one.** `teleport(…, { seat: true })`, and **`__WOW_DEBUG__.frame(id)`** (`Runtime.ts:419-428`),
+which calls `reseat({ face, seat: true })` internally. `frame` is the dangerous one: its docstring says
+"orbit the camera onto a mob/npc", and the seating is a parenthetical. A scenario that frames one mob
+early and then shoots stills is silently at 20.7° for the rest of the page.
+
+**Did any of my graded stills take it? No — and that is now measured, not argued.** My rows contain zero
+`seat: true` and zero `frame(` call sites, but a grep is an argument, so the row now carries a
+`camera_framing` block per pose and every pose was re-shot on the gate build:
+
+| pose | elevation | `camPitch` written | `camDist` | seated |
+|---|---|---|---|---|
+| b8_bridge_river | 14.09° | 0.20 | 8.00 | false |
+| b8_first_pose_invalid | 14.09° | 0.20 | 8.00 | false |
+| b33_abbey_floor | 14.08° | 0.20 | 8.00 | false |
+| b33_mine_floor | 14.05° | 0.20 | 8.04 | false |
+| b34_sky | 13.97° | 0.20 | 8.17 | false |
+| b3_mine_entrance | 14.01° | 0.20 | 8.11 | false |
+| b30_mine_chamber | 14.99° | 0.20 | 6.17 | false |
+
+The mine chamber's short distance (6.17 m) is the spring colliding with the room, not a seat; its
+elevation moved 0.9°, five times smaller than a seat's 6.6° step, which is why the guard threshold sits at
+1.5° and flags nothing here.
+
+**One correction back, on the provenance rather than the conclusion.** His four conclusions all reproduce:
+`__WOW_DEBUG__.face` is undefined, `face` is a `teleport` option, `aimAt(x, z)` is the standalone yaw
+command, and seating moves pitch and is sticky. But the docstring is not the source of the confusion — at
+the gate SHA *and* at `main` `d4d162e`, `Runtime.ts:190-194` reads *"B15: optional framing controls for
+`__WOW_DEBUG__.teleport` … face — [x, z] world point to turn the camera toward"*, i.e. it correctly
+describes both as options; nothing in the file calls `face` a method. The documentation gap worth fixing is
+the one above: **`frame(id)` does not warn that it seats.**
 
 ---
 

@@ -41,7 +41,7 @@
    "file": "still_b3_mine_entrance.jpg"
   },
   {
-   "caption": "B32 indoors with quest active: pointer, not beacon\n[stills_v9 | local gate-build run | bundle index-DnPmVAes.js]",
+   "caption": "B32 indoors with quest active: yaw-sweep test shows the marker TRACKS the outdoor objective (~10 px over 500 px) - pointer, not beacon\n[stills_v11 | local gate-build run | bundle index-BYv0Ovga.js]",
    "file": "still_b32_indoor.jpg"
   },
   {

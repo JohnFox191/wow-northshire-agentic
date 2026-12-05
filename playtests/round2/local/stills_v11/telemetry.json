@@ -1,0 +1,1024 @@
+{
+  "scenario": "regression_stills",
+  "url": "http://127.0.0.1:4191/?nosave=1",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "own_dist_bundle": [],
+    "served_matches_own_dist": "unknown (no /app/dist here)",
+    "src_stamp": null,
+    "clock": "presence, clock-independent"
+  },
+  "save_isolation": "enforced",
+  "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+  "canvas": {
+    "canvas_px": "1088x612",
+    "css_px": "1280x720",
+    "render_scale": 0.85,
+    "effective_mpix": 0.67
+  },
+  "clock_legend": {
+    "wall": "Date.now ms",
+    "sim": "game.time",
+    "frames": "counted rAF frames"
+  },
+  "errors_from_game_before_qa": [],
+  "errors_all": [],
+  "duration_s_wall": 111.9,
+  "sentinels": "present-and-empty",
+  "sentinel_rows": [],
+  "ok": true,
+  "evidence_scale_rule": "stills are full 1280x720 presentation-scale; every band/crop number carries probe_scale below and is a measurement of a crop, not of what a player sees",
+  "probe_scale_of_last_crop": "430x340 crop at +430+220 of a 1280x720 still — probe-scale, not a presentation-scale claim",
+  "stills": {
+    "b8_bridge_river": {
+      "camera_framing": {
+        "measurable": true,
+        "elevation_deg": 14.09,
+        "cam_height_m": 2.89,
+        "cam_dist_m": 8,
+        "cam_pitch_written": 0.2,
+        "cam_dist_written": 7.4,
+        "drift_from_first_pose_deg": 0,
+        "seated": false,
+        "framing_note": "elevation consistent with the resting spring camera; residual drift follows terrain height, not seating"
+      },
+      "seat_discipline": {
+        "this_row_passed_seat_or_frame": false,
+        "because": "poses are yaw-only (teleport {face} / aimAt). A seat would move elevation from ~14 deg to ~20.7 deg and camDist 7.40 -> 8.20 m, and the seam cannot undo it.",
+        "audit": "verified two ways: grep of this file for seat:true and .frame( returns nothing, AND every pose below carries camera_framing.cam_pitch_written, which is 0.32 only if something seated the camera. The runtime check is the one that cannot rot."
+      },
+      "state_precondition": {
+        "was_dead": false,
+        "overlay_text": "You have died.The Light ",
+        "hp": 100,
+        "phase": "play"
+      },
+      "game_state": {
+        "phase": "play",
+        "hp": 100,
+        "death_overlay_visible": false,
+        "claim": "shot alive, in play — the precondition HARNESS-15 was written for"
+      },
+      "pose": "B8: water should read BLUE (b-g > 0)",
+      "pose_at_xz": [
+        30.5,
+        20.9
+      ],
+      "pose_aim_xz": [
+        27.52,
+        9.94
+      ],
+      "pose_source": "derived from the riverWater world bbox centre 27.52, 19.22, 9.94 (stand 11 m south and 3 m east of it, look at it)",
+      "pose_reachable_in_normal_play": "yes — standing on/at the east river crossing, a walked route",
+      "frame_content": {
+        "canvas": "1280x720",
+        "gl_present": true
+      },
+      "water_in_frame": {
+        "subject_in_frame": true,
+        "corners_in_front": "4/8",
+        "screen_bbox": [
+          687,
+          0,
+          956,
+          222
+        ],
+        "measurement": {
+          "found": true,
+          "name": "riverWater",
+          "size_world_m": [
+            55.54,
+            47.95,
+            300.75
+          ],
+          "world_bbox_min": [
+            -0.25,
+            -4.75,
+            -140.44
+          ],
+          "world_bbox_max": [
+            55.29,
+            43.19,
+            160.31
+          ],
+          "world_center": [
+            27.52,
+            19.22,
+            9.94
+          ],
+          "distance_m": 24.8,
+          "screen_center": [
+            639.9,
+            -636.1
+          ],
+          "screen_center_in_front": true,
+          "projected_width_px": 269,
+          "projected_height_px": 236.9,
+          "center_in_viewport": false,
+          "subject_in_frame": true,
+          "visible_subject_area_px2": 59718,
+          "corners_in_front": "4/8",
+          "screen_bbox": [
+            687,
+            0,
+            956,
+            222
+          ],
+          "fills_width_pct": 21
+        },
+        "water_rect_sample": {
+          "box": "687,0,956,222",
+          "r": 0.396,
+          "g": 0.4226,
+          "b": 0.3325,
+          "blue_minus_green": -0.0901,
+          "std": 0.064
+        },
+        "water_blue_minus_green": -0.0901,
+        "frame_mean_b": 0.034,
+        "frame_mean_g": 0.0682,
+        "blue_minus_green_frame": -0.0342,
+        "water_likely_in_frame": true
+      },
+      "frames": 5,
+      "stale": false,
+      "camera_y": 2.9,
+      "file": "still_b8_bridge_river.jpg",
+      "gray": {
+        "std": 0.116086,
+        "mean": 0.247053,
+        "min": 0,
+        "max": 0.999161
+      },
+      "bands": {
+        "top": {
+          "box": "380,430,1150,500",
+          "r": 0.1464,
+          "g": 0.2212,
+          "b": 0.0888,
+          "blue_minus_green": -0.1324,
+          "std": 0.0354
+        },
+        "middle": {
+          "box": "380,510,1150,580",
+          "r": 0.1699,
+          "g": 0.2383,
+          "b": 0.1116,
+          "blue_minus_green": -0.1267,
+          "std": 0.0544
+        },
+        "bottom": {
+          "box": "380,590,1150,660",
+          "r": 0.1484,
+          "g": 0.2178,
+          "b": 0.0783,
+          "blue_minus_green": -0.1395,
+          "std": 0.0558
+        }
+      },
+      "b8": {
+        "water_blue_minus_green": -0.0901,
+        "blue_minus_green_values": [
+          -0.1324,
+          -0.1267,
+          -0.1395
+        ],
+        "any_blue_dominant": false,
+        "water_in_frame": {
+          "subject_in_frame": true,
+          "corners_in_front": "4/8",
+          "screen_bbox": [
+            687,
+            0,
+            956,
+            222
+          ],
+          "measurement": {
+            "found": true,
+            "name": "riverWater",
+            "size_world_m": [
+              55.54,
+              47.95,
+              300.75
+            ],
+            "world_bbox_min": [
+              -0.25,
+              -4.75,
+              -140.44
+            ],
+            "world_bbox_max": [
+              55.29,
+              43.19,
+              160.31
+            ],
+            "world_center": [
+              27.52,
+              19.22,
+              9.94
+            ],
+            "distance_m": 24.8,
+            "screen_center": [
+              639.9,
+              -636.1
+            ],
+            "screen_center_in_front": true,
+            "projected_width_px": 269,
+            "projected_height_px": 236.9,
+            "center_in_viewport": false,
+            "subject_in_frame": true,
+            "visible_subject_area_px2": 59718,
+            "corners_in_front": "4/8",
+            "screen_bbox": [
+              687,
+              0,
+              956,
+              222
+            ],
+            "fills_width_pct": 21
+          },
+          "water_rect_sample": {
+            "box": "687,0,956,222",
+            "r": 0.396,
+            "g": 0.4226,
+            "b": 0.3325,
+            "blue_minus_green": -0.0901,
+            "std": 0.064
+          },
+          "water_blue_minus_green": -0.0901,
+          "frame_mean_b": 0.034,
+          "frame_mean_g": 0.0682,
+          "blue_minus_green_frame": -0.0342,
+          "water_likely_in_frame": true
+        },
+        "reading": "WATER READS NOT-BLUE (b-g = -0.0901 measured inside the water rectangle itself, not a band of grass): B8 STILL OPEN, and the number belongs to the water. Ground bands (secondary): -0.1324/-0.1267/-0.1395"
+      }
+    },
+    "b8_first_pose_invalid": {
+      "camera_framing": {
+        "measurable": true,
+        "elevation_deg": 14.09,
+        "cam_height_m": 0.51,
+        "cam_dist_m": 8,
+        "cam_pitch_written": 0.2,
+        "cam_dist_written": 7.4,
+        "drift_from_first_pose_deg": 0,
+        "seated": false,
+        "framing_note": "elevation consistent with the resting spring camera; residual drift follows terrain height, not seating"
+      },
+      "seat_discipline": {
+        "this_row_passed_seat_or_frame": false,
+        "because": "poses are yaw-only (teleport {face} / aimAt). A seat would move elevation from ~14 deg to ~20.7 deg and camDist 7.40 -> 8.20 m, and the seam cannot undo it.",
+        "audit": "verified two ways: grep of this file for seat:true and .frame( returns nothing, AND every pose below carries camera_framing.cam_pitch_written, which is 0.32 only if something seated the camera. The runtime check is the one that cannot rot."
+      },
+      "state_precondition": {
+        "was_dead": false,
+        "overlay_text": "You have died.The Light ",
+        "hp": 100,
+        "phase": "play"
+      },
+      "game_state": {
+        "phase": "play",
+        "hp": 100,
+        "death_overlay_visible": false,
+        "claim": "shot alive, in play — the precondition HARNESS-15 was written for"
+      },
+      "pose": "B8: the pose the first B8 row used, kept for the record",
+      "pose_at_xz": [
+        58,
+        30
+      ],
+      "pose_aim_xz": [
+        66,
+        24
+      ],
+      "pose_source": "hand-specified in the scenario",
+      "pose_reachable_in_normal_play": "yes, but the crossing is out of frame from here — the frame is grass",
+      "frame_content": {
+        "canvas": "1088x612",
+        "gl_present": true
+      },
+      "water_in_frame": {
+        "subject_in_frame": false,
+        "corners_in_front": "4/8",
+        "screen_bbox": [
+          0,
+          0,
+          -266,
+          247
+        ],
+        "measurement": {
+          "found": true,
+          "name": "riverWater",
+          "size_world_m": [
+            55.54,
+            47.95,
+            300.75
+          ],
+          "world_bbox_min": [
+            -0.25,
+            -4.75,
+            -140.44
+          ],
+          "world_bbox_max": [
+            55.29,
+            43.19,
+            160.31
+          ],
+          "world_center": [
+            27.52,
+            19.22,
+            9.94
+          ],
+          "distance_m": 39.34,
+          "screen_center": [
+            3141.3,
+            1594.3
+          ],
+          "screen_center_in_front": false,
+          "projected_width_px": 1438.6,
+          "projected_height_px": 662.8,
+          "center_in_viewport": false,
+          "subject_in_frame": false,
+          "visible_subject_area_px2": -65702,
+          "corners_in_front": "4/8",
+          "screen_bbox": [
+            0,
+            0,
+            -266,
+            247
+          ],
+          "fills_width_pct": 112.4
+        },
+        "water_rect_sample": null,
+        "note": "the water projects to no usable rectangle ([0,0,-266,247])",
+        "frame_mean_b": 0.0232,
+        "frame_mean_g": 0.0703,
+        "blue_minus_green_frame": -0.0471,
+        "water_likely_in_frame": false
+      },
+      "frames": 5,
+      "stale": false,
+      "camera_y": 0.5,
+      "file": "still_b8_first_pose_invalid.jpg",
+      "gray": {
+        "std": 0.106319,
+        "mean": 0.243449,
+        "min": 0,
+        "max": 1
+      },
+      "bands": {
+        "top": {
+          "box": "380,430,1150,500",
+          "r": 0.1626,
+          "g": 0.2556,
+          "b": 0.074,
+          "blue_minus_green": -0.1816,
+          "std": 0.0308
+        },
+        "middle": {
+          "box": "380,510,1150,580",
+          "r": 0.1647,
+          "g": 0.2604,
+          "b": 0.0687,
+          "blue_minus_green": -0.1917,
+          "std": 0.0274
+        },
+        "bottom": {
+          "box": "380,590,1150,660",
+          "r": 0.1648,
+          "g": 0.2509,
+          "b": 0.0751,
+          "blue_minus_green": -0.1758,
+          "std": 0.0553
+        }
+      },
+      "b8": {
+        "blue_minus_green_values": [
+          -0.1816,
+          -0.1917,
+          -0.1758
+        ],
+        "any_blue_dominant": false,
+        "water_in_frame": {
+          "subject_in_frame": false,
+          "corners_in_front": "4/8",
+          "screen_bbox": [
+            0,
+            0,
+            -266,
+            247
+          ],
+          "measurement": {
+            "found": true,
+            "name": "riverWater",
+            "size_world_m": [
+              55.54,
+              47.95,
+              300.75
+            ],
+            "world_bbox_min": [
+              -0.25,
+              -4.75,
+              -140.44
+            ],
+            "world_bbox_max": [
+              55.29,
+              43.19,
+              160.31
+            ],
+            "world_center": [
+              27.52,
+              19.22,
+              9.94
+            ],
+            "distance_m": 39.34,
+            "screen_center": [
+              3141.3,
+              1594.3
+            ],
+            "screen_center_in_front": false,
+            "projected_width_px": 1438.6,
+            "projected_height_px": 662.8,
+            "center_in_viewport": false,
+            "subject_in_frame": false,
+            "visible_subject_area_px2": -65702,
+            "corners_in_front": "4/8",
+            "screen_bbox": [
+              0,
+              0,
+              -266,
+              247
+            ],
+            "fills_width_pct": 112.4
+          },
+          "water_rect_sample": null,
+          "note": "the water projects to no usable rectangle ([0,0,-266,247])",
+          "frame_mean_b": 0.0232,
+          "frame_mean_g": 0.0703,
+          "blue_minus_green_frame": -0.0471,
+          "water_likely_in_frame": false
+        },
+        "reading": "UNMEASURED (posed): the river is not in this frame (measured corners_in_front=4/8), so any colour statement here is about grass"
+      }
+    },
+    "b33_abbey_floor": {
+      "camera_framing": {
+        "measurable": true,
+        "elevation_deg": 14.08,
+        "cam_height_m": 4.82,
+        "cam_dist_m": 8,
+        "cam_pitch_written": 0.2,
+        "cam_dist_written": 7.4,
+        "drift_from_first_pose_deg": -0.01,
+        "seated": false,
+        "framing_note": "elevation consistent with the resting spring camera; residual drift follows terrain height, not seating"
+      },
+      "seat_discipline": {
+        "this_row_passed_seat_or_frame": false,
+        "because": "poses are yaw-only (teleport {face} / aimAt). A seat would move elevation from ~14 deg to ~20.7 deg and camDist 7.40 -> 8.20 m, and the seam cannot undo it.",
+        "audit": "verified two ways: grep of this file for seat:true and .frame( returns nothing, AND every pose below carries camera_framing.cam_pitch_written, which is 0.32 only if something seated the camera. The runtime check is the one that cannot rot."
+      },
+      "state_precondition": {
+        "was_dead": false,
+        "overlay_text": "You have died.The Light ",
+        "hp": 100,
+        "phase": "play"
+      },
+      "game_state": {
+        "phase": "play",
+        "hp": 100,
+        "death_overlay_visible": false,
+        "claim": "shot alive, in play — the precondition HARNESS-15 was written for"
+      },
+      "pose": "B33: polka-dot lattice on the Abbey plaza floor",
+      "pose_at_xz": [
+        0,
+        22
+      ],
+      "pose_aim_xz": [
+        0,
+        6
+      ],
+      "pose_source": "hand-specified in the scenario",
+      "pose_reachable_in_normal_play": "yes — the plaza in front of the Abbey",
+      "frame_content": null,
+      "water_in_frame": null,
+      "frames": 6,
+      "stale": false,
+      "camera_y": 4.8,
+      "file": "still_b33_abbey_floor.jpg",
+      "gray": {
+        "std": 0.138532,
+        "mean": 0.254686,
+        "min": 0,
+        "max": 1
+      },
+      "b33_note": "periodicity is measured OFFLINE by tools/qa/dot_pattern.py (self-tested against planted lattices) from this still; this row ships the pixels, not a guessed threshold.",
+      "ground_band": {
+        "box": "120,520,980,700",
+        "r": 0.2801,
+        "g": 0.22,
+        "b": 0.1416,
+        "blue_minus_green": -0.0784,
+        "std": 0.1509
+      },
+      "b30_lattice_detector": "SELFTEST (planted stripe lattice must be recovered at 2x spacing): | file                                        grnd     sky    surr  g/sky  g/surr  wl_px  verdict | still_b33_abbey_floor.jpg                  38.59  143.14   33.26   0.27    1.16   36.0  no significant ground lattice",
+      "b30_verdict": "PASS (no significant ground lattice detected)"
+    },
+    "b33_mine_floor": {
+      "camera_framing": {
+        "measurable": true,
+        "elevation_deg": 14.05,
+        "cam_height_m": 3.31,
+        "cam_dist_m": 8.04,
+        "cam_pitch_written": 0.2,
+        "cam_dist_written": 7.4,
+        "drift_from_first_pose_deg": -0.04,
+        "seated": false,
+        "framing_note": "elevation consistent with the resting spring camera; residual drift follows terrain height, not seating"
+      },
+      "seat_discipline": {
+        "this_row_passed_seat_or_frame": false,
+        "because": "poses are yaw-only (teleport {face} / aimAt). A seat would move elevation from ~14 deg to ~20.7 deg and camDist 7.40 -> 8.20 m, and the seam cannot undo it.",
+        "audit": "verified two ways: grep of this file for seat:true and .frame( returns nothing, AND every pose below carries camera_framing.cam_pitch_written, which is 0.32 only if something seated the camera. The runtime check is the one that cannot rot."
+      },
+      "state_precondition": {
+        "was_dead": false,
+        "overlay_text": "You have died.The Light ",
+        "hp": 100,
+        "phase": "play"
+      },
+      "game_state": {
+        "phase": "play",
+        "hp": 100,
+        "death_overlay_visible": false,
+        "claim": "shot alive, in play — the precondition HARNESS-15 was written for"
+      },
+      "pose": "B33: the mine-yard paving floor",
+      "pose_at_xz": [
+        8,
+        -91
+      ],
+      "pose_aim_xz": [
+        8,
+        -103
+      ],
+      "pose_source": "hand-specified in the scenario",
+      "pose_reachable_in_normal_play": "yes — the mine yard is a quest area",
+      "frame_content": null,
+      "water_in_frame": null,
+      "frames": 7,
+      "stale": false,
+      "camera_y": 3.3,
+      "file": "still_b33_mine_floor.jpg",
+      "gray": {
+        "std": 0.101159,
+        "mean": 0.192358,
+        "min": 0,
+        "max": 1
+      },
+      "b33_note": "periodicity is measured OFFLINE by tools/qa/dot_pattern.py (self-tested against planted lattices) from this still; this row ships the pixels, not a guessed threshold.",
+      "ground_band": {
+        "box": "120,520,980,700",
+        "r": 0.2147,
+        "g": 0.1907,
+        "b": 0.1108,
+        "blue_minus_green": -0.0799,
+        "std": 0.1167
+      },
+      "b30_lattice_detector": "SELFTEST (planted stripe lattice must be recovered at 2x spacing): | file                                        grnd     sky    surr  g/sky  g/surr  wl_px  verdict | still_b33_mine_floor.jpg                   27.59   44.86    26.1   0.62    1.06   36.0  no significant ground lattice",
+      "b30_verdict": "PASS (no significant ground lattice detected)"
+    },
+    "b34_sky": {
+      "camera_framing": {
+        "measurable": true,
+        "elevation_deg": 13.97,
+        "cam_height_m": 3.33,
+        "cam_dist_m": 8.17,
+        "cam_pitch_written": 0.2,
+        "cam_dist_written": 7.4,
+        "drift_from_first_pose_deg": -0.12,
+        "seated": false,
+        "framing_note": "elevation consistent with the resting spring camera; residual drift follows terrain height, not seating"
+      },
+      "seat_discipline": {
+        "this_row_passed_seat_or_frame": false,
+        "because": "poses are yaw-only (teleport {face} / aimAt). A seat would move elevation from ~14 deg to ~20.7 deg and camDist 7.40 -> 8.20 m, and the seam cannot undo it.",
+        "audit": "verified two ways: grep of this file for seat:true and .frame( returns nothing, AND every pose below carries camera_framing.cam_pitch_written, which is 0.32 only if something seated the camera. The runtime check is the one that cannot rot."
+      },
+      "state_precondition": {
+        "was_dead": false,
+        "overlay_text": "You have died.The Light ",
+        "hp": 100,
+        "phase": "play"
+      },
+      "game_state": {
+        "phase": "play",
+        "hp": 100,
+        "death_overlay_visible": false,
+        "claim": "shot alive, in play — the precondition HARNESS-15 was written for"
+      },
+      "pose": "B34: cloud cards must not show rectangles",
+      "pose_at_xz": [
+        0,
+        40
+      ],
+      "pose_aim_xz": [
+        0,
+        120
+      ],
+      "pose_source": "hand-specified in the scenario",
+      "pose_reachable_in_normal_play": "partly — a player can look up, but nobody walks aiming at the sky; treat as a probe pose",
+      "frame_content": null,
+      "water_in_frame": null,
+      "frames": 6,
+      "stale": false,
+      "camera_y": 3.3,
+      "file": "still_b34_sky.jpg",
+      "gray": {
+        "std": 0.125457,
+        "mean": 0.253945,
+        "min": 0,
+        "max": 1
+      },
+      "b34_note": "rectangle-vs-billow is a shape judgement; still only, human review."
+    },
+    "b3_mine_entrance": {
+      "camera_framing": {
+        "measurable": true,
+        "elevation_deg": 14.01,
+        "cam_height_m": 3.02,
+        "cam_dist_m": 8.11,
+        "cam_pitch_written": 0.2,
+        "cam_dist_written": 7.4,
+        "drift_from_first_pose_deg": -0.08,
+        "seated": false,
+        "framing_note": "elevation consistent with the resting spring camera; residual drift follows terrain height, not seating"
+      },
+      "seat_discipline": {
+        "this_row_passed_seat_or_frame": false,
+        "because": "poses are yaw-only (teleport {face} / aimAt). A seat would move elevation from ~14 deg to ~20.7 deg and camDist 7.40 -> 8.20 m, and the seam cannot undo it.",
+        "audit": "verified two ways: grep of this file for seat:true and .frame( returns nothing, AND every pose below carries camera_framing.cam_pitch_written, which is 0.32 only if something seated the camera. The runtime check is the one that cannot rot."
+      },
+      "state_precondition": {
+        "was_dead": false,
+        "overlay_text": "You have died.The Light ",
+        "hp": 100,
+        "phase": "play"
+      },
+      "game_state": {
+        "phase": "play",
+        "hp": 100,
+        "death_overlay_visible": false,
+        "claim": "shot alive, in play — the precondition HARNESS-15 was written for"
+      },
+      "pose": "B3: is the mine entrance readable when you walk up to it, alive",
+      "pose_at_xz": [
+        8,
+        -78
+      ],
+      "pose_aim_xz": [
+        8,
+        -100
+      ],
+      "pose_source": "hand-specified in the scenario",
+      "pose_reachable_in_normal_play": "yes — the mine yard and its approach are a quest area (camp B / mine chain)",
+      "frame_content": null,
+      "water_in_frame": null,
+      "frames": 8,
+      "stale": false,
+      "camera_y": 3,
+      "file": "still_b3_mine_entrance.jpg",
+      "gray": {
+        "std": 0.100411,
+        "mean": 0.213547,
+        "min": 0,
+        "max": 1
+      },
+      "b3": {
+        "frame_mean_luminance": 0.213547,
+        "entrance_crop_std": 0.0717,
+        "entrance_crop_probe_scale": "430x340 crop at +430+220 of a 1280x720 still — probe-scale, not a presentation-scale claim",
+        "criterion": "PASS requires death overlay hidden AND frame mean > 0.12 (not the 0.06 near-black of a death screen) AND entrance crop std > 0.05 (something structured to look at)",
+        "verdict": "PASS",
+        "reading": "frame mean 0.213547, entrance std 0.0717 — the entrance is lit and structured; readability at the gate build is a human call on the still, the exposure claim is measured",
+        "shot": "still_b3_mine_entrance.jpg"
+      }
+    },
+    "b30_mine_chamber": {
+      "camera_framing": {
+        "measurable": true,
+        "elevation_deg": 14.99,
+        "cam_height_m": -1,
+        "cam_dist_m": 6.17,
+        "cam_pitch_written": 0.2,
+        "cam_dist_written": 7.4,
+        "drift_from_first_pose_deg": 0.9,
+        "seated": false,
+        "framing_note": "elevation consistent with the resting spring camera; residual drift follows terrain height, not seating"
+      },
+      "seat_discipline": {
+        "this_row_passed_seat_or_frame": false,
+        "because": "poses are yaw-only (teleport {face} / aimAt). A seat would move elevation from ~14 deg to ~20.7 deg and camDist 7.40 -> 8.20 m, and the seam cannot undo it.",
+        "audit": "verified two ways: grep of this file for seat:true and .frame( returns nothing, AND every pose below carries camera_framing.cam_pitch_written, which is 0.32 only if something seated the camera. The runtime check is the one that cannot rot."
+      },
+      "state_precondition": {
+        "was_dead": false,
+        "overlay_text": "You have died.The Light ",
+        "hp": 100,
+        "phase": "play"
+      },
+      "game_state": {
+        "phase": "play",
+        "hp": 100,
+        "death_overlay_visible": false,
+        "claim": "shot alive, in play — the precondition HARNESS-15 was written for"
+      },
+      "pose": "B30/B31: raw-terrain checkerboard, black void cube",
+      "pose_at_xz": [
+        8,
+        -125
+      ],
+      "pose_aim_xz": [
+        6.5,
+        -129.6
+      ],
+      "pose_source": "hand-specified in the scenario",
+      "pose_reachable_in_normal_play": "NO — the mine chamber is interior geometry a player reaches by walking in; the pose is inside the room, the framing is synthetic",
+      "frame_content": null,
+      "water_in_frame": null,
+      "frames": 5,
+      "stale": false,
+      "camera_y": -0.9,
+      "file": "still_b30_mine_chamber.jpg",
+      "gray": {
+        "std": 0.0764149,
+        "mean": 0.106586,
+        "min": 0,
+        "max": 1
+      },
+      "b31_void_cube_check": {
+        "black_material_meshes": 0,
+        "total_meshes": 605,
+        "sample_names": []
+      },
+      "b30_note": "checkerboard is a TEXTURE/SAMPLING artefact; this row contributes a still plus a near-black-material count for B31. No luminance threshold is asserted as a verdict.",
+      "b30_lattice_detector": "SELFTEST (planted stripe lattice must be recovered at 2x spacing): | file                                        grnd     sky    surr  g/sky  g/surr  wl_px  verdict | still_b30_mine_chamber.jpg                 36.86   33.36   30.27    1.1    1.22   36.0  no significant ground lattice",
+      "b30_verdict": "PASS (no significant ground lattice detected)",
+      "b31_verdict": "PASS (no black-material mesh in the scene and 0.9% of the frame is near-black)",
+      "b31_black_pixel_fraction": {
+        "fraction_of_frame_at_or_below_2pct_gray": 0.008600000000000052
+      }
+    },
+    "b32_indoor_marker": {
+      "markers_host": "#markers with 12 children",
+      "markers_visible_while_player_in_mine_chamber": [
+        {
+          "text": "?",
+          "x": 619,
+          "y": 110,
+          "w": 23,
+          "h": 46
+        }
+      ],
+      "player": {
+        "x": 8,
+        "y": -3.97,
+        "z": -125,
+        "hp": 100
+      },
+      "quest_active": [
+        null
+      ],
+      "state_precondition": {
+        "was_dead": false,
+        "overlay_text": "You have died.The Light ",
+        "hp": 100,
+        "phase": "play"
+      },
+      "game_state": {
+        "phase": "play",
+        "hp": 100,
+        "death_overlay_visible": false,
+        "claim": "shot alive, in play — the precondition HARNESS-15 was written for"
+      },
+      "objective_projection": {
+        "measurable": true,
+        "objective_npc": "willem",
+        "screen": [
+          912,
+          184
+        ],
+        "in_front": false,
+        "distance_m": 145.3
+      },
+      "marker_center_screen": [
+        630.5,
+        133
+      ],
+      "yaw_sweep_tracking_test": {
+        "samples": [
+          {
+            "measurable": true,
+            "objective": {
+              "x": 629,
+              "y": 144
+            },
+            "marker": {
+              "x": 621,
+              "y": 71
+            },
+            "marker_on_screen": true
+          },
+          {
+            "measurable": true,
+            "objective": {
+              "x": 864,
+              "y": 161
+            },
+            "marker": {
+              "x": 865,
+              "y": 112
+            },
+            "marker_on_screen": true
+          },
+          {
+            "measurable": true,
+            "objective": {
+              "x": 415,
+              "y": 161
+            },
+            "marker": {
+              "x": 423,
+              "y": 112
+            },
+            "marker_on_screen": true
+          },
+          {
+            "measurable": true,
+            "objective": {
+              "x": 1138,
+              "y": 159
+            },
+            "marker": {
+              "x": 1140,
+              "y": 106
+            },
+            "marker_on_screen": true
+          }
+        ],
+        "usable_pairs": 3,
+        "marker_on_screen_at": "4/4",
+        "movements": [
+          {
+            "pair": 1,
+            "objective_dx": 235,
+            "marker_dx": 244,
+            "same_sign": true
+          },
+          {
+            "pair": 2,
+            "objective_dx": -214,
+            "marker_dx": -198,
+            "same_sign": true
+          },
+          {
+            "pair": 3,
+            "objective_dx": 509,
+            "marker_dx": 519,
+            "same_sign": true
+          }
+        ],
+        "tracks_objective_across_sweep": true,
+        "range": 145.3
+      },
+      "discriminator_history": "run 1 (v9) said tracks at 62 px, run 2 (v10) said FAIL at 208 px with the glyph at y=-58; both were the single-frame pixel-distance test, and the disagreement was the test, not the game",
+      "instrument_note": "the objective was 145 m BEHIND the camera in the shooting pose, so a single-frame projection comparison cannot distinguish a pointer from a beacon; the camera is turned and the marker is re-read, which can",
+      "interpretation": "a marker is visible indoors and it does NOT sit on the projected objective, so it is not explainable as a pointer to the outdoor target",
+      "verdict": "NOT-A-DEFECT as reported: across a +-18/36 deg yaw sweep the marker moves with the projected objective at every usable pair ([{\"pair\":1,\"objective_dx\":235,\"marker_dx\":244,\"same_sign\":true},{\"pair\":2,\"objective_dx\":-214,\"marker_dx\":-198,\"same_sign\":true},{\"pair\":3,\"objective_dx\":509,\"marker_dx\":519,\"same_sign\":true}]), so it tracks an outdoor target rather than sitting fixed in this room",
+      "shot": "still_b32_indoor.jpg",
+      "note": "the mine chamber at (8,-125) is interior geometry; the pose is inside the room, so the FRAMING is synthetic even though a player reaches the room by walking — labelled as such per the pose rule"
+    },
+    "b28_game_time_seed": {
+      "game_time_at_play": 0.7999999999999999,
+      "phase": "play",
+      "clock": "sim (game.time)",
+      "reading": "non-negative at play (B28 fixed)"
+    },
+    "b17_b24_governor": {
+      "tier_steps_observed": 2,
+      "timeline_wall_s": [
+        {
+          "at_wall_s": 0,
+          "tier": "full",
+          "governor_fps": 13
+        },
+        {
+          "at_wall_s": 6,
+          "tier": "low",
+          "governor_fps": 14
+        }
+      ],
+      "notices": {
+        "chat_lines": 4,
+        "quality_notices": [
+          {
+            "text": "Auto-quality: reduced (render 85%, far 260, dressing reduced)",
+            "color": "rgb(255, 91, 74)"
+          }
+        ],
+        "error_red_notices": 1
+      },
+      "note": "governor stepping is time-based; at ~4 fps here it should step DOWN fast. Zero steps in 80 wall-s is itself a finding."
+    },
+    "b39_nameplates_over_windows": {
+      "quest_log": {
+        "case": "quest log open (KeyL)",
+        "open_call": null,
+        "dom": {
+          "window_present": true,
+          "window_visible": true,
+          "window_rect": {
+            "x": 310,
+            "y": 129,
+            "w": 660,
+            "h": 462
+          },
+          "nameplates_present": true,
+          "plates_visible": 44,
+          "z_index": {
+            "nameplates": "auto",
+            "window": "auto"
+          },
+          "overlap": {
+            "at": [
+              711,
+              324
+            ],
+            "overlap_px": [
+              118,
+              19
+            ],
+            "plate_text": "2Kobold Vermin"
+          },
+          "element_winning_the_overlap": "qd-text inside #quest-log"
+        },
+        "reading": "the window wins this overlap: qd-text inside #quest-log",
+        "shot": "b39_quest_log.jpg",
+        "note": "known defect B39 (P2), owner fixing post-gate — recorded deliberately as the before-state"
+      },
+      "dialogue": {
+        "case": "NPC dialogue open (walk to the NPC, then gm.interactNpc)",
+        "open_call": {
+          "npc": {
+            "id": "willem",
+            "x": 2.5,
+            "z": 25
+          },
+          "interact_returned": true
+        },
+        "dom": {
+          "window_present": true,
+          "window_visible": true,
+          "window_rect": {
+            "x": 360,
+            "y": 251,
+            "w": 560,
+            "h": 219
+          },
+          "nameplates_present": true,
+          "plates_visible": 3,
+          "z_index": {
+            "nameplates": "auto",
+            "window": "auto"
+          },
+          "overlap": {
+            "at": [
+              602,
+              263
+            ],
+            "overlap_px": [
+              77,
+              15
+            ],
+            "plate_text": "Deputy Willem"
+          },
+          "element_winning_the_overlap": "dlg-head inside #dialogue"
+        },
+        "reading": "the window wins this overlap: dlg-head inside #dialogue",
+        "shot": "b39_dialogue.jpg",
+        "note": "known defect B39 (P2), owner fixing post-gate — recorded deliberately as the before-state"
+      }
+    }
+  },
+  "oracle_gaps_reported": [
+    "B5 ground material/lighting (no oracle)",
+    "B7 abbey proportions (no oracle)",
+    "B30 checkerboard (still only)",
+    "B34 cloud silhouette (still only)",
+    "B33 periodicity measured offline, not here"
+  ]
+}
