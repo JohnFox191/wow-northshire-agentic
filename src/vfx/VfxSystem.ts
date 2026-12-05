@@ -6,6 +6,9 @@
  * read-only peeks at `game.player`, `game.world.heightAt` and `game.quality`. Everything the
  * other systems want to trigger by hand is exposed as a public method (shake / dustPuff /
  * attachFlame / levelBurst / questShimmer / hitSpark) — see NOTES_INTEGRATION.md.
+ * The only write this module ever performs outside its own scene group is the opt-in camera
+ * nudge (`{ cameraShake: true }`, off by default), and the camera system can always do that
+ * nudge itself with `applyShake(camera)` instead.
  *
  * Draw-call budget (worst case, everything on screen at once):
  *   1  particle pool (THREE.Points, 220 pooled sprites: sparks, dust, spiral, pollen)
@@ -23,7 +26,6 @@
 import * as THREE from 'three';
 import type { BusEvents, Game, MobHandle, System } from '../state/types';
 import { PAL } from '../data/palette';
-import { LANDMARKS } from '../data/layout';
 import { Batch, flatQuad, upQuad } from './internal/Batch';
 import { FlameField, type FlameHandle, type FlameOptions } from './internal/Flames';
 import { LevelUpFx } from './internal/LevelUpFx';
@@ -93,6 +95,14 @@ export interface VfxOptions {
   flames?: number;
   /** bonus red hit-puff on the player when combat.playerFired arrives (default true) */
   playerHitFx?: boolean;
+  /**
+   * Apply the decaying shake to `game.camera` at the END of this system's update() (default
+   * FALSE, because this module's rule is that it never writes to the camera). Opt in only if
+   * main.ts registers VfxSystem LAST — i.e. after PlayerAvatar has positioned the camera — and
+   * then nobody else needs to call `applyShake()`. The alternative wiring (preferred for the
+   * camera track) is one line in the camera system: `vfx.applyShake(game.camera)`.
+   */
+  cameraShake?: boolean;
 }
 
 export interface PuffOptions {
@@ -129,6 +139,31 @@ export interface VfxDebug {
   lowFx: boolean;
 }
 
+/**
+ * Fallback anchor (metres) for the rare frames with no `game.player`: the Abbey plaza, which is
+ * where the player stands during boot. Deliberately a local constant rather than an import of
+ * data/layout, so this module's dependency surface stays exactly
+ * `state/types + three + data/palette` (see the 3c contract).
+ */
+const FALLBACK_POS = { x: 0, z: 20 };
+
+// ---------------------------------------------------------------- optional-event payload duck-typing
+
+/**
+ * Reads a shake magnitude out of a payload that is not in the frozen BusEvents yet
+ * (`fx.shake` from the contract patch). Accepts the documented `{ magnitude }` shape first,
+ * then `{ amount }` and a bare number as tolerance for payload drift; anything else is 0.
+ */
+function readMagnitude(p: unknown): number {
+  if (typeof p === 'number') return Number.isFinite(p) ? Math.abs(p) : 0;
+  if (p && typeof p === 'object') {
+    const o = p as { magnitude?: unknown; amount?: unknown };
+    if (typeof o.magnitude === 'number' && Number.isFinite(o.magnitude)) return Math.abs(o.magnitude);
+    if (typeof o.amount === 'number' && Number.isFinite(o.amount)) return Math.abs(o.amount);
+  }
+  return 0;
+}
+
 // ---------------------------------------------------------------- the system
 
 export class VfxSystem implements System {
@@ -138,6 +173,7 @@ export class VfxSystem implements System {
   private cap: number;
   private flameCap: number;
   private wantPlayerFx: boolean;
+  private wantCamShake: boolean;
 
   private group = new THREE.Group();
   private pool: ParticlePool | null = null;
@@ -189,12 +225,18 @@ export class VfxSystem implements System {
   private _col = new THREE.Color();
   private _col2 = new THREE.Color();
   private _up = new THREE.Vector3(0, 1, 0);
+  private _right = new THREE.Vector3();
+  private _upv = new THREE.Vector3();
+  /** the shake nudge currently sitting in game.camera (subtracted again next frame) */
+  private _applied = new THREE.Vector3();
+  private appliedOn = false;
 
   constructor(game: Game, opts?: VfxOptions) {
     this.game = game;
     this.cap = Math.max(32, opts?.capacity ?? POOL_CAPACITY);
     this.flameCap = Math.max(1, opts?.flames ?? 16);
     this.wantPlayerFx = opts?.playerHitFx ?? true;
+    this.wantCamShake = opts?.cameraShake ?? false;
   }
 
   // ------------------------------------------------------------ lifecycle
@@ -242,7 +284,10 @@ export class VfxSystem implements System {
 
     this.level = new LevelUpFx();
     this.group.add(this.level.group);
-    this.group.add(this.level.light);
+    // The golden level-up point light is added ONCE, here, or never — the scene light count must
+    // not change mid-session (that recompiles every material in the game). On lowFx the valley
+    // runs without it entirely; the pillar + ring + sparkles still carry the moment.
+    if (!low) this.group.add(this.level.light);
 
     game.scene.add(this.group);
 
@@ -253,10 +298,17 @@ export class VfxSystem implements System {
       b.on('combat.playerHit', this.onPlayerHit),
       b.on('mob.died', this.onMobDied),
       b.on('mob.flee', this.onMobFlee),
-      b.on('mob.aggro', this.onMobAggro),
       b.on('levelup', this.onLevelUp),
       b.on('quest.accepted', this.onQuestAccepted),
     );
+    // mob.aggro is deliberately NOT subscribed: its payload carries no position, and the aggro
+    // tell belongs to nameplates/chat. See NOTES_INTEGRATION.md §"Events consumed".
+    // The contract patch adds `fx.shake: { magnitude }`; subscribing defensively (below) is inert
+    // until that patch merges and needs no change to BusEvents or to this module.
+    this.onOptional('fx.shake', (payload): void => {
+      const m = readMagnitude(payload);
+      if (m > 0) this.shake(m);
+    });
 
     // seed the ambient pollen so the meadow is alive before the first mob dies
     for (let i = 0; i < this.moteWant(); i++) this.moteSlots[i] = this.spawnMote();
@@ -298,6 +350,24 @@ export class VfxSystem implements System {
 
     this.tickSpiral(dt);
     this.tickMotes();
+
+    // Optional camera nudge (VfxOptions.cameraShake). Undo-then-apply every frame keeps the
+    // offset out of the follow-camera lerp, so the shake can never feed back into the
+    // camera system's own smoothing and ring.
+    if (this.wantCamShake) {
+      const cam = game.camera;
+      if (cam) {
+        if (this.appliedOn) {
+          cam.position.sub(this._applied);
+          this.appliedOn = false;
+        }
+        const off = this.applyShake(cam);
+        if (off.lengthSq() > 0) {
+          this._applied.copy(off);
+          this.appliedOn = true;
+        }
+      }
+    }
   }
 
   dispose(): void {
@@ -323,10 +393,13 @@ export class VfxSystem implements System {
 
   /**
    * Adds a screen-shake impulse (metres of camera offset at amplitude 0). Decays in update().
-   * The VFX module deliberately never touches game.camera — read `shakeOffset` / use
-   * `applyShake(camera)` from the camera system after it has positioned the camera.
+   * NaN-proof: a bad magnitude from any system must never poison the camera transform.
+   * Read the result with `shakeOffset` / `shakeAmplitude`, or call `applyShake(camera)` from the
+   * camera system after it has positioned the camera — or construct with
+   * `{ cameraShake: true }` and let this system nudge the camera itself at the end of its update.
    */
   shake(magnitude: number): void {
+    if (!Number.isFinite(magnitude)) return;
     this.shakeAmp = Math.min(0.4, this.shakeAmp + Math.abs(magnitude));
   }
 
@@ -334,13 +407,17 @@ export class VfxSystem implements System {
   get shakeOffset(): THREE.Vector3 { return this.shakeOff; }
   get shakeAmplitude(): number { return this.shakeAmp; }
 
-  /** Convenience for the orchestrator: adds the current shake in camera space. Call AFTER the camera update. */
-  applyShake(camera: THREE.Camera): void {
-    if (this.shakeAmp <= 1e-4) return;
-    const e = camera.matrixWorld.elements;
-    this._p.set(e[0], e[1], e[2]).multiplyScalar(this.shakeOff.x);
-    this._p2.set(e[4], e[5], e[6]).multiplyScalar(this.shakeOff.y);
-    camera.position.add(this._p).add(this._p2);
+  /**
+   * Adds the current shake offset in camera space (right + up) and returns the world-space
+   * vector it added, so a caller that runs every frame can undo last frame's nudge first.
+   * The basis comes from `camera.quaternion`, which the camera system has just written —
+   * `matrixWorld` would still be one frame stale at this point in the loop.
+   */
+  applyShake(camera: THREE.Camera): THREE.Vector3 {
+    const off = this._right.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(this.shakeOff.x);
+    off.add(this._upv.set(0, 1, 0).applyQuaternion(camera.quaternion).multiplyScalar(this.shakeOff.y));
+    camera.position.add(off);
+    return off;
   }
 
   /** Ground-level dust cloud (charge impact, footsteps, fleeing kobold feet...). */
@@ -493,9 +570,12 @@ export class VfxSystem implements System {
     const pl = this.game.player;
     if (!pl) return;
     const x = pl.position.x, y = pl.position.y + 1.05, z = pl.position.z;
-    this.sparks(x, y, z, this.game.quality.lowFx ? 3 : 5, false, this.cHitSelf, 0.7);
+    const low = this.game.quality.lowFx;
+    this.sparks(x, y, z, low ? 3 : 5, false, this.cHitSelf, 0.7);
     this.flashAt(x, y, z, false, 1.1, this.cHitSelf);
-    this.shake(0.075);
+    // bigger incoming hits shake the camera harder, capped so it never gets nauseating
+    const bump = Math.min(0.14, 0.045 + Math.max(0, p.amount) * 0.004);
+    this.shake(low ? bump * 0.6 : bump);
   };
 
   private onSwing = (p: BusEvents['combat.swing']): void => {
@@ -550,15 +630,11 @@ export class VfxSystem implements System {
     this.dustPuff(pos, { count: low ? 3 : 6, radius: 0.22, rise: 0.7, life: 0.6, size: 0.13, trail: 1.6, trailX: tx, trailZ: tz });
   };
 
-  private onMobAggro = (p: BusEvents['mob.aggro']): void => {
-    void p; // nameplates / chat own the aggro tell; VFX adds nothing here on purpose
-  };
-
   private onLevelUp = (p: BusEvents['levelup']): void => {
     void p;
     const pl = this.game.player;
     if (pl) this.levelBurst(pl.position);
-    else this.levelBurst(this._p2.set(LANDMARKS.spawn.pos.x, 0, LANDMARKS.spawn.pos.z));
+    else this.levelBurst(this._p2.set(FALLBACK_POS.x, 0, FALLBACK_POS.z));
   };
 
   private onQuestAccepted = (p: BusEvents['quest.accepted']): void => {
@@ -613,12 +689,13 @@ export class VfxSystem implements System {
     const yaw = cam ? Math.atan2(cam.position.x - x, cam.position.z - z) : 0;
     this._q.setFromAxisAngle(this._up, yaw);
     this._p.set(x, y, z);
-    const s = (crit ? 1.95 : 1.45) * sizeMul;
+    // sized to a struck humanoid torso, not a blob: 1.05 m normal, 1.55 m crit
+    const s = (crit ? 1.55 : 1.05) * sizeMul;
     this._s.set(s, s, 1);
     this._m.compose(this._p, this._q, this._s);
     this._col.copy(tint ?? this.cWhite);
     if (!tint && crit) this._col.setRGB(1, 0.92, 0.7);
-    batch.spawn(this._m, this._col, this.now, FLASH_LIFE, crit ? 1.0 : 0.78, 0);
+    batch.spawn(this._m, this._col, this.now, FLASH_LIFE, crit ? 0.9 : 0.62, 0);
   }
 
   private tickSpiral(dt: number): void {
@@ -634,9 +711,9 @@ export class VfxSystem implements System {
       if (sp.t >= SPIRAL_LIFE) break;
       const ang = sp.phase + sp.t * 7.4;
       const r = 0.24 + 0.42 * k;
-      const bx = pl ? pl.position.x : LANDMARKS.spawn.pos.x;
+      const bx = pl ? pl.position.x : FALLBACK_POS.x;
       const by = pl ? pl.position.y : 0;
-      const bz = pl ? pl.position.z : LANDMARKS.spawn.pos.z;
+      const bz = pl ? pl.position.z : FALLBACK_POS.z;
       this.emit(PK.Rise,
         bx + Math.cos(ang) * r, by + 0.95 + k * 0.55, bz + Math.sin(ang) * r,
         -Math.sin(ang) * 0.95, 0.72 + Math.random() * 0.35, Math.cos(ang) * 0.95,
@@ -666,9 +743,9 @@ export class VfxSystem implements System {
     const pool = this.pool;
     if (!pool) return -1;
     const pl = this.game.player;
-    const ax = pl ? pl.position.x : LANDMARKS.spawn.pos.x;
+    const ax = pl ? pl.position.x : FALLBACK_POS.x;
     const ay = pl ? pl.position.y : 0;
-    const az = pl ? pl.position.z : LANDMARKS.spawn.pos.z;
+    const az = pl ? pl.position.z : FALLBACK_POS.z;
     const a = Math.random() * Math.PI * 2;
     const d = 5 + Math.random() * 9;
     const x = ax + Math.cos(a) * d;
@@ -705,6 +782,26 @@ export class VfxSystem implements System {
   }
 
   // ------------------------------------------------------------ helpers
+
+  /**
+   * Subscribes to a bus name that is not (yet) in the frozen `BusEvents` map.
+   *
+   * The contract patch on the parallel branch adds `'fx.shake': { magnitude: number }`.
+   * `EventBus.on` is a plain string-keyed registry, so subscribing to a name nobody emits is
+   * inert — but we still duck-type the call and swallow failures so a stricter bus (or the
+   * pre-patch build) can never take the VFX module, or the frame, down. Unsubscribes with the
+   * rest of the module in dispose(). Typing stays honest: `BusEvents` is never widened.
+   */
+  private onOptional(name: string, cb: (payload: unknown) => void): void {
+    const bus = this.game.bus as unknown as { on?: (n: string, c: (p: unknown) => void) => unknown };
+    if (typeof bus.on !== 'function') return;
+    try {
+      const off = bus.on(name, cb);
+      if (typeof off === 'function') this.unsubs.push(off as () => void);
+    } catch (e) {
+      console.warn(`[vfx] optional bus event "${name}" unavailable — effect skipped`, e);
+    }
+  }
 
   private groundY(x: number, z: number, fallback: number): number {
     const w = this.game.world;
