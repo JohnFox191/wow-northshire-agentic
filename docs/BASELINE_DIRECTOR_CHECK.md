@@ -2185,3 +2185,36 @@ Swept the flag for its other superlatives after this: the verdict table's own sc
 support; the remaining absolutes name their organ. The guard-count line now points at the tool that prints its own
 number, per rule 8d, and states today's values as a dated snapshot — vintage-labelled, which is the pattern I have now
 kept deliberately four times.
+
+
+## Rule 8d caught a second instance within the hour, and this one was worse: a stale bundle hash in my own flag
+
+Their sweep (four prose-restated counts removed from their own docs and tool comments) prompted me to run the same
+detector over my own prose. A broad version was useless — it flagged every dated observation in the register, which is
+the *allowed* category — so the useful predicate was narrower: **a present-tense claim about what an instrument
+prints or asserts, with no date attached.** That returned nothing in the README. Then I checked the runtime totals
+themselves, and the flag's "Functional state of the shipped artifact" block claimed:
+
+> `vite build` green (`index-cyFMyZrz.js`)
+
+while `npm run build` on the same tree prints **`index-DnI-Axjz.js`**.
+
+A bundle hash is the purest possible case of the disease: it is a live tool's output, it changes whenever `src/`
+changes, and nothing in the project verifies the string written into prose. No commit message ever cited
+`index-cyFMyZrz`, which dates it to before I started stamping the bundle in commit bodies — the earliest citation of
+the current hash is `ff10d88`. So the flag had been asserting a build identity from an earlier tree for an unknown
+number of hours, in the paragraph a successor reads first.
+
+Fixed by doing both things that make a stale number impossible or harmless: the current hash is printed **with the
+rule attached** (the name is whatever the build prints), and the whole block now opens with an as-of anchor saying
+every count in it is an observation of a run at `final_main`, not a property of the tree, with the note that `src/`
+has not moved since `8c928fd` so they still describe what shipped — **re-run the commands rather than trusting the
+paragraph.**
+
+Two things I'd generalise. **Their boundary conditions matter more than their finding**: the suites themselves were
+already clean because every in-suite count is runtime-computed (`C1` prints `LEDGER.length`; both suites print their
+own totals), so this class of rot lives *exclusively in prose about* instruments — and measured tables were left
+untouched because a dated observation of a run is not live metadata. A detector that can't tell those two apart
+churns history, which is my first draft exactly. And the reason I found mine at all is that I ran the command instead
+of rereading the paragraph: **the cheapest high-value audit in this project is executing one line of a claim about a
+tool's own output.**
