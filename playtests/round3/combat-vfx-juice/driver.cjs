@@ -16,7 +16,13 @@
  * ACTUALLY arrived measured against wall clock, and the frames are deleted before returning so the
  * artifact download carries pixels worth keeping instead of 400 near-duplicates.
  */
-const { chromium } = require('/usr/local/lib/node_modules/playwright-core');
+/* The Daytona pipeline installs playwright-core into /app/node_modules inside the sandbox; the host
+   has it globally. Resolve whichever exists — hardcoding one path is exactly how a driver passes
+   locally and dies MODULE_NOT_FOUND in the sandbox (my first run here did). */
+function req(cands) { for (const m of cands) { try { return require(m); } catch (e) { /* next */ } }
+  throw new Error('playwright-core not found in: ' + cands.join(', ')); }
+const { chromium } = req(['playwright-core', '/app/node_modules/playwright-core',
+  '/usr/local/lib/node_modules/playwright-core']);
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -290,7 +296,7 @@ async function fight(page, snap, opts) {
 
 (async () => {
   const browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
+    executablePath: process.env.CHROMIUM_BIN || process.env.CHROMIUM || '/usr/bin/chromium',
     headless: true,
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader',
       '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--mute-audio'],
