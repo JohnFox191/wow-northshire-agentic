@@ -348,9 +348,23 @@ async function killOne(page, tag) {
   await tele(page, easy.x + 2.6, easy.z + 1.2);
   await wait(page, 700);
   let clicked = false;
-  for (let i = 0; i < 4 && !clicked; i++) {
+  // GAME-2's real cause, found by /tmp/opencode/gameplay-data/click_occlusion_probe.cjs: a
+  // projection is only usable if it is INSIDE the viewport, and `inFront` does not say that.
+  // projectToScreen (Runtime.ts) returns `inFront: v.z < 1` with no bound on v.x/v.y, so the frame
+  // after a teleport — while the follow-camera is still lerping — it hands back points like
+  // x=2634 on a 1280-wide window with inFront:true. page.mouse.click() then dispatches at a
+  // coordinate outside the canvas, the browser routes it to <html>, and no pick ever happens. That
+  // is GAME-2 (corpse click, stable red 5/5+) and this run's click-to-target red, and it is NOT a
+  // pick-ray, collision, DOM-occlusion or prop defect: the canvas owns 4747 of 4800 sampled pixels,
+  // #ui-root is pointer-events:none, and only Npc/Enemy/crate ever call registerPickable.
+  // core_loop.cjs:56 already guards this (`sp.x > 4 && sp.x < W - 4`); my harness never did.
+  const view = await page.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight }));
+  let offscreenProjections = 0;
+  const clickable = (p) => !!p && p.inFront === true
+    && p.x > 2 && p.y > 2 && p.x < view.w - 2 && p.y < view.h - 2;
+  for (let i = 0; i < 6 && !clicked; i++) {
     const q = await page.evaluate((id) => window.__WOW_DEBUG__.enemyScreenPos(id), easy.id);
-    if (!q || !q.inFront) { await wait(page, 250); continue; }
+    if (!clickable(q)) { offscreenProjections++; await wait(page, 250); continue; }
     await page.mouse.click(q.x, q.y);
     await wait(page, 300);
     clicked = await page.evaluate(() => !!window.__WOW_DEBUG__.state().target);
@@ -402,14 +416,26 @@ async function killOne(page, tag) {
     // (about 0.15 s of simulation at a few fps), so one attempt can legitimately miss. Re-project
     // and retry up to three times; the window is then polled rather than sampled once.
     let lootOpened = false;
-    for (let attempt = 0; attempt < 3 && !lootOpened; attempt++) {
+    for (let attempt = 0; attempt < 5 && !lootOpened; attempt++) {
       const cp = await page.evaluate(([x, z]) => window.__WOW_DEBUG__.screenPos(x, 0.35, z), [corpse.x, corpse.z]);
-      if (cp && cp.inFront) await page.mouse.click(cp.x, cp.y);
+      // same contract as the click-to-target loop above: only click a point the canvas can receive
+      if (clickable(cp)) await page.mouse.click(cp.x, cp.y);
+      else offscreenProjections++;
       lootOpened = await until(page, () => !document.querySelector('.loot-window').classList.contains('hidden'), 4000, 200);
       if (!lootOpened) await wait(page, 500);
     }
     check('clicking a corpse opens the loot window', await page.evaluate(() =>
       !document.querySelector('.loot-window').classList.contains('hidden')));
+    // GAME-PROJ1, reported rather than hidden: projectToScreen (Runtime.ts) computes
+    // `inFront: v.z < 1` with no bound on the projected x/y, so a still-lerping follow-camera
+    // yields inFront:true at coordinates outside the window (measured x=2634 on a 1280-wide
+    // viewport). This lane lost several runs to that lie, including GAME-2's misdiagnosis, so the
+    // count is printed on every run instead of being silently worked around. Fix asked as B12.
+    if (offscreenProjections > 0) {
+      console.log(`WARN projection-contract: ${offscreenProjections} projection(s) reported inFront from OUTSIDE `
+        + `the ${view.w}x${view.h} viewport (GAME-PROJ1; harness gated them out via clickable(), `
+        + 'surface fix requested as B12 in docs/QA_HOOK_REQUESTS.md)');
+    }
     const tiles = await page.evaluate(() => document.querySelectorAll('.loot-window .loot-tile').length);
     check('loot window shows drops', tiles > 0, tiles);
     await shot(page, '3b_5_loot.jpg');
@@ -704,31 +730,52 @@ async function killOne(page, tag) {
   // Digit5 is Bandage and Digit4 is Rend now. Both stale assumptions are tabulated per site in
   // docs/QA_HOOK_REQUESTS.md H-8. Those files are not this lane's, so what this lane can do is make the
   // collision impossible to pass silently. Self-restoring, end-of-run, before the B14 default check.
-  const kbPre = await page.evaluate(() => window.__WOW_DEBUG__.state().combat.autoAttack);
-  await page.keyboard.press('Digit6');
-  await page.waitForTimeout(400);
-  const kbOff = await page.evaluate(() => window.__WOW_DEBUG__.state().combat.autoAttack);
-  await page.keyboard.press('Digit6');
-  await page.waitForTimeout(400);
-  const kbOn = await page.evaluate(() => window.__WOW_DEBUG__.state().combat.autoAttack);
-  check('Digit6 toggles auto-attack off and a second press restores it (the fleet\'s slot-6 "Bandage" press is this toggle)',
-    kbPre === true && kbOff === false && kbOn === true, { pre: kbPre, afterFirstPress: kbOff, afterSecondPress: kbOn });
-
-  const bdPre = await page.evaluate(() => {
-    const c = window.__WOW_DEBUG__.state().combat;
-    return { charges: c.charges, gcd: c.gcd };
-  });
-  if (bdPre.charges > 0 && bdPre.gcd < 0.05) {
+  // (i) Bandage first, while nothing is swinging: wait for a genuinely clear GCD rather than
+  // hoping the sample lands in one. My first draft sampled once and printed a SKIP on `gcd=0.97`,
+  // which is honest but wasted the oracle — polling the window turns an honest skip into a result.
+  const bdCharges = await page.evaluate(() => window.__WOW_DEBUG__.state().combat.charges);
+  const clearWindow = bdCharges > 0
+    ? await until(page, () => window.__WOW_DEBUG__.state().combat.gcd < 0.05, 6000, 150)
+    : false;
+  if (bdCharges > 0 && clearWindow) {
     await page.keyboard.press('Digit5');
-    await page.waitForTimeout(600);
+    await wait(page, 600);
     const bdPost = await page.evaluate(() => window.__WOW_DEBUG__.state().combat.charges);
     check('Digit5 is Bandage: one press consumes exactly one healing charge',
-      bdPost === bdPre.charges - 1, { before: bdPre.charges, after: bdPost });
+      bdPost === bdCharges - 1, { before: bdCharges, after: bdPost });
   } else {
     // Deliberately NOT a pass: a skipped oracle must say so, because a vacuous green is what this
     // round's whole evidence discipline is meant to stop.
-    console.log(`NOTE bandage-keybind oracle SKIPPED, not passed: charges=${bdPre.charges} gcd=${bdPre.gcd.toFixed(2)} `
-      + `(nothing to consume / GCD running). Digit5 semantics unverified in this run.`);
+    console.log(`NOTE bandage-keybind oracle SKIPPED, not passed: charges=${bdCharges} `
+      + `clearGcdWindow=${clearWindow}. Digit5 semantics unverified in this run.`);
+  }
+
+  // (ii) The toggle, forced into the one state that used to swallow it. GAME-KEY1 (src/combat/
+  // Combat.ts abilityStates): the GCD gated `auto_attack` too, so the corrective re-press B14
+  // exists to protect was rejected for up to 1.5 s anyway — measured the moment this oracle
+  // shipped (pre=true, afterFirstPress=false, afterSecondPress=false at gcd=0.97). Polling for
+  // gcd > 0.05 makes the regression case deterministic instead of incidental.
+  const hasTarget = await page.evaluate(() => !!window.__WOW_DEBUG__.state().target);
+  if (!hasTarget) { await page.keyboard.press('Tab'); await wait(page, 700); }
+  const gcdLive = await until(page, () => window.__WOW_DEBUG__.state().combat.gcd > 0.05, 8000, 120);
+  const kbPre = await page.evaluate(() => window.__WOW_DEBUG__.state().combat);
+  await page.keyboard.press('Digit6');
+  await wait(page, 140);
+  const kbMid = await page.evaluate(() => {
+    const c = window.__WOW_DEBUG__.state().combat;
+    return { auto: c.autoAttack, gcd: c.gcd };
+  });
+  await page.keyboard.press('Digit6');
+  await wait(page, 140);
+  const kbOn = await page.evaluate(() => window.__WOW_DEBUG__.state().combat.autoAttack);
+  check('the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)',
+    kbPre.auto === true && kbMid.auto === false && kbOn === true,
+    { pre: kbPre.auto, afterFirstPress: kbMid.auto, afterSecondPress: kbOn,
+      gcdAtFirstPress: Number(kbPre.gcd.toFixed(2)), gcdAtSecondPress: Number(kbMid.gcd.toFixed(2)),
+      gcdWasLive: gcdLive === true });
+  if (gcdLive !== true) {
+    console.log('NOTE GAME-KEY1 oracle ran WITHOUT a forced GCD (no live swing in 8 s) — the plain '
+      + 'toggle was still exercised, but the GCD-swallow regression case was not reproduced this run.');
   }
 
   const clock = await page.evaluate(() => {

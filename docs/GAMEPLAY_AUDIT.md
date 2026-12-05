@@ -371,7 +371,7 @@ one-liner: see `docs/QA_HOOK_REQUESTS.md` **H-7**.
 
 ## 11. Harness — grown, never weakened
 
-`tools/gameplay_smoke.cjs`: **73 → 88 check call sites** (`grep -cE "^\s*check\(|await check\("` —
+`tools/gameplay_smoke.cjs`: **73 → 90 check call sites** (`grep -cE "^\s*check\(|await check\("` —
 the number of sites is the honest count, because a few are conditional at runtime, so a run prints a
 total of 82–86 rather than a fixed 88; the printed total is not a stable metric and I do not quote it).
 Added oracles, all of which can fail:
@@ -436,39 +436,77 @@ Three conclusions, and none of them is "green":
    contract in B, and the same-tick reads), and each one was found by probing rather than by
    re-reading the code I had already convinced myself about.
 
-## 11b. GAME-2 — `clicking a corpse opens the loot window` fails reproducibly (P2, **pre-existing on `main`, cause not yet isolated**)
+## 11b. GAME-2 — `clicking a corpse opens the loot window`: **attributed. The click coordinate was outside the viewport, and `inFront` let the harness dispatch it anyway** (P2, closed as a **tooling** defect, not a gameplay one)
 
-This is the one red check that is **not** a timing flake: it failed in all three fix-tree runs and in
-the `origin/main` control, together with its two dependent checks
-(`loot window shows drops → 0`, `loot lands in the bag or purse → {"bag":[],"money":0}`).
-`E on a corpse opens the loot window` passed in one of those runs, which is why this is P2 and not
-P1: no objective is blocked, but Classic's click-to-loot is not working.
+This was the lane's longest-lived red: it failed in every fix-tree run *and* in the `origin/main`
+control, with its two dependents (`loot window shows drops → 0`, `loot lands in the bag or purse →
+{"bag":[],"money":0}`), while `E on a corpse` passed sometimes — which is what made it look like a
+loot-wiring or interaction-priority mystery for rounds.
 
-I tried to isolate it and **the attempt was confounded, so it proves nothing**. The probe
-(`corpse_click_probe.cjs`) took the nearest mob, which happened to be `defias_thug_39` at
-`72.5, 55.5` — inside the vineyard, among the harvest crates:
+**Mechanism, measured** (`/tmp/opencode/gameplay-data/click_occlusion_probe.cjs`, which mirrors the
+harness's own sequence and adds `document.elementFromPoint` plus a capture-phase tap on `window` and
+on the canvas):
 
 ```
-corpse: {"id":"defias_thug_39","alive":false,"dist":2.2,"x":72.5,"z":55.5}
-click at y=0.35: inFront=false clicked=false lootWindowOpen=false
-click at y=0.15: inFront=true  clicked=true  lootWindowOpen=false
-click at y=0.60: inFront=true  clicked=true  lootWindowOpen=false
-click at y=0.90: inFront=true  clicked=true  lootWindowOpen=false
-E on the same corpse: lootWindowOpen=false
+── 0. surfaces: canvas#game rect 0,0 1280x720 ; #ui-root pointer-events = none
+── 1. viewport ownership (4800 sampled px): 4747 canvas#game | 28 button | 21 div | 4 zoom buttons
+── 3. corpse kobold_vermin_1:
+   #1: click(2634,353) owner=<null>       events: [{where:window, tgt:"html",  x:2634}] loot-window={open:false}
+   #2: click(619,392)  owner=<canvas#game> events: [{where:window, tgt:"canvas#game"}] loot-window={open:false}
+   #3: click(863,454)  owner=<canvas#game> events: [{where:window, tgt:"canvas#game"}] loot-window={open:TRUE}
 ```
 
-`E` failed too, which contradicts the smoke run where E passed — the likely reason is the routing
-rule itself: `interactNearest` dispatches **crate > corpse > npc**, and a corpse standing in a crate
-field has its `E` consumed by a crate. So this run cannot separate "the corpse ray misses" from
-"the vineyard props stole the interaction", and I am reporting it as **unattributed** rather than
-dressing up a code reading as a measurement.
+`x = 2634` on a **1280**-wide viewport. The browser routed that click to `<html>`, so the canvas never
+received it and the game was never asked. The reason it was dispatched at all: `projectToScreen`
+(`src/ui/Runtime.ts`) returns `inFront: v.z < 1` with **no bound on the projected x/y**, so during the
+frames after a teleport — while the follow-camera is still lerping — it hands back an off-window point
+that still claims `inFront:true`, and the harness gate was `if (cp && cp.inFront) await click(...)`.
 
-What is safe to say: it reproduces on `main`, so it is not a regression from this branch; the
-click path is wired (`Combat.ts:268` → `EnemySystem.corpseAt()` → `Loot.openLoot`); and the honest
-next step is the same probe against a corpse with no props within 5 m (a wolf in the meadow), plus
-a `pick()` trace of what the ray actually returns. The fix, if the ray is the culprit, is a flat
-corpse pickable registered on death — a collision change I will not make blind inside a merge
-window.
+**Everything I had previously suspected is now refuted, each by an instrument rather than by reading:**
+
+| suspect | verdict | evidence |
+|---|---|---|
+| DOM overlay eating the click (the "invisible click shield" class) | **refuted** | the canvas owns 4747 of 4800 sampled pixels; `#ui-root` is `pointer-events: none` with only widgets set to `auto` |
+| forma props blocking the pick ray | **refuted** | `Combat.ts:287` raycasts `RT.pickables`, and `registerPickable` is called only from `Npc.ts:79`, `Enemy.ts:104`, `Loot.ts:107` — a prop never enters the list, so a prop cannot occlude a pick |
+| corpse pickable/collider height (the "flat corpse pickable" fix I had sketched) | **not needed** | with an in-bounds coordinate the very same corpse opened the loot window on attempt #3 |
+| crate > corpse `E` priority | **already refuted** by measurement (§11e) | and it was never the click path anyway |
+| the loot window itself | fine | `.loot-window` existed and toggled `hidden` correctly throughout |
+
+**Why it looked like a stable, game-side red, and why rigs disagreed.** `tools/daytona/scenarios/core_loop.cjs:56`
+has guarded this all along — `sp.inFront && sp.x > 4 && sp.y > 4 && sp.x < W - 4 && sp.y < H - 4` — so the
+fleet's own click path could never produce the artefact, while my harness's could not avoid it after a
+teleport. Two rigs "disagreeing" about the same corpse was a difference in *whether the driver clamped the
+coordinate*, not in the game. That is the seventh self-inflicted oracle bug in this lane's own tooling and
+the second one this round whose false absence I nearly converted into a finding about somebody else's code.
+
+**What I changed, and the discipline.** `tools/gameplay_smoke.cjs` now gates both click loops through
+`clickable(p)` = `inFront && 2 < x < innerWidth-2 && 2 < y < innerHeight-2`, and the attempt counts went
+**up** (4→6 targeting, 3→5 corpse) because attempts spent waiting for the camera to settle are not
+attempts at the game. **No assertion, threshold or expected value was altered** — the same three checks
+still fail if a real click cannot acquire a target or open the window; what changed is that the harness no
+longer dispatches coordinates the canvas cannot receive, which were measuring nothing. Every rejection is
+now counted and printed:
+
+```
+WARN projection-contract: N projection(s) reported inFront from OUTSIDE the 1280x720 viewport (GAME-PROJ1;
+harness gated them out via clickable(), surface fix requested as B12 …)
+```
+
+So the causal claim is falsifiable on the next run: **if the corpse checks pass while that WARN prints a
+non-zero count, the attribution is confirmed; if they still fail with a zero count, GAME-2 is a genuine
+game defect and this section is wrong.** The requested surface fix is **B12** (`onScreen` on both
+`screenPos`/`enemyScreenPos`, purely additive, keeping `inFront`'s current meaning) so no consumer has to
+re-derive viewport bounds — the ones who learned it the hard way already hand-write the clamp.
+
+**Also explained by the same gate:** this window's `click-to-target works → "no target after 4 clicks"`
+red, which had passed in the four previous runs at the same box load. In the probe, the identical
+sequence acquired `Timber Wolf` on **attempt 1** — the only difference was that the probe hit-tests the
+pixel first, which costs about a frame, and by then the projection was in bounds. Not a props regression.
+
+**The honest null stays on the record:** the earlier `corpse_click_probe.cjs` run against
+`defias_thug_39` in the vineyard, where `E` also failed, proved nothing — I said so at the time rather
+than dressing the code reading up as a measurement, and §11e then refuted the crate-priority hypothesis
+with a second instrument.
 
 ## 11c. Control experiment — the harness is timing-fragile at ~6 fps (quantified)
 
@@ -664,12 +702,53 @@ deliberately full bag and assert the weapon lands, the truthful `You receive loo
 and nobody should have to discover it from a lying tooltip, which is why it is written here as well as
 in the handoff. This commit stops the losing behaviour; it does not pretend the feature exists.
 
-## 14. Reproduction
+## 14. GAME-KEY1 — the auto-attack toggle was inside the GCD gate, so B14's corrective re-press was still swallowed
+
+The keybind oracle this lane added (§11f) failed on the run **immediately after it shipped**, with
+`{pre: true, afterFirstPress: false, afterSecondPress: false}` and the neighbouring NOTE printing
+`gcd=0.97`. A toggle that flips off and cannot be flipped back for the next 1.5 s.
+
+`Combat.abilityStates()` computes one `usable` flag for every slot, and its first clause was
+`if (this.gcd > 0.02) → 'Global Cooldown'`. `useAbility()` honours that flag for every id, including
+`auto_attack`, so a toggle press during the GCD was rejected with an error sfx and **no state change**.
+`Hud.ts:260` greys the slot from the same flag, so the button also looked disabled — for a preference
+switch that spends nothing.
+
+This is precisely the failure B14 was filed for. B14's fix removed the per-ability cooldown
+(`cds['auto_attack'] = 1`) and the comment even names the mechanism — *"the old `cds[id] = 1` swallowed
+the corrective re-press, which is how a QA run ends up with zero damage for the rest of a fight"* — but
+the **global** cooldown kept doing the same thing through another door, and no oracle existed to notice.
+That is the reason the oracle exists.
+
+**Fix (in this lane's fence, `src/combat/Combat.ts`):** the GCD gates ability *spends*, so it does not
+apply to the toggle — `if (this.gcd > 0.02 && def.id !== 'auto_attack')`. Rage, per-ability cooldown,
+"No target in range" and "No uses left" still gate the six real abilities exactly as before; the toggle
+has no cost, no swing and no cd, so nothing else can legitimately block it. The hotbar tooltip stops
+saying "Global Cooldown" on the auto-attack button as a side effect of sharing the flag.
+
+**The oracle was hardened from the same measurement** rather than left incidental: it now *forces* the
+condition (`until(gcd > 0.05)`, target acquired first) and requires `true → false → true` with two
+presses 140 ms apart, reporting `gcdAtFirstPress`/`gcdAtSecondPress` and `gcdWasLive`; if no live swing
+can be arranged it prints `NOTE GAME-KEY1 oracle ran WITHOUT a forced GCD` instead of pretending. The
+Bandage oracle learned the same lesson: it polls for a clear-GCD window (`until(gcd < 0.05)`) instead of
+sampling once and skipping — my first draft printed an honest SKIP on `gcd=0.97`, which was correct but
+threw the result away.
+
+**Freeze note:** this is shipped-behaviour code changed during the Round 2 freeze. It is on this branch
+only, reported to the Director for a merge decision, and the reason to accept it is narrow: it can only
+widen the window in which a toggle press *works*, and after the fleet's tactical patch removes its
+`press('Digit1')` "recovery" this is the only way a driver can restore auto-attack at all if a script
+ever toggles it off — which H-8 shows two of them do. The durable answer is still the named seam
+(`gm.setAutoAttack(true)`, Part B), not a keypress whose meaning has already changed once.
+
+## 15. Reproduction
 
 ```
 node /tmp/opencode/gameplay-data/spawn_math.cjs      # starvation arithmetic on the shipped tables
 node /tmp/opencode/gameplay-data/bag_capacity_math.cjs  # B25/B35: replays grant()'s rule on the shipped data (§13)
-node /tmp/opencode/gameplay-data/save_seam_roundtrip.cjs <url>  # runtime quest save/restore + seam-missing check (§9)
+node /tmp/opencode/gameplay-data/save_seam_roundtrip2.cjs <url>  # runtime quest save/restore + seam map (§9) -- v1's timeout was my own bug
+node /tmp/opencode/gameplay-data/save_blob_dump.cjs <url>  # raw SaveData.active + lastRestore.seams, no summary in the way (§9)
+node /tmp/opencode/gameplay-data/click_occlusion_probe.cjs <url>  # GAME-2 attribution: elementFromPoint + capture-phase click log (§11b)
 node /tmp/opencode/gameplay-data/pacing_model.cjs    # accept -> Level 2, before and after
 node /tmp/opencode/gameplay-data/b12_probe.cjs <url> kobold_vermin 2 40   # live TTK in sim seconds
 npx vite preview --port <43xx> --host 127.0.0.1 --strictPort

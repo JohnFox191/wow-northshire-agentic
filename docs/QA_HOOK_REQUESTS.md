@@ -126,6 +126,17 @@ keys: () => Object.fromEntries((RT.combat?.abilityStates() ?? []).map(a => [a.de
   as Record<string, string>,
 // returns e.g. { charge:'Digit1', heroic_strike:'Digit2', intimidating_shout:'Digit3', rend:'Digit4',
 //              healing_aid:'Digit5', auto_attack:'Digit6' }
+// ---- B12 (GAME-PROJ1): `screenPos`/`enemyScreenPos` lie about usability, and it cost rounds -----
+// projectToScreen is `inFront: v.z < 1` with NO bound on the projected x/y. A follow-camera that is
+// still lerping (the frame after any teleport) projects a point to x=2634 on a 1280-wide viewport and
+// still says inFront:true. Consumers that trust it dispatch a click the browser routes to <html>, so
+// the game never sees it — which is the real cause of GAME-2's "corpse click fails" red, previously
+// blamed in turn on loot wiring, E-priority, the pick ray and props. Callers must not have to
+// re-derive viewport bounds (the ones who learned, like tools/daytona/scenarios/core_loop.cjs:56,
+// already write `sp.x > 4 && sp.x < W - 4`):
+//   return { ...p, onScreen: p.inFront && v.x >= -1 && v.x <= 1 && v.y >= -1 && v.y <= 1 };
+// i.e. add `onScreen: boolean` to the two returns declared at Runtime.ts:241-242. Purely additive;
+// existing consumers keep `inFront` with its current meaning, and the name stops being a trap.
 ```
 
 **Determinism notes.** `frame`/`teleport`/`mobInfo`/`combatClock`/`questText`/`xpCurve` are pure reads or
