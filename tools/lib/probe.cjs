@@ -1170,9 +1170,41 @@ function probeLibrary() {
    * sits behind the player at the plaza, so the gate sign looms between camera and tower).
    * Read-only: no state mutation, no game APIs called.
    */
+  // HARNESS-15: the UI state a graded capture must be checked against BEFORE the shutter.
+  // #death-overlay dims the world ON PURPOSE (Hud.ts:191-196) — an exposure oracle that eats a
+  // death screen scores correct game behaviour as a renderer defect (this laundered two T-V1
+  // FAILs in harness_b2). Reads the same public debug snapshot the HUD state derives from.
+  API.uiState = function () {
+    const out = { ok: false, hp: null, hpMax: null, dead: null, overlays: {}, deathState: false, camera: null, player: null, camDist: null, gamePhase: null, error: null };
+    try {
+      const g = game();
+      if (g && g.camera && g.camera.position) out.camera = { x: +g.camera.position.x.toFixed(2), y: +g.camera.position.y.toFixed(2), z: +g.camera.position.z.toFixed(2) };
+      if (g && g.player && g.player.position) out.player = { x: +g.player.position.x.toFixed(2), y: +g.player.position.y.toFixed(2), z: +g.player.position.z.toFixed(2) };
+      if (out.camera && out.player) out.camDist = +Math.hypot(out.camera.x - out.player.x, out.camera.y - out.player.y, out.camera.z - out.player.z).toFixed(2);
+      if (g && typeof g.phase === 'string') out.gamePhase = g.phase;
+      const d = debug();
+      if (d && typeof d.snapshot === 'function') {
+        const s = d.snapshot();
+        if (s && s.combat) { out.hp = s.combat.hp; out.hpMax = s.combat.hpMax; out.dead = !!s.combat.dead; }
+      }
+      for (const id of ['death-overlay', 'esc-menu', 'hit-vignette']) {
+        const el = document.getElementById(id);
+        let vis = false;
+        if (el) {
+          const cs = window.getComputedStyle(el);
+          vis = !el.classList.contains('hidden') && cs.display !== 'none' && cs.opacity !== '0' && cs.visibility !== 'hidden';
+        }
+        out.overlays[id] = vis;
+      }
+      out.deathState = !!out.dead || !!out.overlays['death-overlay'];
+      out.menuOpen = !!out.overlays['esc-menu'];
+      out.ok = true;
+      return out;
+    } catch (e) { out.error = String(e && e.message); return out; }
+  };
   API.signPlane = function (opts) {
     const g = game();
-    const out = { ok: false, planes: [], tower: null, camera: null, scanned: 0, error: null };
+    const out = { ok: false, planes: [], tower: null, camera: null, player: null, camDist: null, scanned: 0, error: null };
     try {
       if (!g || !g.scene || !g.camera) return (out.error = 'scene/camera missing'), out;
       const cam = g.camera;
@@ -1182,6 +1214,14 @@ function probeLibrary() {
       const towerP = proj(cam, towerW.x, towerW.y, towerW.z);
       out.tower = towerP ? { ...towerP, world: towerW } : null;
       out.camera = { x: +cam.position.x.toFixed(2), y: +cam.position.y.toFixed(2), z: +cam.position.z.toFixed(2) };
+      // B40 (Director): the PLAYER is not the CAMERA — PlayerAvatar.ts:37 camDist=7.4 parks the
+      // camera 7.4 m behind the player. Every observation carries both, so no reader can confuse
+      // "where the player stands" with "what the camera sees" (that confusion cost B2 three rounds).
+      const ply = API.playerPos();
+      if (ply) {
+        out.player = { x: +ply.x.toFixed(2), y: +(ply.y || 0).toFixed(2), z: +ply.z.toFixed(2) };
+        out.camDist = +Math.hypot(out.camera.x - ply.x, out.camera.y - (ply.y || out.camera.y), out.camera.z - ply.z).toFixed(2);
+      }
       let visited = 0;
       g.scene.traverse((o) => {
         if (++visited > 40000) return;
@@ -1228,10 +1268,33 @@ function probeLibrary() {
           const ltY = Math.max(minY, (2 * H) / 3);
           const lowerThirdFrac = +((rw * Math.max(0, Math.min(maxY, H) - ltY)) / (W * (H / 3))).toFixed(3);
           const depth = +(depthSum / depthN).toFixed(3);
-          const dist = Math.hypot(out.camera.x - (bb.min.x + bb.max.x) / 2, out.camera.y - (bb.min.y + bb.max.y) / 2, out.camera.z - (bb.min.z + bb.max.z) / 2);
+          const ctr = { x: (bb.min.x + bb.max.x) / 2, y: (bb.min.y + bb.max.y) / 2, z: (bb.min.z + bb.max.z) / 2 };
+          const dist = Math.hypot(out.camera.x - ctr.x, out.camera.y - ctr.y, out.camera.z - ctr.z);
+          // Derived worst-band (Director ask #1 / B40): where the PLAYER must stand for the follow
+          // camera to cross this slab — the sentence the game fix is written against ("player at
+          // z ≈ 20–22"). band = slab z-extent ±0.5 m translated by the measured camera->player vector.
+          let playerBand = null;
+          if (ply && out.camDist) {
+            const ux = ply.x - out.camera.x, uy = (ply.y || out.camera.y) - out.camera.y, uz = ply.z - out.camera.z;
+            const ul = Math.hypot(ux, uy, uz);
+            if (ul > 0.5) {
+              const k = out.camDist / ul;
+              playerBand = {
+                playerAt: [+(out.camera.x + ux * k).toFixed(1), +(out.camera.y + uy * k).toFixed(1), +(out.camera.z + uz * k).toFixed(1)],
+                playerZwhereCameraCrossesSlab: [
+                  +((bb.min.z - 0.5 + uz * k) <= (bb.max.z + 0.5 + uz * k) ? bb.min.z - 0.5 + uz * k : bb.max.z + 0.5 + uz * k).toFixed(1),
+                  +((bb.min.z - 0.5 + uz * k) <= (bb.max.z + 0.5 + uz * k) ? bb.max.z + 0.5 + uz * k : bb.min.z - 0.5 + uz * k).toFixed(1),
+                ],
+              };
+            }
+          }
           out.planes.push({
-            material: hit, worldW: +wpx.toFixed(2), worldH: +hpx.toFixed(2), dist: +dist.toFixed(2),
-            screenAreaFrac, lowerThirdFrac, depth,
+            // Identity (Director ask #3): mesh name if the scene graph has one + the material
+            // signature; world center makes each plane attributable to a call site in src/world/.
+            id: (o.name ? o.name + '/' : 'unnamed/') + hit,
+            worldW: +wpx.toFixed(2), worldH: +hpx.toFixed(2), dist: +dist.toFixed(2),
+            center: [+ctr.x.toFixed(1), +ctr.y.toFixed(1), +ctr.z.toFixed(1)],
+            screenAreaFrac, lowerThirdFrac, depth, playerBand,
             onScreen: rw > 2 && rh > 2,
             inFrontOfTower: !!(out.tower && out.tower.depth != null && depth < out.tower.depth),
           });
@@ -1414,6 +1477,11 @@ async function signPlane(ctx, opts = {}) {
   return r.value;
 }
 
+async function uiState(ctx) {
+  const r = await safeEval(ctx, 'ui-state', () => (window.__hfp ? window.__hfp.uiState() : null));
+  return r.value;
+}
+
 async function teleport(ctx, x, z) {
   const r = await safeEval(ctx, 'teleport', (a) => (window.__hfp ? window.__hfp.teleport(a.x, a.z) : null), { x, z });
   return r.value;
@@ -1545,6 +1613,7 @@ module.exports = {
   regionCensus,
   sceneNames,
   signPlane,
+  uiState,
   installProbe,
   ensureProbe,
   safeEval,

@@ -52,15 +52,18 @@ Aggregate contact sheets: `contact_sheet.jpg` (named shots), `contact_sheet_shot
 5. **Hostile nameplate ivory (rgb 240,230,200) not red** — `05_combat_kobold.jpg`, T-F6.
 6. **Quest chat line red (255,77,74) not yellow** — T-F8. Relates B18.
 
-## B2 geometry evidence (`harness_b2/`) — std is BANNED for this defect
+## B2 geometry evidence (`harness_b3/`) — std is BANNED for this defect
 
 Per the Director's reopening of B2 (his own false pass: the lettered `NORTHSHIRE` plane defeats σ —
 lettering drives std UP), the B2 verdict comes **only** from the T-V3 geometry row:
 
-- `results.json → tests[T-V3].actual/data`: projected world-bbox measurements of every lettered sign slab at
-  the hero viewpoints — screen-area %, lower-third %, camera distance, `inFrontOfTower` (live camera matrices, no std).
-- `12_b2_sign_pose.jpg`: oracle-pose still; `00_hero_vista_abbey_plaza.jpg`: the graded frame (the probe runs at its exact camera).
-- At the frozen gate build the hero frame shows NORTHSHIRE filling ~40 % of the frame → T-V3 must FAIL with numbers while the slab stands.
+- Four first-class poses, worst-observation-wins: hero-capture rig (moved to the 14 m approach —
+  rig moved, **not** the sign), B2 band `teleport(0,22)` (camera at z≈29.25 = 0.83 m past the board;
+  `camDist` 7.4 means the player is **not** the camera — B40), approach-14 m, and the actual spawn.
+- `results.json → tests[T-V3].data.observations[]`: per-pose `player`, `camera`, `camDist`, per-plane
+  `center`, identity label and derived `playerBand` (worst-coverage player z band). No std anywhere.
+- Every plane is attributed to a call site — see the **B2 plane register** in
+  [`HARNESS_READINESS.md`](./HARNESS_READINESS.md) (`Abbey.ts:303`, `Dressing.ts:525` ×2, `River.ts:271`).
 - If the sign's material/texture signature disappears the row prints **NOT-ENFORCEABLE … require eyes** (`notEnforceable:true` in results.json) — the diff prints `NEEDS EYES 👁 (not a fix)`, never `FIXED ✅`.
 
 ## Not-game / environment (do NOT read as defects)
