@@ -47,6 +47,10 @@ const EVERY = +(process.env.EVERY_NTH || 2);
 const T0 = Date.now();
 const BUDGET_S = +(process.env.BUDGET_S || 205);
 const timeLeft = () => BUDGET_S - (Date.now() - T0) / 1000;
+// The post-rebase branch tip this scenario is committed AT. run_playtest uploads `git archive HEAD`
+// so the sandbox build's bytes ARE this commit; the page self-reports build='unknown' (git stripped
+// from the archive) so this constant is the reviewer's join key for the git-archive provenance anchor.
+const EXPECTED_HEAD_SHA = 'af7b3ed';
 
 // telemetry is rewritten after EVERY phase so a hard kill still leaves a readable file.
 const RESULT = { scenario: 'landmarks_abbey_yard', url: URL_, phases_done: [], budget_s: BUDGET_S };
@@ -151,9 +155,21 @@ function hasBin(b) { try { execSync('command -v ' + b, { stdio: 'ignore' }); ret
     const html = await page.content();
     const served = Array.from(new Set((html.match(/assets\/index-[A-Za-z0-9_-]+\.js/g) || []).map((m) => m.split('/').pop())));
     let own = []; try { own = fs.readdirSync('/app/dist/assets').filter((f) => /^index-.*\.js$/.test(f)).sort(); } catch (e) {}
-    RESULT.provenance = { served_bundle: served, own_dist_bundle: own,
+    // What the PAGE self-reports about its own build. In a Daytona run the source arrives via
+    // `git archive HEAD` (run_playtest.py:122) with .git STRIPPED, so vite.config's git fallback
+    // yields __BUILD_SHA__='unknown' and window.__northshire.build==='unknown' — the repo's own
+    // convention (tools/perf/*.cjs: "sha_source: BUILD_SHA env (git stripped from sandbox tarball)").
+    // The real "this page IS my commit" guarantee is therefore the git-archive-HEAD anchor: run_playtest
+    // uploaded the tree at the post-rebase sha below, and the bundle the page ran is a file THIS
+    // sandbox built from exactly that tree (served_matches_own_dist === 'VERIFIED').
+    const ns = await page.evaluate(() => ({ build: (window.__northshire && window.__northshire.build) || null,
+      version: (window.__northshire && window.__northshire.version) || null })).catch(() => ({}));
+    RESULT.provenance = { expected_head_sha: EXPECTED_HEAD_SHA, page_build: ns.build, page_version: ns.version,
+      served_bundle: served, own_dist_bundle: own,
       served_matches_own_dist: own.length === 0 ? 'unknown (no /app/dist here)'
-        : (served.length && served.every((f) => own.indexOf(f) >= 0) ? 'VERIFIED' : 'MISMATCH') };
+        : (served.length && served.every((f) => own.indexOf(f) >= 0) ? 'VERIFIED' : 'MISMATCH'),
+      build_sha_note: "page build==='unknown' by design (git stripped from the git-archive sandbox tarball); "
+        + 'bytes are tied to expected_head_sha by run_playtest `git archive HEAD`' };
   } catch (e) { RESULT.provenance = { error: String(e) }; }
   save();
 

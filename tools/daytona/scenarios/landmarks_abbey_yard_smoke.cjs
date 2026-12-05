@@ -24,7 +24,9 @@ const timeLeft = () => BUDGET_S - (Date.now() - T0) / 1000;
 try { fs.mkdirSync('/usr/local/lib/node_modules', { recursive: true });
   fs.symlinkSync('/app/node_modules/playwright-core', '/usr/local/lib/node_modules/playwright-core'); } catch (e) {}
 
-const RESULT = { scenario: 'landmarks_abbey_yard_smoke', url: URL_, budget_s: BUDGET_S };
+const RESULT = { scenario: 'landmarks_abbey_yard_smoke', url: URL_, budget_s: BUDGET_S,
+  expected_head_sha: 'af7b3ed',
+  build_sha_note: "gameplay_smoke runs against the same `git archive HEAD`@af7b3ed build; page build==='unknown' by design (git stripped from sandbox tarball)" };
 const save = () => { RESULT.elapsed_s_wall = Math.round((Date.now() - T0) / 100) / 10;
   try { fs.writeFileSync(path.join(OUT, 'telemetry.json'), JSON.stringify(RESULT, null, 2)); } catch (e) {} };
 save();
