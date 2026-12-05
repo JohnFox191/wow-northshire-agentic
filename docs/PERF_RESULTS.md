@@ -234,3 +234,47 @@ Honest consequences recorded so nobody re-litigates them:
   internal buffer" define the gate), raised to the Director.
 
 <!-- CLOUD_PAIR_TABLE_PLACEHOLDER -->
+
+## 10. Draw-merge audit — mergeability verdicts with numbers (Round-1 B1 point 4)
+
+**Build provenance: branch build of `perf-render` at `74cb1d4`, measured on a live headless build
+via a runtime scene-walk (`/tmp/opencode/perf-render/draw_merge_audit.cjs` + `group_owner.cjs`),
+scene-total (every visible drawable, frustum-independent — the `__PERF_CENSUS__` scene-total class).**
+Every `game.scene` top-level child classified by merge class. Numbers are SCENE-TOTAL, not
+per-frame-in-frustum (see the census label); they bound the *structural* headroom, which per §9 is
+headroom for holding `full`/`low` on real GPUs, **not** a cloud software-raster gate lever.
+
+| top-level child (owner) | draws | SOLID_LAM (flat-able→1) | same-texture (geometry-mergeable) | instanced (done) | blended/sprite (stays) |
+|---|---|---|---|---|---|
+| `world` Group i0 (WORLD — mine) | 198 | ~13 → 1 | ~58 across ~6 shared tile mats → ~6 | 13 (tree/veg families) | ~46 (water, glows, banner, sky/clouds) |
+| NPC Group i6 (**entities**) | 90 | 90 (all) | 0 | 0 | 0 |
+| Enemy Group i8 (**entities**) | 113 | 113 (all) | 0 | 0 | 0 |
+| `player` i5 (**entities**) | 27 | 27 (all) | 0 | 0 | 0 |
+| small props Group i7 | 11 | mixed | — | — | — |
+| `glow` Group i9 (VFX — mine) | 19 | 0 | 0 | 0 | 19 (additive sprites) |
+
+**Verdicts:**
+1. **The world/Group "≈390" is a scene-total, not per-frame, and it is NOT cheaply flat-able.**
+   After W1c already flattened the bespoke untextured solids, the world group's ~198 remaining
+   draws are 181 *textured* (architecture — each `boxTileM` is a separate geometry; meshes sharing
+   one atlas-tile material *can* be concatenated into one geometry per tile, merging the 58-draw
+   top clusters down to ~6, saving ~52 draws) + 13 instanced families (already optimal) + ~46
+   blended water/glow/sky (cannot merge). Verdict: **MEDIUM mergeability, INVASIVE** (touches every
+   building's construction to merge-per-shared-material at build time), and **cloud-gate-neutral**
+   per §9. The 13 loose SOLID_LAM (→1) is real but tiny. Recommend as *optional* Round-2 headroom
+   work, not a gate action.
+2. **The single biggest flat-able pool is the ENTITY character rigs: 90 + 113 + 27 = 230 draws,
+   essentially all SOLID_LAM.** Each character rig is N untextured solid-lambert meshes that
+   `Kit.flat` collapses to 1 draw (the W1c technique exactly) — so NPCs 90→~#npcs, enemies
+   113→~#enemies, player 27→1, i.e. **~230 draws → a few dozen**. Verdict: **HIGH mergeability,
+   LOW risk, but ENTITIES-OWNED** (`Npc.ts`/`Enemy.ts`/`PlayerAvatar.ts`) → **patch request, not my
+   edit** (see PERF_WIRING_REQUEST §5). Still cloud-gate-neutral (fill-bound), so it is headroom
+   for `full`/`low` hold, not a path to the ≥10 software-raster number.
+3. **The avatar is 27 scene-total draws, all SOLID_LAM — confirms the Director's per-frame 27 and
+   that it is NOT a gate lever.** A flat-merge would help only the structural count. Routed as part
+   of the entity-rig patch request, low priority.
+
+Bottom line for B1 point 4: the draw count is real but concentrated in **entities (230 draws,
+flat-able, off-limits → patch)** and **textured world architecture (medium, invasive)** — not in a
+cheap world-lane win. No further world-lane flat pass is warranted for the cloud gate.
+

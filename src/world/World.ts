@@ -181,6 +181,9 @@ export class World implements System {
     // PERF-3: expose the draw/triangle census ON WINDOW in the shipped build so every lane
     // (forma-forge prop budget, QA, harness) can attribute draw calls to the top-level scene
     // child that owns them, without injecting a script. On-demand only (no per-frame cost).
+    // IMPORTANT: totalDraws/byTopLevel are SCENE-TOTAL (every mesh with a material, regardless of
+    // frustum). The REAL per-frame cost the rasteriser pays is `info.calls` after a render (the
+    // renderer.info.render snapshot); a hidden/off-screen mesh counts here but costs nothing live.
     (window as unknown as { __PERF_CENSUS__?: () => unknown }).__PERF_CENSUS__ = () => {
       const rows: Array<{ child: string; draws: number; tris: number; objects: number; instances: number }> = [];
       let tDraws = 0, tTris = 0, tObj = 0;
@@ -203,7 +206,15 @@ export class World implements System {
         if (draws || tris) { rows.push({ child: child.name || child.type, draws, tris: Math.round(tris), objects: objs, instances: inst }); tDraws += draws; tTris += Math.round(tris); tObj += objs; }
       }
       rows.sort((a, b) => b.draws - a.draws);
-      return { totalDraws: tDraws, totalTris: tTris, totalObjects: tObj, info: this.game.renderer.info.render, byTopLevel: rows };
+      const info = this.game.renderer.info.render;
+      // Labels per Director: *_SCENE_TOTAL is frustum-independent (structural bound); lastFrame* is
+      // what the rasteriser actually paid on the previous render (the real per-frame cost). Call the
+      // census right after a render so lastFrameCalls/lastFrameTris are meaningful.
+      return {
+        SCENE_TOTAL: { draws: tDraws, tris: tTris, objects: tObj, byTopLevel: rows },
+        lastFrameCalls: info.calls, lastFrameTris: info.triangles,
+        note: 'SCENE_TOTAL draws include off-frustum meshes; lastFrameCalls is the per-frame cost.',
+      };
     };
   }
 

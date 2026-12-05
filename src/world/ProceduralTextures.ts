@@ -177,25 +177,31 @@ const painters: Record<AtlasTile, (k: C2) => void> = {
   },
   cobble(k) {
     const { c: x, w, h } = k; const R = mulberry32(47);
-    x.fillStyle = css(PAL.stoneShadow); x.fillRect(0, 0, w, h); // mortar gaps
-    const cell = 16;
-    for (let gy = 0; gy < h / cell; gy++) {
-      for (let gx = 0; gx < w / cell; gx++) {
+    x.fillStyle = css(PAL.stoneShadow); x.fillRect(0, 0, w, h); // mortar gaps (legible joints)
+    // B33: was a tight cell=16 grid of near-uniform circles → read as a polka-dot bath mat.
+    // Now irregular interlocking stones: bigger + varied cell, ±2.5 px position jitter, 58-95%
+    // size variance, ±0.45 rad rotation, per-stone tone. Keeps joint lines legible (mortar bg +
+    // grit) without becoming mush at the ~8 m the player actually stands.
+    const cell = 19;
+    for (let gy = 0; gy < h / cell + 1; gy++) {
+      for (let gx = 0; gx < w / cell + 1; gx++) {
         const off = (gy % 2) * cell * 0.5;
-        const px = gx * cell + off + 1.5 + R() * 1.5;
-        const py = gy * cell + 1.5 + R() * 1.5;
-        const rw = cell - 3.4 - R() * 1.6, rh = cell - 3.8 - R() * 1.4;
-        const tone = [PAL.cobble, PAL.stoneMid, PAL.stoneLight, 0x8b847a][Math.floor(R() * 4)];
+        const px = gx * cell + off + (R() - 0.5) * 4;
+        const py = gy * cell + (R() - 0.5) * 4;
+        const sf = 0.8 + R() * 0.22;                 // fill 80-102% of the cell: packed stones, thin joints (dots came from big gaps)
+        const rw = cell * sf, rh = cell * sf * (0.82 + R() * 0.2);
+        const rot = (R() - 0.5) * 0.9;
+        const tone = [PAL.cobble, PAL.stoneMid, PAL.stoneLight, 0x8b847a, 0x766f66][Math.floor(R() * 5)];
         x.fillStyle = css(tone);
-        x.beginPath(); x.ellipse(px + rw / 2, py + rh / 2, rw / 2, rh / 2, (R() - 0.5) * 0.5, 0, 7); x.fill();
-        // top highlight + bottom shade = chunky relief
-        x.fillStyle = rgba(0xffffff, 0.16);
-        x.beginPath(); x.ellipse(px + rw / 2, py + rh * 0.32, rw * 0.36, rh * 0.22, 0, 0, 7); x.fill();
-        x.fillStyle = rgba(0x1a1a1a, 0.22);
-        x.beginPath(); x.ellipse(px + rw / 2, py + rh * 0.8, rw * 0.4, rh * 0.18, 0, 0, 7); x.fill();
+        x.beginPath(); x.ellipse(px + rw / 2, py + rh / 2, rw / 2, rh / 2, rot, 0, 7); x.fill();
+        // top highlight + bottom shade = chunky relief, follow the stone's own rotation
+        x.fillStyle = rgba(0xffffff, 0.15);
+        x.beginPath(); x.ellipse(px + rw / 2, py + rh * 0.34, rw * 0.34, rh * 0.2, rot, 0, 7); x.fill();
+        x.fillStyle = rgba(0x1a1a1a, 0.24);
+        x.beginPath(); x.ellipse(px + rw / 2, py + rh * 0.78, rw * 0.38, rh * 0.16, rot, 0, 7); x.fill();
       }
     }
-    for (let i = 0; i < 40; i++) blobWrap(x, R() * w, R() * h, 3 + R() * 7, rgba(PAL.soil, 0.3), w, h); // grit in gaps
+    for (let i = 0; i < 55; i++) blobWrap(x, R() * w, R() * h, 3 + R() * 8, rgba(PAL.soil, 0.28), w, h); // grit in gaps
   },
   soil(k) {
     const { c: x, w, h } = k; const R = mulberry32(349);
@@ -423,18 +429,21 @@ export function grassDetailTextures(): { grassD: THREE.CanvasTexture; paveD: THR
   // paving: chunky flagstones + grit — 1.0 m tile
   const p = makeCanvas(128); const pc = p.c; const PR = mulberry32(1303);
   pc.fillStyle = 'rgb(120,118,112)'; pc.fillRect(0, 0, p.w, p.h);
-  const cell = 21;
-  for (let gy = 0; gy < Math.ceil(p.h / cell); gy++) {
-    for (let gx = 0; gx < Math.ceil(p.w / cell); gx++) {
+  // B33: was small stones (~34-44% of cell) on a jitter-free cell=21 grid → read as a polka-dot
+  // bath mat on every paved area the splat shader paints (mine yard in particular). Packed to
+  // 80-100% of cell (thin legible joints) + position jitter + tone spread, like the cobble fix.
+  const cell = 20;
+  for (let gy = 0; gy < Math.ceil(p.h / cell) + 1; gy++) {
+    for (let gx = 0; gx < Math.ceil(p.w / cell) + 1; gx++) {
       const off = (gy % 2) * cell * 0.5;
-      const cx = gx * cell + off + cell / 2, cy = gy * cell + cell / 2;
-      const rw = cell * (0.34 + PR() * 0.1), rh = cell * (0.3 + PR() * 0.12);
-      const tone = 168 + Math.floor(PR() * 74);
+      const cx = gx * cell + off + cell / 2 + (PR() - 0.5) * 4, cy = gy * cell + cell / 2 + (PR() - 0.5) * 4;
+      const rw = cell * (0.62 + PR() * 0.2), rh = cell * (0.55 + PR() * 0.22);
+      const tone = 150 + Math.floor(PR() * 92);
       pc.fillStyle = `rgb(${tone},${tone - 4},${tone - 12})`;
-      pc.beginPath(); pc.ellipse(cx, cy, rw, rh, (PR() - 0.5) * 0.6, 0, 7); pc.fill();
-      pc.fillStyle = 'rgba(255,255,255,0.28)';
+      pc.beginPath(); pc.ellipse(cx, cy, rw, rh, (PR() - 0.5) * 0.7, 0, 7); pc.fill();
+      pc.fillStyle = 'rgba(255,255,255,0.26)';
       pc.beginPath(); pc.ellipse(cx - rw * 0.2, cy - rh * 0.3, rw * 0.5, rh * 0.34, 0, 0, 7); pc.fill();
-      pc.fillStyle = 'rgba(40,42,45,0.3)';
+      pc.fillStyle = 'rgba(40,42,45,0.32)';
       pc.beginPath(); pc.ellipse(cx + rw * 0.15, cy + rh * 0.55, rw * 0.6, rh * 0.24, 0, 0, 7); pc.fill();
     }
   }

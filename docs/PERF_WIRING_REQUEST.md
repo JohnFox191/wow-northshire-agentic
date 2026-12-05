@@ -65,3 +65,25 @@ Because a material fraction of the fixed cost is off-limits entities, the realis
 to `>=10 fps` on SwiftShader is (i) the entity merges above, **and** (ii) the minimal tier
 at reduced internal resolution with compositor upscale. If the entity work doesn't land
 this round, the recommended shipped gate is stated with measurements in `PERF_RESULTS.md`.
+
+## 5. PERF-10 follow-up (patch request → entities lane): flatten NPC / Enemy / avatar rigs
+Measured on a live build (branch `74cb1d4`, scene-total): the biggest remaining `Kit.flat`-able
+pool is NOT world geometry — it is the **entity character rigs**, all untextured solid-lambert:
+
+- NPC Group **90 draws**, Enemy Group **113 draws**, `player` **27 draws** = **230 draws**, every
+  one `MeshLambertMaterial` with **no map** (SOLID_LAM class). Each rig is N separate meshes.
+
+`Kit.flat()` / `flatMat()` merges untextured vertex-coloured solids into ONE geometry + one shared
+white×vertex-colour material — pixel-identical to N solid `lam` meshes by construction (the W1c
+result: −168 draws, triangles unchanged, zero look change). Applying the same pass per rig:
+
+- **NPCs 90 → ~#npcs, Enemies 113 → ~#enemies, player 27 → 1**, i.e. ~230 → a few dozen draws.
+- Caveat for the entities lane: a rig that ANIMATES per-limb (walk cycle via per-group transforms)
+  cannot be flattened into a single static geometry without losing the limb animation — flatten the
+  STATIC sub-assemblies (torso block, limbs that move together) or flatten per LOD, and keep the
+  genuinely separately-animated joints as their own mesh. The avatar (27) is likely mostly one flat
+  mesh already minus a few animated joints.
+
+**Priority: LOW for the ≥10 fps cloud gate** (fill-rate-bound; structural draws are headroom for
+holding `full`/`low` on real hardware — see PERF_RESULTS §9). Worth doing as Round-2 headroom if
+entities has budget; it is the largest single structural win available anywhere in the scene.
