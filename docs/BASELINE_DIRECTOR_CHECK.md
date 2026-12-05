@@ -1549,3 +1549,28 @@ post-policy (my runs on the shipped tree, adaptive)  boot 'low'  → minimal @5.
 Boot tier is the placement tier, and I measured placement counts per tier separately
 (`full` 98/13,498 · `low` 80/11,680 · `minimal` 53/6,804), so the sentence "the 18 abbey-tier props are never
 created in a session that does not earn `full`" now rests on two measurements and a rule, not on a narrative.
+
+
+## Seventeenth fault: my final gate sweep read the mail queue and destroyed a message in the reading
+
+The sweep printed `unread: 1` — the count — and nothing else, because I piped
+`orchestration check --json` into a one-line counter. `check` marks messages **read**. So the act of verifying that
+the queue was empty **consumed the one message in it**, and by the time I noticed, the body was gone.
+
+I recovered most of it from `worker-read` on the lane's own terminal tail, which showed the substance: `perf-render`
+is **still mid-flight** — docs prepared with a cloud-confirmation placeholder, waiting on its own `fleet-2g` pacing
+samples, and it has **two live Daytona sandboxes** (`p2g-forma-a`, `p2g-forma-b`) investigating the prop-placement
+question I filed an hour earlier.
+
+Which made the sweep's other line false too. My flag asserted **"0 Daytona sandboxes alive org-wide"**, true when I
+wrote it and wrong at handoff, because a lane I had just mailed had responsibly started work. So the handoff now
+states what is actually true, with the difference I would have wanted if I were reading it cold: every sandbox *I*
+created was deleted in a `finally` and verified by re-listing; **two are alive at handoff and they belong to
+`perf-render`, not me** — and deleting them to make my own number clean would have destroyed another lane's running
+work, which is the opposite of the rule the count exists to serve.
+
+Two things to keep, both small and both general:
+- **an inspection command with a side effect must be shown, not counted.** If reading the queue marks it read, the
+  print must include the bodies, or the tool needs a read-only `--peek`.
+- **"0 sandboxes" is only a claim about *my* lifecycle unless it names the owners.** An org-wide zero that a lane's
+  legitimate new work can invalidate an hour later is not a handoff fact; "0 of mine, 2 of theirs, here is who" is.
