@@ -9,17 +9,26 @@
    hud_quest_log.png, hud_experience_bar.jpg.
    ========================================================================= */
 
-/* ---------------------------------------------------------------- minimap */
-#minimap-wrap { position: absolute; top: 8px; right: 10px; width: 178px; height: 188px; }
+/* ---------------------------------------------------------------- minimap
+   Classic minimap (lore §8 / hud_minimap_classic.jpg): the gold small-caps zone plate
+   sits ABOVE the disc, the disc is a parchment-terrain circle with a gold-filigree ring,
+   an "N" compass just inside the top, and circular "+"/"−" zoom buttons stacked on its
+   right rim. #minimap-wrap is a reversed flex column so the DOM order (canvas then
+   label) paints the plate on top and the disc below; the compass + zoom buttons are
+   absolutely positioned against the disc, which now starts ~24px down inside the wrap. */
+#minimap-wrap {
+  position: absolute; top: 8px; right: 10px; width: 178px; height: 186px;
+  display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-end;
+}
 #zone-label {
-  width: 168px; margin: 0 auto 3px; text-align: center; color: var(--gold-bright); font-size: 12.5px;
+  width: 168px; margin: 4px auto 0; text-align: center; color: var(--gold-bright); font-size: 12.5px;
   letter-spacing: .06em; padding: 2px 0; border-radius: 3px; font-variant: small-caps;
   background: linear-gradient(180deg, #2c2a20, #14120d);
   border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(201, 161, 60, .55), 0 2px 4px rgba(0, 0, 0, .6);
-  text-shadow: 0 1px 0 #000;
+  text-shadow: 0 1px 0 #000, 0 0 4px rgba(0, 0, 0, .8);
 }
 #minimap {
-  display: block; margin: 0 auto; border-radius: 50%;
+  display: block; margin: 3px auto 0; border-radius: 50%;
   width: 150px; height: 150px;
   box-shadow:
     0 0 0 3px var(--frame-dark),
@@ -29,8 +38,9 @@
     inset 0 0 22px rgba(0, 0, 0, .55);
 }
 .mm-compass {
-  position: absolute; top: 30px; left: 50%; transform: translateX(-50%);
-  font-size: 13px; color: #fff; font-weight: bold; text-shadow: 0 0 3px #000, 0 1px 0 #000; pointer-events: none;
+  position: absolute; top: 38px; left: 50%; transform: translateX(-50%);
+  font-size: 14px; color: #fff; font-weight: bold; text-shadow: 0 0 3px #000, 0 1px 0 #000, 0 -1px 0 #000;
+  pointer-events: none;
 }
 .mm-zoom {
   position: absolute; right: 2px; width: 20px; height: 20px; border-radius: 50%;
@@ -38,66 +48,86 @@
   border: 1px solid #0a0806;
   box-shadow: inset 0 0 0 1px rgba(201, 161, 60, .8), 0 1px 3px rgba(0, 0, 0, .7);
 }
-.mm-zoom-in { top: 52px; }
-.mm-zoom-out { top: 116px; }
+.mm-zoom-in { top: 66px; }
+.mm-zoom-out { top: 134px; }
 .mm-zoom:hover { filter: brightness(1.25); }
 
-/* ---------------------------------------------------------------- quest tracker */
+/* ---------------------------------------------------------------- quest tracker
+   Classic right-side tracker (lore §8): gold header + gold quest titles, white
+   objectives, bright-green check + text when an objective is done. Sized ≥12px with a
+   heavy black outline so it is legible at 1280×720 (B9). The list is capped + shows a
+   "+N more" line when it overflows (Hud.ts builds it — see the cross-file diff in the
+   lane report); overflow-y:auto is the safe fallback so a long list can never spill off
+   the right edge. */
 #quest-tracker {
-  position: absolute; top: 238px; right: 12px; width: 226px; font-size: 12px;
-  text-shadow: 1px 1px 0 #000, 0 0 4px #000;
+  position: absolute; top: 238px; right: 12px; width: 232px; max-height: 452px;
+  overflow-y: auto; font-size: 12px; line-height: 1.32;
+  scrollbar-width: thin; scrollbar-color: #4a3f2a transparent;
+  text-shadow: 1px 1px 0 #000, -1px 0 0 #000, 0 -1px 0 #000, 0 0 4px #000, 0 0 7px rgba(0, 0, 0, .6);
 }
+#quest-tracker::-webkit-scrollbar { width: 6px; }
+#quest-tracker::-webkit-scrollbar-track { background: transparent; }
+#quest-tracker::-webkit-scrollbar-thumb { background: #4a3f2a; border-radius: 3px; }
 .qt-head {
-  color: var(--gold-bright); font-size: 13px; letter-spacing: .1em; text-align: right; margin-bottom: 4px;
-  text-shadow: 0 1px 0 #000;
+  color: var(--gold-bright); font-size: 14px; font-variant: small-caps; letter-spacing: .06em;
+  text-align: right; margin-bottom: 4px; text-shadow: 1px 1px 0 #000, 0 0 5px rgba(0, 0, 0, .7);
 }
-.qt-empty { color: #9d9683; text-align: right; }
-.qt-quest { margin-bottom: 8px; }
-.qt-title { color: var(--gold-bright); font-size: 12.5px; text-align: right; margin-bottom: 1px; }
-.qt-obj { color: #e8e2d0; text-align: right; }
+.qt-empty { color: #b6ad97; text-align: right; }
+.qt-quest { margin-bottom: 9px; }
+.qt-title { color: var(--gold-bright); font-size: 13px; text-align: right; margin-bottom: 1px; }
+.qt-obj { color: #efe8d6; font-size: 12px; text-align: right; }
 .qt-obj.done { color: #1eff00; }
-.qt-check { display: inline-block; width: 12px; }
+.qt-check { display: inline-block; width: 13px; }
+.qt-more { color: #b6ad97; font-style: italic; text-align: right; margin-top: 2px; }
 
-/* ---------------------------------------------------------------- chat */
+/* ---------------------------------------------------------------- chat
+   B9: the Classic chat font is small but MUST stay legible at 1280×720, so the body
+   sits at 13px with a hard two-pixel black outline (readable over bright spell flash).
+   Channel colours track the QA contract T-F8: quest line = rgb(255,240,0) `#fff000`,
+   system red r>200,g<110. */
 #chat-log {
-  position: absolute; left: 10px; bottom: 12px; width: 340px; height: 168px; display: flex; flex-direction: column;
+  position: absolute; left: 10px; bottom: 30px; width: 372px; height: 186px; display: flex; flex-direction: column;
   border-radius: 4px; overflow: hidden;
   background: linear-gradient(180deg, rgba(12, 10, 8, .74), rgba(8, 7, 5, .82));
   border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(201, 161, 60, .22);
 }
-.chat-tabs { display: flex; gap: 2px; padding: 2px 3px; border-bottom: 1px solid rgba(201, 161, 60, .3); }
+.chat-tabs { display: flex; gap: 3px; padding: 3px 4px 4px; border-bottom: 1px solid rgba(201, 161, 60, .3); }
 .chat-tab {
-  border: 1px solid #000; border-radius: 2px 2px 0 0; padding: 1px 7px; font-size: 10.5px; cursor: pointer;
+  border: 1px solid #000; border-radius: 2px 2px 0 0; padding: 2px 9px; font-size: 12px; cursor: pointer;
   color: #c9bf9f; background: linear-gradient(180deg, #2f2a20, #17140f); font-family: inherit;
+  text-shadow: 0 1px 0 #000;
 }
 .chat-tab.active { color: var(--gold-bright); background: linear-gradient(180deg, #57492f, #2c2517); box-shadow: inset 0 0 0 1px rgba(255, 209, 0, .35); }
 .chat-body {
-  flex: 1 1 auto; overflow-y: auto; padding: 4px 6px; font-size: 11.5px; line-height: 1.34;
+  flex: 1 1 auto; overflow-y: auto; padding: 5px 7px; font-size: 13px; line-height: 1.42;
   scrollbar-width: thin; scrollbar-color: #4a3f2a #14110c;
 }
-.chat-body::-webkit-scrollbar { width: 7px; }
+.chat-body::-webkit-scrollbar { width: 8px; }
 .chat-body::-webkit-scrollbar-track { background: #14110c; }
 .chat-body::-webkit-scrollbar-thumb { background: #4a3f2a; border-radius: 3px; }
-.chat-line { text-shadow: 1px 1px 0 #000; word-break: break-word; }
-.ch-system { color: #ff4d4a; }
-.ch-quest { color: var(--gold-bright); }
+.chat-line { text-shadow: 1px 1px 0 #000, 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 0 3px rgba(0, 0, 0, .9); word-break: break-word; }
+.ch-system { color: #ff5b4a; }
+.ch-quest { color: #fff000; }            /* oracle T-F8: quest channel = rgb(255,240,0) */
 .ch-loot { color: #ffa040; }
-.ch-combat { color: #dcd6c4; }
-.ch-mob { color: #e0b070; font-style: italic; }
+.ch-combat { color: #e6e0cd; }
+.ch-mob { color: #e6b878; font-style: italic; }
 .ch-say { color: #f5f1e0; }
+/* crit / damage emphasis: bold + brighter gold so a crit line jumps off the scroll */
+.chat-line.crit { color: #ffd257; font-weight: bold; text-shadow: 1px 1px 0 #000, 0 0 4px #000, 0 0 7px rgba(255, 150, 0, .5); }
+.chat-line.spell { color: #7fb0ff; }
 .chat-input-row {
-  display: flex; align-items: center; gap: 5px; padding: 3px 6px;
+  display: flex; align-items: center; gap: 6px; padding: 4px 7px;
   border-top: 1px solid rgba(201, 161, 60, .28); background: rgba(6, 6, 5, .6);
 }
-.chat-prefix { color: #ffd94a; font-size: 11px; text-shadow: 1px 1px 0 #000; }
+.chat-prefix { color: #ffd94a; font-size: 12.5px; text-shadow: 1px 1px 0 #000; }
 .chat-input {
-  flex: 1 1 auto; min-height: 15px; font-size: 11.5px; color: #fff; outline: none;
+  flex: 1 1 auto; min-height: 16px; font-size: 13px; color: #fff; outline: none;
   white-space: pre; overflow: hidden; caret-color: var(--gold-bright); cursor: text;
 }
 .chat-input:focus { box-shadow: inset 0 -1px 0 rgba(255, 209, 0, .3); }
 .chat-input:empty::before {
   content: ''; display: inline-block; width: 0; border-right: 1px solid var(--gold-bright);
-  height: 12px; vertical-align: -2px; animation: caret-blink 1s steps(1) infinite;
+  height: 14px; vertical-align: -2px; animation: caret-blink 1s steps(1) infinite;
 }
 .chat-input:not(:focus):empty::before { display: none; }
 @keyframes caret-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
@@ -152,18 +182,18 @@
 }
 .ql-empty { color: #9d9683; font-size: 12px; padding: 8px; }
 .ql-row {
-  display: flex; align-items: center; gap: 5px; width: 100%; text-align: left; padding: 3px 5px; margin-bottom: 2px;
+  display: flex; align-items: center; gap: 5px; width: 100%; text-align: left; padding: 4px 6px; margin-bottom: 2px;
   border: 1px solid transparent; border-radius: 2px; background: transparent; cursor: pointer; font-family: inherit;
-  color: var(--gold-bright); font-size: 12px;
+  color: var(--gold-bright); font-size: 12.5px;
 }
 .ql-row:hover { background: rgba(201, 161, 60, .12); }
 .ql-row.sel { background: linear-gradient(90deg, rgba(160, 140, 40, .55), rgba(90, 78, 24, .2)); border-color: #000; color: #fff8d0; }
 .ql-row.st-done { color: #8b8571; }
 .ql-row.st-available .ql-row-icon { color: var(--gold-bright); }
 .ql-row.st-completable .ql-row-icon { color: var(--gold-bright); }
-.ql-row-icon { width: 10px; font-weight: bold; }
+.ql-row-icon { width: 11px; font-weight: bold; }
 .ql-row-title { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ql-row-tag { font-size: 10px; color: #b8ae94; }
+.ql-row-tag { font-size: 11px; color: #c4ba9e; }
 
 .ql-detail {
   flex: 1 1 auto; overflow-y: auto; padding: 12px 14px; border-radius: 2px; color: #3a2c16;
