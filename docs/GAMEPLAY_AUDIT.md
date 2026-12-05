@@ -327,7 +327,7 @@ rather than trusting the request document:
 | `const seed = host?.seedProgress ?? host?.setProgress` | `save.ts:925` | yes |
 | logs `seam-missing … host has no forceStatus(internal, status)` when absent | `save.ts:914-915` | **cannot fire on this branch** — that is the whole point of the row above |
 | drift reconciliation reads `q.status(a.quest)` / `q.activeList()` | `save.ts:1122`, `:1129` | yes — both already exist (`QuestSystem.ts:73`, `:320`) with compatible return shapes |
-| `QuestSaveHost` interface it duck-types against | `save.ts:238-249` | **typechecked, not eyeballed**: the interface copied verbatim + `export const host: QuestSaveHost = quests` compiles under `--strict` against this branch's `QuestSystem` (probe: §13). My `boolean` returns are assignable to their `void` members |
+| `QuestSaveHost` interface it duck-types against | `save.ts:238-249` | **typechecked, not eyeballed**: the interface copied verbatim + `export const host: QuestSaveHost = quests` compiles under `--strict` against this branch's `QuestSystem` (probe: §14). My `boolean` returns are assignable to their `void` members |
 | the `QuestStatus` union both sides speak | `src/state/types.ts:83` on both branches | byte-identical: `'available' \| 'active' \| 'completable' \| 'done'` |
 
 **What this is not:** it is a *type-level and call-site* proof on a pre-rebase base, not a runtime
@@ -349,14 +349,21 @@ the table does remove is the specific B13 blocker: no adapter, no rename, no shi
 
 ## 11. Harness — grown, never weakened
 
-`tools/gameplay_smoke.cjs`: **73 → 84 checks**. Added oracles, all of which can fail:
+`tools/gameplay_smoke.cjs`: **73 → 88 check call sites** (`grep -cE "^\s*check\(|await check\("` —
+the number of sites is the honest count, because a few are conditional at runtime, so a run prints a
+total of 82–86 rather than a fixed 88; the printed total is not a stable metric and I do not quote it).
+Added oracles, all of which can fail:
 canonical offer text reaches the live dialogue DOM (the restored cleansing line, the `Objectives`
 row and the `170 XP` reward line); the tracker must show the objective as a `/8` count;
 `gm.accept` really drives a quest active; the 8-kill objective is the Classic count and **one
 spawn wave satisfies it** (the GAME-SPAWN1 oracle — it fails on a 7-vermin population);
 the XP bar denominator is the live curve value; the combat clock stays inside the 1.5 s GCD
-ceiling and the 2.0 s swing ceiling; auto-attack ships ON so slot 1 cannot stop a fight (B14
-precondition); a cue barrage including an unknown cue name never throws.
+ceiling and the 2.0 s swing ceiling; auto-attack ships ON so a stray keypress cannot stop a fight (B14
+precondition); a cue barrage including an unknown cue name never throws; the four B35 bag oracles
+(§13) that fill the bag to exactly six and then require vendor trash to **still** be refused while a
+real `gm.turnIn` reward lands anyway. The last pair is deliberately a *two-sided* assertion: a fix
+that simply removed the cap would pass "the reward lands" and fail "the trash is refused", which is
+the point.
 One robustness change, which adds information instead of removing an assertion: `shot()` retries a
 screenshot once at 90 s and prints `WARN slow-composite` — under host load 74 a SwiftShader
 composite exceeded the old 20 s timeout and killed the run mid-harness.
@@ -546,21 +553,78 @@ to leave nearest), and the **click**-path failure is the stable one (5 of 5 harn
 trees). Isolating either now needs a `pick()` trace of what the ray actually returns, which is
 collision work outside this lane, and §11b's verdict stands: reported, unattributed, not blind-patched.
 
+## 12. Open, outside this lane
+
+Two rows in this table were **my own mis-specifications**, corrected here rather than left for
+someone to implement blind. `.floater.heal` does not exist on this base: `src/ui.css` has no `heal`
+selector at all (only `--health` and `.bar.hp`), so that ask cannot be applied as written and has to
+be re-derived from whatever class the floater emitter actually assigns. And my `Digit1` warning was
+overstated — the press is guarded by `if (!aaOn)` against `state().combat.autoAttack`
+(`round1_playtest.cjs:657`), so it is a **latent** break in the rare state where auto-attack was
+switched off, not an always-wrong keypress.
 
 | Item | Owner |
 |---|---|
-| Bag slot count + quest-bag row read from the exported `BAG_CAPACITY` (`Hud.ts:162`) | ui-vfx |
-| `.floater.heal` class (the Bandage floater printed a hardcoded `+30` while healing `30 + level*6` — the number is still `xp`-coloured) | ui-vfx |
+| Bag slot count + quest-bag row read from the exported `BAG_CAPACITY` (`Hud.ts:162` is still a literal `for (let i = 0; i < 6; i++)`, re-verified on the rebased base) | ui-vfx |
+| **Equip sink or a vendor-sold bag** — the canonical answer to "bag full". Deferred by the Director on purpose; recorded as a named known gap so the next phase does not rediscover it from a tooltip that offers an action the game cannot perform (§13) | core / ui-vfx |
+| Heal-floater colour (the Bandage floater printed a hardcoded `+30` while healing `30 + level*6`). **Re-derive the selector first: no `.floater.heal` class exists in `src/ui.css`** | ui-vfx |
 | Hotbar label from `ab.key` instead of row index; general-bar auto-attack button | ui-vfx |
-| `KEYS.attack`/`Digit1` recovery in `tools/round1_playtest.cjs:657` must move to `Digit6` or to `[data-ability]` clicking | harness-hardening |
+| `KEYS.attack` (`'Digit1'`, `tools/lib/layout.cjs:119`) is Charge on this tree; the guarded recovery press at `round1_playtest.cjs:657` should move to `Digit6` or to `[data-ability]` clicking. **Latent, not always-hit**: it is behind `if (!aaOn)` | harness-hardening |
 | LOS test for sight aggro | core/world |
 | `?quality=` + governor hysteresis (B22/B17), day/night driver (B20), Save wiring + `types.ts` row (B13), KeyC character panel (B21) | core / world / ui-vfx |
 | Phase budgets for C7/C8/C9 are wall-clock numbers applied to a `sim`-clock loop (one authentic level is ~170 `sim`-s ≈ 424 `wall`-s here) — re-express in `sim` seconds or raise them, **with a written reason**, which is the only sanctioned path | harness-hardening |
 
-## 13. Reproduction
+## 13. B25 retired, B35 found underneath it — the bag capacity question
+
+The Director asked a fair question after merging: `BAG_CAPACITY = BAG_SLOTS` is 6, B25 said three
+concurrent 8-count quest stacks plus reward gear cannot fit, so **is 6 wrong, or was the finding
+wrong?** Answered with a replay of the shipped `grant()` rule rather than opinion
+(`/tmp/opencode/gameplay-data/bag_capacity_math.cjs`, which reads `items.ts`, `quests.ts`, `spawns.ts`
+and the constant out of `Loot.ts`, so it cannot drift from the code it describes).
+
+| case | arrivals | stacks occupied of 6 | lost to the cap |
+|---|---|---|---|
+| **D** | the three 8-count stacks B25 named (`tough_wolf_meat`, `red_burlap_bandana`, `millys_harvest`) | **0/6** | none |
+| **A** | the six choose-one chain rewards, **no loot picked up at all** | **6/6** | none — yet |
+| **B** | A + one of every junk drop the zone can give | 6/6 | 4 units (pelts, hammers) |
+| **C** | A + a moderate haul (3 stacks each) | 6/6 | 20 units |
+
+**So: keep 6, and the original finding is void — but for a reason neither of us had found.** 6 is the
+canon anchor: vanilla's general inventory is six slots and extra capacity in Classic comes from
+purchasable bags this build does not model. Case D kills the stated example, because
+`tough_wolf_meat`, `red_burlap_bandana` and `millys_harvest` are all `questItem: true` and after this
+lane's `grant()` exemption they consume **zero** general slots.
+
+Case A is the actual story, and it is worse than what was filed. **`equip` exists only in the
+tooltip** (`Hud.ts:395-396`) — there is no equip path anywhere in the codebase, so a chosen reward is
+*kept, not worn*. Six choose-one quests (`outfitters_belt`, `soft_fur_lined_shoes`, `militia_dagger`,
+`tapered_pants`, `latched_belt`, `pikeman_shield`) therefore fill the bag to 6/6 with no loot at all,
+which puts the seventh item into the announced-then-destroyed path — and that seventh item is
+frequently a **reward**: `QUEST_AUTO_EXTRA`'s `northshire_barrel` carries no `questItem` flag
+(`items.ts:38`). A player could pay for a quest and not receive what they chose in the dialog. The
+filed-as-B35 framing is right: the tooltip is a **false surface**, offering an action the game cannot
+perform.
+
+**Landed (fix (a), approved):** `grant(itemId, count, { reward: true })` exempts a turn-in reward the
+way a quest item is exempt, set at all three places a reward is delivered — `grantRewards`' chosen
+item, its `QUEST_AUTO_EXTRA` loop, and the end-card picker, which is a second selection surface that
+would otherwise still delete what it just offered. Loot, crates, corpse tiles and `gm.addBag` cannot
+claim the exemption, and vendor trash stays honestly capped at six so the bag still means something
+(`spawns.ts` pelts and hammers overflow exactly as before). Four new harness checks drive a real
+`gm.grantXp` → `gm.accept` → `gm.addBag(×8 bandanas)` → `gm.turnIn(…, 'militia_shortsword')` into a
+deliberately full bag and assert the weapon lands, the truthful `You receive loot:` line prints, and
+`wolfskin_bracers` is **still** refused with its announcement.
+
+**Deferred on purpose (fix (b)):** an equip sink or a vendor-sold bag. That is the canonical answer
+and nobody should have to discover it from a lying tooltip, which is why it is written here as well as
+in the handoff. This commit stops the losing behaviour; it does not pretend the feature exists.
+
+## 14. Reproduction
 
 ```
 node /tmp/opencode/gameplay-data/spawn_math.cjs      # starvation arithmetic on the shipped tables
+node /tmp/opencode/gameplay-data/bag_capacity_math.cjs  # B25/B35: replays grant()'s rule on the shipped data (§13)
+node /tmp/opencode/gameplay-data/save_seam_roundtrip.cjs <url>  # runtime quest save/restore + seam-missing check (§9)
 node /tmp/opencode/gameplay-data/pacing_model.cjs    # accept -> Level 2, before and after
 node /tmp/opencode/gameplay-data/b12_probe.cjs <url> kobold_vermin 2 40   # live TTK in sim seconds
 npx vite preview --port <43xx> --host 127.0.0.1 --strictPort

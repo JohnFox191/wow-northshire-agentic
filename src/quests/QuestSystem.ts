@@ -230,10 +230,14 @@ export class QuestSystem implements System {
     });
     if (q.rewardChoices?.length) {
       const chosen = q.rewardChoices.find((c) => c.id === choiceItem) ?? q.rewardChoices[0];
-      RT.loot?.grant(chosen.id, 1);
+      // B35: a reward the player selected in a dialog they completed a quest for is never refused
+      // for want of a slot, exactly like a quest item. See Loot.grant's rule (3).
+      RT.loot?.grant(chosen.id, 1, { reward: true });
     }
-    // automatic extras that ride with any choice (lore §5 Report row: + Northshire Barrel)
-    for (const id of QUEST_AUTO_EXTRA[q.internal] ?? []) RT.loot?.grant(id, 1);
+    // automatic extras that ride with any choice (lore §5 Report row: + Northshire Barrel). These
+    // carry no questItem flag (northshire_barrel is plain loot by data), so the reward exemption is
+    // the ONLY thing keeping them out of the announced-then-destroyed path.
+    for (const id of QUEST_AUTO_EXTRA[q.internal] ?? []) RT.loot?.grant(id, 1, { reward: true });
   }
 
   // ---------------------------------------------------------------- objective counters
@@ -448,7 +452,9 @@ export class QuestSystem implements System {
         const b = el('button', 'endcard-pick clickable', picks, it.name);
         b.title = it.desc ?? it.name;
         b.addEventListener('click', () => {
-          RT.loot?.grant(it.id, 1);
+          // B35: this is the OTHER place a player selects a reward, so it needs the same
+          // exemption as grantRewards — otherwise the end card can destroy what it just offered.
+          RT.loot?.grant(it.id, 1, { reward: true });
           this.game.bus.emit('sfx', { name: 'quest_turnin' });
           for (const s of Array.from(picks.children)) s.classList.remove('chosen');
           b.classList.add('chosen');
