@@ -144,6 +144,8 @@ trying to be helpful.
 | 5 | `Hud.ts` renders from `BAG_CAPACITY` | `ui-vfx-contract` | live edit during the freeze; capacity is 6 so nothing is wrong today, it is drift prevention |
 | 6 | `FormaProps` docstring: `null` now also when `ctx.hf` is absent | Director | comment-only, would have broken the published docs/media-only promise |
 | 7 | **B39 nameplate z-ladder** — named ladder in `ui.css` + probe asserting 0 plate/window-surface intersections | `ui-vfx-contract` | real, small, and not needed by any gate row; the widened probe is the half that keeps it from regressing |
+| 8 | **Renumber `docs/QA_HOOK_REQUESTS.md` to `HR-`** (`B11`/`B12`/`B13-pick`/`B14-proj` → `HR-*`) | Director | their local numbering collides with canonical B11/B12; the register is the one artifact that cannot be ambiguous. **My error** — I adopted their numbers into my own mails before checking |
+| 9 | **B30 / B31 / B32 stills** (mine checkerboard walls, void cube, floating indoor marker) | QA fleet | `UNMEASURED` in Round 2; cheap single-scenario stills, and silence in a results table reads as "nothing found" |
 
 **Post-gate item 1 also carries four VFX presentation pre-conditions** the L4 critic established at 1280 rather
 than at probe scale: live crits were never captured, the hero shot is HUD-less with a blown-out level-up

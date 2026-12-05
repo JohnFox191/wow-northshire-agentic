@@ -102,3 +102,18 @@ tri-state, `Hud` `BAG_CAPACITY`, the `FormaProps` docstring, the B39 z-ladder).
 
 Closed with evidence this round: boot P0, forma props with tier gating, day/night, B28 clock, B33, B34, the
 bag invariant, **B2 as a non-defect**, and B36's blast radius narrowed so B12's pacing numbers stand.
+
+## 6. Two precision notes I owe the reader
+
+**`88/88` is a branch-bundle figure, and its fps row is not evidence.** `gameplay-data`'s smoke suite passes
+88/88 at branch tip `aeda5fd` with `tsc` 0 and a green build. It ran as a lane bundle, and
+`tools/gameplay_smoke.cjs:669` gates `s.fps > 12` — a row that **cannot return a valid verdict on this host**
+(load ~84, where the same script has read 2.2 and 4.1 fps minutes apart). So the figure is quoted as *88/88
+functional checks, with the fps row `UNMEASURABLE (host)`*, which is exactly what post-gate item 4 fixes in
+the tool itself.
+
+**The two performance figures in this round answer different questions, and neither replaces the other.**
+`54.5 sim s` is a stopwatch on a short two-quest chain with a documented `addXp` top-up; `170 sim s` is a
+model of the **full** chain from measured primitives, with no browser in it. Both are honest. Treating one as
+refuting the other is the stopwatch-versus-model error this register has spent a round eliminating, and the
+`xp_route` label is preserved in `docs/BASELINE_DIRECTOR_CHECK.md` precisely so nobody can do it by accident.
