@@ -2218,3 +2218,59 @@ untouched because a dated observation of a run is not live metadata. A detector 
 churns history, which is my first draft exactly. And the reason I found mine at all is that I ran the command instead
 of rereading the paragraph: **the cheapest high-value audit in this project is executing one line of a claim about a
 tool's own output.**
+
+
+## The handoff sweep found six lanes "ahead of main" — and the one that targeted the failing gate got measured instead of argued
+
+`git merge-base --is-ancestor` across every lane worktree said six tips were not in `main`. Five of them carry **no
+`src/` content main lacks** (checked with a `-- src/` pathspec, comparing each file against both `main` and the
+merge-base). The sixth, **`perf-abbey` — "fold ~76 abbey draws to ~19" — is the only unmerged work in the project aimed
+at the sub-gate I published as NOT MET**, and it had recorded **no fps measurement at all**. My register already
+asserted "draw calls were never the lever", but the basis for that was a removal experiment worth ~4 of ~79 draws.
+Telling myself a stale branch was dismissible because a direction had already been falsified is exactly the reasoning
+I have spent this round punishing, so I measured it.
+
+**Experiment.** Their branch is 338 commits stale, so the internally valid A/B is *their tip against their own
+merge-base* — one variable, same era, same world: `a06d1a3` vs `335e121`, both built with the current toolchain, served
+locally, driven in headless Chromium/SwiftShader at CSS 1280×720. Their era predates the governor, so **no `?tier=`
+lock exists** — instead of pretending state was pinned, the probe *stamps* what each run actually reached (canvas
+drawing-buffer `1024×576`, `lowFx=true`, `grass=false`) and the verdict is withheld if the arms differ. Interleaved
+A,B,A,B, n = 2 per arm, fps measured over a 5-second `requestAnimationFrame` window rather than trusting an internal
+EMA. Boot needed a **trusted** `page.mouse.click` — synthetic `MouseEvent`s do not pass the "Click to begin" gate.
+
+| arm | rep 1 | rep 2 | mean |
+|---|---|---|---|
+| base `a06d1a3` | 11.53 | 11.61 | **11.57** |
+| fold `335e121` | 11.97 | 12.18 | **12.07** |
+
+**+4.3 %**, ranges non-overlapping, state matched in all four runs, mechanism confirmed statically (their `Abbey.ts`
+cuts `new Mesh(` sites 15 → 4 and adds 15 `Kit.flat()` merges).
+
+**What that number is not.** These ~12 fps are *not* the gate's number and cannot be compared to it: different era,
+different pose (gate plaza at `0,27`), effective scale **0.8** against the shipped landing floor of 0.40, and no
+dressing/tier-promotion in that world. The A/B is internally valid and nothing more — quoting 12 fps against a
+`≥ 10 fps` bar would be the framing fault the harness lane built `framingCheck()` to catch.
+
+**And then the finding that made the sweep worth doing.** Two md5 checks, run after the measurement:
+
+- `src/world/Kit.ts` in `main` is **byte-identical** to theirs (`36fa1f99`) — their merge primitive is already shipped,
+  verbatim;
+- `main`'s `Abbey.ts` already calls that flat path at **12 of their 15** sites.
+
+So the fold was never really unmerged: main banked ~12/15 of it through the `perf-vinmine`/`perf-2c` lineage. My +4.3 %
+is therefore the value of the **whole mechanism against a zero-fold base**, of which main already has most — which puts
+the marginal value of their remaining 3 sites **at a fraction of 4.3 %**, against a gap that needs roughly **2×**. The
+verdict is now: not "declined, direction previously falsified", but **the largest draw-folding experiment in the project
+buys 4.3 % measured, and the gate needs about twice the frame rate** — the Abbey is fill-rate-bound, confirmed twice,
+once by the native-`renderScale` signature (1.6–1.7 fps at 100 % stalls) and once by the direct fold.
+
+## My own detector lied, and it was the truncation fault wearing a fifth costume
+
+The loop that produced "perf-abbey: 0 files with new content" filtered an alphabetically sorted diff with
+`grep -E '^(docs|src|tools)/' | head -200` — **`docs/` alone had 211 paths, so `src/` was never examined.** The command
+exit-code was clean; the output looked like a result. Had I trusted it I would have written "no lane holds content
+main lacks", which is false in a way that mattered.
+
+This is my `head -6` on the mail reader, five costumes down: *filtering the only copy of a list that answers a
+question.* The rule that has now proven itself twice in one day: **count before you slice, or use a pathspec**
+(`-- src/`), and never let `head` decide what a claim about a set is allowed to see.
