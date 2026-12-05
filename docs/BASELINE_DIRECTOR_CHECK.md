@@ -31,6 +31,24 @@ Genuine CDP run by the Level-1 Director (playwright-core + `/usr/bin/chromium`, 
 Positive: zero runtime errors, boot→play works, the vineyard barn now sits off the water with a
 readable maroon/cream façade and trellis rows (`03`, `07`), the minimap/frame/quest tracker/chat
 shell are present and Classic-shaped, and the farm rows read as cultivated land.
+**Content authenticity verified by driving the build (QA L3):** the camp-A kobold shouted both lore
+lines — *"You no take candle!"* then *"Yiieeeee! Me run!"* — captured from both the event bus and the
+chat log, with the flee break firing at ≤22% HP; a young wolf died in 5 swings for +40 xp; the
+vineyard `defias_thug_24` was targetable 4.7 m from the barn; the loot purse delta exactly matched the
+`money.gained` payload; quest acceptance went through the real stone-button UI path.
+
+## Findings B14-B18 (from driving the build, routed to lanes)
+
+| # | Sev | Finding | Owner |
+|---|---|---|---|
+| B14 | **P1** | `Digit1` **toggles auto-attack and auto-attack ships ON**, so blindly pressing `1` *stops* combat. Classic has auto-attack always on and slot 1 = an ability (Charge here). The HUD tooltip, the harness and the player all assume slot 1 = Charge. | `gameplay-data` |
+| B15 | **P1** | `__WOW_DEBUG__.aimAt()` sets **yaw only**; teleport does not re-seat camera pitch, so a scenario can frame pure sky. QA had to write an orbit-until-framed workaround reporting `framing.{initial,final}`. Needs a `teleport(x, z, opts)` / `frame(target)` hook. | `harness-hardening` (hook request) → Director applies |
+| B16 | **P1** | Nameplates **overlap each other and are occluded by world geometry at melee range** (kobold camp A + vineyard trellis). Classic draws unit frames in screen space, never occluded. | `ui-vfx-contract` |
+| B17 | **P0-adjacent** | The auto-quality governor drops **full→low/minimal mid-fight**, so every reported "combat fps" is a degraded-tier number. Requires tier-per-sample reporting plus governor hysteresis/minimum dwell — quality flicker during combat is itself player-visible. | `perf-render` |
+| B18 | **P2** | Teleporting onto `LANDMARKS.vineyard` instantly pulls the whole camp (3 thugs, 12 m aggro). Hostile Defias are correct lore; the radius is probably wider than Classic. | `gameplay-data` |
+
+Ops facts for fleet runs: `Game.ts` clamps `dt` to 0.1 s, so a 20 s scripted fight costs **30-75 s of
+wall time** at 2-8 fps — allow `scenario_timeout ~420 s`. Warm snapshot `wow-pt-warm-08007833a9` exists.
 
 ## How this feeds Phase 4/5
 
