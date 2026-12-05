@@ -26,7 +26,17 @@ host                                    DAYTONA sandbox (node:22-bookworm)
 9 teardown (ALWAYS, try/finally) ────▶  sb.delete()   (unless --keep)
 ```
 
-## CLI
+## Three ways to run
+
+1. **Single** — `run_playtest.py` boots one sandbox, runs one scenario, tears down.
+2. **Fleet** — `fleet.py` runs a JSON/YAML **scenario matrix** on N sandboxes at once
+   and aggregates one `results.json` (this is the 3G2 FLEET upgrade; it imports the
+   single pipeline, so the single path is unchanged).
+3. **Warm image** — `warm_image.py` bakes `apt chromium/ffmpeg/imagemagick` into a
+   reusable v0 **snapshot** once, so every single/fleet run can **skip the 30 s apt
+   tax** (`--warm-snapshot`).
+
+## CLI (single run)
 
 ```
 python3 tools/daytona/run_playtest.py \
@@ -91,13 +101,128 @@ Exit code: `0` on success, non-zero otherwise (always accompanied by the JSON).
   line**. `scenarios/round1_hook_example.cjs` is the starter to replace with the
   real 3D harness driver.
 
+- **`fps_bench`** — runs `scenarios/fps_bench.cjs`: patches `requestAnimationFrame`
+  before the game loads, counts real frames over `FPS_SECONDS` (default 20 s) per
+  sample and takes **four** samples — `idle_default`, `idle_perf`, `walk_default`,
+  `walk_perf` — i.e. standing still vs **holding W** (a real walk, verified by
+  `__WOW_DEBUG__().player()` position delta, not assumed) at `/` and at `?perf=1`.
+  Reports per-sample `fps` plus `frame_ms.p50/p95/p99/worst` (a mean hides hitches),
+  the GPU renderer string, `moved_m`, and a `merge_gate {threshold_fps, worst_sample_fps,
+  pass}` verdict. Independent of any game debug surface, so it also works on a build
+  with none. `telemetry.json` is rewritten **after every sample**, so a truncated
+  run still leaves the completed samples. `ok` iff every sample got real frames, no
+  page errors, and no walk sample measured ~0 m.
+  > ⚠ Do **not** quote `__WOW_DEBUG__().state().fps` as the frame rate: `Game.ts`
+  > clamps `dt` at 0.1 s, so that 60-frame average can never read below 10. It is
+  > reported as `game_fps` for cross-reference only; the rAF count is ground truth.
+- **`walk_check`** — runs `scenarios/walk_check.cjs`: boots, dismisses the boot
+  card, holds **W** for `WALK_SECONDS` (default 10) and proves the game is
+  *playable* rather than a still frame: `moved_m > 0.5`, `anim == 'walk'`,
+  rAF-counted fps over the walk (the mid-walk screenshot is deliberately taken
+  **outside** the measured window, so screenshot cost never dilutes fps), plus
+  `walk_start/mid/end.png|jpg` and a snapshot of quests / NPC / mob counts. The
+  cheapest scenario that catches "it renders but nothing happens".
+
+## Fleet: run a scenario matrix in parallel (`fleet.py`)
+
+`fleet.py` is `run_playtest` for **N scenarios at once**: it *imports* the pipeline
+(no shell loop), provisions N sandboxes concurrently on worker threads, aggregates
+one `results.json` + per-scenario artifact dirs on the host, and tears **every**
+sandbox down in a `finally` + a final `list()` sweep — partial-failure tolerant (one
+red scenario never aborts the others and never leaks its sandbox).
+
+```bash
+source /root/.daytona_env
+python3 tools/daytona/fleet.py \
+    --matrix  tools/daytona/matrix/round1.yaml \        # JSON or YAML; '-' = stdin
+    --src     /workspace/wow-northshire-agentic \        # default src for scenarios that omit it
+    --out     /tmp/opencode/fleet/round1 \               # fleet root -> <root>/<name> per scenario
+    [--warm-snapshot NAME|auto] [--parallel 3] [--budget 25m] [--keep] [--dry-run]
+```
+
+**Matrix** — a list of scenarios, each `{name, src, scenario|script, out, [artifacts,
+budget, scenario_timeout, env, warm_snapshot, image, cpu, mem, disk, port]}`.
+`scenario` is `boot`, or the stem of a `scenarios/*.cjs` (`fps_bench`, `walk_check`),
+or use `script:` for an explicit `.cjs`. The shipped `matrix/round1.yaml` =
+boot + fps-bench(4 samples) + scripted W-walk.
+
+```jsonc
+[
+  {"name":"r1-boot","scenario":"boot","out":"boot","budget":"20m"},
+  {"name":"r1-fps","scenario":"fps_bench","out":"fps","scenario_timeout":600}
+]
+```
+
+> Flat matrices (this shape) parse with a built-in mini-YAML reader — **no PyYAML
+> needed**. For nested `env:`/`artifacts:` *block* syntax, install PyYAML or use the
+> JSON inline form above. JSON files (`[...]`) and stdin are first-class regardless.
+
+**`scenario_timeout` (fleet-only, default 300 s)** — the scenario-phase cap per
+sandbox. Four 20 s FPS samples + four page loads is ~200 s, so a bench entry needs
+more than a single-run boot check does. The fleet runs the scenario **detached**
+(`nohup bash -c '…; echo $? > /app/scenario.exit'`) and polls that marker with 5 s
+execs: the scenario length is then independent of any HTTPS request limit, and if
+it does hit the cap the scenario is `pkill`ed and its partial `telemetry.json` is
+still downloaded. (The single-run pipeline still uses one inline `exec`, which is
+fine for its 240 s budget.)
+
+`stdout` = one aggregated JSON line (`{ok, wall_s, n_ok, n_failed, swept_deleted,
+teardown:{verified, total_alive, ours_alive, other_alive}, results:[…each
+run_playtest summary…]}`); also written to `<root>/results.json`.
+`--dry-run` validates the matrix + resolves scripts/src with zero provisioning.
+`--budget` clamps each scenario so no run outlives the fleet wall-clock cap.
+
+## Warm image: bake chromium+ffmpeg+imagemagick once (`warm_image.py`)
+
+PROBE RESULT: **yes** — the Daytona **v0** SDK exposes a snapshot/image API.
+`client.v0.snapshot.create(CreateSnapshotParams(name, image=Image.base(base).run_commands(…)))`
+builds a container image and registers it as a reusable **ACTIVE snapshot**, and
+`client.v0.create(CreateSandboxFromSnapshotParams(name, snapshot=<name>))` boots a
+sandbox from it. That lets the **30 s `apt` tax be paid once**, not per run.
+
+```bash
+source /root/.daytona_env
+python3 tools/daytona/warm_image.py probe                     # print the verdict (no sandbox)
+python3 tools/daytona/warm_image.py build                     # bake the warm snapshot once
+python3 tools/daytona/warm_image.py bench                      # measure cold vs warm create+setup
+python3 tools/daytona/warm_image.py list                       # show org snapshots (warm one starred)
+python3 tools/daytona/warm_image.py delete                      # remove the warm snapshot
+# then run any fleet/boot warm (skips apt entirely):
+python3 tools/daytona/fleet.py --matrix tools/daytona/matrix/round1.yaml \
+    --src /workspace/wow-northshire-agentic --out /tmp/opencode/fleet/warm \
+    --warm-snapshot "$(python3 tools/daytona/warm_image.py ensure)"
+```
+
+The snapshot name is content-hashed (`wow-pt-warm-<sha>`), so editing the apt recipe
+yields a fresh build instead of a stale cache. A fleet booted warm overrides
+`Pipeline.connect`/`apt` to boot from the snapshot and **skip apt** (verifying
+chromium is present, falling back to a full apt if a warm image is unexpectedly
+incomplete). `npm install` / `vite build` are still per-run (source-specific).
+
 ## Teardown & budget guarantees
 
 - The sandbox is deleted in a `finally` block on **every** path — success,
   scenario failure, budget overrun, or crash — unless you explicitly pass
   `--keep`. `--autostop` (60 min idle) is a second backstop.
+- **Fleet**: every sandbox — cold *or* warm — is registered in a module-level
+  registry the moment `create()` returns, so the `finally` sweep can delete it
+  even if its worker thread died before its own `finally`. After the sweep the
+  fleet calls `list()` again and reports what is *actually* still alive:
+  `teardown.verified == true` means **zero of its own sandboxes remain** (not
+  merely "delete was called"). `other_alive` names unrelated org sandboxes so
+  the operator sees them without the fleet touching them.
 - The `--budget` is enforced between phases and clamps every individual
   `process.exec` timeout, so a hung `apt`/`npm`/render cannot outlive the cap.
+
+## Measured cold vs warm (same org, 4c/8G/10G)
+
+| | create | setup tax |
+|---|---|---|
+| cold `node:22-bookworm` | ~74 s | `apt chromium+ffmpeg+imagemagick` ~150 s |
+| **warm snapshot** | **1.9 s** | 0 s (verified `CHROMIUM_OK`, `node v22.23.5`, `ffmpeg`, `convert`) |
+
+So `--warm-snapshot wow-pt-warm-<sha>` is the default for matrix runs; `npm install`
+and `vite build` stay per-run because they are source-specific.
 
 ## How reviewers should use this at Round-1
 
@@ -127,10 +252,14 @@ Capture the single stdout JSON line as the run's verdict; the screenshot under
 
 ## Files
 
-- `run_playtest.py` — the orchestrator (this pipeline).
+- `run_playtest.py` — the single-sandbox orchestrator (this pipeline).
+- `fleet.py` — concurrent scenario-matrix runner (imports the pipeline; see above).
+- `warm_image.py` — v0 snapshot-API prober + warm-snapshot build/bench/list/delete.
+- `matrix/round1.yaml` — reviewer fleet matrix (boot + 3D-harness stub + fps-bench).
 - `scenarios/boot_check.cjs` — sandbox boot/render smoke test.
+- `scenarios/fps_bench.cjs` — rAF-counted SwiftShader FPS benchmark (baseline vs `?perf=1`).
 - `scenarios/round1_hook_example.cjs` — stub for the real 3D harness driver.
-- `parallel_example.md` — launching 2–3 sandboxes in parallel.
+- `parallel_example.md` — launching 2–3 sandboxes in parallel (pre-`fleet.py` recipe).
 
 ## SDK notes (Daytona v0, sync)
 
@@ -145,3 +274,12 @@ Capture the single stdout JSON line as the run's verdict; the screenshot under
 - `sb.fs.upload_file(local_path, remote_path)` / `download_file(remote, local)`
   stream to/from disk; absolute remote paths are used here (`/app/...`).
 - Teardown: `sb.delete()` (or `client.v0.delete(sb)`); `--keep` is debug-only.
+- **Snapshots / warm images (v0):** `client.v0.snapshot` is a `SnapshotService` with
+  `.create(CreateSnapshotParams(name, image=Image.base(base).run_commands(…)), on_logs=,
+  timeout=)` → polls internally to `ACTIVE` (or raises on `BUILD_FAILED`), and
+  `.list()/.get(name)/.delete(snap)/.activate(snap)`. Boot from it with
+  `client.v0.create(CreateSandboxFromSnapshotParams(name, snapshot=<name>), …)`.
+  There is **no `create_from_snapshot()` method** — `create()` accepts *both*
+  `CreateSandboxFromImageParams` and `CreateSandboxFromSnapshotParams`.
+- `Image.base(img).run_commands(cmd, …)` generates a Dockerfile (each command = one
+  `RUN`); passing it as `image=` makes Daytona build+register it as a snapshot.

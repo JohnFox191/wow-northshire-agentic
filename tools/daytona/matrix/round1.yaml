@@ -1,0 +1,73 @@
+# round1.yaml — FLEET scenario matrix (Implementer FL1) — MERGE-GATE FPS RUN
+# ---------------------------------------------------------------------------
+# RUN TWICE, BOTH 3/3 GREEN, ~132 s WALL (see FLEET_ROUND1_RESULTS.md for the
+# numbers: SwiftShader 2.1-2.3 fps idle/walk at 720p, gate >=10 -> FAIL).
+#
+# 3 scenarios on 3 sandboxes CONCURRENTLY against one frozen source tree.
+# This is the run that produced the v0.1 SwiftShader merge-gate numbers.
+#
+#   source /root/.daytona_env
+#   # frozen source = git ARCHIVE of main's v0.1-playable tag (plain dir, no .git):
+#   mkdir -p /tmp/opencode/v01src
+#   git -C /workspace/wow-northshire-agentic archive v0.1-playable \
+#       index.html package.json package-lock.json src tsconfig.json vite.config.ts \
+#       | tar -x -C /tmp/opencode/v01src          # ~195 KB tarball (docs/ excluded)
+#   python3 tools/daytona/fleet.py \
+#       --matrix tools/daytona/matrix/round1.yaml \
+#       --src /tmp/opencode/v01src \
+#       --out /tmp/opencode/fleet/round1 \
+#       --warm-snapshot wow-pt-warm-08007833a9 --budget 22m
+#
+# WARM is the default choice here: create-from-snapshot measured 1.9 s vs 74 s
+# cold, and the snapshot carries chromium+ffmpeg+imagemagick (verified by probe).
+# Drop --warm-snapshot to run cold (node:22-bookworm + apt) if the snapshot ever
+# goes missing; FleetPipeline.apt re-verifies chromium and falls back to apt.
+#
+# FLAT matrix on purpose: it parses with the built-in mini-YAML reader, so no
+# PyYAML is needed. (No `env:` blocks below — fps_bench's own defaults already
+# are the merge-gate config: FPS_SECONDS=20, FPS_PERF=1, FPS_WALK=1.)
+#
+# `scenario_timeout` is the fleet's own scenario-phase cap: fps_bench takes FOUR
+# 20 s samples (idle x2 + walk x2) plus four page loads => ~200 s, which would
+# die on the single pipeline's 240 s inline default.
+- name: fl-boot
+  scenario: boot
+  out: boot
+  budget: 18m
+  scenario_timeout: 240
+
+- name: fl-fps
+  scenario: fps_bench
+  out: fps
+  budget: 20m
+  scenario_timeout: 600
+
+- name: fl-walk
+  scenario: walk_check
+  out: walk
+  budget: 18m
+  scenario_timeout: 240
+
+# ---------------------------------------------------------------------------
+# ROUND 2+ — combat scenario, ADD ONCE GV1 (gameplay verification) LANDS.
+# Not included above on purpose: a scripted combat run needs the ability/GCD
+# contract to be settled first, or the harness encodes a moving target.
+# Planned entry (drop-in, needs a GV1-stable __WOW_DEBUG__ combat block, which
+# v0.1 already exposes: combat{autoAttack,fighting,gcd,charges,heroic,swingIn,range}):
+#
+# - name: fl-combat
+#   scenario: combat_drive          # -> scenarios/combat_drive.cjs (to write)
+#   out: combat
+#   budget: 20m
+#   scenario_timeout: 480
+#
+# combat_drive.cjs should, using only the public debug surface + real input:
+#   1. teleport near a wolf pack (__WOW_DEBUG__.teleport / nearestList(30))
+#   2. Tab-target, assert state().target != null and kind == 'wolf'
+#   3. right-click to attack, '1' Heroic Strike, assert rage rises, gcd > 0
+#   4. hold the fight 20 s while sampling rAF fps -> COMBAT fps (the worst case
+#      the idle/walk numbers cannot show: nameplates + damage numbers + vfx)
+#   5. assert state().stats.kills > 0 and a bag entry appeared (loot), screenshot
+#      each phase, and report the aggro/leash behaviour it observed.
+# Gate on it separately: combat fps is a DIFFERENT threshold question from the
+# idle/walk merge gate and must not be averaged into it.

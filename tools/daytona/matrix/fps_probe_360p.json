@@ -1,0 +1,11 @@
+[
+  {
+    "name": "fl-fps-360",
+    "scenario": "fps_bench",
+    "out": "fps360",
+    "budget": "12m",
+    "scenario_timeout": 420,
+    "env": { "FPS_VIEWPORT": "640x360", "FPS_SECONDS": "20" },
+    "_why": "Fill-rate diagnostic. Quartering the framebuffer (1280x720 -> 640x360) bought only 1.54-1.73x fps, not 4x, which proves the ~215ms/frame cost is FIXED (CPU/geometry/draw calls) and not pixels. Therefore no render scale can reach the >=10 SwiftShader gate. JSON, not YAML, because the env block needs PyYAML which is not installed here (the flat mini-YAML reader cannot parse nested blocks)."
+  }
+]

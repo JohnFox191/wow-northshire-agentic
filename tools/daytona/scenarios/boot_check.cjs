@@ -71,15 +71,31 @@ function pickIm() {
   const rendered = (spread >= 0.25 || std >= 2) && mean >= 0.02 && mean <= 0.98;
 
   // Inspect the live game/debug surface, if the build exposes it.
-  const inspect = await page.evaluate(() => ({
-    ready: !!(window).__game,
-    debug: !!(window).__WOW_DEBUG__,
-    hasCanvas: !!document.querySelector('canvas#game'),
-    title: document.title,
-    version: (window).__northshire ? (window).__northshire.version : null,
-    fps: (window).__WOW_DEBUG__ && (window).__WOW_DEBUG__.fps ? (window).__WOW_DEBUG__.fps() : null,
-    pos: (window).__WOW_DEBUG__ && (window).__WOW_DEBUG__.position ? (window).__WOW_DEBUG__.position() : null,
-  }));
+  // v0.1 exposes __WOW_DEBUG__.state()/player() (older builds had fps()/position())
+  // — probe both so the boot report always carries a real position + fps.
+  const inspect = await page.evaluate(() => {
+    const d = window.__WOW_DEBUG__;
+    let st = null, pl = null;
+    try { if (d && d.state) st = d.state(); } catch (e) { /* partial surface */ }
+    try { if (d && d.player) pl = d.player(); } catch (e) { /* partial surface */ }
+    return {
+      ready: !!(window).__game,
+      debug: !!d,
+      hasCanvas: !!document.querySelector('canvas#game'),
+      title: document.title,
+      version: (window).__northshire ? (window).__northshire.version : null,
+      debug_version: st ? st.version : null,
+      phase: st ? st.phase : null,
+      fps: st ? st.fps : (d && d.fps ? d.fps() : null),
+      fps_note: 'state().fps is the game 60-frame average and Game.ts clamps dt at 0.1s, so it can never read below 10 — trust fps_bench rAF counts',
+      pos: pl ? { x: pl.x, z: pl.z, anim: pl.anim, moving: pl.moving }
+              : (d && d.position ? d.position() : null),
+      hp: pl ? pl.hp : null, level: pl ? pl.level : null,
+      quests: st && st.quests ? st.quests.map((q) => `${q.internal}:${q.status}`) : null,
+      npcs: st && st.npcs ? st.npcs.length : null,
+      mobs: st && st.mobs ? st.mobs.length : null,
+    };
+  });
 
   await page.screenshot({ path: path.join(OUT, 'boot.jpg'), type: 'jpeg', quality: 90 });
   await browser.close();
