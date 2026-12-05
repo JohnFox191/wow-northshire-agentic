@@ -177,6 +177,19 @@ Independent L4 critic pass: `L4_VISUAL_CRITIC.md` (same folder).
 | Icons | ACCEPT-WITH-P2 | **Accepted.** Named P2s kept: `coin` purse silhouette reads round, painterly slot ground vs Classic's frameless tiles (style stance, not a defect — ground conveys slot state), 5 weakest silhouettes at 36px match my own blind read. |
 | Frames | ACCEPT-WITH-P2 | **Accepted with one rebuttal.** Plate size-class + level-chip consistency + filled-XP capture gap = P2 backlog. **"Rage blue" is WRONG**: rage is amber `--rage:#d78900` (ui.css:26) — critic misread the XP-strip blue near the portrait; claim rejected on code evidence. |
 | Panels | ACCEPT-WITH-P2 (conditional) | **Claim 1 ACCEPTED — genuine defect I confirmed at full res**: nameplate renders over open quest-log parchment; mechanism = no explicit window z in the ladder (plates win DOM order). Lane C re-engaged for named z-ladder + probe extended to windows + living-state retake. **Claim 2 REJECTED as runtime bug**: "No quests." tracker after accept is a capture-ORDER artifact — both tracker smoke rows pass on branch after the bus-time repaint; telemetry suggestion retained as P2. |
+
+**B39 resolution (lane C follow-up, `1831730`):** named z-ladder landed (floaters/markers
+4 < nameplates 5 < HUD chrome 12 < windows 22 < tooltip 30 < fx/modals 35–50 < save-prompt
+52) and the probe was rebuilt as a **paint oracle with validity gates** (refuses
+byte-identical stalled-frame pairs, requires rAF advance + plate overlap + nonzero negative
+control). Honest twist: the defect **does not reproduce at committed HEAD** (0/291,600 plate
+px under 4 overlapping plates; negctl 15,429 px proves sensitivity) — the critic graded
+`panels_compare_2x4.png` captured 18:48, during a transient mid-lane `z-index:3` regression
+replaced before `e2c9a92`. The critic's BUDGET-HOLE finding stands (windows carried no
+rung); the ladder makes the order structural instead of lucky. `panels_compare_2x4.png` is
+marked **STALE EVIDENCE** — lane D re-shot requested; L4's quest-log C+ grade rests on the
+stale sheet and is void pending re-shot. Living-state questlog/dialogue retakes replace the
+death-overlay shots.
 | VFX | REWORK | **Partially accepted, honestly split.** Live-crit/HUD-less-hero/white-out pillar/washy flame tint/invisible non-crit sparks at 1280 = accepted as pre-conditions of the post-gate package (lane E re-engaged with exact fix directions). Probe measurements (warmPx, goldPx) remain valid AS probe-scale evidence — the critic graded presentation size, both are true. |
 
 Container lesson logged: stack probes must enumerate EVERY window-layer surface
