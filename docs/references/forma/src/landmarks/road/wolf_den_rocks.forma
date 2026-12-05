@@ -1,0 +1,74 @@
+# wolf_den_rocks — boulder cluster with a dark cave mouth + scattered bones
+# Northshire's wolf country (LANDMARKS.wolfSpot1/-55, wolfSpot2/-42): a low granite
+# hummock of chunky bevelled boulders over a soil plinth, a tunnel cut through it so the
+# mouth is a real hole, a near-black chamber box behind the mouth so the den READS deep,
+# and a scatter of wolf-gnawed bones on the ground in front of it.
+# Front (the mouth, game +Z south at rotY = 0) = forma -Y. Datum: origin = footprint
+# centre at GROUND level; the soil plinth starts 0.22 m BELOW datum so the row can sit on
+# a few cm of ground relief without showing a rim, and the bones lie tangent to z=0.
+# Footprint 3.2 x 2.6 m, height above datum 1.60 m.
+# Rebuild (repo root):
+#  /usr/local/bin/forma eval --strict --scene --out public/models/landmarks/road/wolf_den_rocks.glb \
+#    --render docs/references/forma/renders/landmarks/road/wolf_den_rocks-quad.png --view quad --size 512 \
+#    docs/references/forma/src/landmarks/road/wolf_den_rocks.forma
+#  then --view iso for the second render.
+ROCK = (0.478, 0.502, 0.533)
+ROCK_D = (0.337, 0.357, 0.380)
+SOIL = (0.322, 0.251, 0.137)         # PAL.dirt-ish Elwynn soil
+CAVE = (0.043, 0.047, 0.055)         # near-black: the mouth must read as a void
+MOSS = (0.290, 0.420, 0.204)
+BONE = (0.835, 0.796, 0.678)         # PAL.ivory, sun-bleached
+BONE_D = (0.608, 0.565, 0.467)
+
+# ---------------------------------------------------------------- soil plinth (mostly buried)
+den_soil = box(3.20, 2.60, 0.56, at=(0, 0, 0.06))
+  | mat("den_soil", color=SOIL, roughness=0.98)
+
+# ---------------------------------------------------------------- boulder mass, tunnel cut out
+# Every boulder starts below z=0 (into the plinth) so the cluster is one connected solid
+# and the cut mouth never opens onto a gap.
+_B1 = box(1.90, 1.60, 1.10, at=(-0.55, 0.45, 0.42)) | bevel(all, 0.26, segs=1) | scale(1.0, 1.0, 0.95)
+_B2 = box(1.50, 1.40, 1.25, at=(0.95, 0.55, 0.50)) | bevel(all, 0.24, segs=1)
+_B3 = box(1.20, 1.10, 0.85, at=(-1.15, -0.55, 0.28)) | bevel(all, 0.22, segs=1) | scale(1.0, 1.1, 1.0)
+_B4 = box(1.55, 1.05, 0.60, at=(-0.10, -0.75, 0.18)) | bevel(all, 0.20, segs=1)
+_B5 = box(1.35, 1.20, 0.55, at=(0.15, 0.20, 1.05)) | bevel(all, 0.22, segs=1) | rot(0, 0, 14)
+_B6 = box(0.95, 0.85, 0.50, at=(1.35, -0.55, 0.70)) | bevel(all, 0.18, segs=1) | rot(0, 0, -22)
+_tunnel = cyl(0.60, 3.60, segs=12, axis=y, at=(0.05, -0.60, 0.62))
+den_rock = _B1 | add(_B2) | add(_B3) | add(_B4) | add(_B5) | add(_B6) | cut(_tunnel)
+  | mat("den_rock", color=ROCK, roughness=0.95)
+# two darker boulders in front - shade + the silhouette the player reads at 20 m
+den_rock_dark = box(0.85, 0.75, 0.55, at=(-1.55, 0.85, 0.16)) | bevel(all, 0.18, segs=1)
+  | add(box(0.70, 0.65, 0.45, at=(1.62, 0.80, 0.12)) | bevel(all, 0.16, segs=1) | rot(0, 0, 26))
+  | mat("den_rock_dark", color=ROCK_D, roughness=0.96)
+# moss on the shaded north/back faces and on the roof boulder
+den_moss = box(0.44, 0.05, 0.24, at=(-1.20, -1.10, 0.42), rot=(0, 0, 8))
+  | add(box(0.52, 0.05, 0.20, at=(0.62, -1.05, 0.30), rot=(0, 0, -6)))
+  | add(box(0.60, 0.22, 0.05, at=(0.20, 0.24, 1.34), rot=(8, 0, 12)))
+  | mat("den_moss", color=MOSS, roughness=0.99)
+
+# ---------------------------------------------------------------- cave interior
+# Sits INSIDE the cut (the tunnel swept y -2.4..1.2 at r 0.60; this fills its back half)
+# and overlaps the soil plinth top, so it is welded to both and cannot float.
+den_dark = box(1.24, 1.05, 0.95, at=(0.05, 0.55, 0.44))
+  | add(box(0.80, 0.70, 0.70, at=(0.05, -0.15, 0.52)))
+  | mat("den_dark", color=CAVE, roughness=1.0)
+
+# ---------------------------------------------------------------- bone scatter (in front of the mouth)
+# Long bones lie flat: a 6-sided cylinder along X with square knuckle blobs at both ends
+# (boxes, not spheres - a 4-bone scatter must not cost 1700 tris) at z = its own radius,
+# tangent to the ground.
+def bone(len, ang) = cyl(0.05, len, segs=6, axis=x)
+  | add(box(0.12, 0.11, 0.105, at=(-len / 2, 0, 0)))
+  | add(box(0.12, 0.11, 0.105, at=(len / 2, 0, 0)))
+  | rot(0, 0, ang)
+def skull(rot_z) = box(0.22, 0.26, 0.17, rot=(0, 0, rot_z))
+  | add(box(0.11, 0.12, 0.10, at=(0.0, -0.17, -0.02), rot=(0, 0, rot_z)))
+den_bones = bone(0.40, 14) | move(-0.62, -1.42, 0.05)
+  | add(bone(0.34, -38) | move(0.48, -1.62, 0.05))
+  | add(bone(0.30, 62) | move(-1.32, -1.30, 0.05))
+  | add(bone(0.44, 8) | move(1.18, -1.20, 0.05))
+  | mat("den_bone", color=BONE, roughness=0.85)
+den_bones_dirty = skull(24) | move(-0.10, -1.75, 0.085)
+  | add(skull(-12) | move(1.62, -1.62, 0.085))
+  | add(bone(0.26, -70) | move(0.10, -1.95, 0.05))
+  | mat("den_bone", color=BONE_D, roughness=0.9)
