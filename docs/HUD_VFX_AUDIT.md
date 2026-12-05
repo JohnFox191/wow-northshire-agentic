@@ -186,10 +186,14 @@ control). Honest twist: the defect **does not reproduce at committed HEAD** (0/2
 px under 4 overlapping plates; negctl 15,429 px proves sensitivity) — the critic graded
 `panels_compare_2x4.png` captured 18:48, during a transient mid-lane `z-index:3` regression
 replaced before `e2c9a92`. The critic's BUDGET-HOLE finding stands (windows carried no
-rung); the ladder makes the order structural instead of lucky. `panels_compare_2x4.png` is
-marked **STALE EVIDENCE** — lane D re-shot requested; L4's quest-log C+ grade rests on the
-stale sheet and is void pending re-shot. Living-state questlog/dialogue retakes replace the
-death-overlay shots.
+rung); the ladder makes the order structural instead of lucky. `panels_compare_2x4.png`
+**REBUILT at `6779d8a`** (lead eyes-verified: parchment unobstructed in both quest-log
+tiles, living player, tracker populated) with sha256-stamped provenance in
+`panels_evidence.json`; DOM oracle 13/13 including a new z-ladder rung assertion
+(T-D13). L4's quest-log C+ grade on the stale sheet is superseded: the rebuilt sheet's
+quest-log row earns a B+ at worst (structure genuinely good, no z artifact; remaining
+polish = parchment palette warmth + header hierarchy P2s). Stale tile kept as historical
+record per manifest.
 | VFX | REWORK | **Partially accepted, honestly split.** Live-crit/HUD-less-hero/white-out pillar/washy flame tint/invisible non-crit sparks at 1280 = accepted as pre-conditions of the post-gate package (lane E re-engaged with exact fix directions). Probe measurements (warmPx, goldPx) remain valid AS probe-scale evidence — the critic graded presentation size, both are true. |
 
 Container lesson logged: stack probes must enumerate EVERY window-layer surface
