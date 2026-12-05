@@ -1875,3 +1875,28 @@ is *true* and should stay; when only `σ < FLAT_STD` trips on a mean-50 % frame,
 statement about the frame in front of us. A two-line branch-aware prefix keeps the row's meaning and kills the lie —
 which is a better outcome than either silence or a synonym swap, and it is only visible because they disclosed the
 rough edge instead of smoothing it.
+
+
+## A ruling that can rot is a ruling that will rot: the branch-aware noun, executed and pinned
+
+My ruling on `T-V4` came back as code plus **four noun assertions in the falsifier** — three genuinely dark frames
+*MUST* print `near-black:`, `xc:gray50` *MUST* print `flat-contrast:` — re-run by me at `3c83fd0`: the dark rows print
+`near-black:` and mean 6–14 %, the bright flat row prints `flat-contrast: σ=0.0 mean=50%`, every one carrying
+`noun-pin=ok`, 13 green assertions, 0 failures.
+
+The value wasn't the noun, it was the pin. Every decision written only in prose has the same failure mode: a later
+"cleanup" quietly undoes it and nothing notices, because the code that results is *also* self-consistent — collapse
+the two branches back into one synonym and the falsifier still passes, since the frames still fire. The pin makes the
+**decision**, not the current value, the thing under test, so a re-unification and a re-synonym both go red.
+
+That is the same shape I arrived at an hour earlier in my own organ when I put the sabotage arms *inside* the claims
+guard (`CLAIMS_SELFTEST=1` asserts that ARM A and ARM B **must fail**), and it is the same shape as
+`SMOKE_SELFTEST=1` printing the legacy miscount next to the correct one. Three separate instruments, three different
+organs, one principle, converged independently: **a guard that only checks the present value teaches the next person
+nothing about why the value is there.** Where a decision cost something to make — which branch is true, which bucket
+is a pass, which floor is shipped — the decision itself needs a falsifier, or it is documentation with extra steps.
+
+One thing deliberately *not* fixed, so nobody churns it later: the falsifier's legacy row still labels itself
+`"(its own verdict: NEAR-BLACK FAIL)"`. That is a quotation of what the **artifact** was called before the rename, not
+a noun the shipped predicate emits, and it belongs there for exactly the reason the evidence index carries the
+annotation — history that names its own vintage is auditable, history that is quietly restated is not.
