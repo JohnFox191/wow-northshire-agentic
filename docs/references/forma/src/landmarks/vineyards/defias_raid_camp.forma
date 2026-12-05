@@ -1,0 +1,113 @@
+# FORMASPEC — defias_raid_camp: red-banner raid-camp frame between the vineyard and the shack
+# Brief: the strip the Defias cut out of the king's peace (LORE §6 Defias Thug, quest
+# 'Brotherhood of Thieves'): two blood-red banners on spears jammed in the ground, a tipped
+# provision crate with its spill, and a dead campfire ring of stones over charred logs. NO
+# NPCs — the defias_thug / garrick_padfoot spawns belong to other lanes' spawn tables.
+# This is the FRAME the mob spawns sit inside, so the middle of the footprint is left clear.
+# Datum: origin = GROUND at the footprint centre, +Z up in forma (glb exports Y-up).
+# Banners face the lane (front = +Z in game = forma -Y); ~0.9 m of clear ground is kept at the
+# centre of the footprint for the mob spawn ring.
+# Footprint 3.05 x 2.35 m, tallest 2.86 m (spear head). Budget <3000 drawn tris, <150 KB, <=8.
+#   PAL.bloodBandana 0xa83232 · PAL.bark 0x6b5138 · PAL.stoneMid 0x8e959f · iron 0x5c5f63
+#   char 0x171210 · PAL.must 0x5b2740 · ember emissive
+
+RED = (0.659, 0.196, 0.196)         # PAL.bloodBandana — the banner face
+RED_D = (0.353, 0.086, 0.086)        # PAL.bloodBandana x0.54 — knotted scrap, hem shade
+WOOD = (0.420, 0.318, 0.220)        # PAL.bark — spear shafts, crate
+WOOD_D = (0.310, 0.220, 0.145)       # charred-looking timber, battens
+CHAR = (0.090, 0.075, 0.063)        # burnt logs
+STONE = (0.557, 0.584, 0.624)       # PAL.stoneMid — fire ring
+IRON = (0.361, 0.373, 0.388)        # spear heads, hoop
+GRAPE = RED_D                        # (spilled bunches ride the shaded blood-red mat)
+EMBER = (1.000, 0.310, 0.078)        # PAL.rageOrange-family dying embers
+
+def rect2(a, b) = [(-a, -b), (a, -b), (a, b), (-a, b)]
+
+FX = 0.35                            # fire centre
+FY = 0.30
+
+# ---------------------------------------------------------------- two red banners on spears
+_pole = cyl(0.045, 2.60, segs=8, z0=0) | mat("camp_wood", color=WOOD, roughness=0.92)
+pole_a = _pole | rot(3, 0, -4) | move(-1.22, -0.42, 0)
+pole_b = _pole | rot(-2, 0, 5) | move(1.28, -0.55, 0)
+head_a = cone(0.0, 0.075, 0.30, segs=8, z0=0) | rot(3, 0, -4) | move(-1.22, -0.42, 2.56)
+  | mat("camp_iron", color=IRON, metallic=0.8, roughness=0.42)
+head_b = cone(0.0, 0.075, 0.30, segs=8, z0=0) | rot(-2, 0, 5) | move(1.28, -0.55, 2.56)
+  | mat("camp_iron", color=IRON, metallic=0.8, roughness=0.42)
+# a crossbar each, so the cloth hangs from a shoulder instead of glued to the shaft
+crossbar = box(0.86, 0.07, 0.07, at=(-1.22, -0.42, 2.30))
+  | add(box(0.86, 0.07, 0.07, at=(1.28, -0.55, 2.30)))
+  | mat("camp_wood_dark", color=WOOD_D, roughness=0.94)
+_twin = cyl(0.068, 0.075, segs=8, z0=-0.037) | mat("camp_wood_dark", color=WOOD_D, roughness=0.96)
+twine = inst(_twin, at=[(-1.22, -0.42, 2.26), (1.28, -0.55, 2.26)], group="camp/twine")
+
+# the cloths: lofted strips that narrow to a torn point, hung off the crossbars
+_cloth = loft([(2.32, rect2(0.40, 0.026)), (2.00, rect2(0.38, 0.026)),
+               (1.66, rect2(0.34, 0.026)), (1.36, rect2(0.26, 0.026)),
+               (1.12, rect2(0.13, 0.026))])
+banner_a = _cloth | rot(0, 0, 5) | move(-1.16, -0.30, 0)
+  | mat("camp_red", color=RED, roughness=0.95)
+  | mat("camp_red_dark", color=RED_D, roughness=0.97)
+banner_b = _cloth | rot(0, 0, -7) | move(1.34, -0.43, 0)
+  | mat("camp_red", color=RED, roughness=0.95)
+  | mat("camp_red_dark", color=RED_D, roughness=0.97)
+# torn hem flaps + a bandana scrap knotted on the south spear
+hem = box(0.20, 0.05, 0.26, z0=-0.13) | rot(0, 0, 5) | move(-1.30, -0.30, 1.02)
+  | add(box(0.16, 0.05, 0.20, z0=-0.10) | rot(0, 0, 14) | move(-1.02, -0.30, 0.98))
+  | mat("camp_red", color=RED, roughness=0.95)
+scrap = box(0.30, 0.05, 0.22, z0=-0.11) | rot(6, 0, -20) | move(1.28, -0.44, 1.72)
+  | add(box(0.18, 0.05, 0.30, z0=-0.15) | rot(-12, 0, -34) | move(1.42, -0.44, 1.56))
+  | mat("camp_red_dark", color=RED_D, roughness=0.96)
+
+# ---------------------------------------------------------------- dead campfire ring
+_stone = box(0.23, 0.19, 0.15, z0=-0.02) | mat("camp_stone", color=STONE, roughness=0.97)
+fire_ring = inst(_stone,
+  at=[(FX + 0.60 * cos(2 * pi * i / 8), FY + 0.60 * sin(2 * pi * i / 8), 0.02) for i in range(8)],
+  rot=[(6 * sin(2.4 * i), 0, 360 * i / 8) for i in range(8)],
+  group="camp/fire_stones")
+# three logs laid across the ring, two propped over them, all charred
+_log = cyl(0.075, 0.98, segs=6, axis=x) | mat("camp_char", color=CHAR, roughness=0.99)
+logs = inst(_log,
+  at=[(FX, FY + 0.02, 0.14), (FX - 0.02, FY + 0.04, 0.15), (FX + 0.02, FY - 0.02, 0.26)],
+  rot=[(4, 3, 12), (3, -4, 74), (-6, 2, 148)],
+  group="camp/logs_low")
+_log_up = cyl(0.064, 0.86, segs=6, axis=x) | mat("camp_char", color=CHAR, roughness=0.99)
+logs_up = inst(_log_up,
+  at=[(FX - 0.06, FY + 0.02, 0.30)],
+  rot=[(54, 0, 34)],
+  group="camp/logs_tepee")
+# the blackened pot bottom and the ember bed that still glows
+pot = cyl(0.16, 0.16, segs=8, at=(FX + 0.30, FY + 0.34, 0.08))
+  | add(cyl(0.185, 0.05, segs=8, at=(FX + 0.30, FY + 0.34, 0.03)))
+  | mat("camp_char", color=CHAR, roughness=0.95)
+embers = cyl(0.30, 0.045, segs=8, at=(FX, FY, 0.045))
+  | mat("camp_ember", color=EMBER, roughness=0.8,
+        emissive=(1.0, 0.28, 0.05), emissive_strength=1.7)
+charchunks = box(0.16, 0.1, 0.07, at=(FX - 0.16, FY + 0.1, 0.06))
+  | add(box(0.12, 0.09, 0.06, at=(FX + 0.14, FY - 0.14, 0.055)))
+  | add(box(0.1, 0.08, 0.05, at=(FX + 0.02, FY + 0.2, 0.05)))
+  | mat("camp_char", color=CHAR, roughness=0.99)
+
+# ---------------------------------------------------------------- tipped provision crate + spill
+crate = box(0.66, 0.66, 0.58, z0=-0.29)
+  | cut(box(0.52, 0.42, 0.5, at=(0, 0.24, 0)))
+  | rot(104, 0, 22) | move(-0.62, 0.96, 0.40)
+  | mat("camp_wood", color=WOOD, roughness=0.9)
+crate_battens = box(0.72, 0.72, 0.07, z0=0.28)
+  | add(box(0.72, 0.72, 0.07, z0=-0.31))
+  | add(box(0.72, 0.1, 0.13, z0=-0.02, at=(0, -0.32, 0)))
+  | add(box(0.1, 0.72, 0.13, z0=-0.02, at=(0.32, 0, 0)))
+  | add(box(0.1, 0.72, 0.13, z0=-0.02, at=(-0.32, 0, 0)))
+  | rot(104, 0, 22) | move(-0.62, 0.96, 0.40)
+  | mat("camp_wood_dark", color=WOOD_D, roughness=0.92)
+# what fell out of it: two loaves, a cheese wedge, store bunches, and a stolen tin
+spill = box(0.26, 0.18, 0.12, z0=0) | rot(0, 0, 24) | move(-0.05, 1.16, 0)
+  | add(box(0.24, 0.16, 0.11, z0=0) | rot(0, 0, -12) | move(0.28, 1.28, 0))
+  | add(box(0.20, 0.18, 0.10, z0=0) | rot(0, 0, 44) | move(0.05, 1.42, 0))
+  | mat("camp_wood", color=WOOD, roughness=0.95)
+spill_grapes = cone(0.03, 0.115, 0.24, segs=10, z0=0) | rot(96, 0, 20) | move(-0.3, 1.32, 0.11)
+  | add(cone(0.03, 0.105, 0.22, segs=10, z0=0) | rot(88, 0, -30) | move(0.02, 1.52, 0.10))
+  | add(cone(0.03, 0.10, 0.20, segs=10, z0=0) | rot(100, 0, 62) | move(0.32, 1.50, 0.10))
+  | mat("camp_red_dark", color=RED_D, roughness=0.62)
+tin = cyl(0.1, 0.13, segs=8, axis=x) | rot(4, 0, 24) | move(0.62, 1.22, 0.10)
+  | mat("camp_iron", color=IRON, metallic=0.8, roughness=0.42)

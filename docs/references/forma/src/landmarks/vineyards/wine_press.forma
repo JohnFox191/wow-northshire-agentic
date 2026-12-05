@@ -1,0 +1,110 @@
+# FORMASPEC — wine_press: basket-free beam wine press for the barn apron
+# Brief: the village press that belongs beside the red barn (src/world/Vineyard.ts already
+# parks a bare cylindrical "press/vat" at the barn apron — this is the hero replacement
+# language: stone trough with real walls, timber gate frame, screwed press plate, turning
+# levers, and the juice barrel catching at the spout. Reads at 18 m from the vineyard lane.
+# Datum: origin = GROUND at the footprint centre; +Z up in forma (glb exports Y-up).
+# Facing: the screw and the pair of levers are centred on Y, so the side a player reads as
+# the FRONT is the one carrying the juice barrel and the spout — that is forma +Y, which the
+# exporter maps to GLB local -Z. Vineyards.ts therefore places this asset with
+# rotY = atan2(frontX, frontZ) + PI (the four sibling assets in this family put their front
+# detail on forma -Y = local +Z and are placed with atan2 directly).
+# Footprint 3.20 x 1.70 m, tallest 2.24 m. Budget <3000 drawn tris, <150 KB, <=8 mats.
+#   PAL.stoneMid 0x8e959f · PAL.stoneShadow 0x5b6060 · PAL.bark 0x6b5138 · PAL.bark x0.72
+#   iron 0x5c5f63 (Vineyard hoop colour) · PAL.must 0x5b2740 · crate plank 0xbda26b
+
+STONE = (0.557, 0.584, 0.624)       # PAL.stoneMid
+STONE_D = (0.357, 0.376, 0.376)     # PAL.stoneShadow
+BARK = (0.420, 0.318, 0.220)        # PAL.bark — frame timber
+BARK_D = (0.310, 0.220, 0.145)      # PAL.bark x0.74 — braces, head block
+IRON = (0.361, 0.373, 0.388)        # the game's hoop iron
+MUST = (0.357, 0.153, 0.251)         # PAL.must 0x5b2740 — juice / pomace
+PLANK = (0.741, 0.620, 0.420)        # pale village plank (barrel body)
+
+# ---------------------------------------------------------------- stone trough (real walls)
+trough = box(1.60, 1.10, 0.55, z0=0)
+  | cut(box(1.30, 0.80, 0.5, at=(0, 0, 0.30)))
+  | add(box(1.74, 1.24, 0.10, at=(0, 0, 0.58)))
+  | cut(box(1.36, 0.86, 0.4, at=(0, 0, 0.60)))
+  | mat("press_stone", color=STONE, roughness=0.96)
+trough_foot = box(1.78, 1.28, 0.12, z0=-0.005)
+  | mat("press_stone_dark", color=STONE_D, roughness=0.98)
+# juice + the pressed pomace cake sitting in the trough bottom
+must = box(1.28, 0.78, 0.07, at=(0, 0, 0.16))
+  | mat("press_must", color=MUST, roughness=0.55)
+pomace = box(0.42, 0.30, 0.10, at=(-0.3, 0.12, 0.22))
+  | add(box(0.34, 0.26, 0.09, at=(0.26, -0.16, 0.21)))
+  | add(box(0.26, 0.22, 0.08, at=(0.5, 0.2, 0.2)))
+  | mat("press_must", color=MUST, roughness=0.6)
+
+# ---------------------------------------------------------------- press plate + screw stub
+plate = box(1.22, 0.74, 0.11, at=(0, 0, 0.44))
+  | add(box(0.34, 0.34, 0.10, at=(0, 0, 0.53)))
+  | mat("press_timber", color=BARK, roughness=0.92)
+screw = cyl(0.062, 1.42, segs=10, at=(0, 0, 0.98))
+  | add(cyl(0.098, 0.055, segs=10, at=(0, 0, 0.62)))
+  | add(cyl(0.092, 0.05, segs=10, at=(0, 0, 1.34)))
+  | add(cyl(0.086, 0.05, segs=10, at=(0, 0, 1.72)))
+  | mat("press_iron", color=IRON, metallic=0.75, roughness=0.45)
+cap = cyl(0.15, 0.14, segs=8, at=(0, 0, 2.17))
+  | mat("press_iron", color=IRON, metallic=0.75, roughness=0.45)
+# the two crossed levers in the cap sockets — this is what makes it read as a press
+levers = box(1.44, 0.09, 0.09, at=(0, 0, 2.12))
+  | add(box(0.09, 1.26, 0.09, at=(0, 0, 2.12)))
+  | add(box(0.11, 0.11, 0.13, at=(0.68, 0, 2.12)))
+  | add(box(0.11, 0.11, 0.13, at=(-0.68, 0, 2.12)))
+  | mat("press_timber_dark", color=BARK_D, roughness=0.94)
+
+# ---------------------------------------------------------------- gate frame around the trough
+_post = box(0.17, 0.17, 2.0, z0=0) | mat("press_timber", color=BARK, roughness=0.92)
+posts = inst(_post, at=[(-1.0, -0.72, 0), (-1.0, 0.72, 0), (1.0, -0.72, 0), (1.0, 0.72, 0)],
+  rot=[(0, 0, 2), (0, 0, -1), (0, 0, 1), (0, 0, -2)], group="press/posts")
+
+head = box(2.30, 0.20, 0.22, at=(0, -0.72, 2.06))
+  | add(box(2.30, 0.20, 0.22, at=(0, 0.72, 2.06)))
+  | add(box(0.24, 1.62, 0.20, at=(0, 0, 2.02)))
+  | mat("press_timber_dark", color=BARK_D, roughness=0.94)
+headblock = box(0.44, 0.44, 0.26, at=(0, 0, 1.90))
+  | mat("press_timber_dark", color=BARK_D, roughness=0.94)
+
+# lower rails tie the four posts together — proper frame carpentry, nothing floating
+rails_low = box(2.14, 0.15, 0.17, at=(0, -0.72, 0.90))
+  | add(box(2.14, 0.15, 0.17, at=(0, 0.72, 0.90)))
+  | add(box(0.15, 1.29, 0.17, at=(-1.0, 0, 0.90)))
+  | add(box(0.15, 1.29, 0.17, at=(1.0, 0, 0.90)))
+  | mat("press_timber_dark", color=BARK_D, roughness=0.94)
+# short 45-degree gussets between the posts and the head beams (in the frame plane = rot about Y)
+_gusset = box(0.60, 0.11, 0.11, z0=-0.055) | mat("press_timber_dark", color=BARK_D, roughness=0.94)
+gussets = inst(_gusset,
+  at=[(-0.80, -0.72, 1.80), (0.80, -0.72, 1.80), (-0.80, 0.72, 1.80), (0.80, 0.72, 1.80)],
+  rot=[(0, 45, 0), (0, -45, 0), (0, -45, 0), (0, 45, 0)], group="press/gussets")
+foot = box(0.34, 0.34, 0.14, z0=0) | mat("press_stone_dark", color=STONE_D, roughness=0.98)
+feet = inst(foot, at=[(-1.0, -0.72, 0), (-1.0, 0.72, 0), (1.0, -0.72, 0), (1.0, 0.72, 0)],
+  group="press/post_foots")
+
+# ---------------------------------------------------------------- spout + juice barrel
+spout = box(0.92, 0.14, 0.11) | rot(0, 0, -15) | move(1.0, 0.2, 0.36)
+  | add(box(0.12, 0.26, 0.16, at=(0.62, 0.2, 0.44)))
+  | mat("press_timber", color=BARK, roughness=0.9)
+# barrel: the same hoop-barrel recipe the shipped defias cluster uses (stylised staves)
+_barrel = revolve([(0.0, 0.0), (0.24, 0.0), (0.315, 0.15), (0.35, 0.33), (0.315, 0.51),
+                   (0.24, 0.66), (0.0, 0.66)], segs=12)
+  | move(0, 0, 0)
+barrel = _barrel | move(1.42, 0.2, 0)
+  | mat("press_barrel", color=PLANK, roughness=0.9)
+barrel_hoops = cyl(0.30, 0.05, segs=12, at=(1.42, 0.2, 0.10))
+  | add(cyl(0.365, 0.055, segs=12, at=(1.42, 0.2, 0.33)))
+  | add(cyl(0.30, 0.05, segs=12, at=(1.42, 0.2, 0.56)))
+  | mat("press_iron", color=IRON, metallic=0.7, roughness=0.5)
+barrel_lid = cyl(0.245, 0.05, segs=12, at=(1.42, 0.2, 0.665))
+  | add(cyl(0.055, 0.07, segs=8, at=(1.42, 0.2, 0.7)))
+  | mat("press_timber_dark", color=BARK_D, roughness=0.94)
+# the second barrel, head off, tilted against the frame post (filler + a place to sit grapes)
+_barrel2 = revolve([(0.0, 0.0), (0.22, 0.0), (0.29, 0.14), (0.32, 0.30), (0.29, 0.46),
+                    (0.22, 0.60), (0.0, 0.60)], segs=12)
+  | rot(0, 90, 0) | move(-1.32, -0.28, 0.31) | rot(0, 0, 8)
+barrel2 = _barrel2 | mat("press_barrel", color=PLANK, roughness=0.9)
+barrel2_hoop = cyl(0.27, 0.05, segs=12, axis=x, at=(-1.14, -0.28, 0.31))
+  | add(cyl(0.322, 0.055, segs=12, axis=x, at=(-1.32, -0.28, 0.31)))
+  | add(cyl(0.27, 0.05, segs=12, axis=x, at=(-1.5, -0.28, 0.31)))
+  | mat("press_iron", color=IRON, metallic=0.7, roughness=0.5)
