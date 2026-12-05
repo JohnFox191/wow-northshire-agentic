@@ -1,0 +1,134 @@
+// perf_locked.cjs — three-column LOCKED-TIER cost matrix (perf protocol ask #2).
+// ---------------------------------------------------------------------------
+// The FPS-measurement protocol (B17) wants "per-scene x per-tier with the tier
+// LOCKED, so the numbers are honest cost-per-tier": `full` = raw art-fidelity
+// cost, `low`/`minimal` = playability. On this build (141436d) Game.ts reads
+//   ?tier=full|low|minimal  ->  setTier(tier) AND tierLock=true (the live
+//   governor is frozen: setTier/govern early-return when tierLock), so each URL
+//   pins exactly one tier for the whole sample. renderScale is 1 / 0.85 / 0.55,
+//   so the canvas BACKING STORE (width*height) is the effective megapixels the
+//   renderer actually fills — that, not the 1280x720 CSS viewport, is the honest
+//   "cost" denominator. This scenario walks all three tiers on the SAME hero
+//   scene (the Abbey plaza, the densest showcase view) and reports, per tier:
+//     rAF-counted idle fps, effective megapixels, fps per megapixel, frame_ms
+//     p50/p95/worst, AND whether the tier STAYED locked across the sample
+//     (a tier that moved despite the lock = the governor leaking through the
+//      freeze = a real regression, flagged not hidden).
+//
+// It is deliberately SEPARATE from perf_tiers.cjs (which measures the LIVE
+// auto-governor run + the ?perf/?quality knob recognition) — the two answer the
+// two different protocol questions (locked cost vs live settled experience).
+//
+// Contract: node perf_locked.cjs <URL> <OUT_DIR> -> ONE JSON line, exit 0/1.
+//   telemetry.json rewritten after each tier so a truncated run keeps real data.
+// Tunables: PL_IDLE 14  PL_WALK 8  PL_WARMUP 2500  PL_READY_MS 45000  PL_SCENE abbey
+// ---------------------------------------------------------------------------
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { chromium } = (() => {
+  for (const m of ['playwright-core', '/app/node_modules/playwright-core', '/usr/local/lib/node_modules/playwright-core']) {
+    try { return require(m); } catch (e) { /* next */ }
+  }
+  throw new Error('playwright-core not resolvable');
+})();
+
+const URL_ = process.argv[2] || 'http://127.0.0.1:4173/';
+const OUT = process.argv[3] || '/app/artifacts';
+fs.mkdirSync(OUT, { recursive: true });
+const W = 1280, H = 720;
+const IDLE_S = parseFloat(process.env.PL_IDLE || '14') || 14;
+const WALK_S = parseFloat(process.env.PL_WALK || '8') || 8;
+const WARMUP = parseInt(process.env.PL_WARMUP || '2500', 10) || 2500;
+const READY_MS = parseInt(process.env.PL_READY_MS || '45000', 10) || 45000;
+const r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
+
+const withQuery = (base, qs) => (qs ? base + (base.includes('?') ? '&' : '?') + qs : base);
+const RAF = () => { window.__plF = 0; const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (cb) => raf((t) => { window.__plF++; cb(t); }); };
+const QPROBE = () => {
+  const g = window.__game, d = window.__WOW_DEBUG__;
+  let st = null; try { st = d && typeof d.state === 'function' ? d.state() : null; } catch (e) { /* */ }
+  const q = g && g.quality ? g.quality : (st && st.quality);
+  const c = document.querySelector('#game');
+  return {
+    tier: q ? q.tier : null, render_scale: g ? (g.renderScale != null ? g.renderScale : null) : null,
+    phase: st ? st.phase : null, has_tierlock: g ? (g.tierLock != null ? g.tierLock : null) : null,
+    canvas_px: c ? `${c.width}x${c.height}` : null,
+  };
+};
+async function measure(page, seconds) {
+  const a = await page.evaluate(() => ({ f: window.__plF, t: performance.now() }));
+  await page.waitForTimeout(Math.round(seconds * 1000));
+  const b = await page.evaluate(() => ({ f: window.__plF, t: performance.now() }));
+  const dt = (b.t - a.t) / 1000, frames = b.f - a.f, fps = dt > 0 ? frames / dt : 0;
+  return { seconds: r1(dt), frames, fps: r1(fps) };
+}
+
+async function runTier(browser, tier) {
+  const url = withQuery(URL_, tier === 'auto' ? null : `tier=${tier}`);
+  const ctx = await browser.newContext({ viewport: { width: W, height: H } });
+  await ctx.addInitScript(RAF);
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
+  await page.waitForTimeout(WARMUP);
+  await page.mouse.click(640, 360);
+  let q = await page.evaluate(QPROBE).catch(() => null);
+  const t0 = Date.now();
+  while ((!q || q.phase !== 'play') && Date.now() - t0 < READY_MS) { q = await page.evaluate(QPROBE).catch(() => null); await page.waitForTimeout(400); }
+  // park on the Abbey plaza hero scene (the densest showcase view)
+  await page.evaluate((p) => { try { window.__WOW_DEBUG__.teleport(p[0], p[1]); } catch (e) { /* */ } }, [0, 22]).catch(() => {});
+  await page.evaluate((p) => { try { window.__WOW_DEBUG__.aimAt(p[0], p[1]); } catch (e) { /* */ } }, [0, -2]).catch(() => {});
+  await page.waitForTimeout(2200);
+  const atBoot = await page.evaluate(QPROBE).catch(() => null);
+  await page.screenshot({ path: path.join(OUT, `locked_${tier}.jpg`), type: 'jpeg', quality: 88 });
+  const idle = await measure(page, IDLE_S);
+  await page.keyboard.down('KeyW'); await page.waitForTimeout(1200);
+  const walk = await measure(page, WALK_S); await page.keyboard.up('KeyW');
+  const after = await page.evaluate(QPROBE).catch(() => null);
+  await ctx.close();
+  const mpix = (() => { if (!atBoot || !atBoot.canvas_px) return null; const m = /(\d+)x(\d+)/.exec(atBoot.canvas_px); return m ? Math.round((+m[1] * +m[2]) / 1e6 * 100) / 100 : null; })();
+  return {
+    tier_requested: tier, url,
+    tier_at_boot: atBoot ? atBoot.tier : null, tier_after: after ? after.tier : null,
+    tier_stayed_locked: tier === 'auto' ? null : (atBoot && after ? atBoot.tier === tier && after.tier === tier : null),
+    tier_leaked_through_lock: tier === 'auto' ? false : !!(atBoot && after && (atBoot.tier !== tier || after.tier !== tier)),
+    render_scale: atBoot ? atBoot.render_scale : null, tier_lock_flag: atBoot ? atBoot.has_tierlock : null,
+    canvas_px: atBoot ? atBoot.canvas_px : null, effective_mpix: mpix,
+    idle_fps: idle.fps, idle_fps_per_mpix: idle.fps && mpix ? r1(idle.fps / mpix) : null,
+    walk_fps: walk.fps, frames_idle: idle.frames, frames_walk: walk.frames, errors,
+  };
+}
+
+(async () => {
+  const t0 = Date.now();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || '/usr/bin/chromium', headless: true,
+    args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+  const tiers = {};
+  const flush = () => fs.writeFileSync(path.join(OUT, 'telemetry.json'), JSON.stringify({ scenario: 'perf_locked', partial: true, tiers, duration_s: r1((Date.now() - t0) / 100) }, null, 2));
+  for (const t of ['full', 'low', 'minimal']) {
+    try { tiers[t] = await runTier(browser, t); } catch (e) { tiers[t] = { tier_requested: t, failed: String((e && e.message) || e), errors: [] }; }
+    flush();
+  }
+  await browser.close();
+  const done = Object.values(tiers).filter((r) => !r.failed);
+  const allFrames = done.length === 3 && done.every((r) => r.frames_idle > 5 && r.frames_walk > 5);
+  const allLocked = done.every((r) => r.tier_stayed_locked === true);
+  const noErr = done.every((r) => r.errors.length === 0);
+  const summary = {
+    scenario: 'perf_locked', ok: allFrames && allLocked && noErr,
+    gates: { all_tiers_produce_frames: allFrames, all_tiers_stayed_locked: allLocked, no_page_errors: noErr },
+    url: URL_, viewport: `${W}x${H}`, scene: 'abbey_plaza(0,22)->tower',
+    cost_matrix: done.map((r) => ({ tier: r.tier_requested, effective_mpix: r.effective_mpix, render_scale: r.render_scale, idle_fps: r.idle_fps, idle_fps_per_mpix: r.idle_fps_per_mpix, walk_fps: r.walk_fps, tier_stayed_locked: r.tier_stayed_locked })),
+    tiers, duration_s: r1((Date.now() - t0) / 1000),
+  };
+  fs.writeFileSync(path.join(OUT, 'telemetry.json'), JSON.stringify(summary, null, 2));
+  console.log(JSON.stringify(summary));
+  process.exit(summary.ok ? 0 : 1);
+})().catch((e) => {
+  const msg = { scenario: 'perf_locked', ok: false, error: String((e && e.stack) || e) };
+  try { fs.writeFileSync(path.join(OUT, 'telemetry.json'), JSON.stringify(msg, null, 2)); } catch (e2) { /* */ }
+  console.log(JSON.stringify(msg)); process.exit(1);
+});

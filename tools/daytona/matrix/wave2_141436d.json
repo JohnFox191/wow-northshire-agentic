@@ -1,0 +1,11 @@
+[
+  { "name": "qa-day-ii-boot",   "scenario": "boot",              "out": "boot",           "budget": "12m", "scenario_timeout": 240 },
+  { "name": "qa-day-ii-perf",   "scenario": "perf_tiers",         "out": "perf_tiers",     "budget": "22m", "scenario_timeout": 900 },
+  { "name": "qa-day-ii-tiers",  "scenario": "perf_locked",        "out": "perf_locked",    "budget": "16m", "scenario_timeout": 600 },
+  { "name": "qa-day-ii-mine",   "scenario": "mine_interior",      "out": "mine_interior",  "budget": "14m", "scenario_timeout": 480 },
+  { "name": "qa-day-ii-abbey",  "scenario": "abbey_plaza",        "out": "abbey_plaza",    "budget": "12m", "scenario_timeout": 320 },
+  { "name": "qa-day-ii-bridge", "scenario": "bridge_shot",        "out": "bridge_shot",    "budget": "12m", "scenario_timeout": 320 },
+  { "name": "qa-day-ii-vista",  "scenario": "video_spawn_vista",  "out": "video_spawn",    "budget": "20m", "scenario_timeout": 620 },
+  { "name": "qa-day-ii-kobold", "scenario": "kobold_candle_flee", "out": "kobold",         "budget": "16m", "scenario_timeout": 520 },
+  { "name": "qa-day-ii-defias", "scenario": "defias_vineyard",    "out": "defias",         "budget": "16m", "scenario_timeout": 460 }
+]
