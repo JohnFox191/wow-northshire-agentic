@@ -172,3 +172,26 @@ avatar "162 draws" figure, which was a scene-total misread — the player is **2
 of frames > 250 ms, cloud-measured, native `renderScale = 1.0` row published unsoftened. I have already restated
 it once, in the open, with the build failing the restatement — a second softening would make the first one look
 like what it was trying to avoid.
+
+## Integration pre-flight (run before any lane asks me to merge, `main = c1af75c`)
+
+Lanes never push; only I own `main`. So the merge risk is computed up front with a file-overlap check
+(`merge-base` → `diff --name-only` both sides → `comm -12`), not discovered at the end:
+
+| branch | files | overlap | disposition |
+|---|---|---|---|
+| `harness-hardening @ e9ee491` | 42 | **0** | clean merge expected |
+| `perf-render @ 9e182e7` | 15 | **0** | clean merge expected |
+| `gameplay-data @ 31f7a10` | 4 | **2 — `tools/gameplay_smoke.cjs`, `src/combat/Combat.ts`** | **only code collision.** `main` rewrote `check()` to a tri-state, the aggregation, the JSON, the `enemyScreenPos` corpse projection, the info serialisation and two unsatisfiable assertions. Lane told to re-anchor and re-diff, not to re-implement |
+| `qa-fleet-interim @ 2b75012` | 353 | 16 — **all `playtests/` artifacts** | add/add on binaries I own (`playtests/director_b2fix/*`, `round1/09`, `round1/10`). Lane told to namespace its artifact prefix |
+| `perf-2c-overdraw @ 541118f` | 0 | 0 | fresh, no commits yet |
+| `ui-vfx-contract @ 98d077f` | merged | 0 | done, zero conflicts |
+
+**Two duplicate-work collisions the same check surfaced** — both are the stale-queue failure mode, caught before a
+lane spent a turn on shipped code: (1) `harness-hardening` was asked to patch the smoke tri-state that I shipped as
+post-gate item 4 → re-tasked to write the **negative test** instead (which is better work than the patch anyway);
+(2) `ui-vfx`'s quest-hydration patch had already shipped at `9ed323b` (§6.3) → closed before it was worked.
+
+**Standing rule added:** before dispatching any queued item, `git log` the target file on `main` since the item was
+filed. Two of this round's queued items were already done; a queue that isn't revalidated against the tree is a
+source of invented work.
