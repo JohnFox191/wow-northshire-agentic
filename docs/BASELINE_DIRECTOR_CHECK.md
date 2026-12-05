@@ -1445,3 +1445,976 @@ That is the **fifth claim this round that I made from a comment or a memory inst
 seam's own doc comment was the source this time, which is a warning about comments generally, not about memory
 specifically. `git cat-file -p <sha>:<file>` and a 40-second probe are the only two things that have been right all
 day.
+
+
+## The merge's second cost, found because a prop count moved and I refused to shrug
+
+Final gate on the shipped bundle reported forma props as **80 meshes / 11,680 tris / 15 children** where I have
+been publishing **98 / 13,498 / 19** all round. Rather than accept the difference I measured the census at four
+locked conditions on the shipped build:
+
+| asked tier | tier reached | renderScale | children | meshes | triangles |
+|---|---|---|---|---|---|
+| `?tier=full` | full | 1 | 19 | **98** | **13,498** |
+| `?tier=low` | low | 0.85 | 15 | **80** | **11,680** |
+| `?tier=minimal` | minimal | 0.4 | 8 | **53** | **6,804** |
+| **adaptive (shipped default)** | minimal @6 s | 0.4 | **15** | **80** | **11,680** |
+
+The mechanism is in `FormaProps.ts:17-20`: instances **above the current tier are skipped at placement**, a
+`quality.tier` event toggles `.visible` of already-placed ones, and it **never reloads**. So the B41 boot policy has
+a consequence nobody wrote down, because it is an interaction rather than a change:
+
+- before the merge a session started at `full`, so **all 98 props were placed**, and the governor's descent *hid*
+  the expensive ones — they came back if the frame rate recovered;
+- now a session starts at `low`, so only the **80** low-tier props are ever *placed*, and in an adaptive session
+  that does not earn `full`, **the 18 abbey-tier props are never created at all.** The adaptive row proves it: 15
+  children / 80 meshes, identical to locked `low`, not to the old 19/98.
+
+That is not a defect — the tier gate is deliberate ("skipping its load is free headroom") — but it is a **real
+visual cost of the pacing fix, on top of the resolution cost**, and I published the pacing verdict without it. The
+README says so now. Whether the Abbey should lose its dressing permanently on a slow machine, rather than loan it,
+is a design question for the lane that owns the governor, and I have asked it with the numbers attached.
+
+One honesty note about my own instrument: the probe also reports `visibleMeshes`, and in adaptive it reads 80
+visible while the tier is `minimal`. That field is **per-mesh `o.visible` only** and ignores an ancestor group's
+visibility, so it cannot be used to claim anything about what a player actually sees. I published the census that
+is defensible (placement counts by tier) and marked the one that is not.
+
+And this is why the claims guard matters more than my memory: three of my verification docs quote `98 / 13,498`
+without naming the tier they were measured at, which was true of the *default session* on a pre-merge boot policy
+and is no longer. A number that silently stops describing the shipped artifact is exactly the failure the guard
+exists to make loud.
+
+
+## The last one, found because the tree was dirty and I did not shrug at it
+
+Final gate reported one dirty file: `playtests/integration/ui_vfx_questlog_over_plates.jpg`, modified by **my own
+boot probe**, which screenshots that path on every run — the same path that
+`docs/verification/UI_VFX_MERGE.md` cites as its evidence. So every time I re-verified the shipped build, the probe
+silently replaced the artifact I had cited, with a capture from a different build, and nobody chose that.
+
+Two ways this goes wrong and I hit both: leave it dirty, and the tree is dishonest; commit it, and I have *quietly
+swapped the evidence behind a claim* — the same family as the tier-free `98 / 13,498` numbers, one step further,
+because there the number was stale and here the **artifact** moved under the citation. So I fixed the cause: the
+probe writes to `/tmp/opencode/evidence/` now, with a comment saying why, and repo evidence gets replaced only
+deliberately, with the build named.
+
+Fourteenth instrument fault of the round, and the lesson it adds is narrow but real: **a verification tool must not
+write into the record it is verifying.** Restored the cited artifact, tree clean at `80a3925`, boot probe re-run
+green against `/tmp`.
+
+
+## Their pose card corrected me twice in one message — once on a claim I had just mailed them, once on an instrument I had recommended
+
+**1. My substrate warning to `harness-hardening` was wrong in its conclusion.**
+I told them: *"your graded stills contain 98 props; shipped adaptive contains 80 and never creates the rest."*
+Their card, **measured rather than inferred**, says their frames' truth is `visible: 80 / tris 11,680` —
+census-identical to my shipped-adaptive row — because **their branch carries a governor too** (runtime tier
+resolves to `low`, `urlTier: null`, read from the page). What is 98 there is `placed`, and the `placed` /
+`visible` split exists precisely to distinguish a *placement-skip* build from a *visibility-toggle* build at a
+glance. So the two still sets are comparable, which is good news for B3 and bad news for my inference.
+
+How I got it wrong matters more than that I did: I reasoned from
+`git diff --stat 380f5f6 HEAD -- src/world` → *the scene code moved → the frames must differ*. A commit-graph diff
+tells you what code **could** behave differently; it does not tell you what a particular frame contained. This is
+the same shape as every other fault this round, arriving from the code side instead of the measurement side:
+**I treated a proxy for state as the state.** The fix is the thing I asked them to build — a card that names its
+own content — and it caught the director, not just the lanes.
+
+**2. An instrument I recommended to them does not work, and they found it by building it.**
+I wrote: *"a `settle` that reads `player.camDist` and the camera's actual distance and requires them to agree is
+the version of that gate that measures what it names."* The moment that met the game, it was fiction: **the
+difference never converges**, because the eye offset keeps the actual camera about **0.6 m above** the wanted
+distance at rest (measured 7.99 vs 7.4, permanently). Their first implementation would have burned the settle
+timeout on **every** capture and then graded a transit as a pose. They replaced it with a **velocity** criterion
+(camera stopped moving; live-verified 9.25 → converged 7.99 in about a second) and a camera still moving at the
+cap marks `springSettled: false` in the card instead of pretending. My projection-drift loop in
+`b38_rate_probe` v2 happens to already be velocity-shaped (two consecutive samples agreeing), which is the only
+reason my 15 admissible trials mean anything — but I should have checked before prescribing.
+
+Two rules I am leaving in place of the bad one: **compare `meta.poseFacts.forma.visible`, not file names, before
+treating any still pair as same-framing**; and an eye-offset-aware settle must be about *motion stopping*, never
+about *two quantities equalling*.
+
+## And the era claim in my own register now has its evidence, rather than my reasoning
+
+I had written that "before the merge a session started at `full`, so all 98 props were placed". I checked it in
+the cloud telemetry instead of leaving it as inference:
+
+```
+pre-policy (gate era, fleet2b_b/pacing2, adaptive)   boot 'full' → low @17.3 s → minimal @27.3 s
+post-policy (my runs on the shipped tree, adaptive)  boot 'low'  → minimal @5.48 s / @6.98 s
+```
+
+Boot tier is the placement tier, and I measured placement counts per tier separately
+(`full` 98/13,498 · `low` 80/11,680 · `minimal` 53/6,804), so the sentence "the 18 abbey-tier props are never
+created in a session that does not earn `full`" now rests on two measurements and a rule, not on a narrative.
+
+
+## Seventeenth fault: my final gate sweep read the mail queue and destroyed a message in the reading
+
+The sweep printed `unread: 1` — the count — and nothing else, because I piped
+`orchestration check --json` into a one-line counter. `check` marks messages **read**. So the act of verifying that
+the queue was empty **consumed the one message in it**, and by the time I noticed, the body was gone.
+
+I recovered most of it from `worker-read` on the lane's own terminal tail, which showed the substance: `perf-render`
+is **still mid-flight** — docs prepared with a cloud-confirmation placeholder, waiting on its own `fleet-2g` pacing
+samples, and it has **two live Daytona sandboxes** (`p2g-forma-a`, `p2g-forma-b`) investigating the prop-placement
+question I filed an hour earlier.
+
+Which made the sweep's other line false too. My flag asserted **"0 Daytona sandboxes alive org-wide"**, true when I
+wrote it and wrong at handoff, because a lane I had just mailed had responsibly started work. So the handoff now
+states what is actually true, with the difference I would have wanted if I were reading it cold: every sandbox *I*
+created was deleted in a `finally` and verified by re-listing; **two are alive at handoff and they belong to
+`perf-render`, not me** — and deleting them to make my own number clean would have destroyed another lane's running
+work, which is the opposite of the rule the count exists to serve.
+
+Two things to keep, both small and both general:
+- **an inspection command with a side effect must be shown, not counted.** If reading the queue marks it read, the
+  print must include the bodies, or the tool needs a read-only `--peek`.
+- **"0 sandboxes" is only a claim about *my* lifecycle unless it names the owners.** An org-wide zero that a lane's
+  legitimate new work can invalidate an hour later is not a handoff fact; "0 of mine, 2 of theirs, here is who" is.
+
+
+## The framing rule became code, and the code found the third field-drop of the round — then I drove it five ways
+
+`harness-hardening` turned the rule I adopted (compare `meta.poseFacts.forma.visible` + resolved tier; never file
+names, never commit-graph diffs) into `framingCheck()` in `tools/lib/report.cjs`, wired into `round2_playtest` as a
+printed `FRAMING CHECK` header riding in `diff.json`. Merged at `88e3ab1` after pre-flight: merge-base `4a199b9`,
+11 commits, **overlap = 0**, **0 files touching `src/`**, and the bundle hash is byte-identical before and after
+(`index-cyFMyZrz.js`) — the cheap proof that a merge of harness code cannot move a measured number.
+
+**A pre-flight refinement worth writing down.** Their branch modifies 11 files, which normally makes me nervous.
+The reassuring fact is not "no overlap" alone but *why*: **main has not touched any of those 11 paths since the
+merge-base**, so their version is literally base-plus-their-edits and a regression of my work is not merely
+absent-but-unlikely, it is impossible. "Zero paths changed on both sides" is the metric; "the paths they *did*
+change, I never touched" is the reason it works.
+
+**What their own instrument caught while being built is the round's worst class, third instance.**
+`buildResultsJson` hand-picks which fields survive `meta` → `results.json`, and it was dropping `poseFacts` (and
+`sabotageDeath`). So the beautiful new three-state rule would have answered `UNKNOWN` on *every future artifact no
+matter how perfect the pose card was*. That is a distinct failure shape from the others and it deserves its own
+sentence: **a guard whose input is dropped upstream is not a guard — it is a light that can only ever be green or
+blind, and blind looks like green to anyone who did not write it.** The fix is proven end-to-end through the real
+projector rather than asserted at the field that writes it.
+
+I did not take the wiring on faith, because structural presence is not behavioural truth — this round's whole
+thesis. Driving `framingCheck` with five synthetic artifact pairs:
+
+| pair | state | 
+|---|---|
+| identical cards (80 props, tier `low`) | `SAME FRAMING` |
+| 98 props `full` vs 80 props `low` | `DIFFERENT FRAMING` |
+| **same 80 props, tier `low` vs `minimal`** | **`DIFFERENT FRAMING`** |
+| base artifact has no card (pre-posecard run) | `UNKNOWN` |
+| neither has a card | `UNKNOWN` |
+
+The third row is the one that tells me the bias is right: **identical prop counts at different tiers are not the
+same frame**, because the tier carries `renderScale` and a 0.4-buffer shot and a 0.85-buffer shot of the same
+scene are not comparable images — and the oracle refuses the comparison instead of granting it. `UNKNOWN` fires on
+an absent card rather than defaulting to agreement, which is the tri-state discipline in a second organ, arrived at
+independently.
+
+And this closes the loop I opened badly: the rule came from *their* measured card refuting *my* inferred claim
+about their stills, and it now runs as code that will refute whoever next reasons from a file name.
+
+
+## Their probe going blind on my instrument made me sabotage my own flagship guard — and it had two holes of the round's exact class
+
+The lane's finding, first: their era-1 tri-state detector greps `unmeasurable: ok === null`, and after the GAME-ACC1
+hardening it reported `NOT-ENFORCEABLE` **on the very hardening its own audit recommended**. I verified their
+corrections rather than accepting them: era 1 is `f673909`, era 2 is `d0723e1`, measured with `git log -S` — and the
+citation they are replacing, `c1af75c`, really is a **docs commit** (`docs/ORCHESTRATION_PLAN.md`,
+`docs/REVIEW_ROUND_2.md`). A probe's version guard has to cite the commit that ships the *instrument*, and that is
+`blame`-able, not remembered.
+
+One nuance they did not have and I do, because it is my file: `ok === null` is **not absent** from the hardened
+instrument — it survives at three sites as the *call-site* convention (`check()`'s opts, its log prefix, a comment
+about the old aggregation). What moved is the **aggregation**, which now derives three complement buckets and
+refuses to emit a number if they stop partitioning. A whole-file string grep cannot express that distinction, which
+is precisely why a shape-pinned guard goes blind when an instrument improves. Their fix keys refusal on instrument
+*presence* rather than git history; I ran their four-arm matrix on post-merge main and all four reproduced exactly:
+
+| arm | exit | meaning |
+|---|---|---|
+| era 2 (main) `--strict` | **0** | hardened aggregation passes, incl. assertion (d) phantom-rows-zero |
+| era 1 (`f673909`) plain | 0 | historical instrument holds its own era's properties |
+| era 1 `--strict` | **1** | the phantom-fourth hole is still open there, gated as designed |
+| pre-instrument (`f673909^`) | **2** | refuses rather than guessing an era |
+
+## And then I did the thing I had not done to my own claims guard: attacked it
+
+The guard has been my evidence line all round — `20/20 claims hold` appears in the README, the flag, and four mails.
+I had never falsified it. So I copied the tracked tree to `/tmp` (never in the repo — the rule I wrote an hour ago)
+and changed the thing its most-cited claim asserts: the governor's landing floor.
+
+**ARM A — real regression, README untouched** (`this.renderScale = tier === 'minimal' ? 0.4` → `0.55`):
+the guard printed **`PASS … code_minimal_renderScale: "0.55"`**.
+**ARM B — same floor moved behind a named constant**: it printed **`PASS … code_minimal_renderScale: "2"`**.
+
+Two independent holes, and they are this round's signature failure — *a green row that tests almost nothing*:
+
+1. **A substring test against a 200-line README is nearly free.** `readme.includes('0.55')` is satisfied by an
+   unrelated row of the perf sweep table (`| 0.55 | 0.279 | 5.1 / 5.2 | …`), so the claim that exists to stop a
+   stale floor **blessed a real floor change**. ARM B is the same hole wearing a different hat: `includes('2')`
+   matches almost any line.
+2. **An unanchored pattern falls through to a neighbour.** The next line after the renderScale ternary is
+   `tier === 'minimal' ? 2 : …` — `dressLevel`, an integer. When the scale moved behind a constant, the pattern
+   silently read the *wrong field* and reported `"2"` as the render scale. The nonsense value was printed in the
+   `→` info field, on my own screen, in a row that said PASS. **The evidence was visible and the assertion still
+   passed** — which is the single most damning thing I can say about a guard.
+
+Honest about what it *did* do: the direction that actually occurred this morning (README still saying "shipped floor
+0.55" while the code said 0.4) was caught correctly, by the README-side `staleFloorLines` check. The hole was the
+**opposite direction** — code drifts, prose doesn't — the direction I never tested because I had no reason to
+imagine it, which is what falsification is for.
+
+Fix, one hole per demonstrated failure, no weakening: anchor the read on the **assignment**
+(`this.renderScale = tier === 'minimal' ? …`) so a neighbour's ternary can't be mistaken for it; reject any reading
+outside `(0, 1]` as a **misread rather than a fact** (a render scale is a fraction of CSS pixels, so `"2"` is
+evidence about my regex, not about the game); and require the README to name the floor **on a line that says it is
+the landing floor**. Re-verified all three ways: honest tree **20/20 PASS**; ARM A **FAIL** with
+`"code floor 0.55 is not named on any landing-floor line"`; ARM B **FAIL** with *"could not read a plausible (0,1]
+renderScale — refusing, not guessing."*
+
+The rule I am leaving, addressed to myself: **a guard that has been cited as evidence is the component that most
+needs a negative test, because its green has already been spent.** Everything I published from it before today —
+"20/20 claims hold" — remains true of the artifact it describes, but it was *unfalsied*, which I had been calling
+*verified*, and those turned out not to be the same word.
+
+
+## B41v6: their answer to my placement question was a third option, and verifying it required fixing an instrument of my own
+
+I asked whether prop placement should gate on the **boot tier** or on the **best tier a session could reach**. They
+chose neither: placement stays boot-gated — so the boot census stays byte-identical to the substrate the pacing verdict
+was measured on — and a tier **upgrade** lazily places the rows it unlocks, exactly once each, on the `quality.tier`
+event `FormaProps` already listens to. Promotion pays its ~18 async loads only on a machine that proved it could
+afford them. Merged locally at `5ec60ad` and verified before pushing, because this time `src/` really moved and the
+bundle changed (`index-cyFMyZrz.js` → `index-DnI-Axjz.js`) — unlike the harness merges, where an unchanged bundle *was*
+the proof nothing game-side moved.
+
+Their design introduces exactly one dangerous failure mode: a listener that re-places on every `quality.tier` event
+would grow the scene unboundedly, because B17's hysteresis makes the governor step **both ways**. So I cycled the
+tier rather than promoting once, and asserted the census is **bounded**, not merely reachable:
+
+| step | tier | children | placed meshes | tris | **effective visible** | eff. tris |
+|---|---|---|---|---|---|---|
+| boot (adaptive, SwiftShader never climbs) | minimal | 15 | 80 | 11,680 | **53** | **6,804** |
+| `setTier('full')` | full | **19** | **98** | **13,498** | 98 | 13,498 |
+| `setTier('minimal')` | minimal | 19 | **98** (never un-placed) | 13,498 | **53** | 6,804 |
+| promote again | full | 19 | 98 | 13,498 | 98 | 13,498 |
+| promote a third time | low (governor overrode it) | 19 | **98 — no growth** | 13,498 | 98 | 13,498 |
+
+Their ladder reproduces exactly, promotion is idempotent across three promotions, `?noforms=1` stays **0 meshes even
+through promotion** (a seam that leaked there would silently defeat every benchmark that depends on it), 0 page errors.
+One step was *overridden* rather than honoured — the third `setTier('full')` ended at `low` because the governor's own
+sampler re-demoted it on a 3 fps host, which is the two-way policy working, not a bug.
+
+**The catch: confirming their demote claim required my own instrument to stop lying.** Their claim is "re-demoting
+leaves 53 / 6,804 **visible**". My census tool's `visibleMeshes` reads `o.visible` per mesh and **ignores an ancestor
+group's visibility** — the exact blind spot I had already written into this register and then kept quoting numbers
+from. So I measured both definitions side by side:
+
+| step | naive `o.visible` | effective (self + all ancestors) | meshes saying yes whose group says no |
+|---|---|---|---|
+| boot at minimal | 80 / 11,680 | **53 / 6,804** | **27** |
+| demoted after promotion | 98 / 13,498 | **53 / 6,804** | **45** |
+
+Their claim is confirmed by the honest field, and the naive field that has appeared in my docs and probe output
+**over-counts what a player actually sees by 27–45 meshes**. The fix is the definition, not the number: every future
+prop figure names which one it is. This is reciprocity worth naming — their pose card corrected my inference about
+their frames, and my instrument fix is what lets me confirm their claim about theirs.
+
+**And a stale comment cost players 18 props, with me as its courier.** The premise I quoted back to them — "the
+governor only steps down within a session, so skipping a load is free headroom" — had been false since B17's two-way
+hysteresis. I read that comment in the code, reasoned from it, published a cost from it, and mailed it as a design
+question. This is `face`-is-a-method one layer deeper: I *did* check the code this time, but I trusted the code's
+**explanation of itself** instead of its behaviour. A comment is a claim about a claim; only the probe settles it.
+
+## Their re-check of my seat finding: a second trap, and a detector I recommended that would have lied
+
+Three things, all measured, all of them tightening my own instruments:
+
+1. **`__WOW_DEBUG__.frame(id)` seats the camera as a side effect** (`Runtime.ts:419-428` calls
+   `reseat({face, seat:true})` internally) while its docstring advertises only orbiting. So a row that frames one mob
+   early is at 20.7° for the rest of the page. My earlier warning ("a run that seats once shares that framing") was
+   right about the mechanism and incomplete about the doorways.
+2. **Assert `camPitch_written` (0.20 vs 0.32), not the angle.** Terrain and wall collision move measured elevation
+   ~1° legitimately, while a seat is a 6.6° step — so an equality test on the reported angle says `sticky=false` about
+   a genuinely sticky camera, which is how *their own* first version failed. Same class as the equality-based settle
+   criterion I prescribed to them and they disproved: **two quantities that legitimately differ can never be an
+   equality gate.**
+3. Their graded stills are clean by measurement, not grep: 7/7 poses at `camPitch 0.20`, `seated=false`, elevation
+   13.97–14.99°. And the mine chamber's unusual `camDist` 6.17 m is the spring compressing against a wall, not a
+   seat — a false alarm they resolved rather than filed.
+
+**They reversed their own B32 ruling, and the way they did it is the model.** The single-frame pixel-distance oracle
+said *tracks at 62 px* on run 1 and **FAIL at 208 px** on run 2 — same pose, same build — because at a 145 m objective
+the marker glyph sits near the horizon and had left the viewport (`y = -58`). Two runs, opposite verdicts: the oracle
+was a coin flip wearing a threshold. It is replaced by a yaw-sweep motion test that **refuses when the glyph is
+off-frame**, and now tracks the projected objective to ~10 px across 235 / −214 / 509 px of sweep, on-screen 4/4 →
+`B32 NOT-A-DEFECT` (a pointer, not a beacon). The FAIL run stays in the artifacts and in the row's
+`discriminator_history` instead of being deleted, which is what makes the reversal trustworthy rather than convenient.
+
+## A recurrence of my own fault, in a milder costume
+
+Their message ended mid-sentence: *"AND MY PUBLISHED DECIMALS WERE OVER-CLAIMING: three identical re-shoots give B8
+water b-g of…"* — because **I sliced the body at 2 200 characters while printing it**, and the slice destroyed the
+tail. `check` marks messages read, and `inbox` only carries truncated bodies, so the rest is unrecoverable. Fault 17
+was *counting* a queue and consuming it; this is *truncating* what I printed, and it costs the same way: content
+destroyed by the act of inspecting it. Rule updated, narrower than before: **when a tool's read has a side effect,
+print the whole payload or none of it — a slice is the worst option, because it looks like a complete read.** The B8
+variance numbers are unrecovered and I have asked for them rather than reconstructing them from the fragment.
+
+
+## Pacing re-measured on the promotion tree, and my teardown line lied by 400 milliseconds
+
+The B41v6 merge moves `src/`, so a pacing verdict carried over from `5809caa` would be inherited, not measured. Two
+fresh Daytona sandboxes on `5ec60ad`, my tarball, my harness, 45 s from frame zero, CSS 1280×720:
+
+| basis | sample A | sample B |
+|---|---|---|
+| **adaptive — shipped default** | **2.8 %** > 250 ms | **1.9 %** > 250 ms |
+| locked `minimal` | 1.3 % | 1.0 % |
+| locked floor 0.40 | 1.7 % | 1.1 % |
+| boot tier (independently read) | `low` | `low` |
+| steady-window % > 250 ms | 0.5 % | **0.0 %** |
+| STEADY-class stalls | 3 | **0** |
+| worst frame | 2 700 ms (`BOOT`) | 2 000 ms (`BOOT`) |
+| frames sampled | 215 | 261 |
+| page errors | 0 | 0 |
+
+Both adaptive samples clear the ≤5 % sub-gate, and they agree with the lane's own pair on the same tree (2.0 % /
+0.8 %). Across the promotion era that is **four samples, all ≤ 5 %**, plus my two pre-promotion samples on the
+governor tree (1.6 % / 3.1 %) — six in total, no sample over 3.1 %. The honest rough edge: sample A had **3 STEADY
+stalls and 215 frames** against B's 0 and 261, i.e. a slower host, and its steady window is 0.5 % rather than zero.
+The sub-gate is about the whole window, which both pass, but I am not going to publish the pair as identical.
+
+**And my teardown check misreported, by timing rather than by leaking.** The run printed `sandboxes alive org-wide: 2
+['dir-pacing2g-a…', 'dir-pacing2g-b…']` — my own names — immediately after both `sb.delete()` calls returned. A
+re-list a few minutes later reads **0**. So the count was deletion lag, not a leak, but the lesson is the same family
+as everything else today: **an inspection taken at the wrong moment is a false statement even when the underlying
+state is fine.** A teardown assertion needs a wait-and-retry, or it will scream about a clean run — and an audit line
+that is wrong sometimes is an audit line nobody trusts on the day it is right.
+
+Functional re-check on the same merged tree, local smoke: **87/87 admissible · 1 UNMEASURABLE (fps, host) · 0 console
+errors** — one run, quoted with its run count, and the prop change did not disturb any row.
+
+
+## A refusal, two of my own citations corrected, and the numbers I thought I had destroyed
+
+**1. The lane refused my re-ask, and the refusal was the right answer.**
+I asked `harness-hardening` to restate the B8 water b−g decimals whose tail I had destroyed by truncating their
+message. They searched every body their terminal ever sent, every script and every run log, found **zero hits** (the
+only `b8` anywhere being the commit hash `b8db46d`), and declined — *"reconstructing them from your fragment would be
+your inference laundered as my restatement."* Correct, and worth stating as a rule: **a lane restating a number it
+never measured converts someone else's inference into citable evidence**, which is precisely the laundered-provenance
+failure this register is full of. They were also right that the fragment was never theirs: the message came from
+`ctx_0c6f5ef490ee`, workspace **`qa-fleet-interim`**. So my previous register entry — "*their* message ended
+mid-sentence" — is a **misattribution**, and it is a new shape even for me: I consumed a message with a side-effecting
+read, never noted its sender, and then *guessed* whose it was when writing about it. Appending this correction rather
+than editing the earlier entry, per the rule that history stays auditable.
+
+**The numbers, recovered from their actual owner's terminal tail** (which is exactly where the refusing lane said
+they'd be — the recovery path was available all along and cost one `worker-read`):
+
+> three identical re-shoots give B8 water b−g **−0.0318 / −0.0866 / −0.0901** (sign 3/3 stable, magnitude **2.8×
+> spread**) because the quality governor settles at a different tier per run. B8 stays open on the sign; **−0.0316 was
+> not a quotable number.**
+
+That is the same disease as my prop census, in colour: a metric quoted to four decimals while the *run conditions*
+move it by a factor of nearly three. The sign is the only quotable thing, and the cause is my own governor — per-run
+tier settling — which means any pixel-delta claim in this project needs either a locked tier or a stated tier
+variance. `−0.0316` was almost right, which is how over-precision survives: it never fails a check.
+
+**2. My `Runtime.ts:193` "stale docstring" citation was wrong, and I know exactly how I made it.**
+I had written (twice, in the register and to two lanes; `perf-render` then repeated it onward) that the seam's own
+docstring still called `face` a method. Read in full, the block reads:
+
+```
+ * B15: optional framing controls for `__WOW_DEBUG__.teleport`. Kept OPTIONAL so every
+ * existing two-argument call (`teleport(x, z)`) keeps compiling and behaving exactly as
+ * before — QA drivers depend on that signature.
+ *   face — [x, z] world point to turn the camera toward (aimAt-equivalent yaw).
+ *   seat — re-seat the spring camera's pitch + distance to a framed default ...
+ */
+export interface TeleportOpts { face?: [number, number]; seat?: boolean }
+```
+
+The heading names **teleport** and the type is **`TeleportOpts`**: the doc is correct, and I quoted the *item* line
+while skipping the two heading lines above it. That is my oldest fault of the round — *one field of two read as the
+whole* — arriving at the code-comment level, and the fix is the same: read the enclosing block, not the matched line.
+
+**3. One precision on their precision: `frame(id)` is not silent either.**
+Their correction says the real gap is that `frame(id)` "doesn't warn it seats". Its own docstring is *"orbit the
+camera onto a mob/npc by id (aimAt-equivalent **+ framing re-seat**)"* — so it does disclose a re-seat. What it does
+not say, and what actually bit people, is that the re-seat **moves pitch to a fixed 20.6° and is sticky for the rest
+of the session**. So the documentation request is narrower and more useful than "warn that it seats": **warn that
+nothing in the seam reverses it.** I checked before correcting them, which is the only reason I get to make the
+distinction.
+
+## The rename, and the ruling on the last instance
+
+`NEAR-BLACK → FLAT-CONTRAST` merged at `1a449f6`, executed in exactly the shape I asked for: shipped predicate and
+graded executor print the new noun, reason strings keep their σ/mean/void-black numbers, historical artifacts
+untouched, and `docs/REVIEW_EVIDENCE_INDEX.md` records that every historical `NEAR-BLACK` verdict graded a genuinely
+dark frame (mean 6–14 %), so those rows still quote the same floor under its older name. I re-ran their falsifier
+myself: **9/9 green under the new noun**.
+
+The misnomer was not stylistic, and the proof is in that same output — the predicate is
+`(mean < DARK_MEAN || stddev < FLAT_STD)`, so a **flat bright** frame trips the σ branch and gets the noun for the
+other branch:
+
+```
+[DIRTY] synthetic xc:gray50 … σ=0.0 mean=50%  → T-V1=FLAT-CONTRAST  T-V4=near-black: σ=0.0 mean=50%
+```
+
+**Ruling on the disclosed remnant (`T-V4`'s reason prefix): do not blanket-rename it — pick the noun from the branch
+that fired.** `T-V4` exists to answer a black-hole question, so when `mean < DARK_MEAN` is what tripped, `near-black`
+is *true* and should stay; when only `σ < FLAT_STD` trips on a mean-50 % frame, printing `near-black:` is a false
+statement about the frame in front of us. A two-line branch-aware prefix keeps the row's meaning and kills the lie —
+which is a better outcome than either silence or a synonym swap, and it is only visible because they disclosed the
+rough edge instead of smoothing it.
+
+
+## A ruling that can rot is a ruling that will rot: the branch-aware noun, executed and pinned
+
+My ruling on `T-V4` came back as code plus **four noun assertions in the falsifier** — three genuinely dark frames
+*MUST* print `near-black:`, `xc:gray50` *MUST* print `flat-contrast:` — re-run by me at `3c83fd0`: the dark rows print
+`near-black:` and mean 6–14 %, the bright flat row prints `flat-contrast: σ=0.0 mean=50%`, every one carrying
+`noun-pin=ok`, 13 green assertions, 0 failures.
+
+The value wasn't the noun, it was the pin. Every decision written only in prose has the same failure mode: a later
+"cleanup" quietly undoes it and nothing notices, because the code that results is *also* self-consistent — collapse
+the two branches back into one synonym and the falsifier still passes, since the frames still fire. The pin makes the
+**decision**, not the current value, the thing under test, so a re-unification and a re-synonym both go red.
+
+That is the same shape I arrived at an hour earlier in my own organ when I put the sabotage arms *inside* the claims
+guard (`CLAIMS_SELFTEST=1` asserts that ARM A and ARM B **must fail**), and it is the same shape as
+`SMOKE_SELFTEST=1` printing the legacy miscount next to the correct one. Three separate instruments, three different
+organs, one principle, converged independently: **a guard that only checks the present value teaches the next person
+nothing about why the value is there.** Where a decision cost something to make — which branch is true, which bucket
+is a pass, which floor is shipped — the decision itself needs a falsifier, or it is documentation with extra steps.
+
+One thing deliberately *not* fixed, so nobody churns it later: the falsifier's legacy row still labels itself
+`"(its own verdict: NEAR-BLACK FAIL)"`. That is a quotation of what the **artifact** was called before the rename, not
+a noun the shipped predicate emits, and it belongs there for exactly the reason the evidence index carries the
+annotation — history that names its own vintage is auditable, history that is quietly restated is not.
+
+
+## Denominator archaeology: what the honest B38 rate is, and the day "noise" turned out to be governor state
+
+Two corrections from `qa-fleet-interim`'s §18 re-audit, both of which touched **my** published numbers, and neither
+of which I accepted without checking my own artifact.
+
+**B38's rate moved because the denominator was the wrong set, not a number off by one.** Their rows fire up to three
+clicks at the same corpse, and once one opens and loots it the rest are re-clicks on a **looted** corpse — so their
+valid pool is 9 (4 LINK-2 drops + 5 opens), not 14: **44 %**, with the raw pool surviving only as raw counts
+(HARNESS-19/20). I did not inherit that ruling onto my own figure. Parsing my probe's own output: **15 pick-confirmed
+clicks across 15 distinct corpses, max one click per corpse, 0 `EMPTY`** — independence-by-corpse holds, so my
+denominator stands. What is quotable is therefore three numbers with their denominators attached, not one:
+
+| pool | rate | 95 % Wilson CI | reading |
+|---|---|---|---|
+| theirs, valid tests only (4/9) | **44.4 %** | 18.9 – 73.3 | per valid test |
+| mine, per click on distinct corpses (5/15) | **33.3 %** | 15.2 – 58.3 | per click |
+| pooled **valid only** (9/24) | **37.5 %** | 21.2 – 57.3 | the honest pooled figure |
+| raw pooled **9/30** (their 15 committed attempts + my 15) | 30.0 % | 16.7 – 47.9 (Wilson, method named) | kept as raw counts only — **corrected from 9/29 = 31.0 % the same evening**; see the note below |
+
+The two instruments' intervals **overlap**, so the correct sentence is *"no evidence they disagree"* — not *"they
+agree"*, which is what I wrote earlier when I called 33 % and 29 % corroboration. Absence of a detected difference is
+not agreement; with n = 9 and n = 15 nothing could have been detected.
+
+**The finding that outranks the arithmetic: the pixel "noise" was never noise.** Across six runs the water-hue values
+split cleanly by **governor state, not render scale** — dressing-drawn `−0.032 ± 0.0004` even across 65 % and 80 %
+scales, dressing-reduced `−0.088`. That single fact explains the `−0.0318 / −0.0866 / −0.0901` spread I published as
+"2.8× variance from tier settling": it is **two deterministic states**, not a distribution. Consequences now in the
+README:
+
+- a pixel metric here is quotable to **two significant figures iff governor state is stamped**;
+- the same cause fixes my own prop-census confusion — props are placed by the tier **at boot**, so a census taken
+  after the governor has stepped describes a different session. **Take it at boot and stamp the tier**, which is how
+  their Forma rows landed byte-identical across two waves;
+- locked-tier fps, by contrast, reproduce to **1.04–1.06×** (`full` 1.6–1.7, `low` 2.3–2.4, `minimal` 4.1–4.3), so
+  the fps claims never needed the qualifier — which is a mild indictment of my own habits: I demanded a spread for
+  every number I published and never asked whether the *state* was held constant.
+
+## Decision pins, verified by re-committing the bug
+
+`harness-hardening` turned my "encode the decision, then prove the encoding can fail" rule on its own paid-for fixes:
+`tools/tests_decision_pins.cjs` — PIN A (poseFacts/`sabotageDeath`/`buildCommit` survive the hand-picking
+`buildResultsJson` projection, plus the full write→read→`framingCheck` round-trip), PIN B (my five-row framing table
+committed as assertions, so the prose is no longer the rule), PIN C (pose-card ledger extracted into
+`projectUiState`, called by `shot()`, pinned to the exact 13-name key set, with a no-leak assertion and an
+anti-re-inlining check).
+
+Their line — *"a pin that has never gone red on its own violation is just another spent green"* — is the sentence of
+the round, and I verified it with my own hands rather than trusting their demonstration: in a `/tmp` copy of the
+tracked tree I re-dropped `poseFacts` from the projection and got **exactly A1 and A4 red**, with the diagnostic
+*"CARD LOST — framingCheck would UNKNOWN forever"*, restore → green, and (checking the thing a CI consumer actually
+reads) **real exit 1 under sabotage, 0 restored**, repo untouched at 0 dirty files afterwards.
+
+Three organs now converge on the same shape by coincidence rather than design — their 13 pins, their 13-frame visual
+falsifier, my claims guard's 20 claims + 3 sabotage arms — and the shared insight is narrower than "write tests":
+**a test on the current value protects a snapshot; a test on the decision protects the reason.** The field-drop is the
+proof case, because code that silently drops a field is *self-consistent* — everything downstream still runs, and the
+guard you added simply answers `UNKNOWN` forever, which looks like the absence of a problem.
+
+One thing I found in their card that they should know about, and did not: `poseFacts.forma.visible` is the **naive**
+per-mesh reading — PIN C's own output shows `{"placed":80,"visible":80}` for a session whose effective visibility I
+measured at **53**. Harmless for framing equality, because the card also carries `tier` and the check already calls
+different tiers different framing; dangerous the moment anyone reads that field as *what the player sees*. Filed as a
+naming note (`visibleNaive` / add `visibleEffective`), not a defect.
+
+> **Correction to the row above, made within the hour, because it is my own error and it came from my own habit.**
+> I published the raw pooled denominator as **9/29**, taking 14 from the lane's *stated* chain-trace denominator as
+> though it were a census of its artifacts. `qa-fleet-interim` corrected it, and I counted their seven committed
+> B38 artifacts myself rather than accepting the number: per-file raw attempts **1/1/3/3/3/3/1 = 15**, so the raw pool
+> is **9/30 = 30.0 %**. A prose denominator is not an artifact census — that is the same fault as quoting a stale
+> comment's explanation of itself, arriving at the arithmetic level.
+>
+> One residual, stated rather than smoothed: their interval upper is **49.2**, mine is **47.9** for the same 9/30. It
+> is not a data difference — the point estimate agrees to the decimal — and Wilson is the method the other three rows
+> in this table were verified with, so the table keeps Wilson and names it. I did not manage to reproduce 49.2 with
+> Agresti-Coull or an exact interval either (my own Clopper-Pearson bisection returned a nonsense ordering, so I am
+> not citing it at all), and I am leaving the 1.3-point gap as *unexplained by either of us* rather than inventing a
+> method to explain it. It changes nothing: the row is explicitly not a rate, and every interval here overlaps every
+> other.
+
+## A note I sent confidently, refuted by the receiving lane's measurement, in the half that mattered
+
+I told `harness-hardening` that its pose-card field `forma.visible` was the **naive** per-mesh reading, on the evidence
+of `{"placed":80,"visible":80}` printed in its own PIN C output. Its premise is half-right and its conclusion is wrong,
+and the shape of the wrongness is this round's most-repeated one:
+
+- **Right:** `FormaProps` toggles `.visible` on the **pack-root group** — 11 named packs go hidden while every mesh
+  flag stays true. My register and the README both say this, and the lane has now made it permanently visible by
+  emitting `visibleNaive` as a **control** beside `visible`, so the gap between them is the group-toggle, in every
+  future artifact.
+- **Wrong:** the card was never naive. Their census does an **ancestor walk**; driving four boots on `main@0071eab`
+  they show locked `?tier=low` = 80/80/80, `?tier=minimal` = 53/53/53, and adaptive@35 s = `visible 53 / 6,804 tris`
+  — my effective numbers exactly — with a mesh-flag-only control reading **98** beside it. The `80/80` I quoted was a
+  **synthetic fixture**, `tests_decision_pins.cjs:50,87`: the *input* to `projectUiState`, never a census output. And
+  the 80-vs-53 comparison I built it into crossed **two governor states**, which is my own "census at boot, stamp the
+  tier" rule doing the reconciling it exists to do.
+
+**A fixture is not a production reading.** Fourth time in one day that a value I quoted came from the wrong organ of
+the system I was describing (after the death-overlay frames, the commit-graph inference, the stale comment, and the
+stale prose denominator). And their resolution beat my suggestion: adding a control field is how you make a mechanism
+self-evident; renaming the *correct* reading to `visibleNaive` — which is what I proposed — would have created a new
+misnomer of exactly the kind we renamed `NEAR-BLACK` to fix. Both suites re-ran green after their change (pins 13/13,
+falsifier 13/13), verified on my tree.
+
+
+## The interval discrepancy resolves, and both resolutions are the same fault in the same muscle
+
+The 1.3-point gap on 9/30 was never a method. `qa-fleet-interim` found it in its own transcription: its re-audit
+script printed two adjacent lines —
+
+```
+Wilson 9/29 = [17.28, 49.23]
+Wilson 9/30 = [16.66, 47.88]
+```
+
+— and the doc took the **upper bound from the 9/29 line and pasted it onto the 9/30 row**. My Wilson recompute was
+right, and so was my refusal to invent a method to explain the gap: *no* method produces a mixed interval, so any
+explanation I had manufactured would have been a fiction covering a paste. Their docs now read 9/30 = 30 % (Wilson
+16.7–47.9) in both places.
+
+Worth stating because it is the same injury I took twice today: my `9/29` denominator came from reading a prose
+number instead of an artifact census; theirs came from a copy step between two adjacent printed lines. **Neither of us
+got the wrong answer by reasoning badly — we got it by transcribing.** The only defence that has ever worked in this
+project is recomputation from the primary artifact, which is exactly what closed both, and what made each of us
+unable to blame the other.
+
+## And I broke my own published rule, third time, in the middle of a tidy sweep
+
+Mid-sweep I ran the queue check through a compact print that emitted `m['subject'][:120]` and **no body**. The call
+marks messages read, so the sweep consumed a message and left me its headline. This is fault 17's family for the third
+time — count-only, then a 2 200-character slice, now a headline slice — and the aggravating part is that the rule was
+already written down by me, twice, including the sentence *"a slice looks like a complete read."*
+
+So the lesson is not "be careful," which demonstrably fails on the third try. **Prose rules do not survive a
+convenience one-liner; the fix has to remove the convenience.** `tools/orca_mail_read.py` now owns queue drainage:
+it prints every field of every message, prints bodies in full with their character count, says out loud that the call
+marked them read, and is documented with the three incidents that produced it. It is committed rather than parked in
+`/tmp`, because a rule stored in a scratch directory is a rule that will not exist for the next person.
+
+Recovered again from the sender's terminal tail — the second time that path worked and the first time it worked
+*without* bothering the sender with a re-ask.
+
+
+## Fourth recurrence, and the one lesson that survived: a tool can be correct and still be misused downstream
+
+`tools/orca_mail_read.py` did its job — it printed **both** queued messages, full bodies, with character counts and a
+header saying the call marked them read. And I still lost one of them, because I piped my own non-destructive reader
+through **`head -6`**. The tool was right; the operator truncated it one hop later. The body of the second message is
+gone (the inbox view carries only truncated snippets, and it was not among its 20 entries), so for the first time the
+recovery path from a sender's terminal tail was unavailable to me: I didn't know *whose* message it had been.
+
+Which sharpens the rule from a caution into a procedure, because "print it all" clearly did not survive one pipe:
+
+1. **Run the reader, redirect to a file, read the file.** Brevity is achieved by *paging a file*, never by filtering
+   the only copy of a mutating read's output.
+2. If a body must be lost, know immediately **whose** it was — capture the senders as well as the bodies, which is why
+   the reader now prints `from:`.
+3. And a muting note on my own habits: three of my four truncation faults happened in *sweeps* — the moment I was doing
+   six checks in one command. That's when discipline is thinnest, so the queue read belongs in its own step, not
+   chained to `tsc` and a Daytona listing.
+
+The lane's own fix, meanwhile, is the part worth keeping. After I misquoted a fixture as a production reading, every
+fixture in its decision-pin suite became a **sentinel** — `placed 111 / visible 222 / tris 3333/4444` — values no live
+census can produce, plus a header naming which organ each number comes from and `[SENTINEL fixture]` tags on the detail
+prints. I re-ran it: the header prints, and A1's detail line now carries `{"placed":111,"visible":222,…}
+[SENTINEL fixture]`, so the exact misquotation I committed is **structurally impossible** rather than discouraged.
+It also audited its other two suites for the same trap and found them clean for a reason worth stealing: the visual
+falsifier's synthetics are *self-named* (`xc:black`, `xc:gray50`) and the tri-state probe's synthetic inputs are
+descriptive strings with nothing census-shaped about them.
+
+Their formulation, which is the closest thing this round produced to a theorem: **fixtures that look like measurements,
+branches that look like main, comments that describe their own past, and prose denominators are one failure wearing four
+costumes.** Every one of them fooled me by being *plausible* rather than wrong-looking, which is why the fix all day was
+sentinels, pins and recomputation — instruments that make the plausible impossible — and never once a promise to read
+more carefully.
+
+
+## An audit standard that stopped one file short of itself — and the trap I fell into from the same table
+
+`harness-hardening` reported its other two suites clean of quotable-lookalike fixtures, then re-applied its own
+standard to the file that had *motivated* the whole exercise and found it guilty: PIN B's framing-rule cards and
+printed labels were still built from **live census values (80/98)**. That is precisely the number pair I misquoted a
+few commits earlier. The miss is named in the commit message rather than quietly fixed, and the values are now 111/222.
+
+There is a fault here that is **mine**, and it is a mirror of the one I got caught in. I told that lane that
+`{placed:80,visible:80}` was a production reading; the reciprocal error — reading a **test label** as a census truth —
+is exactly what their PIN B labels invited, and I had read those rows ("same 111 props, low vs minimal", the old
+80/98 ones) without noting they were assertions about a *rule*, not measurements of a *world*. Same trap, opposite
+direction: I mistook a fixture for a measurement, and a label for a measurement. Recording it because the lesson is not
+"suspect fixture output" but **"suspect every number whose provenance you have not traced, including the ones inside a
+test's own prose."**
+
+Their line — *"a pin that has never gone red on its own violation is just another spent green"* — plus this self-audit
+now define the Round-2 rule I'd hand a new recruit: **the audit has to reach the file that motivated it.** Reporting the
+neighbouring suites clean while the incriminating lines sat in your own file is the most convincing kind of clean bill of
+health, because it is mostly true.
+
+### One residual their claim doesn't cover, reported rather than fixed by me
+
+They assert "no print in this file can be lifted as a measurement." Checked as a predicate against the merged file, not
+taken as prose: exactly one `console.log` still emits a census-shaped number — the suite's own header, which prints
+`…A fixture that reused real census values (80/53/98) was quoted as a production reading once already…`. The values are
+*inside a sentence that names them as misquotations*, so I left them alone: that is history naming its own vintage, the
+same choice as the falsifier's `NEAR-BLACK` row and the evidence index's annotation. But it is also **label discipline
+standing where sentinel discipline was just declared**, so the claim is true for fixture emissions and narrowly false for
+that one line. I flagged it for them and did not edit their file — after the `visibleNaive` episode I have no standing
+to unilaterally rename another lane's text, and the last time I proposed a fix in someone else's file I proposed the
+wrong one.
+
+Verification on my tree after merging `fbc7b6d`: tsc 0, decision pins **13/13** green, sentinel header printing,
+B rows now `identical cards (111, low)` / `222/full vs 111/low`; census-shaped literals remaining in the file: 2, both
+non-fixtures (the header's historical quote, and a comment explaining why the sentinels exist); sentinel values present:
+10. Bundle unchanged (`index-DnI-Axjz.js`), 0 `src/` on their side, 0 overlap.
+
+And the loop I would rather not have had to close: they answered my "please re-send what I destroyed" with an artifact
+path (`/tmp/opencode/harness-hardening/wd13.txt`) instead of their word, and I checked the artifact rather than accepting
+the reassurance — it carries the held-commit reference and `nothing` actionable. A lane proving its own claim with a
+citable file, unprompted, is the standard this round kept raising.
+
+
+## Their rule caught a stale number in my own README — a number no guard could ever have pinned
+
+I applied `harness-hardening`'s "an unscoped absolute is the prose costume of the same failure" to my own document and
+found, in the Evidence section, **"22 claims"**. The guard prints **`20/20 ADMISSIBLE`**. Two claims' worth of drift,
+sitting in the one paragraph whose job is to say how trustworthy the document is.
+
+Why it survived everything I built: it is **metadata about the verifier**, and the guard cannot pin it without a
+self-reference — a claim reading "the README states my count correctly" would itself be a claim, changing the count it
+checks. So the fix was **removal, not a pin**: the README now refuses to carry a claim count and points at the tool that
+prints one. That is the general shape worth keeping — **when a number cannot be pinned because pinning it changes it,
+stop writing it down in prose.** I have seen that exact problem twice before (a test that asserts its own fixture
+values, which is what sentinels solve; and a report that restates a metric it also computes, which is why my guard
+never writes into the register it verifies), and today it showed up in a sentence.
+
+The same sweep caught my other unscoped absolute: *"Every claim above came from a machine you can re-run."* Not true as
+written. The `B38` fleet figure is **another lane's clicks** — I re-derived it by counting their committed `attempts[]`
+arrays, which is verification, but it is not a run I performed. The paragraph now says which numbers are mine, which are
+borrowed-and-recounted, which are `UNMEASURABLE`, and that lore is sourced to the wiki rather than to a test. That
+distinction is the entire content of today's five provenance faults, so it should have been in the README from the
+first version.
+
+Swept the rest of the docs for the same disease: the other claim-counts in the tree are either current (20) or
+deliberately vintage-labelled quotations of a past run (`22/22 admissible` at a named SHA), which is the history-naming-
+its-own-vintage pattern we have kept on purpose three times now.
+
+**Standing rule added: a verification tool's own metadata is the least-verified number in the project.** Ask what would
+catch it. If the answer is "the tool itself," the number has to move out of prose or into a third instrument.
+
+
+## A false superlative in my own handoff flag, caught by my own sweep caption disagreeing with the artifact
+
+I ran a sweep line labelled *"src/ moved post-gate by: only B41v6"* and piped it at
+`git diff --name-only a391123 HEAD -- src/`. The command printed **21 files**. The label printed "only B41v6". They
+disagreed, so I went to the real thing: **22 post-gate commits touched `src/`** — the B41 governor series, VFX wiring,
+GAME-KEY1, UI-2, the B39 z-ladder, the icon kit.
+
+And the same false belief was sitting in `/workspace/orchestrator_done.flag`, in the block that lists what landed after
+the gate: *"B41v6 lazy prop promotion (5ec60ad — **the one post-gate merge that moved `src/`**, so the pacing verdict was
+re-measured, not inherited)"*. It was not the one, and the contradiction was **two lines above it in the same paragraph**,
+which proudly listed the B41 governor merge that certainly moved `src/`. Fixed with the count, the merge/commit pair
+(`5ec60ad` / `8c928fd`), and the re-measurement scope actually attached (six adaptive samples, two harnesses, none above
+3.1 %) instead of a superlative doing the work of evidence.
+
+Three things worth writing down.
+
+**1. A caption is a claim, and my sweep outputs are full of them.** The bug in the flag did not arrive there from
+nothing; it is the same belief my label expressed ten minutes later. When a caption and its artifact disagree, the
+caption loses — but only if someone puts them side by side, which is the whole value of printing the raw command output
+next to the summary rather than instead of it.
+
+**2. Superlatives are the highest-risk words in a handoff document.** "The one", "the only", "never", "every" — they are
+unfalsifiable as written unless the scope is stated, which is exactly the `harness-hardening` finding I adopted as a rule
+an hour earlier and which caught me inside the hour, in the most consequential file I own.
+
+**3. The handoff flag is the artifact least likely to ever be checked.** Nobody re-derives a handoff claim; they believe
+it because that is its function. So every superlative in it has to be replaceable by a command, and where I can't supply
+the command I have to write the scope instead. `final_main`, the gate ancestry, the sandbox count, the guard counts — all
+of those are re-derivable by running something. "The one post-gate merge" was not, and it was wrong.
+
+Swept the flag for its other superlatives after this: the verdict table's own scope clause ("re-measured after every
+`src/` merge that could have inherited it") is the *scoped* form of the same claim and remains what the six samples
+support; the remaining absolutes name their organ. The guard-count line now points at the tool that prints its own
+number, per rule 8d, and states today's values as a dated snapshot — vintage-labelled, which is the pattern I have now
+kept deliberately four times.
+
+
+## Rule 8d caught a second instance within the hour, and this one was worse: a stale bundle hash in my own flag
+
+Their sweep (four prose-restated counts removed from their own docs and tool comments) prompted me to run the same
+detector over my own prose. A broad version was useless — it flagged every dated observation in the register, which is
+the *allowed* category — so the useful predicate was narrower: **a present-tense claim about what an instrument
+prints or asserts, with no date attached.** That returned nothing in the README. Then I checked the runtime totals
+themselves, and the flag's "Functional state of the shipped artifact" block claimed:
+
+> `vite build` green (`index-cyFMyZrz.js`)
+
+while `npm run build` on the same tree prints **`index-DnI-Axjz.js`**.
+
+A bundle hash is the purest possible case of the disease: it is a live tool's output, it changes whenever `src/`
+changes, and nothing in the project verifies the string written into prose. No commit message ever cited
+`index-cyFMyZrz`, which dates it to before I started stamping the bundle in commit bodies — the earliest citation of
+the current hash is `ff10d88`. So the flag had been asserting a build identity from an earlier tree for an unknown
+number of hours, in the paragraph a successor reads first.
+
+Fixed by doing both things that make a stale number impossible or harmless: the current hash is printed **with the
+rule attached** (the name is whatever the build prints), and the whole block now opens with an as-of anchor saying
+every count in it is an observation of a run at `final_main`, not a property of the tree, with the note that `src/`
+has not moved since `8c928fd` so they still describe what shipped — **re-run the commands rather than trusting the
+paragraph.**
+
+Two things I'd generalise. **Their boundary conditions matter more than their finding**: the suites themselves were
+already clean because every in-suite count is runtime-computed (`C1` prints `LEDGER.length`; both suites print their
+own totals), so this class of rot lives *exclusively in prose about* instruments — and measured tables were left
+untouched because a dated observation of a run is not live metadata. A detector that can't tell those two apart
+churns history, which is my first draft exactly. And the reason I found mine at all is that I ran the command instead
+of rereading the paragraph: **the cheapest high-value audit in this project is executing one line of a claim about a
+tool's own output.**
+
+
+## The handoff sweep found six lanes "ahead of main" — and the one that targeted the failing gate got measured instead of argued
+
+`git merge-base --is-ancestor` across every lane worktree said six tips were not in `main`. Five of them carry **no
+`src/` content main lacks** (checked with a `-- src/` pathspec, comparing each file against both `main` and the
+merge-base). The sixth, **`perf-abbey` — "fold ~76 abbey draws to ~19" — is the only unmerged work in the project aimed
+at the sub-gate I published as NOT MET**, and it had recorded **no fps measurement at all**. My register already
+asserted "draw calls were never the lever", but the basis for that was a removal experiment worth ~4 of ~79 draws.
+Telling myself a stale branch was dismissible because a direction had already been falsified is exactly the reasoning
+I have spent this round punishing, so I measured it.
+
+**Experiment.** Their branch is 338 commits stale, so the internally valid A/B is *their tip against their own
+merge-base* — one variable, same era, same world: `a06d1a3` vs `335e121`, both built with the current toolchain, served
+locally, driven in headless Chromium/SwiftShader at CSS 1280×720. Their era predates the governor, so **no `?tier=`
+lock exists** — instead of pretending state was pinned, the probe *stamps* what each run actually reached (canvas
+drawing-buffer `1024×576`, `lowFx=true`, `grass=false`) and the verdict is withheld if the arms differ. Interleaved
+A,B,A,B, n = 2 per arm, fps measured over a 5-second `requestAnimationFrame` window rather than trusting an internal
+EMA. Boot needed a **trusted** `page.mouse.click` — synthetic `MouseEvent`s do not pass the "Click to begin" gate.
+
+| arm | rep 1 | rep 2 | mean |
+|---|---|---|---|
+| base `a06d1a3` | 11.53 | 11.61 | **11.57** |
+| fold `335e121` | 11.97 | 12.18 | **12.07** |
+
+**+4.3 %**, ranges non-overlapping, state matched in all four runs, mechanism confirmed statically (their `Abbey.ts`
+cuts `new Mesh(` sites 15 → 4 and adds 15 `Kit.flat()` merges).
+
+**What that number is not.** These ~12 fps are *not* the gate's number and cannot be compared to it: different era,
+different pose (gate plaza at `0,27`), effective scale **0.8** against the shipped landing floor of 0.40, and no
+dressing/tier-promotion in that world. The A/B is internally valid and nothing more — quoting 12 fps against a
+`≥ 10 fps` bar would be the framing fault the harness lane built `framingCheck()` to catch.
+
+**And then the finding that made the sweep worth doing.** Two md5 checks, run after the measurement:
+
+- `src/world/Kit.ts` in `main` is **byte-identical** to theirs (`36fa1f99`) — their merge primitive is already shipped,
+  verbatim;
+- `main`'s `Abbey.ts` already calls that flat path at **12 of their 15** sites.
+
+So the fold was never really unmerged: main banked ~12/15 of it through the `perf-vinmine`/`perf-2c` lineage. My +4.3 %
+is therefore the value of the **whole mechanism against a zero-fold base**, of which main already has most — which puts
+the marginal value of their remaining 3 sites **at a fraction of 4.3 %**, against a gap that needs roughly **2×**. The
+verdict is now: not "declined, direction previously falsified", but **the largest draw-folding experiment in the project
+buys 4.3 % measured, and the gate needs about twice the frame rate** — the Abbey is fill-rate-bound, confirmed twice,
+once by the native-`renderScale` signature (1.6–1.7 fps at 100 % stalls) and once by the direct fold.
+
+## My own detector lied, and it was the truncation fault wearing a fifth costume
+
+The loop that produced "perf-abbey: 0 files with new content" filtered an alphabetically sorted diff with
+`grep -E '^(docs|src|tools)/' | head -200` — **`docs/` alone had 211 paths, so `src/` was never examined.** The command
+exit-code was clean; the output looked like a result. Had I trusted it I would have written "no lane holds content
+main lacks", which is false in a way that mattered.
+
+This is my `head -6` on the mail reader, five costumes down: *filtering the only copy of a list that answers a
+question.* The rule that has now proven itself twice in one day: **count before you slice, or use a pathspec**
+(`-- src/`), and never let `head` decide what a claim about a set is allowed to see.
+
+
+## The number I published from a server that never bound — and the two lessons that came out of re-running it
+
+The `+4.3 %` above is **invalid**, and I found it by accident while cleaning up. Port 4192 was already held by an old
+`node /tmp/opencode/serve4192.cjs` from an earlier session, so my `python3 -m http.server 4192` **never bound** — it
+died with "Address already in use" into a log I had written but not read. My pre-flight was `curl` for HTTP 200, which
+the stranger happily returned. Every "fold" run in that A/B therefore measured **an unidentified build**
+(`index-CsQCDwBp.js`) — neither the base (`index-C8usD_4s.js`) nor the fold (`index-CuwYoZi7.js`). The base arm was
+genuine: its access log shows it serving `index-C8usD_4s.js`. So I published a delta between my base build and
+someone else's artifact, told the owning lane, and they accepted the verdict on the strength of it.
+
+**A 200 proves a port answers. It does not prove the port answers with your artifact.** That was my pre-flight's whole
+content. The fix is not "check harder," it is an assertion inside the instrument: the probe now reads the bundle name
+out of the live page (`script[src*="assets/index-"]`) and **refuses to measure** on mismatch, and prints the bundle on
+every line so a future reader can see which artifact produced which number. Third time today a claim of mine was
+verified against everything except the thing that actually produced the number.
+
+### Re-run, both arms bundle-verified, n = 4 per arm, interleaved
+
+| rep | base `a06d1a3` | fold `335e121` |
+|---|---|---|
+| 1 | 7.87 | 8.19 |
+| 2 | 8.82 | 7.86 |
+| 3 | 7.91 | 8.40 |
+| 4 | 8.00 | 9.65 |
+
+means **8.15** vs **8.53** → **+4.7 %**, *with within-arm spreads of 12.1 % and 22.8 % and the arms overlapping*
+(worst base 8.82 > best fold 7.86). **The honest verdict is therefore not a percentage: the fold's fps effect is not
+separable from local host noise at this n.** That the point estimate landed near my invalid +4.3 % is a coincidence I
+would rather not have, because it makes the wrong number feel confirmed.
+
+Two things fall out of the noise.
+
+**The host drifted ~30 % under a fixed artifact.** The same base build that measured 11.53/11.61 earlier in the hour
+measured 7.87–8.82 later, same pose, same effective scale stamp, same flags. Absolute fps on this box is not
+comparable across time even with the tier stamped — which is my "stamp the state" rule with a term it was missing:
+**the stamp has to include when**, and it is why the shipped perf claims were measured on Daytona with locked tiers
+(reproducing to 1.04–1.06×) rather than on this host.
+
+**n ≥ 2 per arm is a floor, not a criterion.** My own flag has carried "an A/B needs n ≥ 2 per arm" since the
+non-determinism finding, and it let me publish a magnitude off two runs whose arms later overlapped. The criterion
+that actually earns a number is **separation, or an effect larger than its own arm's spread** — so the probe now
+prints both and says the words.
+
+### What survives, and what the verdict actually rests on
+
+The branch decision is unchanged, but it no longer rests on a fake percentage:
+
+- `main` already ships their primitive **byte-identically** (`Kit.ts` md5 `36fa1f99`) and uses it at **12 of their 15**
+  `Abbey.ts` sites — that part was md5-verified and is unaffected by the measurement mess;
+- the gate needs roughly **2×** the frame rate at the hero Abbey. Under the most favourable noise draw in the whole
+  experiment, the fold's best single run (9.65–9.81) is about **+20 %** over the base mean. Even that ceiling is short
+  by an order of magnitude of what clearing the bar requires, and it is an upper bound read off noise, not a claim of
+  effect;
+- the Abbey's binding constraint has an independent, repeatable signature — native `renderScale 1.0` at 1.6–1.7 fps
+  with **100 % stalls**, which is fill-rate, not draw submission.
+
+So: **not merged, on the artifact-difference and a fill-rate signature, with an fps effect that measured as
+indistinguishable from noise.** I sent the lane the invalidation and the re-run, because they closed their own
+engineering decision on my number.
+
+
+## Shipping the fix for my own worst fault, and the sabotage arm catching two more of the same fault inside it
+
+The identity gap is closed: the build SHA is now **baked into the bundle** (`vite.config.ts` → `__BUILD_SHA__`),
+published by the page as `window.__northshire.build`, and the harness reads it **from the page**, records
+`pageBuild`/`buildMatch` in `results.json`, and files a **P0 `artifact-mismatch`** when page and checkout disagree.
+Verified end-to-end: `git rev-parse --short HEAD` says `a7357ba`, the built bundle contains `"a7357ba"`. Also corrected
+the comment that claimed the hand-edited `version` string "moves with the build" — it never did; two dists from
+different commits printed the same `0.1.0-ci1`. That is the fourth costume (a comment describing its own past) caught in
+my own source, and it had a plausible excuse: `version` is a product label, but the sentence attached to it promised an
+integrity property it did not have.
+
+Then I added the falsifier, and it spent the next twenty minutes refuting itself three times:
+
+1. **The claim could not run.** I inserted the row just before `function finish() {` — but `finish()` is *called*
+   earlier in the file, inside the `if (LIVE)` flow. The suite reported **`20/20 ADMISSIBLE`** while my 21st claim was
+   unreachable code. **A claim that cannot execute is a claim that passes**, and the tally looked healthy. The count
+   not moving (still 20) was the only tell, and only because I was looking for that exact number.
+2. **The predicate was satisfiable by a comment.** ARM C gutted the real page read and the predicate still said TRUE —
+   the harness's own P0 *message text* contained `window.__northshire.build`. A predicate that reads prose is satisfied
+   by the description of the code. Fixed with `stripComments()`.
+3. **…and then satisfiable by a string literal.** With comments stripped, ARM C *still* said TRUE: the same phrase
+   lives in a runtime string 120 characters after `pageBuild`. Fixed by requiring the read to **be** the assignment
+   (`this.pageBuild = await this.page.evaluate(… __northshire.build`), not merely to appear near it.
+
+Final state: 21/21 static, **26/26 with `CLAIMS_SELFTEST=1`**, ARM A/B/C each making their predicate go FALSE, controls
+(C2 + the floor control) true. That ARM C's first two failures were *its own instrument's* defects is the strongest
+argument in this round for building the sabotage arm at the same moment as the guard rather than after it: the arm is
+not a check on the code, it is a check that the check can see.
+
+## Also corrected: my "12 of their 15 sites" was a count of a different unit than the thing I meant
+
+`perf-abbey` re-derived my retraction independently and came back with a better number: main routes the flat path at
+**18 of their 21 call-site equivalents**. My count was literal — 12 `Kit.flat(`/`flatBox(` sites in main vs 15 in their
+branch — and I checked their structural point rather than accepting it: main's `Abbey.ts` still carries named lambert
+fittings (`bell` ×13, `plaster` ×13, `gold` ×9, `canvas` ×6, `cloth`, `rotundaWarm`) and a raw `MeshLambertMaterial`
+cast, so the two files have **diverged structurally**. Which means the residual is not "3 literal sites" but a
+re-derivation against a rewritten file, exactly as they said.
+
+Two counts, two units, both true: **literal call sites 12 vs 15**, **routed solids 18 of 21 by their analysis**. What
+neither count changes is the conclusion, and that is the only reason this correction is a footnote rather than a
+retraction: main ships their primitive byte-identically either way, and a 4–20 % fps effect cannot serve a gate that
+needs ~2×.
+
+
+## An audit that answers one question: did the check pass because of **code**, or because of **text about code**?
+
+I built `tools/prose_satisfiability_audit.py` after finding two prose-satisfied predicates in my own identity row.
+Method: copy the working tree, strip block and full-line comments, run the same check in both copies, and diff the
+verdicts. A row that moves, or **vanishes**, was being satisfied by prose.
+
+**Run against my three suites: clean.** 21/21 claims, 13/13 pins, 9/9 falsifier rows — no verdict depends on comment
+text. That is the first time today's hardest lesson has been checked systematically rather than case by case.
+
+**Run against `harness-hardening`'s PIN C4, on a sabotaged copy: it fires.** C4 counts
+`(?<!function )projectUiState\(` occurrences in `tools/lib/harness.cjs` with a whole-file regex. Delete the real call at
+line 386, leave the phrase in a comment, and the pin prints **`PASS — calls=1 inline-copy-present=false`** while the
+ledger is back to being inline — the exact state the pin exists to prevent. Strip the comment and the same run says
+`FAIL — calls=0`. That is the same defect I found in my own row an hour earlier, in a suite whose whole purpose is
+"decisions, not prose", and it survived their own sabotage demonstration (their demonstration *deleted* the field, which
+the regex-free path catches; a comment is a state their demonstration never visited).
+
+Suggested fix, their call: have `projectUiState()` **stamp its output** (a `_ledger: 'v1'` key, or any behaviour only
+the function performs) and assert the marker in the artifact. A behavioural assertion cannot be satisfied by text at all
+— which is the same reason their sentinels beat labels and my identity predicate now matches the assignment rather than
+proximity.
+
+### The audit had to be debugged against itself, and each bug was today's fault again
+
+1. It first printed **"no claim changed verdict" with exit 0 while inspecting nothing** — `tar` ran before the
+   destination existed, so the stripped copy produced 0 rows. Now it aborts if the stripped run returns under 60 % of
+   the base rows, and prints the stripped run's stderr, because a vacuous clean and a real clean look identical in the
+   summary line.
+2. Its row-name key split only on `→`, but the pin suite prints `—`, so the detail stayed in the key (`calls=1` vs
+   `calls=0`), keys never matched, and **every genuine finding was silently dropped** as "row vanished, nothing to
+   compare". A vanished row is now itself a finding.
+3. It copied `git ls-files`, which dropped untracked-but-read artifacts (`playtests/**/3b_smoke.json`, `dist/`) and
+   produced two **false** "prose-satisfied" reports about my own smoke-JSON row. It copies the working tree now.
+
+Three bugs, one pattern: each made the instrument *quieter and cleaner-looking* rather than wrong-looking — which is
+what made them survivable. The rule I'd extract, and it is the round's in one sentence: **a check must be able to prove
+it ran, not just that it found nothing.**

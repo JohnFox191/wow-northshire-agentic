@@ -1,0 +1,10 @@
+[
+  { "name": "qa-day-iv-perflock",  "scenario": "perf_locked",       "src": "/tmp/opencode/qa-fleet-interim/src_df5088e", "out": "perf_locked",      "budget": "20m", "scenario_timeout": 660 },
+  { "name": "qa-day-iv-light",     "scenario": "lighting_daynight",  "src": "/tmp/opencode/qa-fleet-interim/src_df5088e", "out": "lighting_daynight", "budget": "18m", "scenario_timeout": 600 },
+  { "name": "qa-day-iv-boot",      "scenario": "boot",               "src": "/tmp/opencode/qa-fleet-interim/src_df5088e", "out": "boot",             "budget": "12m", "scenario_timeout": 300 },
+  { "name": "qa-day-iv-abbey",     "scenario": "abbey_plaza",        "src": "/tmp/opencode/qa-fleet-interim/src_df5088e", "out": "abbey_plaza",      "budget": "14m", "scenario_timeout": 380 },
+  { "name": "qa-day-iv-bridge",    "scenario": "bridge_shot",        "src": "/tmp/opencode/qa-fleet-interim/src_df5088e", "out": "bridge_shot",      "budget": "14m", "scenario_timeout": 380 },
+  { "name": "qa-day-iv-mine",      "scenario": "mine_interior",      "src": "/tmp/opencode/qa-fleet-interim/src_df5088e", "out": "mine_interior",    "budget": "14m", "scenario_timeout": 420 },
+  { "name": "qa-day-iv-kobold",    "scenario": "kobold_candle_flee", "src": "/tmp/opencode/qa-fleet-interim/src_df5088e", "out": "kobold",           "budget": "13m", "scenario_timeout": 420 },
+  { "name": "qa-day-iv-defias",    "scenario": "defias_vineyard",    "src": "/tmp/opencode/qa-fleet-interim/src_df5088e", "out": "defias_df5088e",   "budget": "13m", "scenario_timeout": 460 }
+]

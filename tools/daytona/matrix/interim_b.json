@@ -1,0 +1,6 @@
+[
+  { "name": "qa-day-i-perf",     "scenario": "perf_tiers",            "out": "perf_tiers",       "budget": "22m", "scenario_timeout": 900 },
+  { "name": "qa-day-i-mine",     "scenario": "mine_interior",         "out": "mine_interior",    "budget": "14m", "scenario_timeout": 480 },
+  { "name": "qa-day-i-abbey",    "scenario": "abbey_plaza",           "out": "abbey_plaza",      "budget": "12m", "scenario_timeout": 320 },
+  { "name": "qa-day-i-loot",     "scenario": "interact_loot_corpse",  "out": "loot",             "budget": "16m", "scenario_timeout": 520 }
+]

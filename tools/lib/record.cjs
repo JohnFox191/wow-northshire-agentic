@@ -278,6 +278,8 @@ const ORACLE_COLORS = {
   stone: { hex: '#bcc2c8', fuzz: '12%', crop: '1280x500+0+80' },  // abbey stone walls (lore §7)
   barnRed: { hex: '#8b2f28', fuzz: '22%', crop: '1280x420+0+100' }, // vineyard barn mass
   candle: { hex: '#ffd97a', fuzz: '30%', crop: '800x500+240+120' }, // kobold candle cue, screen centre
+  // B31 (void-cube) + B3 void floor: pixels within fuzz of pure black in the screen-centre region.
+  voidblack: { hex: '#040404', fuzz: '4%', crop: '900x500+190+130' },
 };
 
 function colorOracle(file, name, override = {}) {

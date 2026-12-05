@@ -83,6 +83,18 @@ async function main() {
     return h.telemetry && typeof h.telemetry.exitCode === 'number' ? h.telemetry.exitCode : 3;
   }
 
+  if (h.sabotageDeath) {
+    // HARNESS-15 NEGATIVE TEST: keep the player permanently dead through the shipped damage seam.
+    // The death-state capture gate MUST flag every graded frame; if it never trips, main() adds a
+    // P0 — a guard that cannot be proven to fire is a wish, not a precondition.
+    await h.ctx.page.evaluate(() => {
+      const d = window.__WOW_DEBUG__;
+      try { d.gm.damagePlayer(999999); } catch (e) {}
+      window.__sabotageDeath = setInterval(() => { try { const g = window.__WOW_DEBUG__; g && g.gm && g.gm.damagePlayer(999999); } catch (e) {} }, 400);
+    }).catch(() => {});
+    h.log('sabotage-death: re-kill loop installed — every graded capture must be flagged deadState (HARNESS-15 negative test)');
+  }
+
   // ---------------------------------------------------------------- §A boot + environment
   await h.phase('A-boot', async () => {
     await h.click(640, 360); // gesture: boot-card dismissal / audio gate (SKILL §6)
@@ -100,6 +112,7 @@ async function main() {
     await runTest(h, 'T-A4', ctx);
     await runTest(h, 'T-B1', ctx);
     await runTest(h, 'T-C1', ctx);
+    await runTest(h, 'T-A7', ctx); // HARNESS-15: the recovery path the capture gate drives, as a first-class mechanic
     await runTest(h, 'T-F1', ctx);
     await runTest(h, 'T-F2', ctx);
     await runTest(h, 'T-F5', ctx);
@@ -353,6 +366,96 @@ async function main() {
   }, { timeoutSec: 150 });
 
   // ---------------------------------------------------------------- §B9/B10 + §G3 long content
+  // ---------------------------------------------------------------- §H pose-rule stills (Director 2026-12-05)
+  // B3 + B30/B31/B32 alive, state-asserted stills and the L2 survivability measurement, under the
+  // three-part pose rule that came out of the death-overlay mess: NAME the pose, PROVE it reachable
+  // FOR THE CAMERA (player ± camDist — the player is not the camera), ASSERT game state (alive, no
+  // #death-overlay). A pose that fails a precondition yields UNMEASURABLE — not FAIL, not a
+  // measurement — and if a pose is unreachable the artifact says whether for camera or avatar.
+  await h.phase('H-poses', async () => {
+    // ---- Pose H1: ALIVE mine entrance (B3). Both historical "near-black mine" frames (harness_b2,
+    // harness_b3) were death screens; nobody has ever measured this pose alive.
+    try {
+      await h.walker.teleport(WORLD.mineEntrance.x, WORLD.mineEntrance.z + 11, 'named pose H1 mine-portal-view: teleport(8,-84)+face(8,-95) — camera ~7.4 m behind player on open ground, timbered portal in frame (reachable for camera: no occluder between)');
+      await h.walker.face(WORLD.mineEntrance.x, WORLD.mineEntrance.z);
+      await U.sleep(1000);
+      const r = await h.shot(SHOTS.mineAlive, { phase: 'b3-mine-alive', colors: ['voidblack', 'stone'] });
+      if (r) await h.measureShot(r, ['voidblack', 'stone']);
+    } catch (e) { h.findings.add('P2', 'b3-alive-still-failed', 'Alive mine-entrance still (B3) could not be captured', String((e && e.message) || e)); }
+
+    // ---- Pose H2: mine CHAMBER (B30 checkerboard / B31 void cube / B32 floating marker).
+    // debug.teleport is NOT admissible here: it places via world.heightAt = the SURFACE above the
+    // buried drift (Runtime.ts teleport), which would pose the camera on the hill, not in the
+    // chamber. Only genuine portal traversal can stand here — so walk it, and report honestly.
+    const ch = { poseName: 'H2 mine-chamber-stand: drift walk from portal (8,-95) toward (8,-125); camera-reachability judged from the captured uiState.camera', arrived: false, closestM: null, walkSec: 0, uiState: null, deadState: false, markers: [] };
+    try {
+      await h.walker.teleport(WORLD.mineEntrance.x, WORLD.mineEntrance.z, 'named pose H2a mine portal threshold: heightAt at the portal plane = adit floor, so teleport IS honest here (unlike mid-chamber)');
+      await h.walker.face(WORLD.mineEntrance.x, WORLD.mineEntrance.z - 5);
+      let arrived = false; let closest = Infinity; const t0 = Date.now();
+      await h.page.keyboard.down('Shift'); await h.page.keyboard.down('KeyW');
+      for (let k = 0; k < 12 && !arrived; k++) {
+        await U.sleep(2500);
+        const p = await h.playerPos();
+        if (p && p.x != null) { const dd = Math.hypot(p.x - WORLD.mineInterior.x, p.z - WORLD.mineInterior.z); closest = Math.min(closest, dd); if (dd < 8) arrived = true; }
+      }
+      await h.page.keyboard.up('KeyW'); await h.page.keyboard.up('Shift');
+      ch.walkSec = Math.round((Date.now() - t0) / 1000); ch.arrived = arrived; ch.closestM = closest === Infinity ? null : closest;
+      if (arrived) {
+        await h.walker.face(WORLD.mineInterior.x, WORLD.mineInterior.z - 3);
+        await U.sleep(800);
+        const g = await h.ensureAlive('chamber pose (B30-32)', { quiet: true });
+        ch.uiState = g.uiState; ch.deadState = g.deadState;
+        await h.settleFrames(2);
+        // gate:false — ensureAlive just ran; this records the SAME state it certified.
+        const r = await h.shot(SHOTS.mineChamber, { phase: 'b30-32-chamber', gate: false, colors: ['voidblack', 'gold'] });
+        if (r) { await h.measureShot(r, ['voidblack', 'gold']); if (r.uiState) ch.uiState = r.uiState; }
+        const s = await h.snapshot('chamber');
+        ch.markers = (s && s.markers) || [];
+      } else {
+        h.findings.add('P2', 'chamber-pose-unreachable', 'Mine chamber pose unreachable FOR THE AVATAR this run', `drift walk stopped ${closest === Infinity ? '?' : closest.toFixed(1)} m from (8,-125) after ${Math.round((Date.now() - t0) / 1000)} s; debug.teleport cannot substitute (places via heightAt = surface over the buried drift). B30/B31/B32 stay UNMEASURABLE — named, not silent.`);
+      }
+    } catch (e) { h.findings.add('P2', 'chamber-scenario-failed', 'Mine-chamber pose scenario threw', String((e && e.message) || e)); }
+    ctx.mineChamber = ch;
+
+    // ---- Pose H3: L2 survivability (hp DELTA over 20 wall-seconds vs aggroed kobolds; clock named).
+    try {
+      await h.ensureAlive('H3 start');
+      const s0 = await h.snapshot('d7-pre');
+      const lvl = (s0 && s0.player && s0.player.level) || (ctx && ctx.levelReached) || 0;
+      const hp0 = s0 && s0.combat ? s0.combat.hp : null;
+      const t0g = s0 && s0.time && s0.time.t != null ? s0.time.t : null;
+      const d7 = { level: lvl, hpStart: hp0, hpEnd: null, hpMin: null, wallSec: 20, gameSec: null, aggroed: 0 };
+      if (lvl >= 2) {
+        const mobs = (s0 && s0.mobs || []).filter((m) => /kobold/.test(m.kind || m.name || '') && m.alive !== false);
+        const near = mobs.sort((a, b) => (a.dist != null ? a.dist : 999) - (b.dist != null ? b.dist : 999))[0];
+        if (near) {
+          await h.walker.teleport(near.x + 1.6, near.z, `named pose H3 kobold-melee: teleport beside ${near.kind || 'kobold'} (${near.x},${near.z}) — open ground, camera reachable`);
+          await h.walker.face(near.x, near.z);
+          d7.aggroed = await h.ctx.page.evaluate(() => {
+            const g = window.__game; window.__d7hp = [];
+            try { g.bus.on('health.changed', (p) => { if (p && typeof p.hp === 'number') window.__d7hp.push(p.hp); }); } catch (e) {}
+            try { return window.__WOW_DEBUG__.gm.aggroAll('kobold_vermin') || 0; } catch (e) { return -1; }
+          });
+          await U.sleep(20000); // WALL-CLOCK 20 s, player held still (no input — survivability, not play)
+          const s1 = await h.snapshot('d7-post');
+          const arr = await h.ctx.page.evaluate(() => window.__d7hp || []).catch(() => []);
+          d7.hpEnd = s1 && s1.combat ? s1.combat.hp : null;
+          d7.hpMin = arr.length ? Math.min(...arr, d7.hpEnd != null ? d7.hpEnd : Infinity) : d7.hpEnd;
+          const t1g = s1 && s1.time && s1.time.t != null ? s1.time.t : null;
+          d7.gameSec = t0g != null && t1g != null ? +(t1g - t0g).toFixed(2) : null;
+        } else d7.reason = 'no live kobold found in snapshot to engage';
+      } else d7.reason = `chain at L${lvl}`;
+      ctx.d7 = d7;
+      await h.ensureAlive('H3 end');
+    } catch (e) { h.findings.add('P2', 'd7-scenario-failed', 'L2 survivability scenario threw', String((e && e.message) || e)); }
+
+    await runTest(h, 'T-V4', ctx);
+    await runTest(h, 'T-V5', ctx);
+    await runTest(h, 'T-V6', ctx);
+    await runTest(h, 'T-V7', ctx);
+    await runTest(h, 'T-D7', ctx);
+  }, { timeoutSec: 240 });
+
   await h.phase('G3-longpath', async () => {
     const startErrors = h.errorSnapshot();
     const mine = await h.walker.towards(WORLD.mineEntrance.x, WORLD.mineEntrance.z, { maxSec: h.budget(90), arrive: 12, label: 'mine' });
@@ -435,20 +538,32 @@ async function main() {
     await runTest(h, 'T-F8', ctx);
     await runTest(h, 'T-F9', ctx);
     await runTest(h, 'T-G2', ctx);
-    // Director B2 repro: the demo's hero shot is the Abbey plaza vista at teleport(0,22). Photograph
-    // it exactly there for the exposure oracle (T-V1) and the fleet's before/after grading. The warp
-    // is logged as a teleport finding (honest nav fallback, not gameplay).
+    // Director B2 repro pose history: the ORIGINAL hero viewpoint teleport(0,22) parks the FOLLOW
+    // CAMERA (camDist 7.4) at z≈29.25 — 0.83 m past the gate board, i.e. inside the sign (B40: the
+    // camera has no collision). Per the Director's ruling the CAPTURE RIG moves to the 14 m
+    // approach so hero imagery is honest; the sign is NOT touched (3.6×1.5 m on a 7 m gateway is
+    // correct) and T-V3 still measures the B2 band pose itself — the row goes green only when the
+    // camera-occlusion fix lands, by itself.
     try {
-      await h.walker.teleport(0, 22, 'hero-vista photo op at the Abbey plaza (Director B2 viewpoint)');
-      await h.walker.face(WORLD.abbeyCenter.x, WORLD.abbeyCenter.z - 6);
+      await h.walker.teleport(0, 34, 'hero-vista capture rig at the 14 m approach (B40: old pose (0,22) put the follow-camera inside the gate sign)');
+      await h.walker.face(0, 20);
       await U.sleep(1100);
       const hv = await h.shot(SHOTS.heroVista, { phase: 'hero-vista', colors: ['terracotta', 'stone'] });
       if (hv) await h.measureShot(hv, ['terracotta', 'stone']);
+      // B2 geometry observation AT THIS EXACT CAMERA (T-V3 primary source): the hero vista IS the
+      // graded frame, so the sign-plane probe must run against the same camera state, not a
+      // re-teleported approximation. Same signature + thresholds as the oracle's own pose pass.
+      const sp0 = await probe.signPlane(h.ctx, { towerWorld: { x: 0, y: 12, z: -2 } });
+      if (sp0 && sp0.ok) {
+        ctx.b2HeroObservation = { at: 'hero-vista capture pose', pose: 'teleport(0,34)+face(0,20) — 14 m approach (B40 capture-rig move)', sp: sp0 };
+        h.log(`b2-geometry@hero: player=${sp0.player && `${sp0.player.x},${sp0.player.z}`} camDist=${sp0.camDist} cam=${sp0.camera && `${sp0.camera.x},${sp0.camera.z}`}, ` + JSON.stringify((sp0.planes || []).map((p) => `${p.id.split('/')[0]}@${p.center.join(',')} scr=${Math.round(p.screenAreaFrac * 100)}% lt=${Math.round(p.lowerThirdFrac * 100)}% front=${p.inFrontOfTower}`)));
+      }
     } catch (e) {
       h.findings.add('P2', 'hero-vista-failed', 'Hero vista (B2) shot could not be captured', String(e && e.message));
     }
     await runTest(h, 'T-V1', ctx);
     await runTest(h, 'T-V2', ctx);
+    await runTest(h, 'T-V3', ctx);
     const blocked = h.results.expectAll(CATALOG.map(([id, severity, title]) => ({ id, severity, title })));
     if (blocked) h.log(`wrap-up: ${blocked} catalog row(s) never executed were recorded as BLOCKED`);
   }, { timeoutSec: 80 });
@@ -459,6 +574,12 @@ async function main() {
     ctx.contactSheetOk = !!sheet.ok;
     await runTest(h, 'T-C10', ctx);
   };
+
+  if (h.sabotageDeath) {
+    const tripped = h.findings.items.some((f) => String(f.id).startsWith('death-state-capture'));
+    h.log(`sabotage-death: capture gate ${tripped ? 'TRIPPED — negative test passing (the guard fires on a forced death state)' : 'MISSED — the guard never fired (HARNESS-15 regression: it is dead code)'}`);
+    if (!tripped) h.findings.add('P0', 'death-state-gate-not-firing', 'HARNESS-15 negative test failed: the death-state capture gate missed a forced death', '--sabotage-death kept the player dead for the whole run and no shot was flagged deadState: the precondition exists in prose only.');
+  }
 
   const telemetry = await h.finalize('ok');
   const code = typeof telemetry.exitCode === 'number' ? telemetry.exitCode : exitCode({ exitIntent: telemetry.exitIntent, evidenceOk: false, envFailure: 'unknown' });

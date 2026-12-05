@@ -18,6 +18,7 @@
  * cleanly separated.
  */
 const { median } = require('./util.cjs');
+const U = require('./util.cjs');
 const probe = require('./probe.cjs');
 const rec = require('./record.cjs');
 const { SHOTS, WORLD, LINES, QUEST_TABLE } = require('./layout.cjs');
@@ -30,6 +31,7 @@ const CATALOG = [
   ['T-A4', 'P0', 'Pixel content proof on spawn frame'],
   ['T-A5', 'P0', 'Game boots to play phase'],
   ['T-A6', 'P2', 'Draw/material budget (warn, never fail)'],
+  ['T-A7', 'P1', 'Death → Release Spirit → alive at spawn (the recovery path the HARNESS-15 capture gate drives)'],
   ['T-B1', 'P0', 'Spawn hero shot: abbey, roofs, cobble, sky'],
   ['T-B2', 'P1', 'River + bridge visible east of the gate'],
   ['T-B3', 'P1', 'Minimap content (terrain, arrow, ring, N)'],
@@ -56,6 +58,7 @@ const CATALOG = [
   ['T-D4', 'P1', 'Level-up FX element stays up ≥1 s'],
   ['T-D5', 'P1', 'Flee line + aggro-0 defensive law'],
   ['T-D6', 'P2', 'Ability hotkeys 1–6 always react'],
+  ['T-D7', 'P1', 'L2 survivability: 2 L1 kobolds vs L2 player over 20 s — hp DELTA measured, not swings'],
   ['T-E1', 'P0', 'Quest chain rows 1–2 accept/turn-in + gates'],
   ['T-F1', 'P1', 'HUD elements exist with sane geometry'],
   ['T-F2', 'P2', 'HUD elements do not overlap'],
@@ -72,6 +75,11 @@ const CATALOG = [
   ['T-G4', 'P2', 'Reload boots clean again'],
   ['T-V1', 'P1', 'Viewport exposure: no viewpoint near-black or blown-out (σ/mean floor)'],
   ['T-V2', 'P1', 'HUD/nameplate text legible at 1280×720 (font px + contrast + target name/level)'],
+  ['T-V3', 'P1', 'B2 hero view: NORTHSHIRE sign plane must not dominate the abbey vista (geometry, not std)'],
+  ['T-V4', 'P1', 'B3 mine entrance readability — ALIVE, state-asserted pose (both prior "near-black" frames were death screens)'],
+  ['T-V5', 'P1', 'B30 mine-chamber raw-terrain checkerboard walls — state-asserted single-scenario still'],
+  ['T-V6', 'P1', 'B31 mine-chamber black void cube — near-black pixel share of the state-asserted still'],
+  ['T-V7', 'P1', 'B32 floating indoor quest marker — marker inventory in the state-asserted chamber still'],
 ];
 
 // ------------------------------------------------------------------ tiny helpers
@@ -228,6 +236,41 @@ const tests = {
     return over.length === 0
       ? { result: 'PASS', actual, evidence: ['telemetry.json#renderer'] }
       : { result: 'FAIL', expected: 'calls ≤140, textures ≤40, materials ≤24 (design §1)', actual: `${actual} — over: ${over.join(', ')} (warn, never blocks)`, evidence: ['telemetry.json#renderer'] };
+  },
+
+  // T-A7 [P1] HARNESS-15: the death→Release Spirit→alive loop is a first-class mechanic and the
+  // exact path the capture gate drives. Driven through public seams only: gm.damagePlayer (the
+  // shipped damage path), the REAL Release Spirit button click (same click a player makes), then
+  // the same uiState the gate reads. If this row ever fails, every deadState flag in the artifact
+  // means "the gate tried and the game refused", not "the harness forgot".
+  'T-A7': async (h) => {
+    const before = await probe.uiState(h.ctx);
+    if (!before || !before.ok) return { result: 'UNMEASURED', notEnforceable: true, expected: 'uiState readable', actual: `probe unavailable (${before && before.error})`, skipReason: 'NOT-ENFORCEABLE — cannot read UI state', evidence: ['report.md §2'] };
+    if (before.deathState) return { ...missing('player was already dead entering T-A7 — an earlier phase left a corpse on the field', 'investigate phase ordering'), evidence: ['report.md §2'] };
+    const killed = await h.ctx.page.evaluate(() => {
+      const d = window.__WOW_DEBUG__;
+      return d && d.gm && d.gm.damagePlayer ? d.gm.damagePlayer(999999) : null;
+    });
+    if (killed === null) return { ...missing('debug.gm.damagePlayer seam missing — cannot drive death'), evidence: ['report.md §2'] };
+    let st = null;
+    for (let w = 0; w < 10; w++) { await U.sleep(400); st = await probe.uiState(h.ctx); if (st && st.deathState) break; }
+    if (!st || !st.deathState) {
+      return { result: 'FAIL', expected: 'hp<=0 shows #death-overlay ("You have died." + Release Spirit)', actual: `damagePlayer(999999) applied, uiState after 4 s: hp=${st && st.hp} dead=${st && st.dead} overlays=${JSON.stringify(st && st.overlays)}`, evidence: ['report.md §2'] };
+    }
+    const deathFrame = await h.shot('t_a7_death_state.jpg', { phase: 'a7-death', gate: false }).catch(() => null);
+    await h.releaseSpirit();
+    let alive = null;
+    for (let w = 0; w < 14; w++) { await U.sleep(500); alive = await probe.uiState(h.ctx); if (alive && alive.ok && !alive.deathState) break; }
+    const pos = await h.playerPos();
+    const dSpawn = pos && pos.x != null ? Math.hypot(pos.x - WORLD.spawn.x, pos.z - WORLD.spawn.z) : null;
+    // hp may legitimately be null if the debug snapshot has not adopted the combat view yet —
+    // that is UNKNOWN, not a failure (an absent field must never manufacture a verdict).
+    const hpKnown = alive && alive.hp != null;
+    const ok = alive && alive.ok && !alive.deathState && (!hpKnown || ((alive.hp || 0) > 0 && alive.hp === alive.hpMax)) && dSpawn != null && dSpawn <= 12;
+    const actual = `overlay shown at hp=${st.hp}; after Release: hp=${alive && alive.hp}/${alive && alive.hpMax} dead=${alive && alive.dead} pos=(${pos && pos.x},${pos && pos.z}) ${dSpawn != null ? dSpawn.toFixed(1) : '?'} m off spawn`;
+    return ok
+      ? { result: 'PASS', actual: `death overlay appeared; Release Spirit restored hp=${alive.hp}/${alive.hpMax} at spawn (${dSpawn.toFixed(1)} m off) — the capture gate's recovery path works`, data: { killedHp: killed, death: st, revived: alive, dSpawn }, evidence: [deathFrame ? 't_a7_death_state.jpg' : 'report.md §2'].filter(Boolean) }
+      : { result: 'FAIL', expected: 'Release Spirit → hp=hpMax, dead=false, within ~12 m of spawn', actual, data: { death: st, revived: alive, pos }, evidence: [deathFrame ? 't_a7_death_state.jpg' : 'report.md §2'].filter(Boolean) };
   },
 
   // ============================== §B WORLD VISUALS (machine half + eyeball stub)
@@ -839,9 +882,11 @@ const tests = {
 
   // ============================== §V VIEWPORT EXPOSURE & LEGIBILITY (NEW — Director B-class)
   // The original §A–§G set measured content on the SPAWN frame only, so a viewpoint that renders
-  // NEAR-BLACK (Director B3, Echo-Ridge mine) or is BLOWN-OUT by a giant surface (B2) or whose HUD
-  // TEXT is unreadable at 1280×720 (B9) slipped past. These two oracles close that gap on REAL,
-  // already-captured measurements — no new fakery, every number is ImageMagick / getComputedStyle.
+  // NEAR-BLACK (Director B3, Echo-Ridge mine) or whose HUD TEXT is unreadable at 1280×720 (B9)
+  // slipped past. These two oracles close that gap on REAL, already-captured measurements — no new
+  // fakery, every number is ImageMagick / getComputedStyle. T-V1 is EXPOSURE ONLY: per the Director
+  // B2 ruling it must NEVER be read as a flatness/B2 verdict — σ rises with lettering, so B2 lives
+  // in T-V3 (geometry) exclusively.
   'T-V1': async (h) => {
     const views = [
       ['spawn', SHOTS.spawn],
@@ -851,33 +896,38 @@ const tests = {
       ['Echo Ridge mine entrance', SHOTS.mine],
       ['kobold combat', SHOTS.combat],
     ];
-    const DARK_MEAN = 0.15; // mean luminance < 15% = essentially black frame
-    const FLAT_STD = 12; // full-frame gray σ (0..255) < 12 = no scene content (flat/near-black)
-    const BLOWN_MEAN = 0.9; // mean > 90% AND low σ = a single over-bright surface filling frame
     const measured = [];
     const bad = [];
-    const missing = [];
+    const notCaptured = []; // NOTE: was `missing` — which SHADOWED the module-level missing() factory
+    const deadish = []; // HARNESS-15: frames captured in death state are NO MEASUREMENT, not evidence
     for (const [label, name] of views) {
+      const srec = h.shotByName(name);
+      if (srec && srec.deadState) { deadish.push(`${label} (${name})`); continue; }
       const m = metricsOf(h, name);
       if (!m || !m.full) {
-        missing.push(label);
+        notCaptured.push(label);
         continue;
       }
       const sd = m.full.stddev;
       const mean = m.full.mean;
       const rec = `${label} (${name}): σ=${sd.toFixed(1)} mean=${(mean * 100).toFixed(0)}%`;
       measured.push(rec);
-      if (mean < DARK_MEAN || sd < FLAT_STD) bad.push(`NEAR-BLACK ${rec}`);
-      else if (mean > BLOWN_MEAN && sd < 22) bad.push(`BLOWN-OUT ${rec}`);
+      const defect = exposureDefect(mean, sd);
+      if (defect === 'FLAT-CONTRAST') bad.push(`FLAT-CONTRAST ${rec}`); // history: older artifacts print NEAR-BLACK — same floor, older noun (see REVIEW_EVIDENCE_INDEX annotation)
+      else if (defect === 'BLOWN-OUT') bad.push(`BLOWN-OUT ${rec}`);
+    }
+    if (!measured.length && deadish.length) {
+      return { result: 'UNMEASURED', notEnforceable: true, expected: 'live (not death-state) viewpoint frames to grade exposure against', actual: `every graded viewpoint frame was captured in death state (#death-overlay dims on purpose): ${deadish.join(', ')}`, skipReason: 'NOT-ENFORCEABLE — death-state frames are not renderer evidence (HARNESS-15); require eyes or a clean re-capture', evidence: ['report.md §4'] };
     }
     if (!measured.length) {
-      return { ...missing('no viewpoint shot was measured', missing.join(', ') || 'no shots'), evidence: ['report.md §4'] };
+      return { ...missing('no viewpoint shot was measured', notCaptured.join(', ') || 'no shots'), evidence: ['report.md §4'] };
     }
     const worst = measured.slice().sort((a, b) => {
       const g = (s) => parseFloat(/σ=([\d.]+)/.exec(s)[1]);
       return g(a) - g(b);
     })[0];
-    const note = missing.length ? ` (viewpoint shots not captured this run: ${missing.join(', ')})` : '';
+    const note = (notCaptured.length ? ` (viewpoint shots not captured this run: ${notCaptured.join(', ')})` : '')
+      + (deadish.length ? ` (HARNESS-15 death-state frames excluded as NO MEASUREMENT: ${deadish.join(', ')})` : '');
     if (bad.length) {
       return {
         result: 'FAIL',
@@ -943,6 +993,151 @@ const tests = {
       data: leg,
       evidence: ['telemetry.json#dom'],
     };
+  },
+
+  // Director ruling (B2 reopened, 2026-12-05): a std/σ flatness oracle CANNOT see the giant
+  // lettered NORTHSHIRE plane — lettering drives σ UP, so σ-based "flatness fixed" verdicts on the
+  // abbey vista are structurally blind and laundered a LIKELY_FIXED a human had to overrule. This
+  // row therefore measures GEOMETRY only (no std anywhere) at the reviewer's verified pose:
+  // teleport(0,22) facing the tower. The sign is identified by its MATERIAL name — Mats.sign()
+  // names it 'signNORTHSHIRE…' (Mats.ts:78, Abbey.ts:312 builds the 3.6×1.5×0.12 gate box) — its
+  // world bounding box is projected through the live camera, and we measure screen-area fraction,
+  // lower-third occupancy and whether it sits in front of the tower. If the material hook ever
+  // disappears (sign removed OR renamed) the row says NOT-ENFORCEABLE and requires eyes on the
+  // captured still; it never launders a PASS from absence of a hook.
+  'T-V3': async (h, ctx) => {
+    const DOM_LT = 0.25; // the B2 symptom is "filling the lower third": ≥25% of the lower-third band
+    const DOM_AREA = 0.08; // or ≥8% of the whole frame
+    // Pose table (Director ask #2, all asserted at the same thresholds, worst-observation-wins):
+    //  A. hero-vista capture pose — observed by the driver at capture time (ctx.b2HeroObservation)
+    //  B. B2 band: teleport(0,22)+face(abbey) — camera parks at z≈29.25, 0.83 m past the board
+    //     (PlayerAvatar camDist 7.4: the PLAYER is not the CAMERA — that confusion cost three rounds)
+    //  C. 14 m approach: teleport(0,34)+face(0,20) — distant view, expected clean
+    //  D. actual spawn: teleport(-12,52)+face(0,20) — expected clean
+    const POSES = [
+      { name: 'B2-band', x: 0, z: 22, fx: WORLD.abbeyCenter.x, fz: WORLD.abbeyCenter.z - 6 },
+      { name: 'approach-14m', x: 0, z: 34, fx: 0, fz: 20 },
+      { name: 'spawn', x: WORLD.spawn.x, z: WORLD.spawn.z, fx: 0, fz: 20 },
+    ];
+    const obs = [];
+    if (ctx && ctx.b2HeroObservation && ctx.b2HeroObservation.sp && ctx.b2HeroObservation.sp.ok) obs.push(ctx.b2HeroObservation);
+    let lastShot = null;
+    for (const p of POSES) {
+      try {
+        await h.walker.teleport(p.x, p.z, `T-V3 pose ${p.name} (Director-specified viewpoint)`);
+        await h.walker.face(p.fx, p.fz);
+        await h.settleFrames(3);
+        // Spring convergence before the geometry read: a transit pose would misproject every
+        // bbox corner (the spring lags warps by seconds — Director 2026-12-05).
+        if (h.springSettle) await h.springSettle(5000);
+        const sp = await probe.signPlane(h.ctx, { towerWorld: { x: 0, y: 12, z: -2 } });
+        if (sp && sp.ok) obs.push({ at: `oracle pose ${p.name}`, pose: `teleport(${p.x},${p.z})+face(${p.fx},${p.fz})`, sp });
+      } catch (e) {
+        h.findings.add('P2', `t-v3-pose-failed-${p.name}`, `T-V3 could not observe pose ${p.name}`, String((e && e.message) || e));
+      }
+    }
+    try { lastShot = await h.shot(SHOTS.b2SignPose, { phase: 'b2-sign-pose', colors: [] }); } catch (e) {}
+    const ev = lastShot ? [SHOTS.b2SignPose, SHOTS.heroVista] : [SHOTS.heroVista];
+    if (!obs.length) {
+      return { result: 'UNMEASURED', notEnforceable: true, expected: 'lettered sign slab identifiable at >=1 of 4 hero viewpoints', actual: 'geometry probe failed at every pose', skipReason: 'NOT-ENFORCEABLE by this oracle — probe unavailable; require eyes on the captured still', evidence: ev };
+    }
+    const planes = obs.flatMap((o) => (o.sp.planes || []).map((p) => ({ ...p, at: o.at, player: o.sp.player, camDist: o.sp.camDist, camera: o.sp.camera })));
+    const fmt = (p) => `${p.at.replace('oracle pose ', '').replace('hero-vista capture pose', 'hero-capture')}: ${p.id} ${p.worldW}×${p.worldH}m@${p.center.join(',')} cam(${p.camera && p.camera.x},${p.camera && p.camera.z}) player(${p.player && p.player.x},${p.player && p.player.z}) camDist=${p.camDist} scr=${Math.round(p.screenAreaFrac * 100)}% lt=${Math.round(p.lowerThirdFrac * 100)}% front=${p.inFrontOfTower}${p.playerBand ? ` worstPlayerZ=${p.playerBand.playerZwhereCameraCrossesSlab.join('..')}` : ''}`;
+    const bad = planes.filter((p) => p.onScreen && (p.lowerThirdFrac >= DOM_LT || p.screenAreaFrac >= DOM_AREA));
+    if (!planes.length) {
+      return { result: 'UNMEASURED', notEnforceable: true, expected: 'lettered sign slab identifiable (material name /sign/ OR MeshBasicMaterial+256×128 signTexture)', actual: `no mesh carries the sign signature at any pose (${obs.length} pose(s) scanned) — sign removed (fix) or the texture/material changed; geometry cannot distinguish`, skipReason: 'NOT-ENFORCEABLE by this oracle — sign signature absent; require eyes on the captured still', evidence: ev };
+    }
+    const detail = planes.map(fmt).join(' | ');
+    const worst = bad.slice().sort((a, b) => b.lowerThirdFrac - a.lowerThirdFrac)[0];
+    if (bad.length) {
+      h.findings.add('P1', 'b2-northshire-sign-plane', 'Giant lettered NORTHSHIRE sign plane still dominates a hero viewpoint (B2 geometry)', bad.map(fmt).join('; '));
+      return {
+        result: 'FAIL',
+        expected: `no lettered sign slab covering ≥ ${Math.round(DOM_AREA * 100)}% of the frame or ≥ ${Math.round(DOM_LT * 100)}% of the lower third at ANY hero pose (hero-capture, B2-band, approach-14m, spawn)`,
+        actual: `${bad.map(fmt).join('; ')}${worst && worst.playerBand ? ` — worst coverage occurs with the PLAYER at z ≈ ${worst.playerBand.playerZwhereCameraCrossesSlab.join('–')} (camera, not player, crosses the board: camDist ${worst.camDist} m)` : ''} — std not used (lettering defeats it)`,
+        data: { observations: obs.map((o) => ({ at: o.at, pose: o.pose, player: o.sp.player, camDist: o.sp.camDist, camera: o.sp.camera, planes: o.sp.planes, tower: o.sp.tower })) },
+        evidence: ev,
+        visualNote: 'Director B2/B40: the loom is obvious in the still; systemic cause is the camera having no collision (B40) — fix is camera occlusion, not resizing the correct 3.6x1.5 m board',
+      };
+    }
+    return {
+      result: 'PASS',
+      actual: `${planes.length} lettered sign slab(s) measured at ${obs.length} hero pose(s), none dominating: ${detail}`,
+      data: { observations: obs.map((o) => ({ at: o.at, pose: o.pose, player: o.sp.player, camDist: o.sp.camDist, camera: o.sp.camera, planes: o.sp.planes, tower: o.sp.tower })) },
+      evidence: ev,
+      visualNote: eyeball('B2 measured as geometry: sign small/off-frustum at all four poses — confirm on the still'),
+    };
+  },
+
+  // ---- HARNESS-15 pose-rule rows (Director 2026-12-05): every graded still must NAME the pose,
+  // PROVE it is reachable FOR THE CAMERA (player ± camDist — the player is not the camera), and
+  // ASSERT game state (alive, no #death-overlay). A frame that fails a precondition is
+  // UNMEASURABLE — not a FAIL, not a measurement. Both earlier B3 "near-black mine" frames
+  // (harness_b2, harness_b3) turned out to be death screens; these rows exist so that class of
+  // evidence can never be mistaken for a renderer verdict again.
+  'T-V4': async (h) => {
+    const rec = h.shotByName(SHOTS.mineAlive);
+    if (!rec) return { ...missing('alive mine-entrance still not captured'), evidence: [SHOTS.mineAlive] };
+    if (rec.deadState) return { result: 'UNMEASURED', notEnforceable: true, expected: 'ALIVE state at the graded B3 pose', actual: 'capture gate could not revive the player — frame is deadState (HARNESS-15)', skipReason: 'NOT-ENFORCEABLE — death screen is not a renderer measurement; require eyes or re-capture', evidence: [SHOTS.mineAlive] };
+    const m = rec.metrics && rec.metrics.full;
+    if (!m) return { ...missing('mine-entrance still has no σ/mean metrics'), evidence: [SHOTS.mineAlive] };
+    const pose = rec.uiState || {};
+    const poseStr = `pose mine-portal-view teleport(8,-84)+face(8,-95): camera(${pose.camera && pose.camera.x},${pose.camera && pose.camera.z}) player(${pose.player && pose.player.x},${pose.player && pose.player.z}) camDist=${pose.camDist} pitch=${pose.camPitchDeg}° hp=${pose.hp}`;
+    const vb = rec.metrics.colors && rec.metrics.colors.voidblack;
+    const bad = b3BlackDefects(m, vb);
+    const actual = `${poseStr}; σ=${m.stddev.toFixed(1)} mean=${(m.mean * 100).toFixed(0)}% voidblack=${vb == null ? '?' : vb + 'px'}`;
+    if (bad.length) return { result: 'FAIL', expected: 'alive-pose mine entrance: mean ≥ 15% and σ ≥ 12 and < 25% centre void-black', actual: `${actual} — ${bad.join('; ')}`, data: { pose, metrics: { sigma: m.stddev, mean: m.mean, voidblack: vb } }, evidence: [SHOTS.mineAlive], visualNote: 'B3 verdict: machine rules out the black hole; final readability = eyes on the still' };
+    return { result: 'PASS', actual: `${actual} — not a black hole (B3 history: broken σ≈19 mean≈7%, both dead-screen "measurements" void); final readability call is eyes on the still`, data: { pose, metrics: { sigma: m.stddev, mean: m.mean, voidblack: vb } }, evidence: [SHOTS.mineAlive], visualNote: eyeball('B3: timbered portal + headframe + lamp must READ; σ alone cannot grade that') };
+  },
+
+  'T-V5': async (h, ctx) => {
+    const ch = ctx && ctx.mineChamber;
+    if (!ch) return { result: 'UNMEASURED', notEnforceable: true, expected: 'mine-chamber scenario to run', actual: 'scenario never executed this run', skipReason: 'NOT-ENFORCEABLE — no chamber observation exists', evidence: [SHOTS.mineChamber] };
+    if (!ch.arrived) return { result: 'UNMEASURED', notEnforceable: true, expected: 'player standing in the Echo Ridge mine chamber (portal-drift walk from (8,-95))', actual: `chamber pose UNREACHABLE FOR THE AVATAR: portal-drift walk stopped ${ch.closestM != null ? ch.closestM.toFixed(1) : '?'} m from (8,-125) after ${ch.walkSec}s (debug.teleport cannot substitute — it places via world.heightAt = surface, i.e. on the hill ABOVE the buried drift)`, skipReason: 'NOT-ENFORCEABLE — no checkerboard verdict without the still; the traversal gap itself is the finding', evidence: [SHOTS.mineChamber] };
+    if (ch.deadState) return { result: 'UNMEASURED', notEnforceable: true, expected: 'alive state in the chamber', actual: 'deadState at capture (HARNESS-15)', skipReason: 'NOT-ENFORCEABLE — require eyes or re-capture', evidence: [SHOTS.mineChamber] };
+    return { result: 'UNMEASURED', notEnforceable: true, expected: 'checkerboard raw-terrain walls, if B30 still stands, must be visible in the still', actual: `chamber still captured alive at pose ${ch.poseName} (camera(${ch.uiState && ch.uiState.camera && ch.uiState.camera.x},${ch.uiState && ch.uiState.camera && ch.uiState.camera.z}) camDist=${ch.uiState && ch.uiState.camDist}); a material-pattern defect cannot be adjudicated by σ or colour-count — this row needs eyes on the named frame`, skipReason: 'NOT-ENFORCEABLE by machine — UNMEASURED is the answer, not silence; eyes on 15_mine_chamber.jpg', evidence: [SHOTS.mineChamber] };
+  },
+
+  'T-V6': async (h, ctx) => {
+    const ch = ctx && ctx.mineChamber;
+    if (!ch || !ch.arrived) {
+      const t = await tests['T-V5'](h, ctx); // same reachability/state story — no silent divergence
+      return { ...t, expected: `B31 void cube: centre-region near-black share < 25% at the chamber pose${ch && !ch.arrived ? ' — pose unreachable, see note' : ''}` };
+    }
+    const rec = h.shotByName(SHOTS.mineChamber);
+    const m = rec && rec.metrics && rec.metrics.full;
+    const vb = rec && rec.metrics && rec.metrics.colors && rec.metrics.colors.voidblack;
+    if (!m || vb == null) return { ...missing('chamber still has no metrics'), evidence: [SHOTS.mineChamber] };
+    const vbFrac = vb / (900 * 500);
+    const poseStr = `camera(${ch.uiState && ch.uiState.camera && ch.uiState.camera.x},${ch.uiState && ch.uiState.camera && ch.uiState.camera.z}) camDist=${ch.uiState && ch.uiState.camDist}`;
+    if (vbFrac > 0.25 || m.stddev < 12) return { result: 'FAIL', expected: 'no unlit void: < 25% centre near-black, σ ≥ 12', actual: `${poseStr}: void-black ${(vbFrac * 100).toFixed(0)}% of centre (${vb}px), σ=${m.stddev.toFixed(1)} — B31 void cube (or equivalent unlit volume) present`, data: { voidblack: vb, vbFrac, sigma: m.stddev }, evidence: [SHOTS.mineChamber] };
+    return { result: 'PASS', actual: `${poseStr}: void-black ${(vbFrac * 100).toFixed(0)}% centre, σ=${m.stddev.toFixed(1)}, mean=${(m.mean * 100).toFixed(0)}% — no dominant unlit volume in frame`, data: { voidblack: vb, vbFrac, sigma: m.stddev }, evidence: [SHOTS.mineChamber], visualNote: eyeball('B31: confirm no black cube edge reads in the chamber frame') };
+  },
+
+  'T-V7': async (h, ctx) => {
+    const ch = ctx && ctx.mineChamber;
+    if (!ch || !ch.arrived) return { ...(await tests['T-V5'](h, ctx)), expected: 'B32 floating indoor quest marker: marker inventory at the chamber pose' };
+    const names = (ch.markers || []).map((mk) => mk.name || mk.quest || mk.id || JSON.stringify(mk).slice(0, 40));
+    const poseStr = `camera(${ch.uiState && ch.uiState.camera && ch.uiState.camera.x},${ch.uiState && ch.uiState.camera && ch.uiState.camera.z})`;
+    if (!names.length) return { result: 'PASS', actual: `${poseStr}: zero world-space quest markers present while standing in the chamber — nothing can float there`, evidence: [SHOTS.mineChamber] };
+    return { result: 'UNMEASURED', notEnforceable: true, expected: 'markers visible in a sealed rock chamber are suspects; float/detach is a visual judgement', actual: `${poseStr}: ${names.length} marker(s) present in the chamber (${names.join(', ')}) — machine cannot decide "floating" from position alone; eyes on the still`, skipReason: 'NOT-ENFORCEABLE by machine — eyes on 15_mine_chamber.jpg', evidence: [SHOTS.mineChamber] };
+  },
+
+  // T-D7 [P1] — L2 survivability measured as HP DELTA over 20 wall-seconds (clock named), never
+  // swing counts. Spec (ORCHESTRATION_PLAN): two L1 kobolds, 20 s, player at L2 should end ≥ 80 hp.
+  // A vacuous pass (mob never lands a hit) is a FINDING, not a pass — the row refuses both
+  // laundering directions.
+  'T-D7': async (h, ctx) => {
+    const d = ctx && ctx.d7;
+    if (!d) return { result: 'UNMEASURED', notEnforceable: true, expected: 'survivability scenario to run', actual: 'scenario never executed', skipReason: 'NOT-ENFORCEABLE — no observation', evidence: ['telemetry.json#recEvents'] };
+    if (d.level == null) return { result: 'UNMEASURED', notEnforceable: true, expected: 'level readable', actual: `level unknown (${d.reason || 'snapshot failed'})`, skipReason: 'NOT-ENFORCEABLE', evidence: ['telemetry.json#recEvents'] };
+    if (d.level < 2) return { result: 'UNMEASURED', notEnforceable: true, expected: 'L2 player (chain-reached, not gm-granted)', actual: `chain reached only L${d.level} by this point — the C9/E1 gate upstream is failing, so the spec pose does not exist yet`, skipReason: `NOT-ENFORCEABLE at L${d.level}; becomes enforceable the moment the quest chain grants L2`, evidence: ['telemetry.json#recEvents'] };
+    const drop = d.hpStart - d.hpEnd;
+    const poseStr = `pose kobold-melee teleport to camp band + aggro ${d.aggroed} kobold(s), player held still`;
+    const nums = `${poseStr}: hp ${d.hpStart}→${d.hpEnd} (min ${d.hpMin}) over ${d.wallSec}s wall-clock (game clock ${(d.gameSec != null ? d.gameSec : '?')})`;
+    if (drop === 0) return { result: 'FAIL', expected: 'the fight must at least be REAL before ≥80 can mean anything', actual: `${nums}; ZERO damage landed in 20 s — "≥80 hp" would be vacuous: two L1 kobolds cannot threaten an L2 player at all. This is a FINDING (mob damage toothless), not a pass.`, evidence: ['telemetry.json#recEvents'] };
+    if (d.hpEnd < 80) return { result: 'FAIL', expected: 'L2 player ends ≥ 80 hp after 20 s vs two L1 kobolds', actual: `${nums}; ended ${d.hpEnd} (< 80)${d.hpMin <= 0 ? ' — player DIED' : ''}`, evidence: ['telemetry.json#recEvents'] };
+    return { result: 'PASS', actual: `${nums}; took ${drop} damage and stayed ≥ 80 — spec met, damage measured (not swings)`, data: d, evidence: ['telemetry.json#recEvents'] };
   },
 };
 
@@ -1088,4 +1283,39 @@ async function runTest(h, id, ctx = {}) {
   return h.results.record(id, { severity: meta[1], title: meta[2], atSec: +((Date.now() - h.startedAt) / 1000).toFixed(1), ...(patch || { result: 'UNMEASURED', actual: 'oracle returned nothing — no measurement', skipReason: 'oracle produced no result' }) });
 }
 
-module.exports = { CATALOG, tests, runTest, minimapAnalysis, zoomDelta, sameQuest, panelState, yellowish, rgbNear, channel, median };
+
+/* ── PIXEL-ORACLE PREDICATES as PURE SHIPPED FUNCTIONS ───────────────────────────────
+   Extracted from the inline executors so they can be FALSIFIED (tools/tests_visual_oracle.cjs
+   drives these exact functions against labeled stills — a guard whose green has already been
+   spent is the component that most needs a negative test; rule adopted 2026-12-05). The
+   graded rows call these; the negative test calls the same. Thresholds live HERE, once. */
+const DARK_MEAN = 0.15;   // mean luminance < 15% = essentially black frame
+const FLAT_STD = 12;      // full-frame gray σ (0..255) < 12 = no scene content (flat/near-black)
+const BLOWN_MEAN = 0.9;   // mean > 90% AND low σ = a single over-bright surface filling frame
+const VOIDBLACK_CROP_PX = 900 * 500; // the centre region the voidblack recipe crops (record.cjs)
+const VOIDBLACK_MAX_FRAC = 0.25;     // B31 floor: >= 25% of the centre within fuzz of #040404 = void
+
+/** T-V1 per-frame exposure defect name, or null. */
+function exposureDefect(mean, sd) {
+  if (mean < DARK_MEAN || sd < FLAT_STD) return 'FLAT-CONTRAST'; // renamed 2026-12-06 from NEAR-BLACK in the open:
+  if (mean > BLOWN_MEAN && sd < 22) return 'BLOWN-OUT';
+  return null;
+}
+/** T-V4 B3 black-hole defects: list of human-readable reasons, empty = clean. */
+function b3BlackDefects(mFull, vbPx) {
+  const vbFrac = vbPx != null ? vbPx / VOIDBLACK_CROP_PX : null;
+  const bad = [];
+  if (mFull.mean < DARK_MEAN || mFull.stddev < FLAT_STD) {
+    // BRANCH-AWARE NOUN (Director ruling 2026-12-06): T-V4 answers a black-hole question and
+    // keeps that word when the MEAN floor trips — the frame truly is near-black. When ONLY the
+    // σ floor trips on a bright frame (falsifier gray50: mean 50 %, σ 0), printing "near-black"
+    // would be a false statement about the artifact in front of us, so the noun follows the
+    // branch that fired, not the row's theme. Nouns are asserted in tests_visual_oracle.cjs.
+    const noun = mFull.mean < DARK_MEAN ? 'near-black' : 'flat-contrast';
+    bad.push(`${noun}: σ=${mFull.stddev.toFixed(1)} mean=${(mFull.mean * 100).toFixed(0)}%`);
+  }
+  if (vbFrac != null && vbFrac > VOIDBLACK_MAX_FRAC) bad.push(`void-black ${(vbFrac * 100).toFixed(0)}% of centre region (${vbPx}px)`);
+  return bad;
+}
+
+module.exports = { CATALOG, tests, runTest, minimapAnalysis, zoomDelta, sameQuest, panelState, yellowish, rgbNear, channel, median, exposureDefect, b3BlackDefects };

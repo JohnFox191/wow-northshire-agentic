@@ -12,11 +12,17 @@
 //   1. boot → dismiss the parchment card → wait for phase 'play' → tap the bus
 //   2. teleport to koboldCampA (-14,-72, src/data/layout.ts), pick the nearest
 //      live kobold, stand 2.8 m off it, Tab-target (world-click fallback), arm
-//      auto-attack with Digit1 and FIGHT for up to FIGHT_SECONDS (22). Digit6 is
+//      auto-attack is SHIPPED ON (B36: Digit1 is Charge, so it is asserted, never
+//      pressed as a recovery) and FIGHT for up to FIGHT_SECONDS (22). Bandage is Digit5,
 //      the shipped Bandage, pressed when hp < 35 % so the recruit survives the
 //      tape. If the mob is still upright after KILL_FALLBACK_MS the scenario uses
 //      the shipped debug surface once — __WOW_DEBUG__.gm.killAll(kind) — and
 //      records that in debug_assist + kill_method, never silently.
+// B36 REMAP (driver-side only, gate SHA untouched): the shipped map is
+// Digit1=Charge, Digit2=Heroic Strike, Digit3=Intimidating Shout, Digit4=Rend,
+// Digit5=Bandage, Digit6=Auto-Attack. Pressing Digit1 as an 'auto-attack recovery' fires
+// Charge (20 rage + a target, cannot restore a toggle) and pressing Digit6 for Bandage
+// toggles auto-attack OFF -- both manufacture the B12 zero-swing player.
 //   3. find the corpse in __WOW_DEBUG__.mobs() (alive:false), teleport 2 m from
 //      it, put the camera on it → corpse_loot.jpg (the body on the ground), then
 //      press the real E key. Fallback order for opening loot: real E → a real
@@ -271,10 +277,10 @@ async function ensureAutoAttack(page) {
   const before = await read();
   let presses = 0;
   const autoBefore = before && before.combat ? before.combat.autoAttack : null;
-  if (autoBefore !== true) { await page.keyboard.press('Digit1'); presses++; }
+  if (autoBefore !== true) { /* B36: Digit1 auto-attack recovery removed — Digit1 is Charge now, it cannot restore a toggle */ }
   await page.waitForTimeout(200);
   let after = await read();
-  if (after && after.combat && after.combat.autoAttack === false) { await page.keyboard.press('Digit1'); presses++; await page.waitForTimeout(200); after = await read(); }
+  if (after && after.combat && after.combat.autoAttack === false) { /* B36: Digit1 auto-attack recovery removed — Digit1 is Charge now, it cannot restore a toggle */ await page.waitForTimeout(200); after = await read(); }
   return {
     digit1_presses: presses, auto_attack_before: autoBefore,
     auto_attack_after: after && after.combat ? after.combat.autoAttack : null,
@@ -404,7 +410,7 @@ function finish(summary) {
         player_hp: st.player.hp, fighting: isErr(fighting) ? null : fighting,
         died: c['mob.died'] || 0, swings: c['combat.swing'] || 0, hits: c['combat.hit'] || 0,
       });
-      if (st.player.hp < st.player.hpMax * 0.35 && bandages < 2) { await page.keyboard.press('Digit6'); bandages++; }
+      if (st.player.hp < st.player.hpMax * 0.35 && bandages < 2) { await page.keyboard.press('Digit5'); bandages++; }
       if (m) await aim(m.x, m.z);
       died = (c['mob.died'] || 0) > 0 || !m || !m.alive;
       if (died) { killMethod = killMethod || 'combat'; break; }

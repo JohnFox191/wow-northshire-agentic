@@ -1,0 +1,242 @@
+{
+  "label": "ffd78fc",
+  "url": "http://127.0.0.1:4615/?nosave=1",
+  "phase": "play",
+  "save_isolation": {
+    "save_isolation": "NOT-ENFORCEABLE"
+  },
+  "measured_on": "host (counts only — this file never reports a rate, so the load-average rule does not apply)",
+  "poses": [
+    {
+      "pose": "spawn_vista",
+      "at": null,
+      "camera": {
+        "x": -12,
+        "y": 3,
+        "z": 59.3
+      },
+      "ok": true,
+      "reps": 3,
+      "calls": [
+        391,
+        391,
+        391
+      ],
+      "tris": [
+        147286,
+        147286,
+        147286
+      ],
+      "geo": [
+        386,
+        386,
+        386
+      ],
+      "tex": [
+        49,
+        49,
+        49
+      ],
+      "median_calls": 391,
+      "min_calls": 391,
+      "max_calls": 391,
+      "median_triangles": 147286,
+      "tier": "full",
+      "canvas_px": "1280x720",
+      "effective_mpix": 0.92,
+      "perf_census": "ABSENT at this SHA",
+      "shadow_map_enabled": false,
+      "shadow_type": "1",
+      "pixel_ratio": 1
+    },
+    {
+      "pose": "abbey_plaza",
+      "at": [
+        0,
+        22
+      ],
+      "camera": {
+        "x": -0.9,
+        "y": 4.7,
+        "z": 31.5
+      },
+      "ok": true,
+      "reps": 3,
+      "calls": [
+        382,
+        382,
+        382
+      ],
+      "tris": [
+        146466,
+        146466,
+        146466
+      ],
+      "geo": [
+        386,
+        386,
+        386
+      ],
+      "tex": [
+        49,
+        49,
+        49
+      ],
+      "median_calls": 382,
+      "min_calls": 382,
+      "max_calls": 382,
+      "median_triangles": 146466,
+      "tier": "full",
+      "canvas_px": "1280x720",
+      "effective_mpix": 0.92,
+      "perf_census": "ABSENT at this SHA",
+      "shadow_map_enabled": false,
+      "shadow_type": "1",
+      "pixel_ratio": 1
+    },
+    {
+      "pose": "mine_road",
+      "at": [
+        8,
+        -70
+      ],
+      "camera": {
+        "x": 7.3,
+        "y": 3.2,
+        "z": -55.8
+      },
+      "ok": true,
+      "reps": 3,
+      "calls": [
+        146,
+        146,
+        146
+      ],
+      "tris": [
+        112158,
+        112158,
+        112158
+      ],
+      "geo": [
+        386,
+        386,
+        386
+      ],
+      "tex": [
+        49,
+        49,
+        49
+      ],
+      "median_calls": 146,
+      "min_calls": 146,
+      "max_calls": 146,
+      "median_triangles": 112158,
+      "tier": "full",
+      "canvas_px": "1280x720",
+      "effective_mpix": 0.92,
+      "perf_census": "ABSENT at this SHA",
+      "shadow_map_enabled": false,
+      "shadow_type": "1",
+      "pixel_ratio": 1
+    },
+    {
+      "pose": "mine_yard",
+      "at": [
+        8,
+        -91
+      ],
+      "camera": {
+        "x": 8,
+        "y": 3.3,
+        "z": -81.7
+      },
+      "ok": true,
+      "reps": 3,
+      "calls": [
+        120,
+        120,
+        120
+      ],
+      "tris": [
+        110160,
+        110160,
+        110160
+      ],
+      "geo": [
+        390,
+        390,
+        390
+      ],
+      "tex": [
+        50,
+        50,
+        50
+      ],
+      "median_calls": 120,
+      "min_calls": 120,
+      "max_calls": 120,
+      "median_triangles": 110160,
+      "tier": "full",
+      "canvas_px": "1280x720",
+      "effective_mpix": 0.92,
+      "perf_census": "ABSENT at this SHA",
+      "shadow_map_enabled": false,
+      "shadow_type": "1",
+      "pixel_ratio": 1
+    },
+    {
+      "pose": "mine_chamber",
+      "at": [
+        8,
+        -125
+      ],
+      "camera": {
+        "x": 9.5,
+        "y": -0.9,
+        "z": -118.7
+      },
+      "ok": true,
+      "reps": 3,
+      "calls": [
+        75,
+        75,
+        75
+      ],
+      "tris": [
+        97890,
+        97890,
+        97890
+      ],
+      "geo": [
+        390,
+        390,
+        390
+      ],
+      "tex": [
+        50,
+        50,
+        50
+      ],
+      "median_calls": 75,
+      "min_calls": 75,
+      "max_calls": 75,
+      "median_triangles": 97890,
+      "tier": "full",
+      "canvas_px": "1280x720",
+      "effective_mpix": 0.92,
+      "perf_census": "ABSENT at this SHA",
+      "shadow_map_enabled": false,
+      "shadow_type": "1",
+      "pixel_ratio": 1
+    }
+  ],
+  "world_total_calls": [
+    391,
+    382,
+    146,
+    120,
+    75
+  ],
+  "errors": [],
+  "duration_s": 16.7
+}

@@ -259,7 +259,8 @@ export class Game implements GameContract {
     else if (t === 'low' && avg > Game.RISE_TO_FULL) this.setTier('full');
   }
 
-  /** Step DOWN a quality tier (never back up mid-session). Viewport scale + far plane are
+  /** Set a quality tier (B17: both directions allowed; the hysteresis gates the climb).
+   *  Viewport scale + far plane are
    *  applied here; scene-side consumers read quality.grass/lowFx (World polls) or listen
    *  to 'quality.tier' / 'quality.changed'. */
   setTier(tier: QualityTier): void {

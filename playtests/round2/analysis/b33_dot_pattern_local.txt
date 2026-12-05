@@ -1,0 +1,9 @@
+SELFTEST (planted stripe lattice must be recovered at 2x spacing):
+   planted_12px     expect  24.0 px  recovered   23.9 px  strength 3146.59 vs noise-only 283.96  -> OK
+   planted_20px     expect  40.0 px  recovered   41.0 px  strength 2089.66 vs noise-only 283.96  -> OK
+   planted_34px     expect  68.0 px  recovered   66.2 px  strength 2688.63 vs noise-only 283.96  -> OK
+
+file                                        grnd     sky    surr  g/sky  g/surr  wl_px  verdict
+still_b33_abbey_floor.jpg                  81.27   78.41   81.27   1.04     1.0   59.9  no significant ground lattice
+still_b33_mine_floor.jpg                   38.03   50.95   38.04   0.75     1.0   58.1  no significant ground lattice
+still_b30_mine_chamber.jpg                 28.17   25.83   27.74   1.09    1.02   15.0  no significant ground lattice

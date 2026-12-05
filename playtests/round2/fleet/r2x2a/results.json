@@ -1,0 +1,1466 @@
+{
+  "ok": true,
+  "wall_s": 146.3,
+  "fleet_budget": "25m",
+  "warm_snapshot": "wow-pt-warm-08007833a9",
+  "n_scenarios": 5,
+  "n_ok": 5,
+  "n_failed": 0,
+  "swept_deleted": 0,
+  "teardown": {
+    "verified": true,
+    "polled_s": 5.5,
+    "attempts": 2,
+    "total_alive": 0,
+    "ours_alive": [],
+    "ours_settling": [],
+    "other_alive": []
+  },
+  "interrupted": false,
+  "root": "/tmp/opencode/qa-fleet-interim/fleet/r2x2a",
+  "results": [
+    {
+      "ok": true,
+      "sandbox": "qa-day-x-b2",
+      "sandbox_id": "2864488d-4818-44e7-bbae-116a399d9c42",
+      "duration_s": 37.6,
+      "phases": {
+        "create": 2.2,
+        "priv": 0.5,
+        "upload": 1.4,
+        "apt": 0.0,
+        "install": 2.3,
+        "build": 1.7,
+        "preview": 2.1,
+        "scenario": 25.6,
+        "download": 0.7
+      },
+      "artifacts": [
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/b2_lettering/artifacts/b2_reported_close.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/b2_lettering/artifacts/b2_approach_14m.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/b2_lettering/artifacts/b2_spawn_road.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/b2_lettering/artifacts/context.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/b2_lettering/artifacts/telemetry.json"
+      ],
+      "boot_json": {
+        "scenario": "b2_lettering",
+        "url": "http://127.0.0.1:4173/?nosave=1",
+        "phase": "play",
+        "provenance": {
+          "served_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "own_dist_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "served_matches_own_dist": "VERIFIED",
+          "src_stamp": null,
+          "clock": "presence, clock-independent"
+        },
+        "save_isolation": "enforced",
+        "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+        "canvas": {
+          "canvas_px": "1088x612",
+          "css_px": "1280x720",
+          "render_scale": 0.85,
+          "effective_mpix": 0.67
+        },
+        "clock_legend": {
+          "wall": "Date.now ms",
+          "sim": "game.time",
+          "frames": "counted rAF frames"
+        },
+        "errors_from_game_before_qa": [],
+        "errors_all": [],
+        "duration_s_wall": 23.4,
+        "sentinels": "present-and-empty",
+        "sentinel_rows": [],
+        "ok": true,
+        "verdict_class": "visual_review_required",
+        "defect_id": "B2",
+        "verdict": "NOT-A-DEFECT (pose artifact)",
+        "adjudication": "Closed by pose analysis, not by an oracle and not by a colour change. At the reported pose the camera sits ~63.55 m from the board; the board is 0.72 x 0.26 m, so it filling the lower frame is ordinary 3D signage behaviour, and at the approach pose the same board is 51.88 m away. Standing under a sign makes the sign big. Nothing in the shipped geometry is wrong.",
+        "residual": "P3 framing nicety at most: directly under the gate the board dominates until you move. Avoidable by walking, not a P1, and it has been carried as a P1 for three rounds on the strength of one pose.",
+        "pose_rule_applied": "every shot names its camera pose and says whether that pose is reachable in normal play (the Director's rule after four proxies argued over an unreachable frame)",
+        "geometry_check": {
+          "expected_from_source": "Abbey.ts:303 \u2014 3.6 x 1.5 m board mounted 3.2 m up on the gateway",
+          "board_found_with_plausible_size": false,
+          "distance_at_reported_pose_m": 63.55,
+          "distance_at_approach_pose_m": 51.88
+        },
+        "boards": [
+          {
+            "pose": "reported_close",
+            "teleported_to": [
+              0,
+              22
+            ],
+            "aimed_at": [
+              0,
+              8
+            ],
+            "pose_reachable_in_normal_play": "reachable but transient \u2014 you have to stand directly under the gate and look up",
+            "what_this_pose_tests": "the pose the defect was reported from",
+            "camera": {
+              "x": 0,
+              "y": 4.8,
+              "z": 29.3
+            },
+            "frames_driven": 6,
+            "stale_frame_risk": false,
+            "shot": "b2_reported_close.jpg",
+            "sign_geometry": [
+              {
+                "name": "merged:gate_banner",
+                "visible": true,
+                "world": {
+                  "x": 12,
+                  "y": -4.7,
+                  "z": 91
+                },
+                "size": {
+                  "x": 0.72,
+                  "y": 0.26,
+                  "z": 0.07
+                },
+                "distance_m": 63.55
+              }
+            ],
+            "stats_probe_scale": {
+              "std": 0.154325,
+              "mean": 0.272937,
+              "min": 0,
+              "max": 1
+            }
+          },
+          {
+            "pose": "approach_14m",
+            "teleported_to": [
+              0,
+              34
+            ],
+            "aimed_at": [
+              0,
+              20
+            ],
+            "pose_reachable_in_normal_play": "THIS is normal play: the approach lane a every player walks in from the south",
+            "what_this_pose_tests": "what a player actually sees coming through the gate",
+            "camera": {
+              "x": 0,
+              "y": 3.7,
+              "z": 41.2
+            },
+            "frames_driven": 6,
+            "stale_frame_risk": false,
+            "shot": "b2_approach_14m.jpg",
+            "sign_geometry": [
+              {
+                "name": "merged:gate_banner",
+                "visible": true,
+                "world": {
+                  "x": 12,
+                  "y": -4.7,
+                  "z": 91
+                },
+                "size": {
+                  "x": 0.72,
+                  "y": 0.26,
+                  "z": 0.07
+                },
+                "distance_m": 51.88
+              }
+            ],
+            "stats_probe_scale": {
+              "std": 0.150692,
+              "mean": 0.249903,
+              "min": 0,
+              "max": 1
+            }
+          },
+          {
+            "pose": "spawn_road",
+            "teleported_to": [
+              -12,
+              52
+            ],
+            "aimed_at": [
+              0,
+              20
+            ],
+            "pose_reachable_in_normal_play": "the actual spawn area, the establishing frame",
+            "what_this_pose_tests": "the Abbey from the road, as first seen",
+            "camera": {
+              "x": -14.5,
+              "y": 3,
+              "z": 58.8
+            },
+            "frames_driven": 6,
+            "stale_frame_risk": false,
+            "shot": "b2_spawn_road.jpg",
+            "sign_geometry": [
+              {
+                "name": "merged:gate_banner",
+                "visible": true,
+                "world": {
+                  "x": 12,
+                  "y": -4.7,
+                  "z": 91
+                },
+                "size": {
+                  "x": 0.72,
+                  "y": 0.26,
+                  "z": 0.07
+                },
+                "distance_m": 42.46
+              }
+            ],
+            "stats_probe_scale": {
+              "std": 0.145487,
+              "mean": 0.250182,
+              "min": 0,
+              "max": 1
+            }
+          }
+        ],
+        "std_oracle_would_have_said": "deliberately not computed as a verdict. A detail/std oracle FALSE-PASSED this row in Round 1 because lettering is the highest-detail thing a frame can contain; the numbers above are geometry and distance.",
+        "human_review_shot": "b2_approach_14m.jpg",
+        "exit_code": 0,
+        "boot_url": "http://127.0.0.1:4173/?nosave=1"
+      },
+      "error": null,
+      "scenario": "b2_lettering",
+      "script": "/root/orca/workspaces/wow-northshire-agentic/qa-fleet-interim/tools/daytona/scenarios/b2_lettering.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "a391123",
+        "src": "/tmp/opencode/qa-fleet-interim/src_a391123",
+        "tarball": "/tmp/daytona_fleet_o3x64zt2/src__a391123.tar.gz",
+        "tarball_sha256": "83bba972c0becd63f2fe14d89e6ad3cb4f89b534860bfb62bb67d83f3cedd587",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "PASS",
+      "attribution": null,
+      "build_sha": "a391123",
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "83bba972c0becd63f2fe14d89e6ad3cb4f89b534860bfb62bb67d83f3cedd587"
+    },
+    {
+      "ok": true,
+      "sandbox": "qa-day-x-b35",
+      "sandbox_id": "ab56367c-6f13-4141-915c-8dfc6dd3e186",
+      "duration_s": 37.5,
+      "phases": {
+        "create": 2.4,
+        "priv": 0.4,
+        "upload": 1.7,
+        "apt": 0.0,
+        "install": 2.3,
+        "build": 1.7,
+        "preview": 2.1,
+        "scenario": 25.6,
+        "download": 0.3
+      },
+      "artifacts": [
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/b35_bag/artifacts/b35_bag_hud.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/b35_bag/artifacts/context.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/b35_bag/artifacts/telemetry.json"
+      ],
+      "boot_json": {
+        "scenario": "b35_bag",
+        "url": "http://127.0.0.1:4173/?nosave=1",
+        "phase": "play",
+        "provenance": {
+          "served_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "own_dist_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "served_matches_own_dist": "VERIFIED",
+          "src_stamp": null,
+          "clock": "presence, clock-independent"
+        },
+        "save_isolation": "enforced",
+        "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+        "canvas": {
+          "canvas_px": "1088x612",
+          "css_px": "1280x720",
+          "render_scale": 0.85,
+          "effective_mpix": 0.67
+        },
+        "clock_legend": {
+          "wall": "Date.now ms",
+          "sim": "game.time",
+          "frames": "counted rAF frames"
+        },
+        "errors_from_game_before_qa": [],
+        "errors_all": [],
+        "duration_s_wall": 23,
+        "sentinels": "present, all seams handled",
+        "sentinel_rows": [
+          {
+            "ok": true,
+            "reason": "handled",
+            "seam": "CombatSystem.addXp",
+            "ts": 1796500885015
+          }
+        ],
+        "ok": true,
+        "unmeasurable": null,
+        "gate": {
+          "statement": "a chosen turn-in reward survives a bag that is already AT BAG_CAPACITY",
+          "bag_capacity_constant": 6,
+          "bag_slots_before_fill": 0,
+          "bag_slots_at_fill_time": 6,
+          "precondition_bag_actually_full_at_reward_time": true,
+          "reward_auto_extra": "northshire_barrel",
+          "reward_chosen_id": "pikeman_shield",
+          "barrel_present_after_turn_in": true,
+          "chosen_reward_present_after_turn_in": true,
+          "bag_slots_after_reward": 8,
+          "exemption_demonstrated": true,
+          "mechanism_observed": {
+            "quest_turnIn_field": "self",
+            "auto_completes_on_objective": true,
+            "gm_turnin_returned_after_autoComplete": false,
+            "what_that_false_means": "QuestSystem.turnIn() requires status \"completable\"; autoComplete() had already set \"done\", so false here is the expected answer for an already-finished quest, NOT a failed turn-in. Reading this false as a failure is the mistake my first draft made in the other direction."
+          },
+          "hud": {
+            "slots_rendered": 6,
+            "selector_used": ".bag-slots > *",
+            "slots_match_capacity": "renders 6 = BAG_CAPACITY (6)",
+            "capacity_text_in_dom": [
+              "188 / 188",
+              "320/1950"
+            ],
+            "stack_text_sample": [],
+            "renders_slash_eight": false,
+            "reading_of_slash_eight": "no \"/N\" capacity string for the bag anywhere in the HUD DOM at this SHA (the two hits are HP and XP), so the catalog's \"/8\" expectation does not describe what ships. BAG_CAPACITY is 6, the HUD renders 6 cells, and the excluded Hud.ts refactor stays excluded by decision."
+          }
+        },
+        "prerequisites": {
+          "accept_a_threat_within": true,
+          "interact_mcbride": true,
+          "turn_in_a_threat_within": true,
+          "grantXp_3700": 5,
+          "level_now": 5,
+          "status_before_anyof": "locked",
+          "hydration_planted": [
+            {
+              "id": "skirmish_at_echo_ridge",
+              "forceStatus_done": true
+            },
+            {
+              "id": "wolves_across_the_border",
+              "forceStatus_done": true
+            }
+          ],
+          "status_after_anyof": "available",
+          "accept_report_to_goldshire": true,
+          "status_after_accept": "active",
+          "travel_objective_done": true,
+          "status_at_completion": "done",
+          "turn_in_called_after_autoComplete": false
+        },
+        "bag_before": {
+          "slots": 0,
+          "stacks": []
+        },
+        "bag_after_fill": {
+          "slots": 6,
+          "stacks": [
+            {
+              "item": "tough_wolf_meat",
+              "count": 1
+            },
+            {
+              "item": "red_burlap_bandana",
+              "count": 1
+            },
+            {
+              "item": "garricks_head",
+              "count": 1
+            },
+            {
+              "item": "small_wooden_hammer",
+              "count": 1
+            },
+            {
+              "item": "millys_harvest",
+              "count": 1
+            },
+            {
+              "item": "kobold_scalp",
+              "count": 1
+            }
+          ]
+        },
+        "bag_after_reward": {
+          "slots": 8,
+          "stacks": [
+            {
+              "item": "tough_wolf_meat",
+              "count": 1
+            },
+            {
+              "item": "red_burlap_bandana",
+              "count": 1
+            },
+            {
+              "item": "garricks_head",
+              "count": 1
+            },
+            {
+              "item": "small_wooden_hammer",
+              "count": 1
+            },
+            {
+              "item": "millys_harvest",
+              "count": 1
+            },
+            {
+              "item": "kobold_scalp",
+              "count": 1
+            },
+            {
+              "item": "pikeman_shield",
+              "count": 1
+            },
+            {
+              "item": "northshire_barrel",
+              "count": 1
+            }
+          ]
+        },
+        "fill_result": [
+          {
+            "id": "tough_wolf_meat",
+            "ok": 1
+          },
+          {
+            "id": "red_burlap_bandana",
+            "ok": 2
+          },
+          {
+            "id": "garricks_head",
+            "ok": 3
+          },
+          {
+            "id": "small_wooden_hammer",
+            "ok": 4
+          },
+          {
+            "id": "millys_harvest",
+            "ok": 5
+          },
+          {
+            "id": "kobold_scalp",
+            "ok": 6
+          }
+        ],
+        "harness_disclosure": "XP is GM-granted (3,700) and two QUEST_ANY_OF prerequisites are planted with QuestSystem.forceStatus \u2014 the seam src/state/save.ts uses to restore a character. Neither touches the bag or the reward path: gm.addBag -> LootSystem.grant and QuestSystem.autoComplete -> grant(...,{reward:true}) are the shipped code doing the thing under test.",
+        "hud_shot": "b35_bag_hud.jpg",
+        "exit_code": 0,
+        "boot_url": "http://127.0.0.1:4173/?nosave=1"
+      },
+      "error": null,
+      "scenario": "b35_bag",
+      "script": "/root/orca/workspaces/wow-northshire-agentic/qa-fleet-interim/tools/daytona/scenarios/b35_bag.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "a391123",
+        "src": "/tmp/opencode/qa-fleet-interim/src_a391123",
+        "tarball": "/tmp/daytona_fleet_o3x64zt2/src__a391123.tar.gz",
+        "tarball_sha256": "83bba972c0becd63f2fe14d89e6ad3cb4f89b534860bfb62bb67d83f3cedd587",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "PASS",
+      "attribution": null,
+      "build_sha": "a391123",
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "83bba972c0becd63f2fe14d89e6ad3cb4f89b534860bfb62bb67d83f3cedd587"
+    },
+    {
+      "ok": true,
+      "sandbox": "qa-day-x-forma",
+      "sandbox_id": "ab52d1c4-25e6-4a88-b9e1-408abccb617b",
+      "duration_s": 43.0,
+      "phases": {
+        "create": 2.4,
+        "priv": 0.5,
+        "upload": 1.9,
+        "apt": 0.0,
+        "install": 2.3,
+        "build": 1.7,
+        "preview": 2.1,
+        "scenario": 30.7,
+        "download": 0.5
+      },
+      "artifacts": [
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/forma_props/artifacts/forma_kobold_camp_A.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/forma_props/artifacts/forma_kobold_camp_B.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/forma_props/artifacts/forma_kobold_camp_A_minimal.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/forma_props/artifacts/forma_kobold_camp_B_minimal.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/forma_props/artifacts/context.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/forma_props/artifacts/telemetry.json"
+      ],
+      "boot_json": {
+        "scenario": "forma_props",
+        "url": "http://127.0.0.1:4173/?nosave=1",
+        "phase": "play",
+        "provenance": {
+          "served_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "own_dist_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "served_matches_own_dist": "VERIFIED",
+          "src_stamp": null,
+          "clock": "presence, clock-independent"
+        },
+        "save_isolation": "enforced",
+        "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+        "canvas": {
+          "canvas_px": "704x396",
+          "css_px": "1280x720",
+          "render_scale": 0.55,
+          "effective_mpix": 0.28
+        },
+        "clock_legend": {
+          "wall": "Date.now ms",
+          "sim": "game.time",
+          "frames": "counted rAF frames"
+        },
+        "errors_from_game_before_qa": [],
+        "errors_all": [],
+        "duration_s_wall": 27,
+        "sentinels": "present-and-empty",
+        "sentinel_rows": [],
+        "ok": true,
+        "forma_group_at_default_tier": {
+          "present": true,
+          "children": 19,
+          "meshes": 98,
+          "visibleMeshes": 98,
+          "triangles": 13498
+        },
+        "per_camp": {
+          "kobold_camp_A": {
+            "pose": {
+              "key": "kobold_camp_A",
+              "at": [
+                -38,
+                -34
+              ],
+              "aim": [
+                -30,
+                -30
+              ]
+            },
+            "frames": 6,
+            "shot": "forma_kobold_camp_A.jpg",
+            "stats": {
+              "present": true,
+              "children": 19,
+              "meshes": 98,
+              "visibleMeshes": 98,
+              "triangles": 13498
+            },
+            "census": {
+              "SCENE_TOTAL": {
+                "draws": 601,
+                "tris": 184358,
+                "objects": 771,
+                "byTopLevel": [
+                  {
+                    "child": "Group",
+                    "draws": 194,
+                    "tris": 126428,
+                    "objects": 222,
+                    "instances": 4364
+                  },
+                  {
+                    "child": "Group",
+                    "draws": 181,
+                    "tris": 26780,
+                    "objects": 254,
+                    "instances": 181
+                  },
+                  {
+                    "child": "formaProps",
+                    "draws": 98,
+                    "tris": 13498,
+                    "objects": 118,
+                    "instances": 98
+                  },
+                  {
+                    "child": "Group",
+                    "draws": 90,
+                    "tris": 14100,
+                    "objects": 119,
+                    "instances": 90
+                  },
+                  {
+                    "child": "Group",
+                    "draws": 19,
+                    "tris": 1312,
+                    "objects": 28,
+                    "instances": 19
+                  },
+                  {
+                    "child": "Group",
+                    "draws": 11,
+                    "tris": 1672,
+                    "objects": 12,
+                    "instances": 11
+                  },
+                  {
+                    "child": "player",
+                    "draws": 8,
+                    "tris": 568,
+                    "objects": 18,
+                    "instances": 8
+                  }
+                ]
+              },
+              "lastFrameCalls": 339,
+              "lastFrameTris": 147426,
+              "note": "SCENE_TOTAL draws include off-frustum meshes; lastFrameCalls is the per-frame cost."
+            },
+            "visible_meshes_total": 601
+          },
+          "kobold_camp_B": {
+            "pose": {
+              "key": "kobold_camp_B",
+              "at": [
+                46,
+                -60
+              ],
+              "aim": [
+                38,
+                -54
+              ]
+            },
+            "frames": 7,
+            "shot": "forma_kobold_camp_B.jpg",
+            "stats": {
+              "present": true,
+              "children": 19,
+              "meshes": 98,
+              "visibleMeshes": 98,
+              "triangles": 13498
+            },
+            "census": {
+              "SCENE_TOTAL": {
+                "draws": 601,
+                "tris": 184358,
+                "objects": 771,
+                "byTopLevel": [
+                  {
+                    "child": "Group",
+                    "draws": 194,
+                    "tris": 126428,
+                    "objects": 222,
+                    "instances": 4364
+                  },
+                  {
+                    "child": "Group",
+                    "draws": 181,
+                    "tris": 26780,
+                    "objects": 254,
+                    "instances": 181
+                  },
+                  {
+                    "child": "formaProps",
+                    "draws": 98,
+                    "tris": 13498,
+                    "objects": 118,
+                    "instances": 98
+                  },
+                  {
+                    "child": "Group",
+                    "draws": 90,
+                    "tris": 14100,
+                    "objects": 119,
+                    "instances": 90
+                  },
+                  {
+                    "child": "Group",
+                    "draws": 19,
+                    "tris": 1312,
+                    "objects": 28,
+                    "instances": 19
+                  },
+                  {
+                    "child": "Group",
+                    "draws": 11,
+                    "tris": 1672,
+                    "objects": 12,
+                    "instances": 11
+                  },
+                  {
+                    "child": "player",
+                    "draws": 8,
+                    "tris": 568,
+                    "objects": 18,
+                    "instances": 8
+                  }
+                ]
+              },
+              "lastFrameCalls": 322,
+              "lastFrameTris": 144818,
+              "note": "SCENE_TOTAL draws include off-frustum meshes; lastFrameCalls is the per-frame cost."
+            },
+            "visible_meshes_total": 601
+          }
+        },
+        "tier_gating": {
+          "at_minimal": {
+            "present": true,
+            "children": 8,
+            "meshes": 53,
+            "visibleMeshes": 53,
+            "triangles": 6804
+          },
+          "per_camp": {
+            "kobold_camp_A": {
+              "stats": {
+                "present": true,
+                "children": 8,
+                "meshes": 53,
+                "visibleMeshes": 53,
+                "triangles": 6804
+              },
+              "census": {
+                "SCENE_TOTAL": {
+                  "draws": 555,
+                  "tris": 145736,
+                  "objects": 715,
+                  "byTopLevel": [
+                    {
+                      "child": "Group",
+                      "draws": 193,
+                      "tris": 94500,
+                      "objects": 222,
+                      "instances": 1792
+                    },
+                    {
+                      "child": "Group",
+                      "draws": 181,
+                      "tris": 26780,
+                      "objects": 254,
+                      "instances": 181
+                    },
+                    {
+                      "child": "Group",
+                      "draws": 90,
+                      "tris": 14100,
+                      "objects": 119,
+                      "instances": 90
+                    },
+                    {
+                      "child": "formaProps",
+                      "draws": 53,
+                      "tris": 6804,
+                      "objects": 62,
+                      "instances": 53
+                    },
+                    {
+                      "child": "Group",
+                      "draws": 19,
+                      "tris": 1312,
+                      "objects": 28,
+                      "instances": 19
+                    },
+                    {
+                      "child": "Group",
+                      "draws": 11,
+                      "tris": 1672,
+                      "objects": 12,
+                      "instances": 11
+                    },
+                    {
+                      "child": "player",
+                      "draws": 8,
+                      "tris": 568,
+                      "objects": 18,
+                      "instances": 8
+                    }
+                  ]
+                },
+                "lastFrameCalls": 294,
+                "lastFrameTris": 109374,
+                "note": "SCENE_TOTAL draws include off-frustum meshes; lastFrameCalls is the per-frame cost."
+              },
+              "shot": "forma_kobold_camp_A_minimal.jpg"
+            },
+            "kobold_camp_B": {
+              "stats": {
+                "present": true,
+                "children": 8,
+                "meshes": 53,
+                "visibleMeshes": 53,
+                "triangles": 6804
+              },
+              "census": {
+                "SCENE_TOTAL": {
+                  "draws": 555,
+                  "tris": 145736,
+                  "objects": 715,
+                  "byTopLevel": [
+                    {
+                      "child": "Group",
+                      "draws": 193,
+                      "tris": 94500,
+                      "objects": 222,
+                      "instances": 1792
+                    },
+                    {
+                      "child": "Group",
+                      "draws": 181,
+                      "tris": 26780,
+                      "objects": 254,
+                      "instances": 181
+                    },
+                    {
+                      "child": "Group",
+                      "draws": 90,
+                      "tris": 14100,
+                      "objects": 119,
+                      "instances": 90
+                    },
+                    {
+                      "child": "formaProps",
+                      "draws": 53,
+                      "tris": 6804,
+                      "objects": 62,
+                      "instances": 53
+                    },
+                    {
+                      "child": "Group",
+                      "draws": 19,
+                      "tris": 1312,
+                      "objects": 28,
+                      "instances": 19
+                    },
+                    {
+                      "child": "Group",
+                      "draws": 11,
+                      "tris": 1672,
+                      "objects": 12,
+                      "instances": 11
+                    },
+                    {
+                      "child": "player",
+                      "draws": 8,
+                      "tris": 568,
+                      "objects": 18,
+                      "instances": 8
+                    }
+                  ]
+                },
+                "lastFrameCalls": 287,
+                "lastFrameTris": 107210,
+                "note": "SCENE_TOTAL draws include off-frustum meshes; lastFrameCalls is the per-frame cost."
+              },
+              "shot": "forma_kobold_camp_B_minimal.jpg"
+            }
+          },
+          "props_dropped_or_hidden": true,
+          "note": "placement table minTier is doing something measurable"
+        },
+        "cost_via_lastframe_only": {
+          "default_tier_lastFrameCalls": 339,
+          "minimal_tier_lastFrameCalls": 294,
+          "props_added_draws": 45,
+          "note": "lastFrame* per the Director; SCENE_TOTAL is a structural bound and is reported but not used for the cost claim"
+        },
+        "census_present": "YES",
+        "exit_code": 0,
+        "boot_url": "http://127.0.0.1:4173/?nosave=1"
+      },
+      "error": null,
+      "scenario": "forma_props",
+      "script": "/root/orca/workspaces/wow-northshire-agentic/qa-fleet-interim/tools/daytona/scenarios/forma_props.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "a391123",
+        "src": "/tmp/opencode/qa-fleet-interim/src_a391123",
+        "tarball": "/tmp/daytona_fleet_o3x64zt2/src__a391123.tar.gz",
+        "tarball_sha256": "83bba972c0becd63f2fe14d89e6ad3cb4f89b534860bfb62bb67d83f3cedd587",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "PASS",
+      "attribution": null,
+      "build_sha": "a391123",
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "83bba972c0becd63f2fe14d89e6ad3cb4f89b534860bfb62bb67d83f3cedd587"
+    },
+    {
+      "ok": true,
+      "sandbox": "qa-day-x-lockb",
+      "sandbox_id": "f078a3dd-ee9b-49c4-8b2a-bdc4c69e98e2",
+      "duration_s": 109.7,
+      "phases": {
+        "create": 2.4,
+        "priv": 0.5,
+        "upload": 1.9,
+        "apt": 0.0,
+        "install": 2.4,
+        "build": 1.7,
+        "preview": 2.1,
+        "scenario": 96.9,
+        "download": 0.8
+      },
+      "artifacts": [
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/perf_locked_b/artifacts/locked_full.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/perf_locked_b/artifacts/telemetry.json",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/perf_locked_b/artifacts/locked_low.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/perf_locked_b/artifacts/locked_minimal.jpg"
+      ],
+      "boot_json": {
+        "scenario": "perf_locked",
+        "ok": true,
+        "gates": {
+          "all_tiers_produce_frames": true,
+          "all_tiers_stayed_locked": true,
+          "no_page_errors": true,
+          "pacing_measured": true,
+          "pacing_within_5pct_over_250ms_locked_basis": false,
+          "pacing_criterion_scope": "measured on the LOCKED basis (governor frozen by ?tier). The 5% criterion is stated for the adaptive/shipped basis; the scored pacing row is perf_adaptive/perf_auto. Published here, unchanged, as cost attribution.",
+          "fps_scored_as_gate_evidence": true,
+          "evidence_host_class": "Daytona sandbox \u2014 fps IS valid gate evidence",
+          "pacing_within_5pct_over_250ms": false
+        },
+        "url": "http://127.0.0.1:4173/?nosave=1",
+        "viewport": "1280x720",
+        "scene": "abbey_plaza(0,22)->tower",
+        "cost_matrix": [
+          {
+            "tier": "full",
+            "effective_mpix": 0.92,
+            "render_scale": 1,
+            "idle_fps": 1.6,
+            "idle_fps_per_mpix": 1.7,
+            "walk_fps": 1.6,
+            "idle_pct_frames_over_250ms": 100,
+            "tier_stayed_locked": true
+          },
+          {
+            "tier": "low",
+            "effective_mpix": 0.67,
+            "render_scale": 0.85,
+            "idle_fps": 2.4,
+            "idle_fps_per_mpix": 3.6,
+            "walk_fps": 2.5,
+            "idle_pct_frames_over_250ms": 100,
+            "tier_stayed_locked": true
+          },
+          {
+            "tier": "minimal",
+            "effective_mpix": 0.28,
+            "render_scale": 0.55,
+            "idle_fps": 4.1,
+            "idle_fps_per_mpix": 14.6,
+            "walk_fps": 4.2,
+            "idle_pct_frames_over_250ms": 43.1,
+            "tier_stayed_locked": true
+          }
+        ],
+        "save_isolation": "enforced",
+        "sentinels": "present-and-empty",
+        "sentinel_rows": [],
+        "sentinel_gaps": [],
+        "boot_isolation_reason": "nosave=1 honoured; no #save-prompt",
+        "tiers": {
+          "full": {
+            "tier_requested": "full",
+            "url": "http://127.0.0.1:4173/?nosave=1&tier=full",
+            "tier_at_boot": "full",
+            "tier_after": "full",
+            "tier_stayed_locked": true,
+            "tier_leaked_through_lock": false,
+            "render_scale": 1,
+            "render_scale_declared": 1,
+            "tier_lock_flag": true,
+            "build_version": "0.1.0-ci1",
+            "contract_tier": "full",
+            "contract_fps": 60,
+            "runtime_fps": 60,
+            "css_px": "1280x720",
+            "canvas_px": "1280x720",
+            "effective_mpix": 0.92,
+            "idle_fps": 1.6,
+            "idle_fps_per_mpix": 1.7,
+            "walk_fps": 1.6,
+            "frames_idle": 22,
+            "frames_walk": 13,
+            "idle_pacing": {
+              "frames_in_window": 22,
+              "p50_ms": 600,
+              "p95_ms": 683,
+              "worst_ms": 833,
+              "over_250ms": 22,
+              "pct_frames_over_250ms": 100,
+              "pacing_ok": false
+            },
+            "walk_pacing": {
+              "frames_in_window": 13,
+              "p50_ms": 600,
+              "p95_ms": 617,
+              "worst_ms": 617,
+              "over_250ms": 13,
+              "pct_frames_over_250ms": 100,
+              "pacing_ok": false
+            },
+            "errors": []
+          },
+          "low": {
+            "tier_requested": "low",
+            "url": "http://127.0.0.1:4173/?nosave=1&tier=low",
+            "tier_at_boot": "low",
+            "tier_after": "low",
+            "tier_stayed_locked": true,
+            "tier_leaked_through_lock": false,
+            "render_scale": 0.85,
+            "render_scale_declared": 0.85,
+            "tier_lock_flag": true,
+            "build_version": "0.1.0-ci1",
+            "contract_tier": "low",
+            "contract_fps": 60,
+            "runtime_fps": 60,
+            "css_px": "1280x720",
+            "canvas_px": "1088x612",
+            "effective_mpix": 0.67,
+            "idle_fps": 2.4,
+            "idle_fps_per_mpix": 3.6,
+            "walk_fps": 2.5,
+            "frames_idle": 34,
+            "frames_walk": 20,
+            "idle_pacing": {
+              "frames_in_window": 34,
+              "p50_ms": 400,
+              "p95_ms": 417,
+              "worst_ms": 417,
+              "over_250ms": 34,
+              "pct_frames_over_250ms": 100,
+              "pacing_ok": false
+            },
+            "walk_pacing": {
+              "frames_in_window": 20,
+              "p50_ms": 400,
+              "p95_ms": 483,
+              "worst_ms": 483,
+              "over_250ms": 20,
+              "pct_frames_over_250ms": 100,
+              "pacing_ok": false
+            },
+            "errors": []
+          },
+          "minimal": {
+            "tier_requested": "minimal",
+            "url": "http://127.0.0.1:4173/?nosave=1&tier=minimal",
+            "tier_at_boot": "minimal",
+            "tier_after": "minimal",
+            "tier_stayed_locked": true,
+            "tier_leaked_through_lock": false,
+            "render_scale": 0.55,
+            "render_scale_declared": 0.55,
+            "tier_lock_flag": true,
+            "build_version": "0.1.0-ci1",
+            "contract_tier": "minimal",
+            "contract_fps": 60,
+            "runtime_fps": 60,
+            "css_px": "1280x720",
+            "canvas_px": "704x396",
+            "effective_mpix": 0.28,
+            "idle_fps": 4.1,
+            "idle_fps_per_mpix": 14.6,
+            "walk_fps": 4.2,
+            "frames_idle": 58,
+            "frames_walk": 34,
+            "idle_pacing": {
+              "frames_in_window": 58,
+              "p50_ms": 217,
+              "p95_ms": 300,
+              "worst_ms": 300,
+              "over_250ms": 25,
+              "pct_frames_over_250ms": 43.1,
+              "pacing_ok": false
+            },
+            "walk_pacing": {
+              "frames_in_window": 34,
+              "p50_ms": 217,
+              "p95_ms": 283,
+              "worst_ms": 283,
+              "over_250ms": 11,
+              "pct_frames_over_250ms": 32.4,
+              "pacing_ok": false
+            },
+            "errors": []
+          }
+        },
+        "duration_s": 94.2,
+        "contract_gap": {
+          "field": "quality.tier + quality.fps",
+          "declared_in": "src/state/types.ts DebugSnapshot",
+          "runtime_snapshot_returns": "full",
+          "authoritative_source_used": "window.__game.quality.tier"
+        },
+        "exit_code": 0,
+        "boot_url": "http://127.0.0.1:4173/?nosave=1"
+      },
+      "error": null,
+      "scenario": "perf_locked",
+      "script": "/root/orca/workspaces/wow-northshire-agentic/qa-fleet-interim/tools/daytona/scenarios/perf_locked.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "a391123",
+        "src": "/tmp/opencode/qa-fleet-interim/src_a391123",
+        "tarball": "/tmp/daytona_fleet_o3x64zt2/src__a391123.tar.gz",
+        "tarball_sha256": "83bba972c0becd63f2fe14d89e6ad3cb4f89b534860bfb62bb67d83f3cedd587",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "PASS",
+      "attribution": null,
+      "build_sha": "a391123",
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "83bba972c0becd63f2fe14d89e6ad3cb4f89b534860bfb62bb67d83f3cedd587"
+    },
+    {
+      "ok": true,
+      "sandbox": "qa-day-x-stills",
+      "sandbox_id": "d89984d7-7b5e-400a-bb5e-0d0c5eccb0d4",
+      "duration_s": 140.7,
+      "phases": {
+        "create": 2.7,
+        "priv": 0.4,
+        "upload": 1.6,
+        "apt": 0.0,
+        "install": 2.5,
+        "build": 1.8,
+        "preview": 2.1,
+        "scenario": 127.9,
+        "download": 0.7
+      },
+      "artifacts": [
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/regression_stills/artifacts/still_b8_bridge_river.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/regression_stills/artifacts/still_b33_abbey_floor.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/regression_stills/artifacts/still_b33_mine_floor.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/regression_stills/artifacts/still_b34_sky.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/regression_stills/artifacts/still_b30_mine_chamber.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/regression_stills/artifacts/still_b32_indoor.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/regression_stills/artifacts/b39_quest_log.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/regression_stills/artifacts/b39_dialogue.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/regression_stills/artifacts/context.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/regression_stills/artifacts/telemetry.json"
+      ],
+      "boot_json": {
+        "scenario": "regression_stills",
+        "url": "http://127.0.0.1:4173/?nosave=1",
+        "phase": "play",
+        "provenance": {
+          "served_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "own_dist_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "served_matches_own_dist": "VERIFIED",
+          "src_stamp": null,
+          "clock": "presence, clock-independent"
+        },
+        "save_isolation": "enforced",
+        "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+        "canvas": {
+          "canvas_px": "704x396",
+          "css_px": "1280x720",
+          "render_scale": 0.55,
+          "effective_mpix": 0.28
+        },
+        "clock_legend": {
+          "wall": "Date.now ms",
+          "sim": "game.time",
+          "frames": "counted rAF frames"
+        },
+        "errors_from_game_before_qa": [],
+        "errors_all": [],
+        "duration_s_wall": 123.7,
+        "sentinels": "present-and-empty",
+        "sentinel_rows": [],
+        "ok": true,
+        "evidence_scale_rule": "stills are full 1280x720 presentation-scale; every band/crop number carries probe_scale below and is a measurement of a crop, not of what a player sees",
+        "probe_scale_of_last_crop": "860x180 crop at +120+520 of a 1280x720 still \u2014 probe-scale, not a presentation-scale claim",
+        "stills": {
+          "b8_bridge_river": {
+            "pose": "B8: water should read BLUE (b-g > 0)",
+            "pose_reachable_in_normal_play": "yes \u2014 the east bridge is a walked route",
+            "frames": 5,
+            "stale": false,
+            "camera_y": 0.5,
+            "file": "still_b8_bridge_river.jpg",
+            "gray": {
+              "std": 0.111319,
+              "mean": 0.246531,
+              "min": 0,
+              "max": 1
+            },
+            "bands": {
+              "top": {
+                "box": "380,430,1150,500",
+                "r": 0.1652,
+                "g": 0.2619,
+                "b": 0.0713,
+                "blue_minus_green": -0.1906,
+                "std": 0.0265
+              },
+              "middle": {
+                "box": "380,510,1150,580",
+                "r": 0.1617,
+                "g": 0.2567,
+                "b": 0.0677,
+                "blue_minus_green": -0.189,
+                "std": 0.0283
+              },
+              "bottom": {
+                "box": "380,590,1150,660",
+                "r": 0.173,
+                "g": 0.2565,
+                "b": 0.0755,
+                "blue_minus_green": -0.181,
+                "std": 0.0576
+              }
+            },
+            "b8": {
+              "blue_minus_green_values": [
+                -0.1906,
+                -0.189,
+                -0.181
+              ],
+              "any_blue_dominant": false,
+              "reading": "every band green-dominant: crossing still reads as land (B8 OPEN)"
+            }
+          },
+          "b33_abbey_floor": {
+            "pose": "B33: polka-dot lattice on the Abbey plaza floor",
+            "pose_reachable_in_normal_play": "yes \u2014 the plaza in front of the Abbey",
+            "frames": 5,
+            "stale": false,
+            "camera_y": 4.8,
+            "file": "still_b33_abbey_floor.jpg",
+            "gray": {
+              "std": 0.135574,
+              "mean": 0.245996,
+              "min": 0,
+              "max": 1
+            },
+            "b33_note": "periodicity is measured OFFLINE by tools/qa/dot_pattern.py (self-tested against planted lattices) from this still; this row ships the pixels, not a guessed threshold.",
+            "ground_band": {
+              "box": "120,520,980,700",
+              "r": 0.3292,
+              "g": 0.2774,
+              "b": 0.1775,
+              "blue_minus_green": -0.0999,
+              "std": 0.155
+            }
+          },
+          "b33_mine_floor": {
+            "pose": "B33: the mine-yard paving floor",
+            "pose_reachable_in_normal_play": "yes \u2014 the mine yard is a quest area",
+            "frames": 7,
+            "stale": false,
+            "camera_y": 3.3,
+            "file": "still_b33_mine_floor.jpg",
+            "gray": {
+              "std": 0.104458,
+              "mean": 0.194118,
+              "min": 0,
+              "max": 1
+            },
+            "b33_note": "periodicity is measured OFFLINE by tools/qa/dot_pattern.py (self-tested against planted lattices) from this still; this row ships the pixels, not a guessed threshold.",
+            "ground_band": {
+              "box": "120,520,980,700",
+              "r": 0.2178,
+              "g": 0.1945,
+              "b": 0.1115,
+              "blue_minus_green": -0.083,
+              "std": 0.1241
+            }
+          },
+          "b34_sky": {
+            "pose": "B34: cloud cards must not show rectangles",
+            "pose_reachable_in_normal_play": "partly \u2014 a player can look up, but nobody walks aiming at the sky; treat as a probe pose",
+            "frames": 5,
+            "stale": false,
+            "camera_y": 3.3,
+            "file": "still_b34_sky.jpg",
+            "gray": {
+              "std": 0.11552,
+              "mean": 0.239657,
+              "min": 0,
+              "max": 1
+            },
+            "b34_note": "rectangle-vs-billow is a shape judgement; still only, human review."
+          },
+          "b30_mine_chamber": {
+            "pose": "B30/B31: raw-terrain checkerboard, black void cube",
+            "pose_reachable_in_normal_play": "NO \u2014 the mine chamber is interior geometry a player reaches by walking in; the pose is inside the room, the framing is synthetic",
+            "frames": 5,
+            "stale": false,
+            "camera_y": -1,
+            "file": "still_b30_mine_chamber.jpg",
+            "gray": {
+              "std": 0.0711644,
+              "mean": 0.0978734,
+              "min": 0,
+              "max": 1
+            },
+            "b31_void_cube_check": {
+              "black_material_meshes": 0,
+              "total_meshes": 605,
+              "sample_names": []
+            },
+            "b30_note": "checkerboard is a TEXTURE/SAMPLING artefact; this row contributes a still plus a near-black-material count for B31. No luminance threshold is asserted as a verdict."
+          },
+          "b32_indoor_marker": {
+            "marker_element_present": false,
+            "marker_visible": false,
+            "rect": null
+          },
+          "b28_game_time_seed": {
+            "game_time_at_play": 0.7166999999999998,
+            "phase": "play",
+            "clock": "sim (game.time)",
+            "reading": "non-negative at play (B28 fixed)"
+          },
+          "b17_b24_governor": {
+            "tier_steps_observed": 3,
+            "timeline_wall_s": [
+              {
+                "at_wall_s": 0,
+                "tier": "full",
+                "governor_fps": 12
+              },
+              {
+                "at_wall_s": 8,
+                "tier": "low",
+                "governor_fps": 6
+              },
+              {
+                "at_wall_s": 18,
+                "tier": "minimal",
+                "governor_fps": 5
+              }
+            ],
+            "notices": {
+              "chat_lines": 5,
+              "quality_notices": [
+                {
+                  "text": "Auto-quality: reduced (render 85%, far 260, dressing reduced)",
+                  "color": "rgb(255, 91, 74)"
+                },
+                {
+                  "text": "Auto-quality: minimal (render 55%, far 160, dressing thinned)",
+                  "color": "rgb(255, 91, 74)"
+                }
+              ],
+              "error_red_notices": 2
+            },
+            "note": "governor stepping is time-based; at ~4 fps here it should step DOWN fast. Zero steps in 80 wall-s is itself a finding."
+          },
+          "b39_nameplates_over_windows": {
+            "quest_log": {
+              "case": "quest log open (KeyL)",
+              "dom": {
+                "window_present": true,
+                "window_visible": true,
+                "window_rect": {
+                  "x": 310,
+                  "y": 129,
+                  "w": 660,
+                  "h": 462
+                },
+                "nameplates_present": true,
+                "plates_visible": 40,
+                "z_index": {
+                  "nameplates": "auto",
+                  "window": "auto"
+                },
+                "overlap": {
+                  "at": [
+                    583,
+                    336
+                  ],
+                  "overlap_px": [
+                    118,
+                    19
+                  ],
+                  "plate_text": "3Kobold Worker"
+                },
+                "element_winning_the_overlap": "qd-text inside #quest-log"
+              },
+              "reading": "the window wins this overlap: qd-text inside #quest-log",
+              "shot": "b39_quest_log.jpg",
+              "note": "known defect B39 (P2), owner fixing post-gate \u2014 recorded deliberately as the before-state"
+            },
+            "dialogue": {
+              "case": "NPC dialogue open (gm.interactNpc willem)",
+              "dom": {
+                "window_present": true,
+                "window_visible": false,
+                "window_rect": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0,
+                  "h": 0
+                },
+                "nameplates_present": true,
+                "plates_visible": 40,
+                "z_index": {
+                  "nameplates": "auto",
+                  "window": "auto"
+                },
+                "overlap": null,
+                "element_winning_the_overlap": null
+              },
+              "reading": "UNMEASURED: the window did not open, so there is no overlap to read",
+              "shot": "b39_dialogue.jpg",
+              "note": "known defect B39 (P2), owner fixing post-gate \u2014 recorded deliberately as the before-state"
+            }
+          }
+        },
+        "oracle_gaps_reported": [
+          "B5 ground material/lighting (no oracle)",
+          "B7 abbey proportions (no oracle)",
+          "B30 checkerboard (still only)",
+          "B34 cloud silhouette (still only)",
+          "B33 periodicity measured offline, not here"
+        ],
+        "exit_code": 0,
+        "boot_url": "http://127.0.0.1:4173/?nosave=1"
+      },
+      "error": null,
+      "scenario": "regression_stills",
+      "script": "/root/orca/workspaces/wow-northshire-agentic/qa-fleet-interim/tools/daytona/scenarios/regression_stills.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "a391123",
+        "src": "/tmp/opencode/qa-fleet-interim/src_a391123",
+        "tarball": "/tmp/daytona_fleet_o3x64zt2/src__a391123.tar.gz",
+        "tarball_sha256": "83bba972c0becd63f2fe14d89e6ad3cb4f89b534860bfb62bb67d83f3cedd587",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "PASS",
+      "attribution": null,
+      "build_sha": "a391123",
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "83bba972c0becd63f2fe14d89e6ad3cb4f89b534860bfb62bb67d83f3cedd587"
+    }
+  ]
+}

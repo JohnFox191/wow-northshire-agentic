@@ -1,0 +1,62 @@
+{
+  "scenario": "regression_stills",
+  "ok": true,
+  "gates": {
+    "B28_game_time_nonnegative_after_play": true,
+    "B17_B24_notice_observed": true
+  },
+  "B28": {
+    "game_time_sim_s": 0.5332000000000002,
+    "clock": "sim (window.__game.time = elapsed-session s, clamped dt)",
+    "after_play": "play",
+    "last_known_bad": -0.4285,
+    "shot": "rs_b28_after_play.jpg"
+  },
+  "B17_B24": {
+    "notices": [
+      {
+        "text": "Auto-quality: reduced (render 85%, far 260, dressing reduced)",
+        "color": "rgb(255, 91, 74)",
+        "cls": "chat-line ch-system"
+      },
+      {
+        "text": "Auto-quality: minimal (render 55%, far 160, dressing thinned)",
+        "color": "rgb(255, 91, 74)",
+        "cls": "chat-line ch-system"
+      }
+    ],
+    "notices_red_error_class": true,
+    "notices_persist_after_15s": true,
+    "tier_trail": [
+      {
+        "t_s": 0,
+        "tier": "full"
+      },
+      {
+        "t_s": 5,
+        "tier": "low"
+      },
+      {
+        "t_s": 17,
+        "tier": "minimal"
+      }
+    ],
+    "css": ".ch-system{color:#ff5b4a}=error-red; Chat keeps 80 lines no expiry",
+    "shot": "rs_b17_b24_notices.jpg",
+    "note": "red + persisting == the reported behaviour; whether that is wrong is a design call, not this oracle"
+  },
+  "B33": {
+    "abbey_courtyard_shot": "rs_b33_abbey_courtyard.jpg",
+    "abbey_in_front": true,
+    "mine_yard_shot": "rs_b33_mine_yard.jpg",
+    "portal_in_front": true,
+    "oracle": "polka-dot = host-side tools/qa/dot_pattern.py on these stills; NOT-ENFORCEABLE-IN-SCENARIO"
+  },
+  "B34": {
+    "sky_shot": "rs_b34_sky.jpg",
+    "oracle": "rectangular cloud silhouettes = human look on rs_b34_sky.jpg; NOT-ENFORCEABLE-IN-SCENARIO"
+  },
+  "errors": [],
+  "boot_url": "http://127.0.0.1:4173/?nosave=1",
+  "duration_s": 110.4
+}

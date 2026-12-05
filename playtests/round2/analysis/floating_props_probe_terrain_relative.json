@@ -1,0 +1,32 @@
+{
+ "out": {
+  "ground_mesh": {
+   "name": "props_0",
+   "size_m": [
+    271,
+    23,
+    134
+   ],
+   "vertex_count": 14364
+  },
+  "groups_measured": 151,
+  "gap_gt_1m_with_a_reliable_ground_sample": 1,
+  "worst_gaps": [
+   {
+    "label": "abbey_13",
+    "meshes": 1,
+    "min_y_m": 3.22,
+    "centre_xz": [
+     0,
+     28.4
+    ],
+    "ground_y_at_centre": 1.14,
+    "ground_sample_dist_m": 7.8,
+    "gap_above_ground_m": 2.08,
+    "nonfinite_meshes": 0
+   }
+  ],
+  "caveat": "gap = prop lowest point minus the ground mesh vertex nearest the prop centre. On a cliff or slope the nearest vertex is not necessarily the surface the prop was meant to sit on, so a large gap is a question for the level designer, not a verdict."
+ },
+ "errors": []
+}

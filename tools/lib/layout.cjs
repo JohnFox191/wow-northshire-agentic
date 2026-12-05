@@ -136,6 +136,9 @@ const SHOTS = {
   endcard: '10_endcard_gate.jpg',
   mine: '11_mine_entrance.jpg',
   heroVista: '00_hero_vista_abbey_plaza.jpg',
+  b2SignPose: '12_b2_sign_pose.jpg',
+  mineAlive: '14_b3_mine_entrance_alive.jpg',
+  mineChamber: '15_mine_chamber.jpg',
 };
 
 /**

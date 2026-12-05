@@ -1,0 +1,1158 @@
+{
+  "scenario": "interact_loot_corpse",
+  "ok": true,
+  "url": "http://127.0.0.1:4173/",
+  "camp": {
+    "x": -14,
+    "z": -72
+  },
+  "viewport": "1280x720",
+  "target_mob": {
+    "id": "kobold_vermin_6",
+    "kind": "kobold_vermin",
+    "name": "Kobold Vermin",
+    "hp": 65,
+    "x": -14.6,
+    "z": -74.4
+  },
+  "kill": {
+    "method": "debug_gm.killAll",
+    "died": true,
+    "fight_ms": 16500,
+    "debug_kill": 7,
+    "bandage_presses": 0,
+    "mob_hp_start": 56,
+    "mob_hp_min": 0
+  },
+  "corpses_found": 6,
+  "corpses": [
+    {
+      "id": "kobold_vermin_6",
+      "kind": "kobold_vermin",
+      "name": "Kobold Vermin",
+      "x": -14.4,
+      "z": -73.5,
+      "state": "dead",
+      "dist": 1.9
+    },
+    {
+      "id": "kobold_vermin_7",
+      "kind": "kobold_vermin",
+      "name": "Kobold Vermin",
+      "x": -17.4,
+      "z": -64.6,
+      "state": "dead",
+      "dist": 7.9
+    },
+    {
+      "id": "kobold_vermin_4",
+      "kind": "kobold_vermin",
+      "name": "Kobold Vermin",
+      "x": -7.6,
+      "z": -65.2,
+      "state": "dead",
+      "dist": 9.1
+    },
+    {
+      "id": "kobold_vermin_3",
+      "kind": "kobold_vermin",
+      "name": "Kobold Vermin",
+      "x": -16.8,
+      "z": -52.4,
+      "state": "dead",
+      "dist": 19.5
+    },
+    {
+      "id": "kobold_vermin_5",
+      "kind": "kobold_vermin",
+      "name": "Kobold Vermin",
+      "x": 14.8,
+      "z": -56.4,
+      "state": "dead",
+      "dist": 32.5
+    },
+    {
+      "id": "kobold_vermin_1",
+      "kind": "kobold_vermin",
+      "name": "Kobold Vermin",
+      "x": 17.1,
+      "z": -52.9,
+      "state": "dead",
+      "dist": 36.3
+    }
+  ],
+  "corpse_looted": {
+    "id": "kobold_vermin_6",
+    "kind": "kobold_vermin",
+    "name": "Kobold Vermin",
+    "x": -14.4,
+    "z": -73.5,
+    "state": "dead",
+    "dist": 1.9,
+    "stood": {
+      "x": -13.9,
+      "z": -71.6
+    }
+  },
+  "loot_window_opened_by": "key_E",
+  "loot_window_final": {
+    "present": true,
+    "hidden": true,
+    "visible": false,
+    "title": "Loot: Kobold Vermin",
+    "tiles": [
+      {
+        "text": "5 copper",
+        "title": "5 copper",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      }
+    ],
+    "empty_note": ""
+  },
+  "tile_clicks": [
+    {
+      "i": 0,
+      "label": "5 copper",
+      "how": "locator_click",
+      "clicked": true,
+      "money_events_after": 1,
+      "loot_events_after": 0
+    }
+  ],
+  "money_before_copper": 0,
+  "money_after_copper": 5,
+  "money_gained_copper": 5,
+  "money_paid_out_by_events_copper": 5,
+  "bag_before": [],
+  "bag_after": [],
+  "loot_events": [],
+  "money_events": [
+    {
+      "t_ms": 24800,
+      "copper": 5
+    }
+  ],
+  "bus_counts": {
+    "health.changed": 119,
+    "combat.swing": 8,
+    "sfx": 23,
+    "mob.aggro": 1,
+    "chat": 3,
+    "combat.hit": 4,
+    "combat.playerHit": 4,
+    "mob.died": 7,
+    "xp.gained": 7,
+    "money.gained": 1
+  },
+  "bus_rows": {
+    "health.changed": [
+      {
+        "t": 411
+      },
+      {
+        "t": 1322
+      },
+      {
+        "t": 1756
+      },
+      {
+        "t": 2238
+      },
+      {
+        "t": 2586
+      },
+      {
+        "t": 2802
+      },
+      {
+        "t": 3495
+      },
+      {
+        "t": 3800
+      },
+      {
+        "t": 4109
+      },
+      {
+        "t": 4382
+      },
+      {
+        "t": 4383
+      },
+      {
+        "t": 4597
+      },
+      {
+        "t": 4893
+      },
+      {
+        "t": 5186
+      },
+      {
+        "t": 5488
+      },
+      {
+        "t": 5784
+      },
+      {
+        "t": 6001
+      },
+      {
+        "t": 6290
+      },
+      {
+        "t": 7104
+      },
+      {
+        "t": 7111
+      },
+      {
+        "t": 7399
+      },
+      {
+        "t": 7601
+      },
+      {
+        "t": 7802
+      },
+      {
+        "t": 8083
+      },
+      {
+        "t": 8202
+      },
+      {
+        "t": 8396
+      },
+      {
+        "t": 8601
+      },
+      {
+        "t": 8799
+      },
+      {
+        "t": 8995
+      },
+      {
+        "t": 9195
+      },
+      {
+        "t": 9391
+      },
+      {
+        "t": 9392
+      },
+      {
+        "t": 9593
+      },
+      {
+        "t": 9788
+      },
+      {
+        "t": 9982
+      },
+      {
+        "t": 10110
+      },
+      {
+        "t": 10306
+      },
+      {
+        "t": 10499
+      },
+      {
+        "t": 10697
+      },
+      {
+        "t": 10893
+      },
+      {
+        "t": 11090
+      },
+      {
+        "t": 11283
+      },
+      {
+        "t": 11399
+      },
+      {
+        "t": 11598
+      },
+      {
+        "t": 11790
+      },
+      {
+        "t": 11985
+      },
+      {
+        "t": 12181
+      },
+      {
+        "t": 12308
+      },
+      {
+        "t": 12504
+      },
+      {
+        "t": 12700
+      },
+      {
+        "t": 12899
+      },
+      {
+        "t": 13095
+      },
+      {
+        "t": 13095
+      },
+      {
+        "t": 13292
+      },
+      {
+        "t": 13485
+      },
+      {
+        "t": 13606
+      },
+      {
+        "t": 13799
+      },
+      {
+        "t": 13991
+      },
+      {
+        "t": 14183
+      },
+      {
+        "t": 14304
+      },
+      {
+        "t": 14495
+      },
+      {
+        "t": 14691
+      },
+      {
+        "t": 14885
+      },
+      {
+        "t": 15015
+      },
+      {
+        "t": 15198
+      },
+      {
+        "t": 15394
+      },
+      {
+        "t": 15586
+      },
+      {
+        "t": 15713
+      },
+      {
+        "t": 15909
+      },
+      {
+        "t": 16103
+      },
+      {
+        "t": 16299
+      },
+      {
+        "t": 16499
+      },
+      {
+        "t": 16699
+      },
+      {
+        "t": 16699
+      },
+      {
+        "t": 16896
+      },
+      {
+        "t": 17090
+      },
+      {
+        "t": 17287
+      },
+      {
+        "t": 17412
+      },
+      {
+        "t": 17599
+      },
+      {
+        "t": 17793
+      },
+      {
+        "t": 17989
+      },
+      {
+        "t": 18184
+      },
+      {
+        "t": 18303
+      },
+      {
+        "t": 18500
+      },
+      {
+        "t": 18692
+      },
+      {
+        "t": 18885
+      },
+      {
+        "t": 19002
+      },
+      {
+        "t": 19195
+      },
+      {
+        "t": 19391
+      },
+      {
+        "t": 19585
+      },
+      {
+        "t": 19706
+      },
+      {
+        "t": 19895
+      },
+      {
+        "t": 20090
+      },
+      {
+        "t": 20283
+      },
+      {
+        "t": 20404
+      },
+      {
+        "t": 20596
+      },
+      {
+        "t": 20791
+      },
+      {
+        "t": 20986
+      },
+      {
+        "t": 21182
+      },
+      {
+        "t": 21299
+      },
+      {
+        "t": 21493
+      },
+      {
+        "t": 21696
+      },
+      {
+        "t": 21893
+      },
+      {
+        "t": 22289
+      },
+      {
+        "t": 22408
+      },
+      {
+        "t": 22602
+      },
+      {
+        "t": 23183
+      },
+      {
+        "t": 23187
+      },
+      {
+        "t": 23388
+      },
+      {
+        "t": 23584
+      },
+      {
+        "t": 23698
+      },
+      {
+        "t": 24205
+      },
+      {
+        "t": 24400
+      },
+      {
+        "t": 24594
+      },
+      {
+        "t": 24791
+      },
+      {
+        "t": 24988
+      },
+      {
+        "t": 25184
+      },
+      {
+        "t": 25318
+      },
+      {
+        "t": 25505
+      }
+    ],
+    "combat.swing": [
+      {
+        "t": 2799,
+        "source": "player",
+        "hit": true,
+        "crit": false
+      },
+      {
+        "t": 4316,
+        "source": "mob",
+        "hit": true,
+        "crit": false
+      },
+      {
+        "t": 8600,
+        "source": "player",
+        "hit": true,
+        "crit": false
+      },
+      {
+        "t": 9391,
+        "source": "mob",
+        "hit": true,
+        "crit": false
+      },
+      {
+        "t": 12307,
+        "source": "player",
+        "hit": true,
+        "crit": false
+      },
+      {
+        "t": 13094,
+        "source": "mob",
+        "hit": true,
+        "crit": false
+      },
+      {
+        "t": 15908,
+        "source": "player",
+        "hit": true,
+        "crit": false
+      },
+      {
+        "t": 16698,
+        "source": "mob",
+        "hit": true,
+        "crit": false
+      }
+    ],
+    "sfx": [
+      {
+        "t": 2799,
+        "name": "swing"
+      },
+      {
+        "t": 2801,
+        "name": "kobold_squeak"
+      },
+      {
+        "t": 4382,
+        "name": "hit_taken"
+      },
+      {
+        "t": 4382,
+        "name": "hit_flesh"
+      },
+      {
+        "t": 8600,
+        "name": "swing"
+      },
+      {
+        "t": 9391,
+        "name": "hit_taken"
+      },
+      {
+        "t": 9392,
+        "name": "hit_flesh"
+      },
+      {
+        "t": 12307,
+        "name": "swing"
+      },
+      {
+        "t": 13095,
+        "name": "hit_taken"
+      },
+      {
+        "t": 13095,
+        "name": "hit_flesh"
+      },
+      {
+        "t": 15908,
+        "name": "swing"
+      },
+      {
+        "t": 16699,
+        "name": "hit_taken"
+      },
+      {
+        "t": 16699,
+        "name": "hit_flesh"
+      },
+      {
+        "t": 18788,
+        "name": "mob_death"
+      },
+      {
+        "t": 18788,
+        "name": "mob_death"
+      },
+      {
+        "t": 18788,
+        "name": "mob_death"
+      },
+      {
+        "t": 18788,
+        "name": "mob_death"
+      },
+      {
+        "t": 18788,
+        "name": "mob_death"
+      },
+      {
+        "t": 18788,
+        "name": "mob_death"
+      },
+      {
+        "t": 18790,
+        "name": "mob_death"
+      },
+      {
+        "t": 23108,
+        "name": "window_open"
+      },
+      {
+        "t": 24801,
+        "name": "coins"
+      },
+      {
+        "t": 24801,
+        "name": "loot_pickup"
+      }
+    ],
+    "mob.aggro": [
+      {
+        "t": 2800,
+        "kind": "kobold_vermin",
+        "line": "You no take candle!"
+      }
+    ],
+    "chat": [
+      {
+        "t": 2801,
+        "channel": "mob",
+        "text": "Kobold Vermin: You no take candle!"
+      },
+      {
+        "t": 7104,
+        "channel": "system",
+        "text": "Auto-quality: reduced (render scale 80%, far plane 260)"
+      },
+      {
+        "t": 24800,
+        "channel": "loot",
+        "text": "You receive 5 copper."
+      }
+    ],
+    "combat.hit": [
+      {
+        "t": 2802,
+        "crit": false,
+        "amount": 9,
+        "target": {
+          "id": "kobold_vermin_6",
+          "kind": "kobold_vermin",
+          "name": "Kobold Vermin",
+          "hp": 56
+        }
+      },
+      {
+        "t": 8601,
+        "crit": false,
+        "amount": 9,
+        "target": {
+          "id": "kobold_vermin_6",
+          "kind": "kobold_vermin",
+          "name": "Kobold Vermin",
+          "hp": 47
+        }
+      },
+      {
+        "t": 12308,
+        "crit": false,
+        "amount": 11,
+        "target": {
+          "id": "kobold_vermin_6",
+          "kind": "kobold_vermin",
+          "name": "Kobold Vermin",
+          "hp": 36
+        }
+      },
+      {
+        "t": 15909,
+        "crit": false,
+        "amount": 10,
+        "target": {
+          "id": "kobold_vermin_6",
+          "kind": "kobold_vermin",
+          "name": "Kobold Vermin",
+          "hp": 26
+        }
+      }
+    ],
+    "combat.playerHit": [
+      {
+        "t": 4382,
+        "amount": 4
+      },
+      {
+        "t": 9392,
+        "amount": 4
+      },
+      {
+        "t": 13095,
+        "amount": 6
+      },
+      {
+        "t": 16699,
+        "amount": 5
+      }
+    ],
+    "mob.died": [
+      {
+        "t": 18788,
+        "kind": "kobold_vermin",
+        "npcId": "kobold_vermin_1",
+        "x": 17.11,
+        "z": -52.9
+      },
+      {
+        "t": 18788,
+        "kind": "kobold_vermin",
+        "npcId": "kobold_vermin_2",
+        "x": 3.49,
+        "z": -37.96
+      },
+      {
+        "t": 18788,
+        "kind": "kobold_vermin",
+        "npcId": "kobold_vermin_3",
+        "x": -16.78,
+        "z": -52.42
+      },
+      {
+        "t": 18788,
+        "kind": "kobold_vermin",
+        "npcId": "kobold_vermin_4",
+        "x": -7.65,
+        "z": -65.17
+      },
+      {
+        "t": 18788,
+        "kind": "kobold_vermin",
+        "npcId": "kobold_vermin_5",
+        "x": 14.83,
+        "z": -56.41
+      },
+      {
+        "t": 18788,
+        "kind": "kobold_vermin",
+        "npcId": "kobold_vermin_6",
+        "x": -14.39,
+        "z": -73.54
+      },
+      {
+        "t": 18790,
+        "kind": "kobold_vermin",
+        "npcId": "kobold_vermin_7",
+        "x": -17.36,
+        "z": -64.63
+      }
+    ],
+    "xp.gained": [
+      {
+        "t": 18788,
+        "amount": 35
+      },
+      {
+        "t": 18788,
+        "amount": 35
+      },
+      {
+        "t": 18788,
+        "amount": 35
+      },
+      {
+        "t": 18788,
+        "amount": 35
+      },
+      {
+        "t": 18788,
+        "amount": 35
+      },
+      {
+        "t": 18789,
+        "amount": 35
+      },
+      {
+        "t": 18790,
+        "amount": 35
+      }
+    ],
+    "money.gained": [
+      {
+        "t": 24800,
+        "copper": 5
+      }
+    ]
+  },
+  "combat_summary": {
+    "swings_player": 4,
+    "hits_gt0": 4,
+    "hit_amount_median": 9.5,
+    "mob_died": 7,
+    "died_kinds": [
+      "kobold_vermin",
+      "kobold_vermin",
+      "kobold_vermin",
+      "kobold_vermin",
+      "kobold_vermin",
+      "kobold_vermin",
+      "kobold_vermin"
+    ],
+    "xp_events": 7,
+    "xp_total": 245,
+    "floaters_at_end": 40
+  },
+  "chat_tail": [
+    "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+    "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+    "A Threat Within — speak with Deputy Willem at the gate.",
+    "Kobold Vermin: You no take candle!",
+    "Auto-quality: reduced (render scale 80%, far plane 260)",
+    "You receive 5 copper."
+  ],
+  "targeting": {
+    "method": "Tab",
+    "tabs": 1,
+    "target": {
+      "id": "kobold_vermin_6",
+      "name": "Kobold Vermin",
+      "kind": "kobold_vermin",
+      "hp": 56,
+      "maxHp": 65,
+      "x": -14.6,
+      "z": -74.4
+    },
+    "click": null
+  },
+  "auto_attack": {
+    "digit1_presses": 0,
+    "auto_attack_before": true,
+    "auto_attack_after": true,
+    "fighting_after": true,
+    "target_after": {
+      "id": "kobold_vermin_6",
+      "name": "Kobold Vermin",
+      "kind": "kobold_vermin",
+      "hp": 56,
+      "maxHp": 65,
+      "x": -14.5,
+      "z": -73.9
+    }
+  },
+  "debug_assist": [
+    "gm.killAll('kobold_vermin') — src/ui/Runtime.ts debug surface, the same EnemySystem.kill the combat loop calls (combat did not finish the kill in 15 s)"
+  ],
+  "screenshots": [
+    {
+      "at": "corpse_before_loot",
+      "corpse": {
+        "id": "kobold_vermin_6",
+        "kind": "kobold_vermin",
+        "x": -14.4,
+        "z": -73.5
+      },
+      "file": "corpse_loot.jpg",
+      "exists": true,
+      "bytes": 138186,
+      "pixels": {
+        "std": 0.0751696,
+        "min": 0,
+        "max": 1,
+        "mean": 0.189826,
+        "spread": 1
+      }
+    },
+    {
+      "at": "loot_window",
+      "title": "Loot: Kobold Vermin",
+      "tiles": [
+        "5 copper"
+      ],
+      "file": "loot_window.jpg",
+      "exists": true,
+      "bytes": 141521,
+      "pixels": {
+        "std": 0.0796675,
+        "min": 0,
+        "max": 0.998871,
+        "mean": 0.19096,
+        "spread": 0.999
+      }
+    },
+    {
+      "at": "bag_after",
+      "file": "bag_after.jpg",
+      "exists": true,
+      "bytes": 144199,
+      "pixels": {
+        "std": 0.0851396,
+        "min": 0,
+        "max": 0.999435,
+        "mean": 0.196314,
+        "spread": 0.999
+      }
+    }
+  ],
+  "version": "0.1.0-gameplay-3b",
+  "phase": "play",
+  "fps_in_game": 14,
+  "checks": {
+    "money_event": true,
+    "loot_event": false,
+    "money_copper_increased": true,
+    "purse_matches_payload": true,
+    "corpse_screenshot": true,
+    "loot_window_screenshot": true,
+    "loot_window_opened": true,
+    "zero_page_errors": true,
+    "zero_console_errors": true
+  },
+  "drive": [
+    {
+      "what": "boot_to_play",
+      "ok": true,
+      "info": {
+        "ready": {
+          "game": true,
+          "bus": true,
+          "debug": true,
+          "version": "0.1.0-ci1",
+          "waited_ms": 20
+        },
+        "card": {
+          "present": true,
+          "method": "boot-go"
+        },
+        "phase": {
+          "phase": "play",
+          "play": true
+        },
+        "bus_tapped": true
+      }
+    },
+    {
+      "what": "find_kobold",
+      "ok": true,
+      "info": {
+        "mob": {
+          "id": "kobold_vermin_6",
+          "kind": "kobold_vermin",
+          "hp": 65,
+          "x": -14.6,
+          "z": -74.4
+        },
+        "search": [
+          {
+            "where": "kobold_vermin",
+            "found": true
+          }
+        ]
+      }
+    },
+    {
+      "what": "engage",
+      "ok": true,
+      "info": {
+        "targeting": {
+          "method": "Tab",
+          "tabs": 1,
+          "target": {
+            "id": "kobold_vermin_6",
+            "name": "Kobold Vermin",
+            "kind": "kobold_vermin",
+            "hp": 56,
+            "maxHp": 65,
+            "x": -14.6,
+            "z": -74.4
+          },
+          "click": null
+        },
+        "auto_attack": {
+          "digit1_presses": 0,
+          "auto_attack_before": true,
+          "auto_attack_after": true,
+          "fighting_after": true,
+          "target_after": {
+            "id": "kobold_vermin_6",
+            "name": "Kobold Vermin",
+            "kind": "kobold_vermin",
+            "hp": 56,
+            "maxHp": 65,
+            "x": -14.5,
+            "z": -73.9
+          }
+        }
+      }
+    },
+    {
+      "what": "debug_kill",
+      "ok": true,
+      "info": {
+        "killed": 7
+      }
+    },
+    {
+      "what": "kill",
+      "ok": true,
+      "info": {
+        "kill_method": "debug_gm.killAll",
+        "died": true,
+        "fight_ms": 16500,
+        "bandage_presses": 0,
+        "mob_hp_start": 56,
+        "mob_hp_min": 0,
+        "polls": 29
+      }
+    },
+    {
+      "what": "find_corpse",
+      "ok": true,
+      "info": {
+        "corpses": [
+          {
+            "id": "kobold_vermin_6",
+            "kind": "kobold_vermin",
+            "name": "Kobold Vermin",
+            "x": -14.4,
+            "z": -73.5,
+            "state": "dead",
+            "dist": 1.9
+          },
+          {
+            "id": "kobold_vermin_7",
+            "kind": "kobold_vermin",
+            "name": "Kobold Vermin",
+            "x": -17.4,
+            "z": -64.6,
+            "state": "dead",
+            "dist": 7.9
+          },
+          {
+            "id": "kobold_vermin_4",
+            "kind": "kobold_vermin",
+            "name": "Kobold Vermin",
+            "x": -7.6,
+            "z": -65.2,
+            "state": "dead",
+            "dist": 9.1
+          },
+          {
+            "id": "kobold_vermin_3",
+            "kind": "kobold_vermin",
+            "name": "Kobold Vermin",
+            "x": -16.8,
+            "z": -52.4,
+            "state": "dead",
+            "dist": 19.5
+          },
+          {
+            "id": "kobold_vermin_5",
+            "kind": "kobold_vermin",
+            "name": "Kobold Vermin",
+            "x": 14.8,
+            "z": -56.4,
+            "state": "dead",
+            "dist": 32.5
+          },
+          {
+            "id": "kobold_vermin_1",
+            "kind": "kobold_vermin",
+            "name": "Kobold Vermin",
+            "x": 17.1,
+            "z": -52.9,
+            "state": "dead",
+            "dist": 36.3
+          }
+        ],
+        "count": 6
+      }
+    },
+    {
+      "what": "open_loot",
+      "ok": true,
+      "info": {
+        "method": "key_E",
+        "attempts": [
+          {
+            "corpse": "kobold_vermin_6",
+            "how": "key_E",
+            "opened": true,
+            "win": {
+              "title": "Loot: Kobold Vermin",
+              "tiles": 1
+            }
+          }
+        ],
+        "corpse": {
+          "id": "kobold_vermin_6",
+          "kind": "kobold_vermin",
+          "name": "Kobold Vermin",
+          "x": -14.4,
+          "z": -73.5,
+          "state": "dead",
+          "dist": 1.9,
+          "stood": {
+            "x": -13.9,
+            "z": -71.6
+          }
+        }
+      }
+    }
+  ],
+  "page_errors": [],
+  "page_error_count": 0,
+  "console_errors": [],
+  "console_error_count": 0,
+  "artifacts_hint": [
+    "corpse_loot.jpg",
+    "loot_window.jpg",
+    "bag_after.jpg",
+    "telemetry.json"
+  ],
+  "total_s": 32.3
+}

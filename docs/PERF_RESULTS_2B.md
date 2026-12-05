@@ -279,7 +279,37 @@ explicit bench override.
 
 ---
 
-## 9. Ship statement
+## 9. Second cost of the boot policy — placement vs promotion (Director question, answered `8c928fd`)
+
+The Director measured what boot-at-`low` silently does to the Abbey's dressing: FormaProps gates
+placement on the boot tier, and the gate's premise ("the governor only steps down") had died with
+B17's two-way hysteresis. On the shipped tree a session places **15 children / 80 meshes / 11,680
+tris** (the locked-`low` row) instead of the old **19 / 98 / 13,498** — and a machine that later
+earned `full` never created the 18 full-tier props at all. Both published costs of the pacing fix —
+resolution and now this — were real; only the first had been written down.
+
+**Design answer: neither "boot tier forever" nor "place everything at boot". Placement is gated on
+the boot tier (boot cost = the measured pacing substrate, untouched) and lazily EXTENDED — each row
+placed exactly once — at the moment a tier upgrade unlocks it.** A machine that earns `full` pays
+the 18 async loads seconds after proving it can afford them; a machine that never climbs pays
+nothing it could not spend. Nothing is ever un-placed; demotion hides, as before.
+
+Verified ladder (local headless census, same metric as the Director's table):
+
+| session | boot | after earning `full` | after re-demoting (visible) |
+|---|---|---|---|
+| default (boots low) | 15 / 80 / 11,680 | **19 / 98 / 13,498** | **53 / 6,804** |
+| `?tier=minimal` → promoted | 8 / 53 / 6,804 | **19 / 98 / 13,498** | — |
+| `?tier=full` (explicit) | 19 / 98 / 13,498 | — | — |
+| `?noforms=1` → promoted | 0 | 0 (seam holds) | — |
+
+Cloud insurance on the new tree (adaptive, same 45 s window/clock, 2 samples, `BUILD_SHA=8c928fd`):
+**2.0 % / 0.8 %** > 250 ms — both inside the gate, STEADY-class stalls 1 / 0, steady-window 0.4 % /
+0 %, settle `low@0 → minimal@4.8 s / 3.3 s`, zero page errors. The MET verdict not only holds on
+this tree, both samples beat the fleet2f pair it was certified on.
+
+## 10. Ship statement
+
 
 **Pacing sub-gate (≤5 % frames >250 ms): MET by policy, governor LIVE, 2/2 cloud samples.** The
 shipped boot policy (`621f61c`+`5f4f807`+`6843c32`, §5) — boot at `low`, harmonic startup-probe

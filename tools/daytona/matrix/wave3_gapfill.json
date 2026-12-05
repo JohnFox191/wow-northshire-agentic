@@ -1,0 +1,6 @@
+[
+  { "name": "qa-day-iii-light", "scenario": "lighting_daynight",   "src": "/tmp/opencode/qa-fleet-interim/src_ffd78fc", "out": "lighting_daynight", "budget": "18m", "scenario_timeout": 540 },
+  { "name": "qa-day-iii-hud",   "scenario": "hud_suite",           "src": "/tmp/opencode/qa-fleet-interim/src_ffd78fc", "out": "hud_suite",         "budget": "14m", "scenario_timeout": 420 },
+  { "name": "qa-day-iii-defias","scenario": "defias_vineyard",     "src": "/tmp/opencode/qa-fleet-interim/src_ffd78fc", "out": "defias_ffd78fc",    "budget": "12m", "scenario_timeout": 460 },
+  { "name": "qa-day-iii-defias-before","scenario": "defias_vineyard","src": "/tmp/opencode/qa-fleet-interim/src",        "out": "defias_e1d91d2",    "budget": "12m", "scenario_timeout": 460 }
+]

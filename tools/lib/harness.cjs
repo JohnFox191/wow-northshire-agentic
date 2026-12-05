@@ -54,6 +54,7 @@ class Harness {
       noServer: !!argv['no-server'],
       noScreencast: !!argv['no-screencast'],
       sabotageTap: !!argv['sabotage-tap'], // B26 negative test: skip the bus tap to prove the precondition aborts
+      sabotageDeath: !!argv['sabotage-death'], // HARNESS-15 negative test: keep the player dead to prove the capture gate catches it
       combatBudget: Number(argv['combat-budget'] || (this.dry ? 40 : 120)),
       walkBudget: Number(argv['walk-budget'] || (this.dry ? 26 : 55)),
       maxFrames: Number(argv['max-frames'] || (this.dry ? 900 : 1600)),
@@ -127,11 +128,22 @@ class Harness {
     // B26 #1 negative-test: --sabotage-tap (or HARNESS_SABOTAGE_TAP=1) skips the bus subscription in
     // the init script so the boot precondition can be proven to actually fire (see precondition()).
     this.sabotageTap = !!this.flags.sabotageTap || process.env.HARNESS_SABOTAGE_TAP === '1';
+    // HARNESS-15 negative test: --sabotage-death keeps the player dead (re-kill loop) so the death-state
+    // capture gate can be proven to actually fire instead of being another policy in prose only.
+    this.sabotageDeath = !!this.flags.sabotageDeath || process.env.HARNESS_SABOTAGE_DEATH === '1';
     this.recOk = await rec.installRecorder(this.page, { sabotageTap: this.sabotageTap }, this.log);
     await probe.installProbe(this.ctx);
 
-    const targetUrl = this.url + (this.flags.audioOff ? (this.url.includes('?') ? '&' : '?') + 'headless=1' : '');
+    // B13 boot-isolation contract (docs/QA_BOOT_HELPER.md): every non-save catalog boot carries
+    // ?nosave=1 so assertFreshBoot can read peek().ignored===true; without it the precondition
+    // legitimately reports saveIsolation=violated and the round is UNMEASURABLE. Save scenarios
+    // (fleet-side, { saveScenario: true }) boot WITHOUT it — this harness never runs one.
+    const params = [];
+    if (this.flags.audioOff) params.push('headless=1');
+    if (!this.argv['save-scenario']) params.push('nosave=1');
+    const targetUrl = this.url + (params.length ? (this.url.includes('?') ? '&' : '?') + params.join('&') : '');
     this.log(`setup: navigating to ${targetUrl}`);
+    this.bootUrl = targetUrl; // recorded in results.json: the isolation contract is part of the artifact
     const navT0 = Date.now();
     await this.page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
 
@@ -150,6 +162,21 @@ class Harness {
     );
     this.bootMs = Date.now() - navT0;
     this.hasGameObject = !!ready;
+    // ARTIFACT IDENTITY, read from the page. Until now buildCommit in results.json came from this
+    // process's own `git rev-parse`, so a stale dist/, a port held by a leftover server, or a build
+    // from another worktree produced an artifact that mislabelled itself with full confidence —
+    // exactly how a Director A/B measured a stranger's build and published a delta from it.
+    this.pageBuild = await this.page
+      .evaluate(() => (window.__northshire && window.__northshire.build) || null)
+      .catch(() => null);
+    const wantSha = ((this.argv && this.argv.sha) || (this.git && this.git.commit) || '').slice(0, 7);
+    this.buildMatch = !this.pageBuild || !wantSha ? null : this.pageBuild === wantSha;
+    if (this.buildMatch === false) {
+      this.findings.add('P0', 'artifact-mismatch',
+        `page runs build ${this.pageBuild} but the run claims ${wantSha} — every number below describes the WRONG artifact`,
+        'The page publishes window.__northshire.build; trust it over the operator checkout. Rebuild, or pass --sha=<the built commit>.');
+      this.log(`!! ARTIFACT MISMATCH: page=${this.pageBuild} expected=${wantSha} — results describe the page, not the checkout`);
+    }
     if (!ready) {
       this.envFailure = 'boot';
       this.findings.add('P0', 'game-object-missing', 'window.__game never appeared — the build did not boot', `waited ${this.budget(45)}s after navigation; every gameplay test below will record a feature-missing result.`);
@@ -265,17 +292,100 @@ class Harness {
     return { advanced: cur - start, timedOut: cur - start < n };
   }
 
-  async shot(name, { phase = '', colors = [], quality = 90, settle = 2, afterFrame = null } = {}) {
+  // HARNESS-15 (Director, from harness_b2 evidence): two T-V1 exposure FAILs were literally
+  // "You have died." screens — #death-overlay (Hud.ts:191-196) dims the world ON PURPOSE, and the
+  // capture sequence never pressed Release Spirit. Correct game behaviour was scored as a renderer
+  // defect. Rule: no graded shutter fires on a dead player. Recovery uses the UI-canonical path
+  // (the Release Spirit BUTTON, same click a player makes). A capture that still lands in death
+  // state is not silently dropped: it carries deadState:true + a P1 finding, and consumers treat
+  // it as NO MEASUREMENT — never as evidence for a renderer PASS or FAIL.
+  async releaseSpirit() {
+    try {
+      await this.ctx.page.evaluate(() => {
+        const b = document.querySelector('#death-overlay .release');
+        if (b && b.offsetParent !== null) b.click();
+      });
+    } catch (e) { /* gate must never break a capture path */ }
+  }
+
+  async ensureAlive(reason = '', { quiet = false, attempts = 2 } = {}) {
+    const res = { uiState: null, deadState: false, revived: false };
+    if (!this.ctx || !this.ctx.page) return res;
+    try {
+      let st = await probe.uiState(this.ctx);
+      res.uiState = st;
+      if (!st || !st.ok || !st.deathState) return res; // alive, or gate itself unavailable
+      for (let a = 0; a < attempts; a++) {
+        await this.releaseSpirit();
+        for (let w = 0; w < 12; w++) {
+          await U.sleep(500);
+          st = await probe.uiState(this.ctx);
+          if (st && st.ok && !st.deathState) break;
+        }
+        if (st && st.ok && !st.deathState) { res.revived = true; break; }
+      }
+      if (res.revived) try { await this.settleFrames(2); } catch (e) {}
+      res.uiState = st;
+      res.deadState = !!(st && st.ok && st.deathState);
+      if (res.revived && !quiet) this.log(`ensureAlive: revived dead player via Release Spirit (${reason})`);
+      if (res.deadState) {
+        this.findings.add('P1', `death-state-capture-${(reason || 'unknown').replace(/[^a-z0-9]+/gi, '-')}`,
+          `Death-state gate could not revive the player before "${reason}"`,
+          `#death-overlay still visible after ${attempts} Release Spirit attempt(s)${this.sabotageDeath ? ' (sabotage-death enabled: the re-kill loop keeps the player dead — this is the negative test succeeding)' : ''}. Any frame captured now is deadState:true — NO MEASUREMENT, not a renderer verdict.`);
+      }
+    } catch (e) { /* gate must never break a capture path */ }
+    return res;
+  }
+
+  // Spring convergence by MEASUREMENT, not by counting frames: poll until the camera's actual
+  // distance agrees with the player's wanted distance (uiState.springSettled), or the cap hits.
+  // The Director's spring-lag finding made the old frame-count settle a wait for luck, not for
+  // the pose; this gate measures the thing its name claims.
+  async springSettle(maxMs = 6000) {
+    if (!this.ctx || !this.ctx.page) return null;
+    const t0 = Date.now();
+    let prev = await probe.uiState(this.ctx).catch(() => null);
+    if (!prev || !prev.ok) return prev;
+    let st = prev;
+    for (;;) {
+      await U.sleep(350);
+      st = await probe.uiState(this.ctx).catch(() => null);
+      if (!st || !st.ok) return st;
+      const moved = Math.abs((st.camDist || 0) - (prev.camDist || 0)) + Math.abs((st.camPitchDeg || 0) - (prev.camPitchDeg || 0)) / 10;
+      if (moved < 0.06) { st.springSettled = true; return st; }
+      prev = st;
+      if (Date.now() - t0 > maxMs) { st.springSettled = false; this.log(`springSettle: camera still moving after ${Math.round((Date.now() - t0) / 1000)}s (camDist ${st.camDist}) — pose card says so honestly`); return st; }
+    }
+  }
+
+  async shot(name, { phase = '', colors = [], quality = 90, settle = 2, afterFrame = null, gate = true } = {}) {
     if (!this.page) return null;
     const file = path.join(this.outDir, name);
     try {
+      // HARNESS-15 state precondition BEFORE the shutter, on every graded capture (gate:false is
+      // for deliberate evidence of a blocked state; everything graded runs with the gate).
+      let gateRes = { uiState: null, deadState: false, revived: false };
+      if (gate) gateRes = await this.ensureAlive(`shot ${name}`, { quiet: true });
       // Settle on counted frames so the pixels we capture reflect current scene state, not a
       // stale composited frame from before the driver's last change (B23 house rule).
       if (settle > 0) await this.settleFrames(settle);
+      // The pose card is read AT THE SHUTTER, not before the warp: PlayerAvatar's camera spring
+      // lags a teleport (measured camDist 20.9 m mid-spring where the resting value is ~8) —
+      // state recorded pre-settle would describe a transit, not the frame being graded.
+      if (gate && gateRes && gateRes.uiState && !gateRes.deadState) {
+        const stAtShutter = await this.springSettle(6000);
+        if (stAtShutter && stAtShutter.ok) gateRes.uiState = stAtShutter;
+      }
       await B.shot(this.page, this.outDir, name, { quality, log: this.log });
       this.lastShotAt = Date.now();
       const frameAtCapture = await this.frameIndex();
       const rec2 = { name, file, bytes: U.bytesOf(file), phase, shotColors: colors, atSec: +((Date.now() - this.startedAt) / 1000).toFixed(1), frameIndex: frameAtCapture };
+      // The artifact names its own state (Director ask #1): every graded shot carries the UI
+      // state it was captured in; dead frames are loud (deadState) not quiet (metrics still
+      // record honest pixels, but T-V1 & friends must treat deadState frames as NO MEASUREMENT).
+      if (gateRes.uiState) rec2.uiState = projectUiState(gateRes.uiState);
+      if (gateRes.deadState) rec2.deadState = true;
+      if (gateRes.revived) rec2.revivedDuringCapture = true;
       // B23 assertion: when the caller tells us the frame the triggering state change happened on,
       // the captured frame index must be STRICTLY after it — otherwise this shot is suspect.
       if (afterFrame != null && frameAtCapture != null && frameAtCapture <= afterFrame) {
@@ -676,7 +786,7 @@ class Harness {
     const telemetry = {
       schema: 'wow-round-telemetry/1', round: this.round, status: 'UNMEASURABLE',
       exitIntent: this.exitIntent, exitCode: 2, startedAt: new Date(this.startedAt).toISOString(), finishedAt,
-      sabotageTap: !!this.sabotageTap, precondition: checks, envFailure: this.envFailure || null,
+      sabotageTap: !!this.sabotageTap, sabotageDeath: !!this.sabotageDeath, precondition: checks, envFailure: this.envFailure || null,
       url: this.url, git: this.git, webglRenderer: (this.webgl && this.webgl.renderer) || null,
       harnessNotes: this.findings.items.map((f) => `[${f.severity}] ${f.id}: ${f.title}`),
       tests: [], findings: this.findings.items,
@@ -684,9 +794,9 @@ class Harness {
     U.writeJson(path.join(this.outDir, 'telemetry.json'), telemetry);
     U.writeJson(path.join(this.outDir, 'results.json'), {
       schema: 'wow-round-results/1', round: this.round, exitIntent: 'UNMEASURABLE', exitCode: 2,
-      startedAt: telemetry.startedAt, finishedAt, buildCommit: this.git && this.git.commit, branch: this.git && this.git.branch,
+      startedAt: telemetry.startedAt, finishedAt, buildCommit: this.git && this.git.commit, pageBuild: this.pageBuild, buildMatch: this.buildMatch, branch: this.git && this.git.branch,
       buildClass: ((this.git && this.git.branch) === 'main' || (this.git && this.git.branch) === 'master') ? 'merged-SHA' : 'branch-build',
-      root: this.root, url: this.url, precondition: checks, sabotageTap: !!this.sabotageTap,
+      root: this.root, url: this.url, bootUrl: this.bootUrl || this.url, precondition: checks, sabotageTap: !!this.sabotageTap, sabotageDeath: !!this.sabotageDeath,
       p0: { total: 0, bad: 0, met: false, unmeasured: 0 }, counts: {}, counters: {}, tests: [],
       harnessNotes: telemetry.harnessNotes,
     });
@@ -704,11 +814,19 @@ class Harness {
         '', `Trigger: ${checks.trigger}`, '',
         '## Why it refused', '', ...(checks.reasons || []).map((r) => `- ${r}`), '',
         this.sabotageTap ? '> This run had `--sabotage-tap` set (intentional negative test): the guard SHOULD trip here.' : '',
+        this.sabotageDeath ? '> This run had `--sabotage-death` set (HARNESS-15 negative test): the death-state capture gate SHOULD flag the graded frames.' : '',
         `Exit code: 2. Artifacts: \`telemetry.json\` (\`precondition\` block), \`results.json\`, \`00_unmeasurable_abort.jpg\`.`,
       ].filter(Boolean).join('\n');
       fs.writeFileSync(path.join(this.outDir, 'report.md'), rep + '\n');
     } catch (e) { this.log(`unmeasurable report write failed: ${e.message}`); }
-    await this.teardownServer();
+    // HARNESS-14: teardownServer() does not exist on Harness — calling it threw INSIDE the refusal
+    // path, routing the run through crash(), which walked the whole catalog as FAIL and OVERWROTE
+    // the UNMEASURABLE artifacts (the exact laundering class B26 forbids). Stop the server the same
+    // way finalize() does, and never let cleanup re-throw.
+    try {
+      if (this.server) await this.server.stop();
+    } catch (e) { this.log(`unmeasurable: server stop failed: ${e.message}`); }
+    try { if (this.browser) await this.browser.close(); } catch (e) {}
     this.log.close();
     return telemetry;
   }
@@ -813,6 +931,15 @@ class Harness {
       }
     }
 
+    // PROVENANCE tripwire (PIN C6 pins this behaviour): a uiState ledger riding the artifact must
+    // carry projectUiState's stamp. Only the projector writes it, so a re-inlined copy — the exact
+    // failure C4's wiring decision guards — surfaces here as a loud P0 at artifact time instead of
+    // drifting from the pinned key set silently.
+    {
+      const unstamped = ledgerProvenance(this.shots);
+      if (unstamped.length) this.findings.add('P0', 'uiState-unstamped-ledger', `${unstamped.length} shot(s) carry a uiState ledger that did not come from projectUiState`, `unstamped: ${unstamped.join(', ')} — restore the projectUiState call; an inline ledger drifts from its pinned key set silently.`);
+    }
+
     const errors = this.errorSnapshot();
     const counts = (recCountInfo && recCountInfo.counts) || (recFull && recFull.events ? countEvents(recFull.events) : {});
     const busEvents = recFull ? recFull.events : [];
@@ -846,7 +973,9 @@ class Harness {
       screencast: this.recorder ? { frames: this.recorder.frames.length, captureFps: +this.recorder.captureFps().toFixed(2), capped: this.recorder.capped, logFile: 'screencast.log' } : null,
       video,
       contactSheet: sheet,
-      shots: this.shots.map((s) => ({ name: s.name, bytes: s.bytes, phase: s.phase, atSec: s.atSec, metrics: s.metrics })),
+      // HARNESS-15: the projection must not DROP the state ledger — an artifact that silently
+      // loses deadState/uiState re-creates the very defect the gate was built for.
+      shots: this.shots.map((s) => ({ name: s.name, bytes: s.bytes, phase: s.phase, atSec: s.atSec, metrics: s.metrics, uiState: s.uiState, deadState: s.deadState, revivedDuringCapture: s.revivedDuringCapture, frameIndex: s.frameIndex })),
       errors,
       consoleWarnings: this.collectors ? this.collectors.consoleWarnings.slice(0, 40) : [],
       counters,
@@ -928,6 +1057,12 @@ class Harness {
 
     const meta = {
       url: this.url,
+      bootUrl: this.bootUrl || this.url,
+      sabotageTap: !!this.sabotageTap, sabotageDeath: !!this.sabotageDeath,
+      // What THIS artifact's frames actually contain (Director census: the governor places per-tier
+      // at boot and never reloads — a pre-governor branch build framed 98 prop meshes where shipped
+      // adaptive frames contain 80). A still must never be read as another tree's framing.
+      poseFacts: await probe.uiState(this.ctx).then((st) => st && st.ok ? { tier: st.tier, urlTier: st.urlTier, forma: st.forma } : null).catch(() => null),
       startedAt: telemetry.startedAt,
       finishedAt: telemetry.finishedAt,
       durationSec: telemetry.durationSec,
@@ -947,6 +1082,7 @@ class Harness {
         round: this.round,
         date: telemetry.startedAt.slice(0, 10),
         buildCommit: this.git.commit,
+        pageBuild: this.pageBuild, buildMatch: this.buildMatch,
         url: this.url,
         webglRenderer: telemetry.webglRenderer,
         fps: { idleMean: windows && windows.idleMean, playMean: windows && windows.playMean, p10: windows && windows.p10, sampleMs: 60 },
@@ -1256,4 +1392,23 @@ function summarizeGameplay({ counts = {}, busEvents = [], counters = {} }) {
   };
 }
 
-module.exports = { Harness, summarizeSnapshot, summarizeGameplay, exitCode, BUS_NAMES };
+
+/** The pose-card ledger: every graded frame's state, projected ONE way. Extracted from shot()
+ *  so the KEY SET is testable (tools/tests_decision_pins.cjs asserts the exact 13 names) — the
+ *  telemetry shots projection already silently dropped fields once this round, and a pose card
+ *  missing camPitchDeg or forma is exactly the "guard whose input is dropped upstream" shape. */
+// The projector stamps its output. A constant ONLY this function writes — prose cannot emit it,
+// and an inline re-copy of the ledger enumerates fields by hand, so it arrives UNSTAMPED and the
+// provenance tripwire below fails LOUD at artifact time. tests_decision_pins C5/C6 assert this
+// BEHAVIOUR (stamp in the runtime artifact, unstamped copy flagged), never the name in the text.
+const LEDGER_STAMP = 'v1';
+function projectUiState(st) {
+  return { _ledger: LEDGER_STAMP, hp: st.hp, dead: st.dead, overlays: st.overlays, camera: st.camera, player: st.player, camDist: st.camDist, camPitchDeg: st.camPitchDeg, wantedCamDist: st.wantedCamDist, springSettled: st.springSettled, tier: st.tier, urlTier: st.urlTier, forma: st.forma, gamePhase: st.gamePhase };
+}
+
+/** Names of shots whose uiState was NOT issued by projectUiState (unstamped ledger = inline copy). */
+function ledgerProvenance(shots) {
+  return (shots || []).filter((s) => s && s.uiState && s.uiState._ledger !== LEDGER_STAMP).map((s) => s.name);
+}
+
+module.exports = { Harness, summarizeSnapshot, summarizeGameplay, exitCode, BUS_NAMES, projectUiState, ledgerProvenance, LEDGER_STAMP };

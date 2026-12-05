@@ -1,0 +1,132 @@
+{
+ "steps": [
+  {
+   "step": "rest",
+   "command": null,
+   "camera": {
+    "elevation_deg": 14.09,
+    "cam_height_m": 3.04,
+    "cam_pitch_written": 0.2,
+    "cam_dist_written": 7.4
+   }
+  },
+  {
+   "step": "teleport + face (no seat) #1",
+   "command": {
+    "at": [
+     8,
+     -78
+    ]
+   },
+   "camera": {
+    "elevation_deg": 13.98,
+    "cam_height_m": 3.02,
+    "cam_pitch_written": 0.2,
+    "cam_dist_written": 7.4
+   }
+  },
+  {
+   "step": "teleport + face (no seat) #2",
+   "command": {
+    "at": [
+     8,
+     -125
+    ]
+   },
+   "camera": {
+    "elevation_deg": 15.1,
+    "cam_height_m": -1.02,
+    "cam_pitch_written": 0.2,
+    "cam_dist_written": 7.4
+   }
+  },
+  {
+   "step": "aimAt only",
+   "command": {},
+   "camera": {
+    "elevation_deg": 15.23,
+    "cam_height_m": -1.03,
+    "cam_pitch_written": 0.2,
+    "cam_dist_written": 7.4
+   }
+  },
+  {
+   "step": "teleport WITH seat: true (once)",
+   "command": {
+    "seat": true
+   },
+   "camera": {
+    "elevation_deg": 20.7,
+    "cam_height_m": 4.12,
+    "cam_pitch_written": 0.32,
+    "cam_dist_written": 8.2
+   }
+  },
+  {
+   "step": "plain 2-arg teleport after seating",
+   "command": {
+    "args": 2
+   },
+   "camera": {
+    "elevation_deg": 20.42,
+    "cam_height_m": -0.49,
+    "cam_pitch_written": 0.32,
+    "cam_dist_written": 8.2
+   }
+  },
+  {
+   "step": "face-only teleport after seating",
+   "command": {
+    "face": true
+   },
+   "camera": {
+    "elevation_deg": 21.07,
+    "cam_height_m": 4.1,
+    "cam_pitch_written": 0.32,
+    "cam_dist_written": 8.2
+   }
+  },
+  {
+   "step": "aimAt after seating",
+   "command": {},
+   "camera": {
+    "elevation_deg": 20.83,
+    "cam_height_m": 4.17,
+    "cam_pitch_written": 0.32,
+    "cam_dist_written": 8.2
+   }
+  },
+  {
+   "step": "try seat:false / pitch 0 via seam",
+   "command": {
+    "seat_false": true
+   },
+   "camera": {
+    "elevation_deg": 20.83,
+    "cam_height_m": 4.13,
+    "cam_pitch_written": 0.32,
+    "cam_dist_written": 8.2
+   }
+  },
+  {
+   "step": "frame(mobId) — the other seating path",
+   "command": {
+    "frame_returned": true,
+    "mob": "kobold_vermin_1"
+   },
+   "camera": {
+    "elevation_deg": 20.7,
+    "cam_height_m": 4.13,
+    "cam_pitch_written": 0.32,
+    "cam_dist_written": 8.2
+   }
+  }
+ ],
+ "resting_elevation_deg": 14.09,
+ "elevation_after_one_seat": 20.7,
+ "sticky": false,
+ "yaw_only_calls_change_elevation": false,
+ "seam_can_return_to_rest": false,
+ "note": "elevation_deg is positive when looking DOWN. If sticky is true, any scenario that seats once and then shoots stills is reporting poses it did not get, and the only field that would reveal it is per-pose elevation, which the stills row did not previously record.",
+ "errors": []
+}

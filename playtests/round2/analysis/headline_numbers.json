@@ -1,0 +1,1130 @@
+{
+ "gate_sha_label": [
+  "a391123"
+ ],
+ "waves": [
+  "/tmp/opencode/qa-fleet-interim/fleet/r2x1",
+  "/tmp/opencode/qa-fleet-interim/fleet/r2x2a",
+  "/tmp/opencode/qa-fleet-interim/fleet/r2x2b",
+  "/tmp/opencode/qa-fleet-interim/fleet/r2x2c",
+  "/tmp/opencode/qa-fleet-interim/fleet/r2y1",
+  "/tmp/opencode/qa-fleet-interim/fleet/r2z1"
+ ],
+ "n_rows": 23,
+ "verdict_tally": {
+  "FAIL": 6,
+  "PASS": 17
+ },
+ "p0_coverage": {
+  "required": {
+   "boot_check": "game boots clean at the gate SHA (B6/B13 class regression)",
+   "perf_adaptive": "B1: >=10 fps at 1280x720 on the adaptive basis + pacing",
+   "core_loop": "B12/B26: the quest->combat->level-2 loop is completable",
+   "lighting_daynight": "B20 + the gm hours->t01 contract"
+  },
+  "present": {
+   "perf_adaptive": "FAIL",
+   "boot_check": "PASS",
+   "lighting_daynight": "PASS",
+   "core_loop": "FAIL"
+  },
+  "missing_or_unmeasured": {},
+  "round_is": "DECIDABLE",
+  "rule": "any P0 row UNMEASURED => the round is INCONCLUSIVE, never a pass by default"
+ },
+ "perf_two_sample_rule": {
+  "perf_adaptive": {
+   "n_samples": 2,
+   "two_sample_rule_met": true,
+   "status": "MEASURED (2+ samples)",
+   "samples": [
+    {
+     "sandbox": "qa-day-x-adapt-a",
+     "verdict": "FAIL",
+     "fps_evidence": {
+      "fps": 4.3,
+      "scored_as_gate_evidence": true,
+      "host": "Daytona sandbox \u2014 fps IS valid gate evidence",
+      "tier": "minimal",
+      "mpix": 0.28,
+      "render_scale": 0.55,
+      "pct_over_250ms": 27.1
+     },
+     "build_sha": "a391123",
+     "build_class": "merged SHA",
+     "settled_tier": "minimal",
+     "gate": {
+      "basis": "CSS 1280x720, adaptive renderScale (floor 0.55), tier the governor settled to",
+      "fps_threshold": 10,
+      "measured_idle_fps": 4.3,
+      "fps_meets_threshold": false,
+      "pacing_threshold_pct_over_250ms": 5,
+      "measured_pct_over_250ms": 27.1,
+      "pacing_meets_threshold": false
+     },
+     "cost_matrix": null,
+     "native_row": null,
+     "gates": null,
+     "numbers": [
+      {
+       "sandbox": "qa-day-x-adapt-a",
+       "basis": "perf_adaptive",
+       "host": "Daytona sandbox \u2014 fps IS valid gate evidence",
+       "fps_scored_as_gate_evidence": true,
+       "provenance": "VERIFIED",
+       "clock": "wall-clock rAF (performance.now deltas)",
+       "tier": "minimal",
+       "fps": 4.3,
+       "render_scale": 0.55,
+       "mpix": 0.28,
+       "pct_over_250ms": 27.1,
+       "fps_verdict": "BELOW THRESHOLD (4.3 < 10 fps)",
+       "pacing_verdict": "ABOVE THRESHOLD (27.1% > 5% frames over 250 ms)",
+       "governor_self_reported_fps": 5
+      }
+     ],
+     "host": "Daytona sandbox \u2014 fps IS valid gate evidence"
+    },
+    {
+     "sandbox": "qa-day-x-adapt-b",
+     "verdict": "FAIL",
+     "fps_evidence": {
+      "fps": 4.6,
+      "scored_as_gate_evidence": true,
+      "host": "Daytona sandbox \u2014 fps IS valid gate evidence",
+      "tier": "minimal",
+      "mpix": 0.28,
+      "render_scale": 0.55,
+      "pct_over_250ms": 23.8
+     },
+     "build_sha": "a391123",
+     "build_class": "merged SHA",
+     "settled_tier": "minimal",
+     "gate": {
+      "basis": "CSS 1280x720, adaptive renderScale (floor 0.55), tier the governor settled to",
+      "fps_threshold": 10,
+      "measured_idle_fps": 4.6,
+      "fps_meets_threshold": false,
+      "pacing_threshold_pct_over_250ms": 5,
+      "measured_pct_over_250ms": 23.8,
+      "pacing_meets_threshold": false
+     },
+     "cost_matrix": null,
+     "native_row": null,
+     "gates": null,
+     "numbers": [
+      {
+       "sandbox": "qa-day-x-adapt-b",
+       "basis": "perf_adaptive",
+       "host": "Daytona sandbox \u2014 fps IS valid gate evidence",
+       "fps_scored_as_gate_evidence": true,
+       "provenance": "VERIFIED",
+       "clock": "wall-clock rAF (performance.now deltas)",
+       "tier": "minimal",
+       "fps": 4.6,
+       "render_scale": 0.55,
+       "mpix": 0.28,
+       "pct_over_250ms": 23.8,
+       "fps_verdict": "BELOW THRESHOLD (4.6 < 10 fps)",
+       "pacing_verdict": "ABOVE THRESHOLD (23.8% > 5% frames over 250 ms)",
+       "governor_self_reported_fps": 6
+      }
+     ],
+     "host": "Daytona sandbox \u2014 fps IS valid gate evidence"
+    }
+   ]
+  },
+  "perf_locked": {
+   "n_samples": 2,
+   "two_sample_rule_met": true,
+   "status": "MEASURED (2+ samples)",
+   "samples": [
+    {
+     "sandbox": "qa-day-x-locked-a",
+     "verdict": "PASS",
+     "fps_evidence": {
+      "fps": 4.3,
+      "scored_as_gate_evidence": null,
+      "host": "host class not declared",
+      "tier": "minimal",
+      "mpix": 0.28,
+      "render_scale": 0.55,
+      "pct_over_250ms": null
+     },
+     "build_sha": "a391123",
+     "build_class": "merged SHA",
+     "settled_tier": null,
+     "gate": null,
+     "cost_matrix": [
+      {
+       "tier": "full",
+       "effective_mpix": 0.92,
+       "render_scale": 1,
+       "idle_fps": 1.7,
+       "idle_fps_per_mpix": 1.8,
+       "walk_fps": 1.7,
+       "idle_pct_frames_over_250ms": 100,
+       "tier_stayed_locked": true
+      },
+      {
+       "tier": "low",
+       "effective_mpix": 0.67,
+       "render_scale": 0.85,
+       "idle_fps": 2.4,
+       "idle_fps_per_mpix": 3.6,
+       "walk_fps": 2.5,
+       "idle_pct_frames_over_250ms": 100,
+       "tier_stayed_locked": true
+      },
+      {
+       "tier": "minimal",
+       "effective_mpix": 0.28,
+       "render_scale": 0.55,
+       "idle_fps": 4.3,
+       "idle_fps_per_mpix": 15.4,
+       "walk_fps": 4.2,
+       "idle_pct_frames_over_250ms": 31.7,
+       "tier_stayed_locked": true
+      }
+     ],
+     "native_row": null,
+     "gates": {
+      "all_tiers_produce_frames": true,
+      "all_tiers_stayed_locked": true,
+      "no_page_errors": true,
+      "pacing_measured": true,
+      "pacing_within_5pct_over_250ms_locked_basis": false,
+      "pacing_criterion_scope": "measured on the LOCKED basis (governor frozen by ?tier). The 5% criterion is stated for the adaptive/shipped basis; the scored pacing row is perf_adaptive/perf_auto. Published here, unchanged, as cost attribution.",
+      "fps_scored_as_gate_evidence": true,
+      "evidence_host_class": "Daytona sandbox \u2014 fps IS valid gate evidence",
+      "pacing_within_5pct_over_250ms": false
+     },
+     "numbers": [
+      {
+       "sandbox": "qa-day-x-locked-a",
+       "basis": "perf_locked",
+       "host": "host class not declared",
+       "fps_scored_as_gate_evidence": null,
+       "provenance": null,
+       "clock": "wall-clock rAF (performance.now deltas)",
+       "tier": "full",
+       "fps": 1.7,
+       "render_scale": 1,
+       "mpix": 0.92,
+       "pct_over_250ms": null
+      },
+      {
+       "sandbox": "qa-day-x-locked-a",
+       "basis": "perf_locked",
+       "host": "host class not declared",
+       "fps_scored_as_gate_evidence": null,
+       "provenance": null,
+       "clock": "wall-clock rAF (performance.now deltas)",
+       "tier": "low",
+       "fps": 2.4,
+       "render_scale": 0.85,
+       "mpix": 0.67,
+       "pct_over_250ms": null
+      },
+      {
+       "sandbox": "qa-day-x-locked-a",
+       "basis": "perf_locked",
+       "host": "host class not declared",
+       "fps_scored_as_gate_evidence": null,
+       "provenance": null,
+       "clock": "wall-clock rAF (performance.now deltas)",
+       "tier": "minimal",
+       "fps": 4.3,
+       "render_scale": 0.55,
+       "mpix": 0.28,
+       "pct_over_250ms": null
+      }
+     ],
+     "host": null
+    },
+    {
+     "sandbox": "qa-day-x-lockb",
+     "verdict": "PASS",
+     "fps_evidence": {
+      "fps": 4.1,
+      "scored_as_gate_evidence": null,
+      "host": "host class not declared",
+      "tier": "minimal",
+      "mpix": 0.28,
+      "render_scale": 0.55,
+      "pct_over_250ms": null
+     },
+     "build_sha": "a391123",
+     "build_class": "merged SHA",
+     "settled_tier": null,
+     "gate": null,
+     "cost_matrix": [
+      {
+       "tier": "full",
+       "effective_mpix": 0.92,
+       "render_scale": 1,
+       "idle_fps": 1.6,
+       "idle_fps_per_mpix": 1.7,
+       "walk_fps": 1.6,
+       "idle_pct_frames_over_250ms": 100,
+       "tier_stayed_locked": true
+      },
+      {
+       "tier": "low",
+       "effective_mpix": 0.67,
+       "render_scale": 0.85,
+       "idle_fps": 2.4,
+       "idle_fps_per_mpix": 3.6,
+       "walk_fps": 2.5,
+       "idle_pct_frames_over_250ms": 100,
+       "tier_stayed_locked": true
+      },
+      {
+       "tier": "minimal",
+       "effective_mpix": 0.28,
+       "render_scale": 0.55,
+       "idle_fps": 4.1,
+       "idle_fps_per_mpix": 14.6,
+       "walk_fps": 4.2,
+       "idle_pct_frames_over_250ms": 43.1,
+       "tier_stayed_locked": true
+      }
+     ],
+     "native_row": null,
+     "gates": {
+      "all_tiers_produce_frames": true,
+      "all_tiers_stayed_locked": true,
+      "no_page_errors": true,
+      "pacing_measured": true,
+      "pacing_within_5pct_over_250ms_locked_basis": false,
+      "pacing_criterion_scope": "measured on the LOCKED basis (governor frozen by ?tier). The 5% criterion is stated for the adaptive/shipped basis; the scored pacing row is perf_adaptive/perf_auto. Published here, unchanged, as cost attribution.",
+      "fps_scored_as_gate_evidence": true,
+      "evidence_host_class": "Daytona sandbox \u2014 fps IS valid gate evidence",
+      "pacing_within_5pct_over_250ms": false
+     },
+     "numbers": [
+      {
+       "sandbox": "qa-day-x-lockb",
+       "basis": "perf_locked",
+       "host": "host class not declared",
+       "fps_scored_as_gate_evidence": null,
+       "provenance": null,
+       "clock": "wall-clock rAF (performance.now deltas)",
+       "tier": "full",
+       "fps": 1.6,
+       "render_scale": 1,
+       "mpix": 0.92,
+       "pct_over_250ms": null
+      },
+      {
+       "sandbox": "qa-day-x-lockb",
+       "basis": "perf_locked",
+       "host": "host class not declared",
+       "fps_scored_as_gate_evidence": null,
+       "provenance": null,
+       "clock": "wall-clock rAF (performance.now deltas)",
+       "tier": "low",
+       "fps": 2.4,
+       "render_scale": 0.85,
+       "mpix": 0.67,
+       "pct_over_250ms": null
+      },
+      {
+       "sandbox": "qa-day-x-lockb",
+       "basis": "perf_locked",
+       "host": "host class not declared",
+       "fps_scored_as_gate_evidence": null,
+       "provenance": null,
+       "clock": "wall-clock rAF (performance.now deltas)",
+       "tier": "minimal",
+       "fps": 4.1,
+       "render_scale": 0.55,
+       "mpix": 0.28,
+       "pct_over_250ms": null
+      }
+     ],
+     "host": null
+    }
+   ]
+  },
+  "perf_native": {
+   "n_samples": 2,
+   "two_sample_rule_met": true,
+   "status": "MEASURED (2+ samples)",
+   "samples": [
+    {
+     "sandbox": "qa-day-x-native-a",
+     "verdict": "PASS",
+     "fps_evidence": {
+      "fps": 1.6,
+      "scored_as_gate_evidence": true,
+      "host": "Daytona sandbox \u2014 fps IS valid gate evidence",
+      "tier": "full",
+      "mpix": 0.92,
+      "render_scale": 1.0,
+      "pct_over_250ms": 100
+     },
+     "build_sha": "a391123",
+     "build_class": "merged SHA",
+     "settled_tier": null,
+     "gate": null,
+     "cost_matrix": null,
+     "native_row": [
+      {
+       "tier": "full",
+       "median_idle_fps": 1.6,
+       "native_scale_held": true,
+       "samples": [
+        {
+         "idle_fps": 1.6,
+         "mpix": 0.92,
+         "pct_over_250ms": 100
+        },
+        {
+         "idle_fps": 1.6,
+         "mpix": 0.92,
+         "pct_over_250ms": 100
+        }
+       ]
+      },
+      {
+       "tier": "low",
+       "median_idle_fps": 2.1,
+       "native_scale_held": true,
+       "samples": [
+        {
+         "idle_fps": 2,
+         "mpix": 0.92,
+         "pct_over_250ms": 96.4
+        },
+        {
+         "idle_fps": 2.1,
+         "mpix": 0.92,
+         "pct_over_250ms": 100
+        }
+       ]
+      },
+      {
+       "tier": "minimal",
+       "median_idle_fps": 2.1,
+       "native_scale_held": true,
+       "samples": [
+        {
+         "idle_fps": 2.1,
+         "mpix": 0.92,
+         "pct_over_250ms": 100
+        },
+        {
+         "idle_fps": 2.1,
+         "mpix": 0.92,
+         "pct_over_250ms": 100
+        }
+       ]
+      }
+     ],
+     "gates": null,
+     "numbers": [
+      {
+       "sandbox": "qa-day-x-native-a",
+       "basis": "perf_native",
+       "host": "Daytona sandbox \u2014 fps IS valid gate evidence",
+       "fps_scored_as_gate_evidence": true,
+       "provenance": null,
+       "clock": "wall-clock rAF (performance.now deltas)",
+       "tier": "full",
+       "fps": 1.6,
+       "render_scale": 1.0,
+       "mpix": 0.92,
+       "pct_over_250ms": 100,
+       "native_scale_held": true
+      },
+      {
+       "sandbox": "qa-day-x-native-a",
+       "basis": "perf_native",
+       "host": "Daytona sandbox \u2014 fps IS valid gate evidence",
+       "fps_scored_as_gate_evidence": true,
+       "provenance": null,
+       "clock": "wall-clock rAF (performance.now deltas)",
+       "tier": "low",
+       "fps": 2.1,
+       "render_scale": 1.0,
+       "mpix": 0.92,
+       "pct_over_250ms": 96.4,
+       "native_scale_held": true
+      },
+      {
+       "sandbox": "qa-day-x-native-a",
+       "basis": "perf_native",
+       "host": "Daytona sandbox \u2014 fps IS valid gate evidence",
+       "fps_scored_as_gate_evidence": true,
+       "provenance": null,
+       "clock": "wall-clock rAF (performance.now deltas)",
+       "tier": "minimal",
+       "fps": 2.1,
+       "render_scale": 1.0,
+       "mpix": 0.92,
+       "pct_over_250ms": 100,
+       "native_scale_held": true
+      }
+     ],
+     "host": "Daytona sandbox \u2014 fps IS valid gate evidence"
+    },
+    {
+     "sandbox": "qa-day-x-native-b",
+     "verdict": "PASS",
+     "fps_evidence": {
+      "fps": 1.7,
+      "scored_as_gate_evidence": true,
+      "host": "Daytona sandbox \u2014 fps IS valid gate evidence",
+      "tier": "full",
+      "mpix": 0.92,
+      "render_scale": 1.0,
+      "pct_over_250ms": 100
+     },
+     "build_sha": "a391123",
+     "build_class": "merged SHA",
+     "settled_tier": null,
+     "gate": null,
+     "cost_matrix": null,
+     "native_row": [
+      {
+       "tier": "full",
+       "median_idle_fps": 1.7,
+       "native_scale_held": true,
+       "samples": [
+        {
+         "idle_fps": 1.5,
+         "mpix": 0.92,
+         "pct_over_250ms": 100
+        },
+        {
+         "idle_fps": 1.7,
+         "mpix": 0.92,
+         "pct_over_250ms": 100
+        }
+       ]
+      },
+      {
+       "tier": "low",
+       "median_idle_fps": 2,
+       "native_scale_held": true,
+       "samples": [
+        {
+         "idle_fps": 2,
+         "mpix": 0.92,
+         "pct_over_250ms": 100
+        },
+        {
+         "idle_fps": 2,
+         "mpix": 0.92,
+         "pct_over_250ms": 100
+        }
+       ]
+      },
+      {
+       "tier": "minimal",
+       "median_idle_fps": 2.2,
+       "native_scale_held": true,
+       "samples": [
+        {
+         "idle_fps": 2.2,
+         "mpix": 0.92,
+         "pct_over_250ms": 100
+        },
+        {
+         "idle_fps": 2.1,
+         "mpix": 0.92,
+         "pct_over_250ms": 100
+        }
+       ]
+      }
+     ],
+     "gates": null,
+     "numbers": [
+      {
+       "sandbox": "qa-day-x-native-b",
+       "basis": "perf_native",
+       "host": "Daytona sandbox \u2014 fps IS valid gate evidence",
+       "fps_scored_as_gate_evidence": true,
+       "provenance": null,
+       "clock": "wall-clock rAF (performance.now deltas)",
+       "tier": "full",
+       "fps": 1.7,
+       "render_scale": 1.0,
+       "mpix": 0.92,
+       "pct_over_250ms": 100,
+       "native_scale_held": true
+      },
+      {
+       "sandbox": "qa-day-x-native-b",
+       "basis": "perf_native",
+       "host": "Daytona sandbox \u2014 fps IS valid gate evidence",
+       "fps_scored_as_gate_evidence": true,
+       "provenance": null,
+       "clock": "wall-clock rAF (performance.now deltas)",
+       "tier": "low",
+       "fps": 2,
+       "render_scale": 1.0,
+       "mpix": 0.92,
+       "pct_over_250ms": 100,
+       "native_scale_held": true
+      },
+      {
+       "sandbox": "qa-day-x-native-b",
+       "basis": "perf_native",
+       "host": "Daytona sandbox \u2014 fps IS valid gate evidence",
+       "fps_scored_as_gate_evidence": true,
+       "provenance": null,
+       "clock": "wall-clock rAF (performance.now deltas)",
+       "tier": "minimal",
+       "fps": 2.2,
+       "render_scale": 1.0,
+       "mpix": 0.92,
+       "pct_over_250ms": 100,
+       "native_scale_held": true
+      }
+     ],
+     "host": "Daytona sandbox \u2014 fps IS valid gate evidence"
+    }
+   ]
+  },
+  "_fill_rate_check": {
+   "purpose": "distinguish a fill-rate ceiling in a CPU rasteriser from game logic being too heavy",
+   "samples": [
+    {
+     "basis": "perf_adaptive",
+     "sandbox": "qa-day-x-adapt-a",
+     "tier": "minimal",
+     "mpix": 0.28,
+     "fps": 4.3,
+     "fps_times_mpix": 1.204
+    },
+    {
+     "basis": "perf_adaptive",
+     "sandbox": "qa-day-x-adapt-b",
+     "tier": "minimal",
+     "mpix": 0.28,
+     "fps": 4.6,
+     "fps_times_mpix": 1.288
+    },
+    {
+     "basis": "perf_locked",
+     "sandbox": "qa-day-x-locked-a",
+     "tier": "full",
+     "mpix": 0.92,
+     "fps": 1.7,
+     "fps_times_mpix": 1.564
+    },
+    {
+     "basis": "perf_locked",
+     "sandbox": "qa-day-x-locked-a",
+     "tier": "low",
+     "mpix": 0.67,
+     "fps": 2.4,
+     "fps_times_mpix": 1.608
+    },
+    {
+     "basis": "perf_locked",
+     "sandbox": "qa-day-x-locked-a",
+     "tier": "minimal",
+     "mpix": 0.28,
+     "fps": 4.3,
+     "fps_times_mpix": 1.204
+    },
+    {
+     "basis": "perf_locked",
+     "sandbox": "qa-day-x-lockb",
+     "tier": "full",
+     "mpix": 0.92,
+     "fps": 1.6,
+     "fps_times_mpix": 1.472
+    },
+    {
+     "basis": "perf_locked",
+     "sandbox": "qa-day-x-lockb",
+     "tier": "low",
+     "mpix": 0.67,
+     "fps": 2.4,
+     "fps_times_mpix": 1.608
+    },
+    {
+     "basis": "perf_locked",
+     "sandbox": "qa-day-x-lockb",
+     "tier": "minimal",
+     "mpix": 0.28,
+     "fps": 4.1,
+     "fps_times_mpix": 1.148
+    },
+    {
+     "basis": "perf_native",
+     "sandbox": "qa-day-x-native-a",
+     "tier": "full",
+     "mpix": 0.92,
+     "fps": 1.6,
+     "fps_times_mpix": 1.472
+    },
+    {
+     "basis": "perf_native",
+     "sandbox": "qa-day-x-native-a",
+     "tier": "low",
+     "mpix": 0.92,
+     "fps": 2.1,
+     "fps_times_mpix": 1.932
+    },
+    {
+     "basis": "perf_native",
+     "sandbox": "qa-day-x-native-a",
+     "tier": "minimal",
+     "mpix": 0.92,
+     "fps": 2.1,
+     "fps_times_mpix": 1.932
+    },
+    {
+     "basis": "perf_native",
+     "sandbox": "qa-day-x-native-b",
+     "tier": "full",
+     "mpix": 0.92,
+     "fps": 1.7,
+     "fps_times_mpix": 1.564
+    },
+    {
+     "basis": "perf_native",
+     "sandbox": "qa-day-x-native-b",
+     "tier": "low",
+     "mpix": 0.92,
+     "fps": 2,
+     "fps_times_mpix": 1.84
+    },
+    {
+     "basis": "perf_native",
+     "sandbox": "qa-day-x-native-b",
+     "tier": "minimal",
+     "mpix": 0.92,
+     "fps": 2.2,
+     "fps_times_mpix": 2.024
+    }
+   ],
+   "fps_times_mpix_spread": 1.76,
+   "fps_range": [
+    1.6,
+    4.6
+   ],
+   "reading": "fps tracks pixel count (fps x Mpix constant within 2x across every basis and tier): the measured ceiling is FILL-RATE in a CPU rasteriser, not game logic"
+  }
+ },
+ "gm_hours_contract": {
+  "sandbox": "qa-day-x-lighting",
+  "verdict": "PASS",
+  "sweep_verdict": "CONVERSION_CORRECT",
+  "in_domain_all_exact": true,
+  "failing_hours": [],
+  "gate_gm_hours_contract_honoured": true,
+  "bundle_provenance": "VERIFIED",
+  "served_bundle": [
+   "index-BYv0Ovga.js"
+  ]
+ },
+ "open_rows_not_pass": [
+  {
+   "scenario": "perf_adaptive",
+   "sandbox": "qa-day-x-adapt-a",
+   "verdict": "FAIL",
+   "attribution": "game: scenario ok=false (see defects/failure fields)",
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "row_says_why": "perf_adaptive"
+  },
+  {
+   "scenario": "perf_adaptive",
+   "sandbox": "qa-day-x-adapt-b",
+   "verdict": "FAIL",
+   "attribution": "game: scenario ok=false (see defects/failure fields)",
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "row_says_why": "perf_adaptive"
+  },
+  {
+   "scenario": "core_loop",
+   "sandbox": "qa-day-x-coreloop",
+   "verdict": "FAIL",
+   "attribution": "game: scenario ok=false (see defects/failure fields)",
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "row_says_why": "harness/environment: 3 real kills landed (6.02 sim-s each) and paid 35 XP each, but 400 XP needs about 11 kills and the sandbox budget ran out at 261 wall-s of combat. Loop arithmetic says completable; measurement says not reached HERE."
+  },
+  {
+   "scenario": "core_loop",
+   "sandbox": "qa-day-y-core",
+   "verdict": "FAIL",
+   "attribution": "game: scenario ok=false (see defects/failure fields)",
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "row_says_why": "harness: no mob died at all, see per-kill records (auto-attack asserted, so not a zero-swing artifact)"
+  },
+  {
+   "scenario": "core_loop",
+   "sandbox": "qa-day-z-core-a",
+   "verdict": "FAIL",
+   "attribution": "game: scenario ok=false (see defects/failure fields)",
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "row_says_why": "harness: no mob died at all, see per-kill records (auto-attack asserted, so not a zero-swing artifact)"
+  },
+  {
+   "scenario": "core_loop",
+   "sandbox": "qa-day-z-core-b",
+   "verdict": "FAIL",
+   "attribution": "game: scenario ok=false (see defects/failure fields)",
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "row_says_why": "harness: no mob died at all, see per-kill records (auto-attack asserted, so not a zero-swing artifact)"
+  }
+ ],
+ "rows": [
+  {
+   "wave": "r2x1",
+   "sandbox": "qa-day-x-adapt-a",
+   "scenario": "perf_adaptive",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2x1/perf_adaptive_a/artifacts",
+   "verdict": "FAIL",
+   "attribution": "game: scenario ok=false (see defects/failure fields)",
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "4bc2969500571ad7",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": false,
+   "duration_s": 93.2
+  },
+  {
+   "wave": "r2x1",
+   "sandbox": "qa-day-x-adapt-b",
+   "scenario": "perf_adaptive",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2x1/perf_adaptive_b/artifacts",
+   "verdict": "FAIL",
+   "attribution": "game: scenario ok=false (see defects/failure fields)",
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "4bc2969500571ad7",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": false,
+   "duration_s": 97.7
+  },
+  {
+   "wave": "r2x1",
+   "sandbox": "qa-day-x-boot",
+   "scenario": "boot_check",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2x1/boot/artifacts",
+   "verdict": "PASS",
+   "attribution": null,
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "4bc2969500571ad7",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": true,
+   "duration_s": 26.5
+  },
+  {
+   "wave": "r2x1",
+   "sandbox": "qa-day-x-lighting",
+   "scenario": "lighting_daynight",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2x1/lighting/artifacts",
+   "verdict": "PASS",
+   "attribution": null,
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "4bc2969500571ad7",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": true,
+   "duration_s": 78.3
+  },
+  {
+   "wave": "r2x1",
+   "sandbox": "qa-day-x-locked-a",
+   "scenario": "perf_locked",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2x1/perf_locked_a/artifacts",
+   "verdict": "PASS",
+   "attribution": null,
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "4bc2969500571ad7",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": true,
+   "duration_s": 107.8
+  },
+  {
+   "wave": "r2x1",
+   "sandbox": "qa-day-x-native-a",
+   "scenario": "perf_native",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2x1/perf_native_a/artifacts",
+   "verdict": "PASS",
+   "attribution": null,
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "4bc2969500571ad7",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": true,
+   "duration_s": 153.7
+  },
+  {
+   "wave": "r2x1",
+   "sandbox": "qa-day-x-native-b",
+   "scenario": "perf_native",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2x1/perf_native_b/artifacts",
+   "verdict": "PASS",
+   "attribution": null,
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "4bc2969500571ad7",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": true,
+   "duration_s": 168.5
+  },
+  {
+   "wave": "r2x2a",
+   "sandbox": "qa-day-x-b2",
+   "scenario": "b2_lettering",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/b2_lettering/artifacts",
+   "verdict": "PASS",
+   "attribution": null,
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "83bba972c0becd63",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": true,
+   "duration_s": 37.6
+  },
+  {
+   "wave": "r2x2a",
+   "sandbox": "qa-day-x-b35",
+   "scenario": "b35_bag",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/b35_bag/artifacts",
+   "verdict": "PASS",
+   "attribution": null,
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "83bba972c0becd63",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": true,
+   "duration_s": 37.5
+  },
+  {
+   "wave": "r2x2a",
+   "sandbox": "qa-day-x-forma",
+   "scenario": "forma_props",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/forma_props/artifacts",
+   "verdict": "PASS",
+   "attribution": null,
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "83bba972c0becd63",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": true,
+   "duration_s": 43.0
+  },
+  {
+   "wave": "r2x2a",
+   "sandbox": "qa-day-x-lockb",
+   "scenario": "perf_locked",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/perf_locked_b/artifacts",
+   "verdict": "PASS",
+   "attribution": null,
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "83bba972c0becd63",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": true,
+   "duration_s": 109.7
+  },
+  {
+   "wave": "r2x2a",
+   "sandbox": "qa-day-x-stills",
+   "scenario": "regression_stills",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2x2a/regression_stills/artifacts",
+   "verdict": "PASS",
+   "attribution": null,
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "83bba972c0becd63",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": true,
+   "duration_s": 140.7
+  },
+  {
+   "wave": "r2x2b",
+   "sandbox": "qa-day-x-b38-a",
+   "scenario": "b38_loot",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2x2b/b38_loot_a/artifacts",
+   "verdict": "PASS",
+   "attribution": null,
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "4cc503c873fefab1",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": true,
+   "duration_s": 74.3
+  },
+  {
+   "wave": "r2x2b",
+   "sandbox": "qa-day-x-b38-b",
+   "scenario": "b38_loot",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2x2b/b38_loot_b/artifacts",
+   "verdict": "PASS",
+   "attribution": null,
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "4cc503c873fefab1",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": true,
+   "duration_s": 74.3
+  },
+  {
+   "wave": "r2x2b",
+   "sandbox": "qa-day-x-coreloop",
+   "scenario": "core_loop",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2x2b/core_loop/artifacts",
+   "verdict": "FAIL",
+   "attribution": "game: scenario ok=false (see defects/failure fields)",
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "4cc503c873fefab1",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": false,
+   "duration_s": 288.3
+  },
+  {
+   "wave": "r2x2c",
+   "sandbox": "qa-day-x-b38-c",
+   "scenario": "b38_loot",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2x2c/b38_loot_c/artifacts",
+   "verdict": "PASS",
+   "attribution": null,
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "4cc503c873fefab1",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": true,
+   "duration_s": 94.2
+  },
+  {
+   "wave": "r2x2c",
+   "sandbox": "qa-day-x-b38-e",
+   "scenario": "b38_loot",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2x2c/b38_loot_e/artifacts",
+   "verdict": "PASS",
+   "attribution": null,
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "4cc503c873fefab1",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": true,
+   "duration_s": 80.4
+  },
+  {
+   "wave": "r2y1",
+   "sandbox": "qa-day-y-b2",
+   "scenario": "b2_lettering",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2y1/b2_lettering/artifacts",
+   "verdict": "PASS",
+   "attribution": null,
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "b8788bf106c6ff6c",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": true,
+   "duration_s": 39.4
+  },
+  {
+   "wave": "r2y1",
+   "sandbox": "qa-day-y-b38-f",
+   "scenario": "b38_loot",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2y1/b38_loot_f/artifacts",
+   "verdict": "PASS",
+   "attribution": null,
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "b8788bf106c6ff6c",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": true,
+   "duration_s": 80.1
+  },
+  {
+   "wave": "r2y1",
+   "sandbox": "qa-day-y-b38-g",
+   "scenario": "b38_loot",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2y1/b38_loot_g/artifacts",
+   "verdict": "PASS",
+   "attribution": null,
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "b8788bf106c6ff6c",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": true,
+   "duration_s": 80.0
+  },
+  {
+   "wave": "r2y1",
+   "sandbox": "qa-day-y-core",
+   "scenario": "core_loop",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2y1/core_loop/artifacts",
+   "verdict": "FAIL",
+   "attribution": "game: scenario ok=false (see defects/failure fields)",
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "b8788bf106c6ff6c",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": false,
+   "duration_s": 371.5
+  },
+  {
+   "wave": "r2z1",
+   "sandbox": "qa-day-z-core-a",
+   "scenario": "core_loop",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2z1/core_loop_a/artifacts",
+   "verdict": "FAIL",
+   "attribution": "game: scenario ok=false (see defects/failure fields)",
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "b8788bf106c6ff6c",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": false,
+   "duration_s": 824.6
+  },
+  {
+   "wave": "r2z1",
+   "sandbox": "qa-day-z-core-b",
+   "scenario": "core_loop",
+   "out": "artifacts",
+   "artifact_dir": "/tmp/opencode/qa-fleet-interim/fleet/r2z1/core_loop_b/artifacts",
+   "verdict": "FAIL",
+   "attribution": "game: scenario ok=false (see defects/failure fields)",
+   "build_sha": "a391123",
+   "build_class": "merged SHA",
+   "tarball_sha256": "b8788bf106c6ff6c",
+   "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+   "ok": false,
+   "duration_s": 734.9
+  }
+ ]
+}

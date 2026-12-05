@@ -9,3 +9,6 @@ tmp/
 playtests/**/frames/
 *.local
 playtests/dev/
+
+__pycache__/
+*.pyc

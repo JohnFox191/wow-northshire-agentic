@@ -133,12 +133,85 @@ row('this tool ships nothing (dist/ unchanged by an audit run)', bundle.length >
 // --- 4b. the governor's landing floor: the README must name the scale the CODE uses -------------
 // The B41 merge moved minimal 0.55 -> 0.45 -> 0.40 inside one round. A README that still says "shipped
 // floor 0.55" is not a typo, it is a false claim about the artifact, and no compile catches it.
-let minScale = null;
-try { const m = read('src/core/Game.ts').match(/tier === 'minimal' \? ([\d.]+)/); minScale = m ? m[1] : null; } catch { }
+// SELF-TEST OF THIS VERY ROW (run: CLAIMS_SELFTEST=1). On 2026-12-05 I falsified this claim after it had
+// already been cited as evidence in the README, the handoff flag and four mails, and it failed twice:
+//   ARM A - code floor moved 0.4 -> 0.55, README untouched: it printed PASS, because the check was
+//           `readme.includes(minScale)` and the string "0.55" appears in an unrelated sweep-table row.
+//   ARM B - the same floor moved behind `const MIN_SCALE`: it printed PASS with the value "2", because
+//           the unanchored pattern fell through to the NEXT `tier === 'minimal' ?` ternary below, which
+//           is `dressLevel`, an integer. The nonsense value was on screen in a row that said PASS.
+// The three fixes below are each answer to one demonstrated hole (assignment anchor, (0,1] range check,
+// landing-floor line requirement). This block re-proves all three WITHOUT touching the repo: it copies
+// the source text into memory, applies each sabotage, and asserts the guard's own predicate goes red.
+// TWO bugs lived in this claim, both found by sabotaging a COPY of the tree after the guard had already
+// been published as evidence (ARM A: shipped floor moved to 0.55 and it still printed PASS, because
+// `readme.includes('0.55')` was satisfied by an unrelated row of the perf sweep table; ARM B: the value
+// moved behind a named constant, the pattern fell through to the NEXT `tier === 'minimal' ?` — which is
+// `dressLevel`, an integer — and it printed PASS on the value "2"). Both are this round's shape: a
+// green row that tests almost nothing. Fixes, each answering a specific demonstrated hole:
+//   (1) anchor on the renderScale ASSIGNMENT, so a neighbour's ternary can never be mistaken for it;
+//   (2) reject readings outside (0, 1] as a MISREAD rather than a fact — a render scale is a fraction of
+//       CSS pixels, so "2" is evidence the pattern slipped, not evidence about the game;
+//   (3) require the README to name the floor ON A LINE THAT SAYS IT IS THE LANDING FLOOR, not to contain
+//       the digits somewhere among 200 lines.
+let minScale = null, scaleRaw = null;
+try {
+  const m = read('src/core/Game.ts').match(/this\.renderScale\s*=\s*tier === 'minimal' \?\s*([\d.]+)/);
+  scaleRaw = m ? m[1] : null;
+  const v = scaleRaw === null ? NaN : parseFloat(scaleRaw);
+  minScale = Number.isFinite(v) && v > 0 && v <= 1 ? scaleRaw : null;
+} catch { }
 const staleFloorLines = readme.split('\n').filter((l) => /0\.5[5]?\b/.test(l) && /shipped floor|floor\)/i.test(l));
-row('README names the landing floor the code actually ships', !!minScale
-  && readme.includes(minScale) && staleFloorLines.length === 0,
-  { code_minimal_renderScale: minScale, stale_floor_lines: staleFloorLines.length });
+// "0.4" in code and "0.40" in prose are the same fact; accept either, but only on a landing-floor line.
+const floorLines = readme.split('\n').filter((l) => /landing floor/i.test(l));
+const scaleIn = (l) => minScale !== null
+  && new RegExp('\\b' + minScale.replace('.', '\\.') + '0?\\b').test(l);
+const namesFloor = minScale !== null && floorLines.some(scaleIn);
+row('README names the landing floor the code actually ships', namesFloor && staleFloorLines.length === 0,
+  { code_minimal_renderScale: minScale, raw_pattern_reading: scaleRaw, landing_floor_lines_in_readme: floorLines.length,
+    stale_floor_lines: staleFloorLines.length,
+    why: minScale === null ? 'could not read a plausible (0,1] renderScale for tier minimal — refusing, not guessing'
+      : !namesFloor ? `code floor ${minScale} is not named on any landing-floor line` : '' });
+// --- 4b-selftest. negative controls for the row above, in memory, no writes to the tree ------------
+// The point is not "more tests" but that THIS row's green has already been spent as evidence, so the
+// row must be able to fail on demand. Each arm is the exact sabotage that used to slip through.
+if (process.env.CLAIMS_SELFTEST === '1') {
+  const gameSrc = read('src/core/Game.ts');
+  const arms = [];
+  // ARM A: real regression in the code, README untouched. Expect the predicate to go FALSE.
+  const sabotaged = gameSrc.replace(/(this\.renderScale\s*=\s*tier === 'minimal' \?\s*)0\.4\b/, '$10.55');
+  const mA = sabotaged.match(/this\.renderScale\s*=\s*tier === 'minimal' \?\s*([\d.]+)/);
+  const vA = mA ? parseFloat(mA[1]) : NaN;
+  const readA = vA > 0 && vA <= 1 ? mA[1] : null;
+  const namesA = readA !== null && floorLines.some((l) => new RegExp('\\b' + readA.replace('.', '\\.') + '0?\\b').test(l));
+  arms.push({ arm: 'A: code floor 0.55, README untouched', reads: readA, predicate: namesA, want: false });
+  // ARM B: value behind a named constant. Expect the anchored pattern to MISS (no silent neighbour read).
+  const moved = gameSrc.replace(/(this\.renderScale\s*=\s*tier === 'minimal' \?\s*)0\.4\b/, '$1MIN_SCALE');
+  const mB = moved.match(/this\.renderScale\s*=\s*tier === 'minimal' \?\s*([\d.]+)/);
+  arms.push({ arm: 'B: floor behind a named constant', reads: mB ? mB[1] : null, predicate: !!mB, want: false });
+  // ARM C: the harness stops listening to the page (the regression this row exists for). Expect FALSE.
+  // The first version of this arm FAILED for the best possible reason: it gutted the real page read and the
+  // predicate still said TRUE, because the predicate was matching the harness's own comment text. So this
+  // arm's value is doubly real — it tests the code path AND it proved the predicate was prose-satisfiable.
+  {
+    const identityPartsRef = identityParts;   // hoisted declaration, same predicate the live row uses
+    const harnessSrc = read('tools/lib/harness.cjs');
+    const guttedSrc = harnessSrc.replace(/window\.__northshire && window\.__northshire\.build/, 'null');
+    arms.push({ arm: 'C: harness reads identity from its own checkout, not the page',
+      reads: guttedSrc === harnessSrc ? 'NO-OP (pattern drifted; arm is inert)' : 'page read removed',
+      predicate: identityPartsRef(stripComments(guttedSrc)).harnessReadsPage, want: false });
+    arms.push({ arm: 'C2 control: honest tree satisfies the identity predicate',
+      reads: 'unmodified harness',
+      predicate: identityPartsRef(stripComments(harnessSrc)).harnessReadsPage, want: true });
+  }
+  // CONTROL: the honest tree must still read 0.4 and satisfy the README, or the arms prove nothing.
+  arms.push({ arm: 'control: honest tree', reads: minScale, predicate: namesFloor, want: true });
+  for (const a of arms) {
+    row(`claims self-test ${a.arm}`, a.reads !== undefined && (a.predicate === a.want),
+      { reads: a.reads, predicate: a.predicate, expected: a.want });
+  }
+}
+
 
 // --- 5b. audit the smoke suite's OWN arithmetic (this is how GAME-ACC1 would have been caught) ---
 // The bug: `state` said non-boolean => UNMEASURABLE, the bucket said only null => unmeasurable, and the
@@ -169,6 +242,47 @@ try {
       { file: path.relative(ROOT, dirs[0].f), header: `pass=${j.pass} fail=${j.fail} unmeasurable=${j.unmeasurable} admissible=${j.admissible} total=${j.total}`, rows: rows.length, problems });
   }
 } catch (e) { row('smoke JSON arithmetic is self-consistent (GAME-ACC1 guard)', false, String(e.message).slice(0, 140)); }
+
+// --- 5c. artifact identity: the page says who it is, and the harness has to listen ----------------
+// Published in README ("Every measurement names the artifact it ran"). Three layers must hold, because the
+// incident this defends against (2026-12-05) needed all three missing: a Director A/B measured a page served
+// by a leftover server while every tool reported buildCommit from its OWN git checkout — so the numbers were
+// labelled with an identity the artifact never had. A SHA defined but unread is decoration; a SHA read but
+// never compared is decoration with extra steps.
+//
+// TWO LESSONS ARE ENCODED HERE, both from this row's own sabotage arm:
+//   (a) the first predicate matched the harness's COMMENT text ("trust window.__northshire.build"), so
+//       gutting the real page read still printed PASS. A predicate that reads prose is satisfied by the
+//       description of the code — hence identityParts() runs on stripComments() output.
+//   (b) the row first lived AFTER the LIVE/finish flow and therefore never executed: the suite happily
+//       reported 20/20 while the 21st claim was unreachable code. A claim that cannot run is a claim that
+//       passes. Placement above the exit path is part of the predicate's honesty.
+// stripComments() is deliberately naive (it can eat '//' inside a string); acceptable because a false MISS
+// surfaces as a FAIL, and only a false PASS hides anything.
+function stripComments(t) {
+  return t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\/\/[^\n]*/g, '');
+}
+
+function identityParts(harnessCode) {
+  return {
+    viteDefines: /__BUILD_SHA__/.test(read('vite.config.ts')),
+    mainPublishes: /build:\s*__BUILD_SHA__/.test(read('src/main.ts')),
+    // must be the ASSIGNMENT itself. A looser window matched the P0 detail STRING further down the file
+    // ("trust it over the operator checkout… window.__northshire.build"), which is prose living in code —
+    // the same satisfiable-by-text fault one level deeper than the comment case above.
+    harnessReadsPage: /this\.pageBuild\s*=\s*await this\.page[\s\S]{0,80}\.evaluate\([\s\S]{0,120}__northshire\.build/.test(harnessCode),
+    harnessCompares: /buildMatch[\s\S]{0,120}wantSha|wantSha[\s\S]{0,120}pageBuild/.test(harnessCode),
+    harnessFilesP0: /artifact-mismatch/.test(harnessCode),
+  };
+}
+
+{
+  const parts = identityParts(stripComments(read('tools/lib/harness.cjs')));
+  const namedInReadme = /window\.__northshire\.build/.test(readme) && /artifact-mismatch/.test(readme);
+  row('artifact identity comes from the page, not the checkout (vite + main + harness + README)',
+    Object.values(parts).every(Boolean) && namedInReadme, { ...parts, readmeNamesIt: namedInReadme });
+}
+
 
 if (LIVE) {
   let chromium;
@@ -210,6 +324,8 @@ if (LIVE) {
     run.then(() => finish());
   } else finish();
 } else finish();
+
+
 
 function finish() {
   const fails = results.filter(r => r.state === 'FAIL');

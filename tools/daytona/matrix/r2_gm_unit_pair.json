@@ -1,0 +1,20 @@
+[
+ {
+  "name": "qa-day-vii-gmfix-5175",
+  "scenario": "lighting_daynight",
+  "src": "/tmp/opencode/qa-fleet-interim/src_5175bea",
+  "out": "lighting_5175bea",
+  "budget": "18m",
+  "scenario_timeout": 620,
+  "sha": "5175bea"
+ },
+ {
+  "name": "qa-day-vii-gmfix-df508",
+  "scenario": "lighting_daynight",
+  "src": "/tmp/opencode/qa-fleet-interim/src_df5088e",
+  "out": "lighting_df5088e_control",
+  "budget": "18m",
+  "scenario_timeout": 620,
+  "sha": "df5088e"
+ }
+]

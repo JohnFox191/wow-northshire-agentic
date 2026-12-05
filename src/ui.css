@@ -273,6 +273,9 @@
 
 .np {
   position: absolute; transform: translate(-50%, -100%); width: 150px; text-align: center;
+  /* QA R3 §6: the plate layer ticks at 10 Hz — ease the re-laid ladder so a converged
+     pack rides smoothly instead of teleporting between rows */
+  transition: left .1s linear, top .1s linear;
   /* B9: hostile red lives on the plate itself so the T-F6 oracle (#nameplates > *
      computed color == rgb(255,46,46) ±12) is true for pool slot 0 even when it is
      hidden or targeted; the name child inherits it. */
@@ -300,9 +303,14 @@
 }
 .np-hp i { display: block; height: 100%; width: 100%; background: linear-gradient(180deg, #ff6a6a, #b01c1c); transition: width .1s linear; }
 /* Classic keeps the hostile name red when targeted — the level chip and the bar
-   take the gold bracket instead (hud_nameplates_hostile.png shows the red name). */
+   take the gold bracket instead (hud_nameplates_hostile.png shows the red name).
+   QA R3 §6 emphasis: the targeted plate rides a hair larger, glows gold and keeps
+   its neighbours at arm's length (padded claim rect in Nameplates.ts) so it stays
+   unmistakable in a stacked camp. The NAME stays hostile red (oracle + Classic). */
+.np.targeted { transform: translate(-50%, -100%) scale(1.13); transform-origin: 50% 100%; }
+.np.targeted .np-name { text-shadow: 0 1px 0 #000, 0 -1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 0 2px 4px rgba(0, 0, 0, .9), 0 0 7px rgba(255, 209, 0, .55); }
 .np.targeted .np-lvl { background: linear-gradient(180deg, #e8d27a, #a07c1e); color: #201405; border-radius: 2px; }
-.np.targeted .np-hp { border-color: var(--gold); }
+.np.targeted .np-hp { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(255, 209, 0, .45), 0 0 8px rgba(255, 209, 0, .4), 0 1px 3px rgba(0, 0, 0, .6); }
 .np.targeted .np-hp i { background: linear-gradient(180deg, #ffe98a, #c9a13c); }
 /* rarity classification colour (Classic: rare = silver-white, elite = yellow).
    Scoped to the name so the plate's own colour stays the hostile red T-F6 reads. */

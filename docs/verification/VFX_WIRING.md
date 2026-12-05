@@ -16,7 +16,7 @@
 | Registration order is real, not assumed | ✅ last entry of `game.systems` is **`VfxSystem`** — read off the live array, because `{ cameraShake: true }` is only correct if it runs after the camera system |
 | Flames attached | ✅ **4 instances in ONE `InstancedMesh`** named `vfx.flames` |
 | **VFX cost** | ✅ **`debugInfo().drawCalls = 2`** with 4 flames + 6 motes live (`freeSlots: 214`, `lowFx: true`) |
-| Forma props, no regression | ✅ **98 meshes / 13,498 tris** still in `game.scene` |
+| Forma props, no regression | ✅ **98 meshes / 13,498 tris** still in `game.scene` | *(tier-conditional: measured on a build that booted at `full`; the shipped policy boots at `low`, where a default session places 80 meshes / 11,680 tris — see `docs/BASELINE_DIRECTOR_CHECK.md`)*
 | Scene census after wiring | `lastFrameCalls` **461** vs `SCENE_TOTAL.draws` **602** (781 objects; `formaProps` = 98 of the 602) |
 | Visual proof | `playtests/integration/vfx_wired_gate_torches.jpg` — both gate torches lit either side of the gateway under the NORTHSHIRE board |
 

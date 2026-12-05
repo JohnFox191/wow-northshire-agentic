@@ -1,0 +1,6 @@
+[
+  { "name": "qa-day-z-core-a", "scenario": "core_loop", "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "core_loop_a", "budget": "26m", "scenario_timeout": 1080,
+    "env": { "CORE_KILLS": "12", "CORE_BUDGET_S": "820" } },
+  { "name": "qa-day-z-core-b", "scenario": "core_loop", "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "core_loop_b", "budget": "26m", "scenario_timeout": 1080,
+    "env": { "CORE_KILLS": "12", "CORE_BUDGET_S": "820" } }
+]

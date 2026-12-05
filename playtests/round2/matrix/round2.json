@@ -1,0 +1,15 @@
+[
+  { "name": "r2-boot", "scenario": "boot", "budget": "12m", "scenario_timeout": 150 },
+  { "name": "r2-perf-locked-a", "scenario": "perf_locked", "budget": "22m", "scenario_timeout": 420 },
+  { "name": "r2-perf-locked-b", "scenario": "perf_locked", "budget": "22m", "scenario_timeout": 420 },
+  { "name": "r2-perf-adaptive", "scenario": "perf_adaptive", "budget": "26m", "scenario_timeout": 900 },
+  { "name": "r2-perf-native", "scenario": "perf_native", "budget": "22m", "scenario_timeout": 500 },
+  { "name": "r2-core-loop", "scenario": "core_loop", "budget": "22m", "scenario_timeout": 500, "env": { "CL_KILL_BUDGET": "150" } },
+  { "name": "r2-lighting", "scenario": "lighting_daynight", "budget": "18m", "scenario_timeout": 320 },
+  { "name": "r2-b2", "scenario": "b2_lettering", "budget": "15m", "scenario_timeout": 240 },
+  { "name": "r2-b35", "scenario": "b35_bag", "budget": "16m", "scenario_timeout": 260 },
+  { "name": "r2-forma", "scenario": "forma_props", "budget": "20m", "scenario_timeout": 520 },
+  { "name": "r2-bridge", "scenario": "bridge_shot", "budget": "16m", "scenario_timeout": 320 },
+  { "name": "r2-mine", "scenario": "mine_interior", "budget": "16m", "scenario_timeout": 460 },
+  { "name": "r2-regression", "scenario": "regression_stills", "budget": "18m", "scenario_timeout": 320 }
+]

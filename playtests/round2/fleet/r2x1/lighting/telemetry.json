@@ -1,0 +1,976 @@
+{
+  "scenario": "lighting_daynight",
+  "ok": true,
+  "ok_strict": true,
+  "gates": {
+    "lever_callable": true,
+    "required_screenshots": true,
+    "poses_visibly_differ": true,
+    "golden_reapply_is_exact_noop": true,
+    "determinism_exact": true,
+    "light_values_read_back": true,
+    "keyframes_match_published_table": true,
+    "no_page_errors_before_qa_injection": true,
+    "save_isolation_enforced": true,
+    "bundle_provenance_verified": true,
+    "gm_hours_contract_applicable": true,
+    "gm_hours_contract_honoured": true
+  },
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "viewport": "1280x720",
+  "phase": "play",
+  "imagemagick": "convert",
+  "sky_crop_css_px": 140,
+  "b20_adjudication": {
+    "hint": "B20_LEVER_PROVEN",
+    "reason": "t01 lever poses the scene; golden re-apply is a byte-exact no-op on light VALUES and the 0.22->0.5->0.22 round trip returns identically; noon-minus-night sky mean +0.306"
+  },
+  "lever": {
+    "game": true,
+    "world": true,
+    "gm": true
+  },
+  "time_control": {
+    "available": true,
+    "drive_surface": "world.setTimeOfDay(t01 in [0,1])",
+    "gm_surface": "__WOW_DEBUG__.gm.setTimeOfDay(hour in [0,24]) — DIFFERENT UNIT, see unit_test"
+  },
+  "control_candidates_probed": [
+    "setTime",
+    "setDayNight",
+    "setTimeOfDay",
+    "setTimeOfDayHours",
+    "setHour",
+    "setHours",
+    "setSunAngle",
+    "setSun",
+    "setLighting",
+    "setDay",
+    "setNight",
+    "timeOfDay",
+    "dayNight"
+  ],
+  "probe": {
+    "hits": [
+      {
+        "where": "__WOW_DEBUG__.gm",
+        "key": "setTimeOfDay"
+      },
+      {
+        "where": "__game.world.sky",
+        "key": "setTimeOfDay"
+      }
+    ],
+    "surfaces": [
+      {
+        "label": "__WOW_DEBUG__",
+        "present": true,
+        "keys": [
+          "state",
+          "sentinels",
+          "player",
+          "quests",
+          "mobs",
+          "npcs",
+          "teleport",
+          "frame",
+          "aimAt",
+          "screenPos",
+          "gm",
+          "enemyScreenPos",
+          "npcScreenPos",
+          "audio",
+          "nearestList",
+          "save",
+          "saveIgnored"
+        ],
+        "time_like_keys": []
+      },
+      {
+        "label": "__WOW_DEBUG__.gm",
+        "present": true,
+        "keys": [
+          "accept",
+          "turnIn",
+          "interactNpc",
+          "setHp",
+          "damagePlayer",
+          "addBag",
+          "killAll",
+          "aggroAll",
+          "grantXp",
+          "setTimeOfDay"
+        ],
+        "time_like_keys": [
+          "setTimeOfDay"
+        ]
+      },
+      {
+        "label": "__game",
+        "present": true,
+        "keys": [
+          "bus",
+          "input",
+          "renderer",
+          "scene",
+          "camera",
+          "world",
+          "player",
+          "npcs",
+          "enemies",
+          "combat",
+          "loot",
+          "quests",
+          "floaters",
+          "quality",
+          "aa",
+          "headless",
+          "perf",
+          "tierLock",
+          "time",
+          "systems",
+          "running",
+          "fpsSamples",
+          "lastTierChange",
+          "renderScale",
+          "dressLevel",
+          "sway",
+          "startedAt"
+        ],
+        "time_like_keys": [
+          "time"
+        ]
+      },
+      {
+        "label": "__game.world",
+        "present": true,
+        "keys": [
+          "name",
+          "game",
+          "scene",
+          "terrain",
+          "ctx",
+          "mats",
+          "hf",
+          "sky",
+          "dressing",
+          "waterLevelY",
+          "nav",
+          "riverTex",
+          "veilTex",
+          "foamMeshes",
+          "qualityCheck",
+          "buildMs",
+          "dressLevel",
+          "sun",
+          "hemi",
+          "amb",
+          "goldenPose"
+        ],
+        "time_like_keys": [
+          "sky",
+          "sun"
+        ]
+      },
+      {
+        "label": "__game.world.sky",
+        "present": true,
+        "keys": [
+          "group",
+          "setTimeOfDay",
+          "drift"
+        ],
+        "time_like_keys": [
+          "setTimeOfDay"
+        ]
+      }
+    ]
+  },
+  "keyframe_table_oracle": {
+    "golden": {
+      "measured": true,
+      "matches_published": true,
+      "off": []
+    },
+    "noon": {
+      "measured": true,
+      "matches_published": true,
+      "off": []
+    },
+    "night": {
+      "measured": true,
+      "matches_published": true,
+      "off": []
+    }
+  },
+  "sun_dir_at_golden": {
+    "measured": [
+      -0.684,
+      0.42,
+      -0.596
+    ],
+    "published": [
+      -0.684,
+      0.42,
+      -0.596
+    ],
+    "max_dev": 0,
+    "within_0_01": true
+  },
+  "sky_mean_by_pose": {
+    "default": 0.436,
+    "golden_reapply": 0.434,
+    "noon": 0.451,
+    "night": 0.145,
+    "golden_return": 0.438,
+    "golden_restored": 0.47
+  },
+  "noon_minus_night_sky_mean": 0.306,
+  "noon_over_night_ratio": 3.11,
+  "golden_vs_boot_value_diffs": [],
+  "determinism_value_diffs": [],
+  "daystate_roundtrip_diffs": [],
+  "boot_light_read": {
+    "ok": true,
+    "lights": [
+      "DirectionalLight",
+      "HemisphereLight",
+      "AmbientLight",
+      "PointLight",
+      "PointLight",
+      "PointLight"
+    ],
+    "fog": {
+      "colour": 14208438,
+      "density": 0.005
+    },
+    "time": 1.917,
+    "tier": "full",
+    "day_state_like": {
+      "sunColour": 16769714,
+      "sunIntensity": 1.42,
+      "ambientColour": 15327442,
+      "ambientIntensity": 0.6,
+      "hemiSky": 13224399,
+      "hemiGround": 7041338,
+      "hemiIntensity": 0.82,
+      "fogColour": 14208438
+    },
+    "point_lights": 3
+  },
+  "golden_light_read": {
+    "sunColour": 16769714,
+    "sunIntensity": 1.42,
+    "ambientColour": 15327442,
+    "ambientIntensity": 0.6,
+    "hemiSky": 13224399,
+    "hemiGround": 7041338,
+    "hemiIntensity": 0.82,
+    "fogColour": 14208438
+  },
+  "provenance": {
+    "served_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "own_dist_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "served_matches_own_dist": "VERIFIED",
+    "src_stamp": null,
+    "page_read_error": null,
+    "clock": "presence, clock-independent"
+  },
+  "unit_test": {
+    "call": "gm.setTimeOfDay(12)",
+    "gm_returned": 12,
+    "gm_error": null,
+    "veil_present": true,
+    "veil_opacity": "0",
+    "shot": "lighting_gm_hours12.jpg",
+    "equals_noon_keyframe": true,
+    "noon_diffs": [],
+    "equals_night_keyframe": false,
+    "night_diffs": [
+      "sunColour: 16774364 vs 2765648",
+      "sunIntensity: 1.72 vs 0.12",
+      "ambientColour: 15789279 vs 2765648",
+      "ambientIntensity: 0.66 vs 0.2",
+      "hemiSky: 12375791 vs 1976128",
+      "hemiGround: 7304760 vs 2365968",
+      "hemiIntensity: 0.95 vs 0.28",
+      "fogColour: 15196108 vs 2764864"
+    ],
+    "measured": {
+      "sunColour": 16774364,
+      "sunIntensity": 1.72,
+      "ambientColour": 15789279,
+      "ambientIntensity": 0.66,
+      "hemiSky": 12375791,
+      "hemiGround": 7304760,
+      "hemiIntensity": 0.95,
+      "fogColour": 15196108
+    },
+    "noon_keyframe": {
+      "sunColour": 16774364,
+      "sunIntensity": 1.72,
+      "ambientColour": 15789279,
+      "ambientIntensity": 0.66,
+      "hemiSky": 12375791,
+      "hemiGround": 7304760,
+      "hemiIntensity": 0.95,
+      "fogColour": 15196108
+    },
+    "night_keyframe": {
+      "sunColour": 2765648,
+      "sunIntensity": 0.12,
+      "ambientColour": 2765648,
+      "ambientIntensity": 0.2,
+      "hemiSky": 1976128,
+      "hemiGround": 2365968,
+      "hemiIntensity": 0.28,
+      "fogColour": 2764864
+    },
+    "verdict": "HOURS_HONOURED"
+  },
+  "hours_sweep": {
+    "contract": "gm.setTimeOfDay(h) is documented as HOUR OF DAY; Runtime.ts clamps h to [0,24], then converts once at the boundary: t01 = ((h%24)+24)%24 / 24, forwarded to the engine driver which takes [0,1]. Verified by EXACT VALUE EQUALITY against the canonical lever at the converted value, field by field, for every hour tested.",
+    "rows": [
+      {
+        "gm_hour": 0,
+        "in_domain": true,
+        "expected_t01": 0,
+        "gm_returned": 0,
+        "gm_error": null,
+        "ref_via": "world.setTimeOfDay",
+        "ref_threw": null,
+        "gm_values": {
+          "sunColour": 2765648,
+          "sunIntensity": 0.12,
+          "ambientColour": 2765648,
+          "ambientIntensity": 0.2,
+          "hemiSky": 1976128,
+          "hemiGround": 2365968,
+          "hemiIntensity": 0.28,
+          "fogColour": 2764864
+        },
+        "reference_values": {
+          "sunColour": 2765648,
+          "sunIntensity": 0.12,
+          "ambientColour": 2765648,
+          "ambientIntensity": 0.2,
+          "hemiSky": 1976128,
+          "hemiGround": 2365968,
+          "hemiIntensity": 0.28,
+          "fogColour": 2764864
+        },
+        "exact_equal": true,
+        "diffs": []
+      },
+      {
+        "gm_hour": 3,
+        "in_domain": true,
+        "expected_t01": 0.125,
+        "gm_returned": 3,
+        "gm_error": null,
+        "ref_via": "world.setTimeOfDay",
+        "ref_threw": null,
+        "gm_values": {
+          "sunColour": 10720904,
+          "sunIntensity": 0.859,
+          "ambientColour": 9934234,
+          "ambientIntensity": 0.427,
+          "hemiSky": 8356753,
+          "hemiGround": 4999976,
+          "hemiIntensity": 0.587,
+          "fogColour": 9275779
+        },
+        "reference_values": {
+          "sunColour": 10720904,
+          "sunIntensity": 0.859,
+          "ambientColour": 9934234,
+          "ambientIntensity": 0.427,
+          "hemiSky": 8356753,
+          "hemiGround": 4999976,
+          "hemiIntensity": 0.587,
+          "fogColour": 9275779
+        },
+        "exact_equal": true,
+        "diffs": []
+      },
+      {
+        "gm_hour": 6,
+        "in_domain": true,
+        "expected_t01": 0.25,
+        "gm_returned": 6,
+        "gm_error": null,
+        "ref_via": "world.setTimeOfDay",
+        "ref_threw": null,
+        "gm_values": {
+          "sunColour": 16770231,
+          "sunIntensity": 1.452,
+          "ambientColour": 15393235,
+          "ambientIntensity": 0.606,
+          "hemiSky": 13159122,
+          "hemiGround": 7041594,
+          "hemiIntensity": 0.834,
+          "fogColour": 14340024
+        },
+        "reference_values": {
+          "sunColour": 16770231,
+          "sunIntensity": 1.452,
+          "ambientColour": 15393235,
+          "ambientIntensity": 0.606,
+          "hemiSky": 13159122,
+          "hemiGround": 7041594,
+          "hemiIntensity": 0.834,
+          "fogColour": 14340024
+        },
+        "exact_equal": true,
+        "diffs": []
+      },
+      {
+        "gm_hour": 9,
+        "in_domain": true,
+        "expected_t01": 0.375,
+        "gm_returned": 9,
+        "gm_error": null,
+        "ref_via": "world.setTimeOfDay",
+        "ref_threw": null,
+        "gm_values": {
+          "sunColour": 16772297,
+          "sunIntensity": 1.586,
+          "ambientColour": 15591385,
+          "ambientIntensity": 0.633,
+          "hemiSky": 12767457,
+          "hemiGround": 7173177,
+          "hemiIntensity": 0.892,
+          "fogColour": 14735298
+        },
+        "reference_values": {
+          "sunColour": 16772297,
+          "sunIntensity": 1.586,
+          "ambientColour": 15591385,
+          "ambientIntensity": 0.633,
+          "hemiSky": 12767457,
+          "hemiGround": 7173177,
+          "hemiIntensity": 0.892,
+          "fogColour": 14735298
+        },
+        "exact_equal": true,
+        "diffs": []
+      },
+      {
+        "gm_hour": 12,
+        "in_domain": true,
+        "expected_t01": 0.5,
+        "gm_returned": 12,
+        "gm_error": null,
+        "ref_via": "world.setTimeOfDay",
+        "ref_threw": null,
+        "gm_values": {
+          "sunColour": 16774364,
+          "sunIntensity": 1.72,
+          "ambientColour": 15789279,
+          "ambientIntensity": 0.66,
+          "hemiSky": 12375791,
+          "hemiGround": 7304760,
+          "hemiIntensity": 0.95,
+          "fogColour": 15196108
+        },
+        "reference_values": {
+          "sunColour": 16774364,
+          "sunIntensity": 1.72,
+          "ambientColour": 15789279,
+          "ambientIntensity": 0.66,
+          "hemiSky": 12375791,
+          "hemiGround": 7304760,
+          "hemiIntensity": 0.95,
+          "fogColour": 15196108
+        },
+        "exact_equal": true,
+        "diffs": []
+      },
+      {
+        "gm_hour": 15,
+        "in_domain": true,
+        "expected_t01": 0.625,
+        "gm_returned": 15,
+        "gm_error": null,
+        "ref_via": "world.setTimeOfDay",
+        "ref_threw": null,
+        "gm_values": {
+          "sunColour": 16772297,
+          "sunIntensity": 1.586,
+          "ambientColour": 15591385,
+          "ambientIntensity": 0.633,
+          "hemiSky": 12767457,
+          "hemiGround": 7173177,
+          "hemiIntensity": 0.892,
+          "fogColour": 14735298
+        },
+        "reference_values": {
+          "sunColour": 16772297,
+          "sunIntensity": 1.586,
+          "ambientColour": 15591385,
+          "ambientIntensity": 0.633,
+          "hemiSky": 12767457,
+          "hemiGround": 7173177,
+          "hemiIntensity": 0.892,
+          "fogColour": 14735298
+        },
+        "exact_equal": true,
+        "diffs": []
+      },
+      {
+        "gm_hour": 18,
+        "in_domain": true,
+        "expected_t01": 0.75,
+        "gm_returned": 18,
+        "gm_error": null,
+        "ref_via": "world.setTimeOfDay",
+        "ref_threw": null,
+        "gm_values": {
+          "sunColour": 16770231,
+          "sunIntensity": 1.452,
+          "ambientColour": 15393235,
+          "ambientIntensity": 0.606,
+          "hemiSky": 13159122,
+          "hemiGround": 7041594,
+          "hemiIntensity": 0.834,
+          "fogColour": 14340024
+        },
+        "reference_values": {
+          "sunColour": 16770231,
+          "sunIntensity": 1.452,
+          "ambientColour": 15393235,
+          "ambientIntensity": 0.606,
+          "hemiSky": 13159122,
+          "hemiGround": 7041594,
+          "hemiIntensity": 0.834,
+          "fogColour": 14340024
+        },
+        "exact_equal": true,
+        "diffs": []
+      },
+      {
+        "gm_hour": 21,
+        "in_domain": true,
+        "expected_t01": 0.875,
+        "gm_returned": 21,
+        "gm_error": null,
+        "ref_via": "world.setTimeOfDay",
+        "ref_threw": null,
+        "gm_values": {
+          "sunColour": 10720904,
+          "sunIntensity": 0.859,
+          "ambientColour": 9934234,
+          "ambientIntensity": 0.427,
+          "hemiSky": 8356753,
+          "hemiGround": 4999976,
+          "hemiIntensity": 0.587,
+          "fogColour": 9275779
+        },
+        "reference_values": {
+          "sunColour": 10720904,
+          "sunIntensity": 0.859,
+          "ambientColour": 9934234,
+          "ambientIntensity": 0.427,
+          "hemiSky": 8356753,
+          "hemiGround": 4999976,
+          "hemiIntensity": 0.587,
+          "fogColour": 9275779
+        },
+        "exact_equal": true,
+        "diffs": []
+      },
+      {
+        "gm_hour": 24,
+        "in_domain": true,
+        "expected_t01": 0,
+        "gm_returned": 24,
+        "gm_error": null,
+        "ref_via": "world.setTimeOfDay",
+        "ref_threw": null,
+        "gm_values": {
+          "sunColour": 2765648,
+          "sunIntensity": 0.12,
+          "ambientColour": 2765648,
+          "ambientIntensity": 0.2,
+          "hemiSky": 1976128,
+          "hemiGround": 2365968,
+          "hemiIntensity": 0.28,
+          "fogColour": 2764864
+        },
+        "reference_values": {
+          "sunColour": 2765648,
+          "sunIntensity": 0.12,
+          "ambientColour": 2765648,
+          "ambientIntensity": 0.2,
+          "hemiSky": 1976128,
+          "hemiGround": 2365968,
+          "hemiIntensity": 0.28,
+          "fogColour": 2764864
+        },
+        "exact_equal": true,
+        "diffs": []
+      },
+      {
+        "gm_hour": 30,
+        "in_domain": false,
+        "expected_t01": 0,
+        "gm_returned": 24,
+        "gm_error": null,
+        "ref_via": "world.setTimeOfDay",
+        "ref_threw": null,
+        "gm_values": {
+          "sunColour": 2765648,
+          "sunIntensity": 0.12,
+          "ambientColour": 2765648,
+          "ambientIntensity": 0.2,
+          "hemiSky": 1976128,
+          "hemiGround": 2365968,
+          "hemiIntensity": 0.28,
+          "fogColour": 2764864
+        },
+        "reference_values": {
+          "sunColour": 2765648,
+          "sunIntensity": 0.12,
+          "ambientColour": 2765648,
+          "ambientIntensity": 0.2,
+          "hemiSky": 1976128,
+          "hemiGround": 2365968,
+          "hemiIntensity": 0.28,
+          "fogColour": 2764864
+        },
+        "exact_equal": true,
+        "diffs": []
+      },
+      {
+        "gm_hour": -6,
+        "in_domain": false,
+        "expected_t01": 0,
+        "gm_returned": 0,
+        "gm_error": null,
+        "ref_via": "world.setTimeOfDay",
+        "ref_threw": null,
+        "gm_values": {
+          "sunColour": 2765648,
+          "sunIntensity": 0.12,
+          "ambientColour": 2765648,
+          "ambientIntensity": 0.2,
+          "hemiSky": 1976128,
+          "hemiGround": 2365968,
+          "hemiIntensity": 0.28,
+          "fogColour": 2764864
+        },
+        "reference_values": {
+          "sunColour": 2765648,
+          "sunIntensity": 0.12,
+          "ambientColour": 2765648,
+          "ambientIntensity": 0.2,
+          "hemiSky": 1976128,
+          "hemiGround": 2365968,
+          "hemiIntensity": 0.28,
+          "fogColour": 2764864
+        },
+        "exact_equal": true,
+        "diffs": []
+      },
+      {
+        "gm_hour": 100,
+        "in_domain": false,
+        "expected_t01": 0,
+        "gm_returned": 24,
+        "gm_error": null,
+        "ref_via": "world.setTimeOfDay",
+        "ref_threw": null,
+        "gm_values": {
+          "sunColour": 2765648,
+          "sunIntensity": 0.12,
+          "ambientColour": 2765648,
+          "ambientIntensity": 0.2,
+          "hemiSky": 1976128,
+          "hemiGround": 2365968,
+          "hemiIntensity": 0.28,
+          "fogColour": 2764864
+        },
+        "reference_values": {
+          "sunColour": 2765648,
+          "sunIntensity": 0.12,
+          "ambientColour": 2765648,
+          "ambientIntensity": 0.2,
+          "hemiSky": 1976128,
+          "hemiGround": 2365968,
+          "hemiIntensity": 0.28,
+          "fogColour": 2764864
+        },
+        "exact_equal": true,
+        "diffs": []
+      },
+      {
+        "gm_hour": 24.5,
+        "in_domain": false,
+        "expected_t01": 0,
+        "gm_returned": 24,
+        "gm_error": null,
+        "ref_via": "world.setTimeOfDay",
+        "ref_threw": null,
+        "gm_values": {
+          "sunColour": 2765648,
+          "sunIntensity": 0.12,
+          "ambientColour": 2765648,
+          "ambientIntensity": 0.2,
+          "hemiSky": 1976128,
+          "hemiGround": 2365968,
+          "hemiIntensity": 0.28,
+          "fogColour": 2764864
+        },
+        "reference_values": {
+          "sunColour": 2765648,
+          "sunIntensity": 0.12,
+          "ambientColour": 2765648,
+          "ambientIntensity": 0.2,
+          "hemiSky": 1976128,
+          "hemiGround": 2365968,
+          "hemiIntensity": 0.28,
+          "fogColour": 2764864
+        },
+        "exact_equal": true,
+        "diffs": []
+      }
+    ],
+    "in_domain_hours_tested": [
+      0,
+      3,
+      6,
+      9,
+      12,
+      15,
+      18,
+      21,
+      24
+    ],
+    "in_domain_all_exact": true,
+    "in_domain_failures": [],
+    "noon_distinct_from_midnight": true,
+    "equals_noon_keyframe": true,
+    "equals_night_keyframe": false,
+    "out_of_domain": {
+      "hours": [
+        30,
+        -6,
+        100,
+        24.5
+      ],
+      "all_exact_under_clamp_contract": true,
+      "behaviour": "clamps to the [0,24] endpoints before converting, so EVERY out-of-range hour lands on an endpoint, and both endpoints are MIDNIGHT. gm(30), gm(-6), gm(100) and gm(24.5) are therefore indistinguishable from gm(0) and gm(24).",
+      "rows": [
+        {
+          "gm_hour": 30,
+          "expected_t01": 0,
+          "gm_returned": 24,
+          "exact_equal": true
+        },
+        {
+          "gm_hour": -6,
+          "expected_t01": 0,
+          "gm_returned": 0,
+          "exact_equal": true
+        },
+        {
+          "gm_hour": 100,
+          "expected_t01": 0,
+          "gm_returned": 24,
+          "exact_equal": true
+        },
+        {
+          "gm_hour": 24.5,
+          "expected_t01": 0,
+          "gm_returned": 24,
+          "exact_equal": true
+        }
+      ],
+      "note": "reported as a design observation, NOT as a failed gate: the documented contract is [0,24], so out-of-range input is outside the contract. It is outside it in the least useful direction, though: the failure mode is a silent night pose."
+    },
+    "verdict": "CONVERSION_CORRECT"
+  },
+  "defects": [
+    {
+      "id": "CANDIDATE-doc-vs-impl-Game.setTimeOfDay-return",
+      "severity": "P3",
+      "area": "docs/PERF_DAYNIGHT.md contract vs src/core/Game.ts",
+      "finding": "docs/PERF_DAYNIGHT.md says \"World.setTimeOfDay(t01) / Game.setTimeOfDay(t01) … Both RETURN the DayState they applied\"; Game.ts declares `setTimeOfDay(t01: number): void` and the built bundle returns undefined from it (World does return the DayState). A caller that follows the doc and reads the DayState off Game gets undefined — the same class of contract gap as B27.",
+      "evidence_values": {
+        "game_lever_return_type": "undefined",
+        "world_lever_return_keys": [
+          "sunDir",
+          "sunColour",
+          "sunIntensity",
+          "ambientColour",
+          "ambientIntensity",
+          "hemiSky",
+          "hemiGround",
+          "hemiIntensity",
+          "fogColour"
+        ]
+      },
+      "clock": "n/a"
+    }
+  ],
+  "game_lever_surface": {
+    "callable": true,
+    "error": null,
+    "type": "undefined",
+    "keys": null
+  },
+  "game_lever_identity_diffs": [],
+  "render_cadence_ms_per_shot": {
+    "default": {
+      "waited_ms": 1787,
+      "new_frames": 4
+    },
+    "golden_reapply": {
+      "waited_ms": 2187,
+      "new_frames": 4
+    },
+    "noon": {
+      "waited_ms": 1138,
+      "new_frames": 4
+    },
+    "night": {
+      "waited_ms": 1198,
+      "new_frames": 4
+    },
+    "golden_return": {
+      "waited_ms": 1166,
+      "new_frames": 4
+    },
+    "golden_restored": {
+      "waited_ms": 897,
+      "new_frames": 5
+    },
+    "gm_hours12": null
+  },
+  "stale_frame_risk": [],
+  "cross_check": {
+    "default_vs_noon": {
+      "canvas_mean_delta": 0.015,
+      "jpeg_full_mean_delta": 0.05,
+      "stale_screenshot_suspected": false
+    },
+    "noon_vs_night": {
+      "canvas_mean_delta": -0.306,
+      "jpeg_full_mean_delta": -0.236,
+      "stale_screenshot_suspected": false
+    },
+    "default_vs_golden_reapply": {
+      "canvas_mean_delta": -0.002,
+      "jpeg_full_mean_delta": 0,
+      "stale_screenshot_suspected": false
+    }
+  },
+  "save_isolation": "enforced",
+  "save_isolation_reason": "nosave=1 honoured: ignored===true, no #save-prompt node",
+  "save_isolation_detail": {
+    "peek": {
+      "reads": 0,
+      "writes": 0,
+      "warnings": 0
+    },
+    "storage_key_present": false,
+    "save_prompt_node": false
+  },
+  "boot_isolation_ok": true,
+  "sentinels": "harvested: all seams handled",
+  "sentinel_rows": [
+    {
+      "seam": "game.setTimeOfDay",
+      "ok": true,
+      "reason": "handled",
+      "fellBackTo": null
+    },
+    {
+      "seam": "game.setTimeOfDay",
+      "ok": true,
+      "reason": "handled",
+      "fellBackTo": null
+    },
+    {
+      "seam": "game.setTimeOfDay",
+      "ok": true,
+      "reason": "handled",
+      "fellBackTo": null
+    },
+    {
+      "seam": "game.setTimeOfDay",
+      "ok": true,
+      "reason": "handled",
+      "fellBackTo": null
+    },
+    {
+      "seam": "game.setTimeOfDay",
+      "ok": true,
+      "reason": "handled",
+      "fellBackTo": null
+    },
+    {
+      "seam": "game.setTimeOfDay",
+      "ok": true,
+      "reason": "handled",
+      "fellBackTo": null
+    },
+    {
+      "seam": "game.setTimeOfDay",
+      "ok": true,
+      "reason": "handled",
+      "fellBackTo": null
+    },
+    {
+      "seam": "game.setTimeOfDay",
+      "ok": true,
+      "reason": "handled",
+      "fellBackTo": null
+    },
+    {
+      "seam": "game.setTimeOfDay",
+      "ok": true,
+      "reason": "handled",
+      "fellBackTo": null
+    },
+    {
+      "seam": "game.setTimeOfDay",
+      "ok": true,
+      "reason": "handled",
+      "fellBackTo": null
+    },
+    {
+      "seam": "game.setTimeOfDay",
+      "ok": true,
+      "reason": "handled",
+      "fellBackTo": null
+    },
+    {
+      "seam": "game.setTimeOfDay",
+      "ok": true,
+      "reason": "handled",
+      "fellBackTo": null
+    },
+    {
+      "seam": "game.setTimeOfDay",
+      "ok": true,
+      "reason": "handled",
+      "fellBackTo": null
+    },
+    {
+      "seam": "game.setTimeOfDay",
+      "ok": true,
+      "reason": "handled",
+      "fellBackTo": null
+    }
+  ],
+  "sentinel_gaps": [],
+  "errors": [],
+  "errors_from_game": [],
+  "errors_from_qa_injection": [],
+  "duration_s": 60.7
+}

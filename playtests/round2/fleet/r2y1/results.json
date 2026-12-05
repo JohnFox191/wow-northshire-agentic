@@ -1,0 +1,2301 @@
+{
+  "ok": false,
+  "wall_s": 376.8,
+  "fleet_budget": "25m",
+  "warm_snapshot": "wow-pt-warm-08007833a9",
+  "n_scenarios": 4,
+  "n_ok": 3,
+  "n_failed": 1,
+  "swept_deleted": 0,
+  "teardown": {
+    "verified": true,
+    "polled_s": 5.3,
+    "attempts": 2,
+    "total_alive": 0,
+    "ours_alive": [],
+    "ours_settling": [],
+    "other_alive": []
+  },
+  "interrupted": false,
+  "root": "/tmp/opencode/qa-fleet-interim/fleet/r2y1",
+  "results": [
+    {
+      "ok": true,
+      "sandbox": "qa-day-y-b2",
+      "sandbox_id": "f1275d5e-f457-4156-92ef-b1204e0e689d",
+      "duration_s": 39.4,
+      "phases": {
+        "create": 2.3,
+        "priv": 0.5,
+        "upload": 2.9,
+        "apt": 0.1,
+        "install": 2.6,
+        "build": 1.6,
+        "preview": 2.1,
+        "scenario": 25.6,
+        "download": 0.8
+      },
+      "artifacts": [
+        "/tmp/opencode/qa-fleet-interim/fleet/r2y1/b2_lettering/artifacts/b2_board_2m.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2y1/b2_lettering/artifacts/b2_board_8m.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2y1/b2_lettering/artifacts/b2_board_18m.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2y1/b2_lettering/artifacts/context.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2y1/b2_lettering/artifacts/telemetry.json"
+      ],
+      "boot_json": {
+        "scenario": "b2_lettering",
+        "url": "http://127.0.0.1:4173/?nosave=1",
+        "phase": "play",
+        "provenance": {
+          "served_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "own_dist_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "served_matches_own_dist": "VERIFIED",
+          "src_stamp": null,
+          "clock": "presence, clock-independent"
+        },
+        "save_isolation": "enforced",
+        "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+        "canvas": {
+          "canvas_px": "1088x612",
+          "css_px": "1280x720",
+          "render_scale": 0.85,
+          "effective_mpix": 0.67
+        },
+        "clock_legend": {
+          "wall": "Date.now ms",
+          "sim": "game.time",
+          "frames": "counted rAF frames"
+        },
+        "errors_from_game_before_qa": [],
+        "errors_all": [],
+        "duration_s_wall": 20.8,
+        "sentinels": "present-and-empty",
+        "sentinel_rows": [],
+        "ok": true,
+        "verdict_class": "visual_review_required",
+        "defect_id": "B2",
+        "verdict": "NOT-A-DEFECT (pose artifact)",
+        "adjudication": "Closed by measured geometry, not by an oracle and not by a colour change. The board is 3.6 x 1.5 x 0.12 m at world 0, 3.97, 28.42 (found by geometry signature; its mesh name is \"abbey_13\" and its own transform is the identity, which is why an earlier row measured 63 m to a banner and thought it was measuring the sign). Projected width falls from 284.2 px at 9.31 m to 103.7 px at 25.25 m, predicted 104.8 px by inverse-distance \u2014 agreement, so this is ordinary perspective.",
+        "residual": "P3 framing nicety at most: directly under the gate the board dominates until you move. Avoidable by walking, and it has been carried as a P1 for three rounds on the strength of one pose.",
+        "pose_rule_applied": "every shot names its camera pose, says whether a player stands there, and the subject is measured to be in the frame before any judgement is made about that frame",
+        "board_geometry_at_boot": {
+          "found": true,
+          "name": "abbey_13",
+          "size_world_m": [
+            3.6,
+            1.5,
+            0.12
+          ],
+          "world_bbox_min": [
+            -1.8,
+            3.22,
+            28.36
+          ],
+          "world_bbox_max": [
+            1.8,
+            4.72,
+            28.48
+          ],
+          "world_center": [
+            0,
+            3.97,
+            28.42
+          ],
+          "distance_m": 33.1,
+          "screen_center": [
+            919.6,
+            164.4
+          ],
+          "screen_center_in_front": true,
+          "projected_width_px": 88.4,
+          "projected_height_px": 36.4,
+          "subject_in_frame": true,
+          "fills_width_pct": 6.9
+        },
+        "inverse_distance_check": {
+          "near_distance_m": 9.31,
+          "near_width_px": 284.2,
+          "far_distance_m": 25.25,
+          "far_width_px": 103.7,
+          "width_px_predicted_by_inverse_distance": 104.8,
+          "agrees_within_25pct": true
+        },
+        "std_oracle_would_have_said": "deliberately not computed as a verdict (it FALSE-PASSED this row in Round 1)",
+        "human_review_shot": "b2_board_8m.jpg",
+        "shots": [
+          {
+            "pose": "board_2m",
+            "stand_at_xz": [
+              0,
+              30.42
+            ],
+            "face_board": [
+              0,
+              3.97,
+              28.42
+            ],
+            "distance_set_m": 2,
+            "pose_reachable_in_normal_play": "yes, but transient \u2014 you are standing directly under the beam",
+            "what_this_pose_tests": "the pose the defect was reported from: does the board fill the frame",
+            "frames_driven": 6,
+            "stale_frame_risk": false,
+            "shot": "b2_board_2m.jpg",
+            "board_measurement": {
+              "found": true,
+              "name": "abbey_13",
+              "size_world_m": [
+                3.6,
+                1.5,
+                0.12
+              ],
+              "world_bbox_min": [
+                -1.8,
+                3.22,
+                28.36
+              ],
+              "world_bbox_max": [
+                1.8,
+                4.72,
+                28.48
+              ],
+              "world_center": [
+                0,
+                3.97,
+                28.42
+              ],
+              "distance_m": 9.31,
+              "screen_center": [
+                641.2,
+                177.5
+              ],
+              "screen_center_in_front": true,
+              "projected_width_px": 284.2,
+              "projected_height_px": 120,
+              "subject_in_frame": true,
+              "fills_width_pct": 22.2
+            },
+            "stats_probe_scale": {
+              "std": 0.146602,
+              "mean": 0.260938,
+              "min": 0,
+              "max": 1
+            }
+          },
+          {
+            "pose": "board_8m",
+            "stand_at_xz": [
+              0,
+              36.42
+            ],
+            "face_board": [
+              0,
+              3.97,
+              28.42
+            ],
+            "distance_set_m": 8,
+            "pose_reachable_in_normal_play": "yes \u2014 this is the gate approach a player walks",
+            "what_this_pose_tests": "normal play: what a player actually sees coming through the gate",
+            "frames_driven": 6,
+            "stale_frame_risk": false,
+            "shot": "b2_board_8m.jpg",
+            "board_measurement": {
+              "found": true,
+              "name": "abbey_13",
+              "size_world_m": [
+                3.6,
+                1.5,
+                0.12
+              ],
+              "world_bbox_min": [
+                -1.8,
+                3.22,
+                28.36
+              ],
+              "world_bbox_max": [
+                1.8,
+                4.72,
+                28.48
+              ],
+              "world_center": [
+                0,
+                3.97,
+                28.42
+              ],
+              "distance_m": 15.25,
+              "screen_center": [
+                640,
+                165.2
+              ],
+              "screen_center_in_front": true,
+              "projected_width_px": 172.4,
+              "projected_height_px": 73.7,
+              "subject_in_frame": true,
+              "fills_width_pct": 13.5
+            },
+            "stats_probe_scale": {
+              "std": 0.154761,
+              "mean": 0.245918,
+              "min": 0,
+              "max": 1
+            }
+          },
+          {
+            "pose": "board_18m",
+            "stand_at_xz": [
+              0,
+              46.42
+            ],
+            "face_board": [
+              0,
+              3.97,
+              28.42
+            ],
+            "distance_set_m": 18,
+            "pose_reachable_in_normal_play": "yes \u2014 the road, the establishing frame",
+            "what_this_pose_tests": "the sign at a distance, as first seen",
+            "frames_driven": 6,
+            "stale_frame_risk": false,
+            "shot": "b2_board_18m.jpg",
+            "board_measurement": {
+              "found": true,
+              "name": "abbey_13",
+              "size_world_m": [
+                3.6,
+                1.5,
+                0.12
+              ],
+              "world_bbox_min": [
+                -1.8,
+                3.22,
+                28.36
+              ],
+              "world_bbox_max": [
+                1.8,
+                4.72,
+                28.48
+              ],
+              "world_center": [
+                0,
+                3.97,
+                28.42
+              ],
+              "distance_m": 25.25,
+              "screen_center": [
+                640,
+                158.3
+              ],
+              "screen_center_in_front": true,
+              "projected_width_px": 103.7,
+              "projected_height_px": 44.7,
+              "subject_in_frame": true,
+              "fills_width_pct": 8.1
+            },
+            "stats_probe_scale": {
+              "std": 0.157647,
+              "mean": 0.245831,
+              "min": 0,
+              "max": 1
+            }
+          }
+        ],
+        "exit_code": 0,
+        "boot_url": "http://127.0.0.1:4173/?nosave=1"
+      },
+      "error": null,
+      "scenario": "b2_lettering",
+      "script": "/root/orca/workspaces/wow-northshire-agentic/qa-fleet-interim/tools/daytona/scenarios/b2_lettering.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "a391123",
+        "src": "/tmp/opencode/qa-fleet-interim/src_a391123",
+        "tarball": "/tmp/daytona_fleet_d02jlw9h/src__a391123.tar.gz",
+        "tarball_sha256": "b8788bf106c6ff6c1d91e07a60653db59547ac9b9ae2c08629dab8fe558a4b5d",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "PASS",
+      "attribution": null,
+      "build_sha": "a391123",
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "b8788bf106c6ff6c1d91e07a60653db59547ac9b9ae2c08629dab8fe558a4b5d"
+    },
+    {
+      "ok": true,
+      "sandbox": "qa-day-y-b38-f",
+      "sandbox_id": "21fc4de2-b7fe-4ebc-87c5-e61e2f7e9364",
+      "duration_s": 80.1,
+      "phases": {
+        "create": 2.1,
+        "priv": 0.5,
+        "upload": 2.9,
+        "apt": 0.1,
+        "install": 2.7,
+        "build": 1.7,
+        "preview": 2.1,
+        "scenario": 66.6,
+        "download": 0.3
+      },
+      "artifacts": [
+        "/tmp/opencode/qa-fleet-interim/fleet/r2y1/b38_loot_f/artifacts/context.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2y1/b38_loot_f/artifacts/telemetry.json"
+      ],
+      "boot_json": {
+        "scenario": "b38_loot",
+        "url": "http://127.0.0.1:4173/?nosave=1",
+        "phase": "play",
+        "provenance": {
+          "served_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "own_dist_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "served_matches_own_dist": "VERIFIED",
+          "src_stamp": null,
+          "clock": "presence, clock-independent"
+        },
+        "save_isolation": "enforced",
+        "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+        "canvas": {
+          "canvas_px": "704x396",
+          "css_px": "1280x720",
+          "render_scale": 0.55,
+          "effective_mpix": 0.28
+        },
+        "clock_legend": {
+          "wall": "Date.now ms",
+          "sim": "game.time",
+          "frames": "counted rAF frames"
+        },
+        "errors_from_game_before_qa": [],
+        "errors_all": [],
+        "duration_s_wall": 62.9,
+        "sentinels": "present-and-empty",
+        "sentinel_rows": [],
+        "ok": true,
+        "verdict_class": "b38_corpse_loot",
+        "gate": {
+          "statement": "an in-bounds click on a corpse opens the loot window",
+          "in_bounds_attempts": 3,
+          "opened_window": 1,
+          "game_side_failures": 0,
+          "harness_failures": 0,
+          "rate_by_aim_height": {
+            "torso, 0.25 m above the corpse ground point": {
+              "verified_clicks": 1,
+              "opened": 1,
+              "failed": 0
+            },
+            "head / high torso, 0.6 m above the ground point": {
+              "verified_clicks": 1,
+              "opened": 0,
+              "failed": 0
+            },
+            "ground level, 0.02 m \u2014 where Combat.ts:326 centres the pick sphere": {
+              "verified_clicks": 1,
+              "opened": 0,
+              "failed": 0
+            }
+          },
+          "mechanism_test": "inconclusive in this sandbox: heights do not separate cleanly, the other sandboxes carry the rate",
+          "rate": "1/3 verified in-bounds clicks opened the window",
+          "intermittency": "consistent across 3 verified clicks in this sandbox (see the other sandbox for the fleet-level rate)",
+          "fully_attributed": true,
+          "reading": "in-bounds click OPENS the window on every verified click in this sandbox"
+        },
+        "attempts": [
+          {
+            "corpse_id": "kobold_vermin_1",
+            "corpse": {
+              "found": true,
+              "id": "kobold_vermin_1",
+              "name": "Kobold Vermin",
+              "alive": false,
+              "state": "dead",
+              "pos": {
+                "x": 19.4,
+                "y": -0.4,
+                "z": -42.06
+              },
+              "drops": 0,
+              "copper": 5,
+              "looted": false,
+              "vanished": false,
+              "corpseT": 24.7
+            },
+            "stand_off_m": 6,
+            "approach_deg": 0,
+            "torso_dy": 0.25,
+            "screen": [
+              639.4,
+              331.1
+            ],
+            "in_bounds": true,
+            "element_owner": "#game<canvas>",
+            "canvas_owns_point": true,
+            "game_pick": {
+              "readable": true,
+              "nx": -0.0009,
+              "ny": 0.0803,
+              "hit": {
+                "type": "corpse",
+                "id": "kobold_vermin_1"
+              }
+            },
+            "window_after": {
+              "present": true,
+              "visible": true,
+              "tiles": 1
+            },
+            "projection_settled": true,
+            "settle_samples": [
+              {
+                "sx": 604,
+                "sy": 337.3,
+                "delta_px": 51.84,
+                "camera_drift_m": 1.484,
+                "camera_y": 2.627
+              },
+              {
+                "sx": 633.3,
+                "sy": 331.7,
+                "delta_px": 29.83,
+                "camera_drift_m": 1.019,
+                "camera_y": 2.601
+              },
+              {
+                "sx": 636.7,
+                "sy": 331.3,
+                "delta_px": 3.42,
+                "camera_drift_m": 0.137,
+                "camera_y": 2.598
+              },
+              {
+                "sx": 639.4,
+                "sy": 331.1,
+                "delta_px": 2.71,
+                "camera_drift_m": 0.117,
+                "camera_y": 2.595
+              }
+            ],
+            "chain_trace": [
+              {
+                "link": "handleClicks",
+                "at": 1796501496322,
+                "queued_clicks": 1
+              },
+              {
+                "link": "openLoot",
+                "at": 1796501496322,
+                "mob": "kobold_vermin_1",
+                "drops": 0,
+                "copper": 5,
+                "looted": false
+              },
+              {
+                "link": "window-class",
+                "at": 1796501496517,
+                "cls": "panel loot-window"
+              }
+            ],
+            "failing_link": "openLoot ran and the window stayed as-is \u2014 inspect class trace",
+            "canvas_received_click": true,
+            "canvas_taps_n": 2,
+            "window_taps_n": 2,
+            "chat_after": [
+              "You are now level 3.",
+              "Level 4! The valley seems a little less daunting.",
+              "You are now level 4."
+            ],
+            "target_after": null,
+            "attribution": "PASS: in-bounds click on a corpse opens the loot window",
+            "aimed_at": "torso, 0.25 m above the corpse ground point"
+          },
+          {
+            "corpse_id": "kobold_vermin_1",
+            "corpse": {
+              "found": true,
+              "id": "kobold_vermin_1",
+              "name": "Kobold Vermin",
+              "alive": false,
+              "state": "dead",
+              "pos": {
+                "x": 19.4,
+                "y": -0.4,
+                "z": -42.06
+              },
+              "drops": 0,
+              "copper": 5,
+              "looted": false,
+              "vanished": false,
+              "corpseT": 24.7
+            },
+            "stand_off_m": 6,
+            "approach_deg": 0,
+            "torso_dy": 0.6,
+            "screen": [
+              704.7,
+              314.7
+            ],
+            "in_bounds": true,
+            "element_owner": "#game<canvas>",
+            "canvas_owns_point": true,
+            "game_pick": {
+              "readable": true,
+              "nx": 0.1011,
+              "ny": 0.1258,
+              "hit": {
+                "type": "corpse",
+                "id": "kobold_vermin_1"
+              }
+            },
+            "window_after": {
+              "present": true,
+              "visible": false,
+              "tiles": 1
+            },
+            "projection_settled": true,
+            "settle_samples": [
+              {
+                "sx": 703.8,
+                "sy": 314.6,
+                "delta_px": 7.11,
+                "camera_drift_m": 0.166,
+                "camera_y": 2.594
+              },
+              {
+                "sx": 704.7,
+                "sy": 314.7,
+                "delta_px": 0.91,
+                "camera_drift_m": 0.02,
+                "camera_y": 2.594
+              }
+            ],
+            "chain_trace": [
+              {
+                "link": "handleClicks",
+                "at": 1796501497805,
+                "queued_clicks": 1
+              },
+              {
+                "link": "openLoot",
+                "at": 1796501497805,
+                "mob": "kobold_vermin_1",
+                "drops": 0,
+                "copper": 0,
+                "looted": true
+              }
+            ],
+            "failing_link": "openLoot ran and the window stayed as-is \u2014 inspect class trace",
+            "canvas_received_click": true,
+            "canvas_taps_n": 2,
+            "window_taps_n": 2,
+            "chat_after": [
+              "Level 4! The valley seems a little less daunting.",
+              "You are now level 4.",
+              "Empty."
+            ],
+            "target_after": null,
+            "attribution": "BY DESIGN: pick hit the corpse, openLoot() refused because it is looted && copper 0 && drops 0 \u2014 chat says \"Empty.\"",
+            "aimed_at": "head / high torso, 0.6 m above the ground point"
+          },
+          {
+            "corpse_id": "kobold_vermin_1",
+            "corpse": {
+              "found": true,
+              "id": "kobold_vermin_1",
+              "name": "Kobold Vermin",
+              "alive": false,
+              "state": "dead",
+              "pos": {
+                "x": 19.4,
+                "y": -0.4,
+                "z": -42.06
+              },
+              "drops": 0,
+              "copper": 5,
+              "looted": false,
+              "vanished": false,
+              "corpseT": 24.7
+            },
+            "stand_off_m": 6,
+            "approach_deg": 0,
+            "torso_dy": 0.02,
+            "screen": [
+              680.5,
+              343.2
+            ],
+            "in_bounds": true,
+            "element_owner": "#game<canvas>",
+            "canvas_owns_point": true,
+            "game_pick": {
+              "readable": true,
+              "nx": 0.0633,
+              "ny": 0.0467,
+              "hit": {
+                "type": "corpse",
+                "id": "kobold_vermin_1"
+              }
+            },
+            "window_after": {
+              "present": true,
+              "visible": false,
+              "tiles": 1
+            },
+            "projection_settled": true,
+            "settle_samples": [
+              {
+                "sx": 680.5,
+                "sy": 343.2,
+                "delta_px": 1.3,
+                "camera_drift_m": 0.031,
+                "camera_y": 2.594
+              }
+            ],
+            "chain_trace": [
+              {
+                "link": "handleClicks",
+                "at": 1796501498801,
+                "queued_clicks": 1
+              },
+              {
+                "link": "openLoot",
+                "at": 1796501498801,
+                "mob": "kobold_vermin_1",
+                "drops": 0,
+                "copper": 0,
+                "looted": true
+              }
+            ],
+            "failing_link": "openLoot ran and the window stayed as-is \u2014 inspect class trace",
+            "canvas_received_click": true,
+            "canvas_taps_n": 2,
+            "window_taps_n": 2,
+            "chat_after": [
+              "Level 4! The valley seems a little less daunting.",
+              "You are now level 4.",
+              "Empty."
+            ],
+            "target_after": null,
+            "attribution": "BY DESIGN: pick hit the corpse, openLoot() refused because it is looted && copper 0 && drops 0 \u2014 chat says \"Empty.\"",
+            "aimed_at": "ground level, 0.02 m \u2014 where Combat.ts:326 centres the pick sphere"
+          }
+        ],
+        "control_e_interact": {
+          "key": "KeyE (Combat.interactNearest -> nearestCorpse(3.4) -> openLoot)",
+          "player_to_corpse_m": 1.7,
+          "within_the_3_4m_seam_radius": true,
+          "window_visible": false,
+          "chat": [
+            "You are now level 3.",
+            "Level 4! The valley seems a little less daunting.",
+            "You are now level 4.",
+            "Empty."
+          ]
+        },
+        "refuted_suspects_not_retested": [
+          "DOM occlusion (canvas owns 4747/4800 sampled px, #ui-root pointer-events:none)",
+          "forma props intercepting the ray (registerPickable only from Npc/Enemy/Loot)",
+          "crate-over-corpse pick priority",
+          "off-viewport click routing (true, but explains one symptom only)"
+        ],
+        "method_note": "Combat.pick is TS-private, erased at runtime, and a pure raycast against RT.pickables: called to READ the game's verdict at the identical nx/ny handleClicks would use. No state was injected.",
+        "exit_code": 0,
+        "boot_url": "http://127.0.0.1:4173/?nosave=1"
+      },
+      "error": null,
+      "scenario": "b38_loot",
+      "script": "/root/orca/workspaces/wow-northshire-agentic/qa-fleet-interim/tools/daytona/scenarios/b38_loot.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "a391123",
+        "src": "/tmp/opencode/qa-fleet-interim/src_a391123",
+        "tarball": "/tmp/daytona_fleet_d02jlw9h/src__a391123.tar.gz",
+        "tarball_sha256": "b8788bf106c6ff6c1d91e07a60653db59547ac9b9ae2c08629dab8fe558a4b5d",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "PASS",
+      "attribution": null,
+      "build_sha": "a391123",
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "b8788bf106c6ff6c1d91e07a60653db59547ac9b9ae2c08629dab8fe558a4b5d"
+    },
+    {
+      "ok": true,
+      "sandbox": "qa-day-y-b38-g",
+      "sandbox_id": "ac3c34e9-b20c-4ffa-a516-0010f23545c8",
+      "duration_s": 80.0,
+      "phases": {
+        "create": 2.1,
+        "priv": 0.5,
+        "upload": 2.9,
+        "apt": 0.1,
+        "install": 2.5,
+        "build": 1.7,
+        "preview": 2.2,
+        "scenario": 66.8,
+        "download": 0.3
+      },
+      "artifacts": [
+        "/tmp/opencode/qa-fleet-interim/fleet/r2y1/b38_loot_g/artifacts/context.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2y1/b38_loot_g/artifacts/telemetry.json"
+      ],
+      "boot_json": {
+        "scenario": "b38_loot",
+        "url": "http://127.0.0.1:4173/?nosave=1",
+        "phase": "play",
+        "provenance": {
+          "served_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "own_dist_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "served_matches_own_dist": "VERIFIED",
+          "src_stamp": null,
+          "clock": "presence, clock-independent"
+        },
+        "save_isolation": "enforced",
+        "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+        "canvas": {
+          "canvas_px": "704x396",
+          "css_px": "1280x720",
+          "render_scale": 0.55,
+          "effective_mpix": 0.28
+        },
+        "clock_legend": {
+          "wall": "Date.now ms",
+          "sim": "game.time",
+          "frames": "counted rAF frames"
+        },
+        "errors_from_game_before_qa": [],
+        "errors_all": [],
+        "duration_s_wall": 62.4,
+        "sentinels": "present-and-empty",
+        "sentinel_rows": [],
+        "ok": true,
+        "verdict_class": "b38_corpse_loot",
+        "gate": {
+          "statement": "an in-bounds click on a corpse opens the loot window",
+          "in_bounds_attempts": 3,
+          "opened_window": 1,
+          "game_side_failures": 0,
+          "harness_failures": 0,
+          "rate_by_aim_height": {
+            "torso, 0.25 m above the corpse ground point": {
+              "verified_clicks": 1,
+              "opened": 1,
+              "failed": 0
+            },
+            "head / high torso, 0.6 m above the ground point": {
+              "verified_clicks": 1,
+              "opened": 0,
+              "failed": 0
+            },
+            "ground level, 0.02 m \u2014 where Combat.ts:326 centres the pick sphere": {
+              "verified_clicks": 1,
+              "opened": 0,
+              "failed": 0
+            }
+          },
+          "mechanism_test": "inconclusive in this sandbox: heights do not separate cleanly, the other sandboxes carry the rate",
+          "rate": "1/3 verified in-bounds clicks opened the window",
+          "intermittency": "consistent across 3 verified clicks in this sandbox (see the other sandbox for the fleet-level rate)",
+          "fully_attributed": true,
+          "reading": "in-bounds click OPENS the window on every verified click in this sandbox"
+        },
+        "attempts": [
+          {
+            "corpse_id": "kobold_vermin_1",
+            "corpse": {
+              "found": true,
+              "id": "kobold_vermin_1",
+              "name": "Kobold Vermin",
+              "alive": false,
+              "state": "dead",
+              "pos": {
+                "x": 1.1,
+                "y": -0.4,
+                "z": -44.55
+              },
+              "drops": 1,
+              "copper": 4,
+              "looted": false,
+              "vanished": false,
+              "corpseT": 24.4
+            },
+            "stand_off_m": 6,
+            "approach_deg": 0,
+            "torso_dy": 0.25,
+            "screen": [
+              639.9,
+              351.9
+            ],
+            "in_bounds": true,
+            "element_owner": "#game<canvas>",
+            "canvas_owns_point": true,
+            "game_pick": {
+              "readable": true,
+              "nx": -0.0002,
+              "ny": 0.0225,
+              "hit": {
+                "type": "corpse",
+                "id": "kobold_vermin_1"
+              }
+            },
+            "window_after": {
+              "present": true,
+              "visible": true,
+              "tiles": 2
+            },
+            "projection_settled": true,
+            "settle_samples": [
+              {
+                "sx": 617.4,
+                "sy": 348.3,
+                "delta_px": 36.64,
+                "camera_drift_m": 0.225,
+                "camera_y": 3.013
+              },
+              {
+                "sx": 635,
+                "sy": 351.1,
+                "delta_px": 17.82,
+                "camera_drift_m": 0.123,
+                "camera_y": 3.012
+              },
+              {
+                "sx": 639.3,
+                "sy": 351.8,
+                "delta_px": 4.36,
+                "camera_drift_m": 0.033,
+                "camera_y": 3.012
+              },
+              {
+                "sx": 639.9,
+                "sy": 351.9,
+                "delta_px": 0.61,
+                "camera_drift_m": 0.005,
+                "camera_y": 3.012
+              }
+            ],
+            "chain_trace": [
+              {
+                "link": "handleClicks",
+                "at": 1796501495764,
+                "queued_clicks": 1
+              },
+              {
+                "link": "openLoot",
+                "at": 1796501495765,
+                "mob": "kobold_vermin_1",
+                "drops": 1,
+                "copper": 4,
+                "looted": false
+              },
+              {
+                "link": "window-class",
+                "at": 1796501496063,
+                "cls": "panel loot-window"
+              }
+            ],
+            "failing_link": "openLoot ran and the window stayed as-is \u2014 inspect class trace",
+            "canvas_received_click": true,
+            "canvas_taps_n": 2,
+            "window_taps_n": 2,
+            "chat_after": [
+              "You are now level 3.",
+              "Level 4! The valley seems a little less daunting.",
+              "You are now level 4."
+            ],
+            "target_after": null,
+            "attribution": "PASS: in-bounds click on a corpse opens the loot window",
+            "aimed_at": "torso, 0.25 m above the corpse ground point"
+          },
+          {
+            "corpse_id": "kobold_vermin_1",
+            "corpse": {
+              "found": true,
+              "id": "kobold_vermin_1",
+              "name": "Kobold Vermin",
+              "alive": false,
+              "state": "dead",
+              "pos": {
+                "x": 1.1,
+                "y": -0.4,
+                "z": -44.55
+              },
+              "drops": 1,
+              "copper": 4,
+              "looted": false,
+              "vanished": false,
+              "corpseT": 24.4
+            },
+            "stand_off_m": 6,
+            "approach_deg": 0,
+            "torso_dy": 0.6,
+            "screen": [
+              703.8,
+              335.9
+            ],
+            "in_bounds": true,
+            "element_owner": "#game<canvas>",
+            "canvas_owns_point": true,
+            "game_pick": {
+              "readable": true,
+              "nx": 0.0997,
+              "ny": 0.0669,
+              "hit": {
+                "type": "corpse",
+                "id": "kobold_vermin_1"
+              }
+            },
+            "window_after": {
+              "present": true,
+              "visible": false,
+              "tiles": 2
+            },
+            "projection_settled": true,
+            "settle_samples": [
+              {
+                "sx": 701.7,
+                "sy": 335.7,
+                "delta_px": 5.71,
+                "camera_drift_m": 0.135,
+                "camera_y": 3.012
+              },
+              {
+                "sx": 703.8,
+                "sy": 335.9,
+                "delta_px": 2.11,
+                "camera_drift_m": 0.052,
+                "camera_y": 3.012
+              }
+            ],
+            "chain_trace": [
+              {
+                "link": "handleClicks",
+                "at": 1796501497256,
+                "queued_clicks": 1
+              },
+              {
+                "link": "openLoot",
+                "at": 1796501497257,
+                "mob": "kobold_vermin_1",
+                "drops": 0,
+                "copper": 0,
+                "looted": true
+              }
+            ],
+            "failing_link": "openLoot ran and the window stayed as-is \u2014 inspect class trace",
+            "canvas_received_click": true,
+            "canvas_taps_n": 2,
+            "window_taps_n": 2,
+            "chat_after": [
+              "Level 4! The valley seems a little less daunting.",
+              "You are now level 4.",
+              "Empty."
+            ],
+            "target_after": null,
+            "attribution": "BY DESIGN: pick hit the corpse, openLoot() refused because it is looted && copper 0 && drops 0 \u2014 chat says \"Empty.\"",
+            "aimed_at": "head / high torso, 0.6 m above the ground point"
+          },
+          {
+            "corpse_id": "kobold_vermin_1",
+            "corpse": {
+              "found": true,
+              "id": "kobold_vermin_1",
+              "name": "Kobold Vermin",
+              "alive": false,
+              "state": "dead",
+              "pos": {
+                "x": 1.1,
+                "y": -0.4,
+                "z": -44.55
+              },
+              "drops": 1,
+              "copper": 4,
+              "looted": false,
+              "vanished": false,
+              "corpseT": 24.4
+            },
+            "stand_off_m": 6,
+            "approach_deg": 0,
+            "torso_dy": 0.02,
+            "screen": [
+              680.2,
+              363.9
+            ],
+            "in_bounds": true,
+            "element_owner": "#game<canvas>",
+            "canvas_owns_point": true,
+            "game_pick": {
+              "readable": true,
+              "nx": 0.0628,
+              "ny": -0.0108,
+              "hit": {
+                "type": "corpse",
+                "id": "kobold_vermin_1"
+              }
+            },
+            "window_after": {
+              "present": true,
+              "visible": false,
+              "tiles": 2
+            },
+            "projection_settled": true,
+            "settle_samples": [
+              {
+                "sx": 680.2,
+                "sy": 363.9,
+                "delta_px": 0.8,
+                "camera_drift_m": 0.018,
+                "camera_y": 3.012
+              }
+            ],
+            "chain_trace": [
+              {
+                "link": "handleClicks",
+                "at": 1796501498266,
+                "queued_clicks": 1
+              },
+              {
+                "link": "openLoot",
+                "at": 1796501498266,
+                "mob": "kobold_vermin_1",
+                "drops": 0,
+                "copper": 0,
+                "looted": true
+              }
+            ],
+            "failing_link": "openLoot ran and the window stayed as-is \u2014 inspect class trace",
+            "canvas_received_click": true,
+            "canvas_taps_n": 2,
+            "window_taps_n": 2,
+            "chat_after": [
+              "Level 4! The valley seems a little less daunting.",
+              "You are now level 4.",
+              "Empty."
+            ],
+            "target_after": null,
+            "attribution": "BY DESIGN: pick hit the corpse, openLoot() refused because it is looted && copper 0 && drops 0 \u2014 chat says \"Empty.\"",
+            "aimed_at": "ground level, 0.02 m \u2014 where Combat.ts:326 centres the pick sphere"
+          }
+        ],
+        "control_e_interact": {
+          "key": "KeyE (Combat.interactNearest -> nearestCorpse(3.4) -> openLoot)",
+          "player_to_corpse_m": 1.7,
+          "within_the_3_4m_seam_radius": true,
+          "window_visible": false,
+          "chat": [
+            "You are now level 3.",
+            "Level 4! The valley seems a little less daunting.",
+            "You are now level 4.",
+            "Empty."
+          ]
+        },
+        "refuted_suspects_not_retested": [
+          "DOM occlusion (canvas owns 4747/4800 sampled px, #ui-root pointer-events:none)",
+          "forma props intercepting the ray (registerPickable only from Npc/Enemy/Loot)",
+          "crate-over-corpse pick priority",
+          "off-viewport click routing (true, but explains one symptom only)"
+        ],
+        "method_note": "Combat.pick is TS-private, erased at runtime, and a pure raycast against RT.pickables: called to READ the game's verdict at the identical nx/ny handleClicks would use. No state was injected.",
+        "exit_code": 0,
+        "boot_url": "http://127.0.0.1:4173/?nosave=1"
+      },
+      "error": null,
+      "scenario": "b38_loot",
+      "script": "/root/orca/workspaces/wow-northshire-agentic/qa-fleet-interim/tools/daytona/scenarios/b38_loot.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "a391123",
+        "src": "/tmp/opencode/qa-fleet-interim/src_a391123",
+        "tarball": "/tmp/daytona_fleet_d02jlw9h/src__a391123.tar.gz",
+        "tarball_sha256": "b8788bf106c6ff6c1d91e07a60653db59547ac9b9ae2c08629dab8fe558a4b5d",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "PASS",
+      "attribution": null,
+      "build_sha": "a391123",
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "b8788bf106c6ff6c1d91e07a60653db59547ac9b9ae2c08629dab8fe558a4b5d"
+    },
+    {
+      "ok": false,
+      "sandbox": "qa-day-y-core",
+      "sandbox_id": "01502517-17fd-4479-b54a-75eea6295f1e",
+      "duration_s": 371.5,
+      "phases": {
+        "create": 2.0,
+        "priv": 0.5,
+        "upload": 3.0,
+        "apt": 0.1,
+        "install": 2.6,
+        "build": 1.7,
+        "preview": 2.1,
+        "scenario": 358.1,
+        "download": 0.3
+      },
+      "artifacts": [
+        "/tmp/opencode/qa-fleet-interim/fleet/r2y1/core_loop/artifacts/context.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2y1/core_loop/artifacts/telemetry.json"
+      ],
+      "boot_json": {
+        "scenario": "core_loop",
+        "url": "http://127.0.0.1:4173/?nosave=1",
+        "phase": "play",
+        "provenance": {
+          "served_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "own_dist_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "served_matches_own_dist": "VERIFIED",
+          "src_stamp": null,
+          "clock": "presence, clock-independent"
+        },
+        "save_isolation": "enforced",
+        "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+        "canvas": {
+          "canvas_px": "704x396",
+          "css_px": "1280x720",
+          "render_scale": 0.55,
+          "effective_mpix": 0.28
+        },
+        "clock_legend": {
+          "wall": "Date.now ms",
+          "sim": "game.time",
+          "frames": "counted rAF frames"
+        },
+        "errors_from_game_before_qa": [],
+        "errors_all": [],
+        "duration_s_wall": 355,
+        "sentinels": "present-and-empty",
+        "sentinel_rows": [],
+        "unmeasurable": "harness: no mob died at all, see per-kill records (auto-attack asserted, so not a zero-swing artifact)",
+        "ok": false,
+        "verdict_class": "core_loop",
+        "gate": {
+          "statement": "quest accept -> Level 2, XP earned through shipped paths only",
+          "clock": "sim = window.__game.time (clamped dt); wall = Date.now",
+          "level_start": 1,
+          "level_end": 1,
+          "sim_seconds_accept_to_level2": "UNMEASURED (level 2 not reached)",
+          "wall_seconds_combat_phase": 342.9,
+          "kills_required_for_level2": 0,
+          "grantXp_used": false,
+          "xp_route_honesty": "quest turn-in (a_threat_within) + real mob kills. No gm.grantXp anywhere. Locomotion is teleport-assisted when a target is >5 m away, which changes the wall time a player would spend walking and changes no damage, XP or death.",
+          "reading": "UNMEASURED: no mobs to fight (pose/spawn problem)"
+        },
+        "xp_arithmetic": {
+          "xp_needed_to_leave_level1": 400,
+          "xp_from_quests_earned": 40,
+          "xp_per_kill_observed": [],
+          "kills_to_level1_2_estimate": null,
+          "note": "publishes the arithmetic so \"not reached in the sandbox\" can be read as a frame-rate limit or a pacing problem by anyone, not only by whoever ran it"
+        },
+        "quest_1": {
+          "accept": true,
+          "talk": true,
+          "turn_in": true,
+          "quests_done": 1
+        },
+        "kills": [
+          {
+            "target": "defias_thug_39",
+            "name": "Defias Thug",
+            "died": false,
+            "fled": false,
+            "abandoned": null,
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 0,
+            "ttk_sim_s": 21,
+            "ttk_wall_s": 78.5,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 55,
+              "state": "attack",
+              "x": 73.4,
+              "z": 56,
+              "dist": 1.84
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 7,
+              "screen": [
+                653,
+                350
+              ]
+            }
+          },
+          {
+            "target": "defias_thug_38",
+            "name": "Defias Thug",
+            "died": false,
+            "fled": false,
+            "abandoned": null,
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 0,
+            "ttk_sim_s": 22.7,
+            "ttk_wall_s": 152.6,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 120,
+              "state": "attack",
+              "x": 76.4,
+              "z": 58.5,
+              "dist": 2.08
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 5,
+              "screen": [
+                681,
+                456
+              ]
+            }
+          },
+          {
+            "target": "defias_thug_37",
+            "engaged": false,
+            "click": {
+              "clicked": false,
+              "settled": false,
+              "samples": 8,
+              "reason": "projected point out of bounds",
+              "screen": [
+                1657,
+                403
+              ]
+            }
+          },
+          {
+            "target": "defias_thug_35",
+            "name": "Defias Thug",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 161.6,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 120,
+              "state": "idle",
+              "x": 75.9,
+              "z": 47.3,
+              "dist": 10.07
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 4,
+              "screen": [
+                1040,
+                294
+              ]
+            }
+          },
+          {
+            "target": "defias_thug_36",
+            "engaged": false,
+            "click": {
+              "clicked": false,
+              "settled": true,
+              "samples": 5,
+              "reason": "projected point out of bounds",
+              "screen": [
+                1362,
+                305
+              ]
+            }
+          },
+          {
+            "target": "defias_thug_41",
+            "engaged": false,
+            "click": {
+              "clicked": false,
+              "settled": true,
+              "samples": 3,
+              "reason": "no in-front projection"
+            }
+          },
+          {
+            "target": "garrick_padfoot_40",
+            "engaged": false,
+            "click": {
+              "clicked": false,
+              "settled": true,
+              "samples": 5,
+              "reason": "no in-front projection"
+            }
+          },
+          {
+            "target": "timber_wolf_31",
+            "name": "Timber Wolf",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 174,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 72,
+              "state": "wander",
+              "x": 38.4,
+              "z": -38.2,
+              "dist": 102.17
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 2,
+              "screen": [
+                981,
+                230
+              ]
+            }
+          },
+          {
+            "target": "young_wolf_32",
+            "name": "Young Wolf",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 180.1,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 52,
+              "state": "wander",
+              "x": 28,
+              "z": -35.3,
+              "dist": 103.71
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 7,
+              "screen": [
+                856,
+                211
+              ]
+            }
+          },
+          {
+            "target": "young_wolf_34",
+            "name": "Young Wolf",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 186.3,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 52,
+              "state": "wander",
+              "x": 45.3,
+              "z": -44.5,
+              "dist": 105.96
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 8,
+              "screen": [
+                1007,
+                237
+              ]
+            }
+          },
+          {
+            "target": "kobold_worker_19",
+            "name": "Kobold Worker",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 192.3,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 110,
+              "state": "wander",
+              "x": 30.3,
+              "z": -71,
+              "dist": 135.77
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 6,
+              "screen": [
+                963,
+                223
+              ]
+            }
+          },
+          {
+            "target": "kobold_vermin_3",
+            "name": "Kobold Vermin",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.7,
+            "ttk_wall_s": 198.9,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 65,
+              "state": "wander",
+              "x": -10,
+              "z": -33.8,
+              "dist": 124.39
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 7,
+              "screen": [
+                660,
+                200
+              ]
+            }
+          },
+          {
+            "target": "kobold_vermin_2",
+            "name": "Kobold Vermin",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 204.6,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 65,
+              "state": "idle",
+              "x": 5.1,
+              "z": -49.7,
+              "dist": 127.64
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 6,
+              "screen": [
+                784,
+                200
+              ]
+            }
+          },
+          {
+            "target": "kobold_vermin_6",
+            "name": "Kobold Vermin",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 209.9,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 65,
+              "state": "wander",
+              "x": 12.1,
+              "z": -58.4,
+              "dist": 131.55
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 5,
+              "screen": [
+                837,
+                199
+              ]
+            }
+          },
+          {
+            "target": "kobold_vermin_1",
+            "name": "Kobold Vermin",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 215.1,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 65,
+              "state": "wander",
+              "x": -6.8,
+              "z": -49,
+              "dist": 133.95
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 5,
+              "screen": [
+                736,
+                198
+              ]
+            }
+          },
+          {
+            "target": "kobold_vermin_4",
+            "name": "Kobold Vermin",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 220.9,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 65,
+              "state": "wander",
+              "x": -12.4,
+              "z": -53.1,
+              "dist": 140.62
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 6,
+              "screen": [
+                727,
+                199
+              ]
+            }
+          },
+          {
+            "target": "kobold_vermin_5",
+            "name": "Kobold Vermin",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 227,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 65,
+              "state": "wander",
+              "x": -6.9,
+              "z": -59.2,
+              "dist": 142.24
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 7,
+              "screen": [
+                767,
+                199
+              ]
+            }
+          },
+          {
+            "target": "kobold_worker_13",
+            "name": "Kobold Worker",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 232.2,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 110,
+              "state": "wander",
+              "x": -13.1,
+              "z": -66.7,
+              "dist": 151.94
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 5,
+              "screen": [
+                763,
+                196
+              ]
+            }
+          },
+          {
+            "target": "kobold_vermin_9",
+            "name": "Kobold Vermin",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 237.7,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 65,
+              "state": "wander",
+              "x": -9.7,
+              "z": -70.8,
+              "dist": 153.4
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 6,
+              "screen": [
+                786,
+                198
+              ]
+            }
+          },
+          {
+            "target": "kobold_worker_12",
+            "name": "Kobold Worker",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 243.3,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 110,
+              "state": "idle",
+              "x": -10.7,
+              "z": -74.2,
+              "dist": 156.8
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 6,
+              "screen": [
+                786,
+                197
+              ]
+            }
+          },
+          {
+            "target": "kobold_vermin_8",
+            "name": "Kobold Vermin",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 249,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 65,
+              "state": "idle",
+              "x": -7.8,
+              "z": -74.7,
+              "dist": 155.66
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 6,
+              "screen": [
+                799,
+                197
+              ]
+            }
+          },
+          {
+            "target": "kobold_worker_11",
+            "name": "Kobold Worker",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 254.9,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 110,
+              "state": "idle",
+              "x": -13.3,
+              "z": -77.2,
+              "dist": 160.73
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 6,
+              "screen": [
+                784,
+                197
+              ]
+            }
+          },
+          {
+            "target": "kobold_worker_20",
+            "name": "Kobold Worker",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 261.3,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 110,
+              "state": "wander",
+              "x": 24.3,
+              "z": -70.6,
+              "dist": 137.47
+            },
+            "click_projection": {
+              "settled": false,
+              "samples": 8,
+              "screen": [
+                939,
+                209
+              ]
+            }
+          },
+          {
+            "target": "kobold_worker_18",
+            "name": "Kobold Worker",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 267.2,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 110,
+              "state": "wander",
+              "x": 31.9,
+              "z": -76.8,
+              "dist": 140.76
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 7,
+              "screen": [
+                981,
+                224
+              ]
+            }
+          },
+          {
+            "target": "kobold_worker_16",
+            "name": "Kobold Worker",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 273.4,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 110,
+              "state": "wander",
+              "x": 27.7,
+              "z": -80.5,
+              "dist": 145.59
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 7,
+              "screen": [
+                977,
+                222
+              ]
+            }
+          },
+          {
+            "target": "kobold_worker_17",
+            "name": "Kobold Worker",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 279.6,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 110,
+              "state": "idle",
+              "x": 26.8,
+              "z": -82.3,
+              "dist": 147.59
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 7,
+              "screen": [
+                966,
+                216
+              ]
+            }
+          },
+          {
+            "target": "kobold_worker_14",
+            "name": "Kobold Worker",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 285.1,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 110,
+              "state": "idle",
+              "x": -16.6,
+              "z": -64.1,
+              "dist": 151.9
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 6,
+              "screen": [
+                739,
+                196
+              ]
+            }
+          },
+          {
+            "target": "kobold_vermin_10",
+            "name": "Kobold Vermin",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 290.8,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 65,
+              "state": "wander",
+              "x": -18.2,
+              "z": -65.9,
+              "dist": 154.3
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 6,
+              "screen": [
+                732,
+                197
+              ]
+            }
+          },
+          {
+            "target": "kobold_vermin_7",
+            "name": "Kobold Vermin",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 296.4,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 65,
+              "state": "wander",
+              "x": -18.8,
+              "z": -71.6,
+              "dist": 159.24
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 6,
+              "screen": [
+                744,
+                197
+              ]
+            }
+          },
+          {
+            "target": "kobold_worker_15",
+            "name": "Kobold Worker",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.7,
+            "ttk_wall_s": 302.4,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 110,
+              "state": "idle",
+              "x": -18.2,
+              "z": -72.3,
+              "dist": 159.46
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 6,
+              "screen": [
+                753,
+                197
+              ]
+            }
+          },
+          {
+            "target": "timber_wolf_29",
+            "engaged": false,
+            "click": {
+              "clicked": false,
+              "settled": true,
+              "samples": 5,
+              "reason": "no in-front projection"
+            }
+          },
+          {
+            "target": "young_wolf_30",
+            "name": "Young Wolf",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 309.5,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 52,
+              "state": "idle",
+              "x": -30.8,
+              "z": -44.4,
+              "dist": 146.54
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 2,
+              "screen": [
+                615,
+                176
+              ]
+            }
+          },
+          {
+            "target": "timber_wolf_33",
+            "engaged": false,
+            "click": {
+              "clicked": false,
+              "settled": true,
+              "samples": 6,
+              "reason": "no in-front projection"
+            }
+          },
+          {
+            "target": "kobold_laborer_22",
+            "engaged": false,
+            "click": {
+              "clicked": false,
+              "settled": true,
+              "samples": 8,
+              "reason": "no in-front projection"
+            }
+          },
+          {
+            "target": "kobold_laborer_28",
+            "engaged": false,
+            "click": {
+              "clicked": false,
+              "settled": true,
+              "samples": 7,
+              "reason": "no in-front projection"
+            }
+          },
+          {
+            "target": "kobold_laborer_24",
+            "engaged": false,
+            "click": {
+              "clicked": false,
+              "settled": true,
+              "samples": 8,
+              "reason": "no in-front projection"
+            }
+          },
+          {
+            "target": "kobold_laborer_23",
+            "engaged": false,
+            "click": {
+              "clicked": false,
+              "settled": false,
+              "samples": 8,
+              "reason": "no in-front projection"
+            }
+          },
+          {
+            "target": "kobold_laborer_21",
+            "name": "Kobold Laborer",
+            "died": false,
+            "fled": false,
+            "abandoned": "walked out of reach after 2 teleport closes \u2014 abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+            "auto_attack_before": true,
+            "auto_attack_after": true,
+            "attack_restored_by_driver": false,
+            "closed_by_teleport": 3,
+            "ttk_sim_s": 0.6,
+            "ttk_wall_s": 333.3,
+            "xp_before": 40,
+            "xp_after": 40,
+            "xp_from_this_kill": 0,
+            "last_seen": {
+              "present": true,
+              "alive": true,
+              "hp": 135,
+              "state": "wander",
+              "x": 8.5,
+              "z": -124.1,
+              "dist": 193.1
+            },
+            "click_projection": {
+              "settled": true,
+              "samples": 2,
+              "screen": [
+                1031,
+                185
+              ]
+            }
+          },
+          {
+            "target": "kobold_laborer_26",
+            "engaged": false,
+            "click": {
+              "clicked": false,
+              "settled": true,
+              "samples": 7,
+              "reason": "no in-front projection"
+            }
+          },
+          {
+            "target": "kobold_laborer_25",
+            "engaged": false,
+            "click": {
+              "clicked": false,
+              "settled": true,
+              "samples": 2,
+              "reason": "no in-front projection"
+            }
+          },
+          {
+            "target": "kobold_laborer_27",
+            "engaged": false,
+            "click": {
+              "clicked": false,
+              "settled": true,
+              "samples": 8,
+              "reason": "no in-front projection"
+            }
+          },
+          {
+            "no_target": "no living mob in the snapshot"
+          }
+        ],
+        "auto_attack_note": "B36: auto-attack ships ON and Digit1 is Charge, so it is ASSERTED before and after targeting and never \"recovered\" by a keypress. A press there fires an ability and can toggle AA off, which is how a zero-swing player gets manufactured.",
+        "exit_code": 1,
+        "boot_url": "http://127.0.0.1:4173/?nosave=1"
+      },
+      "error": null,
+      "scenario": "core_loop",
+      "script": "/root/orca/workspaces/wow-northshire-agentic/qa-fleet-interim/tools/daytona/scenarios/core_loop.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "a391123",
+        "src": "/tmp/opencode/qa-fleet-interim/src_a391123",
+        "tarball": "/tmp/daytona_fleet_d02jlw9h/src__a391123.tar.gz",
+        "tarball_sha256": "b8788bf106c6ff6c1d91e07a60653db59547ac9b9ae2c08629dab8fe558a4b5d",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "FAIL",
+      "attribution": "game: scenario ok=false (see defects/failure fields)",
+      "build_sha": "a391123",
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "b8788bf106c6ff6c1d91e07a60653db59547ac9b9ae2c08629dab8fe558a4b5d"
+    }
+  ]
+}

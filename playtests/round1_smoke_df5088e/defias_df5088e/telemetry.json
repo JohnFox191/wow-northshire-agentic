@@ -1,0 +1,830 @@
+{
+  "scenario": "defias_vineyard",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "landmark": {
+    "name": "vineyard",
+    "x": 78,
+    "z": 52
+  },
+  "ready": {
+    "game": true,
+    "bus": true,
+    "debug": true,
+    "version": "0.1.0-ci1",
+    "debug_keys": [
+      "state",
+      "sentinels",
+      "player",
+      "quests",
+      "mobs",
+      "npcs",
+      "teleport",
+      "frame",
+      "aimAt",
+      "screenPos",
+      "gm",
+      "enemyScreenPos",
+      "npcScreenPos",
+      "audio",
+      "nearestList",
+      "save",
+      "saveIgnored"
+    ],
+    "waited_ms": 93
+  },
+  "card": {
+    "present": true,
+    "method": "boot-go"
+  },
+  "phase": {
+    "phase": "play",
+    "play": true
+  },
+  "bus_tapped": true,
+  "bus_events_watched": [
+    "combat.swing",
+    "combat.hit",
+    "mob.died",
+    "mob.aggro",
+    "mob.flee",
+    "mob.assist",
+    "xp.gained",
+    "loot.acquired",
+    "money.gained",
+    "chat",
+    "combat.playerHit",
+    "combat.fight",
+    "player.died"
+  ],
+  "search_log": [
+    {
+      "where": "at LANDMARKS.vineyard",
+      "found": true,
+      "nearestList_defias": [
+        {
+          "id": "defias_thug_22",
+          "name": "Defias Thug",
+          "dist": 3.2,
+          "kind": "chase"
+        },
+        {
+          "id": "defias_thug_23",
+          "name": "Defias Thug",
+          "dist": 5.3,
+          "kind": "chase"
+        },
+        {
+          "id": "defias_thug_24",
+          "name": "Defias Thug",
+          "dist": 6.8,
+          "kind": "chase"
+        },
+        {
+          "id": "defias_thug_26",
+          "name": "Defias Thug",
+          "dist": 29.9,
+          "kind": "idle"
+        }
+      ],
+      "detail": [
+        "defias_thug_22:defias_thug@75.6,49.9 hp120 d3.2",
+        "defias_thug_23:defias_thug@82.8,49.7 hp120 d5.3",
+        "defias_thug_24:defias_thug@76.7,58.7 hp120 d6.8",
+        "defias_thug_26:defias_thug@105.5,63.9 hp120 d29.9"
+      ]
+    }
+  ],
+  "mob": {
+    "id": "defias_thug_24",
+    "name": "Defias Thug",
+    "kind": "defias_thug",
+    "level": 4,
+    "hp": 120,
+    "state": "chase",
+    "x": 76.7,
+    "z": 58.7,
+    "dist": 6.8,
+    "alive": true,
+    "isolation_m": 8.9,
+    "landmark_dist_m": 6.8,
+    "n_defias_alive": 4,
+    "n_defias_within_28m": 3,
+    "cluster_used": "vineyard",
+    "all": [
+      "defias_thug_22:defias_thug@75.6,49.9 hp120 d3.2",
+      "defias_thug_23:defias_thug@82.8,49.7 hp120 d5.3",
+      "defias_thug_24:defias_thug@76.7,58.7 hp120 d6.8",
+      "defias_thug_26:defias_thug@105.5,63.9 hp120 d29.9"
+    ]
+  },
+  "engagement": {
+    "teleported_to": {
+      "x": 72.7,
+      "z": 58.7
+    },
+    "player": {
+      "x": 72.7,
+      "z": 58.7
+    }
+  },
+  "shots": {
+    "start": {
+      "file": "defias_vineyard_start.jpg",
+      "exists": true,
+      "bytes": 151448,
+      "pixels": {
+        "std": 0.0855922,
+        "min": 0,
+        "max": 0.998581,
+        "mean": 0.235702,
+        "spread": 0.999
+      }
+    },
+    "mid": {
+      "file": "defias_vineyard_mid.jpg",
+      "exists": true,
+      "bytes": 144262,
+      "pixels": {
+        "std": 0.0874464,
+        "min": 0,
+        "max": 0.998871,
+        "mean": 0.236189,
+        "spread": 0.999
+      },
+      "floaters_on_screen": 40
+    }
+  },
+  "state_before": {
+    "player": {
+      "x": -12,
+      "y": -0.33,
+      "z": 52,
+      "yaw": 3.142,
+      "moving": false,
+      "anim": "idle",
+      "hp": 100,
+      "hpMax": 100,
+      "rage": 0,
+      "level": 1,
+      "xp": 0,
+      "xpNext": 400,
+      "dead": false
+    },
+    "stats": {
+      "kills": 0,
+      "crits": 0,
+      "damageDealt": 0,
+      "damageTaken": 0,
+      "questsDone": 0,
+      "mobsAlive": 26
+    },
+    "mobs_alive": 26,
+    "version": "0.1.0-gameplay-3b"
+  },
+  "fight_site": "vineyard",
+  "framing": {
+    "initial": {
+      "x": 685,
+      "y": 325,
+      "inFront": true,
+      "name": "Defias Thug",
+      "alive": true
+    },
+    "framed": true,
+    "final": {
+      "x": 685,
+      "y": 325,
+      "inFront": true,
+      "name": "Defias Thug",
+      "alive": true
+    },
+    "orbits": 0,
+    "trail": []
+  },
+  "targeting": {
+    "method": "Tab",
+    "tabs": 1,
+    "target": {
+      "id": "defias_thug_24",
+      "name": "Defias Thug",
+      "kind": "defias_thug",
+      "hp": 109,
+      "maxHp": 120,
+      "x": 74.5,
+      "z": 58.7
+    },
+    "click": null
+  },
+  "auto_attack": {
+    "digit1_presses": 0,
+    "auto_attack_before": true,
+    "auto_attack_after": true,
+    "fighting_after": true,
+    "combat_after": {
+      "autoAttack": true,
+      "fighting": true,
+      "gcd": 0,
+      "charges": 2,
+      "heroic": false,
+      "rageMax": 100,
+      "swingIn": 1.82,
+      "range": 1.8
+    },
+    "target_after": {
+      "id": "defias_thug_24",
+      "name": "Defias Thug",
+      "kind": "defias_thug",
+      "hp": 109,
+      "maxHp": 120,
+      "x": 74.5,
+      "z": 58.7
+    }
+  },
+  "target_locked": true,
+  "target_kind": "defias_thug",
+  "ok": true,
+  "combat": {
+    "window_ms": 15381,
+    "bus_counts": {
+      "mob.aggro": 3,
+      "chat": 5,
+      "combat.fight": 1,
+      "combat.swing": 10,
+      "combat.hit": 3,
+      "combat.playerHit": 7
+    },
+    "swings_player": 3,
+    "swings_mob": 7,
+    "swing_median_ms": 7258,
+    "swing_median_note": "wall-clock between swings. Game.ts:95 clamps dt to 0.1 s, so at SwiftShader frame rates the 2.0 s swing timer lands every ~3x that in wall time.",
+    "swing_intervals_ms": [
+      8403,
+      6113
+    ],
+    "hits_on_engaged_mob": 3,
+    "hits_total": 3,
+    "hit_amount_median": 11,
+    "hit_amounts": [
+      11,
+      12,
+      9
+    ],
+    "crits": 0,
+    "mob_aggros": 3,
+    "aggro_lines": [
+      "This land belongs to the Defias Brotherhood now!",
+      "This land belongs to the Defias Brotherhood now!",
+      "This land belongs to the Defias Brotherhood now!"
+    ],
+    "defias_aggro_line_seen": true,
+    "extra_pull_observed": false,
+    "aggro_kinds": [
+      "defias_thug",
+      "defias_thug",
+      "defias_thug"
+    ],
+    "mob_died": 0,
+    "died_kinds": [],
+    "xp_events": 0,
+    "loot_items": [],
+    "player_hits_taken": 7,
+    "player_died": false,
+    "target_mob_hp_start": 109,
+    "target_mob_hp_min": 88,
+    "mob_state_timeline": [
+      {
+        "t": 574,
+        "hp": 109,
+        "state": "attack",
+        "player_hp": 100,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 11,
+        "dmg_taken": 0
+      },
+      {
+        "t": 1078,
+        "hp": 109,
+        "state": "attack",
+        "player_hp": 90,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 11,
+        "dmg_taken": 10
+      },
+      {
+        "t": 1582,
+        "hp": 109,
+        "state": "attack",
+        "player_hp": 90,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 11,
+        "dmg_taken": 10
+      },
+      {
+        "t": 2087,
+        "hp": 109,
+        "state": "attack",
+        "player_hp": 90,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 11,
+        "dmg_taken": 10
+      },
+      {
+        "t": 2591,
+        "hp": 109,
+        "state": "attack",
+        "player_hp": 90,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 11,
+        "dmg_taken": 10
+      },
+      {
+        "t": 3095,
+        "hp": 109,
+        "state": "attack",
+        "player_hp": 90,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 11,
+        "dmg_taken": 10
+      },
+      {
+        "t": 3673,
+        "hp": 109,
+        "state": "attack",
+        "player_hp": 80,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 11,
+        "dmg_taken": 20
+      },
+      {
+        "t": 5978,
+        "hp": 109,
+        "state": "attack",
+        "player_hp": 80,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 11,
+        "dmg_taken": 20
+      },
+      {
+        "t": 6482,
+        "hp": 109,
+        "state": "attack",
+        "player_hp": 80,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 11,
+        "dmg_taken": 20
+      },
+      {
+        "t": 6986,
+        "hp": 109,
+        "state": "attack",
+        "player_hp": 80,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 11,
+        "dmg_taken": 20
+      },
+      {
+        "t": 7491,
+        "hp": 97,
+        "state": "attack",
+        "player_hp": 80,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 23,
+        "dmg_taken": 20
+      },
+      {
+        "t": 7995,
+        "hp": 97,
+        "state": "attack",
+        "player_hp": 80,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 23,
+        "dmg_taken": 20
+      },
+      {
+        "t": 8574,
+        "hp": 97,
+        "state": "attack",
+        "player_hp": 80,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 23,
+        "dmg_taken": 20
+      },
+      {
+        "t": 9079,
+        "hp": 97,
+        "state": "attack",
+        "player_hp": 71,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 23,
+        "dmg_taken": 29
+      },
+      {
+        "t": 9583,
+        "hp": 97,
+        "state": "attack",
+        "player_hp": 71,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 23,
+        "dmg_taken": 29
+      },
+      {
+        "t": 10087,
+        "hp": 97,
+        "state": "attack",
+        "player_hp": 62,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 23,
+        "dmg_taken": 38
+      },
+      {
+        "t": 10594,
+        "hp": 97,
+        "state": "attack",
+        "player_hp": 62,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 23,
+        "dmg_taken": 38
+      },
+      {
+        "t": 11098,
+        "hp": 97,
+        "state": "attack",
+        "player_hp": 51,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 23,
+        "dmg_taken": 49
+      },
+      {
+        "t": 11673,
+        "hp": 97,
+        "state": "attack",
+        "player_hp": 51,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 23,
+        "dmg_taken": 49
+      },
+      {
+        "t": 12177,
+        "hp": 97,
+        "state": "attack",
+        "player_hp": 51,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 23,
+        "dmg_taken": 49
+      },
+      {
+        "t": 12681,
+        "hp": 97,
+        "state": "attack",
+        "player_hp": 51,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 23,
+        "dmg_taken": 49
+      },
+      {
+        "t": 13184,
+        "hp": 97,
+        "state": "attack",
+        "player_hp": 51,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 23,
+        "dmg_taken": 49
+      },
+      {
+        "t": 13688,
+        "hp": 88,
+        "state": "attack",
+        "player_hp": 51,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 32,
+        "dmg_taken": 49
+      },
+      {
+        "t": 14794,
+        "hp": 88,
+        "state": "attack",
+        "player_hp": 42,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 32,
+        "dmg_taken": 58
+      },
+      {
+        "t": 15373,
+        "hp": 88,
+        "state": "attack",
+        "player_hp": 32,
+        "player_dead": false,
+        "fighting": true,
+        "range": 1.8,
+        "dmg_dealt": 32,
+        "dmg_taken": 68
+      }
+    ],
+    "polls": 25,
+    "floaters_at_end": 40
+  },
+  "combat_fps": 3.1,
+  "combat_fps_measured_s": 15.4,
+  "combat_fps_frames": 48,
+  "floaters_at_mid_shot": 40,
+  "chat_log_tail": [
+    "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+    "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+    "A Threat Within — speak with Deputy Willem at the gate.",
+    "Defias Thug: This land belongs to the Defias Brotherhood now!",
+    "Auto-quality: reduced (render 85%, far 260, dressing reduced)",
+    "Auto-quality: minimal (render 55%, far 160, dressing thinned)"
+  ],
+  "bus_rows": {
+    "mob.aggro": [
+      {
+        "t": 38,
+        "kind": "defias_thug",
+        "line": "This land belongs to the Defias Brotherhood now!"
+      },
+      {
+        "t": 40,
+        "kind": "defias_thug",
+        "line": "This land belongs to the Defias Brotherhood now!"
+      },
+      {
+        "t": 40,
+        "kind": "defias_thug",
+        "line": "This land belongs to the Defias Brotherhood now!"
+      }
+    ],
+    "chat": [
+      {
+        "t": 39,
+        "channel": "mob",
+        "text": "Defias Thug: This land belongs to the Defias Brotherhood now!"
+      },
+      {
+        "t": 40,
+        "channel": "mob",
+        "text": "Defias Thug: This land belongs to the Defias Brotherhood now!"
+      },
+      {
+        "t": 40,
+        "channel": "mob",
+        "text": "Defias Thug: This land belongs to the Defias Brotherhood now!"
+      },
+      {
+        "t": 11298,
+        "channel": "system",
+        "text": "Auto-quality: reduced (render 85%, far 260, dressing reduced)"
+      },
+      {
+        "t": 20700,
+        "channel": "system",
+        "text": "Auto-quality: minimal (render 55%, far 160, dressing thinned)"
+      }
+    ],
+    "combat.fight": [
+      {
+        "t": 5302,
+        "inCombat": true
+      }
+    ],
+    "combat.swing": [
+      {
+        "t": 5303,
+        "source": "player",
+        "hit": true,
+        "crit": false
+      },
+      {
+        "t": 7028,
+        "source": "mob",
+        "hit": true,
+        "crit": false
+      },
+      {
+        "t": 10009,
+        "source": "mob",
+        "hit": true,
+        "crit": false
+      },
+      {
+        "t": 13706,
+        "source": "player",
+        "hit": true,
+        "crit": false
+      },
+      {
+        "t": 15096,
+        "source": "mob",
+        "hit": true,
+        "crit": false
+      },
+      {
+        "t": 16491,
+        "source": "mob",
+        "hit": true,
+        "crit": false
+      },
+      {
+        "t": 17298,
+        "source": "mob",
+        "hit": true,
+        "crit": false
+      },
+      {
+        "t": 19819,
+        "source": "player",
+        "hit": true,
+        "crit": false
+      },
+      {
+        "t": 21092,
+        "source": "mob",
+        "hit": true,
+        "crit": false
+      },
+      {
+        "t": 21697,
+        "source": "mob",
+        "hit": true,
+        "crit": false
+      }
+    ],
+    "combat.hit": [
+      {
+        "t": 5305,
+        "crit": false,
+        "amount": 11,
+        "target": {
+          "id": "defias_thug_24",
+          "kind": "defias_thug",
+          "name": "Defias Thug",
+          "hp": 109,
+          "maxHp": 120
+        }
+      },
+      {
+        "t": 13707,
+        "crit": false,
+        "amount": 12,
+        "target": {
+          "id": "defias_thug_24",
+          "kind": "defias_thug",
+          "name": "Defias Thug",
+          "hp": 97,
+          "maxHp": 120
+        }
+      },
+      {
+        "t": 19820,
+        "crit": false,
+        "amount": 9,
+        "target": {
+          "id": "defias_thug_24",
+          "kind": "defias_thug",
+          "name": "Defias Thug",
+          "hp": 88,
+          "maxHp": 120
+        }
+      }
+    ],
+    "combat.playerHit": [
+      {
+        "t": 7030,
+        "amount": 10
+      },
+      {
+        "t": 10010,
+        "amount": 10
+      },
+      {
+        "t": 15098,
+        "amount": 9
+      },
+      {
+        "t": 16492,
+        "amount": 9
+      },
+      {
+        "t": 17299,
+        "amount": 11
+      },
+      {
+        "t": 21093,
+        "amount": 9
+      },
+      {
+        "t": 21698,
+        "amount": 10
+      }
+    ]
+  },
+  "state_after": {
+    "player": {
+      "x": 72.7,
+      "y": -0.06,
+      "z": 58.7,
+      "yaw": 1.571,
+      "moving": false,
+      "anim": "idle",
+      "hp": 32,
+      "hpMax": 100,
+      "rage": 51,
+      "level": 1,
+      "xp": 0,
+      "xpNext": 400,
+      "dead": false
+    },
+    "stats": {
+      "kills": 0,
+      "crits": 0,
+      "damageDealt": 32,
+      "damageTaken": 68,
+      "questsDone": 0,
+      "mobsAlive": 26
+    },
+    "bag": [],
+    "money": 0,
+    "target": {
+      "id": "defias_thug_24",
+      "name": "Defias Thug",
+      "kind": "defias_thug",
+      "hp": 88,
+      "maxHp": 120,
+      "x": 74.5,
+      "z": 58.7
+    },
+    "quality": {
+      "grass": false,
+      "fps": 4,
+      "tier": "minimal",
+      "lowFx": true
+    },
+    "fps": 4
+  },
+  "checks": {
+    "defias_targeted": true,
+    "hit_or_swing": true,
+    "hostile_aggro_observed": true,
+    "zero_page_errors": true,
+    "evidence_frames": true,
+    "mid_shows_floater": true
+  },
+  "artifacts": [
+    "defias_vineyard_start.jpg",
+    "defias_vineyard_mid.jpg"
+  ],
+  "errors": {
+    "page": [],
+    "console": []
+  },
+  "duration_s": 27.3,
+  "attempt": 1,
+  "total_wall_s": 27.6
+}
