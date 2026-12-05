@@ -484,11 +484,34 @@ function withQuery(base, qs) {
 /** The non-save boot URL: fleet rule is that every scenario but the save one uses it. */
 const freshBootUrl = (base) => withQuery(base, 'nosave=1');
 
+
+// drainSentinels — reads the ui-vfx-contract gm-seam sentinel ring at teardown and
+// classifies it WITHOUT letting it change the scenario verdict: a scenario that passed
+// while seams were missing passed against a smaller game than intended, and that belongs
+// in the artifact as data (same force-present discipline as save_isolation).
+// NOT-ENFORCEABLE means the ring itself does not exist at this SHA, which is different
+// from "present and empty" and different again from "a seam was missing".
+async function drainSentinels(page) {
+  try {
+    const r = await page.evaluate(() => {
+      const d = window.__WOW_DEBUG__;
+      if (!d || !Array.isArray(d.sentinels)) return { present: false, rows: [] };
+      return { present: true, rows: d.sentinels.map((s) => ({ ok: !!(s && s.ok), reason: s && s.reason, seam: s && s.seam, fellBackTo: s && s.fellBackTo || null })) };
+    });
+    if (!r.present) return { sentinels: 'NOT-ENFORCEABLE (no __WOW_DEBUG__.sentinels at this SHA)', sentinel_rows: [] };
+    const bad = (r.rows || []).filter((x) => x && (!x.ok || x.reason === 'seam-missing' || x.reason === 'seam-threw'));
+    return {
+      sentinels: bad.length ? 'GAPS (' + bad.length + ' of ' + r.rows.length + ')' : (r.rows.length ? 'clean' : 'present-and-empty'),
+      sentinel_rows: r.rows, sentinel_gaps: bad,
+    };
+  } catch (e) { return { sentinels: 'harvest-failed: ' + String((e && e.message) || e).slice(0, 120), sentinel_rows: [] }; }
+}
+
 module.exports = {
   URL_, OUT, ARGS, loadPlaywright, launch, waitReady, dismissCard, waitForPlay, busTap, readBus,
   busCounts, safeEval, isErr, stateOf, findMob, nearestList, stepUpTo, targetMob, ensureAutoAttack,
   fpsMark, fpsFromSegments, sampleFps, frameTarget, floaterCount, chatLines, pickIm, pixelStats,
   snap, finish, bail, writeTelemetry, collectConsoleErrors,
-  assertFreshBoot, withQuery, freshBootUrl,
+  assertFreshBoot, withQuery, freshBootUrl, drainSentinels,
   num, median, runWithRetry,
 };

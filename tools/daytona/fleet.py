@@ -359,6 +359,12 @@ class FleetPipeline(Pipeline):
             self.boot_json.setdefault("boot_url", getattr(self, "boot_url", None))
             self.boot_json.setdefault(
                 "save_isolation", "not-recorded (scenario did not call assertFreshBoot)")
+            # Same rule for the gm-seam sentinel ring: the field is not optional, and
+            # 'no ring at this SHA' must be distinguishable from 'ring present and
+            # empty'. A missing seam is a CONTRACT GAP, never a scenario failure, so
+            # this never touches `ok`.
+            self.boot_json.setdefault(
+                "sentinels", "not-harvested (scenario did not drain __WOW_DEBUG__.sentinels)")
             if exit_code != 0:
                 log(f"[scenario] scenario exited {exit_code} — keeping its telemetry, marking not-ok")
                 self.boot_json["ok"] = False
