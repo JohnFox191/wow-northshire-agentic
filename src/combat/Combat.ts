@@ -3,7 +3,7 @@ import type { Game, MobHandle, MobKind, System } from '../state/types';
 import type { Mob } from '../entities/Enemy';
 import * as xpMod from '../data/xpCurve';
 import { LANDMARKS } from '../data/layout';
-import { RT, clamp, dist2D, installDebugApi } from '../ui/Runtime';
+import { RT, clamp, dist2D, installDebugApi, readPick } from '../ui/Runtime';
 
 export interface AbilityDef {
   key: string;          // hotkey label
@@ -54,6 +54,8 @@ function xpForLevel(level: number): number {
   return XP_TABLE[level - 1] ?? Infinity;
 }
 
+const TMP = new THREE.Vector3();
+const HP_PER_LEVEL = 22;
 const SWING_TIME = 2.0;
 const GCD = 1.5;
 const AUTO_RANGE = 5;
@@ -104,6 +106,10 @@ export class CombatSystem implements System {
       const t = this.target;
       if (t && !t.alive) this.clearTarget();
     });
+
+    const cv = game.renderer.domElement;
+    cv.addEventListener('click', this.onLeftClick);
+    cv.addEventListener('auxclick', this.onRightClick);
   }
 
   update(dt: number, now: number): void {
@@ -161,9 +167,23 @@ export class CombatSystem implements System {
   // ---------------------------------------------------------------- input
 
   private consumeInputIgnoringMovement(): void {
-    // drain clicks so queued clicks don't fire after release
+    // drain our queue so queued clicks don't fire after release
+    this.ownClicks.length = 0;
     this.game.input.consumeClicks();
   }
+
+  /**
+   * Our own canvas click queue. Input.consumeClicks() is a single-shot array and the
+   * player controller (3A) also drains it for click-to-move, so targeting listens to the
+   * canvas directly instead of stealing someone else's events.
+   */
+  private ownClicks: { button: 0 | 2; x: number; y: number }[] = [];
+  private onLeftClick = (e: MouseEvent): void => {
+    if (e.button === 0) this.ownClicks.push({ button: 0, x: e.clientX, y: e.clientY });
+  };
+  private onRightClick = (e: MouseEvent): void => {
+    if (e.button === 2) this.ownClicks.push({ button: 2, x: e.clientX, y: e.clientY });
+  };
 
   private handleKeys(): void {
     const inp = this.game.input;
@@ -186,14 +206,20 @@ export class CombatSystem implements System {
 
   private handleClicks(): void {
     const game = this.game;
-    const clicks = game.input.consumeClicks();
-    if (!clicks.length) return;
+    if (!this.ownClicks.length) return;
+    const clicks = this.ownClicks;
+    this.ownClicks = [];
+    const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
     for (const click of clicks) {
       if (RT.phase !== 'play' || this.playerDead) continue;
-      if (!click.world) continue;
-      const hit = this.pick(click.ndc.x, click.ndc.y);
+      const hit = this.pick((click.x / w) * 2 - 1, -((click.y / h) * 2 - 1));
       if (!hit) {
         if (click.button === 0) this.clearTarget();
+        continue;
+      }
+      if (hit.type === 'self') {
+        // clicking your own body: drink a Healing Aid (the only self-cast we own)
+        if (this.healingCharges > 0) this.useAbility('healing_aid');
         continue;
       }
       if (hit.type === 'npc') {
@@ -218,24 +244,31 @@ export class CombatSystem implements System {
   }
 
   /** world raycast against every pickable root; walks up to the userData.pick owner */
-  private pick(nx: number, ny: number): { type: 'npc' | 'mob' | 'corpse' | 'crate'; id: string } | null {
+  private pick(nx: number, ny: number): { type: 'npc' | 'mob' | 'corpse' | 'crate' | 'self'; id: string } | null {
     const game = this.game;
     this.ndc.set(nx, ny);
     this.ray.setFromCamera(this.ndc, game.camera);
     const hits = this.ray.intersectObjects(RT.pickables, true);
-    for (const h of hits) {
-      let o: THREE.Object3D | null = h.object;
-      while (o) {
-        const p = o.userData.pick as { type: string; id: string } | undefined;
-        if (p) {
-          if (p.type === 'mob') {
-            const m = RT.enemy?.find(p.id);
-            return { type: m && !m.alive ? 'corpse' : 'mob', id: p.id };
-          }
-          return { type: p.type as 'npc' | 'mob' | 'crate', id: p.id };
-        }
-        o = o.parent;
+
+    // the player has no collider of ours to raycast (PlayerAvatar is 3A's), so test a
+    // torso sphere against the ray by hand; nearer wins over whatever the ray hit.
+    const pl = game.player;
+    if (pl) {
+      TMP.copy(pl.position); TMP.y += 0.95;
+      const d2 = this.ray.ray.distanceSqToPoint(TMP);
+      if (d2 < 0.42) {
+        const t = this.ray.ray.direction.dot(TMP.sub(this.ray.ray.origin));
+        if (t > 0 && (!hits.length || t < hits[0].distance)) return { type: 'self', id: 'player' };
       }
+    }
+    for (const h of hits) {
+      const p = readPick(h.object);
+      if (!p) continue;
+      if (p.kind === 'mob') {
+        const m = RT.enemy?.find(p.id);
+        return { type: m && !m.alive ? 'corpse' : 'mob', id: p.id };
+      }
+      if (p.kind === 'npc' || p.kind === 'crate') return { type: p.kind, id: p.id };
     }
     return null;
   }
@@ -244,7 +277,8 @@ export class CombatSystem implements System {
     const game = this.game;
     if (RT.phase !== 'play') { RT.hover = null; return; }
     const h = this.pick(game.input.mouseNDC.x, game.input.mouseNDC.y);
-    RT.hover = h ? { type: h.type === 'corpse' ? 'mob' : h.type, id: h.id } : null;
+    RT.hover = h && h.type !== 'self' && h.type !== 'corpse' ? { type: h.type, id: h.id }
+      : h && h.type === 'corpse' ? { type: 'mob', id: h.id } : null;
   }
 
   // ---------------------------------------------------------------- targeting
@@ -282,6 +316,12 @@ export class CombatSystem implements System {
 
   // ---------------------------------------------------------------- auto attack
 
+  /** One-hander white damage: 9-13 at L1 up to 24-28 at L6 (Classic's STR gains + reward gear). */
+  swingDamage(): number { return 9 + (this.level - 1) * 3 + Math.floor(Math.random() * 5); }
+
+  /** seconds until the next auto swing lands (HUD swing timer + playtest inspection) */
+  get swingIn(): number { return Math.max(0, this.swingT); }
+
   private updateAutoAttack(dt: number): void {
     const p = this.game.player;
     const t = this.target;
@@ -294,8 +334,8 @@ export class CombatSystem implements System {
     if (this.swingT > 0) return;
     this.swingT = SWING_TIME;
     const crit = Math.random() < 0.05;
-    let dmg = 9 + Math.floor(Math.random() * 5);           // 9-13 white
-    if (this.heroicReady) { dmg += 6; this.heroicReady = false; }
+    let dmg = this.swingDamage();                          // 9-13 at L1, grows with level
+    if (this.heroicReady) { dmg += 6 + this.level; this.heroicReady = false; }
     if (crit) { dmg *= 2; this.stats.crits++; }
     (p as unknown as { playAttackAnim?: () => void }).playAttackAnim?.();
     this.game.bus.emit('combat.swing', { source: 'player', hit: true, crit });
@@ -459,7 +499,7 @@ export class CombatSystem implements System {
       case 'healing_aid': {
         if (this.healingCharges <= 0) return false;
         this.healingCharges -= 1;
-        this.playerHp = Math.min(this.playerHpMax, this.playerHp + 30);
+        this.playerHp = Math.min(this.playerHpMax, this.playerHp + 30 + this.level * 6);
         this.emitHealth();
         this.cds[id] = def.cd;
         this.emitSfx('heal');
@@ -508,7 +548,7 @@ export class CombatSystem implements System {
       if (this.xp < need) break;
       this.xp -= need;
       this.level += 1;
-      this.playerHpMax += 12;
+      this.playerHpMax += HP_PER_LEVEL;
       this.playerHp = this.playerHpMax;
       leveled = true;
       this.game.bus.emit('levelup', { level: this.level });

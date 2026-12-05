@@ -75,9 +75,8 @@ export class NpcSystem implements System {
       rig.root.rotation.x = -1.42;
       rig.root.position.y += 0.05;
     }
-    rig.root.userData.pick = { type: 'npc', id: def.id };
     this.scene.add(rig.root);
-    registerPickable(rig.root);
+    registerPickable(rig.root, 'npc', def.id);
 
     this.npcs.push({
       id: def.id, def, rig,
@@ -232,9 +231,4 @@ export function approachAngle(current: number, target: number, maxStep: number):
   while (d < -Math.PI) d += Math.PI * 2;
   if (Math.abs(d) <= maxStep) return target;
   return current + Math.sign(d) * maxStep;
-}
-
-/** Classic shows "?? " for mobs that outscale the player by 3+ (nameplate + tooltip). */
-export function mobLevelPrefix(mobLevel: number, playerLevel: number): string {
-  return mobLevel > playerLevel + 2 ? '?? ' : '';
 }

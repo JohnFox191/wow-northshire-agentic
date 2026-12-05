@@ -34,6 +34,8 @@ export interface Runtime {
   uiHidden: boolean;
   /** NPC whose dialogue window is open (NPC turns to face you — Classic mannerliness). */
   openNpcId: string | null;
+  /** true while a text entry (chat box) has focus — systems must ignore hotkeys */
+  textFocus: boolean;
   /** Last throttled hover-raycast result, consumed by the tooltip. */
   hover: { type: 'npc' | 'mob' | 'crate'; id: string } | null;
 }
@@ -52,11 +54,36 @@ export const RT: Runtime = {
   phase: 'boot',
   uiHidden: false,
   openNpcId: null,
+  textFocus: false,
   hover: null,
 };
 
-export function registerPickable(obj: THREE.Object3D): void {
+export type PickKind = 'npc' | 'mob' | 'crate' | 'corpse';
+
+/**
+ * Marks an Object3D as world-clickable and adds it to the shared raycast set.
+ * Writes BOTH userData shapes: our own `pick` and main.ts/World.ts's
+ * `pickable = { kind, id }` contract, so the click router works after the 3a merge.
+ */
+export function registerPickable(obj: THREE.Object3D, kind?: PickKind, id?: string): void {
+  if (kind && id) {
+    obj.userData.pick = { type: kind === 'corpse' ? 'mob' : kind, id };
+    obj.userData.pickable = { kind, id };
+  }
   RT.pickables.push(obj);
+}
+
+/** Reads either userData shape off a picked object (or its parents). */
+export function readPick(obj: THREE.Object3D | null): { kind: PickKind; id: string } | null {
+  let o: THREE.Object3D | null = obj;
+  while (o) {
+    const a = o.userData.pick as { type?: string; id?: string } | undefined;
+    if (a?.id) return { kind: (a.type as PickKind) ?? 'mob', id: a.id };
+    const b = o.userData.pickable as { kind?: string; id?: string } | undefined;
+    if (b?.id) return { kind: (b.kind as PickKind) ?? 'mob', id: b.id };
+    o = o.parent;
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------- math helpers
@@ -97,6 +124,15 @@ export function newScreenPos(): ScreenPos { return { x: 0, y: 0, onScreen: false
 // ---------------------------------------------------------------- money / text
 
 /** 1234 → "1 gold, 2 silver, 34 copper" style compact Classic money string. */
+/** true when launched with ?headless=1 (automated playtests: skip audio + boot gate) */
+export function isHeadless(): boolean {
+  try {
+    return new URLSearchParams(window.location.search).get('headless') === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function fmtMoney(copper: number): string {
   const g = Math.floor(copper / 10000);
   const s = Math.floor((copper % 10000) / 100);
@@ -137,6 +173,11 @@ export function byId(id: string): HTMLElement | null {
   return document.getElementById(id);
 }
 
+/** Classic shows "?? " for mobs that outscaled the player by 3+. */
+export function mobLevelPrefix(mobLevel: number, playerLevel: number): string {
+  return mobLevel > playerLevel + 2 ? '?? ' : '';
+}
+
 /** Quality colour used for item names (Classic: poor grey/common white/uncommon green/rare blue). */
 export const QUALITY_COLOR = ['#8a8a8a', '#ffffff', '#1eff00', '#40c0ff'];
 
@@ -153,6 +194,10 @@ export interface DebugSnapshot {
     dead: boolean;
   };
   camera: { x: number; y: number; z: number };
+  combat: {
+    autoAttack: boolean; fighting: boolean; gcd: number; charges: number; heroic: boolean;
+    rageMax: number; swingIn: number; range: number;
+  };
   target: { id: string; name: string; kind: string; hp: number; maxHp: number } | null;
   quests: { internal: string; title: string; status: string; objectives: string[] }[];
   npcs: { id: string; name: string; x: number; z: number; dist: number }[];
@@ -178,6 +223,19 @@ declare global {
 }
 
 /** Installs window.__WOW_DEBUG__ (merges with anything main.ts already exposed). */
+/** project a world point to CSS pixels through the live camera */
+function projectToScreen(x: number, y: number, z: number): { x: number; y: number; inFront: boolean } {
+  const v = new THREE.Vector3(x, y, z);
+  const cam = RT.game?.camera;
+  if (!cam) return { x: 0, y: 0, inFront: false };
+  v.project(cam);
+  return {
+    x: Math.round((v.x * 0.5 + 0.5) * window.innerWidth),
+    y: Math.round((-v.y * 0.5 + 0.5) * window.innerHeight),
+    inFront: v.z < 1,
+  };
+}
+
 export function installDebugApi(game: Game): void {
   if (typeof window === 'undefined') return;
   const snap = (): DebugSnapshot => buildSnapshot(game);
@@ -193,6 +251,19 @@ export function installDebugApi(game: Game): void {
       const h = game.world ? game.world.heightAt(x, z) : 0;
       p.position.set(x, h, z);
       p.object3d.position.copy(p.position);
+    },
+    /** world → screen pixels (for automated playtests that need to click a mob) */
+    screenPos: (x: number, y: number, z: number) => projectToScreen(x, y, z),
+    enemyScreenPos: (id: string) => {
+      const m = RT.enemy?.find(id);
+      if (!m) return null;
+      const p = projectToScreen(m.pos.x, m.pos.y + 1.1, m.pos.z);
+      return { ...p, name: m.name, alive: m.alive };
+    },
+    npcScreenPos: (id: string) => {
+      const n = RT.npc?.byId(id);
+      if (!n) return null;
+      return projectToScreen(n.pos.x, n.pos.y + 1.6, n.pos.z);
     },
     nearestList: (radius: number) => {
       const p = game.player;
@@ -240,6 +311,12 @@ function buildSnapshot(game: Game): DebugSnapshot {
       dead: !!c?.playerDead,
     },
     camera: { x: +game.camera.position.x.toFixed(1), y: +game.camera.position.y.toFixed(1), z: +game.camera.position.z.toFixed(1) },
+    combat: {
+      autoAttack: !!c?.autoAttack, fighting: !!c?.fighting, gcd: +(c?.gcdRemaining ?? 0).toFixed(2),
+      charges: c?.healingCharges ?? 0, heroic: !!c?.heroicReady, rageMax: c?.rageMax ?? 100,
+      swingIn: +(c?.swingIn ?? 0).toFixed(2),
+      range: c && c.target ? +dist2D(px, pz, c.target.pos.x, c.target.pos.z).toFixed(1) : -1,
+    },
     target: c?.target ? { id: c.target.id, name: c.target.name, kind: c.target.kind, hp: Math.round(c.target.hp), maxHp: c.target.maxHp } : null,
     quests: qs?.debugList().map((q) => ({ internal: q.internal, title: q.title, status: q.status, objectives: q.objectives })) ?? [],
     npcs: (RT.npc?.npcs ?? []).map((n: NpcHandle) => ({

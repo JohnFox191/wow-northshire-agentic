@@ -1,13 +1,342 @@
 import type { Game, System } from '../state/types';
+import { ABBEY, LANDMARKS } from '../data/layout';
+import { RT, dist2D, isHeadless } from '../ui/Runtime';
+import { SfxBank, getNoise, type SfxName } from './Sfx';
+
+/** D-major pastoral loop, 72 bpm (plan §9): pad + harp arpeggio + answering horn line. */
+const BPM = 72;
+const BEAT = 60 / BPM;
+const BAR = BEAT * 4;
+const CHORDS: number[][] = [
+  [146.83, 185.00, 220.00],   // D  (D3 F#3 A3)
+  [123.47, 146.83, 185.00],   // Bm (B2 D3 F#3)
+  [196.00, 246.94, 293.66],   // G  (G3 B3 D4)
+  [220.00, 277.18, 329.63],   // A  (A3 C#4 E4)
+];
+/** pentatonic melody notes (D major) used by the answering horn phrase */
+const MELODY = [587.33, 659.25, 739.99, 880.0, 987.77, 1174.66];
 
 /**
- * STUB (implementer 3b implements fully): 100% procedural WebAudio — pastoral Elwynn music,
- * wind/birds/river/mine beds, combat/UI/level-up ear-cons (plan §9). Start on first gesture.
+ * AudioEngine — 100 % procedural WebAudio (plan §9). Master → compressor bus, an
+ * Elwynn-style pastoral loop, wind/bird/river/mine ambience beds with distance-driven
+ * gain, and the SfxBank ear-cons. Nothing starts before the first user gesture, and
+ * `?headless=1` skips the music + beds but keeps the API safe for automated runs.
  */
 export class AudioEngine implements System {
   name = 'audio';
-  game!: Game;  constructor(game: Game) { this.game = game; }
+  game!: Game;
+  constructor(game: Game) { this.game = game; }
 
-  init(game: Game): void { this.game = game; }
-  update(_dt: number, _now: number): void { /* 3b */ }
+  private ctx: AudioContext | null = null;
+  private master!: GainNode;
+  private musicBus!: GainNode;
+  private ambBus!: GainNode;
+  private sfxBank: SfxBank | null = null;
+  private enabled = false;
+  private muted = false;
+  private started = false;
+
+  private nextBar = 0;
+  private barIndex = 0;
+  private birdTimer = 8;
+  private pickTimer = 6;
+  private riverGain: GainNode | null = null;
+  private windGain: GainNode | null = null;
+  private choirGain: GainNode | null = null;
+
+  init(game: Game): void {
+    this.game = game;
+    RT.audio = this;
+
+    game.bus.on('sfx', (p) => this.sfx(p.name as SfxName));
+    game.bus.on('quest.turnedIn', (p) => { if (p.quest === 'grape_manifest') this.sfx('bell_toll'); });
+    game.bus.on('mob.aggro', (p) => { if (p.kind === 'timber_wolf' || p.kind === 'young_wolf') this.sfx('wolf_bark'); });
+    game.bus.on('combat.swing', (p) => { if (p.source === 'mob') this.sfx(p.crit ? 'swing_crit' : 'swing', 0); });
+    game.bus.on('death.released', () => this.sfx('levelup_soft'));
+  }
+
+  /** BootCard calls this on the first click — the autoplay-policy gate. */
+  enableFromGesture(): void {
+    if (this.enabled) return;
+    this.enabled = true;
+    try {
+      const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctor) return;
+      this.ctx = new Ctor();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : 0.9;
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.knee.value = 22;
+      comp.ratio.value = 3.4;
+      comp.attack.value = 0.006;
+      comp.release.value = 0.22;
+      this.master.connect(comp);
+      comp.connect(this.ctx.destination);
+
+      this.musicBus = this.ctx.createGain();
+      this.musicBus.gain.value = 0.0;
+      this.musicBus.connect(this.master);
+      this.ambBus = this.ctx.createGain();
+      this.ambBus.gain.value = 0.85;
+      this.ambBus.connect(this.master);
+
+      this.sfxBank = new SfxBank({ ctx: this.ctx, out: this.master });
+      void this.ctx.resume();
+      if (!isHeadless()) this.startBeds();
+      if (!isHeadless()) {
+        this.musicBus.gain.linearRampToValueAtTime(0.5, this.ctx.currentTime + 3);
+        this.started = true;
+      }
+    } catch {
+      this.ctx = null;   // headless/no-audio environments: stay silent, stay alive
+    }
+  }
+
+  toggleMute(): boolean {
+    this.muted = !this.muted;
+    if (this.ctx && this.master) {
+      this.master.gain.cancelScheduledValues(this.ctx.currentTime);
+      this.master.gain.linearRampToValueAtTime(this.muted ? 0 : 0.9, this.ctx.currentTime + 0.15);
+    }
+    return this.muted;
+  }
+
+  get isMuted(): boolean { return this.muted; }
+
+  update(dt: number, _now: number): void {
+    if (!this.ctx || !this.enabled) return;
+    const ctx = this.ctx;
+    void _now;
+
+    if (this.started) {
+      if (this.nextBar < ctx.currentTime + 0.6) {
+        if (this.nextBar === 0) this.nextBar = ctx.currentTime + 0.2;
+        this.scheduleBar(this.nextBar, this.barIndex++);
+        this.nextBar += BAR;
+      }
+    }
+
+    // ---- ambience gains driven by where the player stands ----
+    const p = this.game.player;
+    if (p) {
+      if (this.riverGain && this.game.world && typeof this.game.world.distToRiver === 'function') {
+        const d = this.game.world.distToRiver(p.position.x, p.position.z);
+        const g = Math.max(0, 1 - d / 34) * 0.5;
+        this.riverGain.gain.setTargetAtTime(g, ctx.currentTime, 0.6);
+      }
+      if (this.windGain) {
+        this.windGain.gain.setTargetAtTime(0.12, ctx.currentTime, 1.2);
+      }
+      if (this.choirGain) {
+        const near = dist2D(p.position.x, p.position.z, ABBEY.northDoor.x, ABBEY.northDoor.z) < 13 ? 0.16 : 0;
+        this.choirGain.gain.setTargetAtTime(near, ctx.currentTime, 1.4);
+      }
+      // distant mine pick-strikes (audio foreshadowing of Echo Ridge)
+      this.pickTimer -= dt;
+      if (this.pickTimer <= 0) {
+        this.pickTimer = 4 + Math.random() * 5;
+        const d = dist2D(p.position.x, p.position.z, LANDMARKS.mineEntrance.x, LANDMARKS.mineEntrance.z);
+        if (d < 90) this.pick(dist2D(p.position.x, p.position.z, LANDMARKS.mineEntrance.x, LANDMARKS.mineEntrance.z));
+      }
+    }
+
+    // ---- randomised birdsong (6-14 s, plan §9) ----
+    this.birdTimer -= dt;
+    if (this.birdTimer <= 0) {
+      this.birdTimer = 6 + Math.random() * 8;
+      this.bird();
+    }
+  }
+
+  // ---------------------------------------------------------------- beds
+
+  private noiseSource(): AudioBufferSourceNode {
+    const src = this.game ? this.ctx!.createBufferSource() : this.ctx!.createBufferSource();
+    src.buffer = getNoise(this.ctx!);
+    src.loop = true;
+    return src;
+  }
+
+  private startBeds(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+
+    // wind through the oaks
+    const wind = this.noiseSource();
+    const windFilter = ctx.createBiquadFilter();
+    windFilter.type = 'lowpass';
+    windFilter.frequency.value = 430;
+    this.windGain = ctx.createGain();
+    this.windGain.gain.value = 0.1;
+    wind.connect(windFilter); windFilter.connect(this.windGain); this.windGain.connect(this.ambBus);
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.07;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = 140;
+    lfo.connect(lfoGain); lfoGain.connect(windFilter.frequency);
+    wind.start(); lfo.start();
+
+    // the Northshire River
+    const river = this.noiseSource();
+    const rf = ctx.createBiquadFilter();
+    rf.type = 'bandpass';
+    rf.frequency.value = 760;
+    rf.Q.value = 0.7;
+    this.riverGain = ctx.createGain();
+    this.riverGain.gain.value = 0;
+    river.connect(rf); rf.connect(this.riverGain); this.riverGain.connect(this.ambBus);
+    river.start();
+
+    // abbey interior choir pad (fades in near the north door)
+    this.choirGain = ctx.createGain();
+    this.choirGain.gain.value = 0;
+    this.choirGain.connect(this.ambBus);
+    for (const f of [196, 293.66, 392]) {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = f;
+      const g = ctx.createGain();
+      g.gain.value = 0.24;
+      o.connect(g); g.connect(this.choirGain);
+      o.start();
+    }
+  }
+
+  private bird(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const t = ctx.currentTime + 0.05;
+    const base = 2000 + Math.random() * 1300;
+    const notes = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < notes; i++) {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      const tt = t + i * (0.09 + Math.random() * 0.06);
+      o.frequency.setValueAtTime(base * (0.9 + Math.random() * 0.35), tt);
+      o.frequency.exponentialRampToValueAtTime(base * 1.5, tt + 0.06);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, tt);
+      g.gain.linearRampToValueAtTime(0.05, tt + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.12);
+      o.connect(g); g.connect(this.ambBus);
+      o.start(tt); o.stop(tt + 0.16);
+    }
+  }
+
+  private pick(dist: number): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const t = ctx.currentTime + 0.02;
+    const gain = Math.max(0.02, 0.3 - dist / 320);
+    const src = ctx.createBufferSource();
+    src.buffer = getNoise(ctx);
+    src.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(2400, t);
+    bp.frequency.exponentialRampToValueAtTime(900, t + 0.08);
+    bp.Q.value = 4;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+    src.connect(bp); bp.connect(g); g.connect(this.ambBus);
+    src.start(t); src.stop(t + 0.2);
+  }
+
+  // ---------------------------------------------------------------- music
+
+  private scheduleBar(t: number, bar: number): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.musicBus) return;
+    const chord = CHORDS[bar % CHORDS.length];
+    const next = CHORDS[(bar + 1) % CHORDS.length];
+
+    // --- string pad: detuned saws through a lowpass, one bar long ---
+    const padFilter = ctx.createBiquadFilter();
+    padFilter.type = 'lowpass';
+    padFilter.frequency.setValueAtTime(760, t);
+    padFilter.frequency.linearRampToValueAtTime(980, t + BAR * 0.6);
+    const padGain = ctx.createGain();
+    padGain.gain.setValueAtTime(0.0001, t);
+    padGain.gain.linearRampToValueAtTime(0.12, t + BAR * 0.28);
+    padGain.gain.setValueAtTime(0.12, t + BAR * 0.7);
+    padGain.gain.linearRampToValueAtTime(0.0001, t + BAR * 1.02);
+    padFilter.connect(padGain); padGain.connect(this.musicBus);
+    for (let i = 0; i < chord.length; i++) {
+      for (const det of [-7, 6]) {
+        const o = ctx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = chord[i] * 2;
+        o.detune.value = det;
+        o.connect(padFilter);
+        o.start(t); o.stop(t + BAR * 1.05);
+      }
+    }
+    // a whisper of resolution into the next chord
+    const tail = ctx.createOscillator();
+    tail.type = 'triangle';
+    tail.frequency.value = next[0] * 2;
+    const tailGain = ctx.createGain();
+    tailGain.gain.setValueAtTime(0.0001, t + BAR * 0.8);
+    tailGain.gain.linearRampToValueAtTime(0.05, t + BAR);
+    tailGain.gain.linearRampToValueAtTime(0.0001, t + BAR * 1.1);
+    tail.connect(tailGain); tailGain.connect(this.musicBus);
+    tail.start(t + BAR * 0.8); tail.stop(t + BAR * 1.12);
+
+    // --- harp arpeggio: 8th-note plucks walking the chord ---
+    const arp = [chord[0] * 2, chord[1] * 2, chord[2] * 2, chord[0] * 4, chord[2] * 2, chord[1] * 2];
+    for (let i = 0; i < 6; i++) {
+      const tt = t + i * (BEAT * 0.66);
+      this.pluck(tt, arp[i % arp.length], 0.7, 0.085);
+    }
+
+    // --- answering horn every other bar ---
+    if (bar % 2 === 1) {
+      const seq = [0, 2, 3, 1];
+      for (let i = 0; i < 4; i++) {
+        const n = MELODY[(seq[i] + Math.floor(bar / 2)) % MELODY.length];
+        const tt = t + i * BEAT * 0.9;
+        const o = ctx.createOscillator();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(n, tt);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, tt);
+        g.gain.linearRampToValueAtTime(0.075, tt + 0.09);
+        g.gain.setValueAtTime(0.075, tt + BEAT * 0.55);
+        g.gain.exponentialRampToValueAtTime(0.0001, tt + BEAT * 0.95);
+        o.connect(g); g.connect(this.musicBus);
+        o.start(tt); o.stop(tt + BEAT);
+      }
+    }
+  }
+
+  private pluck(t: number, freq: number, dur: number, peak: number): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.musicBus) return;
+    const o = ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(freq, t);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.014);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.musicBus);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+
+  // ---------------------------------------------------------------- sfx
+
+  sfx(name: SfxName, when = 0): void {
+    if (!this.ctx || !this.sfxBank) {
+      if (!this.enabled) return;
+      return;
+    }
+    try {
+      this.sfxBank.play(name, when);
+    } catch {
+      /* never let a sound break the game */
+    }
+  }
 }

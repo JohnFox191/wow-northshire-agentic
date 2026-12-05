@@ -97,9 +97,8 @@ export class EnemySystem implements System {
     rig.root.position.set(hx, this.ground(hx, hz), hz);
     rig.root.rotation.y = Math.random() * Math.PI * 2;
     const id = `${def.kind}_${this.nextId++}`;
-    rig.root.userData.pick = { type: 'mob', id };
     this.scene.add(rig.root);
-    registerPickable(rig.root);
+    registerPickable(rig.root, 'mob', id);
 
     const mob: Mob = {
       id, kind: def.kind, name: stats.name, level: stats.level,

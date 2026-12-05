@@ -1,0 +1,255 @@
+{
+  "url": "http://127.0.0.1:4183/",
+  "when": "2026-12-05T17:12:19.110Z",
+  "pass": 44,
+  "fail": 5,
+  "errors": [],
+  "warnings": [],
+  "results": [
+    {
+      "name": "debug api + first frame",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "boot card is showing",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "phase = boot",
+      "ok": true,
+      "info": "boot"
+    },
+    {
+      "name": "starter quest available (A Threat Within)",
+      "ok": true,
+      "info": "available"
+    },
+    {
+      "name": "quest markers exist in world",
+      "ok": true,
+      "info": "1"
+    },
+    {
+      "name": "click-to-begin starts the game",
+      "ok": true,
+      "info": "play"
+    },
+    {
+      "name": "boot card dismissed",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "combat log seeded",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "action bar has 6 filled ability slots",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "player frame shows level 1 + full health",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "minimap disc painted",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "zone label reads Elwynn forest",
+      "ok": "Elwynn forest",
+      "info": ""
+    },
+    {
+      "name": "Deputy Willem exists",
+      "ok": true,
+      "info": "30.6"
+    },
+    {
+      "name": "dialogue window opens on E",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "dialogue offers A Threat Within",
+      "ok": true,
+      "info": "A Threat Within"
+    },
+    {
+      "name": "dialogue has portrait + verbatim gossip",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "quest offer shows objective + rewards",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "quest accepted → active",
+      "ok": true,
+      "info": "A Threat Within"
+    },
+    {
+      "name": "quest tracker lists it",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "dialogue closed after accept",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "WASD movement works",
+      "ok": true,
+      "info": "12.1 m"
+    },
+    {
+      "name": "a mob is reachable",
+      "ok": true,
+      "info": "Kobold Vermin 55.8m (wander)"
+    },
+    {
+      "name": "click-to-target works",
+      "ok": false,
+      "info": "null"
+    },
+    {
+      "name": "target frame appears",
+      "ok": false,
+      "info": ""
+    },
+    {
+      "name": "targetable mob shows a nameplate",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Tab targeting finds a mob",
+      "ok": true,
+      "info": "Kobold Vermin"
+    },
+    {
+      "name": "floating combat text appears",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "rage builds in combat",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "mob killed (kills ≥ 1)",
+      "ok": false,
+      "info": "[object Object]"
+    },
+    {
+      "name": "XP awarded for the kill",
+      "ok": false,
+      "info": "0"
+    },
+    {
+      "name": "death overlay appears when HP hits 0",
+      "ok": true,
+      "info": "0"
+    },
+    {
+      "name": "Release Spirit revives at the abbey gate",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "a corpse was available to loot",
+      "ok": false,
+      "info": "none found"
+    },
+    {
+      "name": "L opens the quest log",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "quest log lists quests with parchment detail",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "L closes the quest log",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "M opens the big map",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "big map canvas painted",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "M closes the big map",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Enter focuses the chat entry",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "slash command answers",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "typing did not leak into movement",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Escape opens the menu",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "mute toggle works",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "H hides the UI",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "H brings the UI back",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "game still running smoothly",
+      "ok": true,
+      "info": "41 fps"
+    },
+    {
+      "name": "mobs persist (nothing exploded)",
+      "ok": true,
+      "info": "26"
+    },
+    {
+      "name": "no stray DOM listeners blew up",
+      "ok": true,
+      "info": ""
+    }
+  ]
+}

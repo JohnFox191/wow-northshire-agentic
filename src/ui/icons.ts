@@ -251,7 +251,72 @@ export function iconURL(key: string, size = 36): string {
   return u;
 }
 
-/** Green→red quality tint used for slot borders (Common/Uncommon/Rare). */
+/** Grey→green→blue quality tint used for slot borders (Common/Uncommon/Rare). */
 export function qualityBorder(quality: number): string {
   return ['#6b6b6b', '#8a8a8a', '#1eff00', '#40c0ff'][quality] ?? '#8a8a8a';
+}
+
+/**
+ * Procedural unit portrait sigil (no image assets): a stylised face plate tinted by role.
+ * Used by the player frame, target frame and every dialogue header.
+ */
+export function paintPortrait(canvas: HTMLCanvasElement, kind: string, size = 56): void {
+  canvas.width = size; canvas.height = size;
+  const c = canvas.getContext('2d');
+  if (!c) return;
+  const s = size, u = s / 32;
+  const skins: Record<string, [string, string, string]> = {
+    player: ['#c9865a', '#8c2f2f', '#3a2a1a'],
+    guard: ['#d9a066', '#2f4e9c', '#8e959f'],
+    marshal: ['#d9a066', '#7d848c', '#5a3a22'],
+    monk: ['#d9a066', '#6e6a5f', '#2a2118'],
+    farmer: ['#e8bc8a', '#8a744e', '#5a3a22'],
+    mage: ['#e8bc8a', '#7a6f8c', '#2a2118'],
+    rogue: ['#d9a066', '#556b4a', '#a83232'],
+    beast: ['#8b8e93', '#4a4f4a', '#2a2a2a'],
+    kobold: ['#8a6f4d', '#a83232', '#c98a7a'],
+    humanoid: ['#d9a066', '#556b4a', '#a83232'],
+    default: ['#d9a066', '#6e6a5f', '#3a2a1a'],
+  };
+  const [skin, cloth, hair] = skins[kind] ?? skins.default;
+
+  const bg = c.createRadialGradient(s * 0.5, s * 0.38, s * 0.1, s * 0.5, s * 0.5, s * 0.7);
+  bg.addColorStop(0, '#4b5a3a'); bg.addColorStop(1, '#1b2416');
+  c.fillStyle = bg; c.fillRect(0, 0, s, s);
+
+  c.fillStyle = cloth;                                  // shoulders
+  c.beginPath(); c.ellipse(16 * u, 33 * u, 13 * u, 9 * u, 0, Math.PI, 0); c.fill();
+  c.fillStyle = skin;                                    // head
+  c.beginPath(); c.ellipse(16 * u, 15 * u, 7.4 * u, 8.6 * u, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = hair;                                    // hair / hood
+  c.beginPath(); c.ellipse(16 * u, 10.4 * u, 7.8 * u, 5.4 * u, 0, Math.PI, 0); c.fill();
+  c.fillRect(8.2 * u, 10 * u, 2.4 * u, 9 * u);
+  c.fillRect(21.4 * u, 10 * u, 2.4 * u, 9 * u);
+  c.fillStyle = '#26201c';                               // eyes + brows
+  c.fillRect(12.2 * u, 15.2 * u, 2.4 * u, 1.5 * u);
+  c.fillRect(17.4 * u, 15.2 * u, 2.4 * u, 1.5 * u);
+  c.fillRect(12 * u, 13.5 * u, 2.8 * u, 0.9 * u);
+  c.fillRect(17.2 * u, 13.5 * u, 2.8 * u, 0.9 * u);
+  c.fillStyle = 'rgba(80,40,30,.7)';                     // mouth
+  c.fillRect(14 * u, 20.4 * u, 4 * u, 1 * u);
+  c.fillStyle = 'rgba(0,0,0,.16)';                       // nose shade
+  c.fillRect(15.2 * u, 16.4 * u, 1.6 * u, 3 * u);
+
+  c.strokeStyle = '#c9a13c'; c.lineWidth = Math.max(1.5, 1.4 * u);
+  c.beginPath(); c.arc(16 * u, 16 * u, 15 * u, 0, Math.PI * 2); c.stroke();
+  c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1;
+  c.beginPath(); c.arc(16 * u, 16 * u, 13.4 * u, 0, Math.PI * 2); c.stroke();
+}
+
+const portraitCache = new Map<string, string>();
+export function portraitURL(kind: string, size = 56): string {
+  const k = `${kind}@${size}`;
+  let u = portraitCache.get(k);
+  if (!u) {
+    const c = document.createElement('canvas');
+    paintPortrait(c, kind, size);
+    u = c.toDataURL();
+    portraitCache.set(k, u);
+  }
+  return u;
 }

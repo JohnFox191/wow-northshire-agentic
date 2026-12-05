@@ -89,9 +89,8 @@ export class LootSystem implements System {
       g.position.set(x, y, z);
       g.rotation.y = (i * 0.7) % 6.28;
       const id = `crate_${i + 1}`;
-      g.userData.pick = { type: 'crate', id };
       this.scene.add(g);
-      registerPickable(g);
+      registerPickable(g, 'crate', id);
       this.crates.push({ id, pos: g.position.clone(), object3d: g, taken: false, respawnT: 0 });
     }
     // flavour barrels so the crate row reads as a vineyard harvest
