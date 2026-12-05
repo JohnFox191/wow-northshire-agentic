@@ -116,7 +116,7 @@
 #minimap-wrap { position: absolute; top: 8px; right: 10px; width: 178px; height: 188px; }
 #zone-label {
   width: 168px; margin: 0 auto 3px; text-align: center; color: var(--gold-bright); font-size: 12.5px;
-  letter-spacing: .06em; padding: 2px 0; border-radius: 3px;
+  letter-spacing: .06em; padding: 2px 0; border-radius: 3px; font-variant: small-caps;
   background: linear-gradient(180deg, #2c2a20, #14120d);
   border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(201, 161, 60, .55), 0 2px 4px rgba(0, 0, 0, .6);
   text-shadow: 0 1px 0 #000;
