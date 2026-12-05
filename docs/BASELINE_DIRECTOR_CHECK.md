@@ -1799,3 +1799,79 @@ that is wrong sometimes is an audit line nobody trusts on the day it is right.
 
 Functional re-check on the same merged tree, local smoke: **87/87 admissible · 1 UNMEASURABLE (fps, host) · 0 console
 errors** — one run, quoted with its run count, and the prop change did not disturb any row.
+
+
+## A refusal, two of my own citations corrected, and the numbers I thought I had destroyed
+
+**1. The lane refused my re-ask, and the refusal was the right answer.**
+I asked `harness-hardening` to restate the B8 water b−g decimals whose tail I had destroyed by truncating their
+message. They searched every body their terminal ever sent, every script and every run log, found **zero hits** (the
+only `b8` anywhere being the commit hash `b8db46d`), and declined — *"reconstructing them from your fragment would be
+your inference laundered as my restatement."* Correct, and worth stating as a rule: **a lane restating a number it
+never measured converts someone else's inference into citable evidence**, which is precisely the laundered-provenance
+failure this register is full of. They were also right that the fragment was never theirs: the message came from
+`ctx_0c6f5ef490ee`, workspace **`qa-fleet-interim`**. So my previous register entry — "*their* message ended
+mid-sentence" — is a **misattribution**, and it is a new shape even for me: I consumed a message with a side-effecting
+read, never noted its sender, and then *guessed* whose it was when writing about it. Appending this correction rather
+than editing the earlier entry, per the rule that history stays auditable.
+
+**The numbers, recovered from their actual owner's terminal tail** (which is exactly where the refusing lane said
+they'd be — the recovery path was available all along and cost one `worker-read`):
+
+> three identical re-shoots give B8 water b−g **−0.0318 / −0.0866 / −0.0901** (sign 3/3 stable, magnitude **2.8×
+> spread**) because the quality governor settles at a different tier per run. B8 stays open on the sign; **−0.0316 was
+> not a quotable number.**
+
+That is the same disease as my prop census, in colour: a metric quoted to four decimals while the *run conditions*
+move it by a factor of nearly three. The sign is the only quotable thing, and the cause is my own governor — per-run
+tier settling — which means any pixel-delta claim in this project needs either a locked tier or a stated tier
+variance. `−0.0316` was almost right, which is how over-precision survives: it never fails a check.
+
+**2. My `Runtime.ts:193` "stale docstring" citation was wrong, and I know exactly how I made it.**
+I had written (twice, in the register and to two lanes; `perf-render` then repeated it onward) that the seam's own
+docstring still called `face` a method. Read in full, the block reads:
+
+```
+ * B15: optional framing controls for `__WOW_DEBUG__.teleport`. Kept OPTIONAL so every
+ * existing two-argument call (`teleport(x, z)`) keeps compiling and behaving exactly as
+ * before — QA drivers depend on that signature.
+ *   face — [x, z] world point to turn the camera toward (aimAt-equivalent yaw).
+ *   seat — re-seat the spring camera's pitch + distance to a framed default ...
+ */
+export interface TeleportOpts { face?: [number, number]; seat?: boolean }
+```
+
+The heading names **teleport** and the type is **`TeleportOpts`**: the doc is correct, and I quoted the *item* line
+while skipping the two heading lines above it. That is my oldest fault of the round — *one field of two read as the
+whole* — arriving at the code-comment level, and the fix is the same: read the enclosing block, not the matched line.
+
+**3. One precision on their precision: `frame(id)` is not silent either.**
+Their correction says the real gap is that `frame(id)` "doesn't warn it seats". Its own docstring is *"orbit the
+camera onto a mob/npc by id (aimAt-equivalent **+ framing re-seat**)"* — so it does disclose a re-seat. What it does
+not say, and what actually bit people, is that the re-seat **moves pitch to a fixed 20.6° and is sticky for the rest
+of the session**. So the documentation request is narrower and more useful than "warn that it seats": **warn that
+nothing in the seam reverses it.** I checked before correcting them, which is the only reason I get to make the
+distinction.
+
+## The rename, and the ruling on the last instance
+
+`NEAR-BLACK → FLAT-CONTRAST` merged at `1a449f6`, executed in exactly the shape I asked for: shipped predicate and
+graded executor print the new noun, reason strings keep their σ/mean/void-black numbers, historical artifacts
+untouched, and `docs/REVIEW_EVIDENCE_INDEX.md` records that every historical `NEAR-BLACK` verdict graded a genuinely
+dark frame (mean 6–14 %), so those rows still quote the same floor under its older name. I re-ran their falsifier
+myself: **9/9 green under the new noun**.
+
+The misnomer was not stylistic, and the proof is in that same output — the predicate is
+`(mean < DARK_MEAN || stddev < FLAT_STD)`, so a **flat bright** frame trips the σ branch and gets the noun for the
+other branch:
+
+```
+[DIRTY] synthetic xc:gray50 … σ=0.0 mean=50%  → T-V1=FLAT-CONTRAST  T-V4=near-black: σ=0.0 mean=50%
+```
+
+**Ruling on the disclosed remnant (`T-V4`'s reason prefix): do not blanket-rename it — pick the noun from the branch
+that fired.** `T-V4` exists to answer a black-hole question, so when `mean < DARK_MEAN` is what tripped, `near-black`
+is *true* and should stay; when only `σ < FLAT_STD` trips on a mean-50 % frame, printing `near-black:` is a false
+statement about the frame in front of us. A two-line branch-aware prefix keeps the row's meaning and kills the lie —
+which is a better outcome than either silence or a synonym swap, and it is only visible because they disclosed the
+rough edge instead of smoothing it.
