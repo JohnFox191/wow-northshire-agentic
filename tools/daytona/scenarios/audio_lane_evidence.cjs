@@ -88,6 +88,18 @@ function writeWav(b64, sampleRate, file) {
     await sleep(6000); await rms('idle');
     await shot('audio_01_gate.png');
 
+    // 1b — NIGHT, first and early: the cricket bed must be audible at a posed hour and absent
+    //      at noon. Done early on purpose — ambient-music measured that __WOW_DEBUG__.teleport
+    //      goes stale after ~3 minutes of session, so every teleport in this run is front-loaded
+    //      and each one is position-asserted below rather than trusted.
+    await page.evaluate(() => window.__WOW_DEBUG__?.gm?.setTimeOfDay?.(22));
+    await sleep(20000);
+    await rms('night');
+    out.night = { hour: await page.evaluate(() => window.__WOW_DEBUG__?.state?.().timeOfDay ?? -1), cues: (await lane()).cues };
+    await shot('audio_01b_night.png');
+    await page.evaluate(() => window.__WOW_DEBUG__?.gm?.setTimeOfDay?.(12));
+    await sleep(2000);
+
     // 2 — footsteps: walk each surface. The GM teleport seam does the travel only; the
     //     footsteps themselves are produced by real held-key movement frames. Spots are taken
     //     from src/data/layout.ts ROADS so the foot is actually ON the surface named, and the
@@ -99,12 +111,20 @@ function writeWav(b64, sampleRate, file) {
       { name: 'stone', xy: [0, 22], face: [0, -14] },       // abbey plaza / nave
       { name: 'wood', xy: [40, -6], face: [70, -6] },       // east bridge deck over the river
     ];
+    const pos = () => page.evaluate(() => { const p = window.__WOW_DEBUG__?.state?.().player; return p ? [Math.round(p.x), Math.round(p.z)] : null; });
     for (const s of spots) {
       await page.evaluate(([x, z, f]) => window.__WOW_DEBUG__?.teleport?.(x, z, { face: f }), [s.xy[0], s.xy[1], s.face]);
       await sleep(900);
-      await page.keyboard.down('w'); await sleep(3400); await page.keyboard.up('w');
+      const landed = await pos();
+      const held = !!landed && Math.hypot(landed[0] - s.xy[0], landed[1] - s.xy[1]) < 12;
+      const before = (await lane()).cues;
+      await page.keyboard.down('w'); await sleep(3000); await page.keyboard.up('w');
       await sleep(600);
-      out.steps.push({ surface: s.name, at: s.xy, cues: (await lane()).cues });
+      const after = (await lane()).cues;
+      // A phase whose teleport silently refused to move the player is NOT counted (the
+      // staleness ambient-music found would otherwise be recorded as a cue firing on the
+      // wrong surface).
+      out.steps.push({ surface: s.name, at: s.xy, landed, held, steps: Object.fromEntries(Object.entries(after).filter(([k, v]) => k.startsWith('fx_') && v > (before[k] ?? 0))) });
       await shot(`audio_02_walk_${s.name}.png`);
     }
     // wading: a step into the shallows must splash
@@ -129,9 +149,14 @@ function writeWav(b64, sampleRate, file) {
       if (!ms.length) return null;
       ms.sort((a, b) => Math.hypot(a.x + 14, a.z + 72) - Math.hypot(b.x + 14, b.z + 72));
       window.__WOW_DEBUG__?.teleport?.(ms[0].x - 4, ms[0].z + 4, { face: [ms[0].x, ms[0].z] });
-      return { name: ms[0].name };
+      return { name: ms[0].name, x: ms[0].x, z: ms[0].z };
     });
     out.fight = mob;
+    if (mob) {
+      const landed = await pos();
+      out.fightLanded = landed;
+      out.fightHeld = Math.hypot(landed[0] - (mob.x - 4), landed[1] - (mob.z + 4)) < 12;
+    }
     await sleep(1600);
     await page.keyboard.press('Tab'); await sleep(400);
     for (let i = 0; i < 16; i++) {
