@@ -48,11 +48,20 @@ const RAF = () => { window.__plF = 0; const raf = window.requestAnimationFrame.b
 const QPROBE = () => {
   const g = window.__game, d = window.__WOW_DEBUG__;
   let st = null; try { st = d && typeof d.state === 'function' ? d.state() : null; } catch (e) { /* */ }
-  const q = g && g.quality ? g.quality : (st && st.quality);
+  // tier is read from the PUBLIC contract (DebugSnapshot.quality.tier) first, so a
+  // refactor of Game's internals can never silently null out this measurement.
+  const q = (st && st.quality) || (g && g.quality);
   const c = document.querySelector('#game');
+  // Derived scale from the real backing store vs the CSS box — this is the honest
+  // denominator. Game.renderScale (TS-private, still present at runtime) is kept as
+  // a cross-check that the two agree.
+  const derived = c && window.innerWidth ? Math.round((c.width / window.innerWidth) * 100) / 100 : null;
   return {
-    tier: q ? q.tier : null, render_scale: g ? (g.renderScale != null ? g.renderScale : null) : null,
+    tier: q ? q.tier : null, render_scale: derived,
+    render_scale_declared: g ? (g.renderScale != null ? g.renderScale : null) : null,
     phase: st ? st.phase : null, has_tierlock: g ? (g.tierLock != null ? g.tierLock : null) : null,
+    build_version: (window.__northshire && window.__northshire.version) || null,
+    css_px: c ? `${window.innerWidth}x${window.innerHeight}` : null,
     canvas_px: c ? `${c.width}x${c.height}` : null,
   };
 };
@@ -67,6 +76,15 @@ async function measure(page, seconds) {
 async function runTier(browser, tier) {
   const url = withQuery(URL_, tier === 'auto' ? null : `tier=${tier}`);
   const ctx = await browser.newContext({ viewport: { width: W, height: H } });
+  try {
+    return await tierBody(ctx, url, tier);
+  } finally {
+    // one tier blowing up mid-sample must never leak a page/context
+    await ctx.close().catch(() => { /* already gone */ });
+  }
+}
+
+async function tierBody(ctx, url, tier) {
   await ctx.addInitScript(RAF);
   const page = await ctx.newPage();
   const errors = [];
@@ -88,31 +106,39 @@ async function runTier(browser, tier) {
   await page.keyboard.down('KeyW'); await page.waitForTimeout(1200);
   const walk = await measure(page, WALK_S); await page.keyboard.up('KeyW');
   const after = await page.evaluate(QPROBE).catch(() => null);
-  await ctx.close();
   const mpix = (() => { if (!atBoot || !atBoot.canvas_px) return null; const m = /(\d+)x(\d+)/.exec(atBoot.canvas_px); return m ? Math.round((+m[1] * +m[2]) / 1e6 * 100) / 100 : null; })();
   return {
     tier_requested: tier, url,
     tier_at_boot: atBoot ? atBoot.tier : null, tier_after: after ? after.tier : null,
     tier_stayed_locked: tier === 'auto' ? null : (atBoot && after ? atBoot.tier === tier && after.tier === tier : null),
     tier_leaked_through_lock: tier === 'auto' ? false : !!(atBoot && after && (atBoot.tier !== tier || after.tier !== tier)),
-    render_scale: atBoot ? atBoot.render_scale : null, tier_lock_flag: atBoot ? atBoot.has_tierlock : null,
+    render_scale: atBoot ? atBoot.render_scale : null,
+    render_scale_declared: atBoot ? atBoot.render_scale_declared : null,
+    tier_lock_flag: atBoot ? atBoot.has_tierlock : null,
+    build_version: atBoot ? atBoot.build_version : null,
+    css_px: atBoot ? atBoot.css_px : null,
     canvas_px: atBoot ? atBoot.canvas_px : null, effective_mpix: mpix,
     idle_fps: idle.fps, idle_fps_per_mpix: idle.fps && mpix ? r1(idle.fps / mpix) : null,
     walk_fps: walk.fps, frames_idle: idle.frames, frames_walk: walk.frames, errors,
   };
 }
 
+// The container-wide measurement ruling also requires that a crashed scenario never
+// leaves a headless chromium behind (this host was at load average ~84 partly from
+// leaked instances), so the browser is held in an outer binding and closed in a
+// `finally` no matter which path the run takes.
+let __browser = null;
 (async () => {
   const t0 = Date.now();
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || '/usr/bin/chromium', headless: true,
+  __browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || '/usr/bin/chromium', headless: true,
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+  const browser = __browser;
   const tiers = {};
   const flush = () => fs.writeFileSync(path.join(OUT, 'telemetry.json'), JSON.stringify({ scenario: 'perf_locked', partial: true, tiers, duration_s: r1((Date.now() - t0) / 100) }, null, 2));
   for (const t of ['full', 'low', 'minimal']) {
     try { tiers[t] = await runTier(browser, t); } catch (e) { tiers[t] = { tier_requested: t, failed: String((e && e.message) || e), errors: [] }; }
     flush();
   }
-  await browser.close();
   const done = Object.values(tiers).filter((r) => !r.failed);
   const allFrames = done.length === 3 && done.every((r) => r.frames_idle > 5 && r.frames_walk > 5);
   const allLocked = done.every((r) => r.tier_stayed_locked === true);
@@ -126,9 +152,14 @@ async function runTier(browser, tier) {
   };
   fs.writeFileSync(path.join(OUT, 'telemetry.json'), JSON.stringify(summary, null, 2));
   console.log(JSON.stringify(summary));
-  process.exit(summary.ok ? 0 : 1);
+  process.exitCode = summary.ok ? 0 : 1;
 })().catch((e) => {
   const msg = { scenario: 'perf_locked', ok: false, error: String((e && e.stack) || e) };
   try { fs.writeFileSync(path.join(OUT, 'telemetry.json'), JSON.stringify(msg, null, 2)); } catch (e2) { /* */ }
-  console.log(JSON.stringify(msg)); process.exit(1);
+  console.log(JSON.stringify(msg));
+  process.exitCode = 1;
+}).finally(async () => {
+  // Guaranteed on every path (success, throw, or per-tier failure): never leave a
+  // headless chromium behind on this shared host.
+  if (__browser) { try { await __browser.close(); } catch (e) { /* already gone */ } }
 });
