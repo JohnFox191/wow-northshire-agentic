@@ -256,6 +256,8 @@ declare global {
         /** B20: drive the day/night clock (returns the applied, clamped 0–24 hour). */
         setTimeOfDay(h: number): number;
       };
+      /** B27-R: named sentinel ring — newest last, capped at 50; see GmSentinel. */
+      sentinels: { ok: boolean; reason?: 'seam-missing' | 'seam-threw' | 'handled'; seam: string; fellBackTo?: string; ts: number }[];
     };
   }
 }
@@ -319,6 +321,19 @@ function ensureNightVeil(): HTMLElement | null {
  * frame accumulators into debt and blanked the minimap disc (see report). This never writes
  * `game.time` (that is elapsed-session, not hour-of-day). Returns the applied, clamped hour.
  */
+/**
+ * B27-R (Director ruling): NAMED sentinels per gm seam. A primitive return (false/0) is
+ * ambiguous between "seam missing", "seam broken" and "nobody looked", so every gm wrapper
+ * also leaves a typed artifact here. The ring is exposed live as __WOW_DEBUG__.sentinels
+ * (newest last, capped); primitive return contracts are unchanged for existing consumers.
+ */
+export interface GmSentinel { ok: boolean; reason?: 'seam-missing' | 'seam-threw' | 'handled'; seam: string; fellBackTo?: string; ts: number }
+const GM_SENTINELS: GmSentinel[] = [];
+function sentinel(entry: Omit<GmSentinel, 'ts'>): void {
+  GM_SENTINELS.push({ ...entry, ts: Date.now() });
+  if (GM_SENTINELS.length > 50) GM_SENTINELS.shift();
+}
+
 function setGmTimeOfDay(hourRaw: number): number {
   const h = clamp(Number.isFinite(hourRaw) ? hourRaw : 12, 0, 24);
   gmHour = h;
@@ -327,11 +342,16 @@ function setGmTimeOfDay(hourRaw: number): number {
   // aside so the genuine relight is what a playtest sees.
   const g = RT.game as (Game & { setTimeOfDay?: (x: number) => void }) | null;
   const w = g?.world as ({ setTimeOfDay?: (x: number) => void } | null | undefined);
-  let handled = false;
-  if (g && typeof g.setTimeOfDay === 'function') { g.setTimeOfDay(h); handled = true; }
-  else if (w && typeof w.setTimeOfDay === 'function') { w.setTimeOfDay(h); handled = true; }
+  let seam: string | null = null;
+  if (g && typeof g.setTimeOfDay === 'function') { g.setTimeOfDay(h); seam = 'game.setTimeOfDay'; }
+  else if (w && typeof w.setTimeOfDay === 'function') { w.setTimeOfDay(h); seam = 'world.setTimeOfDay'; }
   const veil = ensureNightVeil();
-  if (veil) veil.style.opacity = handled ? '0' : (nightFactor(h) * 0.82).toFixed(3);
+  if (seam) sentinel({ ok: true, reason: 'handled', seam });
+  else {
+    sentinel({ ok: false, reason: 'seam-missing', seam: 'Sky.setTimeOfDay', fellBackTo: 'ui-veil' });
+    if (veil) veil.style.opacity = (nightFactor(h) * 0.82).toFixed(3);
+  }
+  if (veil && seam) veil.style.opacity = '0';
   return h;
 }
 
@@ -367,6 +387,7 @@ export function installDebugApi(game: Game): void {
   };
   const mine = {
     state: snap,
+    sentinels: GM_SENTINELS,
     player: () => snap().player,
     quests: () => snap().quests,
     mobs: () => snap().mobs,
@@ -408,40 +429,59 @@ export function installDebugApi(game: Game): void {
      * UI calls; nothing in the shipped game path reads them.
      */
     gm: {
-      accept: (internal: string) => RT.quests?.accept(internal) ?? false,
-      turnIn: (internal: string, choice?: string) => RT.quests?.turnIn(internal, choice) ?? false,
+      accept: (internal: string) => {
+        if (!RT.quests) { sentinel({ ok: false, reason: 'seam-missing', seam: 'QuestSystem.accept' }); return false; }
+        return RT.quests.accept(internal);
+      },
+      turnIn: (internal: string, choice?: string) => {
+        if (!RT.quests) { sentinel({ ok: false, reason: 'seam-missing', seam: 'QuestSystem.turnIn' }); return false; }
+        return RT.quests.turnIn(internal, choice);
+      },
       /** remote-control the interact key's NPC pick (same public call the E key makes) */
-      interactNpc: (npcId: string) => { RT.npc?.interact(npcId); return RT.openNpcId === npcId; },
+      interactNpc: (npcId: string) => {
+        if (!RT.npc) { sentinel({ ok: false, reason: 'seam-missing', seam: 'NpcSystem.interact' }); return false; }
+        RT.npc.interact(npcId); return RT.openNpcId === npcId;
+      },
       setHp: (v: number) => {
         const c = RT.combat;
-        if (!c) return 0;
+        if (!c) { sentinel({ ok: false, reason: 'seam-missing', seam: 'CombatSystem.playerHp' }); return 0; }
         c.playerHp = Math.max(1, Math.min(c.playerHpMax, v));
         game.bus.emit('health.changed', { hp: Math.round(c.playerHp), max: c.playerHpMax });
         return Math.round(c.playerHp);
       },
-      damagePlayer: (v: number) => { RT.combat?.onPlayerHit(v); return RT.combat ? Math.round(RT.combat.playerHp) : 0 },
-      addBag: (itemId: string, n = 1) => { RT.loot?.grant(itemId, n); return RT.loot?.bag.length ?? 0 },
+      damagePlayer: (v: number) => {
+        if (!RT.combat) { sentinel({ ok: false, reason: 'seam-missing', seam: 'CombatSystem.onPlayerHit' }); return 0; }
+        RT.combat.onPlayerHit(v); return Math.round(RT.combat.playerHp);
+      },
+      addBag: (itemId: string, n = 1) => {
+        if (!RT.loot) { sentinel({ ok: false, reason: 'seam-missing', seam: 'LootSystem.grant' }); return 0; }
+        RT.loot.grant(itemId, n); return RT.loot.bag.length;
+      },
       killAll: (kind: string) => {
+        if (!RT.enemy) { sentinel({ ok: false, reason: 'seam-missing', seam: 'EnemySystem.kill' }); return 0; }
         let n = 0;
-        for (const m of RT.enemy?.mobs ?? []) {
+        for (const m of RT.enemy.mobs) {
           if (!m.alive || (kind && kind !== 'any' && m.kind !== kind)) continue;
-          RT.enemy?.kill(m, true); n++;
+          RT.enemy.kill(m, true); n++;
         }
         return n;
       },
       aggroAll: (kind?: string) => {
+        if (!RT.enemy) { sentinel({ ok: false, reason: 'seam-missing', seam: 'EnemySystem.aggro' }); return 0; }
         let n = 0;
-        for (const m of RT.enemy?.mobs ?? []) {
+        for (const m of RT.enemy.mobs) {
           if (!m.alive || (kind && kind !== 'any' && m.kind !== kind)) continue;
-          RT.enemy?.aggro(m, false); n++;
+          RT.enemy.aggro(m, false); n++;
         }
         return n;
       },
       /** B20: XP through the real public CombatSystem.addXp path (fires the level-up chain). */
       grantXp: (n: number) => {
         const c = RT.combat;
-        if (c && typeof c.addXp === 'function') c.addXp(n);   // B20: public API + feature-check
-        return c?.level ?? 0;
+        if (!c || typeof c.addXp !== 'function') { sentinel({ ok: false, reason: 'seam-missing', seam: 'CombatSystem.addXp' }); return 0; }
+        c.addXp(n);
+        sentinel({ ok: true, reason: 'handled', seam: 'CombatSystem.addXp' });
+        return c.level;
       },
       /** B20: drive the day/night clock (clamped 0–24). Returns the applied hour. */
       setTimeOfDay: (h: number) => setGmTimeOfDay(h),
