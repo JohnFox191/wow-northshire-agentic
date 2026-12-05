@@ -29,6 +29,7 @@ import { LevelUpFx } from './ui/LevelUpFx';
 import { BootCard } from './ui/BootCard';
 import { AudioEngine } from './audio/AudioEngine';
 import { VfxSystem } from './vfx/VfxSystem';
+import { FeelHost } from './feel/FeelHost';
 // B13 save chain (Director-applied per docs/SAVE_WIRING_REQUEST.md §2 — main.ts is Director-owned).
 import { SaveSystem, makeCombatSaveHost } from './state/save';
 import { SavePrompt } from './ui/SavePrompt';
@@ -86,7 +87,14 @@ SavePrompt.init({ save, nosave });
 // Registered LAST on purpose: VfxSystem.update() reads the already-moved player/mobs/camera and,
 // with cameraShake, nudges the camera after PlayerAvatar positioned it.
 const vfx = new VfxSystem(game, { cameraShake: true });
-game.registerSystem(vfx); // LAST system
+game.registerSystem(vfx);
+// ── combat-feel lane (docs/QA_ROUND3_FEEDBACK.md): ONE line for the whole lane — the host owns
+//    swing juice, wearable visuals and combat text. Registered AFTER VfxSystem on purpose: the
+//    lane's camera punch post-multiplies the rotation PlayerAvatar wrote earlier in the same frame
+//    (it never touches camera.position, which stays the camera lane's), and every layer reads mob
+//    and player positions the other systems have already finished moving this frame.
+const feel = new FeelHost(game);
+game.registerSystem(feel); // LAST system
 game.start();
 
 

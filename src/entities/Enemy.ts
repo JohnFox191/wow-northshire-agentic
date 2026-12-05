@@ -7,6 +7,7 @@ import { buildHuman } from './builders/Human';
 import { animateRig, type Rig } from './builders/geo';
 import { approachAngle } from './Npc';
 import { RT, dist2D, registerPickable } from '../ui/Runtime';
+import { MOB_WINDUP_S } from '../feel/contract';
 
 export type MobState = 'idle' | 'wander' | 'chase' | 'attack' | 'return' | 'flee' | 'dead';
 
@@ -22,6 +23,10 @@ export interface Mob extends MobHandle {
   speed: number;
   swingT: number;
   attackAnim: number;
+  /** combat-feel lane: seconds of visible wind-up left (0 = none), and whether the swing currently
+   *  winding has already shown its tell. Additive: damage timing never reads either. */
+  tell: number;
+  tellArmed: boolean;
   aggroed: boolean;
   stunT: number;
   fearT: number;
@@ -110,7 +115,7 @@ export class EnemySystem implements System {
       stats, rig, def,
       home: rig.root.position.clone(),
       state: 'idle', stateT: Math.random() * 3, speed: 0, swingT: Math.random() * stats.swingTime,
-      attackAnim: 0, aggroed: false, stunT: 0, fearT: 0,
+      attackAnim: 0, tell: 0, tellArmed: false, aggroed: false, stunT: 0, fearT: 0,
       dotDmg: 0, dotT: 0, dotLeft: 0,
       deathT: 0, corpseT: 0, respawnT: 0, safeT: 0,
       phase: Math.random() * 6.28,
@@ -252,6 +257,17 @@ export class EnemySystem implements System {
       this.stepTowards(m, pPos.x, pPos.z, m.stats.chaseSpeed * 0.6, dt);
     }
     m.swingT -= dt;
+    // combat-feel lane — THE TELEGRAPH. A swing that arrives with no warning is unreadable at
+    // 1280x720 and unfair at 4 fps, so the wind-up is announced MOB_WINDUP_S before the hit and
+    // exactly once per swing. Damage below fires on the schedule it always did: the tell is
+    // additive, it never delays or advances a blow, and nothing here reads `tell`.
+    if (m.tell > 0) m.tell = Math.max(0, m.tell - dt);
+    if (m.tellArmed && m.swingT <= 0) m.tellArmed = false;      // the swing landed: re-arm
+    if (!m.tellArmed && m.swingT > 0 && m.swingT <= MOB_WINDUP_S) {
+      m.tellArmed = true;
+      m.tell = m.swingT;
+      this.game.bus.emit('mob.telegraph', { mob: m, windup: m.swingT });
+    }
     if (m.swingT <= 0) {
       m.swingT = m.stats.swingTime;
       m.attackAnim = 1;
@@ -355,11 +371,18 @@ export class EnemySystem implements System {
   damage(m: Mob, amount: number, crit: boolean, byPlayer: boolean): boolean {
     if (!m.alive) return false;
     this.aggro(m, byPlayer);
+    const before = m.hp;
     m.hp = Math.max(0, m.hp - amount);
     m.hitFlash = 1;
     m.safeT = 0;
-    RT.floaters?.spawn(String(Math.round(amount)), { x: m.pos.x, y: m.pos.y + anchorY(m), z: m.pos.z }, crit ? 'crit' : 'player');
-    this.game.bus.emit('combat.hit', { target: m, amount: Math.round(amount), crit });
+    // combat-feel lane: the damage number is the text layer's job now (src/ui/combatText.ts reads
+    // `combat.hit`). Spawning here too was how two numbers per swing used to appear. `overkill` is
+    // measured against the health that was there BEFORE the hit, so the layer can print a genuinely
+    // bigger number instead of guessing from the total.
+    this.game.bus.emit('combat.hit', {
+      target: m, amount: Math.round(amount), crit,
+      overkill: Math.round(amount - before) > 0,
+    });
 
     // kobolds break and run below 22 % (lore §5/§6: "Yiieeeee! Me run!")
     if (byPlayer && m.stats.kind === 'kobold' && m.hp > 0 && m.hp / m.maxHp <= 0.22 && m.fearT <= 0) {
@@ -433,6 +456,7 @@ export class EnemySystem implements System {
     m.drops = rollDrops(m.stats);
     m.copper = randInt(m.stats.copper[0], m.stats.copper[1]);
     m.stunT = 0; m.fearT = 0; m.dotLeft = 0; m.attackAnim = 0;
+    m.tell = 0; m.tellArmed = false;                     // combat-feel lane: no stale telegraph
     m.rig.root.visible = true;
     m.rig.root.rotation.set(0, Math.random() * Math.PI * 2, 0);
     m.rig.root.position.copy(m.home);
