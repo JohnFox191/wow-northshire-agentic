@@ -529,6 +529,17 @@ export class EnemySystem implements System {
   }
 
   /** live corpse/crate pick lookup for the click router */
+  /** nearest still-lootable corpse (E-key looting, like Classic's click-the-corpse) */
+  nearestCorpse(x: number, z: number, r = 3.2): Mob | null {
+    let best: Mob | null = null, bd = r;
+    for (const m of this.mobs) {
+      if (m.alive || m.vanished || m.looted) continue;
+      const d = dist2D(m.pos.x, m.pos.z, x, z);
+      if (d < bd) { bd = d; best = m; }
+    }
+    return best;
+  }
+
   corpseAt(id: string): Mob | undefined {
     const m = this.find(id);
     return m && !m.alive && !m.vanished ? m : undefined;

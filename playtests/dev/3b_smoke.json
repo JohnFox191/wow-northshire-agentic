@@ -1,8 +1,8 @@
 {
   "url": "http://127.0.0.1:4183/",
-  "when": "2026-12-05T17:16:26.464Z",
-  "pass": 45,
-  "fail": 6,
+  "when": "2026-12-05T17:19:04.134Z",
+  "pass": 58,
+  "fail": 1,
   "errors": [],
   "warnings": [],
   "results": [
@@ -109,7 +109,7 @@
     {
       "name": "WASD movement works",
       "ok": true,
-      "info": "12.0 m"
+      "info": "12.1 m"
     },
     {
       "name": "a mob is reachable",
@@ -118,12 +118,12 @@
     },
     {
       "name": "click-to-target works",
-      "ok": false,
-      "info": "[object Object]"
+      "ok": true,
+      "info": "Kobold Vermin"
     },
     {
       "name": "target frame appears",
-      "ok": false,
+      "ok": true,
       "info": ""
     },
     {
@@ -133,7 +133,12 @@
     },
     {
       "name": "tooltip appears on hover",
-      "ok": false,
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "tooltip names the creature",
+      "ok": true,
       "info": ""
     },
     {
@@ -158,13 +163,53 @@
     },
     {
       "name": "mob killed (kills ≥ 1)",
-      "ok": false,
+      "ok": true,
       "info": "[object Object]"
     },
     {
       "name": "XP awarded for the kill",
+      "ok": true,
+      "info": "35"
+    },
+    {
+      "name": "the kill left a corpse",
+      "ok": true,
+      "info": "kobold_vermin_1"
+    },
+    {
+      "name": "E on a corpse opens the loot window",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "loot window has tiles",
+      "ok": true,
+      "info": "1"
+    },
+    {
+      "name": "loot lands in the bag or purse",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "loot window closed after taking everything",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "clicking a corpse opens the loot window",
       "ok": false,
-      "info": "0"
+      "info": ""
+    },
+    {
+      "name": "B opens the bag pane",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "bag bar mirrors the slots",
+      "ok": true,
+      "info": ""
     },
     {
       "name": "death overlay appears when HP hits 0",
@@ -175,11 +220,6 @@
       "name": "Release Spirit revives at the abbey gate",
       "ok": true,
       "info": "[object Object]"
-    },
-    {
-      "name": "a corpse was available to loot",
-      "ok": false,
-      "info": "none found"
     },
     {
       "name": "L opens the quest log",
@@ -249,12 +289,12 @@
     {
       "name": "game still running smoothly",
       "ok": true,
-      "info": "60 fps"
+      "info": "39 fps"
     },
     {
       "name": "mobs persist (nothing exploded)",
       "ok": true,
-      "info": "26"
+      "info": "25"
     },
     {
       "name": "no stray DOM listeners blew up",

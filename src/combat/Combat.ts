@@ -200,6 +200,8 @@ export class CombatSystem implements System {
     if (!p) return;
     const crate = RT.loot?.nearestCrate(p.position.x, p.position.z, 3.4);
     if (crate) { RT.loot?.harvestCrate(crate); return; }
+    const corpse = RT.enemy?.nearestCorpse(p.position.x, p.position.z, 3.4);
+    if (corpse) { RT.loot?.openLoot(corpse); return; }
     const npc = RT.npc?.nearest(p.position.x, p.position.z, 4.5);
     if (npc) RT.npc?.interact(npc.id);
   }

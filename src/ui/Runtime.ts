@@ -198,7 +198,7 @@ export interface DebugSnapshot {
     autoAttack: boolean; fighting: boolean; gcd: number; charges: number; heroic: boolean;
     rageMax: number; swingIn: number; range: number;
   };
-  target: { id: string; name: string; kind: string; hp: number; maxHp: number } | null;
+  target: { id: string; name: string; kind: string; hp: number; maxHp: number; x: number; z: number } | null;
   quests: { internal: string; title: string; status: string; objectives: string[] }[];
   npcs: { id: string; name: string; x: number; z: number; dist: number }[];
   mobs: { id: string; name: string; kind: string; level: number; hp: number; state: MobState; x: number; z: number; dist: number; alive: boolean }[];
@@ -252,6 +252,15 @@ export function installDebugApi(game: Game): void {
       const h = game.world ? game.world.heightAt(x, z) : 0;
       p.position.set(x, h, z);
       p.object3d.position.copy(p.position);
+    },
+    /** swing the follow-camera around until (x,z) is in front of it (playtests that
+     *  need to click a world unit after a teleport — a human would just RMB-orbit). */
+    aimAt: (x: number, z: number) => {
+      const p = game.player;
+      if (!p) return;
+      const yaw = Math.atan2(x - p.position.x, z - p.position.z);
+      (p as unknown as { camYaw: number }).camYaw = yaw;
+      p.yaw = yaw;
     },
     /** world → screen pixels (for automated playtests that need to click a mob) */
     screenPos: (x: number, y: number, z: number) => projectToScreen(x, y, z),
@@ -318,7 +327,10 @@ function buildSnapshot(game: Game): DebugSnapshot {
       swingIn: +(c?.swingIn ?? 0).toFixed(2),
       range: c && c.target ? +dist2D(px, pz, c.target.pos.x, c.target.pos.z).toFixed(1) : -1,
     },
-    target: c?.target ? { id: c.target.id, name: c.target.name, kind: c.target.kind, hp: Math.round(c.target.hp), maxHp: c.target.maxHp } : null,
+    target: c?.target ? {
+      id: c.target.id, name: c.target.name, kind: c.target.kind, hp: Math.round(c.target.hp), maxHp: c.target.maxHp,
+      x: +c.target.pos.x.toFixed(1), z: +c.target.pos.z.toFixed(1),
+    } : null,
     quests: qs?.debugList().map((q) => ({ internal: q.internal, title: q.title, status: q.status, objectives: q.objectives })) ?? [],
     npcs: (RT.npc?.npcs ?? []).map((n: NpcHandle) => ({
       id: n.id, name: n.def.name, x: +n.pos.x.toFixed(1), z: +n.pos.z.toFixed(1),

@@ -578,7 +578,9 @@
 .levelup-toast.play { animation: toast 2.4s ease-out forwards; }
 @keyframes toast { 0% { opacity: 0; transform: translateX(-50%) scale(.7); } 20% { opacity: 1; transform: translateX(-50%) scale(1.06); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) scale(1); } }
 
-/* boot card */
+/* boot card — pointer-events:auto so "click anywhere begins" works: #ui-root is
+   pointer-events:none and only allow-lists .clickable/.panel/button children. */
+#boot-card { pointer-events: auto; cursor: pointer; }
 #boot-card {
   position: absolute; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
   background: radial-gradient(ellipse at 50% 40%, #24301d 0%, #10140d 55%, #070806 100%);
