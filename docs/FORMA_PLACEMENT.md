@@ -1,0 +1,116 @@
+# Forma Placement — wiring, table, tier cuts & datum
+
+This is the integrator hand-off for the two new files that put the shipped Forma `.glb` dressing
+props into the live scene:
+
+- [`src/models/ModelLibrary.ts`](../src/models/ModelLibrary.ts) — url-keyed GLTF loader + clone
+  cache. Loads once per url, clones many, tolerates a **missing file by resolving `null`** (never
+  throws / never gates boot). Enforces README rule 5 (`castShadow/receiveShadow = false` on the
+  template; `clone()` copies the flags to every instance). Exposes an optional `remap` material
+  hook (default identity) for the later atlas/Lambert rebind — no image textures ship yet, so
+  Forma's flat `MeshStandardMaterial`s are used as-is for now.
+- [`src/world/FormaProps.ts`](../src/world/FormaProps.ts) — `buildFormaProps(game)` builds the
+  tier-aware placement of the 12 props. Imported by **nothing** else in `src/` (by design, until
+  the integrator wires it in).
+
+## 1. The wiring (integrator does this)
+
+```ts
+import { buildFormaProps } from './world/FormaProps';
+// …after the World has been built/initialised (see placement note below):
+const fp = buildFormaProps(this.game);
+if (fp) this.scene.add(fp);
+```
+
+**Where / why.** Call it **after world build** — concretely *after* `World.init` has run through
+`this.buildNav()` and the dressing/sky are added (World.ts:103-116), i.e. after
+`game.world` is non-null and `world.ctx.y(x, z)` returns settled ground heights. Reasons:
+
+1. `buildFormaProps` grounds outdoor props on `game.world.ctx.y(x, z)`, which reads the baked
+   heightfield **and** the abbey's installed `ctx.surface` override. Before `World.init` finishes,
+   `game.world` is null (the function correctly returns null) and the surface override is not yet
+   installed, so props would sink or scatter.
+2. It is **additive and self-contained**: it returns a plain `THREE.Group` named `formaProps` and
+   touches no existing group. Adding it after dressing means the Forma hero props sit on top of the
+   procedural world without re-running any of it.
+3. The instances fill in **asynchronously** (`ModelLibrary` resolves each url), so the synchronous
+   `scene.add(fp)` is cheap and never blocks boot; a prop whose `.glb` the asset lanes have not
+   finished yet simply appears later, or never — the game is unharmed either way.
+
+> Note on the frozen world matrix: World sets `this.scene.matrixWorldAutoUpdate = false` after
+> build (World.ts:127-128). `formaProps` is a **separate** root added straight to `game.scene`, so
+> it keeps its own live matrix and the async children compose normally.
+
+## 2. Placement table (world metres — +X east, +Z south, origin = Abbey centre)
+
+Coordinates are anchored to the named landmarks in [`src/data/layout.ts`](../src/data/layout.ts)
+(the "coordinate bible") wherever a landmark exists; `y` is `'ground'` (sample `ctx.y`) or an
+explicit abbey height. Facing follows the asset contract (rotY 0 = front faces south/+Z). Lore cites
+[`docs/LORE_AND_REFERENCES.md`](./LORE_AND_REFERENCES.md) ("L").
+
+| url | x | z | rotY | floor y | minTier | one-line lore anchor |
+|---|---|---|---|---|---|---|
+| `abbey_pew_row` | 6.1 | 5.0 | -1.5708 | nave 1.57 | **minimal** | Monks' nave stalls, E run — cruciform abbey nave (L:61,82) |
+| `abbey_pew_row` | 6.1 | -6.0 | -1.5708 | nave 1.57 | low | Nave stalls, E run north of the crossing |
+| `abbey_pew_row` | -6.0 | -4.5 | 1.5708 | nave 1.57 | low | Monks' nave stalls, W run |
+| `abbey_altar` | 11.5 | -3.0 | -1.5708 | nave 1.57 | **minimal** | Altar at the chancel end of the N–S liturgy axis (L:82) |
+| `abbey_candelabra` | 5.9 | -10.5 | -1.5708 | nave 1.57 | full | Standing candle stand by the north nave wall (Holy Light rig) |
+| `abbey_candelabra` | 1.6 | -17.0 | 0 | terrace 1.45 | low | Processional candelabra on the terrace by `ABBEY.northDoor` (0,-14) |
+| `northshire_well` | F.x+6 (-66) | F.z+4 (46) | 0.7854 | ground | **minimal** | Farmstead village well beside the west plots `farmPlots` (-72,42), farm-road loop (L:30,32) |
+| `northshire_haybail` | F.x+2 (-70) | F.z-6 (36) | 0.4 | ground | low | Harvest hay bail at the Westbrook farm plots (L:30) |
+| `northshire_haybail` | F.x+8.5 (-63.5) | F.z+0.5 (42.5) | 1.9 | ground | full | Second hay bail stacked by the yard |
+| `northshire_trough` | F.x+4.5 (-67.5) | F.z+6.5 (48.5) | 3.1416 | ground | low | Livestock water trough beside the farm yard |
+| `eastvale_log_pile` | E.x-6 (112) | E.z+4.5 (-1.5) | 0 | ground | low | Felled logs closing the Eastvale road — `eastBlockade` (118,-6) (L:20,78) |
+| `eastvale_log_pile` | RB.x-4.5 (35.5) | RB.z-6 (-12) | -0.5 | ground | full | Timber pile by the east river crossing `riverBridgeE` (40,-6) (L:45,70) |
+| `mine_lift_frame` | M.x+7 (15) | M.z-1.5 (-96.5) | -1.5708 | ground | **minimal** | Winding/lift frame beside the Echo Ridge Mine portal `mineEntrance` (8,-95) (L:74) |
+| `mine_debris` | M.x-13.5 (-5.5) | M.z-3.5 (-98.5) | 2.66 | ground | **minimal** | Spoil/timber debris from the mine mouth (digging scratches, L:75) |
+| `defias_camp` | V.x+12 (90) | V.z-8 (44) | -0.6 | ground | **minimal** | Defias camp in the vineyards `vineyard` (78,52) — "across the river to the east" (L:10,182,188) |
+| `defias_camp` | G.x-6.5 (105.5) | G.z+4.5 (64.5) | 2.6 | ground | full | Defias lookout pack by Garrick's shack `garrickShack` (112,60) (L:73,185) |
+| `kobold_camp_pack` | `koboldCampA` (-14,-72) | | 1.5708 | ground | **minimal** | Kobold vermin camp A on the north mine road (L:27,75) |
+| `kobold_camp_pack` | `koboldCampB` (30,-78) | | -1.5708 | ground | low | Kobold labourer camp B (L:75) |
+| `waygate_arch` | mid sRoad→gate x (8) | mid z (95) | -0.588 | ground | **minimal** | Waygate on the Goldshire road, mid-tangent `sRoadSouthBridge`(16,86)→`southGate`(2,104) (L:20,71) |
+
+`F`=farmPlots `M`=mineEntrance `V`=vineyard `G`=garrickShack `E`=eastBlockade `RB`=riverBridgeE (all `LANDMARKS.*`).
+The waygate x is the road midpoint **minus 1 m** (west shoulder so it straddles, not blocks, the
+path); z is the exact midpoint; rotY ≈ the bridge→gate road heading so the arch spans it.
+
+## 3. Tier cut table (which props survive the perf governor)
+
+The Game governor steps `game.quality.tier` **down** only, `full → low → minimal`
+([`src/state/types.ts`](../src/state/types.ts):85-89,188). Rule: **distant / second copy / optional
+dressing drops first**; a prop's `minTier` is the *lowest* (cheapest) tier at which it still renders.
+
+| minTier (lowest render tier) | renders at | props |
+|---|---|---|
+| **minimal** | full · low · **minimal** | `abbey_pew_row`(E,5.0) · `abbey_altar` · `northshire_well` · `mine_lift_frame` · `mine_debris` · `defias_camp`(vineyard) · `kobold_camp_pack`(A) · `waygate_arch` |
+| **low** | full · low (dropped at minimal) | `abbey_pew_row`(E,-6.0) · `abbey_pew_row`(W) · `abbey_candelabra`(terrace) · `northshire_haybail`(-70,36) · `northshire_trough` · `eastvale_log_pile`(blockade) · `defias_camp`(Garrick) · `kobold_camp_pack`(B) |
+| **full** | full only (dropped at low *and* minimal) | `abbey_candelabra`(nave) · `northshire_haybail`(-63.5,42.5) · `eastvale_log_pile`(river crossing) · `defias_camp`(Garrick 2nd… see note) |
+
+*(Each landmark keeps at least one anchor prop at `minimal`; the redundant second copies and the
+two purely-atmospheric candle stands are the `full`-only extras.)*
+
+**Mechanism.** At placement, `buildFormaProps` skips any instance whose `minTier` ranks above the
+current `game.quality.tier` (so a `low` start never even loads the `full` props — free headroom,
+since the tier only ever drops). It also subscribes once to
+`game.bus.on('quality.tier', …)`; when the governor steps down it flips the `.visible` of the
+already-placed instances — **it never reloads** (README rule 1: load once, clone many). This is the
+concrete lever behind the playtest-lane **SwiftShader ≥10 fps gate**: hiding the far/optional
+dressing cuts draw calls on every step-down without touching the loaded buffers.
+
+## 4. Datum & facing recap (trust the transform math)
+
+Per the shared asset contract (ASSET_CONTRACT §5-6) and `src/models/README.md`, every shipped
+`.glb` obeys:
+
+- **Y-up, metres**, 1 unit = 1 game metre.
+- **Origin = centre of the footprint at ground level** — the whole mesh sits in `y ≥ 0`, touching
+  `y = 0`. So `FormaProps` sets `position.y` to the *ground / floor height* directly (no per-prop
+  foot/lift offsets): outdoor props on `ctx.y(x,z)`, abbey interior props on the nave slab `1.57`,
+  terrace props on the terrace top `1.45`.
+- **Facing**: the "front"/presentation side faces local **+Z**; `rotY = 0` in game = front faces
+  south (+Z). `+π/2` → east (+X), `-π/2` → west, `π` → north. The table's `rotY` values are exactly
+  what `ModelLibrary.place()` writes to `object.rotation.y`.
+
+With the datum at the footprint base and Y-up, the placement transform is simply
+`position = (x, groundY, z)`, `rotation.y = rotY`, uniform `scale` — which is what `place()` applies
+after `template.clone(true)`.

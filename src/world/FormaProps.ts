@@ -1,0 +1,138 @@
+/**
+ * FormaProps — additive, self-contained placement of the shipped Forma `.glb` dressing props.
+ *
+ * `buildFormaProps(game)` returns a THREE.Group named 'formaProps' SYNCHRONOUSLY (null only if
+ * called before `game.world` exists); the individual instances fill in asynchronously as
+ * ModelLibrary resolves each url, so a missing `.glb` simply never appears — never a boot gate.
+ *
+ * GROUNDING: outdoor props sample `game.world.ctx.y(x, z)` (which already honours any building
+ * surface). Abbey interior / terrace props instead use the EXPLICIT authored heights below —
+ * they mirror `src/world/Abbey.ts` `FLOOR` (the terrace the whole complex stands on) and the
+ * nave flagstone slab `FLOOR + 0.12`. They are duplicated deliberately: Abbey's internals are
+ * not exported, and an authored constant is the right source for a fitted interior prop (the raw
+ * heightfield under the abbey is ~0.9 m and would sink it).
+ *
+ * TIER AWARENESS (perf lane — SwiftShader ≥10 fps gate): each instance carries a `minTier`
+ * ('minimal' = always, 'low' = full+low, 'full' = full only). Props above the current
+ * `game.quality.tier` are skipped at placement, and `game.bus.on('quality.tier')` toggles the
+ * `.visible` of already-placed instances when the governor steps the tier DOWN — it NEVER reloads.
+ * Because the governor only ever steps down within a session (state/types.ts), a prop that is
+ * above the tier at placement can never become wanted later, so skipping its load is free headroom.
+ */
+import * as THREE from 'three';
+import type { Game, QualityTier } from '../state/types';
+import { LANDMARKS } from '../data/layout';
+import { ModelLibrary } from '../models/ModelLibrary';
+
+/** Mirror of Abbey.ts FLOOR (terrace-top) + the nave interior slab top (FLOOR + 0.12 = 1.57). */
+const TERRACE_TOP = 1.45;
+const NAVE_FLOOR = 1.57;
+
+/** Quality ordering, lowest = cheapest = fewest props. An instance shows when the current tier
+ *  ranks at or above its minTier. */
+const TIER_RANK: Record<QualityTier, number> = { minimal: 0, low: 1, full: 2 };
+const shownAt = (minTier: QualityTier, tier: QualityTier): boolean => TIER_RANK[tier] >= TIER_RANK[minTier];
+
+/** One placement: world x/z, facing rotY (0 = front faces south/+Z per the asset contract), the
+ *  ground height ('ground' = sample ctx.y, else an explicit abbey constant), the tier gate, and a
+ *  one-line lore anchor that also becomes the object's debug name. */
+interface PropSpec {
+  url: string;
+  x: number;
+  z: number;
+  rotY: number;
+  y: number | 'ground';
+  minTier: QualityTier;
+  tag: string;
+}
+
+// Named-landmark anchors (src/data/layout.ts — the coordinate bible) so offsets read as lore,
+// not magic numbers. Metres, +X east / +Z south, origin = Abbey centre.
+const F = LANDMARKS.farmPlots;   // west farmstead cluster
+const M = LANDMARKS.mineEntrance; // Echo Ridge Mine portal
+const V = LANDMARKS.vineyard;     // SE vineyard rows
+const G = LANDMARKS.garrickShack; // Garrick's hut E of the vineyards
+const E = LANDMARKS.eastBlockade; // felled logs closing the Eastvale road
+const RB = LANDMARKS.riverBridgeE; // stone arch on the east road over the river
+
+/** THE PLACEMENT TABLE — see docs/FORMA_PLACEMENT.md for per-row rationale and the tier cut table. */
+const PROP_TABLE: readonly PropSpec[] = [
+  // ---- Northshire Abbey (interior floor 1.57 / terrace 1.45), liturgy axis runs N–S ----
+  { url: 'abbey_pew_row',      x: 6.1,  z: 5.0,   rotY: -1.5708, y: NAVE_FLOOR,  minTier: 'minimal', tag: 'abbey nave monks’ stalls (E run)' },
+  { url: 'abbey_pew_row',      x: 6.1,  z: -6.0,  rotY: -1.5708, y: NAVE_FLOOR,  minTier: 'low',     tag: 'abbey nave monks’ stalls (E run N)' },
+  { url: 'abbey_pew_row',      x: -6.0, z: -4.5,  rotY: 1.5708,  y: NAVE_FLOOR,  minTier: 'low',     tag: 'abbey nave monks’ stalls (W run)' },
+  { url: 'abbey_altar',        x: 11.5, z: -3.0,  rotY: -1.5708, y: NAVE_FLOOR,  minTier: 'minimal', tag: 'abbey altar, chancel end of the liturgy axis' },
+  { url: 'abbey_candelabra',   x: 5.9,  z: -10.5, rotY: -1.5708, y: NAVE_FLOOR,  minTier: 'full',    tag: 'abbey standing candle stand by the north nave wall' },
+  { url: 'abbey_candelabra',   x: 1.6,  z: -17.0, rotY: 0,       y: TERRACE_TOP, minTier: 'low',     tag: 'processional candelabra on the terrace by ABBEY.northDoor (0,-14)' },
+  // ---- Westbrook farm plots (west farm road) — village well, harvest, livestock ----
+  { url: 'northshire_well',    x: F.x + 6.0,   z: F.z + 4.0,  rotY: 0.7854, y: 'ground', minTier: 'minimal', tag: 'farmstead village well beside the plots (-72,42)' },
+  { url: 'northshire_haybail', x: F.x + 2.0,   z: F.z - 6.0,  rotY: 0.4,    y: 'ground', minTier: 'low',     tag: 'harvest hay bail at the west farm plots' },
+  { url: 'northshire_haybail', x: F.x + 8.5,   z: F.z + 0.5,  rotY: 1.9,    y: 'ground', minTier: 'full',    tag: 'second hay bail stacked by the yard' },
+  { url: 'northshire_trough',  x: F.x + 4.5,   z: F.z + 6.5,  rotY: 3.1416, y: 'ground', minTier: 'low',     tag: 'livestock water trough beside the farm yard' },
+  // ---- East road / Eastvale blockade — felled timber closing the road ----
+  { url: 'eastvale_log_pile',  x: E.x - 6.0,   z: E.z + 4.5,  rotY: 0,      y: 'ground', minTier: 'low',     tag: 'felled logs closing the Eastvale road (eastBlockade 118,-6)' },
+  { url: 'eastvale_log_pile',  x: RB.x - 4.5,  z: RB.z - 6.0, rotY: -0.5,   y: 'ground', minTier: 'full',    tag: 'timber pile by the east river crossing (riverBridgeE 40,-6)' },
+  // ---- Echo Ridge Mine (north mine road) — winding gear and spoil ----
+  { url: 'mine_lift_frame',    x: M.x + 7.0,   z: M.z - 1.5,  rotY: -1.5708, y: 'ground', minTier: 'minimal', tag: 'winding/lift frame beside the mine portal (mineEntrance 8,-95)' },
+  { url: 'mine_debris',        x: M.x - 13.5,  z: M.z - 3.5,  rotY: 2.66,    y: 'ground', minTier: 'minimal', tag: 'spoil/timber debris from the mine mouth' },
+  // ---- Defias bandit camps (vineyards SE, Garrick’s shack E) ----
+  { url: 'defias_camp',        x: V.x + 12.0,  z: V.z - 8.0,  rotY: -0.6,    y: 'ground', minTier: 'minimal', tag: 'Defias camp in the vineyards (quest defias 70,46 / vineyard 78,52)' },
+  { url: 'defias_camp',        x: G.x - 6.5,   z: G.z + 4.5,  rotY: 2.6,     y: 'ground', minTier: 'full',    tag: 'Defias lookout pack by Garrick’s shack (112,60)' },
+  // ---- Kobold camps on the north mine road — use the landmark anchors directly ----
+  { url: 'kobold_camp_pack',   x: LANDMARKS.koboldCampA.x, z: LANDMARKS.koboldCampA.z, rotY: 1.5708,  y: 'ground', minTier: 'minimal', tag: 'kobold vermin camp A on the mine road (-14,-72)' },
+  { url: 'kobold_camp_pack',   x: LANDMARKS.koboldCampB.x, z: LANDMARKS.koboldCampB.z, rotY: -1.5708, y: 'ground', minTier: 'low',     tag: 'kobold labourer camp B (30,-78)' },
+  // ---- Goldshire road south — waygate marker mid-tangent bridge→gate ----
+  { url: 'waygate_arch',       x: (LANDMARKS.sRoadSouthBridge.x + LANDMARKS.southGate.x) / 2 - 1, z: (LANDMARKS.sRoadSouthBridge.z + LANDMARKS.southGate.z) / 2, rotY: -0.588, y: 'ground', minTier: 'minimal', tag: 'waygate on the Goldshire road, mid sRoadSouthBridge(16,86)→southGate(2,104)' },
+];
+
+/** A placed (or in-flight) instance plus the tier it needs, so the governor can hide it later. */
+interface Placed {
+  obj: THREE.Object3D | null;
+  minTier: QualityTier;
+}
+
+/**
+ * Build the Forma dressing props group. Call AFTER `game.world` is initialised (World.init has
+ * run, so terrain/abbey surfaces exist and ctx.y answers correctly). Returns synchronously;
+ * instances populate asynchronously via ModelLibrary. Null ONLY when `game.world` is null.
+ */
+export function buildFormaProps(game: Game): THREE.Group | null {
+  const world = game.world;
+  if (!world) return null; // must run after world init — nothing to ground props against yet
+
+  const group = new THREE.Group();
+  group.name = 'formaProps';
+  const placed: Placed[] = [];
+
+  for (const spec of PROP_TABLE) {
+    // Tier gate at placement: props above the current tier are never loaded. The governor only
+    // steps DOWN within a session, so such a prop can never become wanted later — skipping its
+    // load is pure headroom and part of the SwiftShader ≥10 fps budget.
+    if (!shownAt(spec.minTier, game.quality.tier)) continue;
+
+    const { x, z } = spec;
+    const y = spec.y === 'ground' ? world.ctx.y(x, z) : spec.y;
+    const rec: Placed = { obj: null, minTier: spec.minTier };
+    placed.push(rec);
+
+    // Async fill-in — a missing .glb resolves null and the prop simply never appears.
+    void ModelLibrary.place(`/models/${spec.url}.glb`, new THREE.Vector3(x, y, z), spec.rotY, 1).then((obj) => {
+      if (!obj) return;
+      obj.name = spec.tag;
+      // Honour the tier as it is NOW: the governor may have stepped down mid-load.
+      obj.visible = shownAt(spec.minTier, game.quality.tier);
+      group.add(obj);
+      rec.obj = obj;
+    });
+  }
+
+  // Governor stepped the tier down: never reload — just hide the instances now above the tier.
+  // 'minimal' props (always placed) stay visible at every tier; higher-tier props vanish as it drops.
+  game.bus.on('quality.tier', (p) => {
+    for (const h of placed) {
+      if (h.obj) h.obj.visible = shownAt(h.minTier, p.tier);
+    }
+  });
+
+  return group;
+}
