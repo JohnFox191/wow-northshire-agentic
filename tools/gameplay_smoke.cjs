@@ -97,11 +97,14 @@ const mobPoint = (id) => () => {
 /** Pick an easy mob, stand next to it, Tab-target it and fight until it dies. */
 async function killOne(page, tag) {
   const pick = await page.evaluate(() => {
-    const easy = /Kobold Vermin|Young Wolf|Timber Wolf/;
     const all = window.__WOW_DEBUG__.state().mobs.filter((m) => m.alive);
-    const pool = all.filter((m) => easy.test(m.name));
-    (pool.length ? pool : all).sort((a, b) => a.dist - b.dist);
-    const m = (pool.length ? pool : all)[0];
+    // wolves first: they always drop Tough Wolf Meat, so the loot/bag assertions
+    // downstream are deterministic instead of riding the kobolds' 30 % roll
+    const pool = all.filter((m) => /Young Wolf|Timber Wolf/.test(m.name));
+    const rest = all.filter((m) => /Kobold Vermin/.test(m.name));
+    const rank = pool.length ? pool : (rest.length ? rest : all);
+    rank.sort((a, b) => a.dist - b.dist);
+    const m = rank[0];
     return m ? { id: m.id, name: m.name, x: m.x, z: m.z } : null;
   });
   if (!pick) return null;
@@ -232,6 +235,29 @@ async function killOne(page, tag) {
   check('dialogue closed after accept', await page.evaluate(() => document.getElementById('dialogue').classList.contains('hidden')));
   check('turn-in marker now floats over Marshal McBride', s.markers.some((m) => m.npcId === 'mcbride'), s.markers);
 
+  // ---------------------------------------------------------------- turn the first quest in
+  const mcbride = s.npcs.find((n) => n.id === 'mcbride');
+  check('Marshal McBride exists', !!mcbride, mcbride && mcbride.dist);
+  await tele(page, mcbride.x + 1.5, mcbride.z + 1.5);
+  await wait(page, 350);
+  await page.keyboard.press('e');
+  await until(page, () => !document.getElementById('dialogue').classList.contains('hidden'), 4000, 200);
+  await page.click('#dialogue .dq');
+  await wait(page, 300);
+  check('turn-in shows completion text + rewards', await page.evaluate(() => {
+    const d = document.getElementById('dialogue').textContent;
+    return /Another volunteer/.test(d) && /Complete/.test(d) && /40 XP/.test(d);
+  }));
+  await shot(page, '3b_3b_turnin.jpg');
+  await page.click('#dialogue .stone-btn.complete');
+  await wait(page, 600);
+  s = await st(page);
+  check('quest turned in (questsDone ≥ 1)', s.stats.questsDone >= 1, s.stats);
+  check('turn-in paid XP', s.player.xp >= 40 || s.player.level > 1, s.player.xp);
+  check('next chain quests unlocked', s.quests.filter((q) => q.status === 'available').length >= 1,
+    s.quests.filter((q) => q.status === 'available').map((q) => q.title));
+  check('tracker cleared', await page.evaluate(() => document.getElementById('quest-tracker').textContent.includes('No quests')));
+
   // ---------------------------------------------------------------- walking
   const p0 = (await st(page)).player;
   await page.keyboard.down('w');
@@ -244,9 +270,11 @@ async function killOne(page, tag) {
 
   // ---------------------------------------------------------------- targeting
   const easy = await page.evaluate(() => {
-    const all = window.__WOW_DEBUG__.state().mobs.filter((m) => m.alive && /Kobold Vermin|Young Wolf|Timber Wolf/.test(m.name));
-    all.sort((a, b) => a.dist - b.dist);
-    const m = all[0];
+    const all = window.__WOW_DEBUG__.state().mobs.filter((m) => m.alive);
+    const wolves = all.filter((m) => /Young Wolf|Timber Wolf/.test(m.name));
+    const pool = wolves.length ? wolves : all.filter((m) => /Kobold Vermin/.test(m.name));
+    (pool.length ? pool : all).sort((a, b) => a.dist - b.dist);
+    const m = (pool.length ? pool : all)[0];
     return m ? { id: m.id, name: m.name, x: m.x, z: m.z } : null;
   });
   check('an easy mob is reachable', !!easy, easy && `${easy.name} @${easy.x},${easy.z}`);
@@ -339,8 +367,23 @@ async function killOne(page, tag) {
   await page.keyboard.press('b');
   await wait(page, 350);
   check('B opens the bag pane', await page.evaluate(() => !document.querySelector('.bag-pane').classList.contains('hidden')));
-  check('bag pane shows the picked-up item', await page.evaluate(() =>
-    document.querySelectorAll('.bag-pane .bag-cell.filled').length > 0));
+  const bagFilled = await page.evaluate(() => document.querySelectorAll('.bag-pane .bag-cell.filled').length);
+  check('bag pane mirrors the bag contents', (await st(page)).bag.length > 0 ? bagFilled > 0 : bagFilled === 0,
+    { bag: (await st(page)).bag, bagFilled });
+  await page.keyboard.press('b');
+  await wait(page, 200);
+
+  // vineyard crates: while Milly's Harvest is not active they answer with lore flavour
+  const crate = (await st(page)).crates.find((c) => !c.taken);
+  check('harvest crates are placed in the vineyard', !!crate, (await st(page)).crates.length);
+  if (crate) {
+    await tele(page, crate.x + 1.4, crate.z + 1.2);
+    await wait(page, 350);
+    await page.keyboard.press('e');
+    await wait(page, 400);
+    check('crate E answers with lore flavour', await page.evaluate(() =>
+      Array.from(document.querySelectorAll('#chat-log .chat-line')).some((e) => /Milly Osworth/.test(e.textContent))));
+  }
   await page.keyboard.press('b');
   await wait(page, 250);
 

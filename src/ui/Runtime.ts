@@ -204,6 +204,7 @@ export interface DebugSnapshot {
   mobs: { id: string; name: string; kind: string; level: number; hp: number; state: MobState; x: number; z: number; dist: number; alive: boolean }[];
   markers: { npcId: string; kind: string }[];
   bag: { item: string; count: number }[];
+  crates: { id: string; x: number; z: number; taken: boolean }[];
   money: number;
   stats: { kills: number; questsDone: number; mobsAlive: number };
 }
@@ -343,6 +344,9 @@ function buildSnapshot(game: Game): DebugSnapshot {
     })),
     markers: (qs?.markerList() ?? []).map((m: MarkerInfo) => ({ npcId: m.npcId, kind: m.kind })),
     bag: (RT.loot?.bag ?? []).map((b) => ({ item: b.item, count: b.count })),
+    crates: (RT.loot?.crates ?? []).map((c) => ({
+      id: c.id, x: +c.pos.x.toFixed(1), z: +c.pos.z.toFixed(1), taken: c.taken,
+    })),
     money: RT.loot?.moneyCopper ?? 0,
     stats: { kills: c?.stats.kills ?? 0, questsDone: qs?.doneCount() ?? 0, mobsAlive: enemies.filter((m) => m.alive).length },
   };

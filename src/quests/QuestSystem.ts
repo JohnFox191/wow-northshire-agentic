@@ -80,7 +80,8 @@ export class QuestSystem implements System {
     if (q.requires) {
       for (const r of q.requires) if (this.status(r) !== 'done') return false;
     }
-    const lvl = Math.max(q.minLevel, q.requiresLevel ?? 0);
+    // Classic rule: a quest of level N can be taken at N-1, so the chain never dead-ends
+    const lvl = Math.max(1, Math.max(q.minLevel, q.requiresLevel ?? 0) - 1);
     const level = RT.combat?.level ?? 1;
     if (level < lvl) return false;
     const anyOf = QUEST_ANY_OF[q.internal];
