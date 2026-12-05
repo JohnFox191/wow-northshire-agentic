@@ -51,8 +51,8 @@ explicit abbey height. Facing follows the asset contract (rotY 0 = front faces s
 | url | x | z | rotY | floor y | minTier | one-line lore anchor |
 |---|---|---|---|---|---|---|
 | `abbey_pew_row` | 6.1 | 5.0 | -1.5708 | nave 1.57 | **minimal** | Monks' nave stalls, E run — cruciform abbey nave (L:61,82) |
-| `abbey_pew_row` | 6.1 | -6.0 | -1.5708 | nave 1.57 | low | Nave stalls, E run north of the crossing |
-| `abbey_pew_row` | -6.0 | -4.5 | 1.5708 | nave 1.57 | low | Monks' nave stalls, W run |
+| `abbey_pew_row` | 6.1 | -4.2 | -1.5708 | nave 1.57 | low | Nave stalls, E run north of the crossing — z moved −6.0→−4.2: at −6.0 the 4.66 m row reached z −8.33, 1.5 m inside the transept wall band z∈[−7.9,−6.8] (L3G collision audit) |
+| `abbey_pew_row` | -6.0 | -4.2 | 1.5708 | nave 1.57 | low | Monks' nave stalls, W run — z −4.5→−4.2, same wall band was grazing by 3 cm |
 | `abbey_altar` | 11.5 | -3.0 | -1.5708 | nave 1.57 | **minimal** | Altar at the chancel end of the N–S liturgy axis (L:82) |
 | `abbey_candelabra` | 5.9 | -10.5 | -1.5708 | nave 1.57 | full | Standing candle stand by the north nave wall (Holy Light rig) |
 | `abbey_candelabra` | 1.6 | -17.0 | 0 | terrace 1.45 | low | Processional candelabra on the terrace by `ABBEY.northDoor` (0,-14) |
@@ -68,7 +68,7 @@ explicit abbey height. Facing follows the asset contract (rotY 0 = front faces s
 | `defias_camp` | G.x-6.5 (105.5) | G.z+4.5 (64.5) | 2.6 | ground | full | Defias lookout pack by Garrick's shack `garrickShack` (112,60) (L:73,185) |
 | `kobold_camp_pack` | `koboldCampA` (-14,-72) | | 1.5708 | ground | **minimal** | Kobold vermin camp A on the north mine road (L:27,75) |
 | `kobold_camp_pack` | `koboldCampB` (30,-78) | | -1.5708 | ground | low | Kobold labourer camp B (L:75) |
-| `waygate_arch` | mid sRoad→gate x (8) | mid z (95) | -0.588 | ground | **minimal** | Waygate on the Goldshire road, mid-tangent `sRoadSouthBridge`(16,86)→`southGate`(2,104) (L:20,71) |
+| `waygate_arch` | mid sRoad→gate x (8) | mid z (95) | -0.588 | ground −0.25 | **minimal** | Waygate on the Goldshire road, mid-tangent `sRoadSouthBridge`(16,86)→`southGate`(2,104) (L:20,71); sunk 0.25 m so the 7.1 m flat base can't float on the road camber (L3G grounding audit) |
 
 `F`=farmPlots `M`=mineEntrance `V`=vineyard `G`=garrickShack `E`=eastBlockade `RB`=riverBridgeE (all `LANDMARKS.*`).
 The waygate x is the road midpoint **minus 1 m** (west shoulder so it straddles, not blocks, the
@@ -83,11 +83,15 @@ dressing drops first**; a prop's `minTier` is the *lowest* (cheapest) tier at wh
 | minTier (lowest render tier) | renders at | props |
 |---|---|---|
 | **minimal** | full · low · **minimal** | `abbey_pew_row`(E,5.0) · `abbey_altar` · `northshire_well` · `mine_lift_frame` · `mine_debris` · `defias_camp`(vineyard) · `kobold_camp_pack`(A) · `waygate_arch` |
-| **low** | full · low (dropped at minimal) | `abbey_pew_row`(E,-6.0) · `abbey_pew_row`(W) · `abbey_candelabra`(terrace) · `northshire_haybail`(-70,36) · `northshire_trough` · `eastvale_log_pile`(blockade) · `defias_camp`(Garrick) · `kobold_camp_pack`(B) |
-| **full** | full only (dropped at low *and* minimal) | `abbey_candelabra`(nave) · `northshire_haybail`(-63.5,42.5) · `eastvale_log_pile`(river crossing) · `defias_camp`(Garrick 2nd… see note) |
+| **low** | full · low (dropped at minimal) | `abbey_pew_row`(E,−4.2) · `abbey_pew_row`(W,−4.2) · `abbey_candelabra`(terrace) · `northshire_haybail`(-70,36) · `northshire_trough` · `eastvale_log_pile`(blockade) · `kobold_camp_pack`(B) |
+| **full** | full only (dropped at low *and* minimal) | `abbey_candelabra`(nave) · `northshire_haybail`(-63.5,42.5) · `eastvale_log_pile`(river crossing) · `defias_camp`(Garrick) |
 
-*(Each landmark keeps at least one anchor prop at `minimal`; the redundant second copies and the
-two purely-atmospheric candle stands are the `full`-only extras.)*
+*(Every QUEST-objective landmark keeps an anchor prop at `minimal` — abbey, farmstead well,
+mine portal, vineyard camp, kobold camp A, Goldshire road. The pure-atmosphere second
+copies are the drops: `eastBlockade` (low), `riverBridgeE` (full) and `garrickShack` (full)
+deliberately go empty at `minimal` — they are dressing, not objectives, and the tier
+ceiling is the SwiftShader budget. The two purely-atmospheric candle stands are `full`/`low`
+for the same reason.)*
 
 **Mechanism.** At placement, `buildFormaProps` skips any instance whose `minTier` ranks above the
 current `game.quality.tier` (so a `low` start never even loads the `full` props — free headroom,
@@ -97,6 +101,13 @@ already-placed instances — **it never reloads** (README rule 1: load once, clo
 concrete lever behind the playtest-lane **SwiftShader ≥10 fps gate**: hiding the far/optional
 dressing cuts draw calls on every step-down without touching the loaded buffers.
 
+**Draw-call merge.** Forma props are 24–40 primitives each; the L3G pre-fix census measured
+placement at **+245 draw calls on a 394-call base** at the spawn vista — SwiftShader is draw-bound,
+not triangle-bound. So every placement goes through `ModelLibrary.place(…, { merge: true })`: one
+merged Mesh per material per template (matrices baked at load, hidden/instanced/multi-material
+nodes preserved, unmerged template still available for the node-group filter trick). Measured
+before/after per tier lives in `docs/FORMA_ASSETS.md §Aggregate (measured in-scene)`.
+
 ## 4. Datum & facing recap (trust the transform math)
 
 Per the shared asset contract (ASSET_CONTRACT §5-6) and `src/models/README.md`, every shipped
@@ -105,8 +116,10 @@ Per the shared asset contract (ASSET_CONTRACT §5-6) and `src/models/README.md`,
 - **Y-up, metres**, 1 unit = 1 game metre.
 - **Origin = centre of the footprint at ground level** — the whole mesh sits in `y ≥ 0`, touching
   `y = 0`. So `FormaProps` sets `position.y` to the *ground / floor height* directly (no per-prop
-  foot/lift offsets): outdoor props on `ctx.y(x,z)`, abbey interior props on the nave slab `1.57`,
-  terrace props on the terrace top `1.45`.
+  foot/lift offsets), except a deliberate `yOff` where the grounding audit proves the raw sample
+  floats: outdoor props on `ctx.y(x,z)`, abbey interior props on the nave slab `1.57`,
+  terrace props on the terrace top `1.45`. Current `yOff` uses: `waygate_arch −0.25`
+  (7.1 m base across road camber — sunk into the road, never proud of it).
 - **Facing**: the "front"/presentation side faces local **+Z**; `rotY = 0` in game = front faces
   south (+Z). `+π/2` → east (+X), `-π/2` → west, `π` → north. The table's `rotY` values are exactly
   what `ModelLibrary.place()` writes to `object.rotation.y`.

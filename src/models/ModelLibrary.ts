@@ -18,14 +18,84 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** Optional per-instance material rebind; default (absent) leaves Forma materials untouched. */
 export type RemapFn = (m: THREE.Material) => THREE.Material;
+
+/**
+ * Build a draw-call-merged COPY of a template: every plain visible single-material Mesh is
+ * baked into world space, bucketed by material, and merged into one Mesh per material
+ * (forma props are 24-40 primitives each; SwiftShader is draw-bound, so per-material merge
+ * turns a 40-node pack into its ~8 materials' worth of draws). The source template is left
+ * untouched (unmerged consumers — node-group filtering per README rule 4 — keep their trees).
+ * InstancedMesh / hidden / multi-material meshes are carried across as matrix-baked copies.
+ * Any merge failure (attribute mismatch) falls back to a plain deep clone: never worse.
+ */
+function mergedCopy(base: THREE.Group): THREE.Group {
+  const out = new THREE.Group();
+  out.name = `${base.name}#merged`;
+  base.updateMatrixWorld(true);
+  const mergeable = new Set<THREE.Mesh>();
+  base.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    if ((m as THREE.InstancedMesh).isInstancedMesh || !m.visible || Array.isArray(m.material)) return;
+    mergeable.add(m);
+  });
+  if (mergeable.size < 2) return base.clone(true);
+  const buckets = new Map<number, { mat: THREE.Material; geos: THREE.BufferGeometry[] }>();
+  for (const mesh of mergeable) {
+    const g = mesh.geometry.clone();
+    g.applyMatrix4(mesh.matrixWorld); // bake: the merged root sits at the template origin
+    const mat = mesh.material as THREE.Material;
+    const b = buckets.get(mat.id) ?? { mat, geos: [] };
+    b.geos.push(g);
+    buckets.set(mat.id, b);
+  }
+  const merged: THREE.Mesh[] = [];
+  let ok = true;
+  for (const b of buckets.values()) {
+    let g: THREE.BufferGeometry | null = null;
+    try {
+      g = mergeGeometries(b.geos, false);
+    } catch {
+      ok = false;
+      break;
+    }
+    if (!g) {
+      ok = false;
+      break;
+    }
+    const m = new THREE.Mesh(g, b.mat);
+    m.name = `merged:${b.mat.name ?? ''}`;
+    merged.push(m);
+  }
+  for (const b of buckets.values()) for (const g of b.geos) g.dispose(); // consumed or discarded
+  if (!ok || merged.length === 0) return base.clone(true); // graceful: unmerged clone
+  for (const m of merged) out.add(m);
+  base.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || mergeable.has(mesh)) return;
+    const c = new THREE.Mesh(mesh.geometry, mesh.material); // shared buffers, world-baked
+    c.matrix.copy(mesh.matrixWorld);
+    c.matrixAutoUpdate = false;
+    c.name = mesh.name;
+    out.add(c);
+  });
+  out.traverse((o) => {
+    o.castShadow = false;
+    o.receiveShadow = false;
+  });
+  return out;
+}
 
 class ModelLibraryClass {
   private readonly loader = new GLTFLoader();
   /** url -> in-flight / resolved template promise (null = the load failed). Cached once per url. */
   private readonly cache = new Map<string, Promise<THREE.Group | null>>();
+  /** url#merge -> draw-call-merged template copies (derived from the same loads). */
+  private readonly mergedCache = new Map<string, Promise<THREE.Group | null>>();
   /** resolved templates, kept so dispose() can free their GPU buffers exactly once. */
   private readonly templates = new Set<THREE.Group>();
   /** urls we have already warned about — the console.warn is once-per-url, never spammy. */
@@ -33,16 +103,29 @@ class ModelLibraryClass {
 
   /**
    * Resolve the shared, CLONE-SAFE TEMPLATE for a url, or null if the asset is missing/failed.
-   * Callers that want an instance use `place()` (which clones); a direct caller MUST clone
-   * before mutating — the returned Group is shared with every other consumer of the url.
+   * `merge: true` returns the draw-call-merged variant (one Mesh per material) for repeated
+   * world dressing; the default template keeps forma's node tree so callers can still filter
+   * node groups (README rule 4). Callers that want an instance use `place()` (which clones);
+   * a direct caller MUST clone before mutating — the returned Group is shared.
    */
-  get(url: string): Promise<THREE.Group | null> {
-    let p = this.cache.get(url);
+  get(url: string, merge = false): Promise<THREE.Group | null> {
+    const cache = merge ? this.mergedCache : this.cache;
+    const key = merge ? `${url}#merge` : url;
+    let p = cache.get(key);
     if (!p) {
-      p = this.load(url);
-      this.cache.set(url, p);
+      p = merge ? this.loadMerged(url) : this.load(url);
+      cache.set(key, p);
     }
     return p;
+  }
+
+  /** Derive (once per url) the merged copy from the resolved base template. Never rejects. */
+  private async loadMerged(url: string): Promise<THREE.Group | null> {
+    const base = await this.get(url, false);
+    if (!base) return null;
+    const merged = mergedCopy(base);
+    this.templates.add(merged);
+    return merged;
   }
 
   /** One GLTFLoader hit per url; on failure warns once and resolves null (never rejects). */
@@ -71,6 +154,7 @@ class ModelLibraryClass {
    * Await the template, clone it, apply the transform (position / rotation.y / uniform scale)
    * and return the instance — or null when the url is missing. Never throws. `remap`, when
    * given, is applied to the CLONE's materials only, so the shared template stays reusable.
+   * `opts.merge` places from the draw-call-merged template (world dressing default).
    * Datum: the returned object's origin is the asset footprint centre at ground level; +Y up.
    */
   async place(
@@ -79,8 +163,9 @@ class ModelLibraryClass {
     rotY: number,
     scale = 1,
     remap?: RemapFn,
+    opts?: { merge?: boolean },
   ): Promise<THREE.Object3D | null> {
-    const template = await this.get(url);
+    const template = await this.get(url, opts?.merge ?? false);
     if (!template) return null;
 
     const inst = template.clone(true);
@@ -123,6 +208,7 @@ class ModelLibraryClass {
     }
     this.templates.clear();
     this.cache.clear();
+    this.mergedCache.clear();
     this.warned.clear();
   }
 }

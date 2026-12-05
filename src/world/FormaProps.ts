@@ -42,6 +42,8 @@ interface PropSpec {
   z: number;
   rotY: number;
   y: number | 'ground';
+  /** Extra vertical offset after grounding (e.g. sink a wide flat base into road camber). */
+  yOff?: number;
   minTier: QualityTier;
   tag: string;
 }
@@ -59,8 +61,8 @@ const RB = LANDMARKS.riverBridgeE; // stone arch on the east road over the river
 const PROP_TABLE: readonly PropSpec[] = [
   // ---- Northshire Abbey (interior floor 1.57 / terrace 1.45), liturgy axis runs N–S ----
   { url: 'abbey_pew_row',      x: 6.1,  z: 5.0,   rotY: -1.5708, y: NAVE_FLOOR,  minTier: 'minimal', tag: 'abbey nave monks’ stalls (E run)' },
-  { url: 'abbey_pew_row',      x: 6.1,  z: -6.0,  rotY: -1.5708, y: NAVE_FLOOR,  minTier: 'low',     tag: 'abbey nave monks’ stalls (E run N)' },
-  { url: 'abbey_pew_row',      x: -6.0, z: -4.5,  rotY: 1.5708,  y: NAVE_FLOOR,  minTier: 'low',     tag: 'abbey nave monks’ stalls (W run)' },
+  { url: 'abbey_pew_row',      x: 6.1,  z: -4.2,  rotY: -1.5708, y: NAVE_FLOOR,  minTier: 'low',     tag: 'abbey nave monks’ stalls (E run N)' },
+  { url: 'abbey_pew_row',      x: -6.0, z: -4.2,  rotY: 1.5708,  y: NAVE_FLOOR,  minTier: 'low',     tag: 'abbey nave monks’ stalls (W run)' },
   { url: 'abbey_altar',        x: 11.5, z: -3.0,  rotY: -1.5708, y: NAVE_FLOOR,  minTier: 'minimal', tag: 'abbey altar, chancel end of the liturgy axis' },
   { url: 'abbey_candelabra',   x: 5.9,  z: -10.5, rotY: -1.5708, y: NAVE_FLOOR,  minTier: 'full',    tag: 'abbey standing candle stand by the north nave wall' },
   { url: 'abbey_candelabra',   x: 1.6,  z: -17.0, rotY: 0,       y: TERRACE_TOP, minTier: 'low',     tag: 'processional candelabra on the terrace by ABBEY.northDoor (0,-14)' },
@@ -82,7 +84,7 @@ const PROP_TABLE: readonly PropSpec[] = [
   { url: 'kobold_camp_pack',   x: LANDMARKS.koboldCampA.x, z: LANDMARKS.koboldCampA.z, rotY: 1.5708,  y: 'ground', minTier: 'minimal', tag: 'kobold vermin camp A on the mine road (-14,-72)' },
   { url: 'kobold_camp_pack',   x: LANDMARKS.koboldCampB.x, z: LANDMARKS.koboldCampB.z, rotY: -1.5708, y: 'ground', minTier: 'low',     tag: 'kobold labourer camp B (30,-78)' },
   // ---- Goldshire road south — waygate marker mid-tangent bridge→gate ----
-  { url: 'waygate_arch',       x: (LANDMARKS.sRoadSouthBridge.x + LANDMARKS.southGate.x) / 2 - 1, z: (LANDMARKS.sRoadSouthBridge.z + LANDMARKS.southGate.z) / 2, rotY: -0.588, y: 'ground', minTier: 'minimal', tag: 'waygate on the Goldshire road, mid sRoadSouthBridge(16,86)→southGate(2,104)' },
+  { url: 'waygate_arch',       x: (LANDMARKS.sRoadSouthBridge.x + LANDMARKS.southGate.x) / 2 - 1, z: (LANDMARKS.sRoadSouthBridge.z + LANDMARKS.southGate.z) / 2, rotY: -0.588, y: 'ground', yOff: -0.25, minTier: 'minimal', tag: 'waygate on the Goldshire road, mid sRoadSouthBridge(16,86)→southGate(2,104); sunk 0.25 m — 7.1 m flat base across road camber floats otherwise (L3G grounding audit)' },
 ];
 
 /** A placed (or in-flight) instance plus the tier it needs, so the governor can hide it later. */
@@ -111,12 +113,15 @@ export function buildFormaProps(game: Game): THREE.Group | null {
     if (!shownAt(spec.minTier, game.quality.tier)) continue;
 
     const { x, z } = spec;
-    const y = spec.y === 'ground' ? world.ctx.y(x, z) : spec.y;
+    const y = (spec.y === 'ground' ? world.ctx.y(x, z) : spec.y) + (spec.yOff ?? 0);
     const rec: Placed = { obj: null, minTier: spec.minTier };
     placed.push(rec);
 
     // Async fill-in — a missing .glb resolves null and the prop simply never appears.
-    void ModelLibrary.place(`/models/${spec.url}.glb`, new THREE.Vector3(x, y, z), spec.rotY, 1).then((obj) => {
+    // merge:true places from the per-material merged template: forma packs are 24-40
+    // primitives, SwiftShader is draw-bound (L3G census: +245 calls unmerged), so world
+    // dressing always draws a prop as one mesh per material.
+    void ModelLibrary.place(`/models/${spec.url}.glb`, new THREE.Vector3(x, y, z), spec.rotY, 1, undefined, { merge: true }).then((obj) => {
       if (!obj) return;
       obj.name = spec.tag;
       // Honour the tier as it is NOW: the governor may have stepped down mid-load.

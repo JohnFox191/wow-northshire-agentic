@@ -77,6 +77,9 @@ CATALOG dims on every asset; no flags raised.
   - `abbey_pew_row` — tris_drawn **1 132**, unique 1 132, meshes 6, mats 3
     (`abbey_stone`, `abbey_wood`, `abbey_wood_dark`), **53.8 KB** → PASS. Lead: fold into
     the batch-2 table below (numbers are live, awaiting a visual re-inspection pass).
+    *[Lead note: that Run B row caught the crafter's mid-iteration file; the shipped
+    `abbey_pew_row` audited **992 tris / 47.7 KB** at final — the batch-2 table and the
+    18-file closing run are the numbers of record.]*
 
 Re-run any time with `node tools/forma/audit_props.cjs` (exit 1 if any file is
 unparseable, over budget, or the page logs an error).
@@ -85,18 +88,17 @@ unparseable, over budget, or the page logs an error).
 
 ## New hero props (forma-forge batch 2)
 
-**Numbers are measured, not claimed** — but only for the props that have actually landed
-as a `.glb` in `public/models/` at inspection time. Of the 12 batch-2 props, **6 had
-shipped** (the `tris_drawn`/`KB`/material names below are read straight from the shipped
-bytes — see [Verification](#verification-final-audit-status) for the exact method); **6
-had no `.glb` yet** (the crafter lanes were still writing/revising files while this ran,
-so their budget cells are `NOT SHIPPED` and their material scheme is the **design** intent
-from their L3 spec, not a measurement — flagged so it is never mistaken for audit output).
-`purpose` / `placed-by` / `lore ref` come from the L2/L3 design specs + the live
-`src/world/FormaProps.ts` PROP_TABLE (every batch-2 prop is placed by `FormaProps` /
-`ModelLibrary`, unlike the existing 6 which are still Phase-5). Re-run
-`node tools/forma/audit_props.cjs` once all 12 have landed to overwrite the `NOT SHIPPED`
-rows with harness numbers.
+**Numbers are measured, not claimed** — every row below was read from the shipped `.glb`
+bytes in `public/models/` by `tools/forma/audit_props.cjs` (see
+[Verification](#verification-final-audit-status) for the exact method). All **12 batch-2
+props have landed**; the closing audit pass reports **18 files, ALL PASS, exit 0**
+(worst case `mine_lift_frame` at 1 388 drawn tris / 82.9 KB = 35 % / 28 % of the caps;
+set totals for all 18: 18 960 drawn tris, 896.5 KB). An independent glTF-JSON reader and
+the L4 critic's fresh `--strict` rebuilds (SHA-256 byte-identity) reproduce the same
+numbers — no figure below is a crafter claim. `purpose` / `placed-by` / `lore ref` come
+from the L2/L3 design specs + the live `src/world/FormaProps.ts` PROP_TABLE (every batch-2
+prop is placed by `FormaProps` / `ModelLibrary`, unlike the existing 6 which are still
+Phase-5). Re-run `node tools/forma/audit_props.cjs` any time to reproduce the table.
 
 | name | purpose | tris_drawn | file KB | material scheme | placed-by | lore ref |
 |---|---|---|---|---|---|---|
