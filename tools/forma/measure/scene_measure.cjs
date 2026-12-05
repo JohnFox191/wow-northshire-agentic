@@ -31,8 +31,11 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const http = require('http');
-const { spawnSync } = require('child_process');
+const cp = require('child_process');
+const { spawnSync } = cp;
 const { chromium } = require('/usr/local/lib/node_modules/playwright-core');
+// pure readers for the game's own data (placement table, wall bands) — shared with rejoin_audit.cjs
+const { readPlacementTable, parseWallBands, gradeAudit } = require('./src_introspection.cjs');
 
 const ROOT = path.resolve(__dirname, '../../..');
 const SCRATCH = '/tmp/opencode/forma-forge/measure';
@@ -53,6 +56,9 @@ const ORBIT_PITCH = 0.5;     // radians
 const FLOAT_FLAG_CM = 12;
 const SINK_FLAG_CM = 30;
 const SLOPE_FLAG_CM = 40;
+// how far uphill ground may stand above a flat base before the prop counts as buried
+const BURY_FLAG_CM = 30;
+const AUDIT_TH = { floatCm: FLOAT_FLAG_CM, sinkCm: SINK_FLAG_CM, buryCm: BURY_FLAG_CM, slopeSpreadCm: SLOPE_FLAG_CM };
 const FRAME_CAP_MS = 15000;  // hard wall cap on any single frame wait (never used as a rate)
 
 // ───────────────────────────────────────────────────────────── args
@@ -68,10 +74,28 @@ const WAIT_ASSETS_MIN = parseFloat(flag('wait-assets', '35'));
 const WITH_GOVERNOR = WITH_GOVERNOR_VALUE();
 function WITH_GOVERNOR_VALUE() { const a = process.argv.slice(2); return !a.includes('--no-settier') && !a.includes('--quick'); }
 const NO_DYNAMIC = process.argv.includes('--no-bus');   // framing-check pass: skip the dynamic phases
+/** Which side of the integrator's fix commit this run is, stamped into meta.baselineKind so two
+ *  result.json files can never be confused with each other. */
+const BASELINE = flag('baseline', 'UNSTAMPED');
+/** `--poses=a,f,g` — measure only these camera poses. The grounding audit covers the whole placed
+ *  group regardless of pose, so re-grading three props after a re-spot costs 4 minutes, not 30. */
+const POSE_ONLY = flag('poses', '') ? flag('poses', '').split(',').map((x) => x.trim()).filter(Boolean) : null;
+/** `--addpose=px,pz,ax,az` (repeatable) — stand the camera somewhere the fixed table does not go,
+ *  aimed at a prop that has just been re-spotted off-poses (e.g. a log pile moved to (107,2)).
+ *  Same rig and the same census discipline as the built-in poses. */
+const EXTRA_POSES = process.argv.filter((a) => a.startsWith('--addpose=')).map((a, i) => {
+  const n = a.slice(10).split(',').map(Number);
+  if (n.length !== 4 || n.some((v) => !Number.isFinite(v))) throw new Error(`bad --addpose=${a.slice(10)} (want px,pz,ax,az)`);
+  return { key: `custom_${i + 1}_${n[2]}_${n[3]}`, p: [n[0], n[1]], aim: [n[2], n[3]], desc: `ad-hoc look at (${n[2]},${n[3]}) from (${n[0]},${n[1]})` };
+});
 
 const log = (...a) => console.error('[l3g]', ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const loadNow = () => ({ loadavg: os.loadavg().map((x) => +x.toFixed(1)), uptimeSec: Math.round(os.uptime()), cpus: os.cpus().length });
+/** the SHA the bundle is compiled from — read at BUILD time, not aggregation time, because a shared
+ *  branch keeps moving while a long measurement run is in progress. */
+const gitSha = () => { try { return cp.execSync('git rev-parse HEAD', { cwd: ROOT, encoding: 'utf8' }).trim(); } catch { return 'UNKNOWN'; } };
+let shaAtBuild = 'NOT_CAPTURED';
 
 // ───────────────────────────────────────────────────────────── camera poses (task spec)
 // p = player teleport (x,z); aim = world point to face (yaw only, same maths as __WOW_DEBUG__.aimAt)
@@ -88,22 +112,6 @@ const INTERIOR = [
   { key: 'h_abbey_interior_pewrow', p: [5.5, 8], aim: [6.1, -3], desc: 'nave interior (5.5,8) looking north at the pew row + transept altar' },
   { key: 'i_abbey_interior_altar', p: [4, 10], aim: [11.5, -3], desc: 'nave interior (4,10) toward the transept altar' },
 ];
-
-// ───────────────────────────────────────────────────────────── FormaProps introspection
-/** expected .glb urls + per-tier instance counts, read straight out of the real placement table */
-function readPlacementTable() {
-  if (!fs.existsSync(FORMA_PROPS)) return null;
-  const src = fs.readFileSync(FORMA_PROPS, 'utf8');
-  const rows = [];
-  const re = /\{\s*url:\s*'([^']+)'[\s\S]*?minTier:\s*'(minimal|low|full)'[\s\S]*?tag:\s*'([^']*)'/g;
-  let m;
-  while ((m = re.exec(src))) rows.push({ url: m[1], minTier: m[2], tag: m[3] });
-  if (!rows.length) return null;
-  const urls = [...new Set(rows.map((r) => r.url))].sort();
-  const rank = { minimal: 0, low: 1, full: 2 };
-  const instancesAt = (tier) => rows.filter((r) => rank[r.minTier] <= rank[tier]).length;
-  return { rows, urls, instancesAt };
-}
 
 /** A) re-export the real module, B) a loudly-named stub — so a peer file that has not landed yet
  *  can never turn the scratch build red (the harness then reports "FormaProps missing"). */
@@ -140,7 +148,7 @@ function buildOnce(attempt) {
   log(`vite build attempt ${attempt}: npx ${args.join(' ')}`);
   const r = spawnSync('npx', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 40 * 1024 * 1024 });
   const out = `${r.stdout || ''}${r.stderr || ''}`;
-  if (r.status === 0) { log('build OK'); return { ok: true, attempts: attempt, tail: out.split('\n').slice(-6) }; }
+  if (r.status === 0) { log('build OK'); shaAtBuild = gitSha(); log(`build SHA (stamp): ${shaAtBuild.slice(0, 12)}`); return { ok: true, attempts: attempt, shaBuilt: shaAtBuild, tail: out.split('\n').slice(-6) }; }
   log(`build FAILED (exit ${r.status}):\n${out.split('\n').slice(-20).join('\n')}`);
   return { ok: false, attempts: attempt, tail: out.split('\n').slice(-20) };
 }
@@ -316,7 +324,14 @@ async function runTier(browser, url, tier, { shots, propsAvailable, expectedInst
   const toFirstFrameMsWall = Date.now() - t0;   // WALL clock: cold start incl. shader compiles — never a frame rate
   log(`[${tier}] first rendered frame ${toFirstFrameMsWall} ms wall after goto · game boot ${boot.game_boot_ms_wall} ms wall · tier=${boot.tier} phase=${boot.phase}`);
 
-  const poses = QUICK ? POSES.slice(0, 2) : POSES;
+  let poses = QUICK ? POSES.slice(0, 2) : POSES;
+  if (EXTRA_POSES.length) poses = poses.concat(EXTRA_POSES);
+  if (POSE_ONLY) {
+    const pick = poses.filter((p) => POSE_ONLY.some((k) => p.key === k || p.key.startsWith(k + '_') || k === p.p.join(',')));
+    if (!pick.length) throw new Error(`--poses=${POSE_ONLY} matched nothing; keys are ${POSES.map((p) => p.key).join(',')}`);
+    poses = pick;
+    log(`pose filter active: ${pick.map((p) => p.key).join(', ')}`);
+  }
   const out = { url: target, boot, to_first_frame_ms_wall: toFirstFrameMsWall, consoleErrors, pageErrors, warns, missingWarn, reqFail, modelsNet, phases: {} };
 
   // phase 1 — BEFORE: the same poses with no Forma props in the scene at all
@@ -355,7 +370,10 @@ async function runTier(browser, url, tier, { shots, propsAvailable, expectedInst
 
   // grounding + wall-collision audit of every placed instance (Box3 vs the game's own heightAt)
   out.audit = await page.evaluate(() => window.__MEASURE__.groundAudit());
-  log(`[${tier}] grounding audit: ${(out.audit || []).filter((a) => a.floatCm > FLOAT_FLAG_CM || a.sinkCm > SINK_FLAG_CM).length} off-ground / ${(out.audit || []).length} instances`);
+  // count every grounding failure mode, not just the two a naive float test sees (see README)
+  const offGround = (out.audit || []).filter((a) => a.floatCm > FLOAT_FLAG_CM || a.sinkCm > SINK_FLAG_CM
+    || -(a.floatCm | 0) > BURY_FLAG_CM || -(a.sinkCm | 0) > BURY_FLAG_CM).length;
+  log(`[${tier}] grounding audit: ${offGround}/${(out.audit || []).length} instances not seated on the ground under their own footprint`);
 
   // phase 4 (full boot only) — the DYNAMIC paths, on the already-filled group (--no-bus skips them)
   if (tier === 'full' && addProps && !NO_DYNAMIC) {
@@ -386,55 +404,6 @@ async function runTier(browser, url, tier, { shots, propsAvailable, expectedInst
   return out;
 }
 
-/** The world's solid wall bands, parsed straight out of World.ts so the collision test uses the
- *  game's own data rather than a copy that can drift. */
-function parseWallBands() {
-  const src = fs.readFileSync(path.join(ROOT, 'src/world/World.ts'), 'utf8');
-  const block = /const WALLS[^=]*=\s*\[([\s\S]*?)\n\];/.exec(src);
-  if (!block) return [];
-  const tuple = /\[\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\]/g;
-  const out = [];
-  let m;
-  while ((m = tuple.exec(block[1]))) {
-    // label = a trailing comment on this tuple's line, else the nearest preceding section comment
-    const before = block[1].slice(0, m.index);
-    const line = before.slice(before.lastIndexOf('\n') + 1) + m[0];
-    const tail = (line.split('//')[1] || '').trim();
-    const comments = before.match(/\/\/[^\n]*/g) || [];
-    const section = comments.length ? comments[comments.length - 1].replace(/^\/+\s*/, '').trim() : '';
-    out.push({
-      x0: +m[1], x1: +m[2], z0: +m[3], z1: +m[4],
-      label: tail || section ? `${tail || 'band'}${section && tail ? ` [${section}]` : ''}` : `band ${m[1]},${m[2]},${m[3]},${m[4]}`,
-    });
-  }
-  return out;
-}
-
-/** Join the page-side Box3 audit to the placement table and grade it. */
-function auditCollisions(audit, table, walls) {
-  if (!audit) return null;
-  const byTag = new Map((table ? table.rows : []).map((r) => [r.tag, r]));
-  return audit.map((a) => {
-    const row = byTag.get(a.name) || {};
-    const hits = walls.filter((w) => a.bboxMax[0] > w.x0 && a.bboxMin[0] < w.x1 && a.bboxMax[2] > w.z0 && a.bboxMin[2] < w.z1).map((w) => w.label);
-    const flags = [];
-    // Thresholds are deliberately asymmetric. A deliberate per-prop y-sink (the integrator's
-    // planned −0.25 m road-camber fix) must NOT read as a defect, so a prop may sit up to
-    // SINK_FLAG_CM into the surface before it is called buried; a prop standing proud of the
-    // ground it is supposed to stand on is always wrong, so FLOAT_FLAG_CM stays tight.
-    if (a.floatCm > FLOAT_FLAG_CM) flags.push(`FLOATS ${a.floatCm} cm above the ground under its footprint`);
-    if (a.sinkCm > SINK_FLAG_CM) flags.push(`SINKS ${a.sinkCm} cm below the ground under its footprint`);
-    if (a.groundSpreadCm > SLOPE_FLAG_CM) flags.push(`footprint spans ${a.groundSpreadCm} cm of slope (flat base → downhill feet leave the ground)`);
-    if (hits.length) flags.push(`DRIVEN THROUGH WALL BAND: ${hits.join(' | ')}`);
-    return {
-      tag: a.name, url: row.url || '?', minTier: row.minTier || '?', x: row.x ?? null, z: row.z ?? null,
-      bboxMin: a.bboxMin, bboxMax: a.bboxMax, groundUnderFootprint: a.groundUnderFootprint,
-      floatCm: a.floatCm, sinkCm: a.sinkCm, groundSpreadCm: a.groundSpreadCm,
-      meshes: a.meshes, triangles: a.triangles,
-      wallBandsIntersected: hits, flags,
-    };
-  });
-}
 
 // ───────────────────────────────────────────────────────────── aggregation
 function totalsFor(run, phaseKey) {
@@ -502,6 +471,17 @@ function perPoseTable(run, phaseKey) {
 }
 
 // ───────────────────────────────────────────────────────────── main
+/** `--selftest`: exercise the two static parsers (placement table + wall bands) with no build, no
+ *  browser and no port — the parsers read live src, so this proves the audit's joins are honest. */
+if (process.argv.includes('--selftest')) {
+  const t = readPlacementTable(); const w = parseWallBands();
+  if (!t) { console.error('selftest: could not read the placement table'); process.exit(1); }
+  const unresolved = t.rows.filter((r) => r.x === null || r.z === null);
+  console.log(`selftest: ${t.rows.length} placement rows (${t.rows.length - unresolved.length} with resolved x/z), ${t.urls.length} unique urls, ${w.length} wall bands`);
+  for (const r of t.rows) console.log(`   ${(r.url + ' ').padEnd(22)} x=${String(r.x).padStart(7)} z=${String(r.z).padStart(7)} rotY=${String(r.rotY).padStart(7)} yOff=${String(r.yOff).padStart(5)}  min=${r.minTier.padEnd(8)} ${r.x === null ? 'UNRESOLVED from: ' + r.xExpr : ''}`);
+  console.log('   band labels:', [...new Set(w.map((b) => b.label))].join(' | '));
+  process.exit(0);
+}
 (async () => {
   fs.mkdirSync(SCRATCH, { recursive: true });
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -560,7 +540,7 @@ function perPoseTable(run, phaseKey) {
       }])),
       totals_added: totalsFor(run, 'after'),
       wiring: { addProps: run.addProps, error: run.propsError, expectedInstances: table ? table.instancesAt(tier) : null, per_asset_cost: perAssetCost(run, table) },
-      collision_audit: auditCollisions(run.audit, table, wallBands),
+      collision_audit: gradeAudit(run.audit, table, wallBands, AUDIT_TH),
       boot: { to_first_frame_ms_wall: run.to_first_frame_ms_wall, game_boot_ms_wall: run.boot.game_boot_ms_wall, tierAtBoot: run.boot.tier, qualityAtBoot: run.boot.qualityAtBoot, sceneBeforeProps: run.boot.scene },
       consoleErrors: run.consoleErrors, pageErrors: run.pageErrors, warns: run.warns, reqFail: run.reqFail,
       modelsNet: run.modelsNet, loadAtEnd: run.loadAtEnd,
@@ -604,6 +584,10 @@ function perPoseTable(run, phaseKey) {
   const result = {
     meta: {
       tool: 'tools/forma/measure/scene_measure.cjs', scratchEntry: 'tools/forma/measure/entry.ts', when: new Date().toISOString(),
+      /** SHA the DIST BUNDLE was built from (container-wide stamping policy). Captured right after
+       *  the vite build, not at aggregation time, because a shared branch moves under a long run. */
+      shaBuilt: shaAtBuild, shaBuiltShort: shaAtBuild.slice(0, 7),
+      buildClass: 'branch build via scratch measure bundle (lane entry.ts mirrors main.ts; NOT merged main)',
       commitReadonly: spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim(),
       branchReadonly: spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim(),
       wiringDoc: 'docs/FORMA_PLACEMENT.md §1', dist: DIST, url, port,
@@ -623,8 +607,8 @@ function perPoseTable(run, phaseKey) {
       /** Clock labels live in the KEY NAMES (coordinator ruling msg_61e667227fd6): *_wall = host
        *  performance.now/Date, *_frames = renderer.info.render.frame counter, *_sim_s = game.time
        *  (dt-clamped). renderer.info census values are clock-free and carry capture pose + tier. */
-      baselineKind: 'PRE-FIX BASELINE — measured before the integrator\'s three fixes (ModelLibrary per-material merge pass, moving the two transept-crossing pew rows south, per-prop −0.25 m waygate y-sink). Re-run the same command after those commits to get the post-fix delta.',
-      auditThresholdsCm: { floatFlag: FLOAT_FLAG_CM, sinkFlag: SINK_FLAG_CM, slopeSpreadFlag: SLOPE_FLAG_CM },
+      baselineKind: `${BASELINE} — commit under test is meta.commitReadonly; PRE-FIX = before the integrator's merge pass / pew-row move / waygate sink (5bff565), POST-FIX = at or after it`,
+      auditThresholdsCm: { floatFlag: FLOAT_FLAG_CM, sinkFlag: SINK_FLAG_CM, buryFlag: BURY_FLAG_CM, slopeSpreadFlag: SLOPE_FLAG_CM },
       clockLegend: {
         _wall: 'host wall clock (performance.now / Date.now): page boot, first frame after goto, async asset-fill await, harness duration. Durations ONLY — never converted into a frame rate.',
         _frames: 'renderer.info.render.frame counter: how many REAL frames a pose was held / the census spaced by. Clock-free.',
@@ -638,7 +622,7 @@ function perPoseTable(run, phaseKey) {
     totals_added: Object.fromEntries(Object.entries(perTier).map(([k, v]) => [k, v.totals_added])),
     missing_assets: missingAssets,
     grounding_and_collision_flags: Object.entries(perTier).flatMap(([tier, t]) =>
-      (t.collision_audit || []).filter((a) => a.flags.length).map((a) => ({ tier, url: a.url, tag: a.tag, at: [a.x, a.z], flags: a.flags }))),
+      (t.collision_audit || []).filter((a) => a.flags.length).map((a) => ({ tier, url: a.url, tag: a.tag, at: [a.x, a.z], center: a.center, yOff: a.yOff, baseBuriedCm: a.baseBuriedCm, footAirGapCm: a.footAirGapCm, join_stale: a.join_stale, join_drift_m: a.join_drift_m, flags: a.flags }))),
     wall_bands_parsed: wallBands.length,
     screenshots: shots,
   };
@@ -689,7 +673,12 @@ function perPoseTable(run, phaseKey) {
   const flags = result.grounding_and_collision_flags.filter((f) => f.tier === firstTier);
   L.push(`── grounding / wall-collision audit (${result.wall_bands_parsed} wall bands parsed out of World.ts) ──`);
   if (!flags.length) L.push('   clean: no float, no sink, no wall-band intersection');
-  for (const f of flags) L.push(`   ${String(f.url).padEnd(24)} @(${f.at[0]},${f.at[1]})  ${f.flags.join('  +  ')}`);
+  for (const f of flags) {
+    // the table's x/z and the measured bbox centre should agree; if they don't, say so out loud
+    const where = f.at[0] == null ? `placed@(${f.center})`
+      : (f.join_stale ? `table(${f.at}) but placed@(${f.center}) — ${f.join_drift_m} m apart, CHECK THE PARSER` : `at(${f.at})`);
+    L.push(`   ${String(f.url).padEnd(24)} ${String(where).padEnd(44)} ${f.flags.join('  +  ')}`);
+  }
   L.push('');
   L.push('screenshots (1280×720 JPEG q90):');
   for (const s of shots) L.push(`   ${s.file}  ${(s.bytes / 1024).toFixed(0)} kB  [${s.tier}/${s.phase}]`);

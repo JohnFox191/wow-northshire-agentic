@@ -149,7 +149,7 @@ const countTree = (root: THREE.Object3D) => {
 const M = {
   /** set once the harness surface exists and the world has built */
   ready: true,
-  version: 'l3g-2',
+  version: 'l3g-4',  // l3g-4: analytic oriented footprint (aabb-in-aabb inflation fixed); l3g-3 introduced oriented sampling
   /** WALL clock (performance.now): page-module boot, incl. World.init + every system init */
   bootMsWall: Math.round(performance.now() - bootedAt),
   webglRenderer: '',
@@ -302,6 +302,22 @@ const M = {
    *  solid WALLS bands (an overlap = the prop is driven through a wall). The driver joins these
    *  back to the placement table by `tag` and does the wall test, so the wall data stays in one
    *  place (World.ts) instead of being duplicated here. */
+  /** Grounding + collision audit for every placed instance: the real world-space Box3 of the
+   *  placed prop against (a) the game's own heightAt sampled under the FOOTPRINT and (b) the
+   *  world's solid WALLS bands (an overlap = the prop is driven through a wall — the driver does
+   *  that test, so wall data stays in one place, World.ts).
+   *
+   *  SAMPLING IS ON THE ORIENTED FOOTPRINT. Two naive attempts both lie:
+   *   - AABB corners measure ground up to ~1.7 m outside a long prop turned 33.7° (the 7.09 × 1.83 m
+   *     waygate has a 6.76 × 5.36 m AABB), inflating relief ~2×;
+   *   - pushing the world Box3 back through the instance's inverse matrix does NOT recover the
+   *     footprint, because Box3.applyMatrix4 re-axis-aligns what it transforms: rotating a box
+   *     inflates it, so the "local" box came out 8.6 × 8.21 m for that same arch.
+   *  So solve it analytically. A placement is yaw + (uniform) scale, and a w × d rectangle turned by
+   *  θ has world AABB  W = w·|cosθ| + d·|sinθ|,  D = w·|sinθ| + d·|cosθ|.  That 2×2 system inverts
+   *  exactly (det = cos2θ; singular only at θ = ±45°, where the AABB is used and the artifact says
+   *  so), giving the true w × d, and the real corners are then  centre + a·(cosθ,−sinθ) + b·(sinθ,cosθ).
+   *  Nine points: four corners, four edge midpoints, centre. */
   groundAudit: () => {
     const g = propsGroup();
     const world = game.world;
@@ -310,11 +326,22 @@ const M = {
     for (const c of g.children) {
       const box = new THREE.Box3().setFromObject(c);
       if (box.isEmpty()) continue;
-      const cx = (box.min.x + box.max.x) / 2;
-      const cz = (box.min.z + box.max.z) / 2;
-      const pts: Array<[number, number]> = [
-        [box.min.x, box.min.z], [box.max.x, box.min.z], [box.min.x, box.max.z], [box.max.x, box.max.z], [cx, cz],
-      ];
+      const W = box.max.x - box.min.x, D = box.max.z - box.min.z;
+      const th = c.rotation.y, cs = Math.abs(Math.cos(th)), sn = Math.abs(Math.sin(th));
+      const det = cs * cs - sn * sn;
+      let w = W, d = D, mode = 'aabb-9pt (|cos2θ|≈0: footprint not recoverable)';
+      if (Math.abs(det) > 1e-3) {
+        const rw = (W * cs - D * sn) / det, rd = (D * cs - W * sn) / det;
+        if (rw > 0 && rd > 0) { w = rw; d = rd; mode = 'obb-9pt-analytic'; }
+      }
+      const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
+      const ux = Math.cos(th), uz = -Math.sin(th), vx = Math.sin(th), vz = Math.cos(th);
+      const half = [-w / 2, 0, w / 2], halfz = [-d / 2, 0, d / 2];
+      const pts: Array<[number, number]> = [];
+      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [1, 0], [0, 1], [-1, 0], [0, 0]] as Array<[number, number]>) {
+        const A = a * w / 2, B = b * d / 2;
+        pts.push([+(cx + A * ux + B * vx).toFixed(2), +(cz + A * uz + B * vz).toFixed(2)]);
+      }
       const gh = pts.map(([x, z]) => world.heightAt(x, z));
       const gmin = Math.min(...gh);
       const gmax = Math.max(...gh);
@@ -322,6 +349,9 @@ const M = {
         name: c.name, visible: c.visible,
         bboxMin: [+box.min.x.toFixed(2), +box.min.y.toFixed(2), +box.min.z.toFixed(2)],
         bboxMax: [+box.max.x.toFixed(2), +box.max.y.toFixed(2), +box.max.z.toFixed(2)],
+        footprintSamples: pts.length, footprintMode: mode,
+        footprintSize: [+w.toFixed(2), +d.toFixed(2)], aabbSize: [+W.toFixed(2), +D.toFixed(2)], rotY: +th.toFixed(3),
+        footprintCorners: pts, groundSamples: gh.map((v) => +v.toFixed(2)),
         groundUnderFootprint: [Number(gmin.toFixed(2)), Number(gmax.toFixed(2))],
         floatCm: Math.round((box.min.y - gmax) * 100),
         sinkCm: Math.round((gmin - box.min.y) * 100),
