@@ -63,7 +63,8 @@ export const NPCS: NpcDef[] = [
     gossip: [
       // [V]
       'Let\'s see here... Oh my! Milly\'s grapes have been saved! ... May the Light bless you, <name>, and keep you safe!',
-      // [V] wiki *Brother Neals* — the bell-tower route, quoted as gossip flavour
+      // [A] authored as Neals' in-voice paraphrase of the wiki *Brother Neals* bell-tower
+      // directions — that quote is narrator voice, not a spoken line (deck CD1 P1-4 retag).
       'The storeroom is up the stair, child — second room on the right, but turn left before you enter and climb. The bell is at the top, and so am I.',
     ],
     model: 'monk',
