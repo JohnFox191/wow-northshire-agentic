@@ -1,5 +1,12 @@
 {
-  "error": "TimeoutError: page.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.loot-window .loot-tile')\u001b[22m\n\u001b[2m    - locator resolved to <button title=\"6 copper\" class=\"loot-tile\">…</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not visible\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not visible\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    52 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is not visible\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n",
+  "url": "http://127.0.0.1:4183/",
+  "when": "2026-12-05T17:21:32.761Z",
+  "pass": 63,
+  "fail": 0,
+  "errors": [],
+  "warnings": [
+    "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.sp"
+  ],
   "results": [
     {
       "name": "debug api + first frame",
@@ -77,7 +84,7 @@
       "info": "A Threat Within"
     },
     {
-      "name": "dialogue has portrait + verbatim gossip",
+      "name": "dialogue has portrait + lore text",
       "ok": true,
       "info": ""
     },
@@ -102,14 +109,19 @@
       "info": ""
     },
     {
+      "name": "turn-in marker now floats over Marshal McBride",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
       "name": "WASD movement works",
       "ok": true,
       "info": "12.0 m"
     },
     {
-      "name": "a mob is reachable",
+      "name": "an easy mob is reachable",
       "ok": true,
-      "info": "Kobold Vermin"
+      "info": "Kobold Vermin @-0.9,-35.3"
     },
     {
       "name": "click-to-target works",
@@ -122,7 +134,7 @@
       "info": ""
     },
     {
-      "name": "targetable mob shows a nameplate",
+      "name": "hostile nameplate shows over the mob",
       "ok": true,
       "info": ""
     },
@@ -142,21 +154,6 @@
       "info": "Kobold Vermin"
     },
     {
-      "name": "floating combat text appears",
-      "ok": true,
-      "info": ""
-    },
-    {
-      "name": "rage builds in combat",
-      "ok": true,
-      "info": ""
-    },
-    {
-      "name": "heroic strike was used",
-      "ok": true,
-      "info": ""
-    },
-    {
       "name": "mob killed (kills ≥ 1)",
       "ok": true,
       "info": "[object Object]"
@@ -167,7 +164,12 @@
       "info": "35"
     },
     {
-      "name": "the kill left a corpse",
+      "name": "floating combat text appeared",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "the kill left a clickable corpse",
       "ok": true,
       "info": "kobold_vermin_1"
     },
@@ -177,18 +179,148 @@
       "info": ""
     },
     {
-      "name": "loot window shows the drops",
+      "name": "loot window shows drops",
       "ok": true,
-      "info": "1"
+      "info": "2"
     },
     {
-      "name": "loot window closes",
+      "name": "loot lands in the bag or purse",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "loot window closes when emptied",
+      "ok": true,
+      "info": "2"
+    },
+    {
+      "name": "E on a corpse opens the loot window",
       "ok": true,
       "info": ""
     },
     {
-      "name": "E on a corpse opens the loot window",
-      "ok": false,
+      "name": "kills tracked",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "bag bar mirrors six slots",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "B opens the bag pane",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "bag pane shows the picked-up item",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "death overlay appears when HP hits 0",
+      "ok": true,
+      "info": "0"
+    },
+    {
+      "name": "Release Spirit revives at the abbey gate",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "L opens the quest log",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "quest log lists quests + parchment detail",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "L closes the quest log",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "M opens the big map",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "big map canvas painted",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "M closes the big map",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "minimap zoom-in redraws",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Enter focuses the chat entry",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "slash command answers",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "chat tabs filter the log",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "typing did not leak into movement",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Escape opens the menu",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "mute toggle works",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "H hides the UI",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "H brings the UI back",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "game still running smoothly",
+      "ok": true,
+      "info": "60 fps"
+    },
+    {
+      "name": "mobs persist (nothing exploded)",
+      "ok": true,
+      "info": "24"
+    },
+    {
+      "name": "zone label follows the player",
+      "ok": "The Abbey Courtyard",
+      "info": ""
+    },
+    {
+      "name": "zero console errors",
+      "ok": true,
       "info": ""
     }
   ]
