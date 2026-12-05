@@ -101,6 +101,18 @@ export function buildSky(mats: Mats): Sky {
   cc.clearRect(0, 0, 128, 128);
   const R = mulberry32(77);
   for (let i = 0; i < 16; i++) blobWrap(cc, 64 + (R() - 0.5) * 70, 64 + (R() - 0.5) * 46, 14 + R() * 26, rgba(0xffffff, 0.5 + R() * 0.4), 128, 128);
+  // B34: blobWrap TILES its blobs across the borders, so the puff filled the quad right to its
+  // rectangular edge → a stretched near-flat card, seen from below against the sky, foreshortened
+  // into a mottled grey RECTANGLE (upper-left at the east-bridge pose). Multiply the alpha by a
+  // radial vignette so every card fades to fully transparent at its border: a soft oval puff at
+  // any orientation/stretch. Zero new draws (same InstancedMesh + material).
+  cc.globalCompositeOperation = 'destination-in';
+  const vg = cc.createRadialGradient(64, 64, 0, 64, 64, 64);
+  vg.addColorStop(0, 'rgba(255,255,255,1)');
+  vg.addColorStop(0.6, 'rgba(255,255,255,0.82)');
+  vg.addColorStop(1, 'rgba(255,255,255,0)');
+  cc.fillStyle = vg; cc.fillRect(0, 0, 128, 128);
+  cc.globalCompositeOperation = 'source-over';
   const ct = toTex(cloudTex.canvas);
   ct.wrapS = ct.wrapT = THREE.ClampToEdgeWrapping;
   const cloudMat = uni('cloudCard', { map: ct, color: 0xf7fbff, transparent: true, opacity: 0.55, depthWrite: false, fog: false });
