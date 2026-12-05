@@ -305,6 +305,11 @@ export class CombatSystem implements System {
   private hoverPick(): void {
     const game = this.game;
     if (RT.phase !== 'play') { RT.hover = null; return; }
+    // the cursor is over a HUD panel (bag pane, loot window, chat …) — no world tooltip
+    const over = document.elementFromPoint(
+      (game.input.mouseNDC.x * 0.5 + 0.5) * window.innerWidth,
+      (-game.input.mouseNDC.y * 0.5 + 0.5) * window.innerHeight);
+    if (over && over !== game.renderer.domElement) { RT.hover = null; return; }
     const h = this.pick(game.input.mouseNDC.x, game.input.mouseNDC.y);
     RT.hover = h && h.type !== 'self' && h.type !== 'corpse' ? { type: h.type, id: h.id }
       : h && h.type === 'corpse' ? { type: 'mob', id: h.id } : null;
@@ -527,7 +532,7 @@ export class CombatSystem implements System {
     if (!state) return false;
     if (!state.usable) {
       // Classic stays quiet on cooldowns ("3.1 sec" is a tooltip, not a chat message)
-      if (state.reason && !/^\d/.test(state.reason)) {
+      if (state.reason && !/^\d/.test(state.reason) && state.reason !== 'Global Cooldown') {
         this.game.bus.emit('chat', { channel: 'system', text: state.reason });
       }
       this.emitSfx('error');
@@ -568,7 +573,7 @@ export class CombatSystem implements System {
         const n = RT.enemy?.fearNear(p.position.x, p.position.z, 8, 3) ?? 0;
         this.setRage(this.playerRage - def.rage);
         this.cds[id] = def.cd;
-        this.game.bus.emit('chat', { channel: 'combat', text: n ? `You frighten ${n} enemies.` : 'You shout, but no enemy cowers.' });
+        this.game.bus.emit('chat', { channel: 'combat', text: n ? `You frighten ${n} ${n === 1 ? 'enemy' : 'enemies'}.` : 'You shout, but no enemy cowers.' });
         break;
       }
       case 'rend': {
