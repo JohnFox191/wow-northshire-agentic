@@ -67,6 +67,7 @@ async function assertFreshBoot(page, opts) {
   return ok ? { ok: true, reason: 'nosave=1 honoured; no #save-prompt', saveIsolation: 'enforced' } : { ok: false, reason: 'boot isolation broken: ignored=' + JSON.stringify(p.ignored) + ' prompt=' + p.prompt, saveIsolation: 'violated' };
 }
 let __bootIso = null;
+let __sent = null;
 
 
 const withQuery = (base, qs) => (qs ? base + (base.includes('?') ? '&' : '?') + qs : base);
@@ -143,6 +144,7 @@ async function tierBody(ctx, url, tier) {
   await page.keyboard.down('KeyW'); await page.waitForTimeout(1200);
   const walk = await measure(page, WALK_S); await page.keyboard.up('KeyW');
   const after = await page.evaluate(QPROBE).catch(() => null);
+  if (!__sent) { try { __sent = await drainSentinels(page); } catch (e) { /* reported as harvest-failed */ } }
   const mpix = (() => { if (!atBoot || !atBoot.canvas_px) return null; const m = /(\d+)x(\d+)/.exec(atBoot.canvas_px); return m ? Math.round((+m[1] * +m[2]) / 1e6 * 100) / 100 : null; })();
   return {
     tier_requested: tier, url,
@@ -189,6 +191,9 @@ let __browser = null;
     url: URL_, viewport: `${W}x${H}`, scene: 'abbey_plaza(0,22)->tower',
     cost_matrix: done.map((r) => ({ tier: r.tier_requested, effective_mpix: r.effective_mpix, render_scale: r.render_scale, idle_fps: r.idle_fps, idle_fps_per_mpix: r.idle_fps_per_mpix, walk_fps: r.walk_fps, tier_stayed_locked: r.tier_stayed_locked })),
     save_isolation: __bootIso ? __bootIso.saveIsolation : 'not-probed',
+    sentinels: __sent ? __sent.sentinels : 'not-harvested',
+    sentinel_rows: __sent ? (__sent.sentinel_rows || []) : [],
+    sentinel_gaps: __sent ? (__sent.sentinel_gaps || []) : [],
     boot_isolation_reason: __bootIso ? __bootIso.reason : null,
     tiers, duration_s: r1((Date.now() - t0) / 1000),
     // QA-1 (candidate for the Director's table): the declared DebugSnapshot.quality

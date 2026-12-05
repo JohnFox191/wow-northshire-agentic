@@ -211,11 +211,15 @@ function bandStats(im, file) {
       b8_adjudication: { hint: b8_hint, reason: b8_reason, shot_to_look_at: 'bridge_water_side.jpg', baseline_shot: 'playtests/director_baseline/04_east_bridge.jpg', bands_water_side: b },
       boot_isolation_reason: bootIso.reason,
       save_isolation: bootIso.saveIsolation,
+      sentinels: __sent.sentinels,
+      sentinel_rows: __sent.sentinel_rows || [],
+      sentinel_gaps: __sent.sentinel_gaps || [],
       checks, drive, screenshots: shots, webgl_renderer: gl,
       page_errors: errors.page.slice(0, 12), page_error_count: errors.page.length,
       console_errors: errors.console.slice(0, 12), console_error_count: errors.console.length,
       total_s: Math.round((Date.now() - t0) / 100) / 10,
     };
+    const __sent = await drainSentinels(page);
     await browser.close().catch(() => {});
     fs.writeFileSync(path.join(OUT, 'telemetry.json'), JSON.stringify(summary, null, 2));
     console.log(JSON.stringify(summary));
