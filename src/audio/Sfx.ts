@@ -1,0 +1,265 @@
+/**
+ * Procedural SFX bank (plan §9): every ear-cons of Classic Northshire synthesised from
+ * oscillators and noise — sword whoosh, flesh thud, wolf bark-yip, kobold squeal, Defias
+ * grunt, harp gliss (accept), double chime + coin cascade (turn-in), objective ting,
+ * 3-note brass level-up fanfare, bell toll, bag rustle, error thud. No audio assets.
+ */
+
+export type SfxName =
+  | 'swing' | 'swing_crit' | 'hit_flesh' | 'hit_taken' | 'clang' | 'wolf_bark' | 'wolf_bite'
+  | 'wolf_yelp' | 'kobold_squeak' | 'defias_grunt' | 'mob_death' | 'shout' | 'charge' | 'rend'
+  | 'heal' | 'levelup' | 'levelup_soft' | 'quest_accept' | 'quest_turnin' | 'coins'
+  | 'objective_ting' | 'error' | 'window_open' | 'window_close' | 'bag_rustle' | 'bag_open'
+  | 'map_open' | 'page_turn' | 'loot_pickup' | 'boot' | 'death' | 'target_lock' | 'bell_toll'
+  | 'quest_fanfare';
+
+let noiseBuffer: AudioBuffer | null = null;
+
+export function getNoise(ctx: AudioContext): AudioBuffer {
+  if (noiseBuffer && noiseBuffer.sampleRate === ctx.sampleRate) return noiseBuffer;
+  const len = Math.floor(ctx.sampleRate * 2);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  let b0 = 0, b1 = 0, b2 = 0;   // cheap pink-ish noise
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    b0 = 0.99765 * b0 + w * 0.099;
+    b1 = 0.963 * b1 + w * 0.2965;
+    b2 = 0.57 * b2 + w * 1.0526;
+    d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.22;
+  }
+  noiseBuffer = buf;
+  return buf;
+}
+
+interface VoiceBus { ctx: AudioContext; out: GainNode }
+
+/** One-shot helpers. `t` is the ctx time to start at. */
+export class SfxBank {
+  constructor(private bus: VoiceBus) {}
+
+  private get ctx(): AudioContext { return this.bus.ctx; }
+
+  private gainEnv(t: number, dur: number, peak: number, attack = 0.005): GainNode {
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.connect(this.bus.out);
+    return g;
+  }
+
+  private tone(t: number, type: OscillatorType, f0: number, f1: number, dur: number, peak: number, attack = 0.006): OscillatorNode {
+    const o = this.ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    o.connect(this.gainEnv(t, dur, peak, attack));
+    o.start(t);
+    o.stop(t + dur + 0.02);
+    return o;
+  }
+
+  private noise(t: number, dur: number, peak: number, filter: 'low' | 'high' | 'band', f0: number, f1: number, q = 1): void {
+    const src = this.ctx.createBufferSource();
+    src.buffer = getNoise(this.ctx);
+    src.loop = true;
+    const bq = this.ctx.createBiquadFilter();
+    bq.type = filter === 'low' ? 'lowpass' : filter === 'high' ? 'highpass' : 'bandpass';
+    bq.frequency.setValueAtTime(f0, t);
+    bq.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+    bq.Q.value = q;
+    src.connect(bq);
+    bq.connect(this.gainEnv(t, dur, peak));
+    src.start(t);
+    src.stop(t + dur + 0.02);
+  }
+
+  private pluck(t: number, freq: number, dur = 0.5, peak = 0.16, type: OscillatorType = 'triangle'): void {
+    const o = this.ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.bus.out);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+
+  play(name: SfxName, when = 0): void {
+    const t = this.ctx.currentTime + when;
+    switch (name) {
+      case 'swing':
+        this.noise(t, 0.16, 0.22, 'band', 1700, 420, 1.3);
+        break;
+      case 'swing_crit':
+        this.noise(t, 0.2, 0.3, 'band', 2400, 500, 1.6);
+        this.tone(t + 0.02, 'square', 980, 720, 0.35, 0.06);
+        break;
+      case 'hit_flesh':
+        this.noise(t, 0.09, 0.3, 'low', 700, 180);
+        this.tone(t, 'sine', 130, 62, 0.16, 0.28);
+        break;
+      case 'hit_taken':
+        this.noise(t, 0.13, 0.34, 'low', 520, 120);
+        this.tone(t, 'sine', 96, 48, 0.22, 0.34);
+        break;
+      case 'clang':
+        this.tone(t, 'square', 1420, 900, 0.4, 0.1);
+        this.tone(t, 'square', 2110, 1500, 0.3, 0.05);
+        this.noise(t, 0.2, 0.16, 'high', 2600, 1800);
+        break;
+      case 'wolf_bark':
+        for (let i = 0; i < 2; i++) {
+          const tt = t + i * 0.19;
+          this.tone(tt, 'sawtooth', 470, 210, 0.13, 0.2);
+          this.tone(tt, 'square', 240, 130, 0.11, 0.09);
+          this.noise(tt, 0.1, 0.1, 'band', 1300, 700, 2);
+        }
+        break;
+      case 'wolf_bite':
+        this.noise(t, 0.1, 0.24, 'low', 900, 250);
+        this.tone(t, 'triangle', 210, 90, 0.12, 0.2);
+        break;
+      case 'wolf_yelp':
+        this.tone(t, 'sawtooth', 380, 900, 0.16, 0.16);
+        this.tone(t + 0.14, 'sawtooth', 820, 240, 0.3, 0.13);
+        break;
+      case 'kobold_squeak':
+        this.tone(t, 'sine', 900, 2100, 0.18, 0.16);
+        this.tone(t + 0.02, 'sine', 1500, 2600, 0.16, 0.08);
+        this.noise(t, 0.2, 0.07, 'band', 3200, 1800, 6);
+        break;
+      case 'defias_grunt':
+        this.tone(t, 'sawtooth', 150, 82, 0.3, 0.2);
+        this.noise(t, 0.22, 0.12, 'low', 620, 220);
+        break;
+      case 'mob_death':
+        this.tone(t, 'sawtooth', 220, 60, 0.55, 0.2);
+        this.noise(t, 0.4, 0.14, 'low', 900, 160);
+        break;
+      case 'shout':
+        this.tone(t, 'sawtooth', 84, 140, 0.5, 0.34);
+        this.noise(t, 0.5, 0.2, 'band', 700, 240, 0.9);
+        break;
+      case 'charge':
+        this.noise(t, 0.3, 0.24, 'band', 400, 2200, 0.8);
+        this.tone(t + 0.24, 'sine', 120, 50, 0.24, 0.3);
+        break;
+      case 'rend':
+        for (let i = 0; i < 3; i++) this.noise(t + i * 0.11, 0.1, 0.2, 'band', 1500, 520, 3);
+        break;
+      case 'heal':
+        this.pluck(t, 660, 0.5, 0.14);
+        this.pluck(t + 0.09, 990, 0.6, 0.11);
+        break;
+      case 'levelup':
+      case 'quest_fanfare': {
+        // Classic's ascending brass: D5 F#5 A5 -> D6 with a shimmer tail
+        const notes = [587.33, 739.99, 880, 1174.66];
+        notes.forEach((f, i) => {
+          const tt = t + i * 0.16;
+          this.tone(tt, 'sawtooth', f, f * 1.005, 0.5, 0.11, 0.02);
+          this.tone(tt, 'triangle', f / 2, f / 2, 0.55, 0.09, 0.02);
+          this.pluck(tt, f * 2, 0.45, 0.05);
+        });
+        this.noise(t + 0.5, 1.5, 0.05, 'high', 5200, 3400);
+        break;
+      }
+      case 'levelup_soft':
+        this.pluck(t, 880, 0.7, 0.12);
+        break;
+      case 'quest_accept': {
+        // Harp gliss upward, modelled on the analysed PD reference clip (clips/NOTES_CLIPS_C §4):
+        // a real gliss is a slow shimmer whose "catch" is the dense final third — 16 plucks
+        // 17 ms apart walking a D-major scale, envelope swelling toward the tail, and the
+        // last note carrying a +30 % brighter octave partial. Time-compressed to ~0.28 s.
+        const scale = [293.66, 329.63, 369.99, 392.00, 440.00, 493.88, 554.37, 587.33,
+          659.25, 739.99, 783.99, 880.00, 987.77, 1109.23, 1174.66, 1318.51];
+        scale.forEach((f, i) => {
+          const catchUp = i / (scale.length - 1);                     // shimmer → catch
+          this.pluck(t + i * 0.017, f, catchUp > 0.75 ? 0.62 : 0.42, 0.05 + 0.075 * catchUp);
+        });
+        this.pluck(t + 15 * 0.017 + 0.01, scale[15] * 2, 0.5, 0.05);  // bright tail partial
+        break;
+      }
+      case 'quest_turnin':
+        this.pluck(t, 1046.5, 0.7, 0.13);
+        this.pluck(t + 0.12, 1318.5, 0.8, 0.12);
+        this.coins(t + 0.2, 9);
+        break;
+      case 'coins':
+        this.coins(t, 7);
+        break;
+      case 'loot_pickup':
+        this.coins(t, 3);
+        break;
+      case 'objective_ting':
+        this.pluck(t, 1568, 0.5, 0.13);
+        this.pluck(t + 0.05, 2093, 0.45, 0.08);
+        break;
+      case 'error':
+        this.tone(t, 'sine', 170, 120, 0.22, 0.26);
+        this.noise(t, 0.12, 0.1, 'low', 420, 160);
+        break;
+      case 'window_open':
+        this.noise(t, 0.09, 0.12, 'band', 1500, 700, 1.4);
+        this.tone(t, 'triangle', 620, 520, 0.09, 0.07);
+        break;
+      case 'window_close':
+        this.noise(t, 0.1, 0.12, 'band', 900, 420, 1.4);
+        this.tone(t, 'triangle', 420, 300, 0.11, 0.07);
+        break;
+      case 'bag_rustle':
+      case 'bag_open':
+      case 'map_open':
+        this.noise(t, 0.34, 0.16, 'band', 1700, 900, 0.8);
+        if (name === 'map_open') this.pluck(t + 0.1, 880, 0.4, 0.07);
+        break;
+      case 'page_turn':
+        this.noise(t, 0.08, 0.1, 'band', 2200, 1100, 1.2);
+        break;
+      case 'boot':
+        this.tone(t, 'sawtooth', 146.83, 146.83, 1.6, 0.14, 0.3);
+        this.tone(t + 0.05, 'triangle', 220, 220, 1.5, 0.1, 0.35);
+        this.noise(t, 1.8, 0.05, 'high', 3200, 1400);
+        break;
+      case 'death':
+        this.tone(t, 'sine', 220, 55, 1.6, 0.24, 0.05);
+        this.noise(t, 1.4, 0.08, 'low', 500, 90);
+        break;
+      case 'target_lock':
+        this.tone(t, 'square', 760, 640, 0.07, 0.05);
+        break;
+      case 'bell_toll': {
+        // FM bell with a long tail (abbey bell: Neals' turn-in / hour toll)
+        const car = this.ctx.createOscillator();
+        const mod = this.ctx.createOscillator();
+        const modGain = this.ctx.createGain();
+        const env = this.ctx.createGain();
+        car.type = 'sine'; car.frequency.value = 262;
+        mod.type = 'sine'; mod.frequency.value = 262 * 3.46;
+        modGain.gain.value = 320;
+        mod.connect(modGain); modGain.connect(car.frequency);
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.linearRampToValueAtTime(0.3, t + 0.02);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + 4.2);
+        car.connect(env); env.connect(this.bus.out);
+        car.start(t); mod.start(t);
+        car.stop(t + 4.3); mod.stop(t + 4.3);
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  private coins(t: number, n: number): void {
+    for (let i = 0; i < n; i++) {
+      const tt = t + i * 0.045 + Math.random() * 0.03;
+      this.pluck(tt, 1600 + Math.random() * 1400, 0.18, 0.075, 'square');
+      this.noise(tt, 0.05, 0.03, 'high', 4200, 2600);
+    }
+  }
+}

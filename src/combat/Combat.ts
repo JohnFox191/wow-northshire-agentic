@@ -1,22 +1,683 @@
-import type { Game, System, MobHandle } from '../state/types';
+import * as THREE from 'three';
+import type { Game, MobHandle, MobKind, System } from '../state/types';
+import type { Mob } from '../entities/Enemy';
+import * as xpMod from '../data/xpCurve';
+import { LANDMARKS } from '../data/layout';
+import { RT, clamp, dist2D, installDebugApi, readPick } from '../ui/Runtime';
+
+export interface AbilityDef {
+  key: string;          // hotkey label
+  code: string;         // KeyboardEvent.code
+  id: string;
+  name: string;
+  icon: string;
+  rage: number;
+  cd: number;
+  desc: string;
+  maxCharges?: number;
+}
+
+/** Plan §4 hotbar, bottom row left→right. Warrior of the Northshire militia. */
+export const ABILITIES: AbilityDef[] = [
+  { key: '1', code: 'Digit1', id: 'auto_attack', name: 'Auto-Attack', icon: 'autoattack', rage: 0, cd: 1, desc: 'Toggle auto-attack on your current target.' },
+  { key: '2', code: 'Digit2', id: 'charge', name: 'Charge', icon: 'charge', rage: 20, cd: 10, desc: 'Leap to an enemy up to 18 yards away and stun it for 1.5 sec. Requires 20 Rage.' },
+  { key: '3', code: 'Digit3', id: 'heroic_strike', name: 'Heroic Strike', icon: 'heroic', rage: 10, cd: 0.8, desc: 'Next melee attack causes an additional 6 damage.' },
+  { key: '4', code: 'Digit4', id: 'intimidating_shout', name: 'Intimidating Shout', icon: 'shout', rage: 30, cd: 30, desc: 'Cry out, frightening all enemies within 8 yards for 3 sec.' },
+  { key: '5', code: 'Digit5', id: 'rend', name: 'Rend', icon: 'rend', rage: 8, cd: 6, desc: 'Wound the target, causing 3 damage every 1 sec for 5 sec.' },
+  { key: '6', code: 'Digit6', id: 'healing_aid', name: 'Healing Aid', icon: 'aid', rage: 0, cd: 12, desc: 'Bandage your wounds for 30 health. Two uses before you must resupply.', maxCharges: 2 },
+];
+
+export interface AbilityState {
+  def: AbilityDef;
+  cdRemaining: number;
+  cdTotal: number;
+  charges: number;
+  usable: boolean;
+  reason: string;      // why it is greyed out
+  active: boolean;     // toggles on (auto-attack) / buff pending (heroic)
+}
 
 /**
- * STUB (implementer 3b implements fully): targeting (Tab/click/range), auto-attack, rage,
- * abilities 1-6 (Charge/Heroic Strike/Intimidating Shout/Rend/Healing Aid), GCD, crit,
- * player damage, death/respawn. Emits combat.*, rage.changed, health.changed, xp.gained, levelup.
- * Public API (frozen): playerHp, playerRage, level, xp, target.
+ * xpCurve.ts is orchestrator-owned and has been mid-rename (XP_TO_NEXT/XP_CURVE,
+ * MAX_LEVEL/MAX_PLAYER_LEVEL, xpForLevel()). Read whatever shape exists so this track
+ * never blocks on a data-module rename; fall back to the Classic L1-6 curve.
+ */
+const xpModAny = xpMod as unknown as Record<string, unknown>;
+const XP_TABLE: number[] = (xpModAny.XP_TO_NEXT as number[] | undefined)
+  ?? (xpModAny.XP_CURVE as number[] | undefined)
+  ?? [400, 750, 1100, 1400, 1950, 2650];
+const MAX_LEVEL: number = (xpModAny.MAX_LEVEL as number | undefined)
+  ?? (xpModAny.MAX_PLAYER_LEVEL as number | undefined) ?? 6;
+function xpForLevel(level: number): number {
+  const fn = xpModAny.xpForLevel;
+  if (typeof fn === 'function') return (fn as (l: number) => number)(level);
+  return XP_TABLE[level - 1] ?? Infinity;
+}
+
+const TMP = new THREE.Vector3();
+const HP_PER_LEVEL = 22;
+const SWING_TIME = 2.0;
+const GCD = 1.5;
+const AUTO_RANGE = 5;
+const RAGE_MAX = 100;
+
+/**
+ * CombatSystem — Classic cadence melee: targeting (Tab / click / right-click-attack),
+ * 2 s auto-attacks with crits, rage economy, six abilities on a shared 1.5 s GCD,
+ * player damage + death/release, XP curve and level-ups.
  */
 export class CombatSystem implements System {
   name = 'combat';
-  game!: Game;  constructor(game: Game) { this.game = game; }
+  game!: Game;
+  constructor(game: Game) { this.game = game; }
 
   playerHp = 100; playerHpMax = 100;
-  playerRage = 0; rageMax = 100;
+  playerRage = 0; rageMax = RAGE_MAX;
   level = 1; xp = 0;
-  target: MobHandle | null = null;
+  target: Mob | null = null;
+  playerDead = false;
+  autoAttack = true;
+  heroicReady = false;
+  healingCharges = 2;
+  stats = { kills: 0, damageDealt: 0, damageTaken: 0, crits: 0 };
 
-  init(game: Game): void { this.game = game; }
-  update(_dt: number, _now: number): void { /* 3b */ }
+  private cds: Record<string, number> = {};
+  private cdsMax: Record<string, number> = {};
+  private gcd = 0;
+  private swingT = 0;
+  private rageDecayT = 0;
+  private combatT = 0;
+  private inCombat = false;
+  private deathPos = new THREE.Vector3();
+  private charge = { active: false, t: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), mob: null as Mob | null };
+  private ray = new THREE.Raycaster();
+  private ndc = new THREE.Vector2();
+  private hoverT = 0;
+  private uiT = 0;
 
-  addXp(amount: number): void { void amount; /* 3b: curve + levelup */ }
+  init(game: Game): void {
+    this.game = game;
+    RT.combat = this;
+    installDebugApi(game);
+    for (const a of ABILITIES) { this.cds[a.id] = 0; this.cdsMax[a.id] = a.cd; }
+
+    game.bus.on('combat.playerHit', (p) => this.onPlayerHit(p.amount));
+    game.bus.on('mob.died', () => {
+      const t = this.target;
+      if (t && !t.alive) this.clearTarget();
+    });
+
+    const cv = game.renderer.domElement;
+    cv.addEventListener('click', this.onLeftClick);
+    cv.addEventListener('auxclick', this.onRightClick);
+  }
+
+  update(dt: number, now: number): void {
+    const game = this.game;
+    const player = game.player;
+    if (!player) return;
+
+    // --- timers ---
+    this.gcd = Math.max(0, this.gcd - dt);
+    for (const a of ABILITIES) this.cds[a.id] = Math.max(0, this.cds[a.id] - dt);
+    if (this.combatT > 0) {
+      this.combatT -= dt;
+      if (this.combatT <= 0 && !this.playerDead) this.setCombat(false);
+    }
+
+    if (this.playerDead) {
+      // frozen: the corpse does not walk anywhere (3A's PlayerAvatar ignores nothing)
+      player.position.copy(this.deathPos);
+      player.object3d.position.copy(this.deathPos);
+      this.consumeInputIgnoringMovement();
+      return;
+    }
+
+    // out-of-combat regen + rage decay (Classic: HP ×4 after 5 s, rage bleeds away)
+    if (!this.inCombat) {
+      if (this.playerHp < this.playerHpMax) {
+        this.playerHp = Math.min(this.playerHpMax, this.playerHp + (this.playerHpMax * 0.02 + 1.2) * dt);
+        this.emitHealth();
+      }
+      this.rageDecayT += dt;
+      if (this.rageDecayT >= 5 && this.playerRage > 0) {
+        this.rageDecayT = 0;
+        this.setRage(this.playerRage - 20);
+      }
+    } else {
+      this.rageDecayT = 0;
+    }
+
+    this.handleKeys();
+    this.handleClicks();
+    this.updateCharge(dt);
+    this.updateFollow(dt);
+    this.updateAutoAttack(dt);
+    this.hoverT -= dt;
+    if (this.hoverT <= 0) { this.hoverT = 0.125; this.hoverPick(); }
+
+    this.uiT -= dt;
+    if (this.uiT <= 0) {
+      this.uiT = 0.1;
+      this.emitHealth();
+      game.bus.emit('rage.changed', { rage: Math.round(this.playerRage), max: this.rageMax });
+    }
+    void now;
+  }
+
+  // ---------------------------------------------------------------- input
+
+  private consumeInputIgnoringMovement(): void {
+    // drain our queue so queued clicks don't fire after release
+    this.ownClicks.length = 0;
+    this.game.input.consumeClicks();
+  }
+
+  /**
+   * Our own canvas click queue. Input.consumeClicks() is a single-shot array and the
+   * player controller (3A) also drains it for click-to-move, so targeting listens to the
+   * canvas directly instead of stealing someone else's events.
+   */
+  private ownClicks: { button: 0 | 2; x: number; y: number }[] = [];
+  private onLeftClick = (e: MouseEvent): void => {
+    if (e.button === 0) this.ownClicks.push({ button: 0, x: e.clientX, y: e.clientY });
+  };
+  private onRightClick = (e: MouseEvent): void => {
+    if (e.button === 2) this.ownClicks.push({ button: 2, x: e.clientX, y: e.clientY });
+  };
+
+  private handleKeys(): void {
+    const inp = this.game.input;
+    if (RT.phase !== 'play') return;
+    if (inp.pressed('Tab')) { this.cycleTarget(); return; }
+    for (const a of ABILITIES) {
+      if (inp.pressed(a.code)) { this.useAbility(a.id); break; }
+    }
+    if (inp.pressed('KeyE') || inp.pressed('KeyF')) this.interactNearest();
+  }
+
+  private interactNearest(): void {
+    const p = this.game.player;
+    if (!p) return;
+    const crate = RT.loot?.nearestCrate(p.position.x, p.position.z, 3.4);
+    if (crate) { RT.loot?.harvestCrate(crate); return; }
+    const corpse = RT.enemy?.nearestCorpse(p.position.x, p.position.z, 3.4);
+    if (corpse) { RT.loot?.openLoot(corpse); return; }
+    const npc = RT.npc?.nearest(p.position.x, p.position.z, 4.5);
+    if (npc) RT.npc?.interact(npc.id);
+  }
+
+  private handleClicks(): void {
+    const game = this.game;
+    if (!this.ownClicks.length) return;
+    const clicks = this.ownClicks;
+    this.ownClicks = [];
+    const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+    for (const click of clicks) {
+      if (RT.phase !== 'play' || this.playerDead) continue;
+      const hit = this.pick((click.x / w) * 2 - 1, -((click.y / h) * 2 - 1));
+      if (!hit) {
+        if (click.button === 0) this.clearTarget();
+        continue;
+      }
+      if (hit.type === 'self') {
+        // clicking your own body: drink a Healing Aid (the only self-cast we own)
+        if (this.healingCharges > 0) this.useAbility('healing_aid');
+        continue;
+      }
+      if (hit.type === 'npc') {
+        RT.npc?.interact(hit.id);
+      } else if (hit.type === 'mob') {
+        const m = RT.enemy?.find(hit.id);
+        if (!m) continue;
+        if (click.button === 0) this.setTarget(m);
+        else { this.setTarget(m); this.autoAttack = true; this.emitSfx('target_lock'); }
+      } else if (hit.type === 'corpse') {
+        const m = RT.enemy?.corpseAt(hit.id);
+        if (m) RT.loot?.openLoot(m);
+      } else if (hit.type === 'crate') {
+        const c = RT.loot?.crateById(hit.id);
+        if (c) {
+          const p = game.player;
+          if (p && dist2D(p.position.x, p.position.z, c.pos.x, c.pos.z) < 4.5) RT.loot?.harvestCrate(c);
+          else game.bus.emit('chat', { channel: 'system', text: 'You are too far away.' });
+        }
+      }
+    }
+  }
+
+  /** world raycast against every pickable root; walks up to the userData.pick owner */
+  private pick(nx: number, ny: number): { type: 'npc' | 'mob' | 'corpse' | 'crate' | 'self'; id: string } | null {
+    const game = this.game;
+    this.ndc.set(nx, ny);
+    this.ray.setFromCamera(this.ndc, game.camera);
+    const hits = this.ray.intersectObjects(RT.pickables, true);
+
+    // the player has no collider of ours to raycast (PlayerAvatar is 3A's), so test a
+    // torso sphere against the ray by hand; nearer wins over whatever the ray hit.
+    const pl = game.player;
+    if (pl) {
+      TMP.copy(pl.position); TMP.y += 0.95;
+      const d2 = this.ray.ray.distanceSqToPoint(TMP);
+      if (d2 < 0.42) {
+        const t = this.ray.ray.direction.dot(TMP.sub(this.ray.ray.origin));
+        if (t > 0 && (!hits.length || t < hits[0].distance)) return { type: 'self', id: 'player' };
+      }
+    }
+    for (const h of hits) {
+      const p = readPick(h.object);
+      if (!p) continue;
+      if (p.kind === 'mob') {
+        const m = RT.enemy?.find(p.id);
+        return { type: m && !m.alive ? 'corpse' : 'mob', id: p.id };
+      }
+      if (p.kind === 'npc' || p.kind === 'crate') return { type: p.kind, id: p.id };
+    }
+
+    // Classic is forgiving: a click that lands on a creature's silhouette still selects it.
+    // Our merged-geometry bodies are thin, so also accept a near miss on a body sphere.
+    const limit = hits.length ? hits[0].distance : 70;
+    type Cand = { type: 'mob' | 'corpse' | 'npc' | 'crate'; id: string; t: number };
+    const cand: Cand[] = [];
+    const near = (x: number, y: number, z: number, chest: number, r: number,
+      type: Cand['type'], id: string): void => {
+      TMP.set(x, y + chest, z);
+      if (this.ray.ray.distanceSqToPoint(TMP) > r * r) return;
+      const t = this.ray.ray.direction.dot(TMP.sub(this.ray.ray.origin));
+      if (t <= 0 || t > limit) return;
+      cand.push({ type, id, t });
+    };
+    for (const m of RT.enemy?.mobs ?? []) {
+      if (m.vanished) continue;
+      const r = m.kind.includes('kobold') ? 0.85 : 1.05;
+      near(m.pos.x, m.pos.y, m.pos.z, m.alive ? 0.85 : 0.35, r, m.alive ? 'mob' : 'corpse', m.id);
+    }
+    for (const n of RT.npc?.npcs ?? []) near(n.pos.x, n.pos.y, n.pos.z, 1.1, 1.0, 'npc', n.id);
+    for (const c of RT.loot?.crates ?? []) {
+      if (c.taken) continue;
+      near(c.pos.x, c.pos.y, c.pos.z, 0.5, 0.8, 'crate', c.id);
+    }
+    if (!cand.length) return null;
+    cand.sort((a, b) => a.t - b.t);
+    return { type: cand[0].type, id: cand[0].id };
+  }
+
+  private hoverPick(): void {
+    const game = this.game;
+    if (RT.phase !== 'play') { RT.hover = null; return; }
+    const h = this.pick(game.input.mouseNDC.x, game.input.mouseNDC.y);
+    RT.hover = h && h.type !== 'self' && h.type !== 'corpse' ? { type: h.type, id: h.id }
+      : h && h.type === 'corpse' ? { type: 'mob', id: h.id } : null;
+  }
+
+  // ---------------------------------------------------------------- targeting
+
+  /** camera-space forward yaw, derived from the live camera (no 3A internals needed) */
+  private camYaw(): number {
+    const p = this.game.player, c = this.game.camera;
+    if (!p) return 0;
+    return Math.atan2(p.position.x - c.position.x, p.position.z - c.position.z);
+  }
+
+  cycleTarget(): void {
+    const p = this.game.player;
+    if (!p || !RT.enemy) return;
+    const list = RT.enemy.candidates(p.position.x, p.position.z, this.camYaw(), 30);
+    if (!list.length) { this.clearTarget(); return; }
+    const idx = this.target ? list.findIndex((m) => m === this.target) : -1;
+    const next = list[(idx + 1) % list.length];
+    this.setTarget(next);
+  }
+
+  setTarget(mob: Mob | null): void {
+    if (this.target === mob) return;
+    this.target = mob;
+    this.swingT = 0;
+    this.game.bus.emit('target.changed', { mob: mob as MobHandle | null });
+    if (mob) this.setCombat(true, 6);
+  }
+
+  clearTarget(): void {
+    if (!this.target) return;
+    this.target = null;
+    this.game.bus.emit('target.changed', { mob: null });
+  }
+
+  // ---------------------------------------------------------------- auto attack
+
+  /**
+   * Classic's AutoInteractFollow: with a live target selected and Auto-Attack on, the
+   * warrior walks to stay in melee range unless the player is steering with WASD.
+   * Without this the whole L1-5 melee loop breaks the moment a kobold decides to run
+   * ("Yiieeeee! Me run!") — a stationary player can never finish it, and the wolves'
+   * kiting makes the same dead end. Runs at player run-speed past 9 m, walks the
+   * last stretch, and respects the world's walkability like the player controller does.
+   */
+  private followActive = false;
+
+  private updateFollow(dt: number): void {
+    const p = this.game.player;
+    const t = this.target;
+    let stepped = false;
+    if (p && t && t.alive && this.autoAttack && !this.charge.active) {
+      const inp = this.game.input;
+      const steering = inp.isDown('KeyW') || inp.isDown('KeyA') || inp.isDown('KeyS') || inp.isDown('KeyD');
+      if (!steering) {
+        const dx = t.pos.x - p.position.x, dz = t.pos.z - p.position.z;
+        const d = Math.hypot(dx, dz);
+        if (d <= 30 && d > AUTO_RANGE * 0.86) {
+          const speed = d > 9 ? 6 : 3.2;
+          const step = Math.min(speed * dt, d - AUTO_RANGE * 0.7);
+          if (step > 0) {
+            const w = this.game.world;
+            const nx = p.position.x + (dx / d) * step;
+            const nz = p.position.z + (dz / d) * step;
+            p.yaw = Math.atan2(dx, dz);
+            if (!w || w.isWalkable(nx, nz)) {
+              p.position.set(nx, w ? w.heightAt(nx, nz) : p.position.y, nz);
+            } else {
+              // river / ridge in the way: slide sideways, same trick the mob AI uses
+              const sx = p.position.x + (dz / d) * step, sz = p.position.z - (dx / d) * step;
+              if (w.isWalkable(sx, sz)) p.position.set(sx, w.heightAt(sx, sz), sz);
+            }
+            p.object3d.position.copy(p.position);
+            p.object3d.rotation.y = p.yaw;
+            stepped = true;
+          }
+        }
+      }
+    }
+    if (stepped) {
+      p!.moving = true;
+      p!.animState = 'run';
+    } else if (this.followActive && p && !p.moving) {
+      p.animState = 'idle';
+    }
+    this.followActive = stepped;
+  }
+
+  /** One-hander white damage: 9-13 at L1 up to 24-28 at L6 (Classic's STR gains + reward gear). */
+  swingDamage(): number { return 9 + (this.level - 1) * 3 + Math.floor(Math.random() * 5); }
+
+  /** seconds until the next auto swing lands (HUD swing timer + playtest inspection) */
+  get swingIn(): number { return Math.max(0, this.swingT); }
+
+  private updateAutoAttack(dt: number): void {
+    const p = this.game.player;
+    const t = this.target;
+    if (!p) return;
+    if (!t || !t.alive) return;
+    const d = dist2D(p.position.x, p.position.z, t.pos.x, t.pos.z);
+    if (!this.autoAttack || d > AUTO_RANGE) return;
+    this.setCombat(true, 6);
+    this.swingT -= dt;
+    if (this.swingT > 0) return;
+    this.swingT = SWING_TIME;
+    const crit = Math.random() < 0.05;
+    let dmg = this.swingDamage();                          // 9-13 at L1, grows with level
+    if (this.heroicReady) { dmg += 6 + this.level; this.heroicReady = false; }
+    if (crit) { dmg *= 2; this.stats.crits++; }
+    (p as unknown as { playAttackAnim?: () => void }).playAttackAnim?.();
+    this.game.bus.emit('combat.swing', { source: 'player', hit: true, crit });
+    this.emitSfx(crit ? 'swing_crit' : 'swing');
+    RT.enemy?.damage(t, dmg, crit, true);
+    this.stats.damageDealt += dmg;
+    this.setRage(this.playerRage + 7);
+  }
+
+  /** Combat is the single writer of player HP. */
+  onPlayerHit(amount: number): void {
+    if (this.playerDead) return;
+    const before = this.playerHp / this.playerHpMax;
+    this.playerHp = Math.max(0, this.playerHp - amount);
+    this.stats.damageTaken += amount;
+    this.setCombat(true, 7);
+    const after = this.playerHp / this.playerHpMax;
+    // Classic rage: +5 per 10 % health lost
+    const stepsBefore = Math.floor((1 - before) * 10);
+    const stepsAfter = Math.floor((1 - after) * 10);
+    if (stepsAfter > stepsBefore) this.setRage(this.playerRage + 5 * (stepsAfter - stepsBefore));
+    const p = this.game.player;
+    if (p) RT.floaters?.spawn(String(Math.round(amount)), { x: p.position.x, y: p.position.y + 2.1, z: p.position.z }, 'taken');
+    this.emitHealth();
+    this.emitSfx('hit_taken');
+    if (this.playerHp <= 0) this.die();
+  }
+
+  private die(): void {
+    if (this.playerDead) return;
+    this.playerDead = true;
+    const p = this.game.player;
+    if (p) {
+      this.deathPos.copy(p.position);
+      p.animState = 'dead';
+    }
+    this.clearTarget();
+    this.setRage(0);
+    this.setCombat(false);
+    this.game.bus.emit('health.changed', { hp: 0, max: this.playerHpMax });
+    this.game.bus.emit('chat', { channel: 'system', text: 'You have died.' });
+    this.emitSfx('death');
+  }
+
+  /** Release Spirit — respawn at the Abbey gate (no durability shame spiral at L1-5). */
+  release(): void {
+    if (!this.playerDead) return;
+    const p = this.game.player;
+    this.playerDead = false;
+    this.playerHp = this.playerHpMax;
+    this.playerRage = 0;
+    this.healingCharges = 2;
+    if (p) {
+      const r = (p as unknown as { respawn?: () => void }).respawn;
+      if (r) r.call(p);
+      else {
+        p.position.set(LANDMARKS.spawn.pos.x, 0, LANDMARKS.spawn.pos.z);
+        if (this.game.world) p.position.y = this.game.world.heightAt(p.position.x, p.position.z);
+        p.object3d.position.copy(p.position);
+        p.animState = 'idle';
+      }
+    }
+    this.game.bus.emit('death.released', undefined);
+    this.game.bus.emit('chat', { channel: 'system', text: 'The Light returns you to the abbey gate.' });
+    this.emitHealth();
+    this.emitSfx('levelup_soft');
+  }
+
+  // ---------------------------------------------------------------- abilities
+
+  abilityStates(): AbilityState[] {
+    const out: AbilityState[] = [];
+    for (const def of ABILITIES) {
+      const cdRemaining = this.cds[def.id];
+      let usable = true, reason = '';
+      if (this.gcd > 0.02) { usable = false; reason = 'Global Cooldown'; }
+      else if (cdRemaining > 0) { usable = false; reason = `${cdRemaining.toFixed(1)} sec`; }
+      else if (this.playerRage < def.rage) { usable = false; reason = 'Not enough Rage'; }
+      else if (def.maxCharges && this.healingCharges <= 0) { usable = false; reason = 'No uses left'; }
+      else if (def.id === 'charge' && !this.canCharge()) { usable = false; reason = 'No target in range'; }
+      else if (def.id === 'rend' && !this.canReachTarget()) { usable = false; reason = 'Target too far'; }
+      out.push({
+        def, cdRemaining, cdTotal: this.cdsMax[def.id], charges: this.healingCharges, usable, reason,
+        active: def.id === 'auto_attack' ? this.autoAttack : def.id === 'heroic_strike' ? this.heroicReady : false,
+      });
+    }
+    return out;
+  }
+
+  get gcdRemaining(): number { return this.gcd; }
+
+  private canReachTarget(): boolean {
+    const p = this.game.player, t = this.target;
+    if (!p || !t || !t.alive) return false;
+    return dist2D(p.position.x, p.position.z, t.pos.x, t.pos.z) <= AUTO_RANGE + 1;
+  }
+
+  private canCharge(): boolean {
+    const p = this.game.player, t = this.target;
+    if (!p || !t || !t.alive) return false;
+    const d = dist2D(p.position.x, p.position.z, t.pos.x, t.pos.z);
+    return d > AUTO_RANGE * 0.8 && d <= 18;
+  }
+
+  useAbility(id: string): boolean {
+    const def = ABILITIES.find((a) => a.id === id);
+    if (!def || this.playerDead || RT.phase !== 'play') return false;
+    const state = this.abilityStates().find((s) => s.def.id === id);
+    if (!state) return false;
+    if (!state.usable) {
+      // Classic stays quiet on cooldowns ("3.1 sec" is a tooltip, not a chat message)
+      if (state.reason && !/^\d/.test(state.reason)) {
+        this.game.bus.emit('chat', { channel: 'system', text: state.reason });
+      }
+      this.emitSfx('error');
+      return false;
+    }
+
+    switch (id) {
+      case 'auto_attack': {
+        this.autoAttack = !this.autoAttack;
+        this.game.bus.emit('chat', { channel: 'combat', text: this.autoAttack ? 'Auto-attack on.' : 'Auto-attack off.' });
+        this.cds[id] = 1;
+        break;
+      }
+      case 'charge': {
+        const t = this.target!;
+        const p = this.game.player!;
+        const dx = p.position.x - t.pos.x, dz = p.position.z - t.pos.z;
+        const d = Math.hypot(dx, dz) || 1;
+        this.charge.active = true;
+        this.charge.t = 0;
+        this.charge.from.copy(p.position);
+        this.charge.to.set(t.pos.x + (dx / d) * 1.9, p.position.y, t.pos.z + (dz / d) * 1.9);
+        this.charge.mob = t;
+        this.setRage(this.playerRage - def.rage);
+        this.cds[id] = def.cd;
+        this.emitSfx('charge');
+        break;
+      }
+      case 'heroic_strike': {
+        this.heroicReady = true;
+        this.setRage(this.playerRage - def.rage);
+        this.cds[id] = def.cd;
+        this.emitSfx('swing');
+        break;
+      }
+      case 'intimidating_shout': {
+        const p = this.game.player!;
+        const n = RT.enemy?.fearNear(p.position.x, p.position.z, 8, 3) ?? 0;
+        this.setRage(this.playerRage - def.rage);
+        this.cds[id] = def.cd;
+        this.game.bus.emit('chat', { channel: 'combat', text: n ? `You frighten ${n} enemies.` : 'You shout, but no enemy cowers.' });
+        break;
+      }
+      case 'rend': {
+        const t = this.target!;
+        t.dotDmg = 3; t.dotT = 1; t.dotLeft = Math.max(t.dotLeft, 5);
+        this.setRage(this.playerRage - def.rage);
+        this.cds[id] = def.cd;
+        this.emitSfx('rend');
+        this.game.bus.emit('chat', { channel: 'combat', text: `Rend applied to ${t.name}.` });
+        break;
+      }
+      case 'healing_aid': {
+        if (this.healingCharges <= 0) return false;
+        this.healingCharges -= 1;
+        this.playerHp = Math.min(this.playerHpMax, this.playerHp + 30 + this.level * 6);
+        this.emitHealth();
+        this.cds[id] = def.cd;
+        this.emitSfx('heal');
+        const p = this.game.player;
+        if (p) RT.floaters?.spawn('+30', { x: p.position.x, y: p.position.y + 2.3, z: p.position.z }, 'xp');
+        break;
+      }
+    }
+    this.gcd = GCD;
+    return true;
+  }
+
+  private updateCharge(dt: number): void {
+    if (!this.charge.active) return;
+    const p = this.game.player;
+    if (!p) { this.charge.active = false; return; }
+    this.charge.t += dt / 0.32;
+    const k = Math.min(1, this.charge.t);
+    const e = k * k * (3 - 2 * k);
+    p.position.lerpVectors(this.charge.from, this.charge.to, e);
+    p.object3d.position.copy(p.position);
+    if (this.game.world) p.position.y = this.game.world.heightAt(p.position.x, p.position.z);
+    if (k >= 1) {
+      this.charge.active = false;
+      const m = this.charge.mob;
+      this.charge.mob = null;
+      if (m && m.alive) {
+        RT.enemy?.stun(m, 1.5);
+        RT.enemy?.damage(m, 4, false, true);
+        this.setRage(this.playerRage + 10);
+        const p2 = this.game.player;
+        if (p2) p2.yaw = Math.atan2(m.pos.x - p2.position.x, m.pos.z - p2.position.z);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- xp / level
+
+  addXp(amount: number): void {
+    if (amount <= 0) return;
+    this.xp += amount;
+    this.game.bus.emit('xp.gained', { amount, total: this.xp, level: this.level });
+    let leveled = false;
+    while (this.level < MAX_LEVEL) {
+      const need = xpForLevel(this.level);
+      if (this.xp < need) break;
+      this.xp -= need;
+      this.level += 1;
+      this.playerHpMax += HP_PER_LEVEL;
+      this.playerHp = this.playerHpMax;
+      leveled = true;
+      this.game.bus.emit('levelup', { level: this.level });
+      this.game.bus.emit('chat', { channel: 'system', text: `You are now level ${this.level}.` });
+    }
+    if (this.level >= MAX_LEVEL) this.xp = Math.min(this.xp, xpForLevel(MAX_LEVEL));
+    if (leveled) this.emitHealth();
+  }
+
+  get xpToNext(): number { return xpForLevel(Math.min(this.level, MAX_LEVEL)); }
+
+  get xpProgress(): number { return clamp(this.xp / this.xpToNext, 0, 1); }
+
+  noteKill(kind: MobKind): void {
+    this.stats.kills += 1;
+    void kind;
+  }
+
+  // ---------------------------------------------------------------- misc
+
+  private setCombat(on: boolean, hold = 6): void {
+    if (on) {
+      this.combatT = Math.max(this.combatT, hold);
+      if (!this.inCombat) {
+        this.inCombat = true;
+        this.game.bus.emit('combat.fight', { inCombat: true });
+      }
+    } else if (this.inCombat) {
+      this.inCombat = false;
+      this.game.bus.emit('combat.fight', { inCombat: false });
+    }
+  }
+
+  get fighting(): boolean { return this.inCombat; }
+
+  private setRage(v: number): void {
+    this.playerRage = clamp(v, 0, this.rageMax);
+    this.game.bus.emit('rage.changed', { rage: Math.round(this.playerRage), max: this.rageMax });
+  }
+
+  private emitHealth(): void {
+    this.game.bus.emit('health.changed', { hp: Math.round(this.playerHp), max: this.playerHpMax });
+  }
+
+  private emitSfx(name: string): void {
+    this.game.bus.emit('sfx', { name });
+  }
 }
