@@ -2,6 +2,15 @@ import type { NpcDef, Vec2 } from '../state/types';
 import { ABBEY, LANDMARKS } from './layout';
 
 /**
+ * Trainer posts that predate LANDMARKS entries (deck CD1 P2 hygiene): one named source
+ * of truth inside the NPC data so props/pets derive from it instead of repeating magic
+ * numbers. Values are the previously-shipped (plausible) conversions of wiki coords:
+ * Anetta 49.8/39.6 library wing, Ashley ~50.5/41 east of the abbey by the horse pickets.
+ */
+const ANETTA_POST: Vec2 = { x: 7.5, z: 3 };
+const ASHLEY_POST: Vec2 = { x: 24, z: -12 };
+
+/**
  * IN-VALLEY NPC ROSTER — lore §4 (Classic 1.12), positions converted from the wiki's
  * Elwynn map percentages through data/layout.ts (the coordinate bible).
  *
@@ -92,7 +101,7 @@ export const NPCS: NpcDef[] = [
   },
   {
     id: 'anetta', name: 'Priestess Anetta', title: 'Priest Trainer', role: 'trainer_pri',
-    pos: { x: 7.5, z: 3 }, facing: -0.8,
+    pos: { x: ANETTA_POST.x, z: ANETTA_POST.z }, facing: -0.8,
     gossip: ['The Light\'s light is the only salve for these wounds. Hold still, now — the trainees will not mend themselves.'],
     model: 'human_f_robe',
   },
@@ -107,7 +116,7 @@ export const NPCS: NpcDef[] = [
   },
   {
     id: 'ashley', name: 'Ashley Blank', title: 'Hunter Trainer', role: 'trainer_hun',
-    pos: { x: 24, z: -12 }, facing: Math.PI * 0.75,
+    pos: { x: ASHLEY_POST.x, z: ASHLEY_POST.z }, facing: Math.PI * 0.75,
     gossip: [
       // [V] (Trading Card quote, lore §4)
       'Remember that, above all else, your mission cannot be completed if you fall.',
@@ -205,8 +214,8 @@ export const NPC_PATROLS: Record<string, Vec2[]> = {
 
 /** Ashley Blank's hunter pets (lore §4: Adele, Wilson, Yelper) — wolf model at 0.6 scale. */
 export const NPC_PETS: { id: string; name: string; owner: string; pos: Vec2; facing: number }[] = [
-  { id: 'adele', name: 'Adele', owner: 'ashley', pos: { x: 25.6, z: -10.4 }, facing: 2.4 },
-  { id: 'yelper', name: 'Yelper', owner: 'ashley', pos: { x: 22.3, z: -10.1 }, facing: 0.6 },
+  { id: 'adele', name: 'Adele', owner: 'ashley', pos: { x: ASHLEY_POST.x + 1.6, z: ASHLEY_POST.z + 1.6 }, facing: 2.4 },
+  { id: 'yelper', name: 'Yelper', owner: 'ashley', pos: { x: ASHLEY_POST.x - 1.7, z: ASHLEY_POST.z + 1.9 }, facing: 0.6 },
 ];
 
 /**
