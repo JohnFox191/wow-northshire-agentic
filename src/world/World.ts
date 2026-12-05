@@ -16,7 +16,7 @@ import { Ctx } from './Ctx';
 import { HeightField, buildTerrain, bakeGroundMap, groundHeight, riverDist, riverHalf, nearestRoadInfo } from './Terrain';
 import { buildRiver, waterY, bridgeDeckAt } from './River';
 import { buildAbbey, abbeyFloor, abbeyRoomAt, abbeyWallAt } from './Abbey';
-import { buildMine, tunnelFloor, mineRoomAt, mineHillAt } from './Mine';
+import { buildMine, tunnelFloor, mineRoomAt, mineCeilAt, mineHillAt } from './Mine';
 import { buildVineyard } from './Vineyard';
 import { buildDressing, type Dressing } from './Dressing';
 import { buildSky, type Sky } from './Sky';
@@ -215,7 +215,18 @@ export class World implements System {
   }
 
   /**
-   * March the follow-camera's spring arm from the player's eye toward the desired anchor and
+   * What kind of interior the follow-camera is standing in:
+   * 0 = outdoors, 1 = tall room (nave / Laborer chamber), 2 = low room (mine drift).
+   * The spring arm shortens + flattens in kind 2, moderately in kind 1 — with a 7 m / 20°
+   * arm the drift's 2.65 m ceiling always rammed it and the containment march crammed the
+   * view against the player's back.
+   */
+  interiorKindAt(x: number, y: number, z: number): number {
+    if (mineRoomAt(x, y, z) !== null) return mineCeilAt(x, z) > 4 ? 1 : 2;
+    return abbeyRoomAt(x, y, z) !== null ? 1 : 0;
+  }
+
+  /** March the follow-camera's spring arm from the player's eye toward the desired anchor and
    * stop just inside the first wall / solid rock / shell it reaches. Outdoors this returns the
    * plain anchor (the march only ever stops inside geometry), so normal framing is untouched.
    */

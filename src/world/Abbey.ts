@@ -510,16 +510,27 @@ function buildInterior(k: Kit, ctx: Ctx, mats: Mats, terrace: number, out: THREE
     k.cylT(mats.atlas, 'limestone', 0.12, 0.16, 1.5, 6, { p: [sx * 2.4, terrace + 1.9, NAVE_Z0 + 3.4] }, 1, 1.1);
     k.box(mats.hay, 0.1, 0.5, 0.1, { p: [sx * 2.4, terrace + 2.85, NAVE_Z0 + 3.4] }, 1, 1.6);
   }
-  // weapon rack (axes + spear butts) and a bookcase
+  // weapon rack (axes + spear butts) and, on the west wall, the LIBRARY NOOK — the canon
+  // Library Wing beat (NOTES_ARCH_ABBEY §6: "floor-to-ceiling oak bookcases of red/brown
+  // leather tomes + lectern"). The building is one great hall in this scope, so the library
+  // reads as a fitted corner rather than a separate wing (wing noted in the W1b report).
   k.box(mats.plankDark, 0.4, 1.9, 3.4, { p: [-5.6, terrace + 0.95, NAVE_Z0 + 12] }, 1.1, 1);
   for (let i = 0; i < 4; i++) {
     k.cylT(mats.plank, 'bark', 0.06, 0.06, 1.5, 5, { p: [-5.3, terrace + 1.5, NAVE_Z0 + 10.9 + i * 0.8], r: [0.2, 0, 0.25] }, 1, 1);
     k.box(mats.plank, 0.34, 0.5, 0.12, { p: [-5.1, terrace + 2.1, NAVE_Z0 + 10.9 + i * 0.8], r: [0, 0, 0.25] }, 1, 1.1);
   }
-  k.box(mats.plankDark, 2.4, 2.4, 0.6, { p: [5.4, terrace + 1.2, NAVE_Z0 + 14] }, 1.1, 1);
-  for (let r = 0; r < 3; r++) for (let b = 0; b < 5; b++) {
-    k.box(lam('book' + r, { color: [0x7d3826, 0x2f4e9c, 0x3b5f33][r] ?? 0x7d3826, vertexColors: false }), 0.28, 0.42, 0.4, { p: [4.5 + b * 0.36, terrace + 0.55 + r * 0.75, NAVE_Z0 + 14] });
+  for (const bz2 of [8.6, 10.9, 13.2]) {
+    k.box(mats.plankDark, 0.72, 4.3, 2.0, { p: [-6.4, terrace + 2.15, bz2] }, 1.3, 1);        // full-height oak case
+    for (let r = 0; r < 4; r++) for (let b = 0; b < 4; b++) {
+      const tone = [0x7d3826, 0x5e2a1d, 0x3b5f33, 0x2f4e9c][(r + b + Math.round(bz2)) % 4];
+      k.box(lam('bk' + tone.toString(16), { color: tone, vertexColors: false }), 0.3, 0.62, 0.34, { p: [-5.92, terrace + 0.75 + r * 1.02, bz2 - 0.7 + b * 0.46] });
+    }
+    k.box(mats.plank, 0.8, 0.08, 2.0, { p: [-6.32, terrace + 4.34, bz2] }, 1.1, 1.06);        // cornice
   }
+  // lectern with an open codex facing the rotunda (kept clear of the weapon rack, z 7.3-10.7)
+  k.box(mats.plankDark, 0.5, 1.1, 0.5, { p: [-5.7, terrace + 0.55, 6.2] }, 1.2, 1);
+  k.box(mats.plank, 1.0, 0.12, 0.7, { p: [-5.6, terrace + 1.22, 6.2], r: [0.5, 0, 0] }, 1.1, 1.05);
+  k.box(lam('parch', { color: PAL.parchment, vertexColors: false }), 0.8, 0.05, 0.55, { p: [-5.62, terrace + 1.31, 6.19], r: [0.5, 0, 0] });
   // trestle table + benches (where the trainees sleep)
   k.box(mats.plank, 4.2, 0.16, 1.7, { p: [0, terrace + 0.86, NAVE_Z1 - 8] }, 1.2, 1.05);
   for (const sx of [-1, 1]) k.box(mats.plankDark, 0.28, 0.86, 1.5, { p: [sx * 1.7, terrace + 0.43, NAVE_Z1 - 8] }, 1.1, 1);

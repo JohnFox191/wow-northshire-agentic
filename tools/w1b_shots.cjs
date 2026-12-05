@@ -10,6 +10,7 @@ const VIEWS = [
   ['nave_south', 0, 8, 0, -6],         // inside nave facing N: rotunda + altar
   ['nave_north', 0, -1, 0, 15],         // inside nave facing S: portal + trainees
   ['cellar', -3, 13, -4.6, 16.8],       // undercroft doorway stub
+  ['library', 1.5, 11, -4.5, 9],        // west-wall library nook: bookcases + lectern
   ['gable_north', 0, -46, 0, -12],      // north gable + door from outside (pulled back)
   ['side_wall_w', -14, 12, -8, -4],     // west nave wall + lancets from terrace
   ['mine_mouth', 8, -84, 8, -96],        // approach straight at the portal
@@ -45,7 +46,7 @@ const VIEWS = [
       window.__WOW_DEBUG__.teleport(px, pz);
       window.__WOW_DEBUG__.aimAt(ax, az);
     }, [px, pz, ax, az]);
-    await page.waitForTimeout(2600); // SwiftShader: let the follow-camera settle
+    await page.waitForTimeout(3400); // SwiftShader: let the follow-camera settle
     const p = await page.evaluate(() => { const s = window.__WOW_DEBUG__.player(); return { x: s.x, y: s.y, z: s.z, fps: window.__WOW_DEBUG__.state().fps }; });
     teleports.push({ label, ...p });
     await page.screenshot({ path: path.join(out, `${label}.jpg`), type: 'jpeg', quality: 90 });

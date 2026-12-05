@@ -23,14 +23,14 @@ import { caveRockTexture, shingleTexture, spoilTexture } from './ProceduralTextu
 /** corridor polyline from the portal into the chamber, with the floor it stands on */
 const TUN_PATH: Array<[number, number]> = (() => {
   const e = LANDMARKS.mineEntrance, inn = LANDMARKS.mineInterior;
-  return [[e.x, e.z - 1.2], [e.x - 0.8, e.z - 7], [e.x - 2.5, e.z - 13], [e.x + 1.5, inn.z + 6], [inn.x, inn.z]];
+  return [[e.x, e.z - 1.2], [e.x - 0.8, e.z - 7], [e.x - 2.5, e.z - 13], [e.x + 1.5, inn.z + 6], [inn.x, inn.z + 5.6]];
 })();
 const TUN_HW = 2.1;
 /** metres of continuous descent, mouth floor → chamber floor (V0-01: was a 26 m discontinuity) */
 const TUN_DESCENT = 6.5;
 const TUN_LEN = (() => { let L = 0; for (let i = 0; i < TUN_PATH.length - 1; i++) L += Math.hypot(TUN_PATH[i + 1]![0] - TUN_PATH[i]![0], TUN_PATH[i + 1]![1] - TUN_PATH[i]![1]); return L; })();
 /** the floor the portal threshold sits on, and the terminal floor of the chamber */
-const MOUTH_FLOOR = groundHeight(TUN_PATH[0]![0], TUN_PATH[0]![1]) - 0.42;
+const MOUTH_FLOOR = groundHeight(TUN_PATH[0]![0], TUN_PATH[0]![1]) + 0.05;
 const END_FLOOR = MOUTH_FLOOR - TUN_DESCENT;
 /** where the drift is buried: the portal plane */
 const PORTAL_X = LANDMARKS.mineEntrance.x;
@@ -69,12 +69,33 @@ export function tunnelFloor(x: number, z: number): number | null {
 export const TUN_CEIL = 2.65;
 const CHAMBER_CEIL = 5.6;
 
-/** Floor of the mine air space (drift or chamber) containing (x,y,z), or null. W1b camera fix. */
+/** Where the drift's descent bottoms out: at the chamber entrance (s≈24 m), NOT at the end
+ *  of the drift path (38.8 m, which is 15 m past the chamber) — the corridor used to hang
+ *  3 m above the flat chamber floor at the doorway and keep descending under the walls. */
+const DESCENT_S = 24;
+export const tunFloorAtS = (s: number): number =>
+  MOUTH_FLOOR - TUN_DESCENT * Math.min(1, s / DESCENT_S);
+
+/** Clear HEIGHT of the mine air at (x,z) (0 outside the shell) — lets the camera choose a
+ *  short arm in the 2.65 m drift and a normal one in the 5.6 m worked-out stope. */
+export function mineCeilAt(x: number, z: number): number {
+  const inn = LANDMARKS.mineInterior;
+  if (Math.abs(x - inn.x) < 6.5 && Math.abs(z - inn.z) < 6.0) return CHAMBER_CEIL;
+  const s = tunS(x, z);
+  if (s < 0) return 0;
+  return TUN_CEIL;
+}
+
+/** Floor of the mine air space (drift or chamber) containing (x,y,z), or null. W1b camera fix.
+ *  The chamber box is the INTERIOR faces (walls at ±6.1/±5.7 are solid) + the drift doorway. */
 export function mineRoomAt(x: number, y: number, z: number): number | null {
   const inn = LANDMARKS.mineInterior;
-  if (Math.abs(x - inn.x) < 6.5 && Math.abs(z - inn.z) < 6.0) {
-    if (y >= END_FLOOR - 0.6 && y <= END_FLOOR + CHAMBER_CEIL + 0.8) return END_FLOOR;
+  if (Math.abs(x - inn.x) < 5.8 && Math.abs(z - inn.z) < 5.4) {
+    if (y >= END_FLOOR - 0.6 && y <= END_FLOOR + CHAMBER_CEIL + 0.3) return END_FLOOR;
     return null;
+  }
+  if (Math.abs(x - inn.x) < 2.1 && z > inn.z - 6.0 && z < inn.z + 6.0) {
+    if (y >= END_FLOOR - 0.6 && y <= END_FLOOR + CHAMBER_CEIL + 0.3) return END_FLOOR;
   }
   const s = tunS(x, z);
   if (s < 0) return null;
@@ -130,12 +151,12 @@ export function buildMine(ctx: Ctx, mats: Mats): THREE.Group {
     [e.x + 0.2, e.z - 12.0, 9.0, 7.2, 1.1],
   ];
   for (const [cx, cz, r, h, tint] of cuts) {
-    blobOf(k, seam, 2.6, r, { p: [cx, groundHeight(cx, cz) + h * 0.30, cz], s: [1, h / r, 1.05], r: [0.08, Math.random(), 0.05] }, 9, 6, tint);
+    blobOf(k, seam, 2.6, r, { p: [cx, groundHeight(cx, cz) + h * 0.24, cz], s: [1, h / r, 1.05], r: [0.08, Math.random(), 0.05] }, 9, 6, tint * 1.35);
   }
   // the seam band itself: a slate-blue shelf where the ore breaks through the ochre hill
   for (let i = 0; i < 5; i++) {
     const bx = e.x - 6 + i * 3.1, bz = e.z - 9.6 - (i % 2) * 2.2;
-    blobOf(k, seam, 2.2, 2.4 + (i % 3) * 0.7, { p: [bx, groundHeight(bx, bz) + 1.1, bz], s: [1.5, 0.5, 1.1], r: [0, i * 0.7, 0.05] }, 8, 5, 0.88 + (i % 3) * 0.12);
+    blobOf(k, seam, 2.2, 2.4 + (i % 3) * 0.7, { p: [bx, groundHeight(bx, bz) + 1.1, bz], s: [1.5, 0.5, 1.1], r: [0, i * 0.7, 0.05] }, 8, 5, 1.15 + (i % 3) * 0.15);
   }
 
   // ---- spoil apron: pale ash-grey tailings fan, cooler than any dirt in the valley -------
@@ -168,7 +189,7 @@ export function buildMine(ctx: Ctx, mats: Mats): THREE.Group {
     k.box(timber, 0.26, 1.2, 0.26, { p: [PORTAL_X + s * (half + 0.26), py + postH - 0.45, PORTAL_Z + 0.45], r: [0.48, 0, s * 0.3] }, 1.3, 0.94);
     // diamond gusset plates at the post/lintel joints (the wiki-gg signature detail)
     for (const t of [-1, 1]) {
-      k.box(iron, 0.5, 0.5, 0.09, { p: [PORTAL_X + s * half, py + postH - 0.42 + t * 0.02, PORTAL_Z + 0.34], r: [0, 0, Math.PI / 4] }, 0, 1);
+      k.box(iron, 0.34, 0.34, 0.08, { p: [PORTAL_X + s * half, py + postH - 0.5 + t * 0.02, PORTAL_Z + 0.31], r: [0, 0, Math.PI / 4] }, 0, 1);
     }
     // caged lantern on each post — the "you've arrived" marker
     const ly = py + 1.8;
@@ -221,17 +242,34 @@ export function buildMine(ctx: Ctx, mats: Mats): THREE.Group {
   k.box(shingle, clear + 2.4, 0.18, 1.5, { p: [PORTAL_X, py + postH + 1.15, PORTAL_Z + 0.75], r: [0.3, 0, 0] }, 1.6, 1.02);
   for (const s of [-1, 1]) k.box(timber, 0.16, 0.9, 0.16, { p: [PORTAL_X + s * (half + 0.9), py + postH + 0.6, PORTAL_Z + 0.75], r: [0.25, 0, 0] }, 1.1, 0.95);
 
-  // the mouth itself: black at eye level, warm campfire glow deeper in (light = navigation)
-  const mouthDark = lam('mouthDark', { color: 0x0a0b0f, vertexColors: false });
-  k.box(mouthDark, clear + 0.1, clearH + 0.45, 0.22, { p: [PORTAL_X, py + (clearH + 0.45) / 2, PORTAL_Z - 0.55] });
-  k.quad(mouthDark, clear, clearH + 0.4, { p: [PORTAL_X, py + (clearH + 0.4) / 2, PORTAL_Z - 0.5] });
-  for (const [gy, gz, gs] of [[py + 0.55, PORTAL_Z - 2.6, 2.2], [py + 0.5, PORTAL_Z - 5.6, 2.8]] as const) {
+  // the mouth itself — W1b: the old full-width black slab PLUGGED the view down the drift
+  // (the opening read as a painted-on rectangle). It is now an open reveal: drift walls and
+  // the warm lamp glow deeper in are visible from the yard (light = navigation), with a dark
+  // stone-jamb ring just inside the lintel to hide the house/drift seam.
+  const mouthDark = lam('mouthDark', { color: 0x14161c, vertexColors: false });
+  for (const s of [-1, 1]) k.box(mouthDark, 0.28, clearH + 0.3, 1.2, { p: [PORTAL_X + s * (clear / 2 - 0.05), py + (clearH + 0.3) / 2, PORTAL_Z - 0.72] });
+  k.box(mouthDark, clear + 0.1, 0.28, 1.2, { p: [PORTAL_X, py + clearH + 0.1, PORTAL_Z - 0.72] });
+  // (a dim portal face used to hang here; it always plugged the reveal from some angle — the
+  //  cribs + roof already close the joint, so the mouth is kept a genuinely open hole)
+  // the canon plank door — hung open ~70° on the right post (readable door, open route)
+  {
+    const dx = Math.cos(-0.42) * 0.8, dz = Math.sin(-0.42) * 0.8;
+    k.box(mats.plank, 1.6, 2.55, 0.14, { p: [PORTAL_X + half + dx, py + 1.28, PORTAL_Z + 0.18 + dz], r: [0, -0.42, 0.05] }, 1.2, 1.0);
+    k.box(mats.plankDark, 1.66, 0.14, 0.1, { p: [PORTAL_X + half + dx, py + 1.9, PORTAL_Z + 0.18 + dz], r: [0, -0.42 + 0.66, 0.05] }, 0, 1);
+    for (const hy of [0.45, 2.1]) k.box(iron, 0.42, 0.12, 0.16, { p: [PORTAL_X + half + dx * 0.35, py + hy, PORTAL_Z + 0.18 + dz * 0.35], r: [0, -0.42, 0] }, 0, 1);
+    k.box(iron, 0.1, 0.5, 0.1, { p: [PORTAL_X + half + dx * 1.55, py + 1.35, PORTAL_Z + 0.18 + dz * 1.55] }, 0, 1); // ring pull
+  }
+  for (const [gy, gz, gs] of [[py + 0.55, PORTAL_Z - 2.9, 2.2], [py + 0.5, PORTAL_Z - 5.9, 2.8]] as const) {
     const fire = new THREE.Mesh(new THREE.PlaneGeometry(gs, gs), mats.glowWarm);
     fire.position.set(PORTAL_X, gy, gz);
     fire.rotation.y = Math.PI;
     ctx.registerFlicker(mats.glowWarm, 0.85, 0.25, 6.5);
     g.add(fire);
   }
+
+  // NOTE: side bays are deliberately left as open cribs over the road — the long-house reads
+  // as timber sheds built along the hill, and a dirt/road floor is authentic. Spoil-bank
+  // blobs here were tried and read as floating shelves (removed in W1b).
 
   // ---- rails: narrow gauge out of the mouth, decaying across the apron into a dead cart --
   const gauge = 0.375;
@@ -264,7 +302,10 @@ export function buildMine(ctx: Ctx, mats: Mats): THREE.Group {
   // ---- mouth dressing: bushes flanking the opening, crate + barrel, road-turn lantern ----
   for (const s of [-1, 1]) {
     const bx = PORTAL_X + s * (half + 2.4), bz = PORTAL_Z + 0.8;
-    blobOf(k, lam('mineBush', { map: caveRockTexture(), color: 0x46502a }), 1.2, 1.15, { p: [bx, groundHeight(bx, bz) + 0.25, bz], s: [1.25, 0.75, 1.1] }, 7, 5, 0.9);
+    // W1b: the old dark-olive blobs read as black holes in the ground — now lit gorse-green
+    // mounds, sunk to grade, with a smaller sibling mound.
+    blobOf(k, lam('mineBush', { map: caveRockTexture(), color: 0x77854d }), 1.2, 0.95, { p: [bx, groundHeight(bx, bz) + 0.06, bz], s: [1.3, 0.62, 1.15] }, 7, 5, 1.3);
+    blobOf(k, lam('mineBush2', { map: caveRockTexture(), color: 0x8a955a }), 1.0, 0.6, { p: [bx - s * 0.9, groundHeight(bx, bz) + 0.04, bz + 0.7], s: [1.2, 0.6, 1] }, 6, 4, 1.3);
   }
   k.box(timberPale, 0.8, 0.8, 0.8, { p: [PORTAL_X - half - 2.2, groundHeight(PORTAL_X - half - 2.2, PORTAL_Z + 1.4) + 0.35, PORTAL_Z + 1.4], r: [0.12, 0.5, 0.1] }, 1.2, 1.02);
   k.cylT(timber, 'bark', 0.34, 0.38, 0.95, 9, { p: [PORTAL_X + half + 2.3, groundHeight(PORTAL_X + half + 2.3, PORTAL_Z + 1.8) + 0.47, PORTAL_Z + 1.8] }, 1.4, 1);
@@ -315,6 +356,16 @@ export function buildMine(ctx: Ctx, mats: Mats): THREE.Group {
   fire.rotation.x = -Math.PI / 2.6;
   ctx.registerFlicker(mats.glowWarm, 0.85, 0.25, 6.5);
   g.add(fire);
+  // a gnaw-pile by the campfire (same scavenger beat as the chamber; NOTES_MINE_CAMPS §1.2)
+  {
+    const bone = lam('bone', { color: 0xd6cfb6, vertexColors: false });
+    const px0 = fx + 2.3, pz0 = fz - 1.1;
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * 6.283;
+      k.cyl(bone, 0.04, 0.05, 0.24 + (i % 3) * 0.09, 5, { p: [px0 + Math.cos(a) * 0.28, groundHeight(px0, pz0) + 0.05, pz0 + Math.sin(a) * 0.28], r: [1.45, a, a] }, 0, 1);
+    }
+    blobOf(k, bone, 0.6, 0.13, { p: [px0 - 0.25, groundHeight(px0, pz0) + 0.07, pz0 + 0.18], s: [1.2, 0.8, 1] }, 6, 4, 1);
+  }
   // lanterns on posts (unlit glow quads: keeps the point-light budget at zero)
   for (const [lx, lz] of [[e.x - 3.4, e.z - 1.5], [e.x + 3.6, e.z + 2.2]] as const) {
     const ly = groundHeight(lx, lz);
@@ -390,13 +441,20 @@ function buildTunnel(ctx: Ctx, mats: Mats, caveRock: THREE.Material, x1: number,
     }
   }
   // ---- the Laborer chamber (flat on the terminal floor line) ----------------------------
+  // W1b: the room is a worked-out STOPEN, not a 2.65 m tube — a taller roof lets the follow
+  // camera stand up inside it, and the south wall now has the doorway the drift arrives at
+  // (before, the corridor ran straight through a sealed wall slab).
   const cy = END_FLOOR;
+  const cCeil = 5.6;
   k.box(caveRock, 12.4, 0.3, 11.4, { p: [x1, cy - 0.15, z1] }, 1.9, 0.85);
-  k.box(caveRock, 13, 0.45, 12, { p: [x1, cy + ceil + 1.0, z1] }, 2.2, 0.5);
-  for (const s of [-1, 1]) {
-    k.box(caveRock, 0.6, ceil + 2.0, 11.4, { p: [x1 + s * 6.1, cy + (ceil + 2) / 2 - 0.2, z1] }, 1.9, 0.66);
-    k.box(caveRock, 12.4, ceil + 2.0, 0.6, { p: [x1, cy + (ceil + 2) / 2 - 0.2, z1 + s * 5.7] }, 1.9, 0.7);
-  }
+  k.box(caveRock, 13, 0.5, 12, { p: [x1, cy + cCeil + 0.25, z1] }, 2.2, 0.5);
+  for (const s of [-1, 1]) k.box(caveRock, 0.6, cCeil + 0.5, 11.4, { p: [x1 + s * 6.1, cy + (cCeil + 0.5) / 2 - 0.2, z1] }, 1.9, 0.66);
+  // north wall solid; south wall split for the drift doorway + timbered lintel
+  k.box(caveRock, 12.4, cCeil + 0.5, 0.6, { p: [x1, cy + (cCeil + 0.5) / 2 - 0.2, z1 - 5.7] }, 1.9, 0.7);
+  for (const s of [-1, 1]) k.box(caveRock, 4.4, cCeil + 0.5, 0.6, { p: [x1 + s * 4.0, cy + (cCeil + 0.5) / 2 - 0.2, z1 + 5.7] }, 1.9, 0.7);
+  k.box(caveRock, 4.4, cCeil - 3.2, 0.6, { p: [x1, cy + cCeil - (cCeil - 3.2) / 2 + 0.05, z1 + 5.7] }, 1.9, 0.7);
+  k.box(timber, 4.5, 0.3, 0.5, { p: [x1, cy + 3.05, z1 + 5.7] }, 1.3, 0.95);
+  for (const s of [-1, 1]) k.box(timber, 0.28, 3.0, 0.5, { p: [x1 + s * 2.1, cy + 1.5, z1 + 5.7] }, 1.3, 1);
   // canon rock island the walk orbits, so the room reads as a worked-out stope
   blobOf(k, caveRock, 2.4, 2.6, { p: [x1 - 1.4, cy + 0.4, z1 + 1.2], s: [1.35, 1.15, 0.9] }, 8, 5, 1.05);
   blobOf(k, caveRock, 2.2, 1.8, { p: [x1 + 2.2, cy + 0.2, z1 - 2.6], s: [1.2, 0.9, 1.15] }, 7, 5, 0.95);
@@ -412,15 +470,28 @@ function buildTunnel(ctx: Ctx, mats: Mats, caveRock: THREE.Material, x1: number,
   for (const s of [-1, 1]) k.box(mats.plankDark, 0.22, 1.0, 0.22, { p: [x1 - 3.6 + s * 1.9, cy + 0.5, z1 + 3.4 + 1.3] }, 1.1, 0.95);
   // supports
   for (let i = 0; i < 3; i++) {
-    for (const s of [-1, 1]) k.box(mats.plankDark, 0.24, ceil + 1.6, 0.24, { p: [x1 + s * 3.2, cy + (ceil + 1.6) / 2, z1 - 2 + i * 3.4] }, 1.2, 1);
-    k.box(mats.plankDark, 6.6, 0.24, 0.28, { p: [x1, cy + ceil + 1.4, z1 - 2 + i * 3.4] }, 1.2, 0.95);
+    for (const s of [-1, 1]) k.box(mats.plankDark, 0.24, cCeil, 0.24, { p: [x1 + s * 3.2, cy + cCeil / 2, z1 - 2 + i * 3.4] }, 1.2, 1);
+    k.box(mats.plankDark, 6.6, 0.24, 0.28, { p: [x1, cy + cCeil - 0.12, z1 - 2 + i * 3.4] }, 1.2, 0.95);
   }
   // the stash lantern + the chest nook light: the two warm beacons of the room
   for (const [lx, lz, s] of [[x1 + 4.4, z1 - 3.2, 3.0], [x1 - 3.4, z1 + 4.2, 2.6], [x1 - 4.6, z1 - 4.2, 2.2]] as const) {
     const gl = new THREE.Mesh(geoQuad(s, s), mats.glowWarm);
-    gl.position.set(lx, cy + 2.1, lz);
+    gl.position.set(lx, cy + 3.4, lz);
     ctx.registerFlicker(mats.glowWarm, 0.85, 0.25, 6.5);
     g.add(gl);
+  }
+  // --- kobold gnaw-piles (NOTES_MINE_CAMPS §1.2: "mixed small bones + gnawed chunks + a
+  // few coins/shiny rocks — kobolds are thieves/scavengers")
+  const bone = lam('bone', { color: 0xd6cfb6, vertexColors: false });
+  const boneOld = lam('boneOld', { color: 0xa89e83, vertexColors: false });
+  const coin = lam('coin', { color: 0xc9a13c, vertexColors: false });
+  for (const [bx0, bz0, n, old] of [[x1 - 3.8, z1 - 2.2, 9, 0], [x1 + 2.6, z1 + 4.6, 7, 1], [x1 + 4.9, z1 + 1.0, 6, 0]] as const) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 6.283 + bx0, rr = 0.22 + (i % 3) * 0.16;
+      k.cyl(old ? boneOld : bone, 0.045, 0.055, 0.26 + (i % 4) * 0.08, 5, { p: [bx0 + Math.cos(a) * rr, cy + 0.06, bz0 + Math.sin(a) * rr], r: [1.42, a, a * 0.7] }, 0, 0.95 + (i % 3) * 0.1);
+    }
+    blobOf(k, old ? boneOld : bone, 0.6, 0.15, { p: [bx0 + 0.3, cy + 0.09, bz0 - 0.2], s: [1.25, 0.8, 1.1] }, 6, 4, 1); // gnawed chunk
+    if (!old) for (let c = 0; c < 3; c++) k.cyl(coin, 0.07, 0.07, 0.025, 6, { p: [bx0 - 0.4 + c * 0.14, cy + 0.02, bz0 + 0.35 - c * 0.1], r: [0, c * 1.1, 0.1] }, 0, 1);
   }
   g.add(k.build('tunnel'));
   return g;

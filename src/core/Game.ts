@@ -92,7 +92,10 @@ export class Game implements GameContract {
     let last = performance.now();
     const loop = (now: number) => {
       const raw = (now - last) / 1000;                 // TRUE frame time…
-      const dt = Math.min(0.1, raw);                   // …physics stays clamped (anti-tunnel)
+      // W1b: the rAF timestamp can briefly run *behind* performance.now() in headless
+      // SwiftShader — a negative dt turns the camera's 1-0.0015^dt follow factor negative
+      // and the lerp diverges (camPos.y -118000 observed). Clamp both ends.
+      const dt = Math.max(0, Math.min(0.1, raw));      // …physics stays clamped (anti-tunnel)
       last = now;
       this.time += dt;
       this.sampleFps(raw, now);                        // governor must see the UCLAMPED delta
