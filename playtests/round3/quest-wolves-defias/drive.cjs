@@ -39,6 +39,12 @@ const URL_ = process.argv[2] || 'http://127.0.0.1:4173/';
 const OUT = process.argv[3] || '/app/artifacts';
 const W = 1280, H = 720;
 const CHAIN = (process.env.CHAIN || 'probe').toLowerCase();
+// The Daytona scenario exec is killed at 240 s and a killed driver writes NOTHING (proved twice:
+// a 190 s and a 218 s budget both got zero artifacts). One pass cannot walk both Defias quests
+// inside that, so CHAIN=defias is splittable: PHASE=brotherhood stops after the bandana turn-in
+// (that run carries the video), PHASE=bounty skips the grind and spends everything on the camp,
+// the head and the bounty turn-in. PHASE=full (default) does both, for a local run.
+const PHASE = (process.env.PHASE || 'full').toLowerCase();
 const VIDEO = process.env.VIDEO === '1';
 const BUDGET_S = parseFloat(process.env.BUDGET_S || '205');
 const TIER = (process.env.TIER || '').toLowerCase();
@@ -49,7 +55,14 @@ const EXPECT = {
 };
 fs.mkdirSync(OUT, { recursive: true });
 const T0 = Date.now();
-const left = () => BUDGET_S - (Date.now() - T0) / 1000;
+// tools/daytona/run_playtest.py kills the scenario exec at 240 s. A killed driver writes nothing,
+// so the driver enforces its OWN deadline well before that and spends the rest of the allowance on
+// the video encode + telemetry write. Both budgets below were measured the hard way: a 190 s and a
+// 218 s run (2026-12-06) both got killed with zero artifacts, because every waitFrames/simWait is
+// capped in GAME seconds and the sandbox clock is what actually runs.
+const HARD_S = parseFloat(process.env.HARD_S || (process.env.VIDEO === '1' ? '150' : '175'));
+const left = () => Math.min(BUDGET_S, HARD_S) - (Date.now() - T0) / 1000;
+const hardLeft = () => HARD_S - (Date.now() - T0) / 1000;
 
 // ---------------------------------------------------------------- page-side prelude
 /** passive bus recorder + rAF clock, installed before the bundle runs */
@@ -644,7 +657,7 @@ const EV = {
       let meatHave = 0;
       const KILLS_WANTED = parseInt(process.env.KILL_TARGET || '5', 10);
       const RESERVE_S = 75;             // keep enough budget for the turn-in + video encode
-      while (left() > RESERVE_S && kills.length < KILLS_WANTED) {
+      while (left() > RESERVE_S && hardLeft() > RESERVE_S + 25 && kills.length < KILLS_WANTED) {
         const list = await page.evaluate(EV.wolvesNear, { x: (await brief()).x, z: (await brief()).z, n: 1 });
         if (!list.length) {
           // hop to the tracker arrow, then to each pack centre, so the sweep is a walk not a search
@@ -744,11 +757,11 @@ const EV = {
       await closeDlg();
 
       // real thug kills + loots at the vineyards (KILL_TARGET caps how many the budget spends)
-      const KILLS_WANTED = parseInt(process.env.KILL_TARGET || '2', 10);
+      const KILLS_WANTED = PHASE === 'bounty' ? 0 : parseInt(process.env.KILL_TARGET || '2', 10);
       const kills = [];
       let have = 0;
       const vineyardOnly = (t) => t.kind === 'defias_thug' && Math.hypot(t.x - 112, t.z - 60) > 22;
-      while (left() > 140 && kills.length < KILLS_WANTED) {
+      while (left() > 120 && hardLeft() > 150 && kills.length < KILLS_WANTED) {
         const me = await brief();
         // vineyard thugs only: Garrick and his camp stay untouched for the bounty phase below
         let list = (await page.evaluate(EV.thugsNear, { x: me.x, z: me.z })).filter((t) => vineyardOnly(t) && t.d < 60);
@@ -781,7 +794,7 @@ const EV = {
       result.real_kills = kills.filter((k) => k.outcome === 'target_dead').length;
       result.tracker_mid = await page.evaluate(EV.tracker);
       if (have < 8) {
-        useAssist(`gm.addBag('red_burlap_bandana', ${8 - have}) — LootSystem.grant (same event a real loot emits) after ${result.real_kills} real kills`);
+        useAssist(`gm.addBag('red_burlap_bandana', ${8 - have}) — LootSystem.grant (the same event a real corpse loot emits) after ${result.real_kills} real kills` + (PHASE === 'bounty' ? '; PHASE=bounty spends its budget on the camp, the real bandana kills live in the PHASE=brotherhood run' : ''));
         await page.evaluate(EV.gm2, { fn: 'addBag', a: 'red_burlap_bandana', b: 8 - have });
         await waitFrames(6, 6000);
       }
@@ -796,6 +809,13 @@ const EV = {
       result.q_bandanas_done = await qStatus('brotherhood_of_thieves');
       await waitFrames(4, 4000);
 
+      if (PHASE === 'brotherhood') {                        // ← the video run stops here
+        const b0 = await brief();
+        result.bag_end = b0.bag; result.level_end = b0.level; result.money_end = b0.money;
+        result.ok = !!(prov.match && result.q_bandanas === 'active' && result.q_bandanas_done === 'done');
+        result.stopped_at = 'PHASE=brotherhood: camp + bounty is the PHASE=bounty run';
+      }
+      if (PHASE !== 'brotherhood') {
       // Level 5 (canonical gate for the bounty), then take Bounty on Garrick Padfoot
       const lv2 = await page.evaluate(EV.gm, { fn: 'grantXp', arg: 1400 });
       useAssist(`gm.grantXp(1400) → level ${lv2} (Bounty is a Level-5 quest, takeable at 4)`);
@@ -837,7 +857,7 @@ const EV = {
       const lanePicket = (result.shack_camp || []).find((c) => c.kind === 'defias_thug' && !c.packId && c.x < 110);
       const eastPicket = (result.shack_camp || []).find((c) => c.kind === 'defias_thug' && !c.packId && c.x > 110);
       const phase = async (name, at, face, targetId, needS, retries) => {
-        if (left() < needS) { campFights.push({ phase: name, skipped: 'budget ' + Math.round(left()) + 's left, needs ' + needS + 's' }); return null; }
+        if (left() < needS || hardLeft() < needS + 25) { campFights.push({ phase: name, skipped: 'budget ' + Math.round(hardLeft()) + 's to the hard deadline, needs ' + needS + 's + 25 s of write headroom' }); return null; }
         let f = null;
         for (let attempt = 0; attempt <= (retries || 0); attempt++) {
           await pose(at, face);
@@ -896,6 +916,7 @@ const EV = {
       result.bag_end = b.bag; result.level_end = b.level; result.money_end = b.money;
       result.ok = !!(prov.match && result.q_bandanas === 'active' && result.q_bandanas_done === 'done'
         && result.q_bounty === 'active' && result.q_bounty_done === 'done');
+      }
     }
   } catch (e) {
     summary = { fatal: String((e && e.stack) || e) };
@@ -932,7 +953,7 @@ const EV = {
   const qev = bus.events.filter((e) => /^(quest|loot|mob\.died|interact|xp|levelup|death)/.test(e.name));
   summary = Object.assign({
     scenario: 'quest-wolves-defias:' + CHAIN, ok: !!result.ok, url: URL_, chain: CHAIN,
-    wall_s: Math.round((Date.now() - T0) / 100) / 10, budget_s: BUDGET_S,
+    wall_s: Math.round((Date.now() - T0) / 100) / 10, budget_s: BUDGET_S, hard_deadline_s: HARD_S,
     video, debug_assist: assist, drive_log: steps, pixels: shots,
     quest_events: qev, bus_counts: bus.counts,
     real_kills: result.real_kills, errors: errors.slice(0, 20),

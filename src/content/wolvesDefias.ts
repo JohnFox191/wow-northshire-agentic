@@ -24,6 +24,15 @@ import { LANDMARKS, OBJECTIVE_POINTS } from '../data/layout';
  *    at src/world/Vineyard.ts, it just has no interact handler — that is the loot lane's).
  *  · wowpedia.fandom.com/wiki/Defias_Thug — "They overran the Northshire Vineyards", L3-4,
  *    hostile in Classic. So the camp is not one clump at the barn; it is the lane up to it.
+ *  · wowpedia.fandom.com/wiki/Eagan_Peltskinner_(quest) — quest 5261, level 2 / levelreq 1,
+ *    objective "Speak with Eagan Peltskinner", `next = Wolves Across the Border`. That handshake
+ *    is exactly what data/quests.ts:93 hangs the wolf quest on (`requires: ['eagan_peltskinner']`),
+ *    so a player who never took 5261 from Willem gets an empty panel at Eagan — the driver walks
+ *    it (step 2b) and README.md records the probe that proved it.
+ *  · wowpedia.fandom.com/wiki/Brotherhood_of_Thieves (id 18, levelreq 1) and
+ *    /wiki/Bounty_on_Garrick_Padfoot (id 6, levelreq 2) — both handed in to Deputy Willem ("Bring
+ *    8 Red Burlap Bandanas to Deputy Willem outside the Northshire Abbey"; "Kill Garrick Padfoot
+ *    and bring his head to Deputy Willem"), which is how data/quests.ts already has them.
  *
  * ── WHY THESE WOLF SPOTS (mission item 1: one sweep, no ambush on the spawn road) ──────────
  * The objective is `loot:tough_wolf_meat × 8` and every wolf drops exactly one (MOB_STATS

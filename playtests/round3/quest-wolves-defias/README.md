@@ -1,0 +1,93 @@
+# Round 3 · lane `lore-quests-npcs` · task `task_8593a636ea2a`
+
+**Wolf line** (Eagan Peltskinner → *Wolves Across the Border*) and **Defias line**
+(*Brotherhood of Thieves* → *Bounty on Garrick Padfoot*) made into content you can actually
+play through, plus the live evidence that both chains run ACCEPT → COUNT → TURN-IN.
+
+Content that landed: `src/content/wolvesDefias.ts` (8 additive `SpawnDef` rows, no schema change,
+no new quest, no edit to any shared table). Everything here is the proof.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `placement_math.cjs` | Pure-arithmetic proof of the content claims. Loads `src/data/spawns.ts` **and** this chain through `src/content/registry.ts` with esbuild (the same TS→JS transform vite uses), reproduces `Enemy.spawnMob`'s home formula, and prints the boot-time loot pools, road/gate clearances, Garrick-camp spacing and the Level-5 fight window. `node playtests/round3/quest-wolves-defias/placement_math.cjs` → exit 0, last line `OK`. |
+| `drive.cjs` | The playtest driver: boots the built game in Chromium (CDP, `playwright-core`), plays with **real input** (world clicks, `Tab`, `1`-`5` ability keys, `E` to loot, dialogue rows and reward rows clicked, `Release Spirit` when killed) and writes JPEG screenshots + `telemetry.json`. Mode comes from `CHAIN`. |
+| `drive_wolves.cjs` / `drive_defias.cjs` | Mode stubs (see *Environment note* below) — they set the env and `require` `drive.cjs`. |
+| `probe/` | The calibration probe: what Garrick + his one linked thug actually does to a Level 5 (used to size the gang). |
+| `wolves/`, `defias/` | The chain-evidence runs: screenshots + `telemetry.json` (+ `playtest.mp4`, < 10 MB, `libx264 -crf 28 -pix_fmt yuv420p`). |
+
+## Reproduce
+
+```bash
+npx tsc --noEmit                     # 0
+node playtests/round3/quest-wolves-defias/placement_math.cjs   # … OK, exit 0
+set -a && . /root/.daytona_env && set +a
+python3 tools/daytona/run_playtest.py --name wow-l3d-wolves-wol \
+  --src "$PWD" --scenario script \
+  --script playtests/round3/quest-wolves-defias/drive_wolves.cjs \
+  --artifacts 'artifacts/**' --out /tmp/opencode/l3d-wolves/wol
+python3 tools/daytona/run_playtest.py --name wow-l3d-wolves-def \
+  --src "$PWD" --scenario script \
+  --script playtests/round3/quest-wolves-defias/drive_defias.cjs \
+  --artifacts 'artifacts/**' --out /tmp/opencode/l3d-wolves/def
+```
+
+Video is recorded **inside** the Daytona sandbox (its Chromium is real GPU-less WebGL2 at a
+playable frame rate; local SwiftShader cannot hold a frame rate worth recording) and downloaded
+with the other artifacts.
+
+### Environment note (shared-infra finding, not fixed here — `tools/` is not this lane)
+
+`tools/daytona/run_playtest.py` **parses** `--scenario-env KEY=VAL` but its `scenario()` step
+execs `node /app/scenario.cjs <url> /app/artifacts` with no environment, so nothing can be
+passed that way. Proved 2026-12-06: two runs launched with `--scenario-env CHAIN=…` both came
+back as `drive.cjs`'s default mode. The mode therefore travels *inside the uploaded file*
+(`drive_wolves.cjs` / `drive_defias.cjs`). The proper fix is one line in `scenario()`:
+`env={**os.environ, **{k: v for k, v in a.scenario_env}}`.
+
+## What the two chains actually are in this build
+
+The driver learned this the hard way (the first two runs accepted nothing):
+
+* **Wolf line** = `eagan_peltskinner` (canon id 5261, `requires: ['a_threat_within']`, objective
+  `interact:eagan`, turn-in **at Eagan**) → *then* `wolves_across_the_border` (id 33) becomes
+  `available` at Eagan. `data/quests.ts:93` carries `requires: ['eagan_peltskinner']`, so
+  talking to Eagan without taking 5261 from Willem yields a dialogue with **no rows** — the
+  marker system and the row system agree, both are driven by `QuestSystem.dialogueFor`.
+* **Defias line** = `a_threat_within` (id 783, objective `interact:mcbride`) →
+  `brotherhood_of_thieves` (id 18, `requiresLevel 4` ⇒ takeable at 3) → `bounty_garrick_padfoot`
+  (id 6, `requiresLevel 5` ⇒ takeable at 4). `QuestSystem.turnIn` refuses a quest whose
+  objective has not counted, so the gate must be *walked*, not `gm`'d.
+
+Canon checks behind the content (`wowpedia.fandom.com`, MediaWiki API, 2026-12-06):
+`Wolves_Across_the_Border` (id 33, L2, levelreq 1, previous *Eagan Peltskinner*, 8× Tough Wolf
+Meat from "the timber wolves and young wolves wandering the Northshire countryside"),
+`Young_Wolf` (pairs "linked … no matter the distance between them" → `packId`),
+`Garrick_Padfoot` ("accompanied by a single Defias Thug", "had gathered a gang"),
+`Defias_Thug` ("overran the Northshire Vineyards"), `Brotherhood_of_Thieves` (id 18, levelreq 1),
+`Bounty_on_Garrick_Padfoot` (id 6, levelreq 2).
+
+## Shared-data findings this lane did **not** change
+
+1. `src/data/quests.ts` gates the Defias line at `requiresLevel` 4 / 5 (takeable 3 / 4) where
+   Classic asks for levelreq 1 / 2 (`Brotherhood_of_Thieves`, `Bounty_on_Garrick_Padfoot`) — the
+   chain is roughly two levels stricter than canon, and a Level-2 player who has just cleared the
+   wolves cannot pick up the bandana hunt. (`Eagan_Peltskinner_(quest)` and
+   `Wolves_Across_the_Border` are level 2 / levelreq 1 and the build matches them exactly.)
+2. The wiki's *Progress* gossip lines are missing, so the middle of both chains is silent while
+   the objective is unfinished: Willem should say `Have you gathered those bandanas for me yet?`
+   (*Brotherhood of Thieves*) and `Did you find Garrick's Shack? Are we finally free of that
+   villain?` (*Bounty on Garrick Padfoot*). Eagan's *Completion* line is also not the shipped
+   text — canon is `That's true. I'm looking for someone to hunt me some wolves! Are you that
+   person?` for the 5261 turn-in. All three live in `src/data/quests.ts` / `src/data/npcs.ts`.
+3. What *does* match canon and is worth keeping: both Defias quests are handed in to Deputy
+   Willem outside the Abbey (`Bring 8 Red Burlap Bandanas to Deputy Willem outside the Northshire
+   Abbey`, `Kill Garrick Padfoot and bring his head to Deputy Willem`), and 5261's objective is
+   exactly `Speak with Eagan Peltskinner`.
+4. `src/data/spawns.ts:63` splits the canon wolf pairs unevenly (`wolfA` is timber+young, but
+   `wolfC`/`wolfD` are singletons of mixed kind). Every pair added by this lane is one timber +
+   one young, as the wiki describes it.
+5. `src/world/Vineyard.ts` builds the Battered Chest the wiki places beside Garrick's shack but
+   nothing gives it an interact handler, so the "sometimes found at the side of his shack"
+   loot beat is scenery (loot lane's to pick up).
