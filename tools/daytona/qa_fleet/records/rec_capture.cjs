@@ -334,22 +334,40 @@ function zoomFromVideo(tag, videoPath, atSecInVideo, cx, cy, half) {
  * The AnalyserNode gives the number that separates a real track from a silent carrier.
  */
 const INIT_AUDIO_TAP = () => {
-  const T = { taps: 0, contexts: [], stream: null, rec: null, chunks: [], mime: null, err: null, started_at: 0, bytes: 0 };
+  const T = { taps: 0, contexts: [], mirrored: [], meters_only: 0, stream: null, rec: null,
+    chunks: [], mime: null, err: null, started_at: 0, bytes: 0 };
   window.__qaAudioTap = T;
+  const nodeName = (n) => { try { return (n && n.constructor && n.constructor.name) || String(n && n.nodeName) || 'node'; } catch (e) { return 'node'; } };
   try {
     const origConnect = AudioNode.prototype.connect;
     AudioNode.prototype.connect = function (target) {
       try {
         const ctx = this.context;
-        if (target && ctx && ctx.destination && target === ctx.destination && !ctx.__qaTapDest) {
-          const dest = ctx.createMediaStreamDestination();
-          const an = ctx.createAnalyser();
-          an.fftSize = 2048;
-          origConnect.call(this, dest);            // mirror the master bus…
-          origConnect.call(this, an);              // …and put a meter on it
-          ctx.__qaTapDest = dest; ctx.__qaTapAnalyser = an;
-          T.contexts.push(ctx); T.taps++;
-          if (!T.stream) T.stream = dest.stream;
+        if (target && ctx && ctx.destination && target === ctx.destination) {
+          // EVERY node that wires itself to a destination is mirrored, not just the first.
+          // The lane's master bus is a DynamicsCompressorNode (AudioEngine.ts:224), but three.js
+          // positional audio can reach the destination directly too, and whichever arrives first
+          // must not latch the tap onto the wrong signal. One MediaStreamDestination per context
+          // sums all of them, so the recorded track is what the master bus would actually play.
+          if (!ctx.__qaTap) {
+            const dest = ctx.createMediaStreamDestination();
+            const an = ctx.createAnalyser();
+            an.fftSize = 2048;
+            ctx.__qaTap = { dest: dest, an: an, sources: [] };
+            T.contexts.push(ctx);
+            if (!T.stream) T.stream = dest.stream;      // the first context owns the recording
+          }
+          const tap = ctx.__qaTap;
+          if (tap.dest.stream !== T.stream) {           // a second context: meter it, cannot join
+            origConnect.call(this, tap.an);
+            T.meters_only++;
+          } else {
+            origConnect.call(this, tap.dest);           // mirror the master bus…
+            origConnect.call(this, tap.an);             // …and put a meter on it
+            tap.sources.push(nodeName(this));
+            T.mirrored.push(nodeName(this));
+          }
+          T.taps++;
         }
       } catch (e) { T.err = String(e).slice(0, 120); }
       return origConnect.apply(this, arguments);
@@ -361,15 +379,18 @@ const INIT_AUDIO_TAP = () => {
     tracks: T.stream ? T.stream.getAudioTracks().length : 0,
     ctx_states: T.contexts.map((c) => c.state),
     sample_rates: T.contexts.map((c) => Math.round(c.sampleRate)),
-    media_recorder: typeof window.MediaRecorder !== 'undefined', err: T.err,
+    // which node classes actually got mirrored — this is what proves the tap caught the master
+    // compressor rather than a stray, and it is quoted in the row's telemetry
+    mirrored_node_classes: T.mirrored.slice(0, 12), meters_only: T.meters_only, err: T.err,
+    media_recorder: typeof window.MediaRecorder !== 'undefined',
   });
 
   /** live level of the tapped bus — 0.0 means a silent carrier, which is worse than none */
   window.__qaAudioRms = () => {
     try {
       const ctx = T.contexts[0];
-      if (!ctx || !ctx.__qaTapAnalyser) return { rms: null, peak: null };
-      const an = ctx.__qaTapAnalyser, buf = new Float32Array(an.fftSize);
+      if (!ctx || !ctx.__qaTap) return { rms: null, peak: null };
+      const an = ctx.__qaTap.an, buf = new Float32Array(an.fftSize);
       an.getFloatTimeDomainData(buf);
       let acc = 0, peak = 0;
       for (let i = 0; i < buf.length; i++) { const v = buf[i]; acc += v * v; if (Math.abs(v) > peak) peak = Math.abs(v); }
@@ -1014,6 +1035,9 @@ function makeDriver(page) {
   d.bands = () => call('__qaBands');
   d.mobHead = (kind) => call('__qaMobHead', kind || null);
   d.mobById = (id) => call('__qaMobById', id);
+  // __WOW_DEBUG__.frame(id) turns the rig to face a subject; the Defias beat needs it because an
+  // orbit of a mob that has turned away from the lens shows a head with no face to judge.
+  d.frame = (id) => page.evaluate((i) => { try { return window.__WOW_DEBUG__.frame(i); } catch (e) { return null; } }, id).catch(() => null);
   d.npc = (id) => call('__qaNpc', id);
   d.quests = () => call('__qaQuests');
   d.walkLine = (pts) => call('__qaWalkLine', pts);
@@ -1498,7 +1522,10 @@ BEAT_DEFS.defias = {
     let mob = await ctx.d.mobNear('defias_thug');
     if (!mob || !mob.found) mob = await ctx.d.mobNear('garrick_padfoot');
     if (!mob || !mob.found) return { mob, framed: false };
-    await ctx.d.frame(mob.id);
+    // Runtime.ts:420 frame(id) orbits the follow-camera onto the mob; recorded rather than
+    // assumed, because it returns false when the id cannot be resolved and a head-on close-up of
+    // a mob that has turned away is worth nothing to a reader.
+    const debugFrame = await ctx.d.frame(mob.id);
     // close head-on: player 1.3 m off its hip, camera pulled in and lifted over the shoulder
     await ctx.d.pose(mob.x + 1.3, mob.z + 0.5, mob.x, mob.z, 0.26, 1.9);
     await ctx.advance(12);
