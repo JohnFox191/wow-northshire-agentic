@@ -283,6 +283,16 @@ class FleetPipeline(Pipeline):
     def scenario(self):
         with self.phase("scenario"):
             url = f"http://127.0.0.1:{self.a.port}/"
+            # Fleet-wide boot rule (Director): every NON-save scenario navigates
+            # ?nosave=1 so a leftover localStorage save can never become the next
+            # scenario's initial state. fleet.py has its OWN detached scenario path
+            # (it does not call run_playtest.scenario()), so the injection has to be
+            # duplicated here — the first version of this change only patched
+            # run_playtest and the live wave-2 launch proved it: the URL that actually
+            # reached node had no nosave=1. Save/self-test scenarios opt out QASAVE=1.
+            if os.environ.get("QASAVE") != "1":
+                url += ("&" if "?" in url else "?") + "nosave=1"
+            self.boot_url = url
             env = getattr(self.a, "scenario_env", None) or {}
             to = float(getattr(self.a, "scenario_timeout", None) or 300)
             exports = "".join(f"export {k}={shlex.quote(str(v))}; " for k, v in env.items())
@@ -342,6 +352,13 @@ class FleetPipeline(Pipeline):
             if self.boot_json is None:
                 self.boot_json = {"raw": log_out[-500:]}
             self.boot_json.setdefault("exit_code", exit_code)
+            # Boot-isolation audit trail must be PRESENT and honest on every row
+            # (Director's "silence must not read as a pass"). Scenarios that call
+            # assertFreshBoot already carry a three-valued save_isolation; these
+            # defaults make the absence explicit instead of invisible.
+            self.boot_json.setdefault("boot_url", getattr(self, "boot_url", None))
+            self.boot_json.setdefault(
+                "save_isolation", "not-recorded (scenario did not call assertFreshBoot)")
             if exit_code != 0:
                 log(f"[scenario] scenario exited {exit_code} — keeping its telemetry, marking not-ok")
                 self.boot_json["ok"] = False
