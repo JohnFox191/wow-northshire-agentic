@@ -121,10 +121,9 @@ export function buildAbbey(ctx: Ctx, mats: Mats): THREE.Group {
   }
   // hood mould + tympanum lintel band
   k.boxTileM(M, doorW + 3.2, 0.5, 1.6, { p: [0, terrace + doorH + 2.15, zf + 0.22] }, 1.5, 1.14);
-  k.box(lam('gold', { color: PAL.goldTrim, vertexColors: false }), doorW + 2.2, 0.36, 1.3, { p: [0, terrace + doorH - 0.28, zf + 0.2] });
+  k.flatBox(PAL.goldTrim, doorW + 2.2, 0.36, 1.3, { p: [0, terrace + doorH - 0.28, zf + 0.2] });
   // outer doorway reveal (dark interior visible)
-  const dark = lam('portalDark', { color: 0x241d16, vertexColors: false });
-  k.box(dark, doorW, doorH, 0.2, { p: [0, terrace + doorH / 2, NAVE_Z1 - 0.1] });
+  k.flatBox(0x241d16, doorW, doorH, 0.2, { p: [0, terrace + doorH / 2, NAVE_Z1 - 0.1] });
   // open oak door leaves, hung inside
   for (const sx of [-1, 1]) {
     k.box(WOOD, doorW / 2 - 0.1, doorH - 0.35, 0.18, { p: [sx * (doorW / 2 - 0.28), terrace + (doorH - 0.35) / 2, NAVE_Z1 - 0.9], r: [0, sx * 0.75, 0] }, 1.1, 1);
@@ -194,7 +193,7 @@ export function buildAbbey(ctx: Ctx, mats: Mats): THREE.Group {
     gl.rotation.y = sx < 0 ? -Math.PI / 2 : Math.PI / 2;
     g.add(gl);
     // side doorway (west = into the great hall, east = Llane's porch)
-    k.box(lam('portalDark', { color: 0x241d16, vertexColors: false }), 0.2, 4.2, 2.6, { p: [ex + sx * 0.05, terrace + 2.1, TR_Z + 3.0] });
+    k.flatBox(0x241d16, 0.2, 4.2, 2.6, { p: [ex + sx * 0.05, terrace + 2.1, TR_Z + 3.0] });
     k.boxTileM(M, 1.2, 4.9, 0.9, { p: [ex, terrace + 2.45, TR_Z + 1.55] }, 1.5, 1.1);
     k.boxTileM(M, 1.2, 4.9, 0.9, { p: [ex, terrace + 2.45, TR_Z + 4.45] }, 1.5, 1.1);
     k.boxTileM(M, 1.3, 0.6, 3.8, { p: [ex, terrace + 4.6, TR_Z + 3.0] }, 1.5, 1.13);
@@ -224,10 +223,7 @@ export function buildAbbey(ctx: Ctx, mats: Mats): THREE.Group {
   for (let a = 0; a < 8; a++) { // arch openings drawn as dark inset quads
     const ang = (a / 8) * Math.PI * 2 + Math.PI / 8;
     const rr = 3.42;
-    const q = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 3.0), lam('belfryDark', { color: 0x1d1a16, vertexColors: false }));
-    q.position.set(tx + Math.sin(ang) * rr, belfryY + 2.5, tz + Math.cos(ang) * rr);
-    q.rotation.y = ang;
-    g.add(q);
+    k.flat(new THREE.PlaneGeometry(1.5, 3.0), 0x1d1a16, { p: [tx + Math.sin(ang) * rr, belfryY + 2.5, tz + Math.cos(ang) * rr], r: [0, ang, 0] });
   }
   for (const cxx of [-1, 1]) for (const czz of [-1, 1]) {
     k.cylT(M, 'limestone', 0.34, 0.4, 5.4, 6, { p: [tx + cxx * 3.1, belfryY + 2.7, tz + czz * 3.1] }, 1.3, 1.1);
@@ -252,13 +248,9 @@ export function buildAbbey(ctx: Ctx, mats: Mats): THREE.Group {
   const spireUv = spire.geometry.getAttribute('uv') as THREE.BufferAttribute;
   for (let i = 0; i < spireUv.count; i++) spireUv.setXY(i, spireUv.getX(i) * 4.2, spireUv.getY(i) * 3.4);
   // gilt weathervane needle + orb
-  const gold = lam('gold', { color: PAL.goldTrim, vertexColors: false });
   const vaneY = spireBase + 7.6 + 0.9;
-  const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 5), gold);
-  needle.position.set(tx, vaneY, tz);
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), gold);
-  orb.position.set(tx, vaneY - 1.2, tz);
-  g.add(needle, orb);
+  k.flat(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 5), PAL.goldTrim, { p: [tx, vaneY, tz] });
+  k.flat(new THREE.SphereGeometry(0.32, 8, 6), PAL.goldTrim, { p: [tx, vaneY - 1.2, tz] });
 
   // ---------------------------------------------------------------- exterior bell stair
   const stairTo = { x: ABBEY.bellTowerBase.x + 0.6, z: ABBEY.bellTowerBase.z + 3.4 };
@@ -279,9 +271,8 @@ export function buildAbbey(ctx: Ctx, mats: Mats): THREE.Group {
   const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.95, 1.5, 10, 1, true), bellMat);
   (bell.material as THREE.MeshLambertMaterial).side = THREE.DoubleSide;
   bell.position.set(tx, belfryY + 2.1, tz + 2.4);
-  const bellCap = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.22, 10), bellMat);
-  bellCap.position.set(tx, belfryY + 2.95, tz + 2.4);
-  g.add(bell, bellCap);
+  k.flat(new THREE.CylinderGeometry(0.46, 0.46, 0.22, 10), 0xa8792f, { p: [tx, belfryY + 2.95, tz + 2.4] });
+  g.add(bell);
 
   // ---------------------------------------------------------------- interior great hall
   const interiorGlow: THREE.Mesh[] = [];
@@ -505,7 +496,7 @@ function buildInterior(k: Kit, ctx: Ctx, mats: Mats, terrace: number, out: THREE
   // furnishings: altar table, candles, weapon rack, bookcase, trestle table, benches
   k.boxTileM(tileMat('limestone', 0xe4dcc8), 3.0, 1.1, 1.4, { p: [0, terrace + 0.55, NAVE_Z0 + 3.2] }, 1.5, 1.06);
   k.box(mats.plank, 3.4, 0.16, 1.7, { p: [0, terrace + 1.18, NAVE_Z0 + 3.2] }, 1.1, 1.1);
-  k.box(lam('cloth', { color: PAL.bannerBlue, vertexColors: false }), 3.4, 0.7, 0.06, { p: [0, terrace + 0.85, NAVE_Z0 + 4.06] });
+  k.flatBox(PAL.bannerBlue, 3.4, 0.7, 0.06, { p: [0, terrace + 0.85, NAVE_Z0 + 4.06] });
   for (const sx of [-1, 1]) {
     k.cylT(mats.atlas, 'limestone', 0.12, 0.16, 1.5, 6, { p: [sx * 2.4, terrace + 1.9, NAVE_Z0 + 3.4] }, 1, 1.1);
     k.box(mats.hay, 0.1, 0.5, 0.1, { p: [sx * 2.4, terrace + 2.85, NAVE_Z0 + 3.4] }, 1, 1.6);
@@ -523,30 +514,28 @@ function buildInterior(k: Kit, ctx: Ctx, mats: Mats, terrace: number, out: THREE
     k.box(mats.plankDark, 0.72, 4.3, 2.0, { p: [-6.4, terrace + 2.15, bz2] }, 1.3, 1);        // full-height oak case
     for (let r = 0; r < 4; r++) for (let b = 0; b < 4; b++) {
       const tone = [0x7d3826, 0x5e2a1d, 0x3b5f33, 0x2f4e9c][(r + b + Math.round(bz2)) % 4];
-      k.box(lam('bk' + tone.toString(16), { color: tone, vertexColors: false }), 0.3, 0.62, 0.34, { p: [-5.92, terrace + 0.75 + r * 1.02, bz2 - 0.7 + b * 0.46] });
+      k.flatBox(tone, 0.3, 0.62, 0.34, { p: [-5.92, terrace + 0.75 + r * 1.02, bz2 - 0.7 + b * 0.46] });
     }
     k.box(mats.plank, 0.8, 0.08, 2.0, { p: [-6.32, terrace + 4.34, bz2] }, 1.1, 1.06);        // cornice
   }
   // lectern with an open codex facing the rotunda (kept clear of the weapon rack, z 7.3-10.7)
   k.box(mats.plankDark, 0.5, 1.1, 0.5, { p: [-5.7, terrace + 0.55, 6.2] }, 1.2, 1);
   k.box(mats.plank, 1.0, 0.12, 0.7, { p: [-5.6, terrace + 1.22, 6.2], r: [0.5, 0, 0] }, 1.1, 1.05);
-  k.box(lam('parch', { color: PAL.parchment, vertexColors: false }), 0.8, 0.05, 0.55, { p: [-5.62, terrace + 1.31, 6.19], r: [0.5, 0, 0] });
+  k.flatBox(PAL.parchment, 0.8, 0.05, 0.55, { p: [-5.62, terrace + 1.31, 6.19], r: [0.5, 0, 0] });
   // trestle table + benches (where the trainees sleep)
   k.box(mats.plank, 4.2, 0.16, 1.7, { p: [0, terrace + 0.86, NAVE_Z1 - 8] }, 1.2, 1.05);
   for (const sx of [-1, 1]) k.box(mats.plankDark, 0.28, 0.86, 1.5, { p: [sx * 1.7, terrace + 0.43, NAVE_Z1 - 8] }, 1.1, 1);
   // three wounded trainees lying on straw (block figures — readable, cheap)
-  const skin = lam('skinM', { color: PAL.skin, vertexColors: false });
-  const redTop = lam('blood', { color: PAL.bloodBandana, vertexColors: false });
   for (let i = 0; i < 3; i++) {
     const bx = -3.4 + i * 3.4, bz = NAVE_Z1 - 5.4;
     k.box(mats.hay, 2.3, 0.22, 1.15, { p: [bx, terrace + 0.2, bz] }, 1.3, 1);
-    k.box(redTop, 1.5, 0.34, 0.72, { p: [bx - 0.1, terrace + 0.46, bz] }, 1, 1);
-    k.box(skin, 0.42, 0.36, 0.44, { p: [bx - 1.0, terrace + 0.48, bz] });
+    k.flatBox(PAL.bloodBandana, 1.5, 0.34, 0.72, { p: [bx - 0.1, terrace + 0.46, bz] });
+    k.flatBox(PAL.skin, 0.42, 0.36, 0.44, { p: [bx - 1.0, terrace + 0.48, bz] });
     k.box(mats.plank, 0.8, 0.2, 0.6, { p: [bx - 1.25, terrace + 0.3, bz] }, 1, 1.2);
   }
   // cellar doorway stub with cage bars (the quest's hidden cellar)
   const cz2 = NAVE_Z1 - 1.2;
-  k.box(lam('cellarDark', { color: 0x120f0c, vertexColors: false }), 2.2, 2.4, 0.2, { p: [-4.6, terrace + 1.2, cz2] });
+  k.flatBox(0x120f0c, 2.2, 2.4, 0.2, { p: [-4.6, terrace + 1.2, cz2] });
   for (let b = 0; b < 4; b++) k.cylT(mats.plankDark, 'bark', 0.06, 0.06, 2.4, 5, { p: [-5.5 + b * 0.6, terrace + 1.2, cz2 - 0.15] }, 1, 1.4);
   k.box(mats.plankDark, 2.6, 0.2, 0.24, { p: [-4.6, terrace + 2.45, cz2 - 0.15] }, 1, 1.3);
   // sconces glowing on the piers
@@ -575,7 +564,6 @@ function buildRotunda(k: Kit, mats: Mats, terrace: number): void {
   const stone = tileMat('limestone', 0xe4dcc8);
   const plaster = lam('plaster', { color: 0xd8cdb4, vertexColors: false });
   const plasterWarm = lam('rotundaWarm', { color: 0xe8d8b4, vertexColors: false });
-  const niche = lam('nicheDark', { color: 0x1d1a16, vertexColors: false });
   const gold = lam('gold', { color: PAL.goldTrim, vertexColors: false });
   const swag = lam('cloth', { color: PAL.bannerBlue, vertexColors: false });
 
@@ -607,7 +595,7 @@ function buildRotunda(k: Kit, mats: Mats, terrace: number): void {
     if (diagonal) {
       k.add(geoQuad(side, archY - floorY, 1.7), plaster, { p: [mx, floorY + (archY - floorY) / 2, mz], r: [0, ang + Math.PI, 0] }, 1.02);
       // the arch head reads as a dark half-lobed recess set into the panel
-      k.add(geoQuad(side * 0.52, 2.1, 0), niche, { p: [mx, floorY + 1.5, mz], r: [0, ang + Math.PI, 0] }, 1);
+      k.flat(geoQuad(side * 0.52, 2.1, 0), 0x1d1a16, { p: [mx, floorY + 1.5, mz], r: [0, ang + Math.PI, 0] });
     } else {
       // blue swag hung high across the open arch, out of the sightline to the plinth
       k.add(geoQuad(side * 0.78, 1.5, 0), swag, { p: [mx, archY - 1.05, mz], r: [0, ang + Math.PI, 0] }, 1.04);
@@ -620,7 +608,7 @@ function buildRotunda(k: Kit, mats: Mats, terrace: number): void {
     const px = cx + Math.cos(a) * (drumR - 0.16), pz = cz + Math.sin(a) * (drumR - 0.16);
     const ang = Math.atan2(Math.cos(a), Math.sin(a));
     k.add(geoQuad(2 * drumR * Math.sin(Math.PI / 8), drumH, 1.7), plasterWarm, { p: [px, drumY + drumH / 2, pz], r: [0, ang + Math.PI, 0] }, 1.05);
-    k.add(geoQuad(0.95, 1.25, 0), niche, { p: [cx + Math.cos(a) * (drumR - 0.3), drumY + drumH * 0.52, cz + Math.sin(a) * (drumR - 0.3)], r: [0, ang + Math.PI, 0] }, 1);
+    k.flat(geoQuad(0.95, 1.25, 0), 0x1d1a16, { p: [cx + Math.cos(a) * (drumR - 0.3), drumY + drumH * 0.52, cz + Math.sin(a) * (drumR - 0.3)], r: [0, ang + Math.PI, 0] });
   }
   // shallow faceted dome on a gilt ring, wholly under the nave roof line
   const domeR = drumR - 0.15, domeY = drumY + drumH;
@@ -637,7 +625,7 @@ function buildRotunda(k: Kit, mats: Mats, terrace: number): void {
   k.cylT(stone, 'limestone', 0.95, 1.05, 0.62, 8, { p: [cx, floorY + 0.73, cz], r: [0, Math.PI / 8, 0] }, 1.4, 1.1);
   k.add(new THREE.TorusGeometry(1.0, 0.07, 4, 8).toNonIndexed(), gold, { p: [cx, floorY + 1.05, cz], r: [Math.PI / 2, 0, 0] }, 1.15);
   k.box(mats.plank, 0.9, 0.14, 0.62, { p: [cx, floorY + 1.12, cz], r: [0, Math.PI / 8, -0.12] }, 1.1, 1.1);
-  k.box(lam('parch', { color: PAL.parchment, vertexColors: false }), 0.78, 0.08, 0.52, { p: [cx, floorY + 1.21, cz], r: [0, Math.PI / 8, -0.12] });
+  k.flatBox(PAL.parchment, 0.78, 0.08, 0.52, { p: [cx, floorY + 1.21, cz], r: [0, Math.PI / 8, -0.12] });
 }
 
 /** market wagon: box body, canvas tilt, four wheels, goods on top */
@@ -660,8 +648,8 @@ function buildWagon(k: Kit, ctx: Ctx, mats: Mats, x: number, z: number, yaw: num
   } else if (kind === 2) {
     k.box(mats.hay, 1.6, 0.9, 2.4, { p: [x, y + 1.85, z], r: [0, yaw, 0] }, 1.3, 1);
   } else {
-    k.box(lam('produce', { color: 0x9c7a3a, vertexColors: false }), 1.5, 0.5, 2.2, { p: [x, y + 1.72, z], r: [0, yaw, 0] });
-    for (let i = 0; i < 8; i++) k.box(lam('fruit' + (i % 3), { color: [0xb8452e, 0x7fa344, 0xc9a13c][i % 3], vertexColors: false }), 0.24, 0.22, 0.24, { p: [x - 0.6 + (i % 3) * 0.5, y + 2.05, z - 0.7 + Math.floor(i / 3) * 0.5] });
+    k.flatBox(0x9c7a3a, 1.5, 0.5, 2.2, { p: [x, y + 1.72, z], r: [0, yaw, 0] });
+    for (let i = 0; i < 8; i++) k.flatBox([0xb8452e, 0x7fa344, 0xc9a13c][i % 3], 0.24, 0.22, 0.24, { p: [x - 0.6 + (i % 3) * 0.5, y + 2.05, z - 0.7 + Math.floor(i / 3) * 0.5] });
   }
   // canvas tilt hood on two bows
   const canvas = lam('canvas', { color: 0xd8cdb4, vertexColors: false, side: THREE.DoubleSide });

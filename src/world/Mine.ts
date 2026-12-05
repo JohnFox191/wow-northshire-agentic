@@ -14,7 +14,7 @@
  */
 import * as THREE from 'three';
 import { LANDMARKS } from '../data/layout';
-import { Kit, lam, geoGable, geoSphere, geoQuad } from './Kit';
+import { Kit, lam, geoGable, geoSphere, geoCyl, geoQuad } from './Kit';
 import type { Mats } from './Mats';
 import type { Ctx } from './Ctx';
 import { groundHeight } from './Terrain';
@@ -140,7 +140,6 @@ export function buildMine(ctx: Ctx, mats: Mats): THREE.Group {
   const shingle = lam('mineShingle', { map: shingleTexture() });
   const spoil = lam('mineSpoil', { map: spoilTexture() });
   const seam = lam('mineSeam', { map: caveRockTexture(), color: 0xa9bccf });
-  const iron = lam('iron', { color: 0x21242b, vertexColors: false });
   const timber = mats.plankDark;
   const timberPale = mats.plank;
 
@@ -189,7 +188,7 @@ export function buildMine(ctx: Ctx, mats: Mats): THREE.Group {
     k.box(timber, 0.26, 1.2, 0.26, { p: [PORTAL_X + s * (half + 0.26), py + postH - 0.45, PORTAL_Z + 0.45], r: [0.48, 0, s * 0.3] }, 1.3, 0.94);
     // diamond gusset plates at the post/lintel joints (the wiki-gg signature detail)
     for (const t of [-1, 1]) {
-      k.box(iron, 0.34, 0.34, 0.08, { p: [PORTAL_X + s * half, py + postH - 0.5 + t * 0.02, PORTAL_Z + 0.31], r: [0, 0, Math.PI / 4] }, 0, 1);
+      k.flatBox(0x21242b, 0.34, 0.34, 0.08, { p: [PORTAL_X + s * half, py + postH - 0.5 + t * 0.02, PORTAL_Z + 0.31], r: [0, 0, Math.PI / 4] });
     }
     // caged lantern on each post — the "you've arrived" marker
     const ly = py + 1.8;
@@ -246,9 +245,8 @@ export function buildMine(ctx: Ctx, mats: Mats): THREE.Group {
   // (the opening read as a painted-on rectangle). It is now an open reveal: drift walls and
   // the warm lamp glow deeper in are visible from the yard (light = navigation), with a dark
   // stone-jamb ring just inside the lintel to hide the house/drift seam.
-  const mouthDark = lam('mouthDark', { color: 0x14161c, vertexColors: false });
-  for (const s of [-1, 1]) k.box(mouthDark, 0.28, clearH + 0.3, 1.2, { p: [PORTAL_X + s * (clear / 2 - 0.05), py + (clearH + 0.3) / 2, PORTAL_Z - 0.72] });
-  k.box(mouthDark, clear + 0.1, 0.28, 1.2, { p: [PORTAL_X, py + clearH + 0.1, PORTAL_Z - 0.72] });
+  for (const s of [-1, 1]) k.flatBox(0x14161c, 0.28, clearH + 0.3, 1.2, { p: [PORTAL_X + s * (clear / 2 - 0.05), py + (clearH + 0.3) / 2, PORTAL_Z - 0.72] });
+  k.flatBox(0x14161c, clear + 0.1, 0.28, 1.2, { p: [PORTAL_X, py + clearH + 0.1, PORTAL_Z - 0.72] });
   // (a dim portal face used to hang here; it always plugged the reveal from some angle — the
   //  cribs + roof already close the joint, so the mouth is kept a genuinely open hole)
   // the canon plank door — hung open ~70° on the right post (readable door, open route)
@@ -256,8 +254,8 @@ export function buildMine(ctx: Ctx, mats: Mats): THREE.Group {
     const dx = Math.cos(-0.42) * 0.8, dz = Math.sin(-0.42) * 0.8;
     k.box(mats.plank, 1.6, 2.55, 0.14, { p: [PORTAL_X + half + dx, py + 1.28, PORTAL_Z + 0.18 + dz], r: [0, -0.42, 0.05] }, 1.2, 1.0);
     k.box(mats.plankDark, 1.66, 0.14, 0.1, { p: [PORTAL_X + half + dx, py + 1.9, PORTAL_Z + 0.18 + dz], r: [0, -0.42 + 0.66, 0.05] }, 0, 1);
-    for (const hy of [0.45, 2.1]) k.box(iron, 0.42, 0.12, 0.16, { p: [PORTAL_X + half + dx * 0.35, py + hy, PORTAL_Z + 0.18 + dz * 0.35], r: [0, -0.42, 0] }, 0, 1);
-    k.box(iron, 0.1, 0.5, 0.1, { p: [PORTAL_X + half + dx * 1.55, py + 1.35, PORTAL_Z + 0.18 + dz * 1.55] }, 0, 1); // ring pull
+    for (const hy of [0.45, 2.1]) k.flatBox(0x21242b, 0.42, 0.12, 0.16, { p: [PORTAL_X + half + dx * 0.35, py + hy, PORTAL_Z + 0.18 + dz * 0.35], r: [0, -0.42, 0] });
+    k.flatBox(0x21242b, 0.1, 0.5, 0.1, { p: [PORTAL_X + half + dx * 1.55, py + 1.35, PORTAL_Z + 0.18 + dz * 1.55] }); // ring pull
   }
   for (const [gy, gz, gs] of [[py + 0.55, PORTAL_Z - 2.9, 2.2], [py + 0.5, PORTAL_Z - 5.9, 2.8]] as const) {
     const fire = new THREE.Mesh(new THREE.PlaneGeometry(gs, gs), mats.glowWarm);
@@ -279,12 +277,12 @@ export function buildMine(ctx: Ctx, mats: Mats): THREE.Group {
     for (const s of [-1, 1]) {
       const xx = PORTAL_X + s * gauge;
       const yy = groundHeight(xx, zz) + (decayed ? 0.02 : 0.07);
-      k.box(lam('railIron', { color: 0x6b6f74, vertexColors: false }), 0.12, 0.1, 1.05, { p: [xx, yy, zz], r: [0, 0, s * (decayed ? 0.16 : 0)] });
+      k.flatBox(0x6b6f74, 0.12, 0.1, 1.05, { p: [xx, yy, zz], r: [0, 0, s * (decayed ? 0.16 : 0)] });
     }
     if (!decayed && i % 2 === 0) k.box(timber, 1.5, 0.1, 0.3, { p: [PORTAL_X, groundHeight(PORTAL_X, zz) + 0.02, zz] }, 1.1, 0.9);
   }
   // one bent rail flicking up at the end of the run
-  k.box(lam('railIron', { color: 0x6b6f74, vertexColors: false }), 0.12, 1.0, 0.12, { p: [PORTAL_X + gauge, groundHeight(PORTAL_X + gauge, PORTAL_Z + 9.6) + 0.4, PORTAL_Z + 9.6], r: [0.35, 0, 0.12] });
+  k.flatBox(0x6b6f74, 0.12, 1.0, 0.12, { p: [PORTAL_X + gauge, groundHeight(PORTAL_X + gauge, PORTAL_Z + 9.6) + 0.4, PORTAL_Z + 9.6], r: [0.35, 0, 0.12] });
   // the derailed cart, 7–8 m out from the mouth, dumped across the apron
   const dz2 = PORTAL_Z + 8.4, dy2 = groundHeight(PORTAL_X + 1.6, dz2);
   k.box(timberPale, 1.5, 0.85, 2.2, { p: [PORTAL_X + 1.6, dy2 + 0.5, dz2], r: [0.55, 0.7, 0.45] }, 1.3, 1);
@@ -358,13 +356,12 @@ export function buildMine(ctx: Ctx, mats: Mats): THREE.Group {
   g.add(fire);
   // a gnaw-pile by the campfire (same scavenger beat as the chamber; NOTES_MINE_CAMPS §1.2)
   {
-    const bone = lam('bone', { color: 0xd6cfb6, vertexColors: false });
     const px0 = fx + 2.3, pz0 = fz - 1.1;
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * 6.283;
-      k.cyl(bone, 0.04, 0.05, 0.24 + (i % 3) * 0.09, 5, { p: [px0 + Math.cos(a) * 0.28, groundHeight(px0, pz0) + 0.05, pz0 + Math.sin(a) * 0.28], r: [1.45, a, a] }, 0, 1);
+      k.flat(geoCyl(0.04, 0.05, 0.24 + (i % 3) * 0.09, 5, 0), 0xd6cfb6, { p: [px0 + Math.cos(a) * 0.28, groundHeight(px0, pz0) + 0.05, pz0 + Math.sin(a) * 0.28], r: [1.45, a, a] });
     }
-    blobOf(k, bone, 0.6, 0.13, { p: [px0 - 0.25, groundHeight(px0, pz0) + 0.07, pz0 + 0.18], s: [1.2, 0.8, 1] }, 6, 4, 1);
+    k.flat(geoSphere(0.13, 6, 4), 0xd6cfb6, { p: [px0 - 0.25, groundHeight(px0, pz0) + 0.07, pz0 + 0.18], s: [1.2, 0.8, 1] });
   }
   // lanterns on posts (unlit glow quads: keeps the point-light budget at zero)
   for (const [lx, lz] of [[e.x - 3.4, e.z - 1.5], [e.x + 3.6, e.z + 2.2]] as const) {
@@ -402,7 +399,6 @@ function buildTunnel(ctx: Ctx, mats: Mats, caveRock: THREE.Material, x1: number,
   const path = TUN_PATH;
   const ceil = 2.65;
   const timber = mats.plankDark;
-  const rail = lam('railIron', { color: 0x6b6f74, vertexColors: false });
   const seam = lam('mineSeam', { map: caveRockTexture(), color: 0xa9bccf });   // cached: same instance as the yard
   for (let i = 0; i < path.length - 1; i++) {
     const [ax, az] = path[i]!, [bx, bz] = path[i + 1]!;
@@ -429,7 +425,7 @@ function buildTunnel(ctx: Ctx, mats: Mats, caveRock: THREE.Material, x1: number,
     // rails down the middle of the drift (canon: they run inside the south corridor)
     for (const s of [-1, 1]) {
       const rx = mx + nx * s * 0.375, rz = mz + nz * s * 0.375;
-      k.box(rail, 0.11, 0.09, len, { p: [rx, fy + 0.06, rz], r: [0, ang, 0] });
+      k.flatBox(0x6b6f74, 0.11, 0.09, len, { p: [rx, fy + 0.06, rz], r: [0, ang, 0] });
     }
     // a lantern every ~7 m so the player navigates toward light
     if (i % 2 === 0) {
@@ -484,14 +480,13 @@ function buildTunnel(ctx: Ctx, mats: Mats, caveRock: THREE.Material, x1: number,
   // few coins/shiny rocks — kobolds are thieves/scavengers")
   const bone = lam('bone', { color: 0xd6cfb6, vertexColors: false });
   const boneOld = lam('boneOld', { color: 0xa89e83, vertexColors: false });
-  const coin = lam('coin', { color: 0xc9a13c, vertexColors: false });
   for (const [bx0, bz0, n, old] of [[x1 - 3.8, z1 - 2.2, 9, 0], [x1 + 2.6, z1 + 4.6, 7, 1], [x1 + 4.9, z1 + 1.0, 6, 0]] as const) {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.283 + bx0, rr = 0.22 + (i % 3) * 0.16;
       k.cyl(old ? boneOld : bone, 0.045, 0.055, 0.26 + (i % 4) * 0.08, 5, { p: [bx0 + Math.cos(a) * rr, cy + 0.06, bz0 + Math.sin(a) * rr], r: [1.42, a, a * 0.7] }, 0, 0.95 + (i % 3) * 0.1);
     }
-    blobOf(k, old ? boneOld : bone, 0.6, 0.15, { p: [bx0 + 0.3, cy + 0.09, bz0 - 0.2], s: [1.25, 0.8, 1.1] }, 6, 4, 1); // gnawed chunk
-    if (!old) for (let c = 0; c < 3; c++) k.cyl(coin, 0.07, 0.07, 0.025, 6, { p: [bx0 - 0.4 + c * 0.14, cy + 0.02, bz0 + 0.35 - c * 0.1], r: [0, c * 1.1, 0.1] }, 0, 1);
+    k.flat(geoSphere(0.15, 6, 4), old ? 0xa89e83 : 0xd6cfb6, { p: [bx0 + 0.3, cy + 0.09, bz0 - 0.2], s: [1.25, 0.8, 1.1] }); // gnawed chunk
+    if (!old) for (let c = 0; c < 3; c++) k.flat(geoCyl(0.07, 0.07, 0.025, 6, 0), 0xc9a13c, { p: [bx0 - 0.4 + c * 0.14, cy + 0.02, bz0 + 0.35 - c * 0.1], r: [0, c * 1.1, 0.1] });
   }
   g.add(k.build('tunnel'));
   return g;
