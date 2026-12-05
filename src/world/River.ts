@@ -1,11 +1,11 @@
 /**
  * Northshire River — water ribbon along RIVER_PATH, the falls at its source, foam, mist,
- * the two stone arch bridges the road uses to cross, and the felled-log blockade that
- * closes the Eastvale road (lore §2: the valley has one way in and one way out).
+ * the two WOOD arched footbridges (D1) the roads use to cross, and the felled-log blockade
+ * that closes the Eastvale road (lore §2: the valley has one way in and one way out).
  */
 import * as THREE from 'three';
 import { RIVER_PATH, WATERFALL, LANDMARKS, ABBEY } from '../data/layout';
-import { Kit, retile, lam, twoSided } from './Kit';
+import { Kit, lam, twoSided, wavePlane } from './Kit';
 import type { Mats } from './Mats';
 import type { Ctx } from './Ctx';
 import { riverHalf, groundHeight } from './Terrain';
@@ -43,6 +43,33 @@ export function waterY(x: number, z: number): number {
 }
 
 const RIBBON_STEPS = 96;
+
+/** The two D1 timber footbridges — shared between builder and the heightAt/inRiver queries. */
+export const BRIDGES: ReadonlyArray<{ x: number; z: number; yaw: number; span: number; width: number }> = [
+  { x: LANDMARKS.riverBridgeE.x, z: LANDMARKS.riverBridgeE.z, yaw: Math.PI / 2, span: 12, width: 7.2 },
+  { x: LANDMARKS.sRoadSouthBridge.x, z: LANDMARKS.sRoadSouthBridge.z, yaw: 0.72, span: 12, width: 7 },
+];
+const deckEndY = (b: { x: number; z: number; yaw: number; span: number }): number => {
+  const c = Math.cos(b.yaw), s = Math.sin(b.yaw);
+  const roadY = Math.max(groundHeight(b.x + s * 9, b.z + c * 9), groundHeight(b.x - s * 9, b.z - c * 9));
+  return Math.max(roadY + 0.4, waterY(b.x, b.z) + 0.95);   // D1: deck = road + 0.4 m
+};
+
+/** Deck surface height at (x,z) if standing on one of the bridges, else null. */
+export function bridgeDeckAt(x: number, z: number): number | null {
+  for (const b of BRIDGES) {
+    const c = Math.cos(b.yaw), s = Math.sin(b.yaw);
+    const along = [s, c] as const, perp = [c, -s] as const;
+    const dx = x - b.x, dz = z - b.z;
+    const dA = dx * along[0] + dz * along[1];
+    const dP = Math.abs(dx * perp[0] + dz * perp[1]);
+    if (dP > b.width / 2 + 0.3 || Math.abs(dA) > b.span / 2 + 0.4) continue;
+    const t = dA / b.span + 0.5;
+    const rise = b.span / 6;
+    return deckEndY(b) + rise * (1 - Math.pow(2 * t - 1, 2));
+  }
+  return null;
+}
 
 export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex: THREE.Texture; foamTex: THREE.Texture } {
   const g = new THREE.Group();
@@ -98,15 +125,18 @@ export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex
   foam.visible = false; // only near the falls: toggled by distance in World.update
   g.add(foam);
 
-  // ---- waterfall at the source: rock lip + falling sheet + plunge foam + mist
+  // ---- waterfall at the source (D4): rounded granite collars, 2-3 tan veil ribbons,
+  // thin mist ≤0.15, and the plunge pool runs DEAD CALM downstream.
   const k = new Kit();
   const wf = WATERFALL;
   const poolY = waterY(wf.x, wf.z + 6);
   const lipY = poolY + 4.1;
   const hw = riverHalf(wf.z);
-  // ledge across the river
-  k.box(mats.bridge, hw * 2 + 9, 4.6, 7, { p: [wf.x, lipY - 2.3, wf.z - 3.6] }, 2.0, 1.0);
-  k.box(mats.bridge, hw * 2 + 5, 1.0, 3.4, { p: [wf.x, lipY - 0.35, wf.z - 1.2] }, 1.8, 1.06);
+  // ledge across the river — rounded granite collars (rock tile, never timber)
+  for (let i = -2; i <= 2; i++) {
+    k.sphereT(mats.atlas, 'rock', 2.1 + (2 - Math.abs(i)) * 0.5, { p: [wf.x + i * (hw * 0.55), lipY - 1.15, wf.z - 2.2], s: [1.15, 0.62, 1] }, 8, 5, 2.2, 0.96 + (i % 2) * 0.06);
+  }
+  k.sphereT(mats.atlas, 'rock', 2.4, { p: [wf.x, lipY - 2.2, wf.z - 4.2], s: [1.6, 0.75, 1] }, 8, 5, 2.2, 0.9);
   for (const s of [-1, 1]) { // jaw rocks
     k.sphereT(mats.atlas, 'rock', 2.5, { p: [wf.x + s * (hw + 1.6), lipY - 1.4, wf.z - 0.4], s: [1, 0.8, 1] }, 7, 5, 2.2, 0.94);
     k.sphereT(mats.atlas, 'rock', 1.7, { p: [wf.x + s * (hw + 3.4), poolY + 0.6, wf.z + 1.6], s: [1, 0.7, 1] }, 7, 5, 2.2, 0.88);
@@ -115,10 +145,16 @@ export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex
   const falls = k.build('waterfall');
   g.add(falls);
 
-  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(hw * 1.8, 4.3, 1, 3), mats.water);
-  sheet.position.set(wf.x, lipY - 2.0, wf.z - 0.6);
-  sheet.rotation.x = 0.16;
-  g.add(sheet);
+  // three tan veil ribbons of different width/length over the lip
+  const veil = lam('fallsVeil', { map: mats.foam.map ?? null, color: 0xcbb89a, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide });
+  for (const [i, vw, vh] of [[-1, 0.62, 4.5, 1.0], [0, 1.0, 4.9, 1.12], [1, 0.55, 4.2, 0.95]] as const) {
+    const rib = new THREE.Mesh(wavePlane(hw * vw * 1.9, vh, 4, 3), veil);
+    rib.position.set(wf.x + i * hw * 0.52, lipY - vh / 2 - 0.15, wf.z - 0.9);
+    rib.rotation.x = 0.16;
+    rib.renderOrder = 2;
+    ctx.registerBanner(rib, 0.05, 2.2 + i); // gentle flutter, same billboard rig as banners
+    g.add(rib);
+  }
   const sheetFoam = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2.0, 4.6), mats.foam);
   sheetFoam.position.set(wf.x, lipY - 2.05, wf.z - 0.45);
   sheetFoam.rotation.x = 0.16;
@@ -152,9 +188,8 @@ export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex
   }
   g.add(rk.build('bankDressing'));
 
-  // ---- bridges
-  g.add(buildBridge(ctx, mats, LANDMARKS.riverBridgeE.x, LANDMARKS.riverBridgeE.z, Math.PI / 2, 12, 7.2));
-  g.add(buildBridge(ctx, mats, LANDMARKS.sRoadSouthBridge.x, LANDMARKS.sRoadSouthBridge.z, 0.72, 12, 7));
+  // ---- bridges (D1 timber footbridges)
+  for (const b of BRIDGES) g.add(buildBridge(mats, b));
   void ABBEY;
 
   // ---- Eastvale road blockade: felled logs + brush + a warning board
@@ -192,47 +227,70 @@ export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex
   return { group: g, waterTex: mats.water.map ?? mats.atlasTex, foamTex: mats.foam.map ?? mats.atlasTex };
 }
 
-/** Stone arch bridge: deck + arch ribs + parapets with wooden hand rails. */
-function buildBridge(ctx: Ctx, mats: Mats, x: number, z: number, yaw: number, span: number, width: number): THREE.Group {
+/**
+ * D1 (DESIGN_DECISIONS): WOOD arched footbridge — timber trio planks, rise:span ≈ 1:6,
+ * deck sits road+0.4 m, capped posts 0.95 m tall, twin rails at 0.75 m. Built as arc
+ * segments so the hump reads from the road approach, stringers and rails follow the arc.
+ */
+function buildBridge(mats: Mats, b: { x: number; z: number; yaw: number; span: number; width: number }): THREE.Group {
+  const { x, z, yaw, span, width } = b;
   const g = new THREE.Group();
   const k = new Kit();
-  const wy = waterY(x, z);
-  const deckY = wy + 1.55;
+  const rise = span / 6;                                   // 2 m over a 12 m span
   const c = Math.cos(yaw), s2 = Math.sin(yaw);
-  const along: [number, number] = [s2, c]; // travel direction across the river
-  const roadY = Math.max(ctx.y(x + along[0] * 9, z + along[1] * 9), ctx.y(x - along[0] * 9, z - along[1] * 9));
-  const dy = Math.max(deckY, roadY + 0.15);
-  // deck
-  k.box(mats.bridge, width, 0.6, span, { p: [x, dy - 0.3, z], r: [0, yaw, 0] }, 1.9, 1.02);
-  // arch ribs under the deck (half tori)
-  for (const t of [-1, 1]) {
-    const tor = new THREE.TorusGeometry(span * 0.42, 0.55, 5, 12, Math.PI);
-    const geo = retile(tor.toNonIndexed(), 'limestone');
-    geo.rotateY(Math.PI / 2);
-    geo.rotateZ(Math.PI);
-    k.add(geo, mats.bridge, { p: [x + c * t * (width / 2 - 0.8), wy + 0.9, z - s2 * t * (width / 2 - 0.8)], r: [0, yaw, 0] });
+  const along: [number, number] = [s2, c];                 // travel direction across the river
+  const endY = deckEndY(b);                               // deck = road + 0.4, clears flood
+  const arcY = (t: number) => endY + rise * (1 - Math.pow(2 * t - 1, 2) * 1.0); // t 0..1 across span
+  const SEG = 7;
+  const yawOf = (t0: number, t1: number) => Math.atan2(arcY(t1) - arcY(t0), span * (t1 - t0));
+  // deck: plank segments tangent-following the arc
+  for (let i = 0; i < SEG; i++) {
+    const t0 = i / SEG, t1 = (i + 1) / SEG, tm = (t0 + t1) / 2;
+    const segLen = span / SEG + 0.12;
+    const px = x + along[0] * (span * (tm - 0.5)), pz = z + along[1] * (span * (tm - 0.5));
+    const seg = new THREE.BoxGeometry(width, 0.34, segLen);
+    seg.rotateX(-yawOf(t0, t1));                    // pitch in span-local space, then yaw
+    k.add(seg, mats.bridge, { p: [px, (arcY(t0) + arcY(t1)) / 2 - 0.17, pz], r: [0, yaw, 0] }, 1);
   }
-  // abutments on each bank
+  // stringers under the deck (two timber spines following the arc)
   for (const t of [-1, 1]) {
-    const ax = x + along[0] * t * (span / 2 - 0.4), az = z + along[1] * t * (span / 2 - 0.4);
-    k.box(mats.bridge, width + 1.2, 4.4, 2.2, { p: [ax, dy - 2.2, az], r: [0, yaw, 0] }, 1.9, 0.92);
-    k.box(mats.bridge, width + 2.0, 0.5, 2.9, { p: [ax, dy + 0.15, az], r: [0, yaw, 0] }, 1.5, 1.08);
+    for (let i = 0; i < SEG; i++) {
+      const t0 = i / SEG, t1 = (i + 1) / SEG, tm = (t0 + t1) / 2;
+      const px = x + along[0] * (span * (tm - 0.5)) + c * t * (width / 2 - 0.45);
+      const pz = z + along[1] * (span * (tm - 0.5)) - s2 * t * (width / 2 - 0.45);
+      k.box(mats.plankDark, 0.3, 0.32, span / SEG + 0.15, { p: [px, (arcY(t0) + arcY(t1)) / 2 - 0.42, pz], r: [0, yaw, 0] }, 1.4, 0.92);
+    }
   }
-  // parapets + rails
+  // dry-stone abutment sills at each bank (only the footings are masonry)
   for (const t of [-1, 1]) {
-    const px = x + c * t * (width / 2 - 0.25), pz = z - s2 * t * (width / 2 - 0.25);
-    k.box(mats.bridge, 0.5, 1.15, span + 1.4, { p: [px, dy + 0.58, pz], r: [0, yaw, 0] }, 1.6, 1.06);
-    k.box(mats.plankDark, 0.2, 0.18, span + 1.6, { p: [px, dy + 1.24, pz], r: [0, yaw, 0] }, 1.1, 1);
+    const ax = x + along[0] * t * (span / 2 - 0.3), az = z + along[1] * t * (span / 2 - 0.3);
+    k.boxT(mats.atlas, 'rock', width + 1.6, 1.3, 2.4, { p: [ax, endY - 1.05, az], r: [0, yaw, 0] }, 2.0, 0.94);
+  }
+  // rails: capped posts 0.95 m + twin rails 0.75 m, following the arc in segments
+  for (const t of [-1, 1]) {
+    const px = x + c * t * (width / 2 - 0.22), pz = z - s2 * t * (width / 2 - 0.22);
     for (let i = -2; i <= 2; i++) {
-      const qx = px + along[0] * i * (span / 4), qz = pz + along[1] * i * (span / 4);
-      k.box(mats.plankDark, 0.2, 0.7, 0.2, { p: [qx, dy + 1.5, qz], r: [0, yaw, 0] }, 1, 1);
+      const tm = (i + 2) / 4;
+      const qxp = px + along[0] * (span * (tm - 0.5)), qzp = pz + along[1] * (span * (tm - 0.5));
+      const qy = arcY(tm);
+      k.box(mats.plank, 0.19, 0.95, 0.19, { p: [qxp, qy + 0.56, qzp], r: [0, yaw, 0] }, 1.2, 1);
+      k.box(mats.plankDark, 0.3, 0.09, 0.3, { p: [qxp, qy + 1.07, qzp], r: [0, yaw, 0.2] }, 1, 1); // capping
+    }
+    for (const h of [0.75, 0.48]) { // twin rails as three arc-following planks per side
+      for (const [t0, t1] of [[0, 1 / 3], [1 / 3, 2 / 3], [2 / 3, 1]] as const) {
+        const tm = (t0 + t1) / 2;
+        const rx = px + along[0] * (span * (tm - 0.5)), rz = pz + along[1] * (span * (tm - 0.5));
+        const rail = new THREE.BoxGeometry(0.12, 0.14, span / 3 + 0.25);
+        rail.rotateX(-yawOf(t0, t1));
+        k.add(rail, mats.plank, { p: [rx, (arcY(t0) + arcY(t1)) / 2 + h, rz], r: [0, yaw, 0] }, 1);
+      }
     }
   }
   g.add(k.build('bridge'));
   return g;
 }
 
-/** Dark, still pool water material variant for the abbey's mill pond / wetlands. */
+/** Dark, still pool water — D3 deep ladder colour, not blue. */
 export function pondMaterial(): THREE.MeshLambertMaterial {
-  return lam('pond', { color: 0x5f88a8, transparent: true, opacity: 0.8, depthWrite: false });
+  return lam('pond', { color: 0x455a55, transparent: true, opacity: 0.8, depthWrite: false });
 }
