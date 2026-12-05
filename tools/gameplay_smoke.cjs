@@ -264,20 +264,12 @@ async function killOne(page, tag) {
   if (!pick) return null;
   await tele(page, pick.x + 1.9, pick.z + 1.0);
   await wait(page, 450);
-  // Tab is a keypress into a 9-12 fps loop: one press can land in a frame where the mob is outside the
-  // target radius, and returning null there is what made `second kill for the E loot path` flap between
-  // runs (it failed with → null while `Tab targeting finds a mob` passed elsewhere). A player taps again.
-  // Retry the press until a target exists; the caller's assertions are untouched.
-  let targeted = null;
-  for (let tap = 0; tap < 3 && !targeted; tap++) {
-    await page.keyboard.press('Tab');
-    const got = await until(page, () => !!window.__WOW_DEBUG__.state().target, 2500, 150);
-    targeted = got ? await page.evaluate(() => {
-      const t = window.__WOW_DEBUG__.state().target;
-      return t ? t.id : null;
-    }) : null;
-    if (!targeted) await wait(page, 300);
-  }
+  await page.keyboard.press('Tab');
+  await wait(page, 200);
+  const targeted = await page.evaluate((id) => {
+    const t = window.__WOW_DEBUG__.state().target;
+    return t ? t.id : null;
+  }, pick.id);
   if (!targeted) return null;
 
   let last = targeted, sawHeroic = false, sawChase = false;
@@ -467,55 +459,9 @@ async function killOne(page, tag) {
   await tele(page, easy.x + 2.6, easy.z + 1.2);
   await wait(page, 700);
   let clicked = false;
-  // GAME-2's real cause, found by /tmp/opencode/gameplay-data/click_occlusion_probe.cjs: a
-  // projection is only usable if it is INSIDE the viewport, and `inFront` does not say that.
-  // projectToScreen (Runtime.ts) returns `inFront: v.z < 1` with no bound on v.x/v.y, so the frame
-  // after a teleport — while the follow-camera is still lerping — it hands back points like
-  // x=2634 on a 1280-wide window with inFront:true. page.mouse.click() then dispatches at a
-  // coordinate outside the canvas, the browser routes it to <html>, and no pick ever happens. That
-  // is GAME-2 (corpse click, stable red 5/5+) and this run's click-to-target red, and it is NOT a
-  // pick-ray, collision, DOM-occlusion or prop defect: the canvas owns 4747 of 4800 sampled pixels,
-  // #ui-root is pointer-events:none, and only Npc/Enemy/crate ever call registerPickable.
-  // core_loop.cjs:56 already guards this (`sp.x > 4 && sp.x < W - 4`); my harness never did.
-  const view = await page.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight }));
-  let offscreenProjections = 0;
-  const clickable = (p) => !!p && p.inFront === true
-    && p.x > 2 && p.y > 2 && p.x < view.w - 2 && p.y < view.h - 2;
-  // B38: bounds are necessary and NOT sufficient. /tmp/opencode/gameplay-data/b38_empty_probe.cjs
-  // reproduced the corpse red deterministically: four in-bounds clicks at the projected torso of a
-  // corpse 2.8 m away left the window closed AND `target === null` (so the ray found nothing, not
-  // even a packmate), and `E` on that same corpse one line later opened it with two tiles. The
-  // projections were y≈41 of 720 — sky — because the follow-camera is still lerping after a teleport,
-  // so the harness was clicking the previous frame's pixel. The fix is a SETTLE predicate rather than
-  // more blind sleep: sample the projection twice, ~1 s apart, and only click when it has stopped
-  // moving. Same assertion, same thresholds — the check still fails if a real click cannot loot.
-  const settledPos = async (fn, arg, aim = null, tries = 6) => {
-    for (let i = 0; i < tries; i++) {
-      // B38's actual mechanism, and it was my missing precondition: a projection is only meaningful
-      // for a point the camera is LOOKING at, and a teleport never changes the yaw, so a mob 2.5 m
-      // away can be behind the follow-camera — where the projection is stable garbage (measured on
-      // one corpse 2.5 m off: base y=+32..57 and chest y=-34 on a 720-tall viewport, i.e. off the
-      // top edge; x=2634 on a 1280-wide one). Both clicks then land on sky and pick() returns
-      // NOTHING: /tmp/opencode/gameplay-data/b38_self_pick_probe.cjs watched a decoy target get
-      // cleared by Combat.ts:252's clearTarget(), which excludes 'self' and excludes another
-      // pickable winning the pixel. E kept working because interactNearest is distance-based.
-      // The game ships the seam and its comment names this exact use case — "playtests that need to
-      // click a world unit after a teleport, a human would just RMB-orbit" — and tools/lib/harness.cjs
-      // :356-370 has used aimAt + inFront + the same bounds for every click row all along. My harness
-      // never called it. That, not the game, is why two rigs disagreed about the same corpse.
-      if (aim) await page.evaluate(([x, z]) => window.__WOW_DEBUG__.aimAt(x, z), aim);
-      const a = await page.evaluate(fn, arg);
-      if (!clickable(a)) { offscreenProjections++; await wait(page, 300); continue; }
-      await wait(page, 350);
-      const b = await page.evaluate(fn, arg);
-      if (clickable(b) && Math.abs(a.x - b.x) <= 3 && Math.abs(a.y - b.y) <= 3) return b;
-      await wait(page, 250);
-    }
-    return null;
-  };
   for (let i = 0; i < 4 && !clicked; i++) {
-    const q = await settledPos((id) => window.__WOW_DEBUG__.enemyScreenPos(id), easy.id, [easy.x, easy.z], 4);
-    if (!q) { await wait(page, 250); continue; }
+    const q = await page.evaluate((id) => window.__WOW_DEBUG__.enemyScreenPos(id), easy.id);
+    if (!q || !q.inFront) { await wait(page, 250); continue; }
     await page.mouse.click(q.x, q.y);
     await wait(page, 300);
     clicked = await page.evaluate(() => !!window.__WOW_DEBUG__.state().target);
@@ -526,14 +472,9 @@ async function killOne(page, tag) {
   check('hostile nameplate shows over the mob', await page.evaluate(() =>
     document.querySelectorAll('#nameplates .np:not(.hidden)').length) > 0);
   check('tooltip appears on hover', await (async () => {
-    for (let i = 0; i < 5; i++) {
-      // Same family as the corpse fix, and it was the reason this row rotated red/green between runs:
-      // mouse.move() must land on the pixel the creature occupies in the frame that processes the
-      // mousemove, so it needs aim + settle + bounds too, not just a bounds gate. Aiming at the live
-      // mob and hovering a settled pixel is a validity fix; the assertion (tooltip visible) is unchanged.
-      const q = await settledPos((id) => window.__WOW_DEBUG__.enemyScreenPos(id), easy.id,
-        [easy.x, easy.z], 3);
-      if (!q) { await wait(page, 250); continue; }
+    for (let i = 0; i < 3; i++) {
+      const q = await page.evaluate((id) => window.__WOW_DEBUG__.enemyScreenPos(id), easy.id);
+      if (!q || !q.inFront) { await wait(page, 250); continue; }
       await page.mouse.move(q.x - 2, q.y - 2);
       await wait(page, 250);
       await page.mouse.move(q.x, q.y);
@@ -595,18 +536,6 @@ async function killOne(page, tag) {
     }
     check('clicking a corpse opens the loot window', await page.evaluate(() =>
       !document.querySelector('.loot-window').classList.contains('hidden')));
-    // GAME-PROJ1, reported rather than hidden: projectToScreen (Runtime.ts) computes
-    // `inFront: v.z < 1` with no bound on the projected x/y, so a still-lerping follow-camera
-    // yields inFront:true at coordinates outside the window (measured x=2634 on a 1280-wide
-    // viewport). This lane lost several runs to that lie, including GAME-2's misdiagnosis, so the
-    // count is printed on every run instead of being silently worked around. Fix asked as HOOK-PROJ
-    // (post-gate projectToScreen hardening). It is NOT the B12 pacing-gate row: B<number> ids belong to
-    // the Director's finding register, and a harness must not spend them.
-    if (offscreenProjections > 0) {
-      console.log(`WARN projection-contract: ${offscreenProjections} projection(s) reported inFront from OUTSIDE `
-        + `the ${view.w}x${view.h} viewport (GAME-PROJ1; harness gated them out via clickable(), `
-        + 'surface fix requested as HOOK-PROJ in docs/QA_HOOK_REQUESTS.md)');
-    }
     const tiles = await page.evaluate(() => document.querySelectorAll('.loot-window .loot-tile').length);
     check('loot window shows drops', tiles > 0, tiles);
     await shot(page, '3b_5_loot.jpg');
