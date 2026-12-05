@@ -159,4 +159,40 @@ fittings** (`Kit.flat()/flatMat()/flatBox()` are on this branch, `src/world/Kit.
 * **B1 (≥10 fps gate)** — still open; W1b made the scene heavier, so the path is the entity
   merges (§5) + a W1c flat pass + the minimal tier, not world merging alone.
 
+## 8. W1c flat pass — recovered draw headroom on W1b's Abbey/Mine (`be23ba2`+ )
+
+W1b's Mine/Abbey rewrites used many bespoke untextured `lam(name,{color})` solid fittings
+(gold trim, portal/doorway darks, library books, cloth swags, produce/fruit, parchment, iron
+rails/hinges, bones/coins, rotunda niches, drum light-wells). W1c routes every one of them
+through the shared vertex-coloured `Kit.flat()/flatBox()` bucket (`flatMat`), so ~150 solid
+primitives collapse into one draw. **Textured / character surfaces keep their dedicated
+materials** (ashlar/flagstone/caveRock/shingle tile buckets, lancet glass, banners, DoubleSide
+bell + wagon canvas, every non-1 tint) — flattening those would be a look regression, not a win.
+
+Same-census before/after (`census.cjs`, high tier, identical build except Abbey/Mine):
+
+| scene child | draws BEFORE (B20) | draws AFTER (W1c) | Δ | objects | Δ |
+|---|---|---|---|---|---|
+| `world/abbey` | 480 | 336 | **−144** | 492 → 348 | −144 |
+| `world/mine`  | 282 | 258 | **−24**  | 306 → 282 | −24  |
+| **@world-total** | 2734 | 2566 | **−168** | 3414 → 3246 | −168 |
+
+Objects fall 1:1 with draws → these were genuinely separate meshes, now merged. The draw saving
+(−168 world draws) is **≈ 5× the subagent's conservative estimate**, because several fittings
+were separate `Mesh`es each (e.g. 48 books) rather than one merged bucket. Triangles are
+unchanged (962 274 both) — this is purely a draw-call/program/scene-graph traversal win, which
+is the lever the cost attribution identified (`§6`: rendering-off ⇒ ~59 fps, so cost is
+per-object draw/traverse, not fill).
+
+Pixel-identity: `MeshLambert` multiplies white material × per-vertex colour, so a solid
+`lam({color:C})` and a `flatBox(C,…)` are identical (subagent verified flat colour is
+bit-identical to an untinted `lam` colour and that all merged geometries share the
+`{position,normal,uv,color}` attribute set so `mergeGeometries` yields a real mesh). Visually
+confirmed in `docs/PERF_w1c/`: `abbay_fittings_intact.png` (gold trim, dark portal, cloth swag,
+banners all correct) and `mine_iron_cart_intact.png` (iron cart rails/axle, produce crate). A
+raw before/after byte-diff is **not** a usable proof here — headless rAF is throttled to ~4 fps
+so the camera is captured at different lerp progress each run (this is B23 screenshot settling),
+which alone perturbs ~90 % of pixels. The authoritative evidence is the same-method census delta
+above plus construction identity.
+
 <!-- CLOUD_PAIR_TABLE_PLACEHOLDER -->
