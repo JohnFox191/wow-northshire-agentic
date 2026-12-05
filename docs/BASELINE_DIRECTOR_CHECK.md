@@ -1900,3 +1900,68 @@ One thing deliberately *not* fixed, so nobody churns it later: the falsifier's l
 `"(its own verdict: NEAR-BLACK FAIL)"`. That is a quotation of what the **artifact** was called before the rename, not
 a noun the shipped predicate emits, and it belongs there for exactly the reason the evidence index carries the
 annotation — history that names its own vintage is auditable, history that is quietly restated is not.
+
+
+## Denominator archaeology: what the honest B38 rate is, and the day "noise" turned out to be governor state
+
+Two corrections from `qa-fleet-interim`'s §18 re-audit, both of which touched **my** published numbers, and neither
+of which I accepted without checking my own artifact.
+
+**B38's rate moved because the denominator was the wrong set, not a number off by one.** Their rows fire up to three
+clicks at the same corpse, and once one opens and loots it the rest are re-clicks on a **looted** corpse — so their
+valid pool is 9 (4 LINK-2 drops + 5 opens), not 14: **44 %**, with the raw pool surviving only as raw counts
+(HARNESS-19/20). I did not inherit that ruling onto my own figure. Parsing my probe's own output: **15 pick-confirmed
+clicks across 15 distinct corpses, max one click per corpse, 0 `EMPTY`** — independence-by-corpse holds, so my
+denominator stands. What is quotable is therefore three numbers with their denominators attached, not one:
+
+| pool | rate | 95 % Wilson CI | reading |
+|---|---|---|---|
+| theirs, valid tests only (4/9) | **44.4 %** | 18.9 – 73.3 | per valid test |
+| mine, per click on distinct corpses (5/15) | **33.3 %** | 15.2 – 58.3 | per click |
+| pooled **valid only** (9/24) | **37.5 %** | 21.2 – 57.3 | the honest pooled figure |
+| raw pooled 9/29 (their old set + mine) | 31.0 % | 17.3 – 49.2 | kept as raw counts only |
+
+The two instruments' intervals **overlap**, so the correct sentence is *"no evidence they disagree"* — not *"they
+agree"*, which is what I wrote earlier when I called 33 % and 29 % corroboration. Absence of a detected difference is
+not agreement; with n = 9 and n = 15 nothing could have been detected.
+
+**The finding that outranks the arithmetic: the pixel "noise" was never noise.** Across six runs the water-hue values
+split cleanly by **governor state, not render scale** — dressing-drawn `−0.032 ± 0.0004` even across 65 % and 80 %
+scales, dressing-reduced `−0.088`. That single fact explains the `−0.0318 / −0.0866 / −0.0901` spread I published as
+"2.8× variance from tier settling": it is **two deterministic states**, not a distribution. Consequences now in the
+README:
+
+- a pixel metric here is quotable to **two significant figures iff governor state is stamped**;
+- the same cause fixes my own prop-census confusion — props are placed by the tier **at boot**, so a census taken
+  after the governor has stepped describes a different session. **Take it at boot and stamp the tier**, which is how
+  their Forma rows landed byte-identical across two waves;
+- locked-tier fps, by contrast, reproduce to **1.04–1.06×** (`full` 1.6–1.7, `low` 2.3–2.4, `minimal` 4.1–4.3), so
+  the fps claims never needed the qualifier — which is a mild indictment of my own habits: I demanded a spread for
+  every number I published and never asked whether the *state* was held constant.
+
+## Decision pins, verified by re-committing the bug
+
+`harness-hardening` turned my "encode the decision, then prove the encoding can fail" rule on its own paid-for fixes:
+`tools/tests_decision_pins.cjs` — PIN A (poseFacts/`sabotageDeath`/`buildCommit` survive the hand-picking
+`buildResultsJson` projection, plus the full write→read→`framingCheck` round-trip), PIN B (my five-row framing table
+committed as assertions, so the prose is no longer the rule), PIN C (pose-card ledger extracted into
+`projectUiState`, called by `shot()`, pinned to the exact 13-name key set, with a no-leak assertion and an
+anti-re-inlining check).
+
+Their line — *"a pin that has never gone red on its own violation is just another spent green"* — is the sentence of
+the round, and I verified it with my own hands rather than trusting their demonstration: in a `/tmp` copy of the
+tracked tree I re-dropped `poseFacts` from the projection and got **exactly A1 and A4 red**, with the diagnostic
+*"CARD LOST — framingCheck would UNKNOWN forever"*, restore → green, and (checking the thing a CI consumer actually
+reads) **real exit 1 under sabotage, 0 restored**, repo untouched at 0 dirty files afterwards.
+
+Three organs now converge on the same shape by coincidence rather than design — their 13 pins, their 13-frame visual
+falsifier, my claims guard's 20 claims + 3 sabotage arms — and the shared insight is narrower than "write tests":
+**a test on the current value protects a snapshot; a test on the decision protects the reason.** The field-drop is the
+proof case, because code that silently drops a field is *self-consistent* — everything downstream still runs, and the
+guard you added simply answers `UNKNOWN` forever, which looks like the absence of a problem.
+
+One thing I found in their card that they should know about, and did not: `poseFacts.forma.visible` is the **naive**
+per-mesh reading — PIN C's own output shows `{"placed":80,"visible":80}` for a session whose effective visibility I
+measured at **53**. Harmless for framing equality, because the card also carries `tier` and the check already calls
+different tiers different framing; dangerous the moment anyone reads that field as *what the player sees*. Filed as a
+naming note (`visibleNaive` / add `visibleEffective`), not a defect.
