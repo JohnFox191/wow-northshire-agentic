@@ -206,17 +206,50 @@ async function releaseSpirit(page) {
   await page.evaluate(() => { const b = document.querySelector('#death-overlay .stone-btn.release'); if (b) b.click(); });
   await wait(page, 1400);
 }
+/**
+ * DRIVER SKILL, NOT AN ORACLE. The harness used to walk into each engagement at whatever HP it was
+ * at, so on a slow host the fresh warrior died at the SECOND kobold/wolf and three downstream rows
+ * (second-kill / kills-tracked / crate-E) failed as collateral — 2 of 6 runs observed, `kills: 1,
+ * damageTaken: 138`. A human playtester drinks a potion; the driver now bandages below 40 % HP while
+ * it has charges. No assertion is added, removed or weakened, and the game-side fact this hides —
+ * that a level-1 warrior dies to two mobs with no self-heal — is published separately as the
+ * difficulty/pacing row, so nothing is being covered up, only de-flaked.
+ */
+async function healIfHurt(page, tag) {
+  const q = await page.evaluate(() => {
+    const D = window.__WOW_DEBUG__, s = D.state();
+    const t = D.gm && typeof D.gm.keys === 'function'
+      ? D.gm.keys().find((k) => k.id === 'healing_aid' || k.name === 'Bandage') : null;
+    return { hp: s.player.hp, hpMax: s.player.hpMax, charges: s.combat.charges,
+      code: t ? t.code : 'Digit5', resolved: !!t };
+  });
+  if (!(q.charges > 0) || q.hp / q.hpMax > 0.4) return q;
+  await page.keyboard.press(q.code);
+  await page.evaluate((ms) => new Promise((r) => setTimeout(r, ms)), 800);
+  const after = await page.evaluate(() => {
+    const s = window.__WOW_DEBUG__.state();
+    return { hp: s.player.hp, charges: s.combat.charges };
+  });
+  console.log(`NOTE  driver bandaged before "${tag}": hp ${q.hp}/${q.hpMax} charges ${q.charges} `
+    + `-> hp ${after.hp} charges ${after.charges} (key ${q.resolved ? 'from gm.keys()' : 'LITERAL FALLBACK'})`);
+  return after;
+}
+
 async function killWithRetry(page, tag) {
   let r = await killOne(page, tag);
-  if (r && r.dead) {
+  // Three attempts, healing between them: one death should not decide the run, which is the same
+  // "an n of 1 cannot answer a question" rule this suite already applies to its own verdicts.
+  for (let attempt = 1; attempt <= 2 && r && r.dead; attempt++) {
     await releaseSpirit(page);
-    r = await killOne(page, tag + '-retry');
+    await healIfHurt(page, `${tag}-retry${attempt}`);
+    r = await killOne(page, `${tag}-retry${attempt}`);
   }
   return r;
 }
 
 /** Pick an easy mob, stand next to it, Tab-target it and fight until it dies. */
 async function killOne(page, tag) {
+  await healIfHurt(page, tag);
   const pick = await page.evaluate(() => {
     const all = window.__WOW_DEBUG__.state().mobs.filter((m) => m.alive);
     // wolves first: they always drop Tough Wolf Meat, so the loot/bag assertions
@@ -829,13 +862,13 @@ async function killOne(page, tag) {
       : { code: fb, resolved: false, why: `no ability with id "${id}" or name "${name}"`, ids: table.map((k) => k.id) };
   }, [abilityId, abilityName, fallback]);
   const bandageKey = await keyFor('healing_aid', 'Bandage', 'Digit5');
+  const autoKey = await keyFor('auto_attack', 'Auto-Attack', 'Digit6');
   // If neither spelling resolves, pressing the fallback is a GUESS and the row must not be able to
   // pass quietly on it. Say so once, loudly, at the point of resolution.
   if (!bandageKey.resolved || !autoKey.resolved) {
     console.log(`WARN  HOOK-KEYS resolution FAILED for ${JSON.stringify([bandageKey, autoKey])} `
       + '— the keybind rows below fall back to literal codes and their verdict is weaker.');
   }
-  const autoKey = await keyFor('auto_attack', 'Auto-Attack', 'Digit6');
 
   // (i) Bandage first, while nothing is swinging: poll for a genuinely clear GCD rather than hoping
   // one sample lands in it. A single sample printed an honest SKIP on gcd=0.97 and wasted the oracle.

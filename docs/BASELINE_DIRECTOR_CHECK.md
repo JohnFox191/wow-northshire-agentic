@@ -1332,3 +1332,116 @@ artifact is a fossil. Worth recording because it is my own most-repeated error a
 **I have spent this round mistaking branch state for main state, and here a lane's screenshot did it to me in
 reverse** — a defect I nearly filed had already been fixed for hours, and the only reason I caught it is that
 `git cat-file -p <their-sha>:<file>` reads the tree they actually ran rather than the one I was holding.
+
+
+# Post-merge verification: the pacing verdict flips to MET on my own cloud runs, and I reproduce B38's rate independently
+
+## B41: I re-measured the lane's MET in the favourable direction, and it holds
+
+Because a verdict moving the way I want is the one my own record says to distrust hardest, I ran their now-merged
+instrument (`tools/perf/pacing_2b.cjs`) on the **shipped tree** in two fresh Daytona sandboxes — my tarball, my
+harness, my hands, `BUILD_SHA=5809caa` stamped.
+
+| basis (45 s from frame 0, CSS 1280×720, cloud SwiftShader) | sample A | sample B |
+|---|---|---|
+| **adaptive — shipped default, governor live** | **1.6 %** over 250 ms | **3.1 %** over 250 ms |
+| locked `minimal` | 1.1 % | 0.8 % |
+| locked floor 0.40 | 1.1 % | 0.8 % |
+| STEADY-class stalls | **0** | 2 |
+| steady-window % > 250 ms | **0.0 %** | **0.0 %** |
+| tier timeline | boots `low` → `minimal` @ **5.48 s** | boots `low` → `minimal` @ **6.98 s** |
+| page errors | 0 | 0 |
+
+Four samples now exist between two independent harnesses (mine 1.6 / 3.1, theirs 2.6 / 1.6), **all ≤ 5 %**, and
+mine independently reproduce the two structural claims: the boot tier is `low`, and the descent completes in
+5.5–7.0 s rather than 28.2 s. The worst frames are 2 167 / 2 433 ms and both are `BOOT`-class — first render,
+shader compile plus first upload — which is the residue the lane handed forward as attributed rather than fixed.
+
+**So the pacing half of the restated bar is MET, and my earlier `PARTLY MET` is retired** — it was correct for the
+build I had (`0ed49b1`, 8.1 % / 4.9 %) and wrong for the one that ships. Two launch failures came first, both
+mine, both in the register already: the nested-quoting crash, and reporting `MODULE_NOT_FOUND`'s *name* instead of
+its text. The third failure was mine too in a new costume: my parser assumed `modes` was a list when it is a dict
+— a shape I had already been told about once this round — and the reason I still got the data is that the download
+preceded the parse. **Order matters in an instrument: fetch first, interpret second.**
+
+And the honest cost, now in the README rather than implied by the word "adaptive": at the Abbey this is a
+**512 × 288 buffer upscaled into a 1280 × 720 window**, and the frame rate there is still 6.3–6.5 fps. Pacing was
+bought with resolution; the fps half is still NOT MET.
+
+## B38: my own instrument reproduces the drop rate, after its first version was too weak to rebut anything
+
+Probe v1 opened **14 of 14** corpses and I nearly published "cannot reproduce". Then I read my own `drift` column:
+after `killAll` I teleported next to each corpse and clicked immediately, and in **11 of 14 trials the projected
+pixel had moved more than 3 px between samples** — I was firing at a stale projection, and my "pick-confirmed"
+sample was **n = 3**. A null from an instrument with n = 3 is not a refutation, it is noise with a decimal point.
+
+Probe v2 refuses to click until the projection settles (sample-wait-resample, ≤ 3 px, up to 8 tries) and records
+`NOT_SETTLED` rather than clicking anyway; it also measures two conditions, because the proposed mechanism is
+queue-dependent by construction:
+
+```
+PICK-CONFIRMED overall : n=15  OPENED 10  EMPTY 0  DROPPED 5   -> drop rate 0.333
+   quiet  : n=7   OPENED 5  DROPPED 2      (28.6 %)
+   busy   : n=8   OPENED 5  DROPPED 3      (37.5 %)
+20 trials attempted, 5 NOT_SETTLED (excluded, not counted), 0 excluded-dead, 0 page errors
+```
+
+**5/15 = 33 % against the fleet's 4/14 = 29 %** — two independent harnesses, same ballpark, so `B38` is now a
+published rate rather than a direction. Quiet-versus-busy is **not** a finding at this n; the honest statement is
+that both conditions drop. What v1's quiet world genuinely does *not* test is combat-time queue pressure, which is
+where the mechanism lives, and I say that instead of claiming the null.
+
+## B3: confirmed on current `main`, so it leaves "provisional"
+
+Same named position, alive (hp 100/100, `#death-overlay` hidden, zone plate reading `Echo Ridge`), measured with
+one ImageMagick command across all three files:
+
+```
+mine, alive, on main (my capture)          stddev 27.41   mean 51.6
+mine, alive, their build (their capture)   stddev 28.58   mean 55.3
+DEATH-STATE frames from their sabotage run stddev 12.98   mean 18.4
+                                           stddev 13.83   mean 253.7
+```
+
+A death-state frame has **less than half** the luminance spread of an alive one, and its mean is either 18 or 254 —
+near-black or near-white overlay. That is the mechanism in one line: a threshold like "stddev < 20 ⇒ the render is
+broken" fires correctly on a *bad image of the world* and falsely on *a different screen entirely*, and the
+number alone cannot tell you which. So the mine is confirmed readable on the shipped tree and the earlier FAILs
+and FIXes are all invalid measurements, not history.
+
+## The seam's camera surface: my published ruling was wrong in its justification, though right in substance
+
+I wrote (and mailed to two lanes) that the seam "can command yaw (`face`) and nothing for pitch". Probing the
+running bundle:
+
+```
+root seam keys : aimAt audio enemyScreenPos frame gm mobs nearestList npcScreenPos npcs player quests
+                 save saveIgnored screenPos sentinels state teleport
+gm keys        : accept addBag aggroAll damagePlayer grantXp interactNpc keys killAll setHp setTimeOfDay turnIn
+D.face         : undefined        teleport.length = 3
+```
+
+**`face` is not a method at all** — it is a `teleport` *option* (`TeleportOpts = { face?: [x, z]; seat?: boolean }`),
+and a stale doc comment at `Runtime.ts:193` still calls it "face — [x, z] world point to turn the camera toward",
+which is where I got the name from. Yaw lives in `aimAt(x, z)`, which is 2-argument and yaw-only by construction.
+Then I measured what each call does to the camera:
+
+| seam call | camera pitch above hero | camDist |
+|---|---|---|
+| resting | 14.09° | 7.25 m |
+| `teleport(8,-84)` plain | 14.07° | 7.26 m |
+| `teleport(0,34,{face:[0,20]})` | 14.09° (yaw moved, pitch untouched) | 7.25 m |
+| **`teleport(0,34,{face,seat:true})`** | **20.62°** | **7.78 m** |
+| `aimAt(0,20)` | 20.62° (no change) | 7.78 m |
+
+So: **`seat: true` does move pitch** — to a fixed framed default of 20.62° / 7.78 m — and it is **sticky**: every
+later plain `teleport` in the same session kept 20.62°, and nothing in the seam moves it back down except a real
+right-mouse drag. `HOOK-CAMPITCH` therefore still stands as a request (no arbitrary pitch, no `camDist` command),
+but the sentence I published to justify it — "nothing for pitch" — was wrong, and the correction has a consequence
+for the harness lane: **a run that seats once keeps the seated framing for the rest of the session**, so "named
+pose" claims that seat anywhere are silently sharing a pitch they did not ask for.
+
+That is the **fifth claim this round that I made from a comment or a memory instead of from the tree** — and the
+seam's own doc comment was the source this time, which is a warning about comments generally, not about memory
+specifically. `git cat-file -p <sha>:<file>` and a 40-second probe are the only two things that have been right all
+day.

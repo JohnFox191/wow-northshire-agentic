@@ -109,10 +109,17 @@ for (const [label, file, re] of ON_MAIN) {
   try { has = re.test(read(file)); } catch { has = false; }
   row(label, has, file);
 }
-// A counter-example kept on purpose: these live on a BRANCH, so asserting them on main must FAIL loudly.
-for (const [label, file, re] of [
-  ['(?noforms is NOT claimed on main — branch only)', 'src/world/FormaProps.ts', /\?noforms|noforms/],
-]) row(label, !re.test(read(file)), { expect: 'absent on main', present: re.test(read(file)) });
+// This row WAS a counter-example: the ?noforms bench seam used to be branch-only, so asserting it on
+// main had to fail loudly. The B41 merge (perf-render) SHIPPED it, and the row dutifully went red —
+// the guard catching its own author's stale belief, which is the entire point of it. Updated to the
+// present truth, and the safety property that actually matters is kept as its own row: a bench seam
+// is only safe while nothing in the shipped artifact turns it on.
+row('the ?noforms perf seam is on main (merged with B41)', /\?noforms=1/.test(read('src/world/FormaProps.ts')), { expect: 'present in FormaProps.ts' });
+{
+  const shipped = ['index.html', 'src/main.ts', 'src/core/Game.ts', 'src/ui/Runtime.ts']
+    .filter((f) => { try { return /noforms=1|noforms=true/.test(read(f)); } catch { return false; } });
+  row('nothing in the shipped artifact turns the bench seam on', shipped.length === 0, { files_setting_it: shipped });
+}
 
 // --- 5. the invariants that must not break --------------------------------------------------
 try {
@@ -122,6 +129,16 @@ try {
   row('tsc --noEmit is clean', true, undefined);
 } catch (e) { row('tsc --noEmit is clean', false, String(e.message).slice(0, 120)); }
 row('this tool ships nothing (dist/ unchanged by an audit run)', bundle.length > 0, { bundle: bundle.map(f => path.basename(f)) });
+
+// --- 4b. the governor's landing floor: the README must name the scale the CODE uses -------------
+// The B41 merge moved minimal 0.55 -> 0.45 -> 0.40 inside one round. A README that still says "shipped
+// floor 0.55" is not a typo, it is a false claim about the artifact, and no compile catches it.
+let minScale = null;
+try { const m = read('src/core/Game.ts').match(/tier === 'minimal' \? ([\d.]+)/); minScale = m ? m[1] : null; } catch { }
+const staleFloorLines = readme.split('\n').filter((l) => /0\.5[5]?\b/.test(l) && /shipped floor|floor\)/i.test(l));
+row('README names the landing floor the code actually ships', !!minScale
+  && readme.includes(minScale) && staleFloorLines.length === 0,
+  { code_minimal_renderScale: minScale, stale_floor_lines: staleFloorLines.length });
 
 // --- 5b. audit the smoke suite's OWN arithmetic (this is how GAME-ACC1 would have been caught) ---
 // The bug: `state` said non-boolean => UNMEASURABLE, the bucket said only null => unmeasurable, and the
