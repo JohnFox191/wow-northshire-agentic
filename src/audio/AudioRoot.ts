@@ -1,0 +1,169 @@
+/**
+ * AudioRoot — the audio-soundscape lane's mount point (ONE additive line in main.ts).
+ *
+ * It does NOT own the AudioContext: AudioEngine.ts already owns the context, the gesture
+ * gate, the mix buses, the reverb and the mute latch, and duplicating that would give the
+ * page two contexts and two masters. AudioRoot waits for AudioEngine's rig to exist (it
+ * appears on the first user gesture), builds a SynthKit over the engine's three buses,
+ * attaches the lane's modules, ticks them, counts their cue marks, and publishes
+ * `window.__AUDIO_LANE__` so a playtest can assert which cues actually fired.
+ *
+ * Ownership: L2 lane file. L3 modules never edit it — they only appear in MODULES below,
+ * a list the L2 owner wrote once, so three children can never conflict on main.ts or here.
+ */
+import type { Game, System } from '../state/types';
+import { RT, isHeadless } from '../ui/Runtime';
+import { SynthKit } from './SynthKit';
+import { LANE_CUES, type AudioLevels, type AudioModule, type AudioRig, type LaneCue } from './AudioContract';
+import { installAudioOptions } from './AudioOptions';
+import { SfxCombat } from './sfx-combat';
+import { SfxUi } from './sfx-ui';
+import { Footsteps } from './footsteps';
+import { AmbientWorld } from './ambient';
+import { MusicBed } from './music';
+
+/** Attach order = mix order. Deterministic, and the L2 owner's merge surface. */
+const MODULES: AudioModule[] = [
+  new SfxCombat(),
+  new SfxUi(),
+  new Footsteps(),
+  new AmbientWorld(),
+  new MusicBed(),
+];
+
+interface LaneDebug {
+  attached: boolean;
+  modules: string[];
+  moduleErrors: Record<string, string>;
+  cues: Record<string, number>;
+  levels: AudioLevels;
+  muted: boolean;
+  ctx: string;
+  rms: number;
+  forced: boolean;
+}
+
+export class AudioRoot implements System {
+  name = 'audio-root';
+  private game!: Game;
+  private rig: AudioRig | null = null;
+  private kit: SynthKit | null = null;
+  private analyser: AnalyserNode | null = null;
+  private probe: Float32Array<ArrayBuffer> | null = null;
+  private attached = false;
+  private errors = new Map<string, string>();
+  private tally = new Map<string, number>();
+  private warned = new Set<string>();
+  private rmsTimer = 0;
+  private rms = 0;
+  /** ?audio=1 forces beds/music/ambience on inside an automated (headless) run. */
+  private force = new URLSearchParams(location.search).get('audio') === '1';
+
+  constructor(game: Game) { this.game = game; }
+
+  init(game: Game): void {
+    this.game = game;
+    installAudioOptions();
+    // Autoplay policy: the engine only opens a context from a trusted gesture. BootCard
+    // already does this on its dismiss click; this one-shot is the belt so the lane works
+    // even if the boot surface changes hands later.
+    const arm = () => { RT.audio?.enableFromGesture(); };
+    window.addEventListener('pointerdown', arm, { once: true });
+    window.addEventListener('keydown', arm, { once: true });
+
+    const w = window as unknown as { __AUDIO_LANE__?: () => LaneDebug };
+    w.__AUDIO_LANE__ = () => ({
+      attached: this.attached,
+      modules: MODULES.map((m) => m.name),
+      moduleErrors: Object.fromEntries(this.errors),
+      cues: Object.fromEntries(this.tally),
+      levels: RT.audio?.getLevels() ?? ({} as AudioLevels),
+      muted: RT.audio?.isMuted ?? false,
+      ctx: RT.audio?.laneCtxState() ?? 'none',
+      rms: +this.rms.toFixed(4),
+      forced: this.force,
+    });
+  }
+
+  /** Called once per frame until AudioEngine's context exists, then never again. */
+  private tryAttach(): void {
+    const engine = RT.audio;
+    const nodes = engine?.laneNodes();
+    if (!engine || !nodes) return;
+    const { ctx, music, ambient, sfx, reverb, master } = nodes;
+    this.kit = new SynthKit(ctx, { music, ambient, sfx }, reverb);
+
+    // Meter tap: master → analyser → 0-gain sink → destination. The sink keeps the
+    // analysis path traversed by the graph (an analyser with no downstream is not
+    // guaranteed to process) while adding exactly nothing to what the player hears.
+    try {
+      this.analyser = ctx.createAnalyser();
+      this.analyser.fftSize = 1024;
+      const sink = ctx.createGain();
+      sink.gain.value = 0;
+      master.connect(this.analyser);
+      this.analyser.connect(sink);
+      sink.connect(ctx.destination);
+      this.probe = new Float32Array(this.analyser.fftSize);
+    } catch {
+      this.analyser = null;
+    }
+
+    const rig: AudioRig = {
+      game: this.game,
+      ctx,
+      kit: this.kit,
+      bus: { music, ambient, sfx },
+      levels: () => engine.getLevels(),
+      muted: () => engine.isMuted,
+      forced: () => !isHeadless() || this.force,
+      mark: (cue: LaneCue) => this.mark(cue),
+      riverDist: (x, z) => (this.game.world?.distToRiver?.(x, z) ?? 999),
+      groundY: (x, z) => (this.game.world?.heightAt?.(x, z) ?? 0),
+    };
+    this.rig = rig;
+
+    for (const m of MODULES) {
+      try { m.attach(rig); } catch (e) {
+        // A broken module must never take the mix (or the game) down with it.
+        this.errors.set(m.name, e instanceof Error ? e.message : String(e));
+        console.error(`[audio] module "${m.name}" failed to attach:`, e);
+      }
+    }
+    this.attached = true;
+  }
+
+  /** Cue telemetry — the only way QA can tell "synthesised" from "actually fired". */
+  private mark(cue: LaneCue): void {
+    if (!LANE_CUES.has(cue) && !this.warned.has(cue)) {
+      this.warned.add(cue);
+      console.warn(`[audio] module fired an unregistered cue "${cue}" (add it to AudioContract)`);
+    }
+    this.tally.set(cue, (this.tally.get(cue) ?? 0) + 1);
+  }
+
+  update(dt: number, now: number): void {
+    if (!this.attached) { this.tryAttach(); return; }
+    if (this.kit && this.rig) {
+      for (const m of MODULES) {
+        if (!m.update) continue;
+        try { m.update(dt, now); } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          if (!this.errors.has(m.name)) {
+            this.errors.set(m.name, msg);
+            console.error(`[audio] module "${m.name}" threw in update:`, e);
+          }
+        }
+      }
+    }
+    // RMS is sampled ~5×/s — enough to prove signal, cheap enough to leave switched on.
+    this.rmsTimer -= dt;
+    if (this.rmsTimer <= 0 && this.analyser && this.probe) {
+      this.rmsTimer = 0.2;
+      this.analyser.getFloatTimeDomainData(this.probe);
+      let sum = 0;
+      for (let i = 0; i < this.probe.length; i++) sum += this.probe[i] * this.probe[i];
+      this.rms = Math.sqrt(sum / this.probe.length);
+    }
+  }
+}
