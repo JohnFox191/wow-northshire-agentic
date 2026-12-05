@@ -41,7 +41,7 @@ def rows_for(short: str, src: str, quest_extra: bool = True) -> list[dict]:
          "env": {}, "scenario_timeout": 480, "artifacts": ["artifacts/*"]},
         {**base, "name": f"qa3-zones-{short}-loot", "scenario": "loot_sweep",
          "script": str(HERE / "loot_sweep.cjs"),
-         "env": {"BR": short}, "scenario_timeout": 700, "artifacts": ["artifacts/*"]},
+         "env": {"BR": short, "SHA": sha}, "scenario_timeout": 760, "artifacts": ["artifacts/*"]},
     ]
     return rows
 
@@ -50,6 +50,8 @@ def main() -> int:
     ap.add_argument("--build", action="append", default=[], help="short=src-dir")
     ap.add_argument("--noland", action="store_true",
                     help="add an Abbey-yard ?noland=1 row on the LAST build listed")
+    ap.add_argument("--textloot", action="store_true",
+                    help="add a ?text=off loot row on the LAST build listed (floaters on/off pair)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     out = []
@@ -65,6 +67,18 @@ def main() -> int:
                     "script": str(HERE / "zone_walk_sweep.cjs"),
                     "env": {"BR": f"{short}noland", "NOLAND": "1", "ZONES": "abbey"},
                     "scenario_timeout": 420, "artifacts": ["artifacts/*"]})
+    if getattr(a, "textloot", False) and a.build:
+        # Director gate (msg_69ba): floaters on/off pair on the SAME bytes — a second
+        # loot row on the LAST build with ?text=off (a no-op param pre-seam, honest pair
+        # once ccaf-numbers lands).
+        short, _, src = a.build[-1].partition("=")
+        sha = sha_of(src)
+        out.append({"src": src, "sha": sha,
+                    "name": f"qa3-zones-{short}-loot-textoff", "scenario": "loot_sweep",
+                    "script": str(HERE / "loot_sweep.cjs"),
+                    "env": {"BR": f"{short}xoff", "SHA": sha, "TEXTOFF": "1",
+                            "TARGET_N": "6", "SWEEP_WALL_BUDGET_S": "380"},
+                    "scenario_timeout": 560, "artifacts": ["artifacts/*"]})
     Path(a.out).write_text(json.dumps(out, indent=2))
     for r in out:
         print(f"{r['name']:38s} sha={r['sha'][:9]} script={Path(r['script']).name}")

@@ -36,6 +36,9 @@ const { chromium } = req(['playwright-core', '/app/node_modules/playwright-core'
   '/usr/local/lib/node_modules/playwright-core', 'node_modules/playwright-core']);
 
 let URL_ = process.argv[2] || 'http://127.0.0.1:4173/';
+// ccaf-numbers seam (Director gate, 2026-12-06): ?text=off disables the whole floating-
+// numbers layer at init. On builds without the seam it is a harmless unknown param.
+if (process.env.TEXTOFF === '1') URL_ += (URL_.indexOf('?') >= 0 ? '&' : '?') + 'text=off';
 const OUT = process.argv[3] || '/app/artifacts';
 const W = 1280, H = 720;
 fs.mkdirSync(OUT, { recursive: true });
@@ -45,13 +48,16 @@ const TARGET_N = parseInt(process.env.TARGET_N || '15', 10);
 const CAMP = [parseFloat(process.env.CAMP_X || '-14'), parseFloat(process.env.CAMP_Z || '-72')];
 const REAL_KILL_CAP_S = parseFloat(process.env.REAL_KILL_CAP_S || '30');
 const RESCUE_HP_PCT = parseFloat(process.env.RESCUE_HP_PCT || '0.22');
-const SWEEP_WALL_BUDGET_S = parseFloat(process.env.SWEEP_WALL_BUDGET_S || '520');
+const SWEEP_WALL_BUDGET_S = parseFloat(process.env.SWEEP_WALL_BUDGET_S || '540');
 const MARGIN = 40;   // in-bounds margin, same as b38
 
 const INIT = () => {
   window.__rFrames = 0;
   const raf = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = (cb) => raf((t) => { window.__rFrames++; cb(t); });
+  // Director ask (msg_65fb): the shipped floaters layer is src/combat/FloatingText.ts,
+  // host #floaters, children .floater, life 1.35 s. Read-only child count.
+  window.__fl = () => document.querySelectorAll('#floaters > *').length;
 };
 const HELPERS = () => {
   window.__st = () => { try { return window.__WOW_DEBUG__ ? window.__WOW_DEBUG__.state() : null; }
@@ -231,6 +237,27 @@ function jpgStats(file) {
     }
   }
 
+  // ── floaters instrumentation (Director gate msg_65fb/msg_69ba): max #floaters children
+  //    over COUNTED frames during (a) the player's own swings and (b) a disclosed aggro
+  //    probe where a kobold hits the PLAYER, so the layer is exercised even where swings
+  //    never connect. floaters_seen=0 while the probe lands hits = B12, by name.
+  let floatMaxSwing = 0, floatMaxHit = 0, swingSamples = 0, hitSamples = 0;
+  let floatShotTaken = false;
+  const sampleFloaters = async (where) => {
+    const n = await page.evaluate(() => window.__fl()).catch(() => null);
+    if (n == null) return null;
+    if (where === 'swing') { swingSamples++; if (n > floatMaxSwing) floatMaxSwing = n; }
+    else { hitSamples++; if (n > floatMaxHit) floatMaxHit = n; }
+    if (n >= 1 && !floatShotTaken) {
+      floatShotTaken = true;
+      try {
+        const f = path.join(OUT, `kobold_hit_numbers_${(process.env.SHA || BR).slice(0, 9)}.jpg`);
+        await page.screenshot({ path: f, type: 'jpeg', quality: 90 });
+      } catch (e) { /* the still is best-effort; the count is the measurement */ }
+    }
+    return n;
+  };
+
   async function killOne() {
     const mobs = (await mobKobolds()).filter((m) => m.alive);
     if (!mobs.length) { exhausted = true; return false; }
@@ -246,25 +273,75 @@ function jpgStats(file) {
       await page.mouse.click(Math.round(sp.x), Math.round(sp.y));   // real target click
       await frames(2, 12000);
     }
+    // v2: VERIFY the lock the way a player notices it — state().target. If the world-click
+    // did not lock THIS mob, press the shipped Tab key once (disclosed) and re-check.
+    let sT = (await st()) || {};
+    let locked = !!(sT.target && sT.target.id === m.id);
+    let targetMethod = locked ? 'world_click' : 'click-did-not-lock';
+    if (!locked) {
+      await page.keyboard.press('Tab'); await frames(2, 12000);
+      sT = (await st()) || {};
+      locked = !!(sT.target && sT.target.id === m.id);
+      targetMethod = locked ? 'world_click_then_Tab'
+        : (sT.target ? 'Tab_locked_other:' + sT.target.id : 'never_locked');
+      if (!locked) assist.push('target never locked on ' + m.id + ' (' + targetMethod + ') — swings may whistle');
+    }
     const tk = Date.now();
     let dead = false;
     while (Date.now() - tk < REAL_KILL_CAP_S * 1000 && Date.now() < wallStop - 40000) {
       await page.keyboard.press('Digit2').catch(() => {});           // Heroic Strike, shipped map
       await frames(2, 15000);
+      await sampleFloaters('swing');
       await survivalCheck();
       const now = (await st()) || {};
       const me = (now.mobs || []).find((x) => x.id === m.id);
       if (!me || me.alive === false) { dead = true; break; }
     }
-    if (dead) { kills.push({ id: m.id, kind: m.kind, kill_method: 'real_combat' }); return true; }
+    if (dead) { kills.push({ id: m.id, kind: m.kind, kill_method: 'real_combat', target_method: targetMethod }); return true; }
     const n = await page.evaluate((k) => { try { return window.__WOW_DEBUG__.gm.killAll(k); }
       catch (e) { return 'threw: ' + String(e); } }, m.kind);
     gmKills++;
     assist.push('gm.killAll("' + m.kind + '") returned ' + JSON.stringify(n) +
       ' after real combat missed ' + m.id + ' within ' + REAL_KILL_CAP_S + ' s (disclosed fallback)');
     await frames(4, 20000);
-    kills.push({ id: m.id, kind: m.kind, kill_method: 'gm_killAll' });
+    kills.push({ id: m.id, kind: m.kind, kill_method: 'gm_killAll', target_method: targetMethod });
     return true;
+  }
+
+  // Disclosed damage-feedback probe: aggro the camp and stand and TAKE hits — the floaters
+  // layer renders on the player-hit path too, so a zero here while hits land is the layer
+  // being gone (B12), not a swing that failed to connect.
+  async function floaterAggroProbe() {
+    const alive = (await mobKobolds()).filter((m) => m.alive);
+    if (!alive.length) return { skipped: 'no live kobolds to aggro' };
+    const m = alive[0];
+    await page.evaluate((a) => { window.__WOW_DEBUG__.teleport(a.x + 2.0, a.z + 2.0, { face: [a.x, a.z] });
+      window.__WOW_DEBUG__.aimAt(a.x, a.z); }, { x: m.x, z: m.z });
+    const s0 = (await st()) || {};
+    const dt0 = s0.stats ? s0.stats.damageTaken : null;
+    await page.evaluate(() => { try { return window.__WOW_DEBUG__.gm.aggroAll('kobold'); }
+      catch (e) { return String(e); } });
+    assist.push('gm.aggroAll("kobold") for the floaters damage-feedback probe (disclosed)');
+    let hitsTaken = 0;
+    for (let i = 0; i < 14; i++) {
+      await frames(3, 20000);
+      await sampleFloaters('hit');
+      await survivalCheck();
+      const s = (await st()) || {};
+      const dt = s.stats ? s.stats.damageTaken : null;
+      if (dt0 != null && dt != null && dt > dt0) hitsTaken = dt - dt0;
+      if (playerDeath) break;
+      if (hitsTaken >= 2 && floatMaxHit >= 1) break;
+    }
+    const s1 = (await st()) || {};
+    const dt1 = s1.stats ? s1.stats.damageTaken : null;
+    try {
+      const f = path.join(OUT, `kobold_hit_context_${(process.env.SHA || BR).slice(0, 9)}.jpg`);
+      await page.screenshot({ path: f, type: 'jpeg', quality: 90 });
+    } catch (e) { /* best effort */ }
+    return { method: 'gm.aggroAll + stand 14x3 counted frames under hits',
+      damage_taken_delta: (dt0 != null && dt1 != null) ? dt1 - dt0 : null,
+      samples: hitSamples, player_death_midprobe: !!playerDeath };
   }
 
   async function lootOneAttempt() {
@@ -367,6 +444,7 @@ function jpgStats(file) {
   await page.evaluate((a) => window.__WOW_DEBUG__.teleport(a.x, a.z, { face: [a.x + 4, a.z - 4] }),
     { x: CAMP[0] + 8, z: CAMP[1] + 10 });
   await frames(4, 20000);
+  const floatProbe = await floaterAggroProbe();   // v2: exercise the floaters layer early
   let idleLoops = 0;
   while (attempts.length < TARGET_N && Date.now() < wallStop && !playerDeath) {
     const did = await lootOneAttempt();
@@ -404,13 +482,21 @@ function jpgStats(file) {
   };
   const harnessShort = !gates.n_attempts_15 || gates.all_valid_clicks_canvas_received === false || !!playerDeath;
   const summary = {
-    scenario: 'loot_sweep',
+    scenario: 'loot_sweep', v: 2,
+    floaters: {
+      seen_swing_max: floatMaxSwing, seen_player_hit_max: floatMaxHit,
+      swing_samples: swingSamples, hit_samples: hitSamples,
+      probe: floatProbe,
+      b12_note: (floatProbe && floatProbe.damage_taken_delta > 0 && floatMaxHit === 0)
+        ? 'floaters_seen=0 WHILE hits landed on the player — B12 damage-feedback regression, by name'
+        : 'floaters layer exercised; see maxima + samples',
+    },
     ok: gates.n_attempts_15 && gates.no_silent_clicks && gates.all_valid_clicks_canvas_received && gates.page_errors_zero,
     unmeasurable: harnessShort
       ? ('only ' + tally.n + '/' + TARGET_N + ' valid attempts were producible (pool_exhausted=' + exhausted +
          ', playerDeath=' + (playerDeath || 'none') + ', wall_s=' + Math.round((Date.now() - t0) / 100) / 10 +
          ') — harness-side, do not read a game verdict from this row') : undefined,
-    url: URL_, branch_short: BR, phase, provenance, trace_installed: traceInstalled,
+    url: URL_, text_off: process.env.TEXTOFF === '1', branch_short: BR, phase, provenance, trace_installed: traceInstalled,
     gates,
     clock_legend: { wall: 'Date.now s', frames: 'counted rAF frames', click: 'viewport px at the settled projection' },
     camp: CAMP, target_n: TARGET_N,
