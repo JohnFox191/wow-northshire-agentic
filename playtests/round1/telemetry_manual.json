@@ -1,0 +1,1212 @@
+{
+  "checks": [
+    {
+      "area": "governor",
+      "name": "tier-drops",
+      "ok": true,
+      "detail": "tier full(1280x720) → minimal(832x468) at +4s of play, reported fps 5"
+    },
+    {
+      "area": "chain",
+      "name": "threat-within-accept",
+      "ok": true,
+      "detail": "[\"a_threat_within\"]"
+    },
+    {
+      "area": "chain",
+      "name": "threat-within-turnin-real-dialogue",
+      "ok": true,
+      "detail": "Marshal McBride Military Quartermaster ✕ ? A Threat Within Ready for turn-in A Threat Within Ah, good. Another volunteer"
+    },
+    {
+      "area": "chain",
+      "name": "kobold-accept",
+      "ok": true,
+      "detail": "[\"a_threat_within\",\"kobold_camp_cleanup\"]"
+    },
+    {
+      "area": "combat",
+      "name": "tab-target",
+      "ok": true,
+      "detail": "{\"name\":\"Kobold Vermin\",\"hp\":52,\"kind\":\"kobold_vermin\"}"
+    },
+    {
+      "area": "combat",
+      "name": "real-swing-kills",
+      "ok": true,
+      "detail": "1 kobolds slain by auto-swing only"
+    },
+    {
+      "area": "hud",
+      "name": "floaters-visible",
+      "ok": true,
+      "detail": "floaters children=40 sample=[{\"text\":\"13\",\"cls\":\"floater player rise\",\"color\":\"rgb(255, 255, 255)\",\"opacity\":\"1\",\"x\":0,\"y\":0,\"visible\":false},{\"text\":\"6\",\"cls\":\"floater taken rise\",\"color\":\"rgb(179, 104, 255)\",\"opacity\":\"1\",\"x\":0,\"y\":0,\"visible\":false}]"
+    },
+    {
+      "area": "chain",
+      "name": "P3-crash",
+      "ok": false,
+      "detail": "chats.filter is not a function"
+    },
+    {
+      "area": "chain",
+      "name": "kobold-turnin",
+      "ok": false,
+      "detail": "Marshal McBrideMilitary Quartermaster✕!Kobold Camp CleanupKobold Camp CleanupYour first task is one of cleansing, Citize"
+    },
+    {
+      "area": "progression",
+      "name": "level2+",
+      "ok": false,
+      "detail": "level=1"
+    },
+    {
+      "area": "chain",
+      "name": "eagan-accept",
+      "ok": false,
+      "detail": "[\"a_threat_within\",\"kobold_camp_cleanup\"]"
+    },
+    {
+      "area": "chain",
+      "name": "eagan-turnin",
+      "ok": false,
+      "detail": "Marshal McBrideMilitary Quartermaster✕!Kobold Camp CleanupKobold Camp CleanupYour first task is one "
+    },
+    {
+      "area": "chain",
+      "name": "wolves-accept",
+      "ok": false,
+      "detail": "[\"a_threat_within\",\"kobold_camp_cleanup\"]"
+    },
+    {
+      "area": "chain",
+      "name": "wolves-mechanism",
+      "ok": false,
+      "detail": "auto-on-kill=null after-loot=null"
+    },
+    {
+      "area": "chain",
+      "name": "wolves-8-meat",
+      "ok": "info",
+      "detail": "null"
+    },
+    {
+      "area": "chain",
+      "name": "wolves-turnin",
+      "ok": false,
+      "detail": "Marshal McBrideMilitary Quartermaster✕!Kobold Camp CleanupKobold Camp CleanupYour first task is one "
+    },
+    {
+      "area": "chain",
+      "name": "echo-ridge-accept",
+      "ok": false,
+      "detail": "level=1 [\"a_threat_within\",\"kobold_camp_cleanup\"]"
+    },
+    {
+      "area": "world",
+      "name": "cave-walkin",
+      "ok": false,
+      "detail": "player at z=-60.95 (entrance z=-95)"
+    },
+    {
+      "area": "chain",
+      "name": "echo-10-workers",
+      "ok": "info",
+      "detail": "null"
+    },
+    {
+      "area": "chain",
+      "name": "echo-turnin",
+      "ok": false,
+      "detail": "Marshal McBrideMilitary Quartermaster✕!Kobold Camp CleanupKobold Camp CleanupYour first task is one "
+    },
+    {
+      "area": "chain",
+      "name": "brotherhood-accept@L2",
+      "ok": false,
+      "detail": "[\"a_threat_within\",\"kobold_camp_cleanup\"]"
+    },
+    {
+      "area": "chain",
+      "name": "brotherhood-8-bandanas",
+      "ok": false,
+      "detail": "{\"have\":0,\"need\":8,\"text\":\"Red Burlap Bandana (0/8)\"}"
+    },
+    {
+      "area": "chain",
+      "name": "brotherhood-turnin",
+      "ok": false,
+      "detail": "Marshal McBrideMilitary Quartermaster✕!Kobold Camp CleanupKobold Camp CleanupYour first task is one "
+    },
+    {
+      "area": "chain",
+      "name": "milly-accept",
+      "ok": false,
+      "detail": "[\"a_threat_within\",\"kobold_camp_cleanup\"]"
+    },
+    {
+      "area": "chain",
+      "name": "milly-turnin",
+      "ok": false,
+      "detail": "Marshal McBrideMilitary Quartermaster✕!Kobold Camp CleanupKobold Camp CleanupYou"
+    },
+    {
+      "area": "chain",
+      "name": "harvest-accept",
+      "ok": false,
+      "detail": "[\"a_threat_within\",\"kobold_camp_cleanup\"]"
+    },
+    {
+      "area": "chain",
+      "name": "crates-spawn-on-accept",
+      "ok": true,
+      "detail": "8 untaken crates after accept"
+    },
+    {
+      "area": "chain",
+      "name": "harvest-crates-collect",
+      "ok": "info",
+      "detail": "approaches=8 obj=null"
+    },
+    {
+      "area": "chain",
+      "name": "harvest-turnin",
+      "ok": false,
+      "detail": "Marshal McBrideMilitary Quartermaster✕!Kobold Camp CleanupKobold Camp CleanupYou"
+    },
+    {
+      "area": "chain",
+      "name": "manifest-accept",
+      "ok": false,
+      "detail": "[\"a_threat_within\",\"kobold_camp_cleanup\"]"
+    },
+    {
+      "area": "chain",
+      "name": "manifest-turnin-light-bless",
+      "ok": false,
+      "detail": "Marshal McBrideMilitary Quartermaster✕!Kobold Camp CleanupKobold Camp CleanupYour first task is one of cleansing, Citizen. A clan of kobolds"
+    },
+    {
+      "area": "ui",
+      "name": "H-hides-UI",
+      "ok": true,
+      "detail": "ui-root.ui-hidden after H=true, after 2nd H=false"
+    },
+    {
+      "area": "ui",
+      "name": "Esc-menu",
+      "ok": true,
+      "detail": "{\"exists\":true,\"hidden\":false}"
+    },
+    {
+      "area": "ui",
+      "name": "M-bigmap",
+      "ok": true,
+      "detail": "bigmap.visible=true"
+    },
+    {
+      "area": "combat",
+      "name": "shout-crash",
+      "ok": false,
+      "detail": "((intermediate value) || []).filter is not a function"
+    },
+    {
+      "area": "death",
+      "name": "overlay-visible",
+      "ok": true,
+      "detail": "{\"exists\":true,\"hidden\":false}"
+    },
+    {
+      "area": "death",
+      "name": "spirit-release-recover",
+      "ok": true,
+      "detail": "pos={\"x\":-12,\"y\":-0.33,\"z\":52,\"yaw\":3.142,\"moving\":false,\"camYaw\":3.0189} events=1 charges=2"
+    },
+    {
+      "area": "chain",
+      "name": "skirmish-accept@L4",
+      "ok": false,
+      "detail": "[\"a_threat_within\",\"kobold_camp_cleanup\"]"
+    },
+    {
+      "area": "chain",
+      "name": "skirmish-8-laborers",
+      "ok": "info",
+      "detail": "null"
+    },
+    {
+      "area": "chain",
+      "name": "reward-choice-cells",
+      "ok": false,
+      "detail": "[]"
+    },
+    {
+      "area": "chain",
+      "name": "skirmish-turnin",
+      "ok": false,
+      "detail": "Marshal McBride Military Quartermaster ✕ … Kobold Camp Cleanup In progress Ah, good. Another volunteer. We're getting a "
+    },
+    {
+      "area": "chain",
+      "name": "report-accept-ANY_OF",
+      "ok": false,
+      "detail": "[\"a_threat_within\",\"kobold_camp_cleanup\"]"
+    },
+    {
+      "area": "chain",
+      "name": "endcard-Goldshire-awaits",
+      "ok": false,
+      "detail": "phase=play ev=[\"play\"] text=HIDDEN:"
+    },
+    {
+      "area": "meta",
+      "name": "teleports",
+      "ok": "info",
+      "detail": "[\"nav: to kobold camp (walker gave up: timeout)\",\"re-close melee\",\"re-close melee\",\"re-close melee\",\"nav: back to McBride (walker gave up: timeout)\",\"nav: to Willem (Eagan offer) (walker gave up: timeout)\",\"nav: to Eagan (walker gave up: timeout)\",\"nav: to wolves (walker gave up: timeout)\",\"nav: to Eagan turn-in (walker gave up: timeout)\",\"nav: to McBride (Echo Ridge) (walker gave up: timeout)\",\"nav: mine entrance (walker gave up: timeout)\",\"nav: McBride echo turn-in (walker gave up: timeout)\",\"nav: Willem (Brotherhood) (walker gave up: timeout)\",\"nav: vineyard (walker gave up: timeout)\",\"nav: Willem bandana turn-in (walker gave up: timeout)\",\"nav: milly wagon (walker gave up: timeout)\",\"nav: Milly harvest turn-in (walker gave up: timeout)\",\"nav: Neals bell tower (walker gave up: timeout)\",\"nav: camp for shout/bandage (walker gave up: timeout)\",\"nav: laborers in mine (walker gave up: timeout)\",\"nav: McBide skirmish turn-in (walker gave up: timeout)\",\"nav: south of the gate (walker gave up: timeout)\",\"nav: visual 15_abbey_nave_interior.jpg (walker gave up: timeout)\",\"nav: visual 18_bridge_east_d1.jpg (walker gave up: timeout)\",\"nav: visual 19_waterfall_falls.jpg (walker gave up: timeout)\",\"nav: visual 32_sign_gate_closeup.jpg (walker gave up: timeout)\",\"nav: visual 33_camp_kobold_tents.jpg (walker gave up: timeout)\",\"nav: nave for zone label (walker gave up: timeout)\"]"
+    }
+  ],
+  "chain": {
+    "a_threat_within": {
+      "accept": {
+        "clicked": true,
+        "events": [
+          "a_threat_within"
+        ]
+      }
+    },
+    "kobold_camp_cleanup": {
+      "accept": {
+        "clicked": true,
+        "events": [
+          "a_threat_within",
+          "kobold_camp_cleanup"
+        ]
+      }
+    },
+    "levelAfterKoboldTurnin": 1,
+    "acceptSequence": [
+      "a_threat_within",
+      "kobold_camp_cleanup"
+    ],
+    "wolves": {
+      "preLoot": null,
+      "postLoot": null,
+      "realKills": 0
+    },
+    "insideCave": {
+      "x": -33.88,
+      "y": -0.23,
+      "z": -60.95,
+      "yaw": 2.563,
+      "moving": false,
+      "camYaw": 2.5628
+    },
+    "harvestCratesAfterAccept": 8,
+    "vineyardCensus": {
+      "ok": true,
+      "x": 78,
+      "z": 52,
+      "radius": 30,
+      "meshes": 34,
+      "clusters": [
+        {
+          "x": 82.2,
+          "z": 50.2,
+          "n": 3,
+          "colors": {
+            "#ffffff": 3
+          },
+          "names": {
+            "Mesh": 3
+          }
+        },
+        {
+          "x": 105.5,
+          "z": 63.1,
+          "n": 3,
+          "colors": {
+            "#ffffff": 3
+          },
+          "names": {
+            "Mesh": 3
+          }
+        },
+        {
+          "x": 74,
+          "z": 55.2,
+          "n": 2,
+          "colors": {
+            "#ffffff": 2
+          },
+          "names": {
+            "Mesh": 2
+          }
+        },
+        {
+          "x": 71.8,
+          "z": 57,
+          "n": 2,
+          "colors": {
+            "#ffffff": 2
+          },
+          "names": {
+            "Mesh": 2
+          }
+        },
+        {
+          "x": 69,
+          "z": 47,
+          "n": 2,
+          "colors": {
+            "#ffffff": 1,
+            "#ffd100": 1
+          },
+          "names": {
+            "Mesh": 1,
+            "glow": 1
+          }
+        },
+        {
+          "x": 75,
+          "z": 46,
+          "n": 2,
+          "colors": {
+            "#ffffff": 1,
+            "#ffd100": 1
+          },
+          "names": {
+            "Mesh": 1,
+            "glow": 1
+          }
+        },
+        {
+          "x": 82,
+          "z": 48,
+          "n": 2,
+          "colors": {
+            "#ffffff": 1,
+            "#ffd100": 1
+          },
+          "names": {
+            "Mesh": 1,
+            "glow": 1
+          }
+        },
+        {
+          "x": 88,
+          "z": 51,
+          "n": 2,
+          "colors": {
+            "#ffffff": 1,
+            "#ffd100": 1
+          },
+          "names": {
+            "Mesh": 1,
+            "glow": 1
+          }
+        },
+        {
+          "x": 70,
+          "z": 55,
+          "n": 2,
+          "colors": {
+            "#ffffff": 1,
+            "#ffd100": 1
+          },
+          "names": {
+            "Mesh": 1,
+            "glow": 1
+          }
+        },
+        {
+          "x": 77,
+          "z": 57,
+          "n": 2,
+          "colors": {
+            "#ffffff": 1,
+            "#ffd100": 1
+          },
+          "names": {
+            "Mesh": 1,
+            "glow": 1
+          }
+        },
+        {
+          "x": 84,
+          "z": 58,
+          "n": 2,
+          "colors": {
+            "#ffffff": 1,
+            "#ffd100": 1
+          },
+          "names": {
+            "Mesh": 1,
+            "glow": 1
+          }
+        },
+        {
+          "x": 90,
+          "z": 60,
+          "n": 2,
+          "colors": {
+            "#ffffff": 1,
+            "#ffd100": 1
+          },
+          "names": {
+            "Mesh": 1,
+            "glow": 1
+          }
+        },
+        {
+          "x": 64.6,
+          "z": 56.4,
+          "n": 1,
+          "colors": {
+            "#3b2a14": 1
+          },
+          "names": {
+            "Mesh": 1
+          }
+        },
+        {
+          "x": 89.5,
+          "z": 62.2,
+          "n": 1,
+          "colors": {
+            "#3b2a14": 1
+          },
+          "names": {
+            "Mesh": 1
+          }
+        },
+        {
+          "x": 80.7,
+          "z": 62.5,
+          "n": 1,
+          "colors": {
+            "#3b2a14": 1
+          },
+          "names": {
+            "Mesh": 1
+          }
+        },
+        {
+          "x": 73.9,
+          "z": 55,
+          "n": 1,
+          "colors": {
+            "#ffffff": 1
+          },
+          "names": {
+            "Mesh": 1
+          }
+        },
+        {
+          "x": 72,
+          "z": 57.2,
+          "n": 1,
+          "colors": {
+            "#ffffff": 1
+          },
+          "names": {
+            "Mesh": 1
+          }
+        },
+        {
+          "x": 66,
+          "z": 53,
+          "n": 1,
+          "colors": {
+            "#ffffff": 1
+          },
+          "names": {
+            "Mesh": 1
+          }
+        },
+        {
+          "x": 92,
+          "z": 55,
+          "n": 1,
+          "colors": {
+            "#ffffff": 1
+          },
+          "names": {
+            "Mesh": 1
+          }
+        },
+        {
+          "x": 79,
+          "z": 42,
+          "n": 1,
+          "colors": {
+            "#ffffff": 1
+          },
+          "names": {
+            "Mesh": 1
+          }
+        }
+      ],
+      "clusterCount": 20,
+      "names": {
+        "Mesh": 26,
+        "glow": 8
+      }
+    },
+    "skirmishChoices": [],
+    "reportAccept": {
+      "acc": {
+        "clicked": false,
+        "events": [
+          "a_threat_within",
+          "kobold_camp_cleanup"
+        ]
+      },
+      "qState": [
+        "a_threat_within:done:Speak with Marshal McBride (done)",
+        "kobold_camp_cleanup:active:Kobold Vermin slain (1/8)",
+        "eagan_peltskinner:available:Speak with Eagan Peltskinner",
+        "brotherhood_of_thieves:available:Red Burlap Bandana (0/8)",
+        "milly_osworth:available:Speak with Milly Osworth"
+      ]
+    },
+    "endcard": {
+      "phase": "play",
+      "phaseEv": [
+        "play"
+      ],
+      "endText": "HIDDEN:"
+    }
+  },
+  "governor": {
+    "tierStart": "full",
+    "resStart": "1280x720",
+    "samples": [
+      {
+        "at": 0,
+        "tier": "full",
+        "fps": 7,
+        "bw": 1280,
+        "bh": 720,
+        "css": "1280x720",
+        "scale": 1,
+        "far": 400,
+        "grass": true
+      },
+      {
+        "at": 2,
+        "tier": "full",
+        "fps": 6,
+        "bw": 1280,
+        "bh": 720,
+        "css": "1280x720",
+        "scale": 1,
+        "far": 400,
+        "grass": true
+      },
+      {
+        "at": 4,
+        "tier": "low",
+        "fps": 6,
+        "bw": 1024,
+        "bh": 576,
+        "css": "1280x720",
+        "scale": 0.8,
+        "far": 260,
+        "grass": false
+      },
+      {
+        "at": 6,
+        "tier": "low",
+        "fps": 9,
+        "bw": 1024,
+        "bh": 576,
+        "css": "1280x720",
+        "scale": 0.8,
+        "far": 260,
+        "grass": false
+      },
+      {
+        "at": 14,
+        "tier": "low",
+        "fps": 6,
+        "bw": 1024,
+        "bh": 576,
+        "css": "1280x720",
+        "scale": 0.8,
+        "far": 260,
+        "grass": false
+      },
+      {
+        "at": 16,
+        "tier": "low",
+        "fps": 6,
+        "bw": 1024,
+        "bh": 576,
+        "css": "1280x720",
+        "scale": 0.8,
+        "far": 260,
+        "grass": false
+      },
+      {
+        "at": 18,
+        "tier": "low",
+        "fps": 8,
+        "bw": 1024,
+        "bh": 576,
+        "css": "1280x720",
+        "scale": 0.8,
+        "far": 260,
+        "grass": false
+      },
+      {
+        "at": 20,
+        "tier": "low",
+        "fps": 8,
+        "bw": 1024,
+        "bh": 576,
+        "css": "1280x720",
+        "scale": 0.8,
+        "far": 260,
+        "grass": false
+      },
+      {
+        "at": 22,
+        "tier": "low",
+        "fps": 7,
+        "bw": 1024,
+        "bh": 576,
+        "css": "1280x720",
+        "scale": 0.8,
+        "far": 260,
+        "grass": false
+      },
+      {
+        "at": 24,
+        "tier": "low",
+        "fps": 7,
+        "bw": 1024,
+        "bh": 576,
+        "css": "1280x720",
+        "scale": 0.8,
+        "far": 260,
+        "grass": false
+      },
+      {
+        "at": 26,
+        "tier": "low",
+        "fps": 6,
+        "bw": 1024,
+        "bh": 576,
+        "css": "1280x720",
+        "scale": 0.8,
+        "far": 260,
+        "grass": false
+      },
+      {
+        "at": 28,
+        "tier": "low",
+        "fps": 5,
+        "bw": 1024,
+        "bh": 576,
+        "css": "1280x720",
+        "scale": 0.8,
+        "far": 260,
+        "grass": false
+      },
+      {
+        "at": 30,
+        "tier": "minimal",
+        "fps": 5,
+        "bw": 832,
+        "bh": 468,
+        "css": "1280x720",
+        "scale": 0.65,
+        "far": 260,
+        "grass": false
+      },
+      {
+        "at": 32,
+        "tier": "minimal",
+        "fps": 10,
+        "bw": 832,
+        "bh": 468,
+        "css": "1280x720",
+        "scale": 0.65,
+        "far": 260,
+        "grass": false
+      },
+      {
+        "at": 34,
+        "tier": "minimal",
+        "fps": 8,
+        "bw": 832,
+        "bh": 468,
+        "css": "1280x720",
+        "scale": 0.65,
+        "far": 260,
+        "grass": false
+      },
+      {
+        "at": 36,
+        "tier": "minimal",
+        "fps": 6,
+        "bw": 832,
+        "bh": 468,
+        "css": "1280x720",
+        "scale": 0.65,
+        "far": 260,
+        "grass": false
+      },
+      {
+        "at": 38,
+        "tier": "minimal",
+        "fps": 6,
+        "bw": 832,
+        "bh": 468,
+        "css": "1280x720",
+        "scale": 0.65,
+        "far": 260,
+        "grass": false
+      },
+      {
+        "at": 40,
+        "tier": "minimal",
+        "fps": 5,
+        "bw": 832,
+        "bh": 468,
+        "css": "1280x720",
+        "scale": 0.65,
+        "far": 260,
+        "grass": false
+      }
+    ],
+    "firstDropSec": 4,
+    "tierEnd": "minimal",
+    "resEnd": "832x468",
+    "endFps": 5
+  },
+  "ui": {
+    "zoneLabelSpawn": {
+      "exists": true,
+      "text": "Elwynn forest"
+    },
+    "zone_15_abbey_nave_interior.jpg": {
+      "exists": true,
+      "text": "Northshire Abbey"
+    },
+    "zone_18_bridge_east_d1.jpg": {
+      "exists": true,
+      "text": "Elwynn forest"
+    },
+    "zone_19_waterfall_falls.jpg": {
+      "exists": true,
+      "text": "Elwynn forest"
+    },
+    "zone_32_sign_gate_closeup.jpg": {
+      "exists": true,
+      "text": "The Abbey Courtyard"
+    },
+    "zone_33_camp_kobold_tents.jpg": {
+      "exists": true,
+      "text": "Elwynn forest"
+    },
+    "zoneLabelNave": {
+      "exists": true,
+      "text": "Northshire Abbey"
+    },
+    "minimapNave": {
+      "hash": 3841856409,
+      "nonBlack": 1019,
+      "w": 150,
+      "h": 150,
+      "cssW": 150
+    }
+  },
+  "combat": {
+    "tabTarget": {
+      "name": "Kobold Vermin",
+      "hp": 52,
+      "kind": "kobold_vermin"
+    },
+    "nameplates": {
+      "exists": true,
+      "childCount": 52,
+      "children": [
+        {
+          "text": "2Kobold Vermin",
+          "cls": "np targeted near-aggro",
+          "color": "rgb(240, 230, 200)",
+          "visible": true
+        },
+        {
+          "text": "2Kobold Vermin",
+          "cls": "np",
+          "color": "rgb(240, 230, 200)",
+          "visible": true
+        },
+        {
+          "text": "3Kobold Worker",
+          "cls": "np",
+          "color": "rgb(240, 230, 200)",
+          "visible": true
+        },
+        {
+          "text": "3Kobold Worker",
+          "cls": "np",
+          "color": "rgb(240, 230, 200)",
+          "visible": true
+        },
+        {
+          "text": "2Kobold Vermin",
+          "cls": "np",
+          "color": "rgb(240, 230, 200)",
+          "visible": false
+        },
+        {
+          "text": "",
+          "cls": "np hidden",
+          "color": "rgb(240, 230, 200)",
+          "visible": false
+        },
+        {
+          "text": "",
+          "cls": "np hidden",
+          "color": "rgb(240, 230, 200)",
+          "visible": false
+        },
+        {
+          "text": "",
+          "cls": "np hidden",
+          "color": "rgb(240, 230, 200)",
+          "visible": false
+        },
+        {
+          "text": "",
+          "cls": "np hidden",
+          "color": "rgb(240, 230, 200)",
+          "visible": false
+        },
+        {
+          "text": "",
+          "cls": "np hidden",
+          "color": "rgb(240, 230, 200)",
+          "visible": false
+        },
+        {
+          "text": "",
+          "cls": "np hidden",
+          "color": "rgb(240, 230, 200)",
+          "visible": false
+        },
+        {
+          "text": "",
+          "cls": "np hidden",
+          "color": "rgb(240, 230, 200)",
+          "visible": false
+        }
+      ]
+    },
+    "realKillsKobolds": 1,
+    "floaters": {
+      "exists": true,
+      "childCount": 40,
+      "children": [
+        {
+          "text": "13",
+          "cls": "floater player rise",
+          "color": "rgb(255, 255, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "6",
+          "cls": "floater taken rise",
+          "color": "rgb(179, 104, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "9",
+          "cls": "floater player rise",
+          "color": "rgb(255, 255, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "5",
+          "cls": "floater taken rise",
+          "color": "rgb(179, 104, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "12",
+          "cls": "floater player rise",
+          "color": "rgb(255, 255, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "5",
+          "cls": "floater taken rise",
+          "color": "rgb(179, 104, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "18",
+          "cls": "floater crit rise",
+          "color": "rgb(255, 209, 0)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "12",
+          "cls": "floater player rise",
+          "color": "rgb(255, 255, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "11",
+          "cls": "floater player rise",
+          "color": "rgb(255, 255, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "+35 XP",
+          "cls": "floater xp rise",
+          "color": "rgb(163, 224, 163)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "13",
+          "cls": "floater player rise",
+          "color": "rgb(255, 255, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "12",
+          "cls": "floater player rise",
+          "color": "rgb(255, 255, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "8",
+          "cls": "floater taken rise",
+          "color": "rgb(179, 104, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "7",
+          "cls": "floater taken rise",
+          "color": "rgb(179, 104, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "9",
+          "cls": "floater player rise",
+          "color": "rgb(255, 255, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "8",
+          "cls": "floater taken rise",
+          "color": "rgb(179, 104, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "6",
+          "cls": "floater taken rise",
+          "color": "rgb(179, 104, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "13",
+          "cls": "floater player rise",
+          "color": "rgb(255, 255, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "9",
+          "cls": "floater taken rise",
+          "color": "rgb(179, 104, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "6",
+          "cls": "floater taken rise",
+          "color": "rgb(179, 104, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "10",
+          "cls": "floater player rise",
+          "color": "rgb(255, 255, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "7",
+          "cls": "floater taken rise",
+          "color": "rgb(179, 104, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "7",
+          "cls": "floater taken rise",
+          "color": "rgb(179, 104, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        },
+        {
+          "text": "9",
+          "cls": "floater player rise",
+          "color": "rgb(255, 255, 255)",
+          "opacity": "1",
+          "x": 0,
+          "y": 0,
+          "visible": false
+        }
+      ]
+    },
+    "realKillsWolves": 0,
+    "realKillsDefias": 0
+  },
+  "death": {
+    "overlay": {
+      "exists": true,
+      "hidden": false
+    },
+    "clicked": true,
+    "posAfter": {
+      "x": -12,
+      "y": -0.33,
+      "z": 52,
+      "yaw": 3.142,
+      "moving": false,
+      "camYaw": 3.0189
+    },
+    "releasedEvents": 1,
+    "overlayGone": true,
+    "bandageChargesAfterRelease": 2
+  },
+  "notes": [],
+  "teleportCount": 28,
+  "errors": {
+    "console": [],
+    "page": [],
+    "network": []
+  },
+  "video": {
+    "ok": true,
+    "crf": 34,
+    "fps": 4,
+    "frames": 2600,
+    "bytes": 6528159,
+    "human": "6.23 MB",
+    "durationSec": 650,
+    "captureSeconds": 699.9
+  },
+  "frames": 2600,
+  "screencastFps": 3.7135361895859718,
+  "busCounts": {
+    "player.moved": 9376,
+    "health.changed": 4231,
+    "rage.changed": 4233,
+    "game.phase": 1,
+    "sfx": 161,
+    "chat": 59,
+    "interact.npc": 5,
+    "quest.accepted": 2,
+    "ui.toggle": 6,
+    "quest.progress": 2,
+    "quest.completable": 1,
+    "xp.gained": 54,
+    "quest.turnedIn": 1,
+    "target.changed": 4,
+    "combat.fight": 2,
+    "combat.swing": 52,
+    "mob.aggro": 4,
+    "combat.hit": 12,
+    "combat.playerHit": 40,
+    "mob.flee": 2,
+    "mob.died": 53,
+    "loot.acquired": 16,
+    "levelup": 4,
+    "death.released": 1
+  },
+  "levelFinal": 5,
+  "questStateFinal": [
+    "a_threat_within:done:Speak with Marshal McBride (done)",
+    "kobold_camp_cleanup:active:Kobold Vermin slain (1/8)",
+    "eagan_peltskinner:available:Speak with Eagan Peltskinner",
+    "brotherhood_of_thieves:available:Red Burlap Bandana (0/8)",
+    "milly_osworth:available:Speak with Milly Osworth"
+  ],
+  "fps": {
+    "grass": false,
+    "fps": 7,
+    "lowFx": true,
+    "tier": "minimal"
+  }
+}

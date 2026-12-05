@@ -1,0 +1,41 @@
+# FORMASPEC — Defias Brotherhood thug headgear (QA round 3 #4: bandit read, not grey humanoid)
+# Idea: blood-red bandana wrapping nose-down with an EYE GAP left open, headband ring, trailing
+# forked knot at the nape, under a slouchy burlap hood cowl (brim radius 0.24, rolled rim, back
+# drape to the shoulders). The dark eye gap + red wrap + hood silhouette = instant Defias read.
+# Datum: origin = head CENTRE (head sphere diameter 0.30, top +0.15). FRONT = forma -Y.
+# Dims: eyes stay visible in the open band z +0.02..+0.09 at the front; tail hangs to z -0.20;
+#       hood outer radius 0.24 overhanging the head; hood bottom rim z -0.16.
+RED     = (0.659, 0.196, 0.196)     # PAL.red
+RED_D   = (0.490, 0.133, 0.133)     # PAL.redDark
+BURLAP  = (0.541, 0.455, 0.306)     # PAL.burlap
+HOODBRN = (0.353, 0.290, 0.200)     # PAL.hoodBrown
+
+# ---------------------------------------------------------------- slouchy burlap hood cowl (hollow shell)
+_hood_out = sphere(0.24, segs=10) | move(0, 0.04, 0.015)
+_hood_in  = sphere(0.205, segs=6) | move(0, 0.04, 0.015)
+_hood = _hood_out | cut(_hood_in)
+  | cut(box(0.34, 0.5, 0.3, at=(0, -0.3, -0.045)))       # face opening below z +0.105
+  | cut(box(0.6, 0.6, 0.4, at=(0, 0.04, -0.36)))         # open below z -0.16 (neck)
+defias_hood = _hood
+  | add(box(0.36, 0.14, 0.3, at=(0, 0.2, -0.12), rot=(-16, 0, 0)))   # back drape over shoulders
+  | mat("defias_hood", color=BURLAP, roughness=0.95)
+defias_hood_rim = torus(0.15, 0.032, segs=6, at=(0, -0.125, 0.02), rot=(90, 0, 0))
+  | mat("defias_hood_dark", color=HOODBRN, roughness=0.95)
+
+# ---------------------------------------------------------------- red bandana: face wrap + nose bump + headband
+defias_bandana = cyl(0.168, 0.15, segs=10, at=(0, 0.012, 0), z0=-0.13)
+  | scale(1.06, 1.0, 1)                                   # rx 0.178, ry 0.168
+  | add(box(0.055, 0.04, 0.05, at=(0, -0.168, -0.008)))   # nose bump
+  | mat("defias_bandana", color=RED, roughness=0.85)
+defias_headband = cyl(0.168, 0.035, segs=10, at=(0, 0.012, 0), z0=0.09)
+  | scale(1.06, 0.95, 1)
+  | mat("defias_bandana", color=RED, roughness=0.85)
+
+# ---------------------------------------------------------------- trailing knot + forked tail at forma +Y
+defias_knot = box(0.06, 0.05, 0.05, at=(0, 0.165, 0.035))
+  | mat("defias_bandana", color=RED, roughness=0.85)
+defias_tail = box(0.052, 0.022, 0.27, at=(0, 0.26, -0.115), rot=(16, 0, 0))
+  | add(box(0.045, 0.02, 0.22, at=(0.045, 0.275, -0.09), rot=(26, 0, 8)))
+  | mat("defias_bandana_dark", color=RED_D, roughness=0.85)
+
+section(defias_bandana, 0.05)
