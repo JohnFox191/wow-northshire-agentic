@@ -40,3 +40,13 @@ Both instruments were fixed and re-run; the build was never in question.
   with 2,500 lines of unrelated UI would be unauditable if it broke.
 - **Item 5 (`Hud` `BAG_CAPACITY`) and the rest of the lane's handoff list** (`docs/HUD_VFX_AUDIT.md` §6): quest
   hydration seam, elite-spawn data one-liner (recommend dormant), the tri-state smoke-fps request.
+
+---
+
+### Provenance and re-coverage (Director)
+
+Re-checked **today on the current shipped bundle `index-CL1HlZJF.js`**: boot `phase: play`, **0 page + 0 console
+errors**, forma props unregressed (**98 meshes / 13,498 tris / 19 children**, hit confirmed on `game.scene`), and
+**B39 still PASS under paint** — `platesPaintedOverWindow: 0` via `elementFromPoint`, i.e. what the compositor
+actually puts on top rather than what a stylesheet implies. The merge's acceptance therefore does not rest on the
+pre-`gm.keys()` bundle it was written against; it reproduces on the artifact we would ship.

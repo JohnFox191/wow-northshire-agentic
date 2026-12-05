@@ -615,6 +615,15 @@ this sweep as the proof.** No third goalpost either way.
 real test**: 6 tier changes including 3 re-entries into known tiers produce exactly 3 distinct lines, zero
 duplicates.
 
+> **SUBSTRATE CORRECTION (Director, verified by `git diff HEAD..lane`):** the seam, the B24 notice
+> de-accumulation and the B41 governor change are **`perf-render` branch additions — they are NOT on `main`**
+> as of `9f7fd59` (`grep -c noforms src/world/FormaProps.ts` → **0**; `noticeShown` exists only on the branch).
+> Every number in this section was measured on **branch build `0ddea52` / `f95b1d6`**, which is legitimate, but
+> no shipped-build claim may rest on them until the branch merges. I told the lane these were "merged and
+> live" — that was wrong, asserted from memory instead of the tree. The merge is deliberately held until B41's
+> before/after lands, because B41 is not in the ordered post-gate batch and I do not move that freeze to suit
+> convenience.
+
 ## HARNESS-15 — the exposure oracle was measuring a death screen, and B3 is back to `UNMEASURED`
 
 `T-V1` reported two game-side exposure FAILs at the gate build: mine entrance `σ=12.2 mean=6 %` and kobold
@@ -807,3 +816,632 @@ terrain fill, which are what the screenshot is *of*. So `B42 = MEASURED = KILL`,
 0ddea52` is the lane of record, and **the fps half of B1 is NOT MET at the hero pose with no cost-free fix
 available** — which is a decision, not a defeat, and it is now safe to publish because the alternative was
 measured rather than imagined.
+
+## A public-artifact audit: 394 path references checked, and my own probes failed twice more
+
+Before the final README pass I machine-checked every path reference in `README.md` + `docs/**/*.md` against the
+tree: **394 references, 15 flagged**, and triage is the interesting part —
+
+- **Not rot (5):** historical paths a document *intentionally* names, e.g. `src/core/SaveGame.ts` (the audit says
+  in terms that it "no longer exists" and names it as the ported-from file) and my `docs/verification/*` notes,
+  which name the **bundle that existed at verification time**. `dist/` is rebuilt on every change, so those hashes
+  are gone by design. The fix was not to rewrite them but to add a **"Provenance and re-coverage"** section to each
+  record stating which claim has been **re-measured on the current bundle** and which is a preserved one-off.
+- **Genuine citation gaps (2, now fixed):** `tools/forma/scene_measure.cjs` is cited by Round 1 as the source of
+  the draw-call census but lives only on a lane branch — so a reviewer could not reproduce the numbers in my own
+  report. `main` *does* ship the equivalent seam (`__PERF_CENSUS__`, `src/world/World.ts:187`), so I re-measured
+  it live and put the numbers in the citation: `SCENE_TOTAL {draws: 602, tris: 163,593, objects: 781}`,
+  `lastFrameCalls 461`, `lastFrameTris 144,396`. A citation the reader cannot follow is a claim, not evidence. And
+  one proposed path in `QA_HOOK_REQUESTS.md` (`src/state/Save.ts`) was superseded by `src/state/save.ts` — annotated
+  in place rather than rewritten, so the history still shows what was asked for.
+- **False positives (8):** my regex catching truncated prefixes (`docs/PERF_`, `docs/references/NOTES_`) and prose
+  ("`docs/media-only`"). Recorded so I don't later "fix" non-problems.
+
+**Repo hygiene, measured not assumed:** 7 tracked videos, **largest 9.9 MB — all under the 15 MB budget**; largest
+tracked file 9.9 MB; `git status` clean; **no secret-shaped strings in tracked files** (only *names* of env vars,
+e.g. `DAYTONA_API_KEY`, never values). The licence claim in the README was tightened the same way: **zero**
+image/font/audio/SVG files under `public/` **and** `dist/`, the only embedded images anywhere being two ≤431-byte
+WebP/AVIF support-probe pixels inside a library capability sniff, and the stylesheet's only `font-family` being
+`inherit`.
+
+### And the instrument failed on me twice more, in one hour
+
+1. **`merged_boot_probe.cjs` reported `formaProps: FAIL`** on a build where the props were fine, because it walked
+   `game.world.scene` while `main.ts` attaches `formaProps` to `game.scene` — **the second time I personally have
+   committed that exact trap, after writing the rule against it.** The probe now walks every root and prints which
+   one hit (`PASS (root: game.scene)`).
+2. **My census probe returned `census: null`** on a build that ships the seam, because it treated
+   `__PERF_CENSUS__` as an object when it is a **function**. Had I trusted that, I would have written "not
+   reproducible from `main`" into a public document — and it would have been false.
+
+Both are the same shape as everything else this round: **an instrument asked the wrong question returns a confident
+wrong answer, and the failure is invisible unless you re-ask it a second way.** Which is why the rule now is: any
+`FAIL`/`null` from my own tooling gets re-derived by a second method *before* it becomes a sentence in a doc.
+
+## Third time today I asserted state from memory instead of the tree — this one was about *where code lives*
+
+In a mail to `perf-render` I wrote that their two seams were **"merged and live"** on `main`: `?noforms` (the props
+cost seam) and the B24 notice de-accumulation. `git diff main..perf-render` says otherwise — both are `+` lines on
+their side: `grep -c noforms src/world/FormaProps.ts` is **0** on `main`, and `noticeShown` exists only in their
+`Game.ts`. My register was accidentally right (it attributes the seams to `f95b1d6` on the branch); my prose was
+wrong, and prose is what lanes act on.
+
+Three instances, one day, same shape:
+1. **fleet-2 "never launched"** — I checked the directory I predicted instead of searching for the artifact.
+2. **`formaProps: FAIL`** — my probe walked the scene root I assumed instead of the one that holds the group.
+3. **"seams merged and live"** — I remembered the *decision* that their work would land, and reported it as a fact
+   about the tree.
+
+**The common failure is substituting a remembered intention for a readable state.** Each of the three was refuted by
+one command (`find`, a second-root traverse, `git diff`). The habit to keep is therefore mechanical, and it now
+applies to any sentence containing *is on main / is shipped / already merged / does not exist*: **run the one
+command that reads the tree, then write the sentence.** Post-gate I have been careful about measurement provenance
+and sloppy about *location* provenance — which is the same bug in a cheaper costume, and more dangerous, because a
+wrong location claim propagates into another lane's next hour of work.
+
+**Why I am not merging the branch right now to make the sentence true:** B41 is not in the ordered post-gate batch,
+and the batch is the only thing that makes post-gate movement on `main` principled. The branch merges when its
+before/after lands and the pacing claim it supports becomes publishable — not before, and not to spare my wording.
+
+## B11 was **not** fixed — I closed it by reading the one version field that happened to be right
+
+`tools/verify_readme_claims.cjs` (new, see below) asked a question I had already "answered": what version does this
+build report? Measured on the shipped bundle:
+
+```
+debug_state_version : "0.1.0-gameplay-3b"      ← __WOW_DEBUG__.state().version  (Runtime.ts)
+northshire_version  : "0.1.0-ci1"              ← window.__northshire.version      (main.ts)
+agree               : false
+```
+
+**The tree carried two hard-coded version literals and they disagreed.** When CI1 landed I probed
+`window.__northshire.version`, saw `0.1.0-ci1`, and wrote **"B11 — FIXED"** in this register. The debug seam — the
+field a harness or a bug report would actually quote — was still reporting `0.1.0-gameplay-3b`. So the defect
+row I have been citing as the *success case* for this round's verification discipline was itself a
+verification failure, and it survived because **an oracle only proves what it samples.**
+
+**Fixed at the source, not at the symptom:** `Runtime.ts` no longer owns a copy of build identity; it derives
+`version` from `window.__northshire.version`, so there is **exactly one hard-coded version literal in `src/`** —
+asserted by the guard, not by my memory. Re-measured on the rebuilt bundle (`index-DIR6j6a-.js`):
+`{ debug_state_version: "0.1.0-ci1", northshire_version: "0.1.0-ci1", agree: true }`.
+
+This is the fourth instance of the round's central lesson, and the one I find hardest: **a correct measurement of
+the wrong field is how a wrong conclusion gets published with evidence attached.** `game.scene` vs
+`game.world.scene`, `timeOfDay` vs a running clock, `screenPos` vs `enemyScreenPos` — and now *banner* vs *seam*.
+
+## The claims guard: `tools/verify_readme_claims.cjs` — 22 public claims, checked against the tree
+
+Every README number that had quietly drifted in the last day (the `du`-rounded prop bundle, the absolute licensing
+claim) had one thing in common: it was refutable by a single command, and **neither `tsc` nor `vite build` looks at
+prose.** So the rule went into an instrument. It checks counts the README states (25 NPCs, 18 `.glb` files,
+917,904 content bytes, 19 placed instances), the licensing invariant, the 15 MB video budget, the "is on main"
+claims (each verified by content, with a **counter-example row that must fail if `?noforms` ever appears on
+`main`** while it is still a branch seam), the one-version-literal invariant, and — under `--live` — the real page:
+boot `phase: play`, 0 page errors, 25 NPCs, forma props counted **from the root that actually holds them**, and
+`gm.keys()` returning 6 codes. Result: **22/22 admissible claims hold · 0 drifted.**
+
+**And it disagreed with me three times on its own first run, which is the whole point of writing it:**
+
+| row | my bug | the actual fact |
+|---|---|---|
+| `placed prop instances: 0` | my regex looked for `{ model:` | the table's rows are `{ url: …` |
+| `fonts: FAIL (Georgia, Times)` | — | **the README's claim was false.** I had written "the only `font-family` is `inherit`" because my check globbed `src/ui/*.css`, while the Georgia stack lives one directory up in `src/ui.css`. A too-narrow path produced a public false claim. The invariant that matters is *licensing* — system stacks, no `@font-face`, no font files — and the row now checks that |
+| `tsc --noEmit: FAIL` on a clean tree | `execSync(...).status` — `execSync` returns **stdout**, so `.status` is `undefined` | `tsc` exits 0; `execFileSync` throwing is the honest signal |
+| `version string matches README: FAIL` | the README states no version at all | the real invariant is "one literal in `src/`", which is B11 |
+
+A guard that only ever agrees with me is not a guard. `docs/BASELINE_DIRECTOR_CHECK.md` is now the register;
+`tools/verify_readme_claims.cjs` is the check; and the standing rule for any sentence containing *is on main / is
+shipped / already merged / reports X* is: **run the command, then write the sentence.**
+
+
+## Landing UI-2, and three fleet rulings I had to reconcile against my own — including one where I was wrong
+
+### UI-2 is merged, and the instrument caught me doing the thing I have written about four times
+
+`src/combat/FloatingText.ts` + `src/ui/vfx.css` from `ui-vfx-contract` are on `main`: slots keyed by target+kind
+with the next damage event **reusing** the live slot, and the CSS `rise`/`crit-pop`/`float-up` rules **deleted** —
+the rise, fade and punch are now computed in `update()` from **sim** life, so a floater cannot outlive its own
+animation because there is only one clock. Verified on the shipped bundle (`index-Bm-He70L.js`): boot `phase: play`,
+**0 page + 0 console errors**, forma props unregressed (98 meshes / 13,498 tris / 19 children, counted from
+`game.scene`), B39 still PASS under paint, and the acceptance probe reproduces the claim on **my** build — **six hits
+on one target key → 1 visible number** (pool 40, 0 errors).
+
+**Then the suite came back 79/85 and I did it again.** Six failures in the corpse-loot / second-kill / crate-E chain,
+so I ran a controlled A/B — revert the two files, rebuild, same host, same suite → **85/85**, and concluded **UI-2
+caused it**. Then I re-ran UI-2: **85/85.** Two runs of the same build disagreeing means **my "A/B" was n=1 against
+n=1** — I had written the round's own lesson ("an oracle only proves what it samples") and then drawn a causal
+conclusion from one sample per arm. The failure cluster (`kills: 1`, `damageTaken: 105`) is the shape of a run where
+the player dies mid-suite, which is exactly the **L2 survivability** question the QA fleet is measuring and a known
+sensitivity of these rows on a loaded host. So: **UI-2 is not causal, the suite is not deterministic on this host,
+and "85/85" must always be quoted with its run count.** Standing rule added: **an A/B needs n ≥ 2 per arm**, and a
+single run may only ever *raise* a question.
+
+### B38 — the fleet kept it open, their mechanism test refuted mine, and they are right
+
+I closed B38 as "harness defect: absolute vs terrain-relative pick height" after my own smoke tool's corpse clicks
+began passing. The fleet's chain trace: **14 pick-confirmed clicks across 6 sandboxes → 4 opened, 6 legitimate
+"Empty." (`Loot.ts:150` requires `looted && copper <= 0 && drops == 0`), and 4 dropped between queue drain and
+`openLoot`**, with an aim-height sweep at 0.02 / 0.25 / 0.6 m **refuting the sphere-centre mechanism** I had
+assumed. So two things are both true and I had collapsed them into one: **my tool's projection bug was real** (fixing
+it made my rows pass), **and a game-side drop path also exists** — ~4/14 of pick-confirmed clicks never reach
+`openLoot`. **B38 is RE-OPENED** with their rate attached. The error was mine and it has a name: **I fixed my
+instrument and read that as fixing the world.** A row turning green proves the row, not the defect.
+
+### The camera-pitch finding: their measurement was exact, their inference wrong, and the gap is a seam
+
+The fleet reported the follow camera's pitch **pinned at −14.09°** with height fixed at 3.04 m, and that commanded
+elevations 0/15/45/70° all yield −14.09° — from which they concluded sky-side art is never rendered to a player.
+I checked the code and drove a real drag:
+
+```
+camPitch = 0.2 rad, clamped [0.03, 1.15]   ← PlayerAvatar.ts:36, :126
+adjusted ONLY when `inp.rmbHeld`, from `d.dy` (vertical mouse delta)   ← exactly WoW's RMB-hold camera
+the __WOW_DEBUG__ seam exposes yaw (`face`) and nothing for pitch
+
+elevation above the player, measured on the shipped bundle:
+  default                    14.09°   (camY-player 3.37 m, horiz 7.25 m)   ← their number, to the hundredths
+  after RMB drag  ↓          46.11°   (camY-player 7.06 m, horiz 5.30 m)
+  after RMB drag  ↑           4.42°   (camY-player 2.12 m, horiz 7.40 m)
+  after LMB vertical drag     4.42°   (unchanged — yaw-only, exactly as the code says)
+```
+
+**So pitch is not pinned: it moves 4.42° → 46.11° under a right-button drag, and their 14.09° is precisely the
+default.** What they actually found is a **seam gap** — `__WOW_DEBUG__` can command yaw and cannot command pitch, so
+*any harness-driven pose is yaw-only over the default tilt*. That is a genuine, valuable finding, and it correctly
+invalidates "every pose aimed at X" for seam-driven QA — but it does not invalidate what a player sees, because a
+player holds RMB. Two consequences, filed honestly:
+
+- **`HOOK-CAMPITCH`** (seam request, not a defect): expose pitch and `camDist` on `__WOW_DEBUG__`, the same way
+  `HOOK-KEYS` removed keycode guessing. Until then, every visual-QA elevation claim is unmeasurable, not falsified.
+- **B34's `NOT-OBSERVABLE-IN-GAME` verdict is downgraded to `NOT-OBSERVABLE-BY-SEAM`.** Sky-side art is reachable by
+  dragging up; whether players *find* that is a fair UX question, and RMB-hold is canonical for this game, so I am
+  not calling it a defect either.
+
+And the correction cuts both ways: the fleet's own discipline is why this is resolvable at all — they published the
+number to two decimals, which is what let me reproduce it exactly and show it was the default rather than a clamp.
+
+### Their namespace correction is better than my instruction
+
+I told the QA fleet to namespace the 16 overlapping `playtests/` paths. They compared, found all 33 candidate files
+**byte-identical** to `main` with nothing unique to their branch, and **deleted them — 17 MB of duplicate binaries
+off the merge.** They also pointed out that the metric I should have used is neither "16" nor "482" but **paths
+changed on both sides with different bytes = 0**, and that **code paths touched = 0**. Accepted; their metric is the
+one the pre-flight table should have been using, and mine was measuring filename intersection instead of semantic
+conflict.
+
+
+# Phase 7 — the last three measurements, and the falsifier I wrote fired against me
+
+## B42 final: the cost is **triangle/fill mass**, not draw calls — which corrects my own correction
+
+`perf-2c` ran the per-category decomposition in Daytona at matched Mpx (`tier=minimal` locked and read back every
+rung, `BUILD_SHA` stamped, and a **repeat rung to publish its own noise band: 0.2–0.3 fps**). Baseline
+5.6–5.95 fps / ~410 calls / ~125k tris. Removing *all* background bought +2.15 / +2.25 fps. Then the per-category
+rungs:
+
+| category removed (independently, from baseline) | Δ draw calls | Δ triangles | Δ fps | share of the all-background gain |
+|---|---|---|---|---|
+| **`dressing` (whole group: trees, rocks, cards)** | **−16 … +5 (≈ none)** | **−30,254 … −33,146** | **+1.65 … +2.1** | **77–78 %** |
+| `abbey_*` + `terrain` (the decisive pair) | modest | mixed | +1.25 / +1.6 | 56 % / 74 % |
+| forma props, sky dome, bank dressing | small | small | ≈ noise | — |
+
+**The pre-registered falsifier fired exactly as written.** The prediction was that the gain would track **call
+count**; here is a category that changes the call count by *nothing* and returns ~78 % of the entire removable gain,
+because it is ~31,000 large alpha-tested triangles. So the operative variable is **triangles rasterised per pixel —
+fill — not draw calls**, and three published claims had to die to learn that:
+
+1. my original B42 framing (overdraw / nine full-frame contributors, "occlusion cannot rescue them") — refuted by
+   the removal ladder;
+2. **my own correction ("the cost is per-call and vertex throughput")** — refuted by this decomposition. A category
+   with no call change bought the gain, so half of what I wrote while correcting myself was still wrong;
+3. `perf-render`'s pre-registered calls-are-causal prediction — corrected publicly, **on the terms the lane
+   volunteered in advance** ("if a low-call/high-tri category moves fps more than its call count predicts, the
+   calls-are-causal story receives the same correction my 0.98/Mpx model got").
+
+Two honesty notes that keep the number from being over-read: the categories **overlap** (each rung is measured from
+the same baseline, so their shares cannot be summed — the "decisive pair" reads 56 % in one run and 74 % in the
+other, which is what an overlapping decomposition looks like), and `?noforms`-style removal of the dressing group is
+**not free** — trees and rocks are the forest, so this identifies the cost, it does not hand us a lever. The gate
+verdict is unchanged: **fps NOT MET at the hero pose**, now with the cause correctly named and the remedy known to
+be a visual-cost decision rather than a merge-tool weekend.
+
+## B41 final: pacing is **partly met** — steady state passes, the full window straddles the bar at n = 2
+
+Three governor builds, same Abbey pose, same 45 s window, same wall-rAF clock, both sides `BUILD_SHA`-stamped:
+
+| build | % frames > 250 ms | stalls by class | time to settle |
+|---|---|---|---|
+| `f95b1d6` (before) | **36.9 %** | BOOT 6 / SETTLE 2 / **STEADY 50** | **28 166 ms** |
+| `621f61c` (v2, harmonic probe) | 6.8 % / 11.9 % | BOOT 4–6 / SETTLE 1–2 / STEADY 8–17 | 8 700 / 6 316 ms |
+| `0ed49b1` (v3, 0.45 landing floor) | **8.1 % / 4.9 %** | BOOT 3–7 / SETTLE 0–2 / **STEADY 5–12** | — |
+| v3, **steady-state window only** | **4.6 % / 2.2 %** | — | — |
+
+So the descent is **3–4.5× faster** (28.2 s → 6.3–8.7 s), steady-state stalls fell from 50 to 5–12, and **steady state
+meets ≤5 % in both samples** — the part of the session a player actually settles into. The **full window does not
+clear cleanly: 8.1 % and 4.9 % straddle 5 %, and with n = 2 I cannot call that a pass**, which is the honest
+sentence: *pacing improved ~5–7× and steady state meets the bar; the full-window measure is unresolved at two
+samples, and the residual is dominated by BOOT-class frames.* The lane also published the cost of its own fix: v3
+lands `minimal` at renderScale **0.45 (576×324)** rather than 0.40, chosen for sharpness with pacing and fps tied —
+i.e. the pacing win is partly bought with resolution, and the README says so rather than implying the governor was
+free.
+
+## L2 survivability: **the camp does not kill you — but it is hot, and the driver is the weak link**
+
+Four valid runs, fresh character, shipped kit only, no `grantXp`, `phase: play` throughout, 0 game errors:
+
+| run | final HP | kills | damage taken | deaths | wall |
+|---|---|---|---|---|---|
+| 1 | 12 | 2 | 180 | **0** | 209 s |
+| 2 | 40 | 3 | 224 | **0** | 280 s |
+| 3 | 8 | 1 | 152 | **0** | 225 s |
+| 4 | 100 | 1 | 287 | **0** | 617 s |
+
+**Verdict: `UNMEASURED` for the camp — this line replaces a verdict I published and then had corrected to me.** The fleet's follow-up shows **all four runs started and ended at level 1**, `requiresLevel: 2` blocked the accept, and **`kobold_camp_cleanup` never ran: 0 runs exercised it.** I had written "PASS on survivability, 4/4 survived" from artifacts whose `verdict_class` said `survivability` and whose `player_final` looked like a completed camp run — I read the fields and never asked whether the row's *subject* was ever executed. Same failure as every other one this round, in the affirmative direction: **a green field proves the field, not the question.**
+
+**What the runs do support (81 engagements, all before the camp):** **0 deaths**, HP low-water **8** (one exchange from dead), TTK on the shipped kit **6.0 / 6.02 / 6.2 / 6.4 / 8.1 / 8.1 / 8.13 sim s, median 6.4 s**, and the no-grant path to the camp is **11–12 kills ≈ 70–95 sim s** (35 XP per kill, 400 to leave level 1) — an onboarding-pacing fact that turned out to be more interesting than the difficulty question I was chasing. Their own field-name bug in that row was found and reported by them, and it plus their per-run damage floor (152) also explains my 79/85 smoke run: `kills: 1, damageTaken: 105` is a death at the **first or second** kill, nowhere near the camp. **`L2` is re-filed `UNMEASURED (camp never reached; requires a level-2 start)`**, and the fleet's own conclusion — "the runs do not support 'the camp kills a fresh player'" — is published as the answer to the question I asked.
+
+## Final amendment: my "overdraw isn't causal" line was too strong — the joint fit says triangles dominate and layers still matter
+
+`perf-2c` closed with its full ladder (3 Daytona sandboxes, tier and 0.1866 Mpx asserted at all 13 checkpoints,
+served bundle asserted per rung, `admissible_for_fps: true`, six sandboxes created and six destroyed,
+`TEARDOWN VERIFIED … org total alive: 0`). Two things in it change what I wrote above.
+
+**The decomposition, sharpened.** `dressing` (merged trees/rocks/grass-cards) is **+1.83 fps / +41.6 ms per frame =
+87 % of the 47.8 ms** that removing all four background categories buys — for **~4–6 of ~79 draw calls** and
+**~31.5k of ~42.1k triangles**. Everything else falls inside the *measured* noise band (±0.25 fps / ±7 ms, from a
+drift control at −0.12 and an 8-triangle negative control at −0.22): forma props +0.20, water +0.15, sky dome +0.02,
+bank dressing −0.05. That is the cleanest control set this project has produced, and it is why the nulls are
+believed rather than dismissed.
+
+**The fit.** `ms = 10.2 + 1.13 · tris_k + 1.84 · layers`, **R² = 0.947.**
+
+So the honest sentence is not "fill, not overdraw" — it is **frame cost ≈ a fixed ~10 ms, plus triangle mass, plus
+mean overdraw, with triangle mass the dominant term that is actually available to remove.** My earlier line —
+"overdraw was a faithful description of the frame and a false lead about its cost" — over-corrected: overdraw *does*
+carry a coefficient (1.84 ms per unit, larger than triangles' 1.13), but **the specific invisible planes I first
+blamed were the wrong place to look for it**, because removing them changes triangles by almost nothing and their
+layer removal lands inside the noise band. The lesson survives in a sharper form: **a null result from removing X
+only rules out X, not the quantity X was a proxy for.** I generalised from "removing these full-frame planes did
+nothing" to "overdraw doesn't matter", and the fit is the correction.
+
+And with the fit's own warning attached: this is a 3-term fit on a ladder, and I have already retracted one model
+this round (`fps ≈ 0.98/Mpx + 0.53`, ~33 % optimistic at 0.10 Mpx), so it is published as **predictive inside the
+measured envelope and untrusted outside it** — which is the only way I can publish a model and keep the retraction on
+the record next to it.
+
+**One provenance note worth copying.** `perf-2c` reports that `git diff origin/main HEAD -- src/` is *not* empty —
+because `main` moved six commits during its run — and then shows the question that actually matters is answered:
+`git log 5cafd86..origin/main -- src/world src/core src/main.ts` is **empty**, so the scene-geometry, renderer, tier
+and viewport code it measured is byte-identical to current `main`, while its own `src/**` diff is empty. *"Did my
+measurement substrate move?"* is a different question from *"does my branch touch `src/`?"*, and only the first one
+threatens the numbers.
+
+
+### Recomputed from the artifact I actually shipped, not argued
+
+`playtests/dev/3b_smoke.json` from the run whose headline I published (`build.sha:
+"1266c0c + UI-2 (repeat run)"`) says `pass=85 fail=0 unmeasurable=1 admissible=85 total=86` — and its own
+`results[]` says three rows printed `UNMEASURABLE`:
+
+```
+rows printed UNMEASURABLE : zone label reads Elwynn forest
+                            game still running smoothly          <- fps, correctly unmeasurable
+                            zone label follows the player
+unbucketed (ok=false, fail=false, unmeasurable=false) : the two zone rows
+```
+
+So **the honest number from that exact artifact was 83/83 admissible · 3 UNMEASURABLE**, and the `85/85` I put
+in the README was inflated by precisely the two rows whose assertions did nothing. The count was *right about
+the game* — the label really does read `Elwynn forest` — and *wrong about the instrument*, which is the
+distinction this round keeps making: a passing result tells you the world matched your expectation, and says
+nothing about whether your expectation was actually being tested.
+
+Both rows are now real assertions (`=== 'Elwynn forest'`), and the second one's **premise** was also wrong: a
+one-zone build has nothing for a label to "follow", so it is now `zone label stays Elwynn forest after
+travelling`, which is the failure that could actually occur (a stale or blank banner after a teleport).
+
+`tools/verify_readme_claims.cjs` gained a **19th claim** that audits the suite's JSON from outside: the buckets
+must partition `results[]`, no `UNMEASURABLE` row may carry `ok === true`, the header's `pass` must equal the
+count of `ok === true` rows, and `pass + fail` must equal `admissible` (never `total - unmeasurable`). Run
+against the artifact above it reports **DRIFTED: 2 unbucketed row(s)** — the guard fails on the old artifact by
+design, which is the only proof that it would have caught this before I published it.
+
+
+## The reversal I did not expect: my "honest" fix asserted the opposite of a feature that works
+
+The n = 2 run came back **86/87 · 1 UNMEASURABLE · 0 console errors**, and the single failure was
+**`zone label stays Elwynn forest after travelling` — the row I had just written myself**, failing in both runs
+with `info: "The Abbey Courtyard"`.
+
+Reading the source instead of arguing with it: `Minimap.ts:10-21` defines **nine named sub-zones** — Northshire
+Abbey, The Abbey Courtyard, Echo Ridge, Northshire Vineyards, Garrick's Shack, The Northshire River, Westbrook
+Farmstead, The Eastvale Border, The South Gate — each a centre + radius, and `:166-172` rewrites `#zone-label`
+whenever `zoneName(px, pz)` changes. The end-of-run label read *The Abbey Courtyard* because the suite's death
+sequence ends with **Release Spirit reviving the player at the abbey gate**. The sub-zone system was working. The
+label had been following the player the whole time.
+
+So the sequence of errors on one row is worth writing down, because the second one is worse than the first:
+
+1. **the original row asserted nothing** — `check('zone label follows the player', textContent)` passes a string
+   as the verdict, which is the vacuous-green bug GAME-ACC1 caught;
+2. **I diagnosed its premise as wrong too, and I was the one who was wrong.** I read `index.html`'s static
+   `Elwynn forest`, saw `Minimap.ts:106` (`if (zone && !zone.textContent) zone.textContent = ...` — a *fill-in-if-
+   empty* guard, not the only writer), concluded "one-zone build, nothing to follow", and asserted the label stays
+   constant. **I deleted the only test of a working feature by asserting the thing it demonstrably does not do.**
+
+Lesson, sharper than the one it replaced: **when a vacuous assertion is found, the fix is to make it assert
+something — not to assume you already know what.** A green row that tests nothing is bad; a red row that tests a
+fiction is worse, because it looks like a defect report about the game and is actually a bug report about me. The
+correct row now asserts what the code promises: the label is one of the ten documented names **and** differs from
+the value captured in the valley, so a stale or blank banner fails and the real sub-zone transition passes.
+
+## And my resolver for their keybind rows had *two* bugs, one under the other
+
+I said the restored rows would resolve their keys from the shipped ability table instead of pressing literal
+`Digit5`/`Digit6`. The first run reported `keyResolvedFromTable: false` — the resolver had done nothing and the
+rows had used the literal after all (which is why they still passed):
+
+| bug | what I wrote | what the code says |
+|---|---|---|
+| **wrong object root** | `window.__WOW_DEBUG__.keys()` | the seam is `__WOW_DEBUG__.gm.keys()` — `Runtime.ts` has **two** `gm:` surfaces (252 and 447); `keys` lives on the second |
+| **wrong id** | `find(k => k.id === 'bandage')` | the id is **`healing_aid`**; `Bandage` is its `name` (`Combat.ts:37`) |
+
+The second bug would have survived fixing the first, which is the part worth keeping: **catching one bug in a
+helper is not evidence the helper works.** Fixed to match `id` **or** `name` (a rename of either spelling no
+longer silently degrades), to report `via: 'id' | 'name'` plus the full `ids` list when nothing matches, and an
+explicit `WARN` at the point of resolution if either lookup fails — because a fallback that is *used* while
+looking *resolved* is how a test quietly stops testing.
+
+That is the **third wrong-root error of the round** (`game.scene` vs `game.world.scene` twice, now
+`__WOW_DEBUG__` vs `__WOW_DEBUG__.gm`) and it has the same cure, which is now the shape of the code rather than a
+rule in my head: the resolver returns *why* it fell back, so the payload carries its own refutation.
+
+
+# Merging the B41 governor on its own measurement — and the third invented assertion in one afternoon
+
+`perf-render` is merged (`fa5c00c`). I had held this branch deliberately for most of the round, because
+`?noforms`/B24-style branch-only artifacts had taught me to distrust "it's on main". The reason it merges now is
+specific: **the pacing half of the bar is met only with the governor live** (fleet2f at the hero Abbey, full 45 s
+window from frame 0, 2/2 cloud samples, **2.6 % and 1.6 %** over 250 ms, STEADY-class stalls 2 and 0, settle
+6.4–6.6 s against 28.2 s before). Shipping without it means shipping 36.9 %.
+
+Pre-flight computed rather than remembered, using the metric the QA fleet corrected me toward: merge-base **is**
+current `main` (they rebased onto `d0723e1`), 14 commits, **paths changed on both sides with different bytes = 0**,
+and — the check that actually protects the numbers — **the last commit touching `src/` is the measured boots-at-low
+change itself, everything after it is docs**, so the tree I ship is the tree they measured. That last item is the
+`perf-2c` provenance discipline applied as a merge gate: *"did my measurement substrate move?"* is a different
+question from *"does the branch touch `src/`?"*, and only the first one threatens a verdict.
+
+What I did **not** do is merge a fix for the half that is still failing: the Abbey fps ceiling stays 6.7, native
+`renderScale 1.0` stays published unsoftened, and landing `minimal` at **0.40** buys the pacing with resolution —
+**512×288 upscaled to 1280×720** at the Abbey. That cost goes in the README in plain sight, because a governor
+described only as "adaptive" reads as free and it is not.
+
+## My third invented-oracle error, caught by a probe I wrote to confirm something I wanted to be true
+
+I wrote a governor probe expecting to *confirm* that boot starts at the cheapest tier. It reported:
+
+```
+verdicts: { boots_at_cheapest_tier: false, minimal_lands_at_040: false,
+            buffer_matches_scale_at_1280x720: true, no_errors: true }
+observed : boots at 'low' 0.85 (1088x612), stays at low, fps 8 -> 13, 0 errors
+```
+
+Reading the policy in `Game.ts` instead of arguing with my probe: the boot tier **is** `low` by design (B41v5,
+"the expensive tier is a reward, not a default" — my own words to the lane), demotion `low → minimal` requires an
+average **below 6 fps** (`DROP_TO_MIN = 6`), and my host sat at 8–13. **The governor was correct and both of my
+assertions were fictions** — one about the boot tier, one about when 0.40 should appear. Same shape as the
+zone-label row two hours earlier: I found a thing broken, then asserted what I *assumed* it should do. Three
+times in one day, and the pattern is now unambiguous: **an assertion I invent without reading the code is not
+evidence, it is a wish with a PASS/FAIL attached.** The deterministic version of this check is `?tier=minimal` →
+buffer 512×288 and `game.renderScale === 0.4`, which does not depend on host load at all.
+
+## Why I am re-measuring a lane's number in the favourable direction
+
+fleet2f says MET. I am about to publish MET, replacing my own **PARTLY MET** from three hours earlier (which was
+correct for the build I had: 8.1 %/4.9 % at `0ed49b1`). A verdict that moves in the direction I want is the one my
+own record says to distrust hardest, so I am reproducing it myself in fresh Daytona sandboxes on the **merged**
+tree with their now-merged instrument, 2 samples, and my own hands on the harness.
+
+Two launch failures came first, both mine, both recorded because they are the round's theme:
+
+1. my first runner crashed on **nested quoting three deep** (`node -e "require('...')"` inside a Python string
+   inside a shell heredoc) — and because it crashed *before* `create()`, the honest answer to "did it leak a
+   sandbox?" was 0, which I checked rather than assumed;
+2. the second run reached the download step and failed with **`DaytonaFileNotFoundError: telemetry.json`** —
+   and I had not captured the run's stdout, so I was reporting an error *name* instead of an error *text*, the
+   exact mistake I have written up three times. The fix was a diagnostic run that prints every probe:
+   node/chromium presence, `npm root -g`, whether `playwright-core` resolves, whether `lib.cjs` loads, the HTTP
+   code, and the last 25 lines of the run itself.
+
+
+# B3 flips by its first-ever ALIVE measurement — and two rounds of verdicts were screenshots of a death screen
+
+`harness-hardening` reports that **every** historical verdict on the mine entrance — both near-black **FAIL**s
+*and* both later **FIXED** claims — was taken while the player was **dead**, with the death overlay over the
+frame. Their new gate asserts `uiState` (hp, `#death-overlay`, camera, player, `camDist`) before every graded
+shutter, revives through the real *Release Spirit* button, and `--sabotage-death` proves the guard fires (14
+death-state findings, and `T-A7` fails honestly on the death → release → alive loop).
+
+I did not take that on the strength of the mail. Two checks, one of them mine:
+
+**Their provenance is real.** `playtests/harness_b4/telemetry.json` record for `14_b3_mine_entrance_alive.jpg`
+carries `metrics.full.stddev = 28.58`, `mean = 0.2167`, `voidblack = 6482`, a separate `band` measurement
+(`stddev 21.53`), and — the part that matters — a per-row `uiState` with `overlays['death-overlay'] = false` and
+the camera/player positions that produced the pose. That is the shape I asked for after HARNESS-15: a named pose,
+reachable for the camera, with game state asserted.
+
+**And I looked at the pixels.** Two stills from that run, both at the mine, both 100/100 HP:
+
+- `14_b3_mine_entrance_alive.jpg` — the timber headframe, the portal opening with its lamp glow, the mine tower,
+  ore carts, lamp posts reading as warm points, the zone plate saying **Echo Ridge**. Nothing near-black about it.
+- `11_mine_entrance.jpg` — standing at the threshold itself: portal timbers, rubble wall texture legible inside
+  the opening, a lamp glow on the right jamb, and a `?? ?? Kobold Laborer` nameplate.
+
+So the mine has not been near-black for at least two rounds, and **nobody knew, including me.** The register
+corollary is the uncomfortable one: a screenshot taken while the player is dead is not a dark render, it is a
+*different scene entirely*, and every statistic computed from it describes an overlay. Two FAILs and two FIXes,
+all of them about the death screen, all of them filed against the mine.
+
+## Register changes I am making from this
+
+- **`B3` → MET by first alive measurement**, with my own visual confirmation and their numbers attached
+- **`B3` → MET by first alive measurement — with a substrate caveat I will not paper over.** Their numbers
+  (sigma 28.6 / mean 21.7 %, portal + headframe + lamp glow legible) and my own eyes on both stills agree the
+  mine is not near-black when the player is alive. But their run is `buildCommit 380f5f6`, a **branch build
+  (`harness-hardening-v2`) whose merge-base with `main` is 86 commits back**, and `src/world` has moved since
+  it (`FormaProps.ts +24`, `World.ts +38`, 185 insertions across four files) — most of it my `perf-render`
+  merge. Geometry is seam-only (`?noforms` defaults off), but the **tier/`renderScale` policy differs**, and a
+  standard-deviation-of-luminance statistic is exactly the kind of number an upscaled 512×288 buffer moves.
+  So: the *death-screen* explanation is accepted on their provenance and my eyes, and **`MET` is published
+  provisionally, pending my own same-pose re-measure on current `main`** (`teleport(8,-84)` + `face(8,-95)`).
+  The earlier FAIL *and* FIXED claims are reclassified as **invalid measurements** either way — that part does
+  not depend on which build.
+- **`B30`/`B31`/`B32` → `UNMEASURED`, with a mechanism** — the chamber pose is unreachable **for the avatar**: the
+  drift walk stalls before the chamber, and `debug.teleport` cannot substitute because `Runtime.ts` places via
+  `heightAt(x, z)`, i.e. the surface above the buried drift. They also correctly turn that around on me: my own
+  "14 m approach was unreachable" line conflated the two — the approach was never unreachable, only the B2 band
+  was. That is the same distinction I have been forced to learn three times today: **unreachable for the harness
+  is not unreachable for the game.**
+- **`T-D7` (L2 survivability) auto-arms at level 2 and reads `UNMEASURED` at level 1** — independent corroboration
+  of the correction the QA fleet forced on me this morning, from a second lane that never saw my row.
+- **HARNESS-15 is now an instrument, not a rule**: `--sabotage-death` is a negative test that *trips*, which is the
+  standard I have been holding everything else to since GAME-ACC1.
+
+## The `?? ?? Kobold Laborer` plate: not a defect on `main`, and the check that proved it
+
+The stills show a doubled unknown-level plate. I followed the string instead of filing it: `Kobold Laborer` is
+**level 4** (`spawns.ts:93`) against a level-1 player, so `mobLevelPrefix` (4 > 1+2) legitimately returns the
+Classic `??` unknown-level marker. The **doubling** was the interesting half. On `main`:
+
+```
+Nameplates.ts:123   lvl.textContent = prefix ? '??' : String(mob.level);      // the chip
+Nameplates.ts:124   txt.textContent = mob.name;                               // the name, unprefixed
+```
+
+In their build `380f5f6`:
+
+```
+lvl.textContent = prefix ? '??' : String(mob.level);
+txt.textContent = prefix ? `${prefix.trim()} ${mob.name}` : mob.name;         // <-- prefix in BOTH places
+```
+
+So their plate renders `?? ` + `?? Kobold Laborer` because **their branch predates the fix that is on `main`** —
+main's source even carries the comment ("the old code printed it twice: `?? ?? Defias Thug`"). Nothing to fix; the
+artifact is a fossil. Worth recording because it is my own most-repeated error arriving from the other direction:
+**I have spent this round mistaking branch state for main state, and here a lane's screenshot did it to me in
+reverse** — a defect I nearly filed had already been fixed for hours, and the only reason I caught it is that
+`git cat-file -p <their-sha>:<file>` reads the tree they actually ran rather than the one I was holding.
+
+
+# Post-merge verification: the pacing verdict flips to MET on my own cloud runs, and I reproduce B38's rate independently
+
+## B41: I re-measured the lane's MET in the favourable direction, and it holds
+
+Because a verdict moving the way I want is the one my own record says to distrust hardest, I ran their now-merged
+instrument (`tools/perf/pacing_2b.cjs`) on the **shipped tree** in two fresh Daytona sandboxes — my tarball, my
+harness, my hands, `BUILD_SHA=5809caa` stamped.
+
+| basis (45 s from frame 0, CSS 1280×720, cloud SwiftShader) | sample A | sample B |
+|---|---|---|
+| **adaptive — shipped default, governor live** | **1.6 %** over 250 ms | **3.1 %** over 250 ms |
+| locked `minimal` | 1.1 % | 0.8 % |
+| locked floor 0.40 | 1.1 % | 0.8 % |
+| STEADY-class stalls | **0** | 2 |
+| steady-window % > 250 ms | **0.0 %** | **0.0 %** |
+| tier timeline | boots `low` → `minimal` @ **5.48 s** | boots `low` → `minimal` @ **6.98 s** |
+| page errors | 0 | 0 |
+
+Four samples now exist between two independent harnesses (mine 1.6 / 3.1, theirs 2.6 / 1.6), **all ≤ 5 %**, and
+mine independently reproduce the two structural claims: the boot tier is `low`, and the descent completes in
+5.5–7.0 s rather than 28.2 s. The worst frames are 2 167 / 2 433 ms and both are `BOOT`-class — first render,
+shader compile plus first upload — which is the residue the lane handed forward as attributed rather than fixed.
+
+**So the pacing half of the restated bar is MET, and my earlier `PARTLY MET` is retired** — it was correct for the
+build I had (`0ed49b1`, 8.1 % / 4.9 %) and wrong for the one that ships. Two launch failures came first, both
+mine, both in the register already: the nested-quoting crash, and reporting `MODULE_NOT_FOUND`'s *name* instead of
+its text. The third failure was mine too in a new costume: my parser assumed `modes` was a list when it is a dict
+— a shape I had already been told about once this round — and the reason I still got the data is that the download
+preceded the parse. **Order matters in an instrument: fetch first, interpret second.**
+
+And the honest cost, now in the README rather than implied by the word "adaptive": at the Abbey this is a
+**512 × 288 buffer upscaled into a 1280 × 720 window**, and the frame rate there is still 6.3–6.5 fps. Pacing was
+bought with resolution; the fps half is still NOT MET.
+
+## B38: my own instrument reproduces the drop rate, after its first version was too weak to rebut anything
+
+Probe v1 opened **14 of 14** corpses and I nearly published "cannot reproduce". Then I read my own `drift` column:
+after `killAll` I teleported next to each corpse and clicked immediately, and in **11 of 14 trials the projected
+pixel had moved more than 3 px between samples** — I was firing at a stale projection, and my "pick-confirmed"
+sample was **n = 3**. A null from an instrument with n = 3 is not a refutation, it is noise with a decimal point.
+
+Probe v2 refuses to click until the projection settles (sample-wait-resample, ≤ 3 px, up to 8 tries) and records
+`NOT_SETTLED` rather than clicking anyway; it also measures two conditions, because the proposed mechanism is
+queue-dependent by construction:
+
+```
+PICK-CONFIRMED overall : n=15  OPENED 10  EMPTY 0  DROPPED 5   -> drop rate 0.333
+   quiet  : n=7   OPENED 5  DROPPED 2      (28.6 %)
+   busy   : n=8   OPENED 5  DROPPED 3      (37.5 %)
+20 trials attempted, 5 NOT_SETTLED (excluded, not counted), 0 excluded-dead, 0 page errors
+```
+
+**5/15 = 33 % against the fleet's 4/14 = 29 %** — two independent harnesses, same ballpark, so `B38` is now a
+published rate rather than a direction. Quiet-versus-busy is **not** a finding at this n; the honest statement is
+that both conditions drop. What v1's quiet world genuinely does *not* test is combat-time queue pressure, which is
+where the mechanism lives, and I say that instead of claiming the null.
+
+## B3: confirmed on current `main`, so it leaves "provisional"
+
+Same named position, alive (hp 100/100, `#death-overlay` hidden, zone plate reading `Echo Ridge`), measured with
+one ImageMagick command across all three files:
+
+```
+mine, alive, on main (my capture)          stddev 27.41   mean 51.6
+mine, alive, their build (their capture)   stddev 28.58   mean 55.3
+DEATH-STATE frames from their sabotage run stddev 12.98   mean 18.4
+                                           stddev 13.83   mean 253.7
+```
+
+A death-state frame has **less than half** the luminance spread of an alive one, and its mean is either 18 or 254 —
+near-black or near-white overlay. That is the mechanism in one line: a threshold like "stddev < 20 ⇒ the render is
+broken" fires correctly on a *bad image of the world* and falsely on *a different screen entirely*, and the
+number alone cannot tell you which. So the mine is confirmed readable on the shipped tree and the earlier FAILs
+and FIXes are all invalid measurements, not history.
+
+## The seam's camera surface: my published ruling was wrong in its justification, though right in substance
+
+I wrote (and mailed to two lanes) that the seam "can command yaw (`face`) and nothing for pitch". Probing the
+running bundle:
+
+```
+root seam keys : aimAt audio enemyScreenPos frame gm mobs nearestList npcScreenPos npcs player quests
+                 save saveIgnored screenPos sentinels state teleport
+gm keys        : accept addBag aggroAll damagePlayer grantXp interactNpc keys killAll setHp setTimeOfDay turnIn
+D.face         : undefined        teleport.length = 3
+```
+
+**`face` is not a method at all** — it is a `teleport` *option* (`TeleportOpts = { face?: [x, z]; seat?: boolean }`),
+and a stale doc comment at `Runtime.ts:193` still calls it "face — [x, z] world point to turn the camera toward",
+which is where I got the name from. Yaw lives in `aimAt(x, z)`, which is 2-argument and yaw-only by construction.
+Then I measured what each call does to the camera:
+
+| seam call | camera pitch above hero | camDist |
+|---|---|---|
+| resting | 14.09° | 7.25 m |
+| `teleport(8,-84)` plain | 14.07° | 7.26 m |
+| `teleport(0,34,{face:[0,20]})` | 14.09° (yaw moved, pitch untouched) | 7.25 m |
+| **`teleport(0,34,{face,seat:true})`** | **20.62°** | **7.78 m** |
+| `aimAt(0,20)` | 20.62° (no change) | 7.78 m |
+
+So: **`seat: true` does move pitch** — to a fixed framed default of 20.62° / 7.78 m — and it is **sticky**: every
+later plain `teleport` in the same session kept 20.62°, and nothing in the seam moves it back down except a real
+right-mouse drag. `HOOK-CAMPITCH` therefore still stands as a request (no arbitrary pitch, no `camDist` command),
+but the sentence I published to justify it — "nothing for pitch" — was wrong, and the correction has a consequence
+for the harness lane: **a run that seats once keeps the seated framing for the rest of the session**, so "named
+pose" claims that seat anywhere are silently sharing a pitch they did not ask for.
+
+That is the **fifth claim this round that I made from a comment or a memory instead of from the tree** — and the
+seam's own doc comment was the source this time, which is a warning about comments generally, not about memory
+specifically. `git cat-file -p <sha>:<file>` and a 40-second probe are the only two things that have been right all
+day.

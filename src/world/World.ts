@@ -82,6 +82,10 @@ export class World implements System {
   private buildMs = 0;
   /** last dressing density tier the scene-side applied (avoids redundant setTier calls) */
   private dressLevel: 0 | 1 | 2 = 0;
+  /** ?nodress seam (Round 2b): name tokens to hide + a deadline to keep re-applying while props
+   *  load asynchronously. Empty/0 = seam inactive (default shipped path). */
+  private hideTokens: string[] = [];
+  private hideUntil = 0;
   /** B20: scene lights kept as fields so setTimeOfDay can pose them with the sky */
   private sun!: THREE.DirectionalLight;
   private hemi!: THREE.HemisphereLight;
@@ -167,6 +171,24 @@ export class World implements System {
       game.renderer.setPixelRatio(0.85);
       game.renderer.setSize(window.innerWidth, window.innerHeight, false);
     }
+    // PERF SEAM (Round 2b kill-or-cure, Director msg_d623c4e): `?nodress=<name[,name…]>` hides any
+    // scene object whose name matches a token (exact, or `<token>` / `<token>_<n>` prefix — Kit
+    // names merged meshes `name_idx`, so `bankDressing` catches `bankDressing_0/1`, and `dressing`
+    // hides the whole dressing Group subtree). `*` hides everything non-root. This is the
+    // overdraw A/B lever: remove background/full-frame geometry by name at an IDENTICAL pose and
+    // pixel budget and measure layers/px + lastFrameCalls + fps, to test whether the abbey's
+    // 13.7 layers/px deficit is removable invisible dressing (→ honest pass) or irreducible hero
+    // architecture + fill (→ resolution is the only lever and B1 ships documented NOT MET).
+    // Default (no param) hides nothing — the shipped build is untouched. Applied for a few seconds
+    // after init so asynchronously-added props (ModelLibrary) are also caught.
+    const nodress = (new URLSearchParams(location.search).get('nodress') || '')
+      .split(',').map((s) => s.trim()).filter(Boolean);
+    (window as unknown as { __NODRESS?: string[] }).__NODRESS = nodress;   // harness proof of the toggle
+    if (nodress.length) {
+      this.hideTokens = nodress;
+      this.hideUntil = performance.now() + 8000;
+      this.applyDressingRemoval();
+    }
     // D10 perf: bake world-matrices once, then stop re-composing the static forest every
     // frame. Animated pieces (banners/veils/grass/flicker) move vertices, not matrices,
     // and anything that does set its own matrix still recomputes its own world matrix —
@@ -218,6 +240,20 @@ export class World implements System {
     };
   }
 
+  /** Hide scene objects whose name matches a ?nodress token (exact, or `<token>`/`<token>_<n>`
+   *  prefix, or `*`). Setting `.visible = false` on a Group prunes its whole subtree from render.
+   *  Re-run by update() for a few seconds so async ModelLibrary props are also caught. On-demand/
+   *  transient only — never a per-frame cost once the deadline passes. */
+  private applyDressingRemoval(): void {
+    if (!this.hideTokens.length) return;
+    const tok = this.hideTokens;
+    const match = (name: string) => tok.some((t) => t === '*' || name === t || name.startsWith(t + '_') || name.startsWith(t + '.'));
+    this.game.scene.traverse((o) => {
+      const nm = o.name;
+      if (nm && match(nm)) o.visible = false;
+    });
+  }
+
   /** B20: pose the whole scene (sky dome, sun disc, directional/hemisphere/ambient, fog) to a
    *  time of day — t01 in [0,1] (0 midnight, 0.25 sunrise, 0.5 noon, 0.75 sunset). Cheap,
    *  deterministic, and PUBLIC so the ui-vfx lane exposes `gm.setTimeOfDay` on top of it. Not
@@ -256,6 +292,8 @@ export class World implements System {
   }
 
   update(dt: number, now: number): void {
+    // keep the ?nodress seam applied while props stream in asynchronously (bounded, transient)
+    if (this.hideTokens.length && performance.now() < this.hideUntil) this.applyDressingRemoval();
     // river scroll + sparkle
     if (this.riverTex) {
       this.riverTex.offset.y -= dt * 0.085;

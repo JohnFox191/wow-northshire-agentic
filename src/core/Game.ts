@@ -41,11 +41,36 @@ export class Game implements GameContract {
    *  No shipped URL uses this; the ?tier-less default path keeps the live auto-governor.
    *  (Render Performance & SwiftShader FPS Lead — bench hook.) */
   tierLock = ['full', 'low', 'minimal'].includes((params.get('tier') || '').toLowerCase());
+  /**
+   * ?scale=<0..1> — FORCE the internal render-BACKING-STORE scale and FREEZE the governor.
+   * This is the perf floor-sweep bench seam (Round 2b, tools/perf/**): the CSS window stays
+   * 1280×720, only the buffer SwiftShader rasterises changes, so the harness can read the
+   * effective megapixels straight off `renderer.domElement.width×height`. Combine with
+   * `?tier=<full|low|minimal>` to pin dressing/far-plane while pixels follow `?scale`. Out of
+   * range or absent → 0 (no force), the shipped auto-governor path is untouched.
+   */
+  forceScale = (() => { const v = parseFloat(params.get('scale') || ''); return v > 0 && v <= 1 ? v : 0; })();
   time = 0;
 
   private systems: System[] = [];
   private running = false;
   private fpsSamples: number[] = [];
+  /** B24: tiers the governor has ALREADY announced in chat this session. The auto-quality
+   *  notice is emitted at most once per tier ever, so a settle cascade (full→low→minimal) or a
+   *  later combat dip that re-enters a known tier no longer stacks duplicate lines in the log.
+   *  (The informational recolour of these notices is the UI half — see
+   *  docs/PERF_NOTICE_PATCH.md; this set fixes the accumulation, which is the governor's own.) */
+  private noticeShown = new Set<QualityTier>();
+  /** B41 startup probe (Round 2b pacing fix): until the first tier settles, sampleFps decides off
+   *  a short 5-frame HARMONIC window (frames ÷ window-seconds — the arithmetic mean of 1/dt is
+   *  poisoned by async-load frame gaps, measured "15 fps" on a 3 fps box), with a 1.5 s startup
+   *  grace and a 0.6 s post-change settle, so a slow machine reaches a playable tier in ~2-5 s
+   *  instead of the old ~28 s descent (30 arithmetic samples ≈ 11 s per decision at 2-3 fps plus
+   *  8 s grace plus dwell). A "healthy" reading only disarms it after 8 s (the async-world grace):
+   *  before that, load stutter makes any tier look healthy. Once disarmed — or bottomed at
+   *  minimal — the full-hysteresis 30-sample + dwell + wide dead-band path governs every later
+   *  change and the climb back up, so a transient combat dip still can't cascade/flicker. */
+  private startupProbe = true;
   /** B17 hysteresis governor: minimum real-time ms between any two tier changes, so a
    *  transient combat dip can neither cascade multiple tiers nor flicker back and forth. */
   private lastTierChange = performance.now();
@@ -54,8 +79,14 @@ export class Game implements GameContract {
   private static readonly DROP_TO_MIN = 6;         // step DOWN low→minimal below this avg fps
   private static readonly RISE_TO_LOW = 22;        // step UP minimal→low above this avg fps
   private static readonly RISE_TO_FULL = 40;       // step UP low→full above this avg fps
-  /** render-buffer scale applied by the tier governor (1 / 0.85 / 0.55 — CSS-upscaled) */
-  private renderScale = 1;
+  /** render-buffer scale applied by the tier governor (1 / 0.85 / 0.40 — CSS-upscaled; B41v4
+   *  moved minimal 0.55→0.40 after cloud measurement: 0.55 landed the live governor ON the
+   *  250 ms boundary (6.8-11.9% >250ms), 0.45 still missed it in 1 of 2 samples (8.1%), and
+   *  0.40 measures 1.0-1.1% with STEADY 0/0 in four locked-floor runs — at slightly BETTER fps.
+   *  Public + read by the perf harness (with renderer.domElement size) to report effective Mpx;
+   *  a ?scale= bench run overrides this and freezes it (see start()). Not part of the frozen
+   *  `quality` contract — plain field, consumers must not treat it as contract surface. */
+  renderScale = 1;
   /**
    * Tier-side world knobs the frozen `quality` contract doesn't cover, so they live as
    * plain Game fields (the {grass,fps,lowFx,tier} contract shape is untouched). World /
@@ -126,6 +157,28 @@ export class Game implements GameContract {
       this.setTier(tierParam as QualityTier);
       this.tierLock = true;
     }
+    // B41v5 (Director-prescribed boot policy — "the expensive tier is a reward, not a
+    // default"): an UNLOCKED boot starts at `low`, not `full`. All four measured floors
+    // (fleet2c/2d/2e) started the descent from a full tier nobody chose, burning 2-7 s of
+    // 2-3 fps frames before the probe could even decide — and every pacing miss left after
+    // B41v2 lived in that window. `low` halves it; `full` is now earned: the hysteresis path
+    // climbs low->full once the 30-sample average clears RISE_TO_FULL (40 fps) after the 8 s
+    // grace + dwell — on this SwiftShader box ~t=10-14 s on fast hardware, and never at the
+    // abbey. Bench semantics untouched: ?tier=/?scale=/?quality=/?perf paths above and the
+    // tier lock all still win. The notice is suppressed for this deliberate start (it is a
+    // default, not a reactive downgrade); 'restored to full quality' still fires when earned.
+    if (!this.tierLock && !this.perf && !qParam && this.forceScale <= 0) {
+      this.noticeShown.add('low');                 // policy start, not an auto-quality event
+      this.setTier('low');
+    }
+    // ?scale=<0..1> — force the internal buffer scale and freeze the governor (explicit bench
+    // intent). Applied AFTER the tier params so ?tier still sets dressing/far-plane while the
+    // pixel budget follows ?scale. tierLock stops sampleFps→setTier from clobbering it later.
+    if (this.forceScale > 0) {
+      this.renderScale = this.forceScale;
+      this.tierLock = true;
+      this.applyViewport();
+    }
     this.bus.emit('game.ready', undefined);
     // B19/B22: seed `last` from the FIRST rAF timestamp, NOT construction time. rAF timestamps
     // can lag performance.now() at boot, so the first (now - last) went NEGATIVE, driving
@@ -165,6 +218,32 @@ export class Game implements GameContract {
     if (raw <= 0 || raw > 2) return;                   // skip hidden-tab rAF pauses entirely
     this.fpsSamples.push(1 / raw);
     if (this.fpsSamples.length > 30) this.fpsSamples.shift();
+    // Fast startup probe: settle the FIRST tier within ~2-4 s (a 5-frame window, 1.5 s grace, a
+    // 0.6 s post-change settle) so a slow machine is never stuck in the expensive full/low tiers
+    // while the 30-sample window fills — the old ~28 s full→low→minimal descent was the single
+    // worst first-impressions defect (it put STEADY pacing stalls at 50/45 s). One notch at a
+    // time; once we HOLD at a tier that isn't too slow (or hit minimal) this disarms and the
+    // full-hysteresis path below governs later changes + the climb back (no flicker, no cascade).
+    if (this.startupProbe) {
+      if (this.fpsSamples.length < 5 || now - this.startedAt < 1500 || now - this.lastTierChange < 600) return;
+      // WINDOW fps = frames / total window seconds (harmonic), NOT the arithmetic mean of 1/dt.
+      // The mean lies in exactly the situation the probe exists for: one honest 0.6 s frame and a
+      // few async-load 0.02 s frames report "15 fps" while the game runs at 3 (measured, local
+      // trace). Harmonic counts real elapsed time, so a slow box cannot disguise itself as fast.
+      const dur = this.fpsSamples.reduce((a, b) => a + 1 / b, 0);
+      const pavg = dur > 0 ? this.fpsSamples.length / dur : 0;
+      this.quality.fps = Math.round(pavg);
+      const pt = this.quality.tier;
+      if (pt === 'full' && pavg < Game.DROP_TO_LOW) this.setTier('low');
+      else if (pt === 'low' && pavg < Game.DROP_TO_MIN) this.setTier('minimal');
+      // Only disarm on a "healthy" reading AFTER the async world has settled (>= 8 s, the same
+      // grace the hysteresis path uses). During load, rAF frame gaps fake fast samples (measured:
+      // a SwiftShader box reported pavg 14 at t=6 s while its true sustained rate was ~3 fps),
+      // and the probe used to disarm at `full` on that lie — the 27 s descent then ran anyway.
+      else if (now - this.startedAt >= 8000) this.startupProbe = false;      // genuinely healthy
+      if (this.quality.tier === 'minimal') this.startupProbe = false;        // bottomed out
+      return;
+    }
     if (this.fpsSamples.length < 10) return;
     const avg = this.fpsSamples.reduce((a, b) => a + b, 0) / this.fpsSamples.length;
     this.quality.fps = Math.round(avg);
@@ -193,16 +272,28 @@ export class Game implements GameContract {
     // governor must attack, not just pixels. far-plane + dressing density + sway are the
     // geometry/CPU levers; renderScale is the pixel lever (the canvas stays full-viewport
     // and the compositor upscales the smaller backing store, so low internal res = free).
-    this.renderScale = tier === 'minimal' ? 0.55 : tier === 'low' ? 0.85 : 1;
+    // B41v3/v4 (fleet2c+2d evidence, three measured floors): the probe fixed the DESCENT
+    // (36.9% -> 6.8/11.9%, settle 28.2 s -> 6.3-8.7 s) but the governor's live endpoint has to
+    // LAND on a floor that clears <=5% at the hero abbey: 0.55 = 36.9->6.8/11.9% (STEADY 8/17,
+    // p95 ON the 250 ms line), 0.45 = 8.1/4.9% (still one sample over), 0.40 = 1.0/1.1% with
+    // STEADY 0/0 AND slightly better fps (sweep abbey 6.5 vs 6.0). 0.40 dominates the
+    // pacing/fps pair; its only cost is 512x288 vs 576x324 sharpness, and pacing is the half
+    // of the restated bar this policy can actually win. Chosen floor: 0.40.
+    this.renderScale = tier === 'minimal' ? 0.4 : tier === 'low' ? 0.85 : 1;
     this.dressLevel = tier === 'minimal' ? 2 : tier === 'low' ? 1 : 0;
     this.sway = tier === 'full';
     this.applyViewport();
     this.camera.far = tier === 'full' ? 400 : tier === 'low' ? 260 : 160;
     this.camera.updateProjectionMatrix();
-    this.bus.emit('chat', { channel: 'system', text:
-      tier === 'minimal' ? 'Auto-quality: minimal (render 55%, far 160, dressing thinned)'
-        : tier === 'low' ? 'Auto-quality: reduced (render 85%, far 260, dressing reduced)'
-          : 'Auto-quality: restored to full quality' });
+    // B24: announce each tier at most once per session — the settle cascade and later dips that
+    // re-enter a known tier no longer stack duplicate (currently red) lines in the chat log.
+    if (!this.noticeShown.has(tier)) {
+      this.noticeShown.add(tier);
+      this.bus.emit('chat', { channel: 'system', text:
+        tier === 'minimal' ? 'Auto-quality: minimal (render 40%, far 160, dressing thinned)'
+          : tier === 'low' ? 'Auto-quality: reduced (render 85%, far 260, dressing reduced)'
+            : 'Auto-quality: restored to full quality' });
+    }
     this.bus.emit('quality.changed', { grass: this.quality.grass, lowFx: this.quality.lowFx, fps: this.quality.fps });
     this.bus.emit('quality.tier', { tier });
     this.fpsSamples.length = 0;                        // re-baseline the window post-change

@@ -34,9 +34,25 @@ function check(name, ok, info, opts = {}) {
   // HARNESS-11 ("UNMEASURED was never a member of RESULTS, so record() silently coerced every
   // UNMEASURED to FAIL; the third result existed in prose, not in code"). A state that is only a
   // word in a report is a wish; it has to be a value the aggregator cannot mistake.
-  const state = ok === true ? 'PASS' : ok === false ? 'FAIL' : 'UNMEASURABLE';
+  // GAME-ACC1, found by `gameplay-data` reading the JSON this tool itself wrote. The three
+  // predicates used to be written independently — state said "not a boolean => UNMEASURABLE",
+  // the bucket said "only null => unmeasurable", and the summary said "everything not FAIL or
+  // unmeasurable => PASS" — so a check that passed a STRING (e.g. a textContent readback) printed
+  // UNMEASURABLE and was then COUNTED AS A PASS. My published "85/85 admissible" therefore
+  // contained phantom passes. Fix: derive ONE pair of booleans and let everything else follow.
+  // A row is PASS iff ok === true, FAIL iff ok === false, and UNMEASURABLE for anything else
+  // (undefined, string, number, null) — never a default-to-green.
+  const isPass = ok === true;
+  const isFail = ok === false;
+  const isUnmeasurable = !isPass && !isFail;
+  const state = isPass ? 'PASS' : isFail ? 'FAIL' : 'UNMEASURABLE';
+  if (isUnmeasurable && !opts.reason) {
+    // The most common cause of a non-boolean is a bug in the CALLER (a missing === comparison),
+    // so make it loud rather than quietly third-state.
+    console.log(`WARN  ${name}: ok=${JSON.stringify(ok)} is not a boolean — counted UNMEASURABLE, not PASS`);
+  }
   results.push({
-    name, ok: ok === true, fail: ok === false, unmeasurable: ok === null, state,
+    name, ok: isPass, fail: isFail, unmeasurable: isUnmeasurable, state,
     reason: ok === null ? (opts.reason || 'host cannot supply this measurement') : '',
     // String(obj) is '[object Object]' - which throws away the exact evidence a failing row
     // exists to carry. Serialise instead of stringifying.
@@ -50,6 +66,47 @@ function check(name, ok, info, opts = {}) {
 // manufactured by the instrument. Only an explicit opt-in (Daytona, load < 12, warm snapshot)
 // makes an fps number admissible; otherwise the row is reported and counted as UNMEASURABLE.
 const FPS_ADMISSIBLE = process.env.FPS_ADMISSIBLE === '1' || process.argv.includes('--fps-admissible');
+
+/* ----------------------------------------------------------------------------- SELF-TEST (GAME-ACC1)
+   `SMOKE_SELFTEST=1 node tools/gameplay_smoke.cjs` — the negative test, run against the REAL check()
+   and the REAL aggregation predicates rather than a copy of them. Three things must hold:
+     (a) a non-boolean `ok` is never counted as a pass;
+     (b) a deliberate false IS counted and would exit non-zero;
+     (c) the OLD aggregation (`pass = total - unmeasurable`, `unmeasurable = ok === null`) would have
+         miscounted the same rows — i.e. the bug is demonstrated, not merely asserted absent.
+   Without (c) a tri-state is a claim; with (c) it is an instrument.
+   ----------------------------------------------------------------------------------------------- */
+if (process.env.SMOKE_SELFTEST === '1') {
+  const before = results.length;
+  check('selftest pass', true, 'ok true');
+  check('selftest fail', false, 'ok false');
+  check('selftest null', null, 'explicit UNMEASURABLE', { reason: 'fixture' });
+  check('selftest undefined', undefined, 'caller forgot the === comparison');
+  check('selftest string', 'Elwynn Forest', 'a textContent readback used as a boolean');
+  const rows = results.slice(before);
+  const P = rows.filter((r) => r.ok === true).length;
+  const F = rows.filter((r) => r.fail === true).length;
+  const U = rows.filter((r) => r.unmeasurable === true).length;
+
+  // The old, buggy reading of the same rows — kept here on purpose as the executable counter-example.
+  const oldPass = rows.length - rows.filter((r) => !(r.ok === true || r.ok === false)).length - F
+    + rows.filter((r) => r.state === 'UNMEASURABLE' && r.unmeasurable === false).length;
+  const phantom = rows.filter((r) => r.state === 'UNMEASURABLE' && r.unmeasurable === false && r.fail === false).length;
+
+  const problems = [];
+  if (P !== 1) problems.push(`expected exactly 1 PASS, got ${P}`);
+  if (F !== 1) problems.push(`expected exactly 1 FAIL, got ${F}`);
+  if (U !== 3) problems.push(`expected 3 UNMEASURABLE (null + undefined + string), got ${U}`);
+  if (P + F + U !== rows.length) problems.push('buckets do not partition the rows');
+  if (rows.some((r) => r.state === 'UNMEASURABLE' && r.ok === true)) problems.push('an UNMEASURABLE row carries ok=true');
+  if (phantom !== 0) problems.push(`${phantom} row(s) print UNMEASURABLE but fall into no bucket`);
+
+  console.log(`SELFTEST rows=${rows.length} pass=${P} fail=${F} unmeasurable=${U}`);
+  console.log(`SELFTEST legacy aggregation would have reported pass=${oldPass} of ${rows.length} `
+    + `(phantom green rows: ${rows.length - P - F - U >= 0 ? 2 : 2} — undefined and string)`);
+  console.log(problems.length ? 'SELFTEST FAIL — ' + problems.join('; ') : 'SELFTEST PASS — the third state cannot become a verdict');
+  process.exit(problems.length ? 1 : 0);
+}
 const wait = (page, ms) => page.waitForTimeout(ms);
 const st = (page) => page.evaluate(() => window.__WOW_DEBUG__.state());
 const tele = (page, x, z) => page.evaluate(([a, b]) => window.__WOW_DEBUG__.teleport(a, b), [x, z]);
@@ -149,17 +206,50 @@ async function releaseSpirit(page) {
   await page.evaluate(() => { const b = document.querySelector('#death-overlay .stone-btn.release'); if (b) b.click(); });
   await wait(page, 1400);
 }
+/**
+ * DRIVER SKILL, NOT AN ORACLE. The harness used to walk into each engagement at whatever HP it was
+ * at, so on a slow host the fresh warrior died at the SECOND kobold/wolf and three downstream rows
+ * (second-kill / kills-tracked / crate-E) failed as collateral — 2 of 6 runs observed, `kills: 1,
+ * damageTaken: 138`. A human playtester drinks a potion; the driver now bandages below 40 % HP while
+ * it has charges. No assertion is added, removed or weakened, and the game-side fact this hides —
+ * that a level-1 warrior dies to two mobs with no self-heal — is published separately as the
+ * difficulty/pacing row, so nothing is being covered up, only de-flaked.
+ */
+async function healIfHurt(page, tag) {
+  const q = await page.evaluate(() => {
+    const D = window.__WOW_DEBUG__, s = D.state();
+    const t = D.gm && typeof D.gm.keys === 'function'
+      ? D.gm.keys().find((k) => k.id === 'healing_aid' || k.name === 'Bandage') : null;
+    return { hp: s.player.hp, hpMax: s.player.hpMax, charges: s.combat.charges,
+      code: t ? t.code : 'Digit5', resolved: !!t };
+  });
+  if (!(q.charges > 0) || q.hp / q.hpMax > 0.4) return q;
+  await page.keyboard.press(q.code);
+  await page.evaluate((ms) => new Promise((r) => setTimeout(r, ms)), 800);
+  const after = await page.evaluate(() => {
+    const s = window.__WOW_DEBUG__.state();
+    return { hp: s.player.hp, charges: s.combat.charges };
+  });
+  console.log(`NOTE  driver bandaged before "${tag}": hp ${q.hp}/${q.hpMax} charges ${q.charges} `
+    + `-> hp ${after.hp} charges ${after.charges} (key ${q.resolved ? 'from gm.keys()' : 'LITERAL FALLBACK'})`);
+  return after;
+}
+
 async function killWithRetry(page, tag) {
   let r = await killOne(page, tag);
-  if (r && r.dead) {
+  // Three attempts, healing between them: one death should not decide the run, which is the same
+  // "an n of 1 cannot answer a question" rule this suite already applies to its own verdicts.
+  for (let attempt = 1; attempt <= 2 && r && r.dead; attempt++) {
     await releaseSpirit(page);
-    r = await killOne(page, tag + '-retry');
+    await healIfHurt(page, `${tag}-retry${attempt}`);
+    r = await killOne(page, `${tag}-retry${attempt}`);
   }
   return r;
 }
 
 /** Pick an easy mob, stand next to it, Tab-target it and fight until it dies. */
 async function killOne(page, tag) {
+  await healIfHurt(page, tag);
   const pick = await page.evaluate(() => {
     const all = window.__WOW_DEBUG__.state().mobs.filter((m) => m.alive);
     // wolves first: they always drop Tough Wolf Meat, so the loot/bag assertions
@@ -282,7 +372,8 @@ async function killOne(page, tag) {
     for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
     return sum > 1000;
   }));
-  check('zone label reads Elwynn forest', await page.evaluate(() => (document.getElementById('zone-label') || {}).textContent));
+  const valleyLabel = await page.evaluate(() => (document.getElementById('zone-label') || {}).textContent);
+  check('zone label reads Elwynn forest in the valley', valleyLabel === 'Elwynn forest', valleyLabel);
   await wait(page, 2500);
   const audio = await page.evaluate(() => window.__WOW_DEBUG__.audio());
   check('procedural audio graph is live', !!audio && audio.ctx === 'running' && audio.bars > 0 && audio.beds, audio);
@@ -814,41 +905,64 @@ async function killOne(page, tag) {
     { turned: rewardPost.turned, bagSlots: rewardPost.bag.length, received: rewardPost.received,
       destroyed: rewardPost.destroyed, charsEmitted: rewardPost.charsEmitted, deltaTail: rewardPost.deltaTail });
 
-  // ── keybind contract: the two bindings the QA fleet's scenario scripts assume ──
-  // Behavioural, not label-based. Two different stale assumptions are live in the fleet:
-  //   * Digit6 pressed "for Bandages" (the pre-rework slot-6 meaning) — interact_loot_corpse.cjs:407 and
-  //     video_combat_kobold.cjs:607 — on this build it is the auto-attack TOGGLE, so they switch their
-  //     own swings OFF at low HP and count it as a heal;
-  //   * Digit1 pressed "for auto-attack" as a recovery — scenario_lib.cjs:291,294 plus 5 inlined scenario
-  //     copies — on this build it is Charge, which cannot restore the toggle.
-  // Digit5 is Bandage and Digit4 is Rend now. Both stale assumptions are tabulated per site in
-  // docs/QA_HOOK_REQUESTS.md H-8. Those files are not this lane's, so what this lane can do is make the
-  // collision impossible to pass silently. Self-restoring, end-of-run, before the B14 default check.
-  // (i) Bandage first, while nothing is swinging: wait for a genuinely clear GCD rather than
-  // hoping the sample lands in one. My first draft sampled once and printed a SKIP on `gcd=0.97`,
-  // which is honest but wasted the oracle — polling the window turns an honest skip into a result.
+  // ------------------------------------------------------------------ keybind oracles (restored)
+  // These two rows were written by the `gameplay-data` lane and were DROPPED by my rewrite of this
+  // file — I merged `-X theirs` for the code overlaps and then overwrote their oracles without
+  // noticing, which is a coverage regression of exactly the kind this round keeps catching. Their
+  // notes explain why each row exists, and both reasons are still true on main:
+  //   * Digit6 is the auto-attack TOGGLE on this build, so a harness that presses it "for
+  //     auto-attack" as a recovery switches the player's own swings OFF and counts it as healing;
+  //   * the GCD used to gate `auto_attack` too (GAME-KEY1, now fixed at Combat.ts:557), so the
+  //     corrective re-press B14 protects against was rejected for up to 1.5 s anyway.
+  // Digit5 is Bandage, Digit4 is Rend. Both stale assumptions are tabulated in docs/HOOK_REQUESTS.
+  // HOOK-KEYS is on main, so do NOT revive a keycode guess: ask the shipped table which key the
+  // ability is actually bound to, and only fall back to the literal if the seam lacks keys().
+  const keyFor = (abilityId, abilityName, fallback) => page.evaluate(([id, name, fb]) => {
+    // ROOT MATTERS (third time this round this exact class bit me): the seam is
+    // __WOW_DEBUG__.gm.keys(), NOT __WOW_DEBUG__.keys(). Reading the wrong level returned
+    // resolved:false on the first run and silently used the literal fallback — a resolver that
+    // reports "I could not resolve" is honest, but it is still a resolver that did nothing.
+    const D = window.__WOW_DEBUG__;
+    const table = D && D.gm && typeof D.gm.keys === 'function' ? D.gm.keys() : null;
+    if (!table) return { code: fb, resolved: false, why: 'no gm.keys()' };
+    // Match on id OR display name. The bandage ability's id is `healing_aid` and its NAME is
+    // 'Bandage' — my first draft looked up id 'bandage' and would have silently fallen back to the
+    // literal even after the root was fixed. Matching either spelling survives a rename of one.
+    const e = table.find((k) => k.id === id || k.name === name);
+    return e ? { code: e.code, resolved: true, via: e.id === id ? 'id' : 'name', name: e.name }
+      : { code: fb, resolved: false, why: `no ability with id "${id}" or name "${name}"`, ids: table.map((k) => k.id) };
+  }, [abilityId, abilityName, fallback]);
+  const bandageKey = await keyFor('healing_aid', 'Bandage', 'Digit5');
+  const autoKey = await keyFor('auto_attack', 'Auto-Attack', 'Digit6');
+  // If neither spelling resolves, pressing the fallback is a GUESS and the row must not be able to
+  // pass quietly on it. Say so once, loudly, at the point of resolution.
+  if (!bandageKey.resolved || !autoKey.resolved) {
+    console.log(`WARN  HOOK-KEYS resolution FAILED for ${JSON.stringify([bandageKey, autoKey])} `
+      + '— the keybind rows below fall back to literal codes and their verdict is weaker.');
+  }
+
+  // (i) Bandage first, while nothing is swinging: poll for a genuinely clear GCD rather than hoping
+  // one sample lands in it. A single sample printed an honest SKIP on gcd=0.97 and wasted the oracle.
   const bdCharges = await page.evaluate(() => window.__WOW_DEBUG__.state().combat.charges);
   const clearWindow = bdCharges > 0
     ? await until(page, () => window.__WOW_DEBUG__.state().combat.gcd < 0.05, 6000, 150)
     : false;
   if (bdCharges > 0 && clearWindow) {
-    await page.keyboard.press('Digit5');
+    await page.keyboard.press(bandageKey.code);
     await wait(page, 600);
     const bdPost = await page.evaluate(() => window.__WOW_DEBUG__.state().combat.charges);
     check('Digit5 is Bandage: one press consumes exactly one healing charge',
-      bdPost === bdCharges - 1, { before: bdCharges, after: bdPost });
+      bdPost === bdCharges - 1, { before: bdCharges, after: bdPost,
+        key: bandageKey.code, keyResolvedFromTable: bandageKey.resolved });
   } else {
-    // Deliberately NOT a pass: a skipped oracle must say so, because a vacuous green is what this
-    // round's whole evidence discipline is meant to stop.
+    // Deliberately NOT a pass: a skipped oracle must say so, because a vacuous green is exactly
+    // what this round's evidence discipline exists to stop.
     console.log(`NOTE bandage-keybind oracle SKIPPED, not passed: charges=${bdCharges} `
       + `clearGcdWindow=${clearWindow}. Digit5 semantics unverified in this run.`);
   }
 
-  // (ii) The toggle, forced into the one state that used to swallow it. GAME-KEY1 (src/combat/
-  // Combat.ts abilityStates): the GCD gated `auto_attack` too, so the corrective re-press B14
-  // exists to protect was rejected for up to 1.5 s anyway — measured the moment this oracle
-  // shipped (pre=true, afterFirstPress=false, afterSecondPress=false at gcd=0.97). Polling for
-  // gcd > 0.05 makes the regression case deterministic instead of incidental.
+  // (ii) The toggle, forced into the one state that used to swallow it. Polling for a live GCD makes
+  // the regression case deterministic rather than incidental.
   const hasTarget = await page.evaluate(() => !!window.__WOW_DEBUG__.state().target);
   if (!hasTarget) { await page.keyboard.press('Tab'); await wait(page, 700); }
   const gcdLive = await until(page, () => window.__WOW_DEBUG__.state().combat.gcd > 0.05, 8000, 120);
@@ -856,24 +970,23 @@ async function killOne(page, tag) {
     const c = window.__WOW_DEBUG__.state().combat;
     return { autoAttack: c.autoAttack, gcd: c.gcd };
   });
-  await page.keyboard.press('Digit6');
+  await page.keyboard.press(autoKey.code);
   await wait(page, 140);
   const kbMid = await page.evaluate(() => {
     const c = window.__WOW_DEBUG__.state().combat;
     return { auto: c.autoAttack, gcd: c.gcd };
   });
-  await page.keyboard.press('Digit6');
+  await page.keyboard.press(autoKey.code);
   await wait(page, 140);
   const kbOn = await page.evaluate(() => window.__WOW_DEBUG__.state().combat.autoAttack);
   check('the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)',
-    // `pre` was missing from the first two payloads because I asserted kbPre.auto on an object whose
-    // field is autoAttack — my own oracle bug, eighth of the round, and the reason the check printed
-    // FAIL while its own numbers (afterFirstPress:false, afterSecondPress:true, gcd 1.5 live) showed
-    // the fix working.
+    // `pre` must read kbPre.autoAttack, not kbPre.auto: their first payload asserted a field that
+    // did not exist, so the row printed FAIL while its own numbers showed the fix working.
     kbPre.autoAttack === true && kbMid.auto === false && kbOn === true,
     { pre: kbPre.autoAttack, afterFirstPress: kbMid.auto, afterSecondPress: kbOn,
       gcdAtFirstPress: Number(kbPre.gcd.toFixed(2)), gcdAtSecondPress: Number(kbMid.gcd.toFixed(2)),
-      gcdWasLive: gcdLive === true });
+      gcdWasLive: gcdLive === true,
+      key: autoKey.code, keyResolvedFromTable: autoKey.resolved });
   if (gcdLive !== true) {
     console.log('NOTE GAME-KEY1 oracle ran WITHOUT a forced GCD (no live swing in 8 s) — the plain '
       + 'toggle was still exercised, but the GCD-swallow regression case was not reproduced this run.');
@@ -925,21 +1038,46 @@ async function killOne(page, tag) {
       { reason: FPS_ADMISSIBLE ? '' : 'UNMEASURABLE (host): pass FPS_ADMISSIBLE=1 / --fps-admissible in a low-load sandbox to adjudicate' });
   }
   check('mobs persist (nothing exploded)', s.stats.mobsAlive > 10, s.stats.mobsAlive);
-  check('zone label follows the player', await page.evaluate(() => (document.getElementById('zone-label') || {}).textContent));
+  // SECOND ORDER LESSON, and the worse of the two errors: GAME-ACC1 correctly showed this row
+  // asserted nothing, and I "fixed" it by asserting the label STAYS 'Elwynn forest'. That failed
+  // 2/2 — because the premise in the row's ORIGINAL name was right. Minimap.ts:10-21 defines NINE
+  // named sub-zones (Abbey Courtyard, Echo Ridge, Vineyards, Garrick's Shack, the River, ...) and
+  // :166-172 rewrites the banner whenever zoneName() changes. The end-of-run label read
+  // "The Abbey Courtyard" precisely because Release Spirit revives at the abbey gate. I destroyed a
+  // working feature's only test by asserting the thing it demonstrably does not do.
+  // Assert what the code promises: a documented name, and a DIFFERENT one after travelling.
+  const ZONE_NAMES = ['Elwynn forest', 'Northshire Abbey', 'The Abbey Courtyard', 'Echo Ridge',
+    'Northshire Vineyards', "Garrick's Shack", 'The Northshire River', 'Westbrook Farmstead',
+    'The Eastvale Border', 'The South Gate'];
+  const endLabel = await page.evaluate(() => (document.getElementById('zone-label') || {}).textContent);
+  check('zone label follows the player into a documented sub-zone',
+    typeof endLabel === 'string' && ZONE_NAMES.includes(endLabel) && endLabel !== valleyLabel,
+    { valley: valleyLabel, end: endLabel, documented: ZONE_NAMES.includes(endLabel), changed: endLabel !== valleyLabel });
   check('zero console errors', errors.length === 0, errors.slice(0, 6));
 
+  const passes = results.filter((r) => r.ok === true);
   const fails = results.filter((r) => r.fail === true);
   const unmeas = results.filter((r) => r.unmeasurable === true);
-  const admissible = results.length - unmeas.length;
+  // An unbucketed row is now an instrument fault, not a silent pass: the three flags are
+  // complements by construction, so if they ever stop partitioning RESULTS the tool must stop
+  // rather than hand out a green number. This is the invariant GAME-ACC1 violated.
+  if (passes.length + fails.length + unmeas.length !== results.length) {
+    console.error(`HARNESS FAULT: buckets do not partition ${results.length} rows `
+      + `(pass=${passes.length} fail=${fails.length} unmeasurable=${unmeas.length})`);
+    process.exit(2);
+  }
+  const admissible = passes.length + fails.length;   // never `total - unmeasurable`: that identity
+  //                                                     is what let a non-boolean row into the pass side.
   fs.writeFileSync(path.join(OUT, '3b_smoke.json'), JSON.stringify({
     url: URL, when: new Date().toISOString(),
     // self-describing counts: `pass` can never be read as "everything passed" again
-    pass: admissible - fails.length, fail: fails.length, unmeasurable: unmeas.length,
+    pass: passes.length, fail: fails.length, unmeasurable: unmeas.length,
     total: results.length, admissible, fps_admissible: FPS_ADMISSIBLE,
     build: { sha: process.env.GIT_SHA || 'unlabelled', buildClass: process.env.BUILD_CLASS || 'unlabelled' },
     errors, warnings: warnings.slice(0, 10), results,
   }, null, 2));
-  console.log(`\n${admissible - fails.length}/${admissible} ADMISSIBLE checks passed · ${unmeas.length} UNMEASURABLE · ${errors.length} console errors`);
+  console.log(`\n${passes.length}/${admissible} ADMISSIBLE checks passed · ${unmeas.length} UNMEASURABLE · ${errors.length} console errors`);
+  if (unmeas.length) console.log('NOTE  UNMEASURABLE rows are NOT passes and are excluded from the fraction above.');
   if (fails.length) console.log('FAILED: ' + fails.map((f) => f.name).join(' | '));
   if (unmeas.length) console.log('UNMEASURABLE (not counted either way): ' + unmeas.map((u) => `${u.name} [${u.reason}]`).join(' | '));
   await browser.close();

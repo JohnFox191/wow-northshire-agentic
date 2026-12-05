@@ -178,6 +178,18 @@ like what it was trying to avoid.
 Lanes never push; only I own `main`. So the merge risk is computed up front with a file-overlap check
 (`merge-base` → `diff --name-only` both sides → `comm -12`), not discovered at the end:
 
+> **METRIC CORRECTION, accepted from `qa-fleet-interim`: filename intersection is the wrong quantity.
+
+> **AND A SECOND GAP IN THE SAME METRIC, found by `gameplay-data` the hard way:** a file-overlap table predicts
+> *merge* conflicts, and said nothing about **coverage loss**. `tools/gameplay_smoke.cjs` was flagged as the one
+> real collision, I merged `-X theirs` and then rewrote the file wholesale for the tri-state — silently deleting
+> the lane's two keybind oracles. Zero conflict, zero complaints from git, and the suite got two assertions
+> poorer. **Rule added: when I rewrite a file another lane owns, I diff the *check/oracle inventory* both ways,
+> not just the text.** Names of assertions are the unit of coverage, and they are deletable without a conflict. The number
+> that predicts a conflict is *paths changed on both sides with different bytes*, plus *code paths touched*.
+> On their branch both are **0**, and 33 byte-identical duplicated artifacts were deleted (17 MB off the merge)
+> rather than namespaced as I instructed. My "16 overlaps" above over-counted exactly the way they say.**
+
 | branch | files | overlap | disposition |
 |---|---|---|---|
 | `harness-hardening @ e9ee491` | 42 | **0** | clean merge expected |
