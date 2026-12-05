@@ -163,8 +163,10 @@ export const NPCS: NpcDef[] = [
     id: 'falkhaan', name: 'Falkhaan Isenstrider', title: 'Traveler', role: 'traveler',
     pos: { x: LANDMARKS.falkhaan.x, z: LANDMARKS.falkhaan.z }, facing: Math.PI * 0.9,
     gossip: [
-      // [V]
-      'Aye, there is no finer place to get rest and relaxation than at the Lion\'s Pride Inn! Innkeeper Farley keeps the fires bright in Goldshire, he does.',
+      // [V] first sentence verbatim from Rest_and_Relaxation.txt (deck CD1 P3: the shipped
+      // 'Aye, ' lead-in broke the verbatim quote and is dropped).
+      // [A] second sentence authored Farley flavour — the wiki has no second line.
+      'There is no finer place to get rest and relaxation than at the Lion\'s Pride Inn! Innkeeper Farley keeps the fires bright in Goldshire, he does.',
     ],
     model: 'human_m_brown',
   },
