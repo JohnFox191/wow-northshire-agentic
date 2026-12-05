@@ -158,3 +158,33 @@ This is the round's best evidence-quality story, and it is not that their suite 
 to *pin a number* turned up two bookkeeping defects, one of which had an important run absent — and the fix
 was to correct the record downward and sideways, not just upward. A harness that grows from 73 checks to 88
 while its author audits his own totals is a different thing from a harness that grows and reports victory.
+
+---
+
+# §7 B1 — the fps half is now **closed**, and the pacing half is on its own track
+
+Round 2b's kill-or-cure experiment landed after I had (wrongly) declared it missing; the full ladder and the
+Director's error are recorded in `docs/BASELINE_DIRECTOR_CHECK.md`, the table itself in the README.
+
+**The two sub-gates of the restated bar, as of now:**
+
+| sub-gate | verdict | evidence |
+|---|---|---|
+| **≥10 fps at CSS 1280×720, adaptive, SwiftShader** | **NOT MET at the hero pose — final.** Met elsewhere in the valley (open field 10.7 / 10.2 at floor 0.33), never at the Abbey (6.7 / 6.8 best attempt, native 3.0 / 3.1 published unsoftened) | 8-rung removal ladder at matched Mpx, Daytona SwiftShader, 2 samples/rung, build `0ddea52` |
+| **≤5 % of frames > 250 ms** | **pacing passes at a fixed floor** (1.1 % vs 36.9 % with the governor descending; steady state 0 % in both). The governor-policy fix (**B41**) is in flight with cloud before/after | `pacing` + `pacing2` artifacts; B41 committed `621f61c`, fleet2c re-measuring |
+
+**Why the fps verdict is final rather than a give-up.** The ladder was a *cure* attempt, and the cure failed at
+every price: removing 1–4 layers/px of geometry the player cannot see moved fps by −0.3…+0.1 (noise at both
+scales), and the one rung that did move — deleting the sky, the river, all ground dressing and every Forma prop,
+i.e. shipping a visibly broken valley — still reached only **7.0 fps @0.55** and **9.2 fps @0.45**. The residual is
+the Abbey's own hero geometry and the terrain fill. **There is no configuration of this build that clears 10 fps at
+the Abbey on SwiftShader without deleting the thing the screenshot is of.** That is what "not met" means here, and
+it is a measurement, not a mood.
+
+**What this bought the project.** Because the null was measured, the diagnosis could be corrected instead of
+merely repeated: the overdraw story I had published (13.71 layers/px, nine full-frame contributors) was built on a
+true metric and a false causal claim — cost tracks **draw calls and vertex throughput**, not coverage layers. A
+win would have hidden that; the null exposed it.
+
+**The bar did not move.** It was restated once, in §2, in the open, and this build failed the restatement too. A
+third adjustment would retrospectively delegitimise the second.

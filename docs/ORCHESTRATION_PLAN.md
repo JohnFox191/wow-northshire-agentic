@@ -163,7 +163,7 @@ avatar "162 draws" figure, which was a scene-total misread — the player is **2
 
 | item | who | deadline rule |
 |---|---|---|
-| **Overdraw kill-or-cure (B42)** | `perf-2c` @ `ctx_6fdb4f923678` — runtime `visible=false`, **no `src/` edits**, Daytona | If no ladder artifacts by the time Round 2b's report lands, **B1 ships as NOT MET with the dressing row `UNMEASURED`**. "Not measured" is a publishable outcome; an open wait is not |
+| ~~Overdraw kill-or-cure (B42)~~ | **CLOSED — `MEASURED = KILL`** by `perf-render` @ `fleet2b_b` / build `0ddea52` (8 rungs, matched Mpx, Daytona). `perf-2c` repurposed to decompose R5's +2.8 fps by category (abbey hero chunks vs terrain fill), so my residual sentence is measured rather than inferred. **B1 fps half = NOT MET at the hero pose, final, no cost-free fix** | done; gate unmoved |
 | **Governor boot policy (B41)** | `perf-render` @ `ctx_234c39ee4440` (re-scoped) | Before/after `pctStall` + `stallsByClass` + time-to-settle in cloud. If the pacing sub-gate passes with the governor live, that half of the restated bar is a genuine win and gets published as one |
 | 4 alive stills (B3, B30–B32) + L2 survivability | QA fleet | Local host admissible (pixel/geometry, not fps). `PASS`/`FAIL`/`UNMEASURABLE` — silence is the only unacceptable answer |
 | State precondition + negative test (HARNESS-15), T-V3 pose rows | `harness-hardening` | Their branch stays unmerged until the fleet's run settles (re-signal rule) |
