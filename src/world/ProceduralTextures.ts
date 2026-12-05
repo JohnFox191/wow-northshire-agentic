@@ -216,31 +216,39 @@ const painters: Record<AtlasTile, (k: C2) => void> = {
     for (let i = 0; i < 10; i++) blobWrap(x, R() * w, R() * h, 8 + R() * 16, rgba(0xf0dfa0, 0.4), w, h);
     for (let i = 0; i < 460; i++) stroke(x, R() * w, R() * h, 5 + R() * 16, (R() - 0.5) * 0.6, 1.3, R() < 0.5 ? rgba(0x8a6a2a, 0.5) : rgba(0xf2e3a8, 0.45));
   },
+  /**
+   * D6 (DESIGN_DECISIONS): WARM CREAM ashlar — sun #F6DC9D, mid #C99D69, shaded block
+   #C08F5A; the cool stoneShadow only survives deep in mortar joints/pitting. This is the
+   * Abbey's signature read from every approach in canon shots (abbey_valley_aerial.jpg).
+   */
   limestone(k) {
     const { c: x, w, h } = k; const R = mulberry32(59);
-    x.fillStyle = css(PAL.stoneMid); x.fillRect(0, 0, w, h);
+    const SUN = 0xf6dc9d, MID = 0xc99d69, SHADE = 0xc08f5a;
+    x.fillStyle = css(mixHex(MID, 0x8a6b45, 0.35)); x.fillRect(0, 0, w, h);
     const rows = 8, rh = h / rows;
     for (let r = 0; r < rows; r++) {
       const y0 = r * rh;
       let px = (r % 2) * -14 - R() * 20;
       while (px < w) {
         const bw = 24 + R() * 26;
-        const tone = mixHex(PAL.stoneLight, PAL.stoneShadow, R() * 0.75);
+        const t = R();
+        const tone = t < 0.42 ? mixHex(SUN, MID, R() * 0.7) : t < 0.8 ? mixHex(MID, SHADE, R() * 0.8) : mixHex(SHADE, 0x8a6b45, R() * 0.7);
         x.fillStyle = css(tone);
         x.fillRect(px + 1.5, y0 + 1.5, bw - 3, rh - 3);
-        // chiselled face
-        x.fillStyle = rgba(0xffffff, 0.13); x.fillRect(px + 2.5, y0 + 2.5, bw - 5, 2.2);
-        x.fillStyle = rgba(0x20242a, 0.2); x.fillRect(px + 2.5, y0 + rh - 4.5, bw - 5, 2.4);
-        // pitting
+        // chiselled face — warm top bevel, cool only in the deep bottom relief
+        x.fillStyle = rgba(0xfff4d8, 0.22); x.fillRect(px + 2.5, y0 + 2.5, bw - 5, 2.2);
+        x.fillStyle = rgba(0x5b6060, 0.22); x.fillRect(px + 2.5, y0 + rh - 4.5, bw - 5, 2.4);
+        // pitting — the only place cool shadow-grey is allowed to show
         for (let i = 0; i < 4; i++) {
-          x.fillStyle = rgba(PAL.stoneShadow, 0.35);
+          x.fillStyle = rgba(0x6b5638, 0.35);
           x.beginPath(); x.arc(px + 3 + R() * (bw - 6), y0 + 3 + R() * (rh - 6), 0.8 + R() * 1.5, 0, 7); x.fill();
         }
         px += bw;
       }
-      x.fillStyle = rgba(0x2a2f36, 0.4); x.fillRect(0, y0, w, 1.6); // mortar course line
+      x.fillStyle = rgba(0x6b5638, 0.5); x.fillRect(0, y0, w, 1.6); // warm mortar course line
     }
-    for (let i = 0; i < 20; i++) blobWrap(x, R() * w, R() * h, 4 + R() * 10, rgba(PAL.grassShadow, 0.18), w, h); // weather streaks
+    for (let i = 0; i < 12; i++) blobWrap(x, R() * w, R() * h, 4 + R() * 10, rgba(0x8a6b45, 0.2), w, h);   // sun-baked streaks
+    for (let i = 0; i < 6; i++) blobWrap(x, R() * w, R() * h, 3 + R() * 8, rgba(PAL.stoneShadow, 0.14), w, h); // damp crevices
   },
   rock(k) {
     const { c: x, w, h } = k; const R = mulberry32(71);
@@ -468,8 +476,10 @@ export function cardTexture(kind: CardKind): THREE.CanvasTexture {
     }
   };
   if (kind === 'leaf' || kind === 'leafRound') {
-    paintCluster(w / 2, h / 2, w * 0.44, PAL.canopy, PAL.canopySun);
-    if (kind === 'leafRound') paintCluster(w / 2, h * 0.62, w * 0.3, PAL.oliveDeep, PAL.canopy);
+    // brighter, sun-kissed canopies — dark-only foliage reads as dead wood at play distance
+    const LEAF_HI = mixHex(PAL.canopySun, 0xa8bf5e, 0.5);
+    paintCluster(w / 2, h / 2, w * 0.44, PAL.canopy, LEAF_HI);
+    if (kind === 'leafRound') paintCluster(w / 2, h * 0.62, w * 0.3, PAL.canopy, PAL.canopySun);
   } else if (kind === 'pine') {
     for (let i = 0; i < 34; i++) { // downward needle sprays
       const px = 12 + R() * (w - 24), py = 8 + R() * (h - 16);
@@ -508,10 +518,10 @@ export function cardTexture(kind: CardKind): THREE.CanvasTexture {
     }
   } else if (kind === 'grape') {
     paintCluster(w / 2, h * 0.4, w * 0.4, PAL.canopy, PAL.canopySun);
-    for (let cl = 0; cl < 4; cl++) { // hanging clusters
+    for (let cl = 0; cl < 4; cl++) { // hanging clusters — D6-notes maroon, NOT purple
       const cx = w * (0.22 + cl * 0.19), cy = h * (0.55 + R() * 0.1);
       for (let b = 0; b < 16; b++) {
-        c.fillStyle = css(mixHex(0x3d2149, 0x6b3f7a, R()));
+        c.fillStyle = css(R() < 0.3 ? 0x8a4a2c : R() < 0.75 ? 0x5b2e19 : 0x441e11);
         c.beginPath(); c.arc(cx + (R() - 0.5) * 13, cy + b * 2.4 - 8, 3.4 + R() * 1.4, 0, 7); c.fill();
       }
     }
@@ -536,17 +546,19 @@ export interface RoofUVBox { u0: number; v0: number; u1: number; v1: number }
 
 /** Terracotta roof: vertical rows of half-round tiles with a dark ridge cap. */
 export function roofTexture(): { tex: THREE.CanvasTexture; uvBox: RoofUVBox } {
+  // D6: terracotta tuned to canon #C0532C sun / #B04729 mid over #7d3826 shadow
+  const ROOF_SUN = 0xc0532c, ROOF_MID = 0xb04729;
   const N = 256;
   const k = makeCanvas(N); const { c, w, h } = k; const R = mulberry32(211);
   c.fillStyle = css(PAL.roofTileDark); c.fillRect(0, 0, w, h);
   const cols = 9, cw = w / cols;
   for (let i = 0; i < cols; i++) {
     const x0 = i * cw;
-    const tone = mixHex(PAL.roofTile, PAL.roofTileDark, 0.15 + R() * 0.35);
+    const tone = mixHex(mixHex(ROOF_MID, ROOF_SUN, 0.4), PAL.roofTileDark, 0.15 + R() * 0.35);
     const g = c.createLinearGradient(x0, 0, x0 + cw, 0);
     g.addColorStop(0, rgba(PAL.roofTileDark, 0.85));
     g.addColorStop(0.32, css(tone));
-    g.addColorStop(0.62, css(mixHex(tone, PAL.stoneLight, 0.18)));
+    g.addColorStop(0.62, css(mixHex(tone, 0xe08a5c, 0.18)));
     g.addColorStop(1, rgba(PAL.roofTileDark, 0.8));
     c.fillStyle = g;
     c.fillRect(x0 + 1, 0, cw - 2, h);
@@ -596,14 +608,15 @@ export function roseWindowTexture(): THREE.CanvasTexture {
   const cx = w / 2, cy = h / 2;
   c.fillStyle = '#0b1220'; c.fillRect(0, 0, w, h);
   c.beginPath(); c.arc(cx, cy, N / 2 - 4, 0, 7); c.fillStyle = css(PAL.stoneMid); c.fill();
-  const glass = [0x4a86e8, PAL.stormwindGold, 0x7cd0ff, 0xe86a4a, 0x4fbe5f];
   c.beginPath(); c.arc(cx, cy, N / 2 - 16, 0, 7);
   const gg = c.createRadialGradient(cx, cy, 4, cx, cy, N / 2);
   gg.addColorStop(0, '#fff0b0');
-  gg.addColorStop(0.32, css(PAL.stormwindGold));
-  gg.addColorStop(0.7, '#3f7de0');
-  gg.addColorStop(1, '#1b3f7a');
+  gg.addColorStop(0.32, css(0xd4a72c));               // fleur gold (D6)
+  gg.addColorStop(0.7, css(0x2e86c8));                // cobalt (D6)
+  gg.addColorStop(1, '#1b4a7a');
   c.fillStyle = gg; c.fill();
+  // petals: cobalt #2E86C8 + teal #49A8BE alternation with fleur-gold accents (D6)
+  const glass = [0x2e86c8, 0x49a8be, 0xd4a72c, 0x49a8be, 0x2e86c8, 0xd4a72c];
   for (let i = 0; i < 12; i++) { // petals
     const a = (i / 12) * Math.PI * 2;
     c.save(); c.translate(cx, cy); c.rotate(a);
@@ -740,10 +753,16 @@ export function grapeTexture(): THREE.CanvasTexture {
     }
     c.fill();
   }
-  for (let i = 0; i < 26; i++) { // grape clusters peeking through
+  for (let i = 0; i < 8; i++) { // tiny yellow blossoms (NOTES_MINE_CAMPS: #B08638)
+    c.fillStyle = rgba(0xb08638, 0.9);
+    c.beginPath(); c.arc(R() * w, R() * h, 1.4 + R() * 1.6, 0, 7); c.fill();
+  }
+  for (let i = 0; i < 26; i++) { // grape clusters peeking through — maroon ladder body #5B2E19
     const px = R() * w, py = R() * h;
-    c.fillStyle = rgba(0x4b2b5e, 0.9);
-    for (let b = 0; b < 5; b++) { c.beginPath(); c.arc(px + (R() - 0.5) * 7, py + b * 3 - 6, 2.6, 0, 7); c.fill(); }
+    for (let b = 0; b < 5; b++) {
+      c.fillStyle = rgba(R() < 0.28 ? 0x8a4a2c : R() < 0.72 ? 0x5b2e19 : 0x441e11, 0.95);
+      c.beginPath(); c.arc(px + (R() - 0.5) * 7, py + b * 3 - 6, 2.6, 0, 7); c.fill();
+    }
   }
   return toTex(k.canvas);
 }
@@ -783,18 +802,29 @@ export function digDecalTexture(): THREE.CanvasTexture {
 }
 
 /** Water ripple normal-ish scroll map (used as an alpha overlay on the ribbon). */
+/**
+ * D3 (DESIGN_DECISIONS): the river is a GREEN-GREY ladder sampled from canon — shallow
+ * #5B6A52 → signature #455A55 → deep #374C45. No blues. Highlight ripples are pale sage,
+ * never ice-blue. PAL.water/waterDeep blues are only palette.ts legacy (merge request filed).
+ */
 export function waterTexture(): THREE.CanvasTexture {
+  const W_SHALLOW = 0x5b6a52, W_SIG = 0x455a55, W_DEEP = 0x374c45;
   const k = makeCanvas(256); const { c, w, h } = k; const R = mulberry32(809);
-  c.fillStyle = css(PAL.waterDeep); c.fillRect(0, 0, w, h);
+  c.fillStyle = css(W_DEEP); c.fillRect(0, 0, w, h);
+  // broad shallow flats drifting over the deep bed
+  for (let i = 0; i < 14; i++) blobWrap(c, R() * w, R() * h, 18 + R() * 40, rgba(mixHex(W_SHALLOW, W_SIG, R()), 0.5), w, h);
+  c.fillStyle = rgba(W_SIG, 0.55); c.fillRect(0, 0, w, h);
   for (let i = 0; i < 40; i++) {
     const y = R() * h;
-    c.strokeStyle = rgba(PAL.water, 0.6); c.lineWidth = 4 + R() * 10;
+    c.strokeStyle = rgba(mixHex(W_SHALLOW, W_SIG, R() * 0.6), 0.6); c.lineWidth = 4 + R() * 10;
     c.beginPath(); c.moveTo(0, y);
     for (let px = 0; px <= w; px += 12) c.lineTo(px, y + Math.sin(px * 0.09 + i) * 4);
     c.stroke();
   }
-  for (let i = 0; i < 120; i++) stroke(c, R() * w, R() * h, 8 + R() * 26, 0, 1.5, rgba(0xe8f4ff, 0.3));
-  return toTex(k.canvas);
+  for (let i = 0; i < 120; i++) stroke(c, R() * w, R() * h, 8 + R() * 26, 0, 1.5, rgba(0xbcd0bc, 0.26)); // sage glints
+  const t = toTex(k.canvas);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
 }
 
 /** Foam / rapid strip (alpha-tested white froth). */
@@ -827,6 +857,43 @@ export function bridgeStoneTexture(): THREE.CanvasTexture {
   }
   for (let i = 0; i < 24; i++) blobWrap(c, R() * w, R() * h, 4 + R() * 10, rgba(0x3a4048, 0.28), w, h);
   return toTex(k.canvas);
+}
+
+/**
+ * D1 (DESIGN_DECISIONS): bridges are WOOD arched footbridges, timber trio
+ * #A57A38 sun / #8A652D mid / #6B4A1E shade — deck planks laid across the span with
+ * sawn ends, grain streaks and dark gap seams between boards.
+ */
+export function bridgePlankTexture(): THREE.CanvasTexture {
+  const T_SUN = 0xa57a38, T_MID = 0x8a652d, T_SHADE = 0x6b4a1e;
+  const k = makeCanvas(128); const { c, w, h } = k; const R = mulberry32(1103);
+  c.fillStyle = css(T_SHADE); c.fillRect(0, 0, w, h);
+  const boards = 7, bh = h / boards;
+  for (let b = 0; b < boards; b++) {
+    const y0 = b * bh;
+    const tone = R() < 0.4 ? mixHex(T_SUN, T_MID, R()) : mixHex(T_MID, T_SHADE, R() * 0.9);
+    c.fillStyle = css(tone);
+    c.fillRect(0, y0 + 1.5, w, bh - 3);
+    // long grain streaks along the board
+    for (let i = 0; i < 9; i++) {
+      c.strokeStyle = rgba(mixHex(tone, R() < 0.5 ? T_SHADE : T_SUN, 0.5), 0.4);
+      c.lineWidth = 1 + R() * 1.6;
+      const gy = y0 + 3 + R() * (bh - 6);
+      c.beginPath(); c.moveTo(0, gy);
+      for (let px = 0; px <= w; px += 16) c.lineTo(px, gy + Math.sin(px * 0.05 + b * 3 + i) * 1.6);
+      c.stroke();
+    }
+    // sunlit top bevel + dark seam under the next board
+    c.fillStyle = rgba(0xd8b878, 0.22); c.fillRect(0, y0 + 2, w, 1.6);
+    c.fillStyle = rgba(0x2f2109, 0.6); c.fillRect(0, y0 + bh - 1.5, w, 1.8);
+    // sawn butt ends every few boards
+    if (b % 2 === 0) { const ex = R() * (w - 30); c.fillStyle = rgba(0x4a3314, 0.4); c.fillRect(ex, y0 + 2, 3, bh - 4); }
+  }
+  for (let i = 0; i < 18; i++) blobWrap(c, R() * w, R() * h, 3 + R() * 9, rgba(0x2f2109, 0.22), w, h); // wear and damp
+  for (let i = 0; i < 10; i++) blobWrap(c, R() * w, R() * h, 3 + R() * 8, rgba(0xc8a060, 0.16), w, h);  // scuffed sun
+  const t = toTex(k.canvas);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
 }
 
 /** Signpost / notice board text panel. */
