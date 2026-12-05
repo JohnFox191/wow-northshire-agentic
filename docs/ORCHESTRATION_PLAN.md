@@ -158,3 +158,17 @@ making, and the reason two of its claims were rejected with evidence (rage is am
 vfx draw calls are **7** at every tier against ~193 per-pose / ~600 scene-total on a **fill-rate**-bound
 gate). Also declined as gate levers: `#6` static `matrixWorld` freeze and `#9` hover-raycast gating, and the
 avatar "162 draws" figure, which was a scene-total misread — the player is **27 draws** per frame.
+
+## Endgame decision rule (so the ship call cannot stall)
+
+| item | who | deadline rule |
+|---|---|---|
+| **Overdraw kill-or-cure (B42)** | `perf-2c` @ `ctx_6fdb4f923678` — runtime `visible=false`, **no `src/` edits**, Daytona | If no ladder artifacts by the time Round 2b's report lands, **B1 ships as NOT MET with the dressing row `UNMEASURED`**. "Not measured" is a publishable outcome; an open wait is not |
+| **Governor boot policy (B41)** | `perf-render` @ `ctx_234c39ee4440` (re-scoped) | Before/after `pctStall` + `stallsByClass` + time-to-settle in cloud. If the pacing sub-gate passes with the governor live, that half of the restated bar is a genuine win and gets published as one |
+| 4 alive stills (B3, B30–B32) + L2 survivability | QA fleet | Local host admissible (pixel/geometry, not fps). `PASS`/`FAIL`/`UNMEASURABLE` — silence is the only unacceptable answer |
+| State precondition + negative test (HARNESS-15), T-V3 pose rows | `harness-hardening` | Their branch stays unmerged until the fleet's run settles (re-signal rule) |
+
+**Standing rule for every one of these:** the gate does not move. ≥10 fps at CSS 1280×720 adaptive **plus** ≤5 %
+of frames > 250 ms, cloud-measured, native `renderScale = 1.0` row published unsoftened. I have already restated
+it once, in the open, with the build failing the restatement — a second softening would make the first one look
+like what it was trying to avoid.
