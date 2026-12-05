@@ -14,7 +14,7 @@
       "name": "Nebius B300 (Qwen3.8-Flash-Next-NVFP4)",
       "package": "@ai-sdk/openai-compatible",
       "settings": {
-        "baseURL": "http://89.124.38.77:8000/v1",
+        "baseURL": "http://127.0.0.1:8000/v1",
         "apiKey": "{env:B300_API_KEY}",
         "timeout": 300000
       },
@@ -87,7 +87,8 @@
         ],
         "environment": {
           "CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS": "1"
-        }
+        },
+        "cwd": "/workspace/wow-northshire-agentic"
       }
     }
   },
