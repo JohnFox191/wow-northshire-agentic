@@ -29,6 +29,9 @@ const { chromium } = loadPlaywright();
 
 const KIT = ['militia_shortsword', 'pikeman_shield', 'deputies_chainmail',
   'outfitters_boots', 'outfitters_gloves', 'ensign_cloak'];
+/** …and the NAMES, because that is what the HUD stamps into `.bag-slot[data-item]`. */
+const KIT_NAMES = ['Militia Shortsword', 'Pikeman Shield', 'Deputy\'s Chainmail',
+  'Outfitter\'s Boots', 'Outfitter\'s Gloves', 'Ensign Cloak'];
 const UPGRADE = 'militia_warhammer';
 
 // The silhouette stand: the road clearing below the Abbey gate. Facing SOUTH gives a back view over
@@ -79,6 +82,30 @@ async function stuffBag(page) {
   await sleep(900);
 }
 
+/**
+ * Wear the kit exactly the way a player does: find each `.bag-slot` whose data-item matches, and
+ * RIGHT-CLICK its own measured centre. Returns the names actually clicked. This is the lane's whole
+ * claim — that the equip loop is reachable with a mouse — so the harness is not allowed to cheat
+ * it with `__gear.equip()`.
+ */
+async function equipByClick(page, names, log) {
+  const wornList = [];
+  for (const name of names) {
+    const cell = await page.evaluate((want) => {
+      const el = Array.from(document.querySelectorAll('.bag-slot')).find((s) => s.dataset.item === want);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2, tick: el.classList.contains('gearable') };
+    }, name);
+    if (!cell) { if (log) log('no bag cell for ' + name); continue; }
+    await page.mouse.click(cell.x, cell.y, { button: 'right' });
+    await sleep(1300);
+    wornList.push(name);
+    if (log) log(`right-click ${name} @${Math.round(cell.x)},${Math.round(cell.y)} (tick ${cell.tick})`);
+  }
+  return wornList;
+}
+
 /** The measured numbers of an arm, taken at the identical pose. */
 async function measure(page) {
   return await page.evaluate(() => {
@@ -92,12 +119,26 @@ async function measure(page) {
     let meshes = 0;
     g.scene.traverse((o) => { if (/^gearAnchor:/.test(o.name || '')) meshes += o.children.length; });
     const calls = g.renderer.info.render.calls;
+    // the perf lane reads geometry cost off the same row as the visuals, so triangles/vertices are
+    // measured here rather than in a side probe nobody cross-checks
+    let tris = 0, verts = 0;
+    g.scene.traverse((o) => {
+      if (!/^gearAnchor:/.test(o.name || '')) return;
+      o.traverse((m) => {
+        if (!m.isMesh) return;
+        const idx = m.geometry.index, pos = m.geometry.attributes.position;
+        tris += idx ? idx.count / 3 : (pos ? pos.count / 3 : 0);
+        verts += pos ? pos.count : 0;
+      });
+    });
     const gear = g.__gear
       ? { numbers: g.__gear.numbers(), visuals: g.__gear.visuals(), equipped: g.__gear.equipped() }
       : null;
     return {
       swingMin: Math.min.apply(null, swing), swingMax: Math.max.apply(null, swing),
-      lostFrom50Raw: lostRaw, drawCalls: calls, gearMeshes: meshes, gear,
+      lostFrom50Raw: lostRaw, drawCalls: calls, gearMeshes: meshes,
+      gearTriangles: tris, gearVertices: verts, renderTriangles: g.renderer.info.render.triangles,
+      gear,
       equips: (window.__feel || {}).equips,
     };
   });
@@ -155,14 +196,15 @@ async function video(browser, url, out, errors, log) {
   await pose(page, { heroYaw: POSE.yaw, camYaw: POSE.yaw + Math.PI, dist: 9.5, pitch: 0.24 });
   await mark('bag full, nothing worn yet');
 
-  // 1) the game dresses the recruit the moment the rewards land (auto-equip, no player knowledge needed)
-  await page.evaluate((ids) => { ids.forEach((id) => window.__WOW_DEBUG__.gm.addBag(id, 1)); }, KIT);
-  await sleep(4200);
+  // 1) THE LOOP, THE WAY A PLAYER DOES IT: six right-clicks on the bag bar, one per cell.
+  //    (Auto-equip used to dress him here; it broke the bag contract — see GearSystem.onAcquired.)
+  const wornByClick = await equipByClick(page, KIT_NAMES, log);
+  await sleep(1400);
   const dressed = await page.evaluate(() => ({
     visuals: window.__game.__gear.visuals(), equips: window.__feel.equips,
-    numbers: window.__game.__gear.numbers(),
+    numbers: window.__game.__gear.numbers(), bag: window.__game.loot.bag.length,
   }));
-  await mark('auto-dressed: sword+shield+plate+helm+cloak');
+  await mark('six right-clicks: sword+shield+plate+helm+cloak worn');
 
   // 2) run at the camp with the kit on, so the gear visibly follows the run cycle
   await page.evaluate((c) => {
@@ -242,7 +284,7 @@ async function video(browser, url, out, errors, log) {
     encode = { ok: false, frames: n, fps, error: String(e).slice(0, 220) };
   }
   log('video ' + JSON.stringify(encode));
-  return { build: arm.ident.build, bundle: arm.ident.bundle, dressed, fight: t1, upgraded, meal, encode };
+  return { build: arm.ident.build, bundle: arm.ident.bundle, wornByClick, dressed, fight: t1, upgraded, meal, encode };
 }
 
 /**
@@ -287,14 +329,19 @@ const PHASE = (process.env.PHASE || 'all').toLowerCase();
   // a chat line or a damage floater is a draw call too, and the cross-arm delta is noisy by ±1-2.
   await pose(after.page, FRAMES[0][1]);
   const bareCalls = await after.page.evaluate(() => window.__game.renderer.info.render.calls);
+  const bareTris = await after.page.evaluate(() => window.__game.renderer.info.render.triangles);
   const bareMeshes = await after.page.evaluate(() => {
     let k = 0; window.__game.scene.traverse((o) => { if (/^gearAnchor:/.test(o.name || '')) k += o.children.length; });
     return k;
   });
   await stuffBag(after.page);
-  await after.page.evaluate((ids) => { ids.forEach((id) => window.__game.__gear.equip(id)); }, KIT);
+  // The after arm is dressed the way a player dresses himself: one right-click per bag cell, aimed at
+  // the cell's own bounding box. No auto-equip, no API shortcut — the claim is that the loop is
+  // reachable with a mouse, so the harness uses a mouse.
+  const worn = await equipByClick(after.page, KIT_NAMES);
+  if (worn.length !== KIT.length) log('WARNING: right-clicked ' + worn.length + '/' + KIT.length + ' cells: ' + worn.join(','));
   await sleep(1400);
-  telemetry.arms.afterBaseline = { drawCalls: bareCalls, gearMeshes: bareMeshes, bagEmpty: true };
+  telemetry.arms.afterBaseline = { drawCalls: bareCalls, renderTriangles: bareTris, gearMeshes: bareMeshes, bagEmpty: true };
   await pose(after.page, FRAMES[0][1]);
   telemetry.arms.after = await measure(after.page);
   telemetry.arms.after.ident = after.ident;
@@ -313,6 +360,8 @@ const PHASE = (process.env.PHASE || 'all').toLowerCase();
     addedDrawCallsCrossArm: b.drawCalls - a.drawCalls,
     addedMeshesSamePage: b.gearMeshes - (telemetry.arms.afterBaseline?.gearMeshes ?? b.gearMeshes),
     addedDrawCallsSamePage: b.drawCalls - (telemetry.arms.afterBaseline?.drawCalls ?? b.drawCalls),
+    gearTriangles: b.gearTriangles, gearVertices: b.gearVertices,
+    addedRenderTrianglesSamePage: b.renderTriangles - (telemetry.arms.afterBaseline?.renderTriangles ?? b.renderTriangles),
     equips: b.equips,
     visuals: b.gear ? b.gear.visuals : null,
     numbers: b.gear ? b.gear.numbers : null,
