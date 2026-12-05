@@ -43,8 +43,12 @@ import { LANDMARKS, OBJECTIVE_POINTS } from '../data/layout';
  *                        walking in from the south never has a wolf in front of the gate.
  * Wolves are `defensive` (MOB_STATS.aggro 0 — they only answer the first blow), so "away from
  * the gate" is about the walk not being blocked, not about an unprovoked attack.
- * Result: 10 wolves inside the western arc (-30,-48)→(-44,-55)→(-56,-45)→(-60,24)→(-44,12),
- * so eight meat is one sweep with respawns as slack, not a waiting room.
+ * Result: NINE wolves stand inside the western arc the arrow points to — 3 shared (wolfSpot1's
+ * two + one at -56,-45) plus my six at (-30,-45)→(-60,23)→(-43,12) — so eight meat is ONE
+ * sweep of the ground the quest actually sends you across, with respawns as slack rather than
+ * a waiting room. (Shared-data finding, not mine to change: data/spawns.ts:63 splits the
+ * wolfSpot1 pair into wolfA = timber+young but wolfC/wolfD are singletons of mixed kind, so the
+ * shipped "pairs" are not all canon timber+young pairs; every pair added here is one of each.)
  *
  * ── WHY THIS GANG (mission item 2: the entourage, and it must stay beatable) ───────────────
  * Willem's bounty text is canonical and it promises a GANG ("Garrick has gathered a gang of

@@ -413,12 +413,36 @@ const EV = {
     return q ? q.objectives.join('|') : null;
   };
 
+  /** Release Spirit through the real death-overlay button, then step back to safe ground.
+   *  A dead player cannot accept, count or turn in anything, so every phase calls this. */
+  const revive = async (safePose) => {
+    const st = await page.evaluate(() => ({
+      dead: !!(window.__WOW_DEBUG__ && window.__WOW_DEBUG__.state().dead),
+      overlay: !!document.querySelector('#death-overlay:not(.hidden)'),
+    }));
+    if (!st.dead && !st.overlay) return false;
+    try { await page.locator('#death-overlay .release').first().click({ timeout: 6000 }); }
+    catch (e) {
+      useAssistOnce('in-page click on #death-overlay .release (Release Spirit)');
+      await page.evaluate(() => { const b = document.querySelector('#death-overlay .release'); if (b) b.click(); });
+    }
+    await waitFrames(8, 8000);
+    const back = await page.evaluate(() => ({
+      dead: !!(window.__WOW_DEBUG__ && window.__WOW_DEBUG__.state().dead),
+      overlay: !!document.querySelector('#death-overlay:not(.hidden)'),
+    }));
+    step('revive', 'mouse_click(#death-overlay .release)', !back.dead && !back.overlay, st);
+    if (safePose) { await page.evaluate(EV.tp, { x: safePose[0], z: safePose[1], face: safePose }); await waitFrames(6, 6000); }
+    return true;
+  };
+
   // ---------------------------------------------------------------- real combat
   let keymap = {};
   const fightLog = [];
   /** Real fight: Tab-target the given mob, then only real key presses. Samples HP every game-second. */
   const fight = async (targetId, opts) => {
     const o = opts || {};
+    await revive();                       // a corpse cannot fight; Release Spirit first if so
     const t0 = Date.now();
     let sampled = 0;
     let picked = false;
@@ -569,27 +593,47 @@ const EV = {
       useAssist(`gm.grantXp(400) → level ${lv} (Classic L1→2 XP; the quest gate, not the content)`);
       await waitFrames(8, 8000);
 
-      // 3. Eagan's `!` marker, standing in front of him, BEFORE any panel
+      // 2b. THE HANDSHAKE. data/quests.ts:93 gates Wolves Across the Border on `eagan_peltskinner`
+      //     (canon quest id 5261: Willem points you at the skinners' hut, objective
+      //     `interact:eagan`, turn-in AT Eagan). Skipping this row is what made the first two
+      //     probe runs come back with an empty dialogue — Eagan only offers Wolves once 5261 is done.
+      const w2 = await talkTo('willem');
+      result.willem_rows_prologue = w2 ? w2.rows : null;
+      await clickRow('offer', /Eagan/i);
+      if ((await page.evaluate(EV.dlg)).has_accept) await clickStone('accept');
+      result.q_eagan_after_accept = await qStatus('eagan_peltskinner');
+      await closeDlg();
+
+      // 3. stand in front of Eagan and photograph the marker he carries for the player
+      //     (a `?` for the 5261 turn-in that is waiting on the talk, before any panel is open)
       const epos = await npcPos('eagan');
       await page.evaluate(EV.tp, { x: epos.x + 5.2, z: epos.z + 5.6, face: [epos.x, epos.z] });
       await page.evaluate(EV.aim, { x: epos.x, z: epos.z });
       await waitFrames(12, 12000);
-      result.markers_at_eagan = await page.evaluate(EV.markers);
+      result.markers_at_eagan_handshake = await page.evaluate(EV.markers);
       result.np_at_eagan = await page.evaluate(EV.nameplates);
-      shots.push(await shot('wolves_01_eagan_marker'));
+      shots.push(await shot('wolves_01_eagan_handshake_marker'));
 
-      // 4. Eagan's dialogue: turn in Eagan Peltskinner, then take Wolves Across the Border
+      // 4. the real `E` counts the interact:eagan objective, then the turn-in row is right there
       const ed = await talkTo('eagan');
       result.eagan_rows = ed ? ed.rows : null;
       await clickRow('turnin', /Eagan/i);
       if ((await page.evaluate(EV.dlg)).has_complete) await clickStone('complete');
       result.q_eagan_done = await qStatus('eagan_peltskinner');
-      await waitFrames(4, 4000);
-      const ed2 = await page.evaluate(EV.dlg);
-      if (!ed2.visible) await talkTo('eagan');
+      await closeDlg();
+      await waitFrames(5, 5000);
+
+      // 4b. NOW the `!` appears over Eagan: Wolves Across the Border became available
+      await page.evaluate(EV.aim, { x: epos.x, z: epos.z });
+      await waitFrames(10, 10000);
+      result.markers_at_eagan = await page.evaluate(EV.markers);
+      shots.push(await shot('wolves_02_eagan_offer_marker'));
+
+      // 4c. and its offer panel, with the objective line the hunt is built from
+      await talkTo('eagan');
       const offerView = await clickRow('offer', /Wolves/i);
       result.offer_view = offerView ? { title: offerView.quest_title, objectives: offerView.objectives, rewards: offerView.rewardChoices, buttons: offerView.buttons, body: offerView.body } : null;
-      shots.push(await shot('wolves_02_eagan_offer'));
+      shots.push(await shot('wolves_03_eagan_offer'));
       if ((await page.evaluate(EV.dlg)).has_accept) await clickStone('accept');
       result.q_wolves_after_accept = await qStatus('wolves_across_the_border');
       await closeDlg();
@@ -631,12 +675,12 @@ const EV = {
         const have = parseInt((obj || '').split('(')[1] || '0', 10) || 0;
         meatHave = have;
         kills.push({ id: w.id, kind: w.kind, outcome: f.outcome, sec: f.sec, looted: taken, bag_before: bagBefore, bag_after: after.bag, obj, hp_end: f.hp_end });
-        if (kills.length === 3) shots.push(await shot(`wolves_03_tracker_${have}of8`));
+        if (kills.length === 3) shots.push(await shot(`wolves_05_tracker_${have}of8`));
         if (!killed && f.outcome === 'player_died') break;
       }
       result.kills = kills; result.meat_have_real = meatHave;
       result.real_kills = kills.filter((k) => k.outcome === 'target_dead').length;
-      shots.push(await shot(`wolves_03_tracker_${meatHave}of8`));
+      shots.push(await shot(`wolves_05_tracker_final_${meatHave}of8`));
       result.tracker_mid = await page.evaluate(EV.tracker);
 
       // 6. finish the count. Real killing first; if the sandbox clock runs short the remainder
@@ -655,7 +699,7 @@ const EV = {
       const tv = await page.evaluate(EV.dlg);
       result.turnin_view = { title: tv.quest_title, body: tv.body, xp: tv.xpLine, rewards: tv.rewardChoices, buttons: tv.buttons, objectives: tv.objectives };
       const picked = await clickChoice(/Shoes|Bracers/i);
-      shots.push(await shot('wolves_04_turnin_choice'));
+      shots.push(await shot('wolves_06_turnin_choice'));
       await clickStone('complete');
       result.q_wolves_done = await qStatus('wolves_across_the_border');
       result.turnin_pick = picked;
@@ -667,12 +711,21 @@ const EV = {
 
     // ================================================================ DEFIAIS
     if (CHAIN === 'defias') {
-      // A Threat Within is not one of MY two chains — it is only the gate they hang on, so the
-      // budget spends it through the same public QuestSystem calls its buttons make (the real
-      // Willem→McBride dialogue walk is driven in the wolves run and in quest_turnin_chain.cjs).
-      await page.evaluate(EV.gm, { fn: 'accept', arg: 'a_threat_within' });
-      await page.evaluate(EV.gm, { fn: 'turnIn', arg: 'a_threat_within' });
-      useAssist(`gm.accept/turnIn('a_threat_within') — the L1 prologue that gates both lines (its own dialogue is driven for real in CHAIN=wolves)`);
+      // A Threat Within is not one of MY two chains, but Brotherhood of Thieves is hard-gated on
+      // it (data/quests.ts:108 `requires: ['a_threat_within']`), and QuestSystem.turnIn refuses a
+      // quest whose objective has not counted (proved by the d1/d2 probes: gm.accept + gm.turnIn
+      // left the quest 'active' and every later offer row empty). So the gate is WALKED: Willem's
+      // offer row → Accept, then the real `E` on McBride, which is the objective itself
+      // (`interact:mcbride`), then his Complete stone. ~12 s of wall, zero assistance.
+      const w1 = await talkTo('willem');
+      result.willem_rows_prologue = w1 ? w1.rows : null;
+      await clickRow('offer', /Threat/i);
+      if ((await page.evaluate(EV.dlg)).has_accept) await clickStone('accept');
+      await closeDlg();
+      const mc = await talkTo('mcbride');
+      result.mcbride_rows = mc ? mc.rows : null;
+      await clickRow('turnin', /Threat/i);
+      if ((await page.evaluate(EV.dlg)).has_complete) await clickStone('complete');
       result.q_threat_done = await qStatus('a_threat_within');
       await closeDlg();
       const lv = await page.evaluate(EV.gm, { fn: 'grantXp', arg: 2250 });
@@ -738,6 +791,7 @@ const EV = {
       const tv1 = await page.evaluate(EV.dlg);
       result.brotherhood_turnin = { title: tv1.quest_title, rewards: tv1.rewardChoices, buttons: tv1.buttons, xp: tv1.xpLine };
       await clickChoice(/Militia/i);
+      shots.push(await shot('defias_03_brotherhood_choice'));
       await clickStone('complete');
       result.q_bandanas_done = await qStatus('brotherhood_of_thieves');
       await waitFrames(4, 4000);
@@ -755,12 +809,14 @@ const EV = {
       result.q_bounty = await qStatus('bounty_garrick_padfoot');
       await closeDlg();
 
-      // ---- the camp at the shack. Pose: 13 m south of the door, outside the 9 m sight-aggro of
-      //      every body (so the shot is of a live camp, not of a fight already lost), which is
-      //      inside the 19 m nameplate cull, so Garrick's plate renders.
-      const POSE_SHOT = { x: 112, z: 74 }, POSE_DOOR = { x: 106, z: 66 },
-        POSE_PICKET_LANE = { x: 100, z: 55.5 }, POSE_PICKET_EAST = { x: 118.5, z: 73 };
+      // ---- the camp at the shack. POSE_SHOT is 17 m from Garrick's home: outside his 7 m roam
+      //      + 9 m sight-aggro (so the photo is of a live camp, not of a fight already lost) and
+      //      still inside the 19 m nameplate cull (Nameplates.ts:7), so the door pair's plates
+      //      and the east picket's plate all render at 1280×720.
+      const POSE_SHOT = { x: 114, z: 78 }, POSE_DOOR = { x: 106, z: 66 },
+        POSE_PICKET_LANE = { x: 94, z: 44 }, POSE_PICKET_EAST = { x: 128, z: 77 };
       const pose = async (p, face) => {
+        await revive();
         await page.evaluate(EV.tp, { x: p.x, z: p.z, face: face || [112, 60] });
         await page.evaluate(EV.aim, { x: face ? face[0] : 112, z: face ? face[1] : 60 });
         await waitFrames(14, 14000);
@@ -768,28 +824,38 @@ const EV = {
       await pose(POSE_SHOT, [111.6, 60.9]);
       result.shack_camp = await page.evaluate(EV.thugsNear, { x: 112, z: 60 });
       result.nameplates_at_shack = await page.evaluate(EV.nameplates);
-      shots.push(await shot('defias_03_garrick_gang'));
+      shots.push(await shot('defias_04_garrick_gang'));
 
-      // ---- the fight, in the order the quest text implies and time-guarded so the turn-in
-      //      always happens. Garrick first because only he carries the head; his linked thug
-      //      answers him, the two pickets are > 12 m out and stay out of this one.
+      // ---- the fight, in the order the quest text implies ("not an easy man to reach") and
+      //      time-guarded so the turn-in always happens. Garrick first, because only he carries
+      //      `loot:garricks_head`: his one linked thug answers him at any distance (the wiki's
+      //      wording of the pair), the two pickets are 17-18 m out and stay out of that fight.
+      //      Each phase's pose is chosen so it is ≥ 12 m from any body NOT meant to join it —
+      //      that spacing is exactly what the d2 probe killed a Level 5 for ignoring.
       const campFights = [];
       const garrick = (result.shack_camp || []).find((c) => c.kind === 'garrick_padfoot');
       const lanePicket = (result.shack_camp || []).find((c) => c.kind === 'defias_thug' && !c.packId && c.x < 110);
       const eastPicket = (result.shack_camp || []).find((c) => c.kind === 'defias_thug' && !c.packId && c.x > 110);
-      const phase = async (name, at, face, targetId, needS) => {
+      const phase = async (name, at, face, targetId, needS, retries) => {
         if (left() < needS) { campFights.push({ phase: name, skipped: 'budget ' + Math.round(left()) + 's left, needs ' + needS + 's' }); return null; }
-        await pose(at, face);
-        const f = await fight(targetId, { maxWallMs: Math.min(70000, (left() - needS + 20) * 1000), bigFight: true, reserveS: needS - 15 });
-        campFights.push({ phase: name, at, outcome: f.outcome, sec: f.sec, hp_end: f.hp_end, targeted: targetId });
+        let f = null;
+        for (let attempt = 0; attempt <= (retries || 0); attempt++) {
+          await pose(at, face);
+          f = await fight(targetId, { maxWallMs: Math.min(70000, (left() - needS + 20) * 1000), bigFight: true, reserveS: needS - 15 });
+          campFights.push({ attempt, phase: name, at, outcome: f.outcome, sec: f.sec, hp_end: f.hp_end, targeted: targetId });
+          if (f.outcome === 'target_dead') break;
+          await revive([114, 84]);          // fall back behind the shack, out of every sight line
+        }
         return f;
       };
-      await phase('door_pair', POSE_DOOR, [111.6, 60.9], garrick && garrick.id, 70);
+      await phase('door_pair', POSE_DOOR, [111.6, 60.9], garrick && garrick.id, 70, 1);
       // loot Garrick's corpse for real (E → loot tiles); every other corpse is a fallback, and
       // an unlooted corpse hands its quest item over at fade anyway (Loot.autoCollectQuestItems).
       const headLoot = [];
       for (const c of [garrick, (result.shack_camp || []).find((x) => x.packId === 'garrick' && x.kind === 'defias_thug')].filter(Boolean)) {
-        await page.evaluate(EV.tp, { x: c.x + 1.2, z: c.z + 1.2, face: [c.x, c.z] });
+        // where is the body NOW? (the pair chases, so the home position may be 10 m from the corpse)
+        const live = (await page.evaluate(EV.mobs)).find((m) => m.id === c.id) || c;
+        await page.evaluate(EV.tp, { x: live.x + 1.2, z: live.z + 1.2, face: [live.x, live.z] });
         await waitFrames(4, 5000);
         const taken = await lootNearest();
         headLoot.push({ corpse: c.kind, taken });
@@ -797,8 +863,8 @@ const EV = {
         if (parseInt((o || '').match(/\((\d+)/) ? (o || '').match(/\((\d+)/)[1] : '0', 10) >= 1) break;
       }
       result.head_loot = headLoot;
-      await phase('picket_lane', POSE_PICKET_LANE, lanePicket ? [lanePicket.x, lanePicket.z] : [101.8, 51.5], lanePicket && lanePicket.id, 40);
-      await phase('picket_east', POSE_PICKET_EAST, eastPicket ? [eastPicket.x, eastPicket.z] : [122, 68.7], eastPicket && eastPicket.id, 35);
+      await phase('picket_lane', POSE_PICKET_LANE, lanePicket ? [lanePicket.x, lanePicket.z] : [99, 47.2], lanePicket && lanePicket.id, 34);
+      await phase('picket_east', POSE_PICKET_EAST, eastPicket ? [eastPicket.x, eastPicket.z] : [125.2, 71.4], eastPicket && eastPicket.id, 30);
       result.camp_fights = campFights;
       result.mob_state_after = (await page.evaluate(EV.mobs)).filter((m) => /garrick|thug/.test(m.kind)).map((m) => `${m.kind}:${m.alive ? 'alive' : 'dead'}`);
       result.after_fight = await brief();
@@ -821,7 +887,7 @@ const EV = {
       const tv2 = await page.evaluate(EV.dlg);
       result.bounty_turnin_view = { title: tv2.quest_title, body: tv2.body, xp: tv2.xpLine, rewards: tv2.rewardChoices, buttons: tv2.buttons, objectives: tv2.objectives };
       const pick = await clickChoice(/Tapered|Layered|Ensign/i);
-      shots.push(await shot('defias_04_bounty_choice'));
+      shots.push(await shot('defias_06_bounty_choice'));
       await clickStone('complete');
       result.q_bounty_done = await qStatus('bounty_garrick_padfoot');
       result.bounty_pick = pick;
