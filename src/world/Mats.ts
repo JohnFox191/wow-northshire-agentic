@@ -8,7 +8,8 @@ import { PAL } from '../data/palette';
 import { lam, uni } from './Kit';
 import { atlasTexture, cardTexture, roofTexture, bannerTexture, roseWindowTexture, lancetTexture,
   glowTexture, sunTexture, puffTexture, plankTexture, hayTexture, soilTexture, waterTexture,
-  foamTexture, bridgePlankTexture, signTexture, grapeTexture, digDecalTexture } from './ProceduralTextures';
+  foamTexture, bridgePlankTexture, signTexture, grapeTexture, digDecalTexture,
+  rippleDetailTexture, sunGlintTexture } from './ProceduralTextures';
 
 export interface Mats {
   atlas: THREE.MeshLambertMaterial;
@@ -25,7 +26,7 @@ export interface Mats {
   hay: THREE.MeshLambertMaterial;
   soil: THREE.MeshLambertMaterial;
   bridge: THREE.MeshLambertMaterial;
-  water: THREE.MeshLambertMaterial;
+  water: THREE.MeshPhongMaterial;
   foam: THREE.MeshBasicMaterial;
   mist: THREE.MeshBasicMaterial;
   glowWarm: THREE.MeshBasicMaterial;
@@ -63,9 +64,11 @@ export function buildMats(): Mats {
     soil: lam('soilT', { map: soilTexture() }),
     // D1: bridges are timber, not masonry — deck planks in the Elwynn trio
     bridge: lam('bridge', { map: bridgePlankTexture() }),
-    // D3: the green-grey ladder lives in waterTexture itself; tint stays near-neutral sage
-    water: lam('water', { map: waterTexture(), color: 0xcfe4ee, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }),
-    foam: uni('foam', { map: foamTexture(), color: 0xf2fbff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }),
+    // B8 (QA round3): sunlit azure water. Phong base = honest sun specular on moving water;
+    // the shader patch adds a second finer ripple layer scrolling at its own rate/angle and an
+    // additive sun-glint sparkle through a view-angle fresnel mask. Textures stay azure, not white.
+    water: buildWaterMat(),
+    foam: uni('foam', { map: foamTexture(), color: 0xeef8ff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }),
     // D4: waterfall mist is a thin veil — canon caps it at α ≤ 0.15
     mist: uni('mist', { map: puffTexture(), color: 0xe8f2e6, transparent: true, opacity: 0.14, depthWrite: false }),
     glowWarm: uni('glowWarm', { map: glowTexture(), color: 0xffc069, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
@@ -92,4 +95,46 @@ const lancets: THREE.MeshBasicMaterial[] = [];
 export function lancetMat(i = 0): THREE.MeshBasicMaterial {
   if (!lancets[i]) lancets[i] = uni('lancet' + i, { map: lancetTexture(1 + i * 7) });
   return lancets[i]!;
+}
+
+/**
+ * B8 (QA round3): the river water material. MeshPhong gives an honest sun specular that
+ * moves with camera + sun; the map_fragment patch multiplies a SECOND finer ripple detail
+ * map (uRipple, its own scroll offset — two-layer drift), and emissivemap_fragment adds a
+ * sparse sun-glint sparkle (uGlint) masked by a fresnel-ish view-angle term so the sheen
+ * tracks the camera without the river becoming a white mirror. Animated offsets live in
+ * material.userData.waterU and are advanced by World.update's river block.
+ */
+function buildWaterMat(): THREE.MeshPhongMaterial {
+  const m = new THREE.MeshPhongMaterial({
+    map: waterTexture(), color: 0xd8ecf4, transparent: true, opacity: 0.88,
+    depthWrite: false, side: THREE.DoubleSide, shininess: 26, specular: 0x86bdd8,
+  });
+  const waterU = {
+    uRipple: { value: rippleDetailTexture() },
+    uGlint: { value: sunGlintTexture() },
+    uRipOff: { value: new THREE.Vector2(0, 0) },
+    uGlintOff: { value: new THREE.Vector2(0, 0) },
+  };
+  m.userData.waterU = waterU;
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, waterU);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uRipple;\nuniform sampler2D uGlint;\nuniform vec2 uRipOff;\nuniform vec2 uGlintOff;')
+      .replace('#include <map_fragment>', `
+        vec4 wcol = texture2D( map, vMapUv );
+        // finer ripple detail scrolled at its own rate/angle (uRipOff) — the two-layer drift
+        float rip = texture2D( uRipple, vMapUv * vec2( 2.35, 1.7 ) + uRipOff ).r;
+        diffuseColor *= vec4( wcol.rgb * ( 0.78 + rip * 0.46 ), wcol.a );
+      `)
+      .replace('#include <emissivemap_fragment>', `
+        #include <emissivemap_fragment>
+        // fake sun glint: sparse sparkle texture masked by a fresnel-ish view term
+        float wFres = 1.0 - abs( dot( normal, normalize( vViewPosition ) ) );
+        float wGlint = texture2D( uGlint, vMapUv * vec2( 3.2, 2.1 ) + uGlintOff ).r;
+        totalEmissiveRadiance += vec3( 0.38, 0.56, 0.72 ) * wGlint * ( 0.25 + 0.75 * wFres * wFres );
+      `);
+  };
+  m.customProgramCacheKey = () => 'northshire-water';
+  return m;
 }
