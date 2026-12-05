@@ -496,7 +496,12 @@ function buildInterior(k: Kit, ctx: Ctx, mats: Mats, terrace: number, out: THREE
   // furnishings: altar table, candles, weapon rack, bookcase, trestle table, benches
   k.boxTileM(tileMat('limestone', 0xe4dcc8), 3.0, 1.1, 1.4, { p: [0, terrace + 0.55, NAVE_Z0 + 3.2] }, 1.5, 1.06);
   k.box(mats.plank, 3.4, 0.16, 1.7, { p: [0, terrace + 1.18, NAVE_Z0 + 3.2] }, 1.1, 1.1);
-  k.flatBox(PAL.bannerBlue, 3.4, 0.7, 0.06, { p: [0, terrace + 0.85, NAVE_Z0 + 4.06] });
+  // The altar's frontal cloth. QA round 3 caught this as "a flat blue box floating in front of
+  // the altar": it hung 0.16 m in front of the tiled table body and its top edge floated below
+  // the mensa plank, so nothing it touched made it read as cloth. It is now the width of the
+  // table body (so the oak plank frames it), flush with the plank's front face, and its top edge
+  // tucked up under the plank — a hanging frontal, attached to something.
+  k.flatBox(PAL.bannerBlue, 2.92, 0.78, 0.06, { p: [0, terrace + 0.78, NAVE_Z0 + 4.01] });
   for (const sx of [-1, 1]) {
     k.cylT(mats.atlas, 'limestone', 0.12, 0.16, 1.5, 6, { p: [sx * 2.4, terrace + 1.9, NAVE_Z0 + 3.4] }, 1, 1.1);
     k.box(mats.hay, 0.1, 0.5, 0.1, { p: [sx * 2.4, terrace + 2.85, NAVE_Z0 + 3.4] }, 1, 1.6);
