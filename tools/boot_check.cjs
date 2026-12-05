@@ -21,5 +21,6 @@ const { execSync } = require('child_process');
   await page.screenshot({ path: '/tmp/opencode/boot_check.jpg', type: 'jpeg', quality: 90 });
   await browser.close();
   console.log(JSON.stringify({ url, ready, std, errors }));
-  if (errors.length || +std < 2) process.exit(1);
+  // NOTE: ImageMagick fx:standard_deviation is NORMALIZED 0..1. Healthy rendered scene ≈ 0.08-0.35.
+  if (errors.length || +std < 0.04) process.exit(1);
 })().catch((e) => { console.error('BOOT FAIL', e); process.exit(1); });
