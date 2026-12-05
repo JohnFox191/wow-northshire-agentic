@@ -218,7 +218,21 @@ declare global {
       mobs(): DebugSnapshot['mobs'];
       npcs(): DebugSnapshot['npcs'];
       teleport(x: number, z: number): void;
+      aimAt(x: number, z: number): void;
+      screenPos(x: number, y: number, z: number): { x: number; y: number; inFront: boolean };
+      enemyScreenPos(id: string): { x: number; y: number; inFront: boolean; name: string; alive: boolean } | null;
+      npcScreenPos(id: string): { x: number; y: number; inFront: boolean } | null;
       nearestList(radius: number): { id: string; name: string; dist: number; kind: string }[];
+      gm: {
+        accept(internal: string): boolean;
+        turnIn(internal: string, choice?: string): boolean;
+        interactNpc(npcId: string): boolean;
+        setHp(v: number): number;
+        damagePlayer(v: number): number;
+        addBag(itemId: string, n?: number): number;
+        killAll(kind: string): number;
+        aggroAll(kind?: string): number;
+      };
     };
   }
 }
@@ -265,7 +279,43 @@ export function installDebugApi(game: Game): void {
     },
     /** world → screen pixels (for automated playtests that need to click a mob) */
     screenPos: (x: number, y: number, z: number) => projectToScreen(x, y, z),
-    enemyScreenPos: (id: string) => {
+    /**
+     * Playtest-only state setters so a QA pass can isolate ONE late system (death/respawn,
+     * the 8-kill objective, the level-up burst) without re-walking the whole chain for
+     * ten minutes at SwiftShader frame rates. They only call the same public methods the
+     * UI calls; nothing in the shipped game path reads them.
+     */
+    gm: {
+      accept: (internal: string) => RT.quests?.accept(internal) ?? false,
+      turnIn: (internal: string, choice?: string) => RT.quests?.turnIn(internal, choice) ?? false,
+      /** remote-control the interact key's NPC pick (same public call the E key makes) */
+      interactNpc: (npcId: string) => { RT.npc?.interact(npcId); return RT.openNpcId === npcId; },
+      setHp: (v: number) => {
+        const c = RT.combat;
+        if (!c) return 0;
+        c.playerHp = Math.max(1, Math.min(c.playerHpMax, v));
+        game.bus.emit('health.changed', { hp: Math.round(c.playerHp), max: c.playerHpMax });
+        return Math.round(c.playerHp);
+      },
+      damagePlayer: (v: number) => { RT.combat?.onPlayerHit(v); return RT.combat ? Math.round(RT.combat.playerHp) : 0 },
+      addBag: (itemId: string, n = 1) => { RT.loot?.grant(itemId, n); return RT.loot?.bag.length ?? 0 },
+      killAll: (kind: string) => {
+        let n = 0;
+        for (const m of RT.enemy?.mobs ?? []) {
+          if (!m.alive || (kind && kind !== 'any' && m.kind !== kind)) continue;
+          RT.enemy?.kill(m, true); n++;
+        }
+        return n;
+      },
+      aggroAll: (kind?: string) => {
+        let n = 0;
+        for (const m of RT.enemy?.mobs ?? []) {
+          if (!m.alive || (kind && kind !== 'any' && m.kind !== kind)) continue;
+          RT.enemy?.aggro(m, false); n++;
+        }
+        return n;
+      },
+    },    enemyScreenPos: (id: string) => {
       const m = RT.enemy?.find(id);
       if (!m) return null;
       // click anchor = torso centre, NOT the nameplate height: a wolf's back is ~0.6 m

@@ -24,8 +24,8 @@ export const SPAWNS: SpawnDef[] = [
   // Defias Thugs — the vineyards across the river (hostile)
   { kind: 'defias_thug', count: 3, center: LANDMARKS.vineyard, radius: 15, respawn: 30 },
   // Garrick Padfoot + one thug companion at the shack east of the vineyards
-  { kind: 'garrick_padfoot', count: 1, center: LANDMARKS.garrickShack, radius: 7, respawn: 45, elite: true },
-  { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.garrickShack.x - 7, z: LANDMARKS.garrickShack.z + 3 }, radius: 6, respawn: 30 },
+  { kind: 'garrick_padfoot', count: 1, center: LANDMARKS.garrickShack, radius: 7, packId: 'garrick', respawn: 45, elite: true },
+  { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.garrickShack.x - 7, z: LANDMARKS.garrickShack.z + 3 }, radius: 6, packId: 'garrick', respawn: 30 },
 ];
 
 export interface MobDrop { item: string; chance: number; count: number }
@@ -43,7 +43,10 @@ export interface MobStats {
   chaseSpeed: number;
   fleeSpeed: number;
   aggro: number;        // passive aggro radius (0 = defensive, must be attacked)
-  assistRadius: number; // pack aggro: same packId/kind mobs within this radius join
+  /** same-KIND mobs within this radius answer the call. 0 = no assistance: Classic mobs
+   *  do not chain unless they hunt as a pack, and the lore §6 pack link (the wolf pair,
+   *  Garrick + his thug) is carried by SpawnDef.packId, which works at any distance. */
+  assistRadius: number;
   leash: number;
   aggression: AggroType;
   copper: [number, number];
@@ -59,7 +62,7 @@ export interface MobStats {
 export const MOB_STATS: Record<MobKind, MobStats> = {
   kobold_vermin: {
     name: 'Kobold Vermin', level: 2, hp: 65, dmg: [4, 6], swingTime: 2, xp: 35,
-    wanderSpeed: 1.6, chaseSpeed: 4.1, fleeSpeed: 4.6, aggro: 0, assistRadius: 10, leash: 45,
+    wanderSpeed: 1.6, chaseSpeed: 4.1, fleeSpeed: 4.6, aggro: 0, assistRadius: 0, leash: 45,
     aggression: 'defensive', copper: [4, 6],
     drops: [{ item: 'kobold_scalp', chance: 0.3, count: 1 }],
     aggroLine: 'You no take candle!', fleeLine: 'Yiieeeee! Me run!', aggroSfx: 'kobold_squeak',
@@ -67,7 +70,7 @@ export const MOB_STATS: Record<MobKind, MobStats> = {
   },
   kobold_worker: {
     name: 'Kobold Worker', level: 3, hp: 110, dmg: [6, 8], swingTime: 2.1, xp: 65,
-    wanderSpeed: 1.5, chaseSpeed: 4.3, fleeSpeed: 4.8, aggro: 0, assistRadius: 10, leash: 45,
+    wanderSpeed: 1.5, chaseSpeed: 4.3, fleeSpeed: 4.8, aggro: 0, assistRadius: 0, leash: 45,
     aggression: 'defensive', copper: [6, 10],
     drops: [{ item: 'kobold_scalp', chance: 0.35, count: 1 }, { item: 'small_wooden_hammer', chance: 0.12, count: 1 }],
     aggroLine: 'You no take candle!', fleeLine: 'Yiieeeee! Me run!', aggroSfx: 'kobold_squeak',
@@ -75,7 +78,7 @@ export const MOB_STATS: Record<MobKind, MobStats> = {
   },
   kobold_laborer: {
     name: 'Kobold Laborer', level: 4, hp: 135, dmg: [7, 9], swingTime: 2.2, xp: 80,
-    wanderSpeed: 1.4, chaseSpeed: 4.4, fleeSpeed: 5, aggro: 0, assistRadius: 11, leash: 45,
+    wanderSpeed: 1.4, chaseSpeed: 4.4, fleeSpeed: 5, aggro: 0, assistRadius: 0, leash: 45,
     aggression: 'defensive', copper: [9, 15],
     drops: [
       { item: 'small_wooden_hammer', chance: 0.3, count: 1 },
@@ -86,7 +89,7 @@ export const MOB_STATS: Record<MobKind, MobStats> = {
   },
   timber_wolf: {
     name: 'Timber Wolf', level: 2, hp: 72, dmg: [5, 8], swingTime: 1.9, xp: 50,
-    wanderSpeed: 2.2, chaseSpeed: 5.4, fleeSpeed: 5.6, aggro: 0, assistRadius: 30, leash: 45,
+    wanderSpeed: 2.2, chaseSpeed: 5.4, fleeSpeed: 5.6, aggro: 0, assistRadius: 0, leash: 45,
     aggression: 'defensive', copper: [12, 26],
     drops: [{ item: 'tough_wolf_meat', chance: 1, count: 1 }],
     aggroSfx: 'wolf_bark',
@@ -94,7 +97,7 @@ export const MOB_STATS: Record<MobKind, MobStats> = {
   },
   young_wolf: {
     name: 'Young Wolf', level: 1, hp: 52, dmg: [5, 7], swingTime: 1.8, xp: 40,
-    wanderSpeed: 2.4, chaseSpeed: 5.1, fleeSpeed: 5.4, aggro: 0, assistRadius: 30, leash: 45,
+    wanderSpeed: 2.4, chaseSpeed: 5.1, fleeSpeed: 5.4, aggro: 0, assistRadius: 0, leash: 45,
     aggression: 'defensive', copper: [8, 18],
     drops: [{ item: 'tough_wolf_meat', chance: 1, count: 1 }],
     aggroSfx: 'wolf_bark',
@@ -102,7 +105,7 @@ export const MOB_STATS: Record<MobKind, MobStats> = {
   },
   defias_thug: {
     name: 'Defias Thug', level: 4, hp: 120, dmg: [8, 11], swingTime: 2, xp: 90,
-    wanderSpeed: 1.2, chaseSpeed: 4.6, fleeSpeed: 4.6, aggro: 12, assistRadius: 12, leash: 45,
+    wanderSpeed: 1.2, chaseSpeed: 4.6, fleeSpeed: 4.6, aggro: 12, assistRadius: 0, leash: 45,
     aggression: 'hostile', copper: [25, 48],
     drops: [
       { item: 'red_burlap_bandana', chance: 1, count: 1 },
@@ -113,7 +116,7 @@ export const MOB_STATS: Record<MobKind, MobStats> = {
   },
   garrick_padfoot: {
     name: 'Garrick Padfoot', level: 5, hp: 190, dmg: [10, 14], swingTime: 2.1, xp: 165,
-    wanderSpeed: 0.9, chaseSpeed: 4.7, fleeSpeed: 4.7, aggro: 12, assistRadius: 14, leash: 45,
+    wanderSpeed: 0.9, chaseSpeed: 4.7, fleeSpeed: 4.7, aggro: 12, assistRadius: 0, leash: 45,
     aggression: 'hostile', copper: [90, 145],
     drops: [
       { item: 'garricks_head', chance: 1, count: 1 },

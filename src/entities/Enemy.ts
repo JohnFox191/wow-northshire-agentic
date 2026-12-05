@@ -321,13 +321,18 @@ export class EnemySystem implements System {
     if (m.stats.aggroSfx) this.emitSfx(m.stats.aggroSfx);
     void byPlayer;
 
-    // linked assist: same packId anywhere; same-kind neighbours inside assistRadius
+    // Linked assist — lore §6 names exactly one link: the wolf pair ("attacking one
+    // aggroes the partner at any distance — implement as shared tag-id assist"), so a
+    // shared packId always answers the call, however far away. Everything else has to
+    // be standing right beside it: chaining every same-kind mob inside 10 m turned the
+    // first Kobold Vermin pull of the game into a 7-mob camp wipe at level 1, which
+    // dead-ends the whole 8-kill objective.
     for (const other of this.mobs) {
       if (other === m || !other.alive || other.aggroed) continue;
       const samePack = m.def.packId !== undefined && other.def.packId === m.def.packId;
-      const sameKind = other.kind === m.kind &&
+      const touching = other.kind === m.kind &&
         dist2D(other.pos.x, other.pos.z, m.pos.x, m.pos.z) < m.stats.assistRadius;
-      if (samePack || sameKind) {
+      if (samePack || touching) {
         other.aggroed = true;
         other.state = 'chase';
       }
