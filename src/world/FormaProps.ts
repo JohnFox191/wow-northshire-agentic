@@ -18,6 +18,17 @@
  * `.visible` of already-placed instances when the governor steps the tier DOWN — it NEVER reloads.
  * Because the governor only ever steps down within a session (state/types.ts), a prop that is
  * above the tier at placement can never become wanted later, so skipping its load is free headroom.
+ *
+ * CALL ORDER — READ THIS BEFORE MOVING THE CALL SITE. `buildFormaProps(game)` MUST be called
+ * AFTER `game.start()`, not before, and the reason is not visible from this file: `World` is
+ * itself a registered system, and `World.init()` — which runs `ctx.init(mats)` and creates the
+ * `HeightField` that `Ctx.y(x, z)` reads — only executes inside `start()`. Called earlier, the
+ * outdoor grounding path throws on `this.hf.at()`, `window.__game` is never assigned, and the page
+ * is a black screen. That happened: the placement doc specified an anchor before `game.start()`
+ * and it was merged, `npx tsc --noEmit` returned 0 and `vite build` was green, so only a boot
+ * probe caught it. See the P0 post-mortem in `docs/BASELINE_DIRECTOR_CHECK.md` and the matching
+ * comment at `src/main.ts`. **A seam that reads terrain must be called after the terrain exists;
+ * no type system can see that, so no build gate will.**
  */
 import * as THREE from 'three';
 import type { Game, QualityTier } from '../state/types';

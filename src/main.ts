@@ -28,6 +28,7 @@ import { BigMap } from './ui/BigMap';
 import { LevelUpFx } from './ui/LevelUpFx';
 import { BootCard } from './ui/BootCard';
 import { AudioEngine } from './audio/AudioEngine';
+import { VfxSystem } from './vfx/VfxSystem';
 // B13 save chain (Director-applied per docs/SAVE_WIRING_REQUEST.md §2 — main.ts is Director-owned).
 import { SaveSystem, makeCombatSaveHost } from './state/save';
 import { SavePrompt } from './ui/SavePrompt';
@@ -80,7 +81,29 @@ game.registerSystem(save);
 SavePrompt.init({ save, nosave });
 
 
+// B37 / post-gate item 1 - VFX wiring, applied per src/vfx/NOTES_INTEGRATION.md section 1 and
+// docs/references/hud_before_after/vfx_main_ts_patch_proposal.md (lane E could not touch main.ts).
+// Registered LAST on purpose: VfxSystem.update() reads the already-moved player/mobs/camera and,
+// with cameraShake, nudges the camera after PlayerAvatar positioned it.
+const vfx = new VfxSystem(game, { cameraShake: true });
+game.registerSystem(vfx); // LAST system
 game.start();
+
+
+// Set-dressing flames (gate x2, mine lantern x1, east river bridge x1) - ONE instanced draw call
+// total; attachFlame* needs init() to have run, so this goes AFTER game.start() (same ordering
+// rule that the forma-props P0 post-mortem established).
+{
+  const gy = (x: number, z: number): number => (game.world ? game.world.heightAt(x, z) : 0);
+  const v3 = (x: number, y: number, z: number) => game.camera.position.clone().set(x, y, z);
+  vfx.attachFlameAt(v3(-1.15, gy(-1.15, 28) + 2.05, 28), { scale: 0.95, phase: 0.12 });
+  vfx.attachFlameAt(v3(1.15, gy(1.15, 28) + 2.05, 28), { scale: 0.95, phase: 0.61 });
+  vfx.attachFlameAt(v3(9.25, gy(9.25, -94.6) + 2.0, -94.6), { scale: 1.05, phase: 0.37 });
+  // 4th dressing flame: EAST RIVER BRIDGE (40,-6), a real landmark arch. The original
+  // "bell-tower brazier (1.6,-1.2)" FAILED LIVE VERIFICATION: that point is the Abbey
+  // cloister with no bowl and no tower - a phantom from the planning list (L4 round-3 catch).
+  vfx.attachFlameAt(v3(40, gy(40, -4.6) + 0.95, -4.6), { scale: 0.9, phase: 0.83 });
+}
 
 // Forma-authored hero props (forma-forge), registered per docs/FORMA_PLACEMENT.md S1.
 // DIRECTOR INTEGRATION FIX: this MUST sit after game.start() — World is a registered system and
@@ -93,6 +116,8 @@ const formaProps = buildFormaProps(game); if (formaProps) game.scene.add(formaPr
 // Playtest harness hooks (used by cdp-visual-evidence scripts):
 declare global { interface Window { __game: Game; __northshire: { version: string } } }
 window.__game = game;
+// vfx debug surface (NOTES section 1, optional one-liner): live draw-call/particle telemetry.
+(window.__game as unknown as { __vfx?: unknown }).__vfx = vfx;
 // version moves with the build — a stale dist/ being previewed shows up immediately in
 // boot_check (AUDIT boot_check-fragility #2). Merged v0.1 + contract-integration pass = 0.1.0-ci1.
 window.__northshire = { version: '0.1.0-ci1' };

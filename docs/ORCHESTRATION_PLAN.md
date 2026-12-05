@@ -119,3 +119,79 @@ terminal is closed, and nothing tells you the message is undeliverable. `worker-
 accepted into exactly that.** The fix is `worker-start` against the same worktree with a
 **self-contained** brief — which is also better practice anyway, because a fresh runner gets the rules it
 needs instead of inheriting a context that may no longer apply.
+
+
+## Shared-container hard rule added mid-round
+
+**`/tmp/opencode/<other-lane>/` is off-limits.** A sibling lane wiped lane E's scratch directory under
+`/tmp/opencode/ui-vfx/vfx` mid-run, and their drivers survived only because they had mirrored into
+`/tmp/opencode/laneE-vfx`. Write only inside your own lane's directory, and mirror anything you cannot
+afford to lose into your worktree so it is recoverable from git rather than from `/tmp`.
+
+## Post-gate batch (ordered, with the reason each one waited)
+
+Round 2 measures exactly one SHA — `a391123`. Everything below was **ready or nearly ready during the
+freeze** and deferred by decision. Listing them in one place is the anti-loss measure: three of these were
+raised in the same twenty minutes and any one of them could have been smuggled into the gate by someone
+trying to be helpful.
+
+| # | item | owner | why it waited |
+|---|---|---|---|
+| 1 | **VfxSystem wiring** (B37) — register `VfxSystem`, flame block **after** `game.start()` | `ui-vfx-contract` | `start()`-order-sensitive; one misplaced registration line already produced a `tsc`-clean, build-green **black screen** this round. Merge package: re-anchored diff, shipped-bundle boot proof (forma **and** vfx groups in the scene graph), `gameplay_smoke` 82/82 **on the real wiring**, `vfx_tier_census.json` in the same commit  **→ DONE + boot-proved (0 errors, 4 flames / 2 draw calls, no props regression), see `docs/verification/VFX_WIRING.md`** |
+| 2 | **B11 — `gm.keys()` derived from `ABILITIES`** | `gameplay-data` | changes game code; it is the class fix for B36 (drivers stranded by a keymap rebind). "Grep for the literal" rots, "ask the running game" does not  **→ DONE + verified live (`gm.keys()` returns all 6 codes from the live ABILITIES table, 0 errors). Renamed from a mis-collided "B11" to `HOOK-KEYS`; deliberately abilities-only, see `docs/BASELINE_DIRECTOR_CHECK.md`** |
+| 3 | **GAME-KEY1 — auto-attack toggle out of the GCD gate** (`Combat.ts`) | `gameplay-data` | correct fix, no gate row needs it: `core_loop` now *asserts* `autoAttack === true` and reports `UNMEASURABLE`/`harness` otherwise, so the gate can't be fooled in either direction. Gets its own before/after by re-running the combat rows post-merge  **→ DONE at `114e577`, verified positive+negative, see `docs/verification/GAME-KEY1.md`** |
+| 4 | **Smoke-tool tri-state fps gate** (`tools/gameplay_smoke.cjs:669`) | Director applies, design by `ui-vfx-contract` | harness change mid-run could disturb the runner. Design adopted as specified: `--fps-unmeasurable=<reason>` converts **only** that row to a third result, counted separately; CI/cloud never pass the flag, so forgetting it on a saturated host yields an honest **FAIL**, never a fake pass. **The flag is the seal that makes a silent relabel impossible — stricter, not looser.** Negative test required both ways before it lands  **→ DONE: tri-state in the DATA (`{ok,fail,unmeasurable,state,reason}`), self-describing JSON, SHA/buildClass stamping; 85/85 admissible + 1 UNMEASURABLE on `8b1095f`, and it exposed four false FAILs in my own suite (see `docs/BASELINE_DIRECTOR_CHECK.md`)** |
+| 5 | `Hud.ts` renders from `BAG_CAPACITY` | `ui-vfx-contract` | live edit during the freeze; capacity is 6 so nothing is wrong today, it is drift prevention  **→ DONE via the ui-vfx merge (`Hud.ts:7` imports `BAG_CAPACITY`, `:191` uses it) — one constant now owns capacity** |
+| 6 | `FormaProps` docstring: `null` now also when `ctx.hf` is absent | Director | comment-only, would have broken the published docs/media-only promise  **→ DONE: the docstring now carries the CALL ORDER rule (must run after `game.start()`), because the black screen came from an ordering fact that is invisible from this file** |
+| 7 | **B39 nameplate z-ladder** — named ladder in `ui.css` + probe asserting 0 plate/window-surface intersections | `ui-vfx-contract` | real, small, and not needed by any gate row; the widened probe is the half that keeps it from regressing  **→ LANDED in the merge and PASS under paint (`elementFromPoint`: 1 plate rect inside the quest log, 0 painted over)** |
+| 8 | Renumber `docs/QA_HOOK_REQUESTS.md` → **`HOOK-*`** (`HOOK-PROJ`, `HOOK-PICK`, `HOOK-ANCHOR`) | **done by `gameplay-data`** | their namespace fix is better than the `HR-` I proposed: the three names say what each seam is, the rule is written at the head of Part B, **and the harness's own WARN string was changed so the log can't re-introduce the wrong id** |
+| 9 | **Alive + reachability-validated stills for B3, B30, B31, B32** (mine readability, checkerboard walls, void cube, floating indoor marker) | QA fleet | all four are `UNMEASURED` at the gate build — B3's earlier `FIXED` was on an earlier build, and Round 2's mine stills are **death-overlay frames** (HARNESS-15). Local host is admissible: these are pixel/geometry checks, not fps |
+
+**Post-gate item 1 also carries four VFX presentation pre-conditions** the L4 critic established at 1280 rather
+than at probe scale: live crits were never captured, the hero shot is HUD-less with a blown-out level-up
+pillar, the flame tint washes to white-candle grain at presentation size, and non-crit sparks are invisible.
+Probe-scale measurements stay valid *as probe-scale measurements* — which is the distinction the critic was
+making, and the reason two of its claims were rejected with evidence (rage is amber, not blue; the tracker's
+"No quests" line was capture order, with the smoke rows passing).
+
+**Explicitly declined, with numbers, so Round 3 does not re-propose it:** the `lowFx` flame cap (B37 — peak
+vfx draw calls are **7** at every tier against ~193 per-pose / ~600 scene-total on a **fill-rate**-bound
+gate). Also declined as gate levers: `#6` static `matrixWorld` freeze and `#9` hover-raycast gating, and the
+avatar "162 draws" figure, which was a scene-total misread — the player is **27 draws** per frame.
+
+## Endgame decision rule (so the ship call cannot stall)
+
+| item | who | deadline rule |
+|---|---|---|
+| ~~Overdraw kill-or-cure (B42)~~ | **CLOSED — `MEASURED = KILL`** by `perf-render` @ `fleet2b_b` / build `0ddea52` (8 rungs, matched Mpx, Daytona). `perf-2c` repurposed to decompose R5's +2.8 fps by category (abbey hero chunks vs terrain fill), so my residual sentence is measured rather than inferred. **B1 fps half = NOT MET at the hero pose, final, no cost-free fix** | done; gate unmoved |
+| **Governor boot policy (B41)** | `perf-render` @ `ctx_234c39ee4440` (re-scoped) | Before/after `pctStall` + `stallsByClass` + time-to-settle in cloud. If the pacing sub-gate passes with the governor live, that half of the restated bar is a genuine win and gets published as one |
+| 4 alive stills (B3, B30–B32) + L2 survivability | QA fleet | Local host admissible (pixel/geometry, not fps). `PASS`/`FAIL`/`UNMEASURABLE` — silence is the only unacceptable answer |
+| State precondition + negative test (HARNESS-15), T-V3 pose rows | `harness-hardening` | Their branch stays unmerged until the fleet's run settles (re-signal rule) |
+
+**Standing rule for every one of these:** the gate does not move. ≥10 fps at CSS 1280×720 adaptive **plus** ≤5 %
+of frames > 250 ms, cloud-measured, native `renderScale = 1.0` row published unsoftened. I have already restated
+it once, in the open, with the build failing the restatement — a second softening would make the first one look
+like what it was trying to avoid.
+
+## Integration pre-flight (run before any lane asks me to merge, `main = c1af75c`)
+
+Lanes never push; only I own `main`. So the merge risk is computed up front with a file-overlap check
+(`merge-base` → `diff --name-only` both sides → `comm -12`), not discovered at the end:
+
+| branch | files | overlap | disposition |
+|---|---|---|---|
+| `harness-hardening @ e9ee491` | 42 | **0** | clean merge expected |
+| `perf-render @ 9e182e7` | 15 | **0** | clean merge expected |
+| `gameplay-data @ 31f7a10` | 4 | **2 — `tools/gameplay_smoke.cjs`, `src/combat/Combat.ts`** | **only code collision.** `main` rewrote `check()` to a tri-state, the aggregation, the JSON, the `enemyScreenPos` corpse projection, the info serialisation and two unsatisfiable assertions. Lane told to re-anchor and re-diff, not to re-implement |
+| `qa-fleet-interim @ 2b75012` | 353 | 16 — **all `playtests/` artifacts** | add/add on binaries I own (`playtests/director_b2fix/*`, `round1/09`, `round1/10`). Lane told to namespace its artifact prefix |
+| `perf-2c-overdraw @ 541118f` | 0 | 0 | fresh, no commits yet |
+| `ui-vfx-contract @ 98d077f` | merged | 0 | done, zero conflicts |
+
+**Two duplicate-work collisions the same check surfaced** — both are the stale-queue failure mode, caught before a
+lane spent a turn on shipped code: (1) `harness-hardening` was asked to patch the smoke tri-state that I shipped as
+post-gate item 4 → re-tasked to write the **negative test** instead (which is better work than the patch anyway);
+(2) `ui-vfx`'s quest-hydration patch had already shipped at `9ed323b` (§6.3) → closed before it was worked.
+
+**Standing rule added:** before dispatching any queued item, `git log` the target file on `main` since the item was
+filed. Two of this round's queued items were already done; a queue that isn't revalidated against the tree is a
+source of invented work.

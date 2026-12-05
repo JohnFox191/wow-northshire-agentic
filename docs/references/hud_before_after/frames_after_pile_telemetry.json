@@ -1,0 +1,63 @@
+{
+  "url": "http://127.0.0.1:4366/",
+  "when": "2026-12-05T19:37:32.250Z",
+  "errors": [],
+  "measure": {
+    "plates": 7,
+    "mushPairs": 0,
+    "pairs": [],
+    "boxes": [
+      {
+        "x": 653,
+        "y": 305,
+        "w": 150,
+        "h": 16,
+        "t": "2Kobold Vermin"
+      },
+      {
+        "x": 857,
+        "y": 288,
+        "w": 150,
+        "h": 16,
+        "t": "3Kobold Worker"
+      },
+      {
+        "x": 416,
+        "y": 268,
+        "w": 150,
+        "h": 16,
+        "t": "2Kobold Vermin"
+      },
+      {
+        "x": 292,
+        "y": 217,
+        "w": 150,
+        "h": 16,
+        "t": "3Kobold Worker"
+      },
+      {
+        "x": 538,
+        "y": 217,
+        "w": 150,
+        "h": 16,
+        "t": "2Kobold Vermin"
+      },
+      {
+        "x": 708,
+        "y": 245,
+        "w": 150,
+        "h": 16,
+        "t": "3Kobold Worker"
+      },
+      {
+        "x": 802,
+        "y": 186,
+        "w": 150,
+        "h": 16,
+        "t": "2Kobold Vermin"
+      }
+    ],
+    "nearest": "2Kobold Vermin"
+  },
+  "near": 7
+}

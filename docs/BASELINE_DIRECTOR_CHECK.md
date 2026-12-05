@@ -182,3 +182,628 @@ authoritative and record the gap as data, which is what `perf_locked.cjs` now do
 These are **pre-Round-1** findings: the lanes get them now instead of waiting for the fleet, and
 Round 1 must then prove each one fixed with a named screenshot. Round 1's `REVIEW_ROUND_1.md`
 inherits this table, and Round 2 must show before/after against `playtests/director_baseline/`.
+
+### B36 (P1, harness / evidence integrity) — fleet drivers stranded on a pre-rotation ability keymap
+
+**Assigned by me from `gameplay-data`'s escalation, and independently verified by me in the gate tree before
+acting on it.** My C-09 wave (`7c0e521`, on `gameplay-data`) rotated the ability table — correctly, because a
+passive toggle should not own the most-pressed key and B14 needs slot 1 to be an ability — from
+`Digit1=Auto-Attack … Digit6=Bandage` to the map now shipped at `a391123`:
+
+`Digit1=Charge · Digit2=Heroic Strike · Digit3=Intimidating Shout · Digit4=Rend · Digit5=Bandage · Digit6=Auto-Attack`
+(`src/combat/Combat.ts:33-38`)
+
+but the drivers that hardcode the *old* map were never chased, and their comments still quote it. I confirmed
+the sites myself in `qa-fleet-interim`:
+
+| site | intends | actually does |
+|---|---|---|
+| `kobold_candle_flee.cjs:490` | Heroic Strike (deliberately *without* fear interference) | **fires Intimidating Shout** — the scenario fears its own subject while measuring the kobold's scripted 22% flee break |
+| `kobold_candle_flee.cjs:491`, `ui_polish_playtest.cjs:133,196` | Rend | **applies a Bandage**; the row's `casts.rend` is fiction |
+| `interact_loot_corpse.cjs:407`, `video_combat_kobold.cjs:606-607` | Bandage at hp<35% | **toggles auto-attack OFF**, twice, then counts it as a heal → inflated TTK, failed kills |
+| `scenario_lib.cjs` + 5 scenario copies (13 sites), incl. **`core_loop.cjs:58`** | "ensure auto-attack ON" recovery | presses `Digit1` = **Charge**, which needs 20 rage and cannot restore a toggle — so once AA is off it stays off for the rest of the run |
+
+**Why this matters to the gate specifically:** `core_loop` is the row that scores **B12 (quest accept → Level
+2)**. If auto-attack is ever off, the recovery can't fix it and the run measures a zero-swing player — the
+*original* B12 failure mode, produced by the harness rather than the game. Under the freeze I am not editing
+the fleet's files or the game; the runner got the verified patch table and a defensive rule: assert
+`state().combat.autoAttack === true` after engagement and report `false` as **`UNMEASURABLE` with
+attribution `harness`**, never as a game FAIL.
+
+**Round-1 rows from the affected scenarios are evidence-tainted and must be re-derived in Round 2**, above all
+the candle-flee observation: a Shout was being fired inside an experiment designed to exclude fear, and its
+`casts.heroic` / `casts.rend` fields were fabricated. **B11 (`gm.keys()` derived from `ABILITIES`, drivers
+resolving `KEYS.heroic` by id from the live game) is approved but lands post-gate** — it changes game code,
+and the whole point of the freeze is that Round 2 measures one attributable SHA. The lesson for me is the
+same family as everything else this round: **renaming a public surface without chasing its consumers
+silently converts measurement into fiction.** `git show <old>:file` and a grep would have caught it in a
+minute, and I am adding "does anything hardcode this?" to what a rebind must answer before it merges.
+
+### B37 (P1, integration scope) — `VfxSystem` is orphaned: the GL VFX layer never ships
+
+Raised by `ui-vfx-contract` during the freeze, as a decision request rather than an action — correct
+instinct. `src/vfx/**` is **not wired into `src/main.ts` on any branch**; the append-block comment at
+`main.ts:68-69` even names Vfx as a not-yet-registered system. Consequences, stated plainly because two of
+them change how Round 2 must be read:
+
+1. **Round 2 measures the GL VFX layer as dead code.** Swing arcs, impact sparks, flipbook flames and crit
+   GL bursts exist in the repository and **never render for a player**. Level-up rows that pass on gold
+   pixels pass **on the DOM pillar and toast layer only**, and must be labelled that way rather than read as
+   evidence the GL layer works.
+2. **The "invisible swings" baseline root cause was this, not the renderer** — which retroactively
+   reclassifies an earlier visual finding as an integration gap.
+
+**Decision: do not merge during the gate.** This is the same risk class that produced B36-adjacent damage an
+hour ago: `forma-forge`'s flame block is `start()`-order-sensitive, and I had a `tsc`-clean, build-green
+**black screen** from exactly one misplaced registration line. Adding a moving part to `a391123` for a
+cosmetic gain would trade attributability for looks. **It becomes the first post-gate commit**, and the
+following fleet wave retakes the VFX rows as **GL-off at `a391123` versus GL-on post-merge** — a cleaner
+before/after than anything a lane could stage, because the "before" is real.
+
+Conditions on that post-gate merge, all learned this round: **boot-proof on the shipped bundle** (the module
+group for forma props *and* the vfx group both present, 0 console errors — a lane test that injects the
+wiring at runtime proves the wiring, not the integration), the flame block **after** `game.start()`, and
+**peak vfx draw calls measured per tier** so a visual win does not arrive as an unmeasured perf cost. Their
+runtime-injected smoke run at the identical wiring (81/82, 0 errors, peak 7 vfx draws) makes the risk small;
+"small" is not "measured on the shipped build".
+
+**B37 perf condition — measured before the merge, and the answer is "no cap needed".** `ui-vfx-contract`
+delivered condition 3 as data rather than a promise (census committed at `8328f25`, branch build, SHA-stamped,
+runtime-injected per the proposal): with all four dressing flames attached and **every effect class firing at
+once** — 6 swings, 6 hits including crits and overkill, 2 routs, a real level-up, shimmer and camera shake —
+**peak frame-counted vfx draw calls = 7 at `full`, `low` and `minimal`**, 0 page and 0 shader errors. They
+volunteered the unflattering half: **the peak is flat across tiers**, because constant objects (batches plus
+instanced flames) set the floor; the real tier relief lives in particle counts, which are already implemented.
+
+**My ruling: do not add the `lowFx` flame cap.** Against the measured scene budget — ~193 draws in the
+heaviest pose, ~600 scene-total, with the software-raster gate bound by **fill rate** rather than draw count
+(rendering-off ≈59 fps is the control) — spending a conditional branch and two fewer gate flames to move 7
+draws is complexity buying nothing, and it would make the visual tier ladder harder to reason about to save
+~1–4% of an irrelevant number. Recording the decline with its numbers is the point: the offer was good, the
+evidence says it is not needed, and a declined change with a reason is a decision rather than a dodge.
+
+**B36 blast radius narrowed — the B12 pacing evidence was never exposed to it.** `gameplay-data` showed, with
+greps rather than assurances, that its 170 `sim`-s accept→Level 2 figure cannot be touched by a keymap
+change: `pacing_model.cjs` contains **zero** references to chromium/playwright (it is arithmetic over shipped
+`src/data` plus measured primitives), and its live input `b12_probe.cjs:97-102` never presses a keycode — it
+dispatches `mousedown` on `#action-bars .slot[data-ability="<id>"]`, i.e. **resolves by ability id**, which is
+exactly the pattern B11 is meant to make universal. So the B36 taint list is confined to the drivers that
+hardcoded `Digit*` literals, and **B12's TTK and accept→L2 numbers stay valid as published.**
+
+**B12 annotation, adopted verbatim from the lane because it is stronger than what I proposed.** I asked
+whether 170 `sim` s was measured *with* the GCD-swallow bug, offering "measure it as a floor". The correct
+answer is that it is a **non-factor**: *"accept→L2 170 `sim`-s measured on a path that cannot reach the
+auto-attack toggle (data model + id-clicked probe, zero keycodes). GAME-KEY1 should not move it; if a later
+round beats 170, attribute that to something else and re-measure before crediting the toggle fix."* I would
+have written the weaker thing. The distinction matters in one direction only — a "floor" lets a future delta
+be credited to a fix for free — and that is precisely the direction that flatters the author.
+
+### B38 (P1) — clicking a corpse at an **in-bounds** projected point does not open the loot window
+
+**Kept open on the lane's own evidence, against a conclusion that was already written.** GAME-2 was reported
+attributed and closed: a click at `x = 2634` on a 1280-wide viewport is routed to `<html>`, so the game was
+never asked to loot — and the disagreement between two harnesses was that `core_loop.cjs:56` clamps
+`sp.x > 4 && sp.x < W - 4` while the other driver did not. All of that is true. It is also **not sufficient**,
+and the lane tested its own claim and published the mixed result:
+
+| falsifiable prediction | measured at `0970e24` |
+|---|---|
+| off-window projections should appear wherever the bug bit | **`offscreenProjections = 0`** across all three gated loops |
+| gating the click on viewport bounds should fix targeting | **PASS** — `click-to-target` reached "Young Wolf" after failing 4/4 ungated |
+| …and therefore the corpse-loot trio should pass | **STILL FAIL** — five *in-bounds* clicks at the projected torso |
+
+So the correct reading is: the off-window artefact is real and explains the **targeting** disagreement, and a
+**separate, still-unattributed cause** keeps corpse looting unreachable. Recorded as B38 rather than letting
+a satisfying story become canon because it explained one of two symptoms. Suspects already refuted by
+instrument: DOM occlusion, forma props intercepting the ray (`registerPickable` is only ever called from
+`Npc.ts:79`, `Enemy.ts:104`, `Loot.ts:107`), and crate-over-corpse pick priority. **Round 2's
+`interact_loot_corpse` row therefore reports B38 as a live open defect — not `PASS` inherited from a
+sibling scenario, and not `FAIL` attributed to the game until something reproduces it in bounds.**
+
+*(Their GAME-KEY1 oracle also failed on its own assertion — reading `kbPre.auto` where the field is
+`autoAttack` — while its payload printed the fix working: `afterFirstPress:false, afterSecondPress:true,
+gcdAtSecondPress:1.5, gcdWasLive:true`. An assertion failing while the measurement next to it succeeds is
+eighth-in-a-lane territory; the fix's before/after is sound and travels with post-gate item 3.)*
+
+**B38 — mechanism located, and it lands on the driver, not the game (confirmation run pending).** `gameplay-data`
+reproduced it deterministically: kill one kind so every other pickable still competes for the pixel, teleport
+2.8 m from the corpse, run the harness's own click path, then press `E`.
+
+```
+CLICK #1..#4  inBounds=true  → win={open:false,tiles:0}  target=null
+AFTER E (same corpse, same instant)          → win={open:true, tiles:2}
+```
+
+`E` succeeding on the **same corpse in the same instant** is the discriminator, because it kills every
+"the game can't loot it" hypothesis at once: the `Empty.` branch is dead (2 tiles landed, and wolves are
+`chance: 1`), packmate competition is dead (`target` stayed `null`, so `pick()` returned nothing and
+`handleClicks` took its `clearTarget()` branch at `Combat.ts:252-255`), out-of-bounds is dead here, and DOM
+occlusion / props-in-pick-list / crate priority were refuted earlier. What survives is arithmetic: **`y ≈ 41`
+of 720 is *sky* for a mob standing at the player's feet.** `screenPos` reads the live camera, but the follow
+camera is still lerping after a teleport, so the pixel the driver computed does not belong to the frame the
+click is processed against.
+
+**That unifies the two symptoms the way the earlier story could not.** `x = 2634` was not a separate bug — it
+was the extreme tail of the same race, and the lane's bounds gate catches the tail while being structurally
+blind to the in-bounds-but-stale case, which is exactly why the previous two runs showed
+`offscreenProjections = 0` *and* still failed. A mechanism that explains both symptoms beats one that explains
+one.
+
+**Prediction they have volunteered to be held to:** `settledPos()` — sample the projection, wait ~350 ms,
+resample, click only once the point has stopped moving (Δ ≤ 3 px) — will open the loot window on those same
+four clicks. **If it passes, B38 closes as a harness race and the click path is exonerated**; if it fails, the
+mechanism is wrong and B38 reverts to a game-side P1 with the survivor hypothesis deleted. No threshold or
+expected value was changed to get there, so a real inability to acquire a target still fails the check.
+
+### B39 (P2) — enemy nameplates render **over** open quest-log / dialogue / loot windows
+
+Found by `ui-vfx-contract`'s independent L4 visual critic pass (`fd32da6`, `L4_VISUAL_CRITIC.md`) — a check
+that graded the evidence at presentation size rather than trusting the lanes' own probe-scale grading — and
+**confirmed at full resolution by eye before it was believed.** No explicit z-ladder exists, so nameplates win
+by DOM order and sit on top of parchment.
+
+**Why the lanes missed it, which is the useful part:** their stack probe tested **always-on chrome** (minimap,
+quest tracker, chat) and never window-layer surfaces. An oracle only proves what it samples, and the sample set
+was the surfaces that are *always there* rather than the ones that *actually overlap a nameplate*. The fix
+therefore ships with the oracle widened, not just the CSS: a named z-ladder comment in `ui.css` plus a probe
+asserting **zero plate-rect intersections with every window surface — quest log, dialogue, and loot** — and a
+living-state quest-log retake. Stricter, not looser, in the same commit as the fix.
+
+**Kept out of the gate by agreement** (the lane voted no, I agree — attributability again). It is post-gate
+item 7. Round 2 photographing a nameplate on parchment is **B39's known before-state, not a new finding**, and
+still worth capturing: it is the cleanest available "before" for the fix.
+
+## B2 CLOSED — it was never a game defect. It was an unvalidated probe pose.
+
+Three reviewers argued over this frame and **all of them were wrong for the same reason: nobody checked
+whether the camera pose was reachable in normal play.**
+
+I re-shot three poses on the gate build (stills only — host fps stays inadmissible):
+
+| pose | what it shows |
+|---|---|
+| `teleport(0, 22)`, the fleet's pose | the giant tan plane filling the lower frame — **the reported defect** |
+| `teleport(0, 34, {face:[0,20]})`, 14 m approach | **a correct welcome sign** on the gate: legible, proportionate, under the beam, with banners, rose window and cobble plaza |
+| `teleport(-12, 52, {face:[0,20]})`, the actual spawn | a clean establishing shot of the Abbey from the road |
+
+The geometry was always sane, and it is readable directly in the code —
+`src/world/Abbey.ts:303`: `k.box(mats.sign(['NORTHSHIRE'], true), 3.6, 1.5, 0.12, { p: [0, gy + 3.2, gz + 0.42] })`
+— a **3.6 × 1.5 m board mounted 3.2 m up on the gateway**. At `z = 22` the camera sits roughly **1.8 m** from it,
+and pitched up at the tower the board sweeps across the lower frame. Solving for the width it fills puts the
+camera at that distance exactly. Evidence: `playtests/b2_reopen/b2_pose_triple.jpg`.
+
+**The sequence, because it is the whole lesson in one line.** My std-based heuristic passed it; I then
+"verified FIXED" on a parchment colour change; Group B overrode that oracle by pixel inspection and reopened
+it; I reopened my own closure after seeing the plane in my own frames; and the fleet just marked it
+`FIXED (human look)` because the lettering was legible. **Four verdicts, four different proxies — colour,
+flatness, presence, legibility — all applied to a frame that is not gameplay.** The lettering being legible
+and the lettering dominating the frame are both true at 1.8 m, and neither is the shipped experience, because
+a player walks *through* the gate rather than standing under the board looking up.
+
+**Procedural fix, applied to every future visual row:** a visual defect claim must name its camera pose **and
+state that the pose is reachable in normal play** — approach distance, and the spawn frame. A row posed
+against unreachable geometry is `UNMEASURABLE (posed)`, not `FIXED` and not `BROKEN`. My band-height
+measurement script was also junk (it counted high-contrast rows from trees and the HUD, returning 500–576
+"lettered" rows in every pose including the clean one); discarded rather than quoted, and the honest
+instrument here was looking at three poses instead of one.
+
+Residual, and I am not pretending it is nothing: standing *directly* under the gate does make the board
+dominate. That is normal 3D signage behaviour, it is avoidable by walking, and it is at most a **P3 framing
+nicety** (mount higher, or shrink) — not the P1 it has been carried as for three rounds.
+
+## B38 CLOSED — a harness defect, and the game's own comment already contained the diagnosis
+
+The claim was "in-bounds clicks at a corpse do nothing." The measured answer is sharper: **a click at the
+corpse's own projection never reaches a pick at all — because the harness was projecting a point several
+metres underground.**
+
+`screenPos(x, y, z)` takes an **absolute** world height, and the harness had been writing
+`screenPos(corpse.x, 0.35, corpse.z)` since the day it was created. The game never places creatures at
+absolute heights: `Enemy.ts:206` pins `m.pos.y` to **terrain** height, and `Combat.ts:326` builds the
+forgiving click sphere at `m.pos.y + (alive ? 0.85 : 0.35)`. So `pick()` correctly returned `null`,
+`handleClicks` took its `clearTarget()` branch, and nothing happened — **not a failed click, a click that
+never existed.** The 314 px / 179 px / 10 px gaps at three corpse sites were terrain-dependent, exactly as the
+model predicts, and the `E` asymmetry falls out for free: **`interactNearest` is distance-based and never
+touches a projection.**
+
+**The uncomfortable part, and why this is policy now:** the shipped seam `enemyScreenPos` (`Runtime.ts:495-502`)
+computes the anchor correctly *and carries the lesson as a comment* — *"click anchor = torso centre, NOT the
+nameplate height: a wolf's back is ~0.6 m high, so a flat +1.1 offset aimed every world-click over the
+wolves."* Somebody in `src/` fixed this exact class of bug, wrote down why, and a test harness kept
+re-deriving the arithmetic wrong for rounds because it had chosen to reimplement rather than call.
+**Third instance this round of "two rigs disagree" resolving into "one used the seam, the other re-derived
+it."** Standing rule: **test code projects through the shipped seams (`enemyScreenPos`, `projectToScreen` via
+`__WOW_DEBUG__`), never by recomputing world geometry — and when a seam contains a hard-won fix, reimplementing
+around it discards that fix.**
+
+Two row corrections, because the register has to stay unambiguous:
+
+- **B38 → CLOSED as a harness defect on `gameplay-data` (`aeda5fd`)**; `interact_loot_corpse`'s click row is
+  **`PASS`**, with the closure attached as its provenance.
+- **The `x = 2634` / unbounded-`inFront` finding is NOT B12.** It is the **post-gate `projectToScreen`
+  hardening** item (`onScreen` flag or clamped projection with a named sentinel). B12 is the
+  accept→Level-2 pacing gate row and nothing else. I am correcting this because a lane citing a gate row for
+  an unrelated debug-API gap is exactly how a register starts lying.
+
+## Round-2 closure batch
+
+**B12 CLOSED — the core loop is completable inside a demo session.** Measured on Daytona at an isolated
+frozen build (`076cc27` = gate game code + branch harness), 0 errors: **accept → Level 2 = 54.5 `sim` s**
+(wall 117.4 s; `sim` runs slower than wall because `dt` is clamped — both clocks named), median
+**time-to-kill 24.3 `sim` s** over two real Kobold Vermin kills, `loop_completable_accept_to_level2=true`.
+
+**The qualifier is part of the result, not a footnote:** the XP route is *"real-combat + `grantXp` top-up on
+the same `CombatSystem.addXp` path"* — two real kills paid real XP and a documented debug seam topped the
+remainder to fit the sandbox wall budget. **This does not contradict the 170 `sim` s pacing figure** and must
+never be quoted as if it did: that figure models the *full chain* from measured primitives, this row drove a
+*short two-quest chain* with a top-up. Both are true; they answer different questions. Anyone comparing them
+is comparing a stopwatch to a model, which is the error this register has spent a round eliminating.
+
+**B35 CLOSED end-to-end.** Junk cap proven (6 barrels fill the bag, the 7th is refused with a chat message),
+8 quest-item bandanas exempt, then `turnIn` takes the bag 7 → 8 entries with **`chosen_reward = militia_dagger`
+surviving a bag already past the nominal six**, and `hud_slot_count_equals_bag_capacity_6=true`. The bag bar
+carries no `/N` label at all (`barLabel=null`) — reported as measured rather than asserted, with the 6-cell
+grid as the capacity truth. **My original B25/B35 chain of findings closes here: capacity 6 is right, quest
+items and chosen rewards are exempt, and the surviving-defect half (no equip sink) is the named deferred gap.**
+
+**B30 / B31 / B32 — `UNMEASURED` in Round 2, and I am recording that myself rather than wait.** Mine-chamber
+raw-terrain checkerboard walls, the black void cube, and the floating indoor quest marker received no verdict;
+`r2-mine` PASSED on traversal, which is not the same claim. **An omitted row reads as "nothing found"**, which
+is how B29-style ghosts get created in reverse, so the three carry into the next round explicitly — cheap
+single-scenario stills, no new machinery.
+
+### ID namespace rule (my error, fixed)
+
+`docs/QA_HOOK_REQUESTS.md` numbers its seam requests `B11`, `B12`, `B13-pick`, `B14-proj`. **Those collide with
+canonical defect IDs** — canonical **B11** is the `gm.keys()` class fix and canonical **B12** is the accept→L2
+gate row, so a hook request cited as "B12" is indistinguishable from the most consequential defect in the
+project. **Hook/seam requests now take an `HR-` prefix.** This is my fault: I adopted their local numbering
+into my own mails before checking what those IDs already meant, and the register is the one artifact that must
+stay unambiguous.
+
+## B2 re-opened — narrowly, and this time by a geometry oracle instead of an opinion
+
+I closed B2 as a pose artifact. `harness-hardening` then shipped **T-V3**, the first oracle in this entire
+saga that measures the actual thing: it identifies the lettered slab by its **live material signature**
+(`MeshBasicMaterial` + the 256×128 sign canvas — necessary because `Mats.uni` sets no `material.name`),
+projects its **world bounding box** through the live camera, and asserts the slab covers **< 8% of frame and
+< 25% of the lower third**, degrading to `NOT-ENFORCEABLE` + eyes if the signature vanishes. **`std` appears
+nowhere in the row.** And it FAILS at the hero-vista capture pose: **camera 1.19 m from the 3.6 × 1.5 m slab,
+63% of frame, 100% of the lower third.**
+
+Both this and my closure are true, because they measure different poses. The geometry is
+`ABBEY.gate = (0, 28)` → slab at `z = 28.42`, so the fleet's `teleport(0, 22)` pose is **6.4 m** away, while
+the harness's *hero-vista* pose is **1.19 m** — and at 1.19 m a 3.6 m board filling the frame is arithmetic,
+not a bug in the board.
+
+**Final status: B2 is a capture-pose defect, not a geometry defect.** Normal play is fine — verified at 14 m
+and at the actual spawn. The pose the project uses to *photograph itself* is inside the sign, which matters
+because that pose generates hero imagery. Fixing it means fixing the capture rig's pose (and optionally
+mounting the board a little higher), not resizing a correctly-sized sign. **T-V3 stays as the oracle, but it
+must assert at reachability-validated poses too** — the approach pose and the spawn pose become first-class
+rows alongside the hero pose — because an oracle pinned to one unvalidated pose can just as easily fail a
+correct game as pass a broken one, and this row has now been wrong in both directions.
+
+## HARNESS-10 / -11 / -14 — the refusal path was laundering, and my third result existed in prose
+
+Three evidence-integrity defects found by `harness-hardening` running their own negative test **on the gate
+build**, and they are worse than the defect I reopened them for:
+
+- **HARNESS-14** — `finalizeUnmeasurable()` called a method that does not exist (`this.teardownServer`); the
+  throw routed through `crash()`, which **walked the whole catalog as FAIL and overwrote the `UNMEASURABLE`
+  artifacts**. The code path I demanded as the guarantee against laundering was itself the laundering path.
+  Fixed and re-proven: exit 2, `tests=0`, `tap=false`, `raf=7`, `save=enforced`.
+- **HARNESS-11** — **`UNMEASURED` was never a member of `Results.RESULTS`**, so `record()` silently coerced
+  every `UNMEASURED` to `FAIL`. *The third result existed in prose, not in code.* **Scope note, stated rather
+  than smoothed:** any row produced through that library claiming a non-binary result is suspect, so my own
+  "`UNMEASURED` ⇒ `INCONCLUSIVE`" rule is only as real as the enum behind it. Round 2's fleet rows came from
+  the QA branch harness rather than this lib, and the `UNMEASURED`s I published for B30/B31/B32 are register
+  entries, not lib output — but the honest statement is "assume suspect for lib-produced non-binary rows",
+  which is what I have written.
+- **HARNESS-10** — `probe.proj` depth was the constant `-1`, so `onScreen` was **structurally always false**:
+  the very math the `inFront` verdict depends on was stubbed. That is the mechanism behind the `x = 2634`
+  family, and it is why `HOOK-PROJ` exists.
+
+HARNESS-12 and -13 close the loop: the Round-2 auto-diff **can no longer print `FIXED` for a
+`notEnforceable` flip** (`NEEDS EYES` / `NO MEASUREMENT` / `MEASUREMENT LOST` are first-class), and the
+harness now boots `?nosave=1` per the B13 contract with `save=enforced` logged in the precondition.
+
+**The lesson I am keeping:** I spent this round telling every lane that an absent field must be loud, and the
+code implementing my rule violated it silently. **A policy that isn't in the enum, the schema, and the failing
+test is a wish.** Their two branch commits (`bfa5962`, `e9ee491`) stay unmerged under my re-signal rule — the
+QA fleet is mid-run on that library, and a strictness fix landing underneath an in-flight measurement is how
+you get a verdict you can't attribute.
+
+## B40 — my "unreachable pose" ruling was wrong, and the reason is worth the register
+
+I closed B2 as a probe artifact on the grounds that `teleport(0, 22)` was not a pose a player reaches. **It is.**
+`PlayerAvatar.ts:37` is `private camDist = 7.4` and the follow-camera sits
+`position − sin/cos(camYaw)·camDist` (`:63-65`) — so **the player is not the camera.** A player at `z = 22` puts
+the camera at `z ≈ 29.25`, which is **0.83 m on the far side of the gate board** (`z = 28.42`) looking back at
+the player's own face. `sqrt(0.83² + 0.87²) = 1.20 m` — T-V3's measured `dist = 1.19`, to the centimetre.
+
+So T-V3 is right, the fleet's pose was right, and my 14 m approach and spawn shots were right too: they are
+poses where the **camera** is far from the sign. The defect is a **roughly 2.5 m band of player positions on
+the plaza lane** (`z ≈ 20–22.4`, near `x = 0`) where the follow-camera parks directly behind the 3.6 × 1.5 m
+`NORTHSHIRE` board: 63 % of the frame, 100 % of the lower third. That band is not exotic — **it is the abbey
+plaza, the quest hub the very first quest chain walks you through**, which is why the fleet's dialogue frame
+looks the way it does.
+
+**B40 (was "B2 restated"): the follow-camera passes behind the abbey gate sign on the plaza lane.** P2, first
+impressions, post-gate. Geometry is sane (`Abbey.ts:303`), distant views are correct, and the hero-vista
+capture pose happens to be *inside* the sign, so hero imagery is affected too.
+
+**What I got wrong, named so it can't recur: in a third-person game, pose reachability must be evaluated for
+the CAMERA, not the player.** I checked where a player could stand and concluded the frame was unreachable.
+The correct check is `player ± camDist`, which the code states in one line and which I did not read before I
+wrote a confident post-mortem about other people's probe poses. Both of my B2 rulings — "fixed" on a colour
+change, and "not a defect" on an unvalidated pose — were made without opening the camera rig.
+
+Fix options, cheapest first, all post-gate: (a) move the hero-vista capture pose to a validated distance —
+that is the capture rig, not the game; (b) split or relocate the board off the camera's lane (small boards on
+the gate posts, or rotate the plane), (c) the systemic version — **the camera has no collision**, so it will
+sit inside any prop it passes, and this is the first time that showed up as a visible defect rather than a
+footnote. (c) is the honest fix and the biggest.
+
+## Round 2b measurements — the perf failure now has a cause, a location, and a number
+
+Provenance, stated as completely as the artifact allows: four Daytona SwiftShader runs (`sweep`, `overdraw`,
+`pacing`, `sharpness`) on branch `perf-render` (seams commit `f95b1d6`: `?scale=`, `?noforms=`, notice
+de-accumulation), `tier=minimal` LOCKED where locked, wall-clock `rAF`, CSS 1280×720 fixed, warm snapshot,
+2 samples per cell. **The four `telemetry.json` files carry a `basis` string but no SHA field — flagged to the
+lane, because I will be quoting these tables for the rest of the project's life and an unlabelled table is
+exactly the kind of artifact this round has been eliminating.** Artifacts: `/tmp/opencode/fleet2b/*` (moving to
+`playtests/perf2b/` on the branch with the assembler's tables).
+
+### B1, restated with its two halves separated
+
+**Pacing sub-gate (≤5 % of frames > 250 ms): ACHIEVABLE NOW, on the same hardware.**
+
+| mode (45 s window, wall `rAF` from frame 0) | % >250 ms | stalls by class | time to settle |
+|---|---|---|---|
+| adaptive, governor live | **36.9 %** | BOOT 6, SETTLE 2, STEADY 50 | **28 166 ms** |
+| `?tier=minimal` locked | 1.7 % | BOOT 3, SETTLE 0, STEADY 1 | 6 000 ms |
+| `?scale=0.4` fixed floor | **1.1 %** | BOOT 3, SETTLE 0, STEADY 0 | 6 000 ms (512×288) |
+
+**B41 (new, P1) — the quality governor is the worst first-impressions defect in the game.** It boots at `full`
+(1280-wide buffer) and descends `full @0 s → low @17.1 s → minimal @27.2 s`, so the **first ~28 seconds of play
+run at 1.6–2.4 fps while strobing**, and steady state afterwards passes at **0 %** stalls. Round 2's headline
+"20 % of frames >250 ms" and this "36.9 %" are the same event over different windows: a measurement window that
+includes the descent measures the governor, not the renderer. Fix is a boot policy, not a renderer: seed the
+first decision from a startup probe, or start low and *upgrade* on earned fps.
+
+**fps sub-gate (≥10 fps at CSS 1280×720): NOT MET at the hero location; MET in ordinary terrain.**
+
+| renderScale | Mpx | abbey exterior fps | open field fps |
+|---|---|---|---|
+| 1.0 (native, published unsoftened) | 0.922 | **3.0 / 3.1** | 4.6 / 5.0 |
+| 0.55 | 0.279 | 5.1 / 5.2 | 7.7 / 7.8 |
+| 0.45 | 0.187 | 6.0 / 6.0 | 8.9 / 9.4 |
+| 0.40 | 0.148 | 6.5 / 6.3 | 9.5 / 9.7 |
+| **0.33** | 0.100 | **6.7 / 6.8 — `passes_fps: false`** | **10.7 / 10.2 — passes** |
+
+**My own working model is dead**: `fps ≈ 0.98/Mpx + 0.53` predicted ≈10 at 0.10 Mpx and the measurement is
+**6.7** — it was a fit to one pose and 33 % optimistic. Every conclusion I drew from it inherits that error.
+
+### B42 (new, P2) — the abbey exterior renders 13.7 layers per pixel, and they are named
+
+At matched 0.2788 Mpx, identical framebuffer (278 784 px):
+
+| pose | fps | `lastFrameCalls` | culled | layers/px |
+|---|---|---|---|---|
+| mine chamber | **9.0 / 9.2** | **56** | 514 | 2.25 |
+| open field | 8.1 / 8.2 | 223 | 322 | 1.47 |
+| abbey exterior | **5.3 / 5.4** | **415** | **125** | **13.71** |
+
+Nine objects at **full-frame** coverage at the abbey: `bankDressing_0`, `bankDressing_1`, `abbey_0`, `abbey_1`,
+`abbey_2`, `abbey_12`, `abbey_16`, `props_2`, `skyDome`. SwiftShader has no early-Z, so each is a full-screen
+rasterisation that occlusion cannot rescue. **Two causal levers, not one:** mine-vs-open-field proves *calls*
+matter (4× fewer calls, higher fps despite *higher* coverage), and abbey-vs-everything is *overdraw*. That also
+corrects a conclusion I had closed: W1c's −168 draws buying nothing did not prove draws are free, it proved the
+wrong 168 were removed.
+
+**The kill-or-cure test now running**: a dressing seam (`?nodress=`) re-measured at matched Mpx. If
+13.71 → ~4 layers/px moves 5.3 → 8–9 fps, B1's honest statement becomes *met after removing invisible
+full-frame geometry, at a fixed floor of 0.45–0.55* — and that costs no sharpness for any player on any
+machine, unlike a 0.33 buffer. If coverage falls and fps does not move, **B1 ships documented as NOT MET with
+this sweep as the proof.** No third goalpost either way.
+
+### Closed by these measurements
+
+**The `+58` props cost is now measurable and is smaller: `?noforms` gives 415 → 389 draws at abbey/minimal
+(≈ +26; the lane's other pose reads +31) and +0.04 layers/px.** And **B24 notice accumulation is fixed with a
+real test**: 6 tier changes including 3 re-entries into known tiers produce exactly 3 distinct lines, zero
+duplicates.
+
+## HARNESS-15 — the exposure oracle was measuring a death screen, and B3 is back to `UNMEASURED`
+
+`T-V1` reported two game-side exposure FAILs at the gate build: mine entrance `σ=12.2 mean=6 %` and kobold
+combat `σ=16.1 mean=9 %`, both "NEAR-BLACK". I reproduced the numbers independently on the lane's own stills
+(`playtests/harness_b2/`): **mine `mean 7.2 %`, `σ 13.2`; combat `mean 7.7 %`, `σ 13.8`** — the oracle's math is
+fine.
+
+**Then I looked at the frame.** It is not a lighting defect and it is not the mine:
+
+> **"You have died."** — *The light still flickers. Deputy Willem would like a word with you regardless.* — `[ Release Spirit ]`
+
+That is `#death-overlay` (`src/ui/Hud.ts:191-196`), which **deliberately dims the world**, and it is present in
+*both* "near-black" frames. The avatar died to Kobold Vermin, the capture sequence never pressed Release Spirit,
+and every named still after that point is a death-state frame. **The dimming is correct game behaviour being
+scored as a renderer defect.**
+
+**HARNESS-15: no visual row asserts the game state it is measuring.** I grepped for it: there is no `isDead` /
+`#death-overlay` / `phase` precondition anywhere in the capture path (`tools/lib/tests_round1.cjs` — the only
+"dead" matches are about dead *keys*). Scope note, stated not smoothed: **every exposure or legibility verdict
+taken after the first death in a run is suspect**, not just these two — which is why I am not quietly
+re-classifying two rows and moving on.
+
+**Consequences I am applying now:**
+
+- **B3 (mine readability) is `UNMEASURABLE` at the gate build**, not `FAIL` and not `FIXED`. Its two earlier
+  `FIXED` verdicts were made on *earlier builds'* stills (Round 1 and the W1b atlas-UV fix), which is fine as
+  history but is not evidence about `a391123`. It needs one alive still.
+- **T-V1's two FAILs are withdrawn as game verdicts.** The oracle itself is good — the numbers reproduce, and
+  its healthy-pose controls (`hero-vista σ=58.8 mean=38 %`, spawn/facade σ 23–60) show the thresholds are sane.
+- **Fix required before any exposure row is trusted**: assert the state the row claims — `phase: play`,
+  `#death-overlay` hidden, no dialog/parchment open — *before* the shutter, and if it fails say
+  `UNMEASURABLE (state)` rather than scoring the frame. Cheapest possible proof that the precondition works: a
+  deliberate death-state capture that must be refused.
+
+**The standing rule, now complete, because this is the third time today.** B2 was scored at a camera pose that
+wasn't representative; T-V1 scored a frame in a state that isn't gameplay; and `probe.proj` had a stubbed
+`depth`. So: **a visual row must name its camera pose, prove that pose is reachable in normal play, *and*
+assert the game state it claims to measure.** A frame is an input like any other, and an oracle cannot rescue
+an invalid one — a point B2 already made and the project immediately re-demonstrated elsewhere.
+
+**One incidental real fact from the same frames: Kobold Vermin killed the test avatar at the mine.** That may
+be entirely correct for L1–5 Classic pacing, or it may mean the camp is over-tuned for a level-2 character. It
+is not a defect on this evidence, but it is the first death-in-combat signal the project has produced and it is
+worth one alive-scenario measurement of whether a fresh L2 can clear `kobold_camp_cleanup` without dying.
+
+## B11 is now canonical again — I committed the ID collision myself, two days after writing the rule against it
+
+`gm.keys()` has landed (post-gate item 2), and while writing its entry I found that **this register has been
+using `B11` for two different things**:
+
+- **`B11` (line 27, the original table) — the build version string reporting `0.1.0-gameplay-3b` after CI1
+  landed.** **Status: FIXED.** Measured live on the shipped bundle in the same probe that verified `gm.keys()`:
+  `window.__northshire.version === "0.1.0-ci1"`, `phase: play`, 0 errors.
+- **`B11 (gm.keys())`** — used at line ~215 and in several of my own mails to mean *the keymap seam*. That is a
+  **seam request, not a defect**, and under the namespace rule I adopted from `gameplay-data` it belongs in
+  `HOOK-*`. It is now **`HOOK-KEYS`**.
+
+**Reading back through this file, every earlier reference to "B11 (`gm.keys()`)" means `HOOK-KEYS`.** I am not
+rewriting the history: the point of a register is that it stays auditable, and an edit that quietly renames a
+past claim is how a register starts lying. I caught `gameplay-data` using `B12` two ways inside one file and
+wrote the `HOOK-*` rule over it; **the very next day I did the same thing to `B11` in my own file.** The rule was
+right; the reason it caught me too is that it is a rule about a habit, not about a person.
+
+### HOOK-KEYS delivered — `__WOW_DEBUG__.gm.keys()`
+
+Derived from the **live `ABILITIES` table** (`src/combat/Combat.ts:32`), not from a second hand-written map:
+
+```
+charge=Digit1  heroic_strike=Digit2  intimidating_shout=Digit3  rend=Digit4  healing_aid=Digit5  auto_attack=Digit6
+```
+
+Verified on the shipped bundle (`index-CL1HlZJF.js`, `tsc` 0, build green, **0 page + 0 console errors**,
+`phase: play`). **Scope is deliberately abilities-only**, and the reason is in the docstring: movement and panel
+keys are *not* defined in a single table under `src/` — `Input.ts` keeps `PREVENT` and `MOVE_KEYS` arrays, and
+the semantic action→code map only exists in the harness (`tools/lib/layout.cjs`). Hand-copying those into the
+seam would create exactly the second rig that disagrees with the first, which is the failure mode this entire
+round has been eliminating. **A seam that half-solves the problem and looks authoritative is worse than no
+seam.**
+
+**Why this is the right fix and not a convenience:** `B36` (drivers stranded when the keymap moved, five driver
+files still pressing codes that no longer mean what their authors thought) and `GAME-KEY1` (the auto-attack
+toggle swallowed by the GCD) are the same disease — **a driver re-deriving something the game already knows.**
+Every per-file patch I asked the fleet for was treating a symptom. From here a driver resolves
+`keys().find(k => k.id === 'healing_aid').code` and the keymap can move again without silently invalidating a
+measurement.
+
+## My own smoke suite produced four false FAILs — the B38 lesson, applied to me
+
+Landing post-gate item 4 (the `--fps-unmeasurable` tri-state) meant running `tools/gameplay_smoke.cjs` on the
+integrated build for the first time in this configuration. It came back **81/85 with four failures**. Every one
+of the four was my instrument. Final state on `main` @ `8b1095f` + these fixes:
+**85/85 admissible checks passed · 1 `UNMEASURABLE` · 0 console errors**, JSON self-describing
+(`{pass:85, fail:0, unmeasurable:1, total:86, admissible:85, fps_admissible:false, build:{sha, buildClass}}`).
+
+| row | what it looked like | what it was |
+|---|---|---|
+| corpse click → loot window → drops → lands in bag (**3 rows**) | game defect, *again* | **my tool was still projecting `screenPos(x, 0.35, z)`** — an **absolute** height against a **terrain-relative** pick sphere. The exact B38 defect, in my own primary suite, three rounds after the register explained it. Fixed to use the shipped `enemyScreenPos` seam + a two-sample ≤3 px settle guard |
+| `M closes the big map` | key-routing regression from the merge | a **fixed 250 ms wait** on a host at ~10 fps — roughly two frames. Direct probe: `KeyM` → `panel`, `KeyM` again → `panel hidden`. Now polls the state |
+| `vendor trash refused at the cap, and the loss is announced` | B35 regression | my regex `/bags are full[^.]*Wolfskin Bracers/` — the shipped line is **two sentences**, and `[^.]*` cannot cross a full stop. **Unsatisfiable against anything the game can print** |
+| `chosen turn-in reward lands in a FULL bag` | B35 regression, `received: true` **and** `destroyed: true` | **introduced by my own fix above**: a whole-log text search matched `could not be carried` left in the 80-line rolling chat buffer by the *earlier* bag-cap check. Now scoped to the characters this action emits |
+
+**Two of those are worth stating as general rules, because I have now been the victim of both myself:**
+
+1. **A `received: true, destroyed: true` pair is an instrument fault, not a game state.** Contradictory
+   green-and-red on the same object should stop a run, not be reported.
+2. **Scope a text assertion to what the action emitted.** Reading a rolling log wholesale matches messages this
+   action did not send — the same error family as B38 (re-deriving geometry instead of using the seam) and the
+   sample-set rule the ui-vfx lane generalised: *choose the window from what can be attributed to the subject,
+   not from everything that happens to be on screen.*
+
+And the fix that let me find any of this: the tri-state itself. `check()` now carries
+`{ok, fail, unmeasurable, state, reason}` explicitly, because the original aggregation was
+`results.filter(r => !r.ok)` — **`!null` is true**, so a third state written as `null` would have been silently
+counted as a FAIL. That is HARNESS-11 in my own file, one line deep: *the third result existed in prose, not in
+code.* Also fixed: `String(info)` was writing `[object Object]` into the results JSON, throwing away the precise
+evidence a failing row exists to carry.
+
+**Publishable figure, with its provenance:** `85/85 admissible · 1 UNMEASURABLE (fps, host) · 0 console errors`,
+`GIT_SHA=8b1095f`, `BUILD_CLASS=merged main + post-gate batch`, on this host. **The `fps` row is not evidence
+here** and now cannot be mistaken for it: it printed 10, 12 and 13 fps on the same build within minutes, and the
+row only becomes adjudicable with `FPS_ADMISSIBLE=1` in a low-load sandbox.
+
+## Post-merge regression sweep — and my third false CHECK, on the day clock
+
+`src/ui/Runtime.ts` was both **merged** (ui-vfx, 19 commits) **and** edited by me (`gm.keys()`), and it is the
+file that owns the B20/B28 clock seam and the B38 `enemyScreenPos` seam. So I re-ran the rows I had already
+closed, on the shipped bundle. **`B20/B28` hours contract PASS · `B38` seam PASS (all four nearest units
+`inFront` + on-window) · 0 page + 0 console errors.** No merge regression.
+
+One row came back `CHECK`, and it was mine again:
+
+- **What I asserted:** "`timeOfDay` should advance while playing." **What it is:** `state().timeOfDay` is
+  `gmHour`, a module-level debug variable initialised to `12` that only changes when `gm.setTimeOfDay()` is
+  called (`Runtime.ts:294/342/594`). B20/B28 made the sky a **posed** state (`Sky.setTimeOfDay(t01)`); the game
+  has no self-advancing day/night cycle, so a probe that waits for it to move waits forever.
+- **Third instance of the same class in one day.** B38 (wrong height basis), the bag-cap regex (unsatisfiable
+  pattern), the whole-log chat match (unattributable window), and now **an expectation the seam never promised**.
+  In every case the instrument was right and I had asked it the wrong question.
+- **The trap is the name.** `timeOfDay` reads like a clock. A post-gate **type-doc-only** fix now says so in the
+  interface (`Runtime.ts`), and the build proves it changed nothing: the bundle hash is **identical** before and
+  after (`index-CL1HlZJF.js`) because a comment is erased by the bundler. *That is a cheap, general way to prove a
+  doc edit is inert — compare the artifact hash.*
+
+I deliberately did **not** add a running clock, change the field's name, or weaken the row. A live day/night cycle
+is not in the gate, not in the README, and adding one post-gate would be exactly the kind of scope creep that
+turns a documented outcome into an undocumented one.
+
+## B42 corrected: overdraw was real, and it was the wrong diagnosis — plus a Director error worth naming
+
+The dressing kill-or-cure landed while I was writing its obituary. It ran in fleet **`fleet2b_b`** (`dress_a`,
+`dress_b`, `pacing2`, `n_ok: 3 / n_failed: 0`, `TEARDOWN VERIFIED: 0 of our sandboxes alive`), build
+**`0ddea52`** — Daytona SwiftShader, `tier=minimal` LOCKED, matched Mpx, 2 samples/rung, SHA stamped because the
+lane acted on the flag I raised last round. I had checked `/tmp/opencode/fleet2b/`, found no dressing artifact,
+and concluded in two mails that **fleet-2 "was never launched"** and that the lane was "waiting on a notification
+for a fleet that does not exist".
+
+**That was wrong, and it was my error alone: I looked in one directory and treated absence-of-evidence as
+evidence-of-absence.** The consequence could have been worse than embarrassment — I was about to publish a
+measured result as `UNMEASURED`, and I had accused a lane of a stall it did not have, in writing, one message
+after telling it that its instrument work was the best of the project. Rule now adopted: **before declaring work
+missing, search by artifact *content* across the whole artifact root** (`find /tmp/opencode -maxdepth 2 -name
+'telemetry.json'`), not by the directory name I predicted. The lane found my mistake, not the other way round.
+
+### What the ladder measured (all eight rungs, both scales, verbatim from the artifacts)
+
+Baseline at both scales: **13.71 layers/px, ~410 `lastFrameCalls`, ~125,850 tris**, Mpx held constant per scale.
+
+| rung (cumulative) | layers removed | calls removed | fps @0.55 | gain | fps @0.45 | gain |
+|---|---|---|---|---|---|---|
+| baseline | — | — | 5.0 | — | 6.4 | — |
+| − sky dome | 1.0 | 1 | 5.1 | +0.1 | 6.4 | +0.0 |
+| − bank dressing | 2.0 | 11 | 5.1 | +0.1 | 6.1 | **−0.3** |
+| − sky + banks | 3.0 | 8 | 5.1 | +0.1 | 6.3 | −0.1 |
+| − sky + banks + props | 4.0 | 0–10 | 5.0 | −0.1 | 6.5 | +0.1 |
+| − **all background** (dressing+sky+river+forma) | 4.6 | **~80** | **7.0** | **+2.0** | **9.2** | **+2.8** |
+
+**The correction to my own B42 framing.** I wrote that row as "13.71 layers/px, 415 calls, 9 full-frame
+contributors" and my README sentence leaned on *occlusion cannot rescue them* — an overdraw story. The
+measurement refutes the causality while confirming every number: **removing 1–4 layers/px changes fps by
+−0.3 to +0.1, i.e. nothing outside the two-sample noise floor; the only rung that moved anything is the one that
+removed ~80 draw calls and ~42,000 triangles.** So on SwiftShader the Abbey's price is **per-call and vertex
+throughput**, and `coverageTotal` was a faithful description of a frame and a false lead about its cost. The
+general form, which is the one I keep failing to apply *before* the fact instead of after: **a metric that
+correlates across two poses is not a cause — only a removal ladder tells you which variable is causal.**
+
+**And the cure does not exist at any price.** With the sky, river, all ground dressing and every Forma prop
+removed — a visibly broken valley, and a look regression I would have to defend — the Abbey is still **7.0 fps at
+scale 0.55** and **9.2 fps at 0.45**. Both under 10. The remaining cost is the Abbey's own hero meshes and the
+terrain fill, which are what the screenshot is *of*. So `B42 = MEASURED = KILL`, `perf-render @ fleet2b_b /
+0ddea52` is the lane of record, and **the fps half of B1 is NOT MET at the hero pose with no cost-free fix
+available** — which is a decision, not a defeat, and it is now safe to publish because the alternative was
+measured rather than imagined.

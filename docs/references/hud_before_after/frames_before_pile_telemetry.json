@@ -1,0 +1,80 @@
+{
+  "url": "http://127.0.0.1:4367/",
+  "when": "2026-12-05T19:22:06.763Z",
+  "errors": [],
+  "measure": {
+    "plates": 9,
+    "mushPairs": 2,
+    "pairs": [
+      "2Kobold Vermin ⨯ 3Kobold Worker",
+      "2Kobold Vermin ⨯ 2Kobold Vermin"
+    ],
+    "boxes": [
+      {
+        "x": 501,
+        "y": 321,
+        "w": 118,
+        "h": 12,
+        "t": "3Kobold Worker"
+      },
+      {
+        "x": 611,
+        "y": 306,
+        "w": 118,
+        "h": 12,
+        "t": "2Kobold Vermin"
+      },
+      {
+        "x": 854,
+        "y": 295,
+        "w": 118,
+        "h": 12,
+        "t": "3Kobold Worker"
+      },
+      {
+        "x": 543,
+        "y": 270,
+        "w": 118,
+        "h": 12,
+        "t": "2Kobold Vermin"
+      },
+      {
+        "x": 637,
+        "y": 268,
+        "w": 118,
+        "h": 12,
+        "t": "3Kobold Worker"
+      },
+      {
+        "x": 428,
+        "y": 262,
+        "w": 118,
+        "h": 12,
+        "t": "2Kobold Vermin"
+      },
+      {
+        "x": 267,
+        "y": 269,
+        "w": 118,
+        "h": 12,
+        "t": "3Kobold Worker"
+      },
+      {
+        "x": 552,
+        "y": 250,
+        "w": 118,
+        "h": 12,
+        "t": "3Kobold Worker"
+      },
+      {
+        "x": 763,
+        "y": 252,
+        "w": 118,
+        "h": 12,
+        "t": "2Kobold Vermin"
+      }
+    ],
+    "nearest": "3Kobold Worker"
+  },
+  "near": 8
+}

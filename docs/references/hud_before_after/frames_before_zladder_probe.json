@@ -1,0 +1,182 @@
+{
+  "url": "http://127.0.0.1:4367/",
+  "label": "before",
+  "errors": [],
+  "states": {
+    "minimap": {
+      "winSel": "#minimap-wrap",
+      "winRect": {
+        "x": 1092,
+        "y": 8,
+        "w": 178,
+        "h": 186
+      },
+      "winVisible": true,
+      "plates": 8,
+      "platesIntersectingWindow": 0,
+      "platesOutsideWindow": 8,
+      "plateEscapeesFromNameplates": 0,
+      "ladder": {
+        "canvas": "auto",
+        "uiRoot": "10",
+        "floaters": "auto",
+        "markers": "auto",
+        "nameplates": "auto",
+        "nameplatesIsolation": "isolate",
+        "plateInner": "1",
+        "hudChrome": "auto",
+        "window": "auto",
+        "tooltip": "30",
+        "savePrompt": null
+      },
+      "windowOpened": true,
+      "capture": {
+        "framesAdvanced": 7,
+        "pairIdentical": false,
+        "attempts": 1
+      },
+      "clip": {
+        "x": 1092,
+        "y": 8,
+        "width": 178,
+        "height": 186
+      }
+    },
+    "questlogPlateOnWindow": true,
+    "questlog": {
+      "winSel": "#quest-log",
+      "winRect": {
+        "x": 310,
+        "y": 129,
+        "w": 660,
+        "h": 462
+      },
+      "winVisible": true,
+      "plates": 8,
+      "platesIntersectingWindow": 6,
+      "platesOutsideWindow": 2,
+      "plateEscapeesFromNameplates": 0,
+      "ladder": {
+        "canvas": "auto",
+        "uiRoot": "10",
+        "floaters": "auto",
+        "markers": "auto",
+        "nameplates": "auto",
+        "nameplatesIsolation": "isolate",
+        "plateInner": "1",
+        "hudChrome": "auto",
+        "window": "auto",
+        "tooltip": "30",
+        "savePrompt": null
+      },
+      "windowOpened": true,
+      "capture": {
+        "framesAdvanced": 8,
+        "pairIdentical": false,
+        "attempts": 4
+      },
+      "clip": {
+        "x": 310,
+        "y": 129,
+        "width": 660,
+        "height": 462
+      }
+    },
+    "questlogNegctlPlateOnWindow": true,
+    "questlog_negctl": {
+      "winSel": "#quest-log",
+      "winRect": {
+        "x": 310,
+        "y": 129,
+        "w": 660,
+        "h": 462
+      },
+      "winVisible": true,
+      "plates": 7,
+      "platesIntersectingWindow": 5,
+      "platesOutsideWindow": 2,
+      "plateEscapeesFromNameplates": 0,
+      "ladder": {
+        "canvas": "auto",
+        "uiRoot": "10",
+        "floaters": "auto",
+        "markers": "auto",
+        "nameplates": "99",
+        "nameplatesIsolation": "isolate",
+        "plateInner": "1",
+        "hudChrome": "auto",
+        "window": "auto",
+        "tooltip": "30",
+        "savePrompt": null
+      },
+      "windowOpened": true,
+      "sabotage": "#nameplates{z-index:99 !important}",
+      "capture": {
+        "framesAdvanced": 9,
+        "pairIdentical": false,
+        "attempts": 1
+      },
+      "clip": {
+        "x": 310,
+        "y": 129,
+        "width": 660,
+        "height": 462
+      }
+    },
+    "dialogue": {
+      "winSel": "#dialogue",
+      "winRect": {
+        "x": 360,
+        "y": 273,
+        "w": 560,
+        "h": 174
+      },
+      "winVisible": true,
+      "plates": 1,
+      "platesIntersectingWindow": 0,
+      "platesOutsideWindow": 1,
+      "plateEscapeesFromNameplates": 0,
+      "ladder": {
+        "canvas": "auto",
+        "uiRoot": "10",
+        "floaters": "auto",
+        "markers": "auto",
+        "nameplates": "auto",
+        "nameplatesIsolation": "isolate",
+        "plateInner": "1",
+        "hudChrome": "auto",
+        "window": "auto",
+        "tooltip": "30",
+        "savePrompt": null
+      },
+      "windowOpened": true,
+      "capture": {
+        "framesAdvanced": 5,
+        "pairIdentical": false,
+        "attempts": 1
+      },
+      "clip": {
+        "x": 360,
+        "y": 273,
+        "width": 560,
+        "height": 174
+      }
+    }
+  },
+  "campSetup": {
+    "platesUp": true
+  },
+  "dialogueSetup": {
+    "candidatesTried": [
+      {
+        "sweep": 0,
+        "pair": "Eagan Peltskinner <-> Kobold Vermin",
+        "npcMobDist": 13,
+        "plateOnWindow": true
+      }
+    ],
+    "pair": "Eagan Peltskinner <-> Kobold Vermin",
+    "npcDistNow": 40,
+    "sweepUsed": 0
+  }
+}

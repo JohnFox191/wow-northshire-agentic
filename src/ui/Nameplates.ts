@@ -11,9 +11,24 @@ const NPC_MAX = 14;        // gold friendly label cull — Classic only prints a
 const NP_POOL = 26;
 const LABEL_POOL = 26;
 const MARK_POOL = 12;
-const LABEL_H = 15;
+const LABEL_H = 18;
+/** B16 de-overlap geometry, in CSS px, measured against the REAL plate footprint
+ *  (.np is 150 px wide, name row + hp bar ≈ 30 px tall). A plate whose box collides
+ *  with one already claimed rides up a row; two heads within DUP_PX of each other are
+ *  the same name twice and the farther one loses. */
+const NP_PLATE_W = 150;
+const NP_H = 30;
+const NP_LIFT = 30;
+const NP_LIFTS = 6;
+const DUP_PX = 44;
 
 interface Node<T> { el: HTMLElement; owner: T | null; life: number }
+interface Rect { x: number; y: number; w: number; h: number }
+
+const hits = (a: Rect, list: Rect[]): boolean =>
+  list.some((c) => c.x < a.x + a.w && a.x < c.x + c.w && c.y < a.y + a.h && a.y < c.y + c.h);
+const nearPoint = (x: number, y: number, list: { x: number; y: number }[]): boolean =>
+  list.some((c) => Math.abs(c.x - x) < DUP_PX && Math.abs(c.y - y) < DUP_PX);
 
 /**
  * Nameplates — hostile nameplates (red name, level badge, hp ticks, gold bracket when
@@ -64,27 +79,58 @@ export class Nameplates implements System {
     const level = RT.combat?.level ?? 1;
 
     // ---- hostile nameplates ----
+    const target = RT.combat?.target ?? null;
     const visible = (RT.enemy?.mobs ?? []).filter((m) =>
-      m.alive && (m === RT.combat?.target || dist2D(m.pos.x, m.pos.z, px, pz) < MOB_MAX));
+      m.alive && (m === target || dist2D(m.pos.x, m.pos.z, px, pz) < MOB_MAX));
+    // nearest first, but the unit you are fighting always claims its rect first so a
+    // body of nearby kobolds can never push your own target's plate off screen (B16)
     visible.sort((a, b) => dist2D(a.pos.x, a.pos.z, px, pz) - dist2D(b.pos.x, b.pos.z, px, pz));
-    for (let i = 0; i < this.npPool.length; i++) {
-      const slot = this.npPool[i];
-      const mob = visible[i];
-      if (!mob) { if (slot.owner) { slot.owner = null; slot.el.classList.add('hidden'); } continue; }
+    const ti = target ? visible.indexOf(target) : -1;
+    if (ti > 0) visible.unshift(visible.splice(ti, 1)[0]);   // target claims its rect first
+    const plateRects: Rect[] = [];
+    const plateHeads: { x: number; y: number }[] = [];
+    let used = 0;
+    for (const mob of visible) {
+      if (used >= this.npPool.length) break;
+      const slot = this.npPool[used];
+      // project at head height first — the plate is a screen-space layer, so world
+      // geometry never hides it; only the off-screen frustum does (Classic parity)
+      project(this.game, mob.pos.x, mob.pos.y + anchorY(mob) + 0.42, mob.pos.z, this.pos);
+      if (!this.pos.onScreen) continue;
+      // B16 de-overlap: a plate whose 150×30 box collides with one already claimed rides
+      // up a row (so a converged pack reads as a ladder, not mush), and two heads within
+      // DUP_PX of each other are the same name twice — the closer mob keeps it.
+      if (nearPoint(this.pos.x, this.pos.y, plateHeads)) continue;
+      let y = this.pos.y, placed = false;
+      for (let lift = 0; lift <= NP_LIFTS; lift++) {
+        const rect = { x: this.pos.x - NP_PLATE_W / 2, y: y - NP_H, w: NP_PLATE_W, h: NP_H };
+        if (!hits(rect, plateRects)) { plateRects.push(rect); placed = true; break; }
+        y -= NP_LIFT;
+      }
+      if (!placed) continue;
+      plateHeads.push({ x: this.pos.x, y: this.pos.y });
+      used++;
       slot.owner = mob;
-      const targeted = RT.combat?.target === mob;
+      const targeted = target === mob;
       slot.el.classList.remove('hidden');
       slot.el.classList.toggle('targeted', targeted);
+      slot.el.classList.toggle('elite', !!mob.def?.elite);
       const lvl = slot.el.querySelector('.np-lvl') as HTMLElement;
       const txt = slot.el.querySelector('.np-txt') as HTMLElement;
       const bar = slot.el.querySelector('.np-hp i') as HTMLElement;
       const prefix = mobLevelPrefix(mob.level, level);
+      // "??" once, in the level chip (the old code printed it twice: "?? ?? Defias Thug")
       lvl.textContent = prefix ? '??' : String(mob.level);
-      txt.textContent = prefix ? `${prefix.trim()} ${mob.name}` : mob.name;
+      txt.textContent = mob.name;
       const pct = Math.max(0, Math.min(1, mob.hp / mob.maxHp));
       bar.style.width = `${(pct * 100).toFixed(0)}%`;
-      this.place(slot.el, mob.pos.x, mob.pos.y + anchorY(mob) + 0.42, mob.pos.z);
+      this.placeAt(slot.el, this.pos.x, y);
       slot.el.classList.toggle('near-aggro', mob.aggroed);
+    }
+    for (let i = used; i < this.npPool.length; i++) {
+      const slot = this.npPool[i];
+      if (slot.owner) slot.owner = null;
+      slot.el.classList.add('hidden');
     }
 
     // ---- friendly NPC labels (gold, brighter up close) ----
@@ -104,10 +150,9 @@ export class Nameplates implements System {
       const text = def?.name ?? ent.n.id;
       slot.el.textContent = text;
       this.place(slot.el, ent.n.pos.x, ent.n.pos.y + 2.15, ent.n.pos.z);
-      const w = text.length * 7.1 + 10;
+      const w = text.length * 7.9 + 12;              // sized for the outlined 13 px label
       const rect = { x: this.pos.x - w / 2, y: this.pos.y - LABEL_H, w, h: LABEL_H };
-      if (!this.pos.onScreen || claimed.some((c) =>
-        c.x < rect.x + rect.w && rect.x < c.x + c.w && c.y < rect.y + rect.h && rect.y < c.y + c.h)) {
+      if (!this.pos.onScreen || hits(rect, claimed)) {
         slot.el.classList.add('hidden');
         continue;
       }
@@ -135,9 +180,14 @@ export class Nameplates implements System {
   private place(node: HTMLElement, x: number, y: number, z: number): void {
     project(this.game, x, y, z, this.pos);
     if (!this.pos.onScreen) { node.style.visibility = 'hidden'; return; }
+    this.placeAt(node, this.pos.x, this.pos.y);
+  }
+
+  /** Position an already-projected node (B16 needs to lift it off a claimed rect). */
+  private placeAt(node: HTMLElement, x: number, y: number): void {
+    node.style.left = `${x.toFixed(0)}px`;
+    node.style.top = `${y.toFixed(0)}px`;
     node.style.visibility = 'visible';
-    node.style.left = `${this.pos.x.toFixed(0)}px`;
-    node.style.top = `${this.pos.y.toFixed(0)}px`;
   }
 
   private hideAll(): void {

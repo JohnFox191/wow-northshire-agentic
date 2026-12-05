@@ -1,0 +1,16 @@
+{
+  "url": "http://127.0.0.1:4367/",
+  "probe": {
+    "text": "2Kobold Vermin",
+    "plateColor": "rgb(240, 230, 200)",
+    "namePlain": "rgb(255, 46, 46)",
+    "nameElite": "rgb(255, 46, 46)",
+    "nameRare": "rgb(255, 46, 46)"
+  },
+  "spawns": {
+    "mobs": 41,
+    "eliteNamed": [
+      "Garrick Padfoot"
+    ]
+  }
+}

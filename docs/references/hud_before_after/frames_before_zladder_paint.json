@@ -1,0 +1,79 @@
+{
+  "label": "before",
+  "insetPx": 6,
+  "threshold": 8,
+  "method": "clip(window rect) plates-visible vs #nameplates visibility:hidden, diffed inside a 6px parchment inset, gated on a newly composited frame + plate overlap",
+  "allPass": false,
+  "states": {
+    "questlog": {
+      "clipSize": [
+        660,
+        462
+      ],
+      "comparedPixels": 291600,
+      "changedPixelsInsideWindow": 0,
+      "changedPct": 0.0,
+      "expect": "zero",
+      "validity": {
+        "pairIdentical": false,
+        "framesAdvanced": 8,
+        "platesIntersectingWindow": 6
+      },
+      "verdict": "PASS",
+      "meaning": "no plate paints above the window"
+    },
+    "questlog_negctl": {
+      "clipSize": [
+        660,
+        462
+      ],
+      "comparedPixels": 291600,
+      "changedPixelsInsideWindow": 27913,
+      "changedPct": 9.5724,
+      "expect": "nonzero",
+      "validity": {
+        "pairIdentical": false,
+        "framesAdvanced": 9,
+        "platesIntersectingWindow": 5
+      },
+      "verdict": "PASS",
+      "meaning": "oracle sensitivity: probe raised #nameplates to z 99 and the parchment changes"
+    },
+    "dialogue": {
+      "clipSize": [
+        560,
+        174
+      ],
+      "comparedPixels": 88776,
+      "changedPixelsInsideWindow": 0,
+      "changedPct": 0.0,
+      "expect": "zero",
+      "validity": {
+        "pairIdentical": false,
+        "framesAdvanced": 5,
+        "platesIntersectingWindow": 0
+      },
+      "verdict": "UNMEASURABLE",
+      "meaning": "no plate paints above the window"
+    },
+    "minimap": {
+      "mode": "geometry-only (wrapper is not an opaque sheet)",
+      "platesIntersectingRect": 0,
+      "plates": 8,
+      "ladder": {
+        "canvas": "auto",
+        "uiRoot": "10",
+        "floaters": "auto",
+        "markers": "auto",
+        "nameplates": "auto",
+        "nameplatesIsolation": "isolate",
+        "plateInner": "1",
+        "hudChrome": "auto",
+        "window": "auto",
+        "tooltip": "30",
+        "savePrompt": null
+      },
+      "verdict": "PASS"
+    }
+  }
+}
