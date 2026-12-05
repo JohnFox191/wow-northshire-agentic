@@ -615,6 +615,15 @@ this sweep as the proof.** No third goalpost either way.
 real test**: 6 tier changes including 3 re-entries into known tiers produce exactly 3 distinct lines, zero
 duplicates.
 
+> **SUBSTRATE CORRECTION (Director, verified by `git diff HEAD..lane`):** the seam, the B24 notice
+> de-accumulation and the B41 governor change are **`perf-render` branch additions — they are NOT on `main`**
+> as of `9f7fd59` (`grep -c noforms src/world/FormaProps.ts` → **0**; `noticeShown` exists only on the branch).
+> Every number in this section was measured on **branch build `0ddea52` / `f95b1d6`**, which is legitimate, but
+> no shipped-build claim may rest on them until the branch merges. I told the lane these were "merged and
+> live" — that was wrong, asserted from memory instead of the tree. The merge is deliberately held until B41's
+> before/after lands, because B41 is not in the ordered post-gate batch and I do not move that freeze to suit
+> convenience.
+
 ## HARNESS-15 — the exposure oracle was measuring a death screen, and B3 is back to `UNMEASURED`
 
 `T-V1` reported two game-side exposure FAILs at the gate build: mine entrance `σ=12.2 mean=6 %` and kobold
@@ -848,3 +857,28 @@ WebP/AVIF support-probe pixels inside a library capability sniff, and the styles
 Both are the same shape as everything else this round: **an instrument asked the wrong question returns a confident
 wrong answer, and the failure is invisible unless you re-ask it a second way.** Which is why the rule now is: any
 `FAIL`/`null` from my own tooling gets re-derived by a second method *before* it becomes a sentence in a doc.
+
+## Third time today I asserted state from memory instead of the tree — this one was about *where code lives*
+
+In a mail to `perf-render` I wrote that their two seams were **"merged and live"** on `main`: `?noforms` (the props
+cost seam) and the B24 notice de-accumulation. `git diff main..perf-render` says otherwise — both are `+` lines on
+their side: `grep -c noforms src/world/FormaProps.ts` is **0** on `main`, and `noticeShown` exists only in their
+`Game.ts`. My register was accidentally right (it attributes the seams to `f95b1d6` on the branch); my prose was
+wrong, and prose is what lanes act on.
+
+Three instances, one day, same shape:
+1. **fleet-2 "never launched"** — I checked the directory I predicted instead of searching for the artifact.
+2. **`formaProps: FAIL`** — my probe walked the scene root I assumed instead of the one that holds the group.
+3. **"seams merged and live"** — I remembered the *decision* that their work would land, and reported it as a fact
+   about the tree.
+
+**The common failure is substituting a remembered intention for a readable state.** Each of the three was refuted by
+one command (`find`, a second-root traverse, `git diff`). The habit to keep is therefore mechanical, and it now
+applies to any sentence containing *is on main / is shipped / already merged / does not exist*: **run the one
+command that reads the tree, then write the sentence.** Post-gate I have been careful about measurement provenance
+and sloppy about *location* provenance — which is the same bug in a cheaper costume, and more dangerous, because a
+wrong location claim propagates into another lane's next hour of work.
+
+**Why I am not merging the branch right now to make the sentence true:** B41 is not in the ordered post-gate batch,
+and the batch is the only thing that makes post-gate movement on `main` principled. The branch merges when its
+before/after lands and the pacing claim it supports becomes publishable — not before, and not to spare my wording.
