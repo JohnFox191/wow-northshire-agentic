@@ -129,13 +129,18 @@ export class SfxBank {
   play(name: SfxName, when = 0): void {
     const t = this.ctx.currentTime + when;
     switch (name) {
-      case 'swing':
-        this.noise(t, 0.16, 0.22, 'band', 1700, 420, 1.3);
+      case 'swing': {
+        // A16: ±8 % pitch roll per swing — the identical whoosh was fatiguing fast.
+        const v = 0.92 + Math.random() * 0.16;
+        this.noise(t, 0.16, 0.22, 'band', 2400 * v, 800 * v, 1.3);
         break;
-      case 'swing_crit':
-        this.noise(t, 0.2, 0.3, 'band', 2400, 500, 1.6);
-        this.tone(t + 0.02, 'square', 980, 720, 0.35, 0.06);
+      }
+      case 'swing_crit': {
+        const v = 0.92 + Math.random() * 0.16;
+        this.noise(t, 0.2, 0.3, 'band', 2400 * v, 500 * v, 1.6);
+        this.tone(t + 0.02, 'square', 980 * v, 720 * v, 0.35, 0.06);
         break;
+      }
       case 'hit_flesh':
         // spec row 6: the impact must sit ~-6 dB UNDER the swing whoosh (0.22) — the
         // old peaks were inverted (0.30 > 0.22) so every hit drowned its own swing.
@@ -181,8 +186,10 @@ export class SfxBank {
         this.noise(t, 0.4, 0.14, 'low', 900, 160);
         break;
       case 'shout':
+        // intimidating_shout earcon: brassy roar + expanding sonar-cone whoosh sweep
         this.tone(t, 'sawtooth', 84, 140, 0.5, 0.34);
         this.noise(t, 0.5, 0.2, 'band', 700, 240, 0.9);
+        this.noise(t, 0.42, 0.14, 'band', 1900, 240, 2.4);
         break;
       case 'charge':
         this.noise(t, 0.3, 0.24, 'band', 400, 2200, 0.8);
@@ -255,8 +262,14 @@ export class SfxBank {
         this.noise(t, 0.1, 0.12, 'band', 900, 420, 1.4);
         this.tone(t, 'triangle', 420, 300, 0.11, 0.07);
         break;
+      case 'bag_open': {
+        // spec row 15: six 30 ms high-passed crinkle bursts, not one long sweep
+        for (let i = 0; i < 6; i++) {
+          this.noise(t + i * 0.055 + Math.random() * 0.012, 0.03, 0.14 - i * 0.012, 'high', 1200 + Math.random() * 600, 900);
+        }
+        break;
+      }
       case 'bag_rustle':
-      case 'bag_open':
       case 'map_open':
         this.noise(t, 0.34, 0.16, 'band', 1700, 900, 0.8);
         if (name === 'map_open') this.pluck(t + 0.1, 880, 0.4, 0.07);

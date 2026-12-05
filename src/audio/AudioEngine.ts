@@ -201,7 +201,7 @@ export class AudioEngine implements System {
       if (this.pickTimer <= 0) {
         this.pickTimer = 4 + Math.random() * 5;
         const d = dist2D(p.position.x, p.position.z, LANDMARKS.mineEntrance.x, LANDMARKS.mineEntrance.z);
-        if (d < 90) this.pick(dist2D(p.position.x, p.position.z, LANDMARKS.mineEntrance.x, LANDMARKS.mineEntrance.z));
+        if (d < 90) this.pick(d);
       }
     }
 
@@ -253,7 +253,7 @@ export class AudioEngine implements System {
   }
 
   private noiseSource(): AudioBufferSourceNode {
-    const src = this.game ? this.ctx!.createBufferSource() : this.ctx!.createBufferSource();
+    const src = this.ctx!.createBufferSource();
     src.buffer = getNoise(this.ctx!);
     src.loop = true;
     return src;
@@ -326,7 +326,7 @@ export class AudioEngine implements System {
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime + 0.05;
-    const base = 2000 + Math.random() * 1300;
+    const base = 2800 + Math.random() * 1400;   // spec row 4: 2.8–4.2 kHz songbird band
     const notes = 2 + Math.floor(Math.random() * 3);
     for (let i = 0; i < notes; i++) {
       const o = ctx.createOscillator();
@@ -343,25 +343,35 @@ export class AudioEngine implements System {
     }
   }
 
+  /** Distant Echo Ridge pick-strikes (spec row 4): metallic 3-sine clink, 60 ms decay. */
   private pick(dist: number): void {
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime + 0.02;
-    const gain = Math.max(0.02, 0.3 - dist / 320);
+    const gain = Math.max(0.02, 0.16 - dist / 620);
+    for (const [f, a] of [[2100, 1], [3170, 0.6], [4460, 0.35]] as const) {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = f * (0.97 + Math.random() * 0.06);   // strike-ring wobble
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(gain * a, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06 + a * 0.05);
+      o.connect(g); g.connect(this.ambBus);
+      o.start(t); o.stop(t + 0.16);
+    }
     const src = ctx.createBufferSource();
     src.buffer = getNoise(ctx);
     src.loop = true;
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(2400, t);
-    bp.frequency.exponentialRampToValueAtTime(900, t + 0.08);
-    bp.Q.value = 4;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(gain, t + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
-    src.connect(bp); bp.connect(g); g.connect(this.ambBus);
-    src.start(t); src.stop(t + 0.2);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 3000;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.0001, t);
+    ng.gain.linearRampToValueAtTime(gain * 0.4, t + 0.003);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    src.connect(hp); hp.connect(ng); ng.connect(this.ambBus);
+    src.start(t); src.stop(t + 0.08);
   }
 
   /** LORE §9 vineyard trellis creak: slow-rising bandpassed wood-groan, 300→600 Hz. */
