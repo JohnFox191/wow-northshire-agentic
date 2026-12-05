@@ -25,10 +25,46 @@ Genuine CDP run by the Level-1 Director (playwright-core + `/usr/bin/chromium`, 
 | B9 | **P1** | Nameplates/HUD text is illegible at 1280×720 (NPC/mob names render as unreadable smudges; the target frame carries no readable name/level). Chat and action-bar text are tiny. | all shots | `ui-vfx-contract` |
 | B10 | **P2** | Player avatar is a crude flat-red blocky figure (no tabard detail, hard cube limbs) and looks lower fidelity than the world around it. | all shots | `gameplay-data` (`src/entities/**`) |
 | B11 | **P2** | Build version string still reports `0.1.0-gameplay-3b` although CI1 landed — cosmetic, but it makes fleet reports ambiguous. | `telemetry.json` | Director |
+| B12 | **P1** | Combat pacing: a level-1 warrior lands only **6–9 swings in 25 s and cannot down a 65 hp kobold**, so a scripted fight cannot end inside a scenario window. Every kill-gated combat scenario (`combat_wolves`, `kobold_candle_flee`, `video_combat_kobold`) is at risk of failing for game reasons. Fix DPS/cadence, never the mob HP or the gate. | QA L3 combat-video run (first run failed its own three-stills gate) | `gameplay-data` |
+| B13 | **P1** | No persistence ships at all: no Save system among the 18 registered systems, no save-shaped debug hook, `localStorage`/`sessionStorage`/cookies/IndexedDB empty before **and** after reload; quests revert active→available, XP 245→0, position snaps back to spawn. Reload itself is clean (0 console errors). `save_load_roundtrip.cjs` exits 1 honestly and turns green without edits once a Save system registers. | `tools/daytona/scenarios/save_load_roundtrip.cjs` | `ui-vfx-contract` |
 
 Positive: zero runtime errors, boot→play works, the vineyard barn now sits off the water with a
 readable maroon/cream façade and trellis rows (`03`, `07`), the minimap/frame/quest tracker/chat
 shell are present and Classic-shaped, and the farm rows read as cultivated land.
+**Content authenticity verified by driving the build (QA L3):** the camp-A kobold shouted both lore
+lines — *"You no take candle!"* then *"Yiieeeee! Me run!"* — captured from both the event bus and the
+chat log, with the flee break firing at ≤22% HP; a young wolf died in 5 swings for +40 xp; the
+vineyard `defias_thug_24` was targetable 4.7 m from the barn; the loot purse delta exactly matched the
+`money.gained` payload; quest acceptance went through the real stone-button UI path.
+
+## Findings B14-B18 (from driving the build, routed to lanes)
+
+| # | Sev | Finding | Owner |
+|---|---|---|---|
+| B14 | **P1** | `Digit1` **toggles auto-attack and auto-attack ships ON**, so blindly pressing `1` *stops* combat. Classic has auto-attack always on and slot 1 = an ability (Charge here). The HUD tooltip, the harness and the player all assume slot 1 = Charge. | `gameplay-data` |
+| B15 | **P1** | `__WOW_DEBUG__.aimAt()` sets **yaw only**; teleport does not re-seat camera pitch, so a scenario can frame pure sky. QA had to write an orbit-until-framed workaround reporting `framing.{initial,final}`. Needs a `teleport(x, z, opts)` / `frame(target)` hook. | `harness-hardening` (hook request) → Director applies |
+| B16 | **P1** | Nameplates **overlap each other and are occluded by world geometry at melee range** (kobold camp A + vineyard trellis). Classic draws unit frames in screen space, never occluded. | `ui-vfx-contract` |
+| B17 | **P0-adjacent** | The auto-quality governor drops **full→low/minimal mid-fight**, so every reported "combat fps" is a degraded-tier number. Requires tier-per-sample reporting plus governor hysteresis/minimum dwell — quality flicker during combat is itself player-visible. | `perf-render` |
+| B18 | **P2** | Teleporting onto `LANDMARKS.vineyard` instantly pulls the whole camp (3 thugs, 12 m aggro). Hostile Defias are correct lore; the radius is probably wider than Classic. | `gameplay-data` |
+
+Ops facts for fleet runs: `Game.ts` clamps `dt` to 0.1 s, so a 20 s scripted fight costs **30-75 s of
+wall time** at 2-8 fps — allow `scenario_timeout ~420 s`. Warm snapshot `wow-pt-warm-08007833a9` exists.
+
+## Findings B19-B23 (QA Scenario Author C, validated in 4 concurrent Daytona sandboxes)
+
+| # | Sev | Finding | Owner |
+|---|---|---|---|
+| B19 | **P1** | **`game.time` starts negative** — the first rAF timestamps precede the loop's `performance.now()` seed, so `Minimap`/`Hud` accumulators begin in debt and the **minimap disc is fully transparent for 4.6 s in-sandbox / 12.2 s locally** after the boot card. Player-visible, and it makes any fixed-sleep minimap sample a false blank. | `ui-vfx-contract` (+ `Game.ts` seed in `perf-render`) |
+| B20 | **P1** | **No day/night or XP control exists** anywhere: `setTime`/`setDayNight`/`setTimeOfDay`/`setSunAngle`/`setLighting` absent from `__WOW_DEBUG__`, its `gm` block, `__game`, `world`, `sky` and all 18 systems; no `gm.grantXp` either — so `lighting_daynight` and level-up cannot be driven honestly. | `ui-vfx-contract` (`src/ui/Runtime.ts`) |
+| B21 | **P2** | `KeyC` opens **nothing** — it is contractually the **character panel**. Bind it or drop the claim from HUD/tooltips. | `ui-vfx-contract` (binding) + `gameplay-data` (intent) |
+| B22 | **P1** | **`?quality=low` changes nothing** while `?perf=1` genuinely halves pixel cost (**0.281 vs 0.389 effective Mpx, idle 4.5 vs 2.4 fps**). The documented entry point is not wired to `setTier`. | `perf-render` |
+| B23 | **P1** | **A screenshot can composite a frame rendered *before* a state change**, so fixed-sleep settling (`fps_bench`, `boot_check`) is a latent false-negative. House rule: settle on **counted rAF frames** after the triggering bus event and assert the shot's frame index is strictly later. | `harness-hardening` + all QA |
+
+Also confirmed: the auto-quality governor still steps `full→low/minimal` mid-run (B17, pre-hysteresis
+build), and `perf_tiers` reports `merge_gate.pass: false` at **2.4 idle / 3.5 walk fps** — matching
+`FLEET_ROUND1_RESULTS.md`, i.e. the known gate rather than a new regression.
+`run_playtest`'s `WARM_OK` probe does not check ImageMagick, so on the warm path `boot_check` computes
+its rendered gate **from zeros** — every warm-path pixel oracle is meaningless until that is fixed.
 
 ## How this feeds Phase 4/5
 

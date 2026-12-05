@@ -562,7 +562,7 @@ function finishVideo(s) {
     const tRec = Date.now();
     const killAt = [];
     let eng = { id: mob.id, kind: mob.kind, name: mob.name };
-    let reTargets = 0, midTaken = false, killTaken = false, bandages = 0, hpStart = null, hpMin = null, lastSwingCount = 0, staleSince = Date.now();
+    let reTargets = 0, midTaken = false, killTaken = false, bandages = 0, chases = 0, hpStart = null, hpMin = null, lastSwingCount = 0, staleSince = Date.now();
     const polls = [];
     let peakFloaters = 0, peakWallAbs = null, peakTexts = null, floatSamplesWith = 0, floatSamplesTotal = 0, floatMax = 0;
 
@@ -607,6 +607,20 @@ function finishVideo(s) {
         if (st.player.hp < st.player.hpMax * 0.35 && bandages < 2) { await page.keyboard.press('Digit6'); bandages++; }
         // keep the camera on the action (a player would nudge the mouse)
         if (m) await aim(m.x, m.z);
+        // a fleeing or out-of-reach target (kobolds ROUTE — "Yiieeeee! Me run!"):
+        // close the gap with a real held W, exactly as a player chasing one would.
+        // Measured on the v0.1 build: without this the swing count stalls and no
+        // kill is possible inside the capture window.
+        if (m && typeof st.player.x === 'number') {
+          const gap = Math.hypot(m.x - st.player.x, m.z - st.player.z);
+          if (gap > 4.2) {
+            await page.keyboard.down('KeyW');
+            await page.waitForTimeout(Math.min(1400, Math.round(gap * 260)));
+            await page.keyboard.up('KeyW');
+            await aim(m.x, m.z);
+            chases++;
+          }
+        }
 
         // mid-fight still: taken the moment damage numbers are on screen
         if (!midTaken && (Date.now() - tRec) / 1000 > 4 && ((!isErr(nowFl) && nowFl > 0) || ((c['combat.hit'] || 0) > 0 && (Date.now() - tRec) / 1000 > REC_S * 0.45))) {
@@ -639,6 +653,21 @@ function finishVideo(s) {
     const renderFps = (mark0 && mark1 && !isErr(mark0) && !isErr(mark1) && mark1.t > mark0.t)
       ? Math.round(((mark1.f - mark0.f) / ((mark1.t - mark0.t) / 1000)) * 10) / 10 : null;
     step('screencast', cap.frames > 0, cap);
+
+    // The third still is part of the deliverable, so it always exists — but when
+    // nothing died inside the window it is LABELLED as the end-of-fight frame
+    // instead of being passed off as a kill frame. Measured on the v0.1 build: a
+    // level-1 warrior lands ~9 swings in 25 s at SwiftShader frame rates, which is
+    // not enough to down a 65 hp kobold — and a routed kobold runs. That is a
+    // gameplay finding, not a reason to ship only two of the three stills.
+    if (!killTaken) {
+      const note = `no mob.died inside the ${REC_S}s capture window — end-of-fight frame, not a kill frame`
+        + ` (target hp ${hpStart === null ? '?' : hpStart} → ${hpMin === null ? '?' : hpMin}, `
+        + `swings ${lastSwingCount}, chases ${chases})`;
+      shots.push(Object.assign(await snap(page, 'combat_kill'), { at: 'end_of_combat_window', mob_died_in_window: 0, note }));
+      killTaken = true;
+      step('kill_still_fallback', true, { note });
+    }
 
     // ── 4. hero frame: the real captured frame at the damage-floater peak
     if (peakWallAbs != null) {
@@ -709,7 +738,7 @@ function finishVideo(s) {
       floaters_texts_at_peak: peakTexts,
       combat: {
         first_mob: { id: mob.id, kind: mob.kind, name: mob.name, hp: mob.hp },
-        targets_engaged: 1 + reTargets, re_engages: reTargets, bandage_presses: bandages,
+        targets_engaged: 1 + reTargets, re_engages: reTargets, bandage_presses: bandages, gap_chases: chases,
         bus_counts: counts,
         swings_player: swingRows.length,
         swings_mob: (rows['combat.swing'] || []).length - swingRows.length,

@@ -135,7 +135,11 @@ export class Game implements GameContract {
     const loop = (now: number) => {
       if (last === 0) { last = now; requestAnimationFrame(loop); return; }  // first frame: seed only
       const raw = (now - last) / 1000;                 // TRUE frame time (now always >= 0)
-      const dt = Math.min(0.1, Math.max(0, raw));      // clamp both ends (anti-tunnel + no debt)
+      // W1b: a negative dt (the rAF timestamp briefly lagging performance.now() in headless
+      // SwiftShader) turns the camera's 1-0.0015^dt follow factor negative and the lerp
+      // diverges (camPos.y -118000 observed). The first-frame seed above kills the bogus first
+      // delta; clamping both ends here is belt-and-braces (anti-tunnel + no accumulator debt).
+      const dt = Math.min(0.1, Math.max(0, raw));      // …physics stays clamped
       last = now;
       this.time += dt;
       this.sampleFps(raw, now);                        // governor must see the UCLAMPED delta

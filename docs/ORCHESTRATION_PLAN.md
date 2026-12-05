@@ -36,6 +36,45 @@ ask before exceeding). Every sandbox must be namespaced per lane, created with
 `auto_stop_interval=30..60`, torn down in `try/finally`, and reconciled against a per-lane ledger —
 no lane may delete a sandbox it does not own. The Director reallocates spare capacity as lanes close.
 
+## Round-1 FPS measurement protocol (from `perf-render`, mandatory for the fleet)
+
+Governor as of `perf-render@c4a860d` (pending merge): two-way hysteresis — drop `full→low` at
+avg<9, `low→minimal` at avg<6; rise `minimal→low` at >22, `low→full` at >40; 5 s dwell; exactly one
+notch per change; `?tier=T&lock=1` freezes the governor for honest locked-tier cost numbers.
+
+1. Never average an fps window across tiers — split samples at every `quality.tier` bus event and
+   report one sub-window per tier plus the tier the game settled on.
+2. Report a per-scene × per-tier matrix with the tier **locked**: `full` = art-fidelity cost,
+   `low`/`minimal` = playability. Three columns per scene.
+3. Report the **live auto-tier** run separately: fps, settled tier, dwell, asserting 0 tier changes
+   after settle and ≤1 notch per 5 s. A full→minimal cascade is the B17 defect — report the
+   timestamped tier sequence, do not paper over it.
+4. Combat: per-sample tier+fps, min-fps-in-window **with its tier**, recovery to the pre-fight tier
+   within ~2 dwells after the fight.
+5. Evaluate the ≥10 fps gate **on the tier the game actually runs at**, not a locked high tier.
+6. `scenario_timeout ~420 s` (dt clamped to 0.1 s); never press `Digit1` (B14).
+
+## Shared-container rules (all lanes, hard requirements)
+
+1. **Never `pkill -f vite` / `pkill -f chromium` / `fuser -k <port>`.** Every lane shares this
+   container; a bare pattern kills sibling worktrees' servers (one lane already did this). Kill only
+   PIDs you started and recorded. Use only your assigned preview-port range.
+2. Daytona env: `/root/.daytona_env` exports `DAYTONA_KEY`; the SDK requires `DAYTONA_API_KEY`.
+   SDK is 2.x — the v0 platform is `Daytona().v0` and `v0.list()` returns a generator; teardown is
+   asynchronous so poll `list()` until your ids disappear.
+3. ImageMagick on this image has no `helvetica` alias — `montage -title` aborts the whole sheet
+   unless a real font is resolved (`-font DejaVu-Sans`).
+4. `page.evaluate(fn, a, b)` forwards ONE argument; pass an array.
+5. No lane writes to `main`; no lane edits files outside its ownership row of the table above.
+
+## Known dependency: save/load scenario is red until `save-3f` lands
+
+`tools/daytona/scenarios/save_load_roundtrip.cjs` exits 1 honestly on the current build: no
+persistence ships at all (no Save system among the 18 registered systems, no save-shaped debug
+function, all browser storage empty before/after reload; quests revert active→available, XP 245→0,
+position snaps to spawn; the reload itself is clean). `ui-vfx-contract` owns the fix; the script
+turns green without edits once the Save system is registered.
+
 ## Gate status
 
 - `npx tsc --noEmit` + `npm run build`: green at `1cb95c5` (Director baseline) and at `d7dd9bb`
