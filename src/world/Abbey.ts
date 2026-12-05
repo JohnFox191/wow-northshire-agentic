@@ -10,8 +10,9 @@
 import * as THREE from 'three';
 import { PAL } from '../data/palette';
 import { ABBEY, LANDMARKS } from '../data/layout';
-import { Kit, wavePlane, lam, tileMat, twoSided } from './Kit';
+import { Kit, wavePlane, lam, tileMat, twoSided, geoQuad } from './Kit';
 import { lancetMat, type Mats } from './Mats';
+import { flagstoneTexture } from './ProceduralTextures';
 import type { Ctx } from './Ctx';
 
 const T = 0.85;          // wall thickness
@@ -47,9 +48,28 @@ export function buildAbbey(ctx: Ctx, mats: Mats): THREE.Group {
   // ---------------------------------------------------------------- nave shell
   const naveLen = NAVE_Z1 - NAVE_Z0;
   const naveCz = (NAVE_Z0 + NAVE_Z1) / 2;
-  // side walls (x = ±7) in three bays so we can leave window piers
+  // side walls (x = ±7) in bays with REAL window openings — V1-06/V2-11: the lancets were
+  // bright cards glued to a solid wall, so from outside they read as hairline scratches and
+  // from inside the hall never had window light. Each of the 4 bays now has a true hole
+  // (1.7 m × 4.0 m, sill at +4.7 under a lancet head), and the stained glass sits inside the
+  // reveal — glowing through from both sides, MeshBasic = lit at dusk without a light source.
+  const winZ: number[] = [];
+  for (let b = 0; b < 4; b++) winZ.push(NAVE_Z0 + 8 + b * 7.2);
+  const W_WIN = 0.85, Y0 = terrace + 4.7, Y1 = terrace + 8.7;
   for (const sx of [-1, 1]) {
-    k.boxTileM(M, T, NAVE_H, naveLen, { p: [sx * (NAVE_HW + T / 2), terrace + NAVE_H / 2, naveCz] }, 2.1, sx < 0 ? 1.0 : 0.97);
+    const wx = sx * (NAVE_HW + T / 2);
+    const tint = sx < 0 ? 1.0 : 0.97;
+    // full-height piers between the openings
+    let zc = NAVE_Z0;
+    for (const wz of winZ) {
+      const seg = wz - W_WIN - zc;
+      if (seg > 0.01) k.boxTileM(M, T, NAVE_H, seg, { p: [wx, terrace + NAVE_H / 2, zc + seg / 2] }, 2.1, tint);
+      // sill under the opening, head over it
+      k.boxTileM(M, T, Y0 - terrace, 2 * W_WIN, { p: [wx, terrace + (Y0 - terrace) / 2, wz] }, 2.1, tint);
+      k.boxTileM(M, T, terrace + NAVE_H - Y1, 2 * W_WIN, { p: [wx, (Y1 + terrace + NAVE_H) / 2, wz] }, 2.1, tint);
+      zc = wz + W_WIN;
+    }
+    k.boxTileM(M, T, NAVE_H, NAVE_Z1 - zc, { p: [wx, terrace + NAVE_H / 2, zc + (NAVE_Z1 - zc) / 2] }, 2.1, tint);
     // stepped buttresses
     for (let b = 0; b < 5; b++) {
       const bz = NAVE_Z0 + 4.5 + b * 7.2;
@@ -61,11 +81,26 @@ export function buildAbbey(ctx: Ctx, mats: Mats): THREE.Group {
     // plinth course
     k.boxTileM(M, 1.15, 0.9, naveLen + 1, { p: [sx * (NAVE_HW + 0.55), terrace + 0.45, naveCz] }, 1.8, 0.86);
   }
-  // north end wall (with a modest door for the back route)
-  k.boxTileM(M, ABBEY.naveWidth + 2 * T, NAVE_H, T, { p: [0, terrace + NAVE_H / 2, NAVE_Z0 - T / 2] }, 2.1, 0.93);
-  k.boxTileM(M, 2.6, 0.7, 1.3, { p: [0, terrace + 5.9, NAVE_Z0 - T / 2] }, 1.6, 1.0); // lintel over north door
-  for (const sx of [-1, 1]) k.boxTileM(M, 1.5, 3.6, 1.2, { p: [sx * 2.05, terrace + 1.8, NAVE_Z0 - T / 2] }, 1.6, 0.9);
-  k.boxTileM(M, 2.9, 1.1, 1.5, { p: [0, terrace + 4.05, NAVE_Z0 - T / 2] }, 1.5, 1.05); // arch block
+  // north end wall (with a modest door for the back route) — V1-07: the gable had NO window,
+  // so the nave read as a blind box from the north field. A lancet opening with lit glass now
+  // sits over the door arch; the reveal is real, the pane is emissive on both sides.
+  const NWALL_W = ABBEY.naveWidth + 2 * T, NZ = NAVE_Z0 - T / 2;
+  k.boxTileM(M, NWALL_W, 4.8, T, { p: [0, terrace + 2.4, NZ] }, 2.1, 0.93);                       // under course
+  k.boxTileM(M, (NWALL_W - 1.7) / 2, 5.7, T, { p: [-(NWALL_W + 1.7) / 4, terrace + 7.65, NZ] }, 2.1, 0.93); // jamb W
+  k.boxTileM(M, (NWALL_W - 1.7) / 2, 5.7, T, { p: [(NWALL_W + 1.7) / 4, terrace + 7.65, NZ] }, 2.1, 0.93);  // jamb E
+  k.boxTileM(M, NWALL_W, NAVE_H - 10.5, T, { p: [0, terrace + (10.5 + NAVE_H) / 2, NZ] }, 2.1, 0.93);        // head course
+  k.boxTileM(M, 2.6, 0.7, 1.3, { p: [0, terrace + 5.9, NZ] }, 1.6, 1.0); // lintel over north door
+  for (const sx of [-1, 1]) k.boxTileM(M, 1.5, 3.6, 1.2, { p: [sx * 2.05, terrace + 1.8, NZ] }, 1.6, 0.9);
+  k.boxTileM(M, 2.9, 1.1, 1.5, { p: [0, terrace + 4.05, NZ] }, 1.5, 1.05); // arch block
+  // the gable lancet: lit pane in the reveal + head
+  {
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 2.5), lancetMat(1));
+    (gl.material as THREE.MeshBasicMaterial).side = THREE.DoubleSide;
+    gl.position.set(0, terrace + 8.4, NZ);
+    g.add(gl);
+    k.boxTileM(M, 2.3, 0.4, 1.15, { p: [0, terrace + 6.15, NZ - 0.06] }, 1.5, 1.08); // sill band
+    k.coneT(M, 'limestone', 1.15, 1.15, 3, { p: [0, terrace + 10.6, NZ - 0.04], r: [0, Math.PI, 0] }, 1.4, 1.06);
+  }
   // north door leaf (open, swung)
   k.box(WOOD, 1.35, 3.4, 0.16, { p: [-1.5, terrace + 1.7, NAVE_Z0 - 1.1], r: [0, 0.9, 0] }, 0, 1);
 
@@ -112,19 +147,25 @@ export function buildAbbey(ctx: Ctx, mats: Mats): THREE.Group {
   }
   k.boxTileM(M, ABBEY.naveWidth + 2 * T + 0.4, 0.42, 0.8, { p: [0, terrace + 4.55, zf + 0.3] }, 1.5, 1.12);
 
-  // nave lancets, both sides
+  // nave lancets, both sides — the panes now stand IN the wall reveal (real openings cut in
+  // the side walls above), not glued to the outside face (V1-07/V2-11). From the courtyard the
+  // glass reads as light coming THROUGH the building; from inside it is the hall's daylight.
   for (const sx of [-1, 1]) {
     for (let b = 0; b < 4; b++) {
-      const wz = NAVE_Z0 + 8 + b * 7.2;
-      const wx = sx * (NAVE_HW + T + 0.06);
-      const wy = terrace + 6.55;
-      const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 3.1), lancetMat(b % 3));
+      const wz = winZ[b]!;
+      const wx = sx * (NAVE_HW + T / 2);   // wall centreline = the reveal
+      const wy = terrace + 6.7;
+      const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 3.5), lancetMat(b % 3));
       (gl.material as THREE.MeshBasicMaterial).side = THREE.DoubleSide;
       gl.position.set(wx, wy, wz);
       gl.rotation.y = sx < 0 ? -Math.PI / 2 : Math.PI / 2;
       g.add(gl);
-      k.boxTileM(M, 0.34, 3.7, 2.1, { p: [wx + sx * 0.04, wy, wz] }, 1.4, 1.09); // frame block
-      k.coneT(M, 'limestone', 1.05, 1.1, 3, { p: [wx + sx * 0.04, wy + 2.2, wz], r: [0, sx < 0 ? -Math.PI / 2 : Math.PI / 2, 0] }, 1.4, 1.06);
+      // outer trim that does NOT plug the hole: flanking jamb strips + sill + head cone
+      for (const tz of [-1, 1]) {
+        k.boxTileM(M, 0.42, 4.6, 0.5, { p: [wx + sx * 0.12, wy, wz + tz * 1.12] }, 1.4, 1.09);
+      }
+      k.boxTileM(M, 0.5, 0.34, 2.3, { p: [wx + sx * 0.14, terrace + 4.55, wz] }, 1.5, 1.12);   // sill
+      k.coneT(M, 'limestone', 1.05, 1.1, 3, { p: [wx + sx * 0.14, wy + 2.6, wz], r: [0, sx < 0 ? -Math.PI / 2 : Math.PI / 2, 0] }, 1.4, 1.06);
     }
   }
 
@@ -373,44 +414,123 @@ function addGableRoof(k: Kit, o: { w: number; len: number; rise: number; cx: num
   }
 }
 
+/**
+ * The walkable height the abbey's own floors put under the player's feet, or null outside
+ * them. V0-02's second half: the nave slab's top is at 1.57 m but the terrain heightfield
+ * under the building is ~0.73 m, so `World.heightAt` was holding the player 0.8 m INSIDE the
+ * nave floor — which is why every fitted bench read as a "floating platform shelf" and the
+ * octagonal centre was unreadable from anywhere. Same trick the mine already uses
+ * (`tunnelFloor`): the interior supplies its own floor to the spatial query.
+ */
+/**
+ * The walking height the abbey's OWN surfaces put under feet and props, or null outside them.
+ * V0-02's second half: the nave slab's top is 1.57 m but the heightfield under the building is
+ * ~0.95 m, so `World.heightAt` was holding the player 0.8 m INSIDE the great-hall floor — which
+ * is why every fitted bench read as a "floating platform shelf" and the octagonal centre was
+ * unreadable from any vantage. Same trick the mine already uses (`tunnelFloor`): the building
+ * supplies its own floor to the spatial query. It also covers the walled terrace (platform top
+ * 1.45, heightfield ~0.9), which is why monks stood knee-deep and the market wagons' wheels
+ * read as half-sunk, and the south stair so walking up it is three steps instead of a snap.
+ */
+export function abbeyFloor(x: number, z: number): number | null {
+  // nave interior (through either open portal) — the flagstone slab
+  if (Math.abs(x) <= NAVE_HW - 0.1 && z >= NAVE_Z0 + 0.1 && z <= NAVE_Z1 - 0.1) return FLOOR + 0.12;
+  // the south stair: three ashlar treads down to the approach grade
+  if (Math.abs(x) <= 6.9) {
+    if (z > 27.75 && z <= 28.65) return FLOOR - 0.68;
+    if (z > 26.85 && z <= 27.75) return FLOOR - 0.34;
+  }
+  // the walled terrace precinct (platform box is 42 × 46, parapet at z 25.6, wall on the ring)
+  if (Math.abs(x) <= 21 && z >= -20 && z <= 26.85) return FLOOR;
+  return null;
+}
+
+/**
+ * Floor of the nave air space containing (x,y,z), or null — the abbey half of the W1b
+ * follow-camera containment (World.camAnchorFor): it keeps the spring arm INSIDE the great
+ * hall instead of popping through the north wall when the player looks south.
+ */
+export function abbeyRoomAt(x: number, y: number, z: number): number | null {
+  if (Math.abs(x) <= NAVE_HW + 0.15 && z >= NAVE_Z0 - 0.15 && z <= NAVE_Z1 + 0.15 &&
+      y >= FLOOR - 0.2 && y <= FLOOR + NAVE_H + 2.6) return FLOOR + 0.12;
+  return null;
+}
+
+/**
+ * True when (x,y,z) is in the abbey's solid wall/gable/roof volume around the nave — the
+ * march-stop half of the camera containment. The south portal opening is carved out so a
+ * player standing in the doorway keeps the camera in the door reveal, not in the facade.
+ */
+export function abbeyWallAt(x: number, y: number, z: number): boolean {
+  const hw = NAVE_HW + T + 0.3;
+  if (Math.abs(x) > hw || z < NAVE_Z0 - T - 0.3 || z > NAVE_Z1 + T + 1.7) return false;
+  if (y < FLOOR - 1.2 || y > FLOOR + NAVE_H + 3.6) return false;
+  if (Math.abs(x) <= NAVE_HW && z >= NAVE_Z0 && z <= NAVE_Z1) return false;   // nave air
+  // south hero portal: open arch, jambs at |x| 1.75 — the camera rides through this gap
+  if (Math.abs(x) <= 2.0 && z >= NAVE_Z1 - 0.6 && y <= FLOOR + 5.7) return false;
+  return true;
+}
+
 /** The great hall interior: visible through both open portals. */
 function buildInterior(k: Kit, ctx: Ctx, mats: Mats, terrace: number, out: THREE.Mesh[]): void {
   const plaster = lam('plaster', { color: 0xd8cdb4, vertexColors: false });
-  const floorM = lam('hallFloor', { map: mats.atlasTex, color: 0xb9a883 });
+  // V0-02 fix: a DEDICATED single-tile flagstone texture. `mats.atlasTex` is the 14-tile
+  // atlas; feeding it the metre-scaled UVs that Kit.geoBox emits made every 2.4 m square of
+  // nave floor re-display all fourteen tiles (grass/water/wood included) — the checkerboard.
+  const floorM = lam('hallFloor', { map: flagstoneTexture() });
   // floor + plastered walls seen from inside
-  k.box(floorM, ABBEY.naveWidth - 0.2, 0.12, NAVE_Z1 - NAVE_Z0 - 0.4, { p: [0, terrace + 0.06, (NAVE_Z0 + NAVE_Z1) / 2] }, 2.4, 1);
+  k.box(floorM, ABBEY.naveWidth - 0.2, 0.12, NAVE_Z1 - NAVE_Z0 - 0.4, { p: [0, terrace + 0.06, (NAVE_Z0 + NAVE_Z1) / 2] }, 2.3, 1);
   const ceilY = terrace + NAVE_H - 1.1;
   // two colonnades
   for (const sx of [-1, 1]) {
     for (let i = 0; i < 5; i++) {
       const pz = NAVE_Z0 + 5 + i * 6.6;
       k.cylT(mats.atlas, 'limestone', 0.42, 0.5, NAVE_H - 1.8, 8, { p: [sx * 3.6, terrace + (NAVE_H - 1.8) / 2, pz] }, 1.6, 1.08);
-      k.box(mats.atlas, 1.3, 0.4, 1.3, { p: [sx * 3.6, terrace + 0.2, pz] }, 1.4, 1.02);
-      k.box(mats.atlas, 1.25, 0.35, 1.25, { p: [sx * 3.6, terrace + NAVE_H - 1.7, pz] }, 1.4, 1.1);
+      // V0-01/V0-02 family: these were `k.box(mats.atlas, …, 1.4)` — metre UVs straight into
+      // the 14-tile atlas, so each plinth displayed the whole atlas as a mosaic. Same tile as
+      // the rest of the building now.
+      k.boxTileM(tileMat('limestone', 0xe4dcc8), 1.3, 0.4, 1.3, { p: [sx * 3.6, terrace + 0.2, pz] }, 1.4, 1.02);
+      k.boxTileM(tileMat('limestone', 0xe4dcc8), 1.25, 0.35, 1.25, { p: [sx * 3.6, terrace + NAVE_H - 1.7, pz] }, 1.4, 1.1);
     }
     // arcade beams
     k.box(mats.plankDark, 0.5, 0.7, NAVE_Z1 - NAVE_Z0 - 4, { p: [sx * 3.6, terrace + NAVE_H - 1.3, (NAVE_Z0 + NAVE_Z1) / 2] }, 1.2, 1);
   }
   // ceiling: two plaster slopes
   addGableRoof(k, { w: ABBEY.naveWidth - 0.6, len: NAVE_Z1 - NAVE_Z0 - 1, rise: 2.4, cx: 0, cz: (NAVE_Z0 + NAVE_Z1) / 2, base: ceilY, axis: 'z', m: plaster });
+  // D6 / NOTES_ARCH_ABBEY §2.1: the centre of this building is an OCTAGONAL ROTUNDA under the
+  // tower, not a barrel-vaulted nave. The tower already stands on four crossing piers at
+  // (±3.5, −2±3.5) and its shaft above the roof is an 8-sided drum, so an eight-faced vault at
+  // the crossing is exactly what the structure can carry — it is built here as the Main Hall.
+  buildRotunda(k, mats, terrace);
   // furnishings: altar table, candles, weapon rack, bookcase, trestle table, benches
-  k.box(mats.atlas, 3.0, 1.1, 1.4, { p: [0, terrace + 0.55, NAVE_Z0 + 3.2] }, 1.4, 1.06);
+  k.boxTileM(tileMat('limestone', 0xe4dcc8), 3.0, 1.1, 1.4, { p: [0, terrace + 0.55, NAVE_Z0 + 3.2] }, 1.5, 1.06);
   k.box(mats.plank, 3.4, 0.16, 1.7, { p: [0, terrace + 1.18, NAVE_Z0 + 3.2] }, 1.1, 1.1);
   k.box(lam('cloth', { color: PAL.bannerBlue, vertexColors: false }), 3.4, 0.7, 0.06, { p: [0, terrace + 0.85, NAVE_Z0 + 4.06] });
   for (const sx of [-1, 1]) {
     k.cylT(mats.atlas, 'limestone', 0.12, 0.16, 1.5, 6, { p: [sx * 2.4, terrace + 1.9, NAVE_Z0 + 3.4] }, 1, 1.1);
     k.box(mats.hay, 0.1, 0.5, 0.1, { p: [sx * 2.4, terrace + 2.85, NAVE_Z0 + 3.4] }, 1, 1.6);
   }
-  // weapon rack (axes + spear butts) and a bookcase
+  // weapon rack (axes + spear butts) and, on the west wall, the LIBRARY NOOK — the canon
+  // Library Wing beat (NOTES_ARCH_ABBEY §6: "floor-to-ceiling oak bookcases of red/brown
+  // leather tomes + lectern"). The building is one great hall in this scope, so the library
+  // reads as a fitted corner rather than a separate wing (wing noted in the W1b report).
   k.box(mats.plankDark, 0.4, 1.9, 3.4, { p: [-5.6, terrace + 0.95, NAVE_Z0 + 12] }, 1.1, 1);
   for (let i = 0; i < 4; i++) {
     k.cylT(mats.plank, 'bark', 0.06, 0.06, 1.5, 5, { p: [-5.3, terrace + 1.5, NAVE_Z0 + 10.9 + i * 0.8], r: [0.2, 0, 0.25] }, 1, 1);
     k.box(mats.plank, 0.34, 0.5, 0.12, { p: [-5.1, terrace + 2.1, NAVE_Z0 + 10.9 + i * 0.8], r: [0, 0, 0.25] }, 1, 1.1);
   }
-  k.box(mats.plankDark, 2.4, 2.4, 0.6, { p: [5.4, terrace + 1.2, NAVE_Z0 + 14] }, 1.1, 1);
-  for (let r = 0; r < 3; r++) for (let b = 0; b < 5; b++) {
-    k.box(lam('book' + r, { color: [0x7d3826, 0x2f4e9c, 0x3b5f33][r] ?? 0x7d3826, vertexColors: false }), 0.28, 0.42, 0.4, { p: [4.5 + b * 0.36, terrace + 0.55 + r * 0.75, NAVE_Z0 + 14] });
+  for (const bz2 of [8.6, 10.9, 13.2]) {
+    k.box(mats.plankDark, 0.72, 4.3, 2.0, { p: [-6.4, terrace + 2.15, bz2] }, 1.3, 1);        // full-height oak case
+    for (let r = 0; r < 4; r++) for (let b = 0; b < 4; b++) {
+      const tone = [0x7d3826, 0x5e2a1d, 0x3b5f33, 0x2f4e9c][(r + b + Math.round(bz2)) % 4];
+      k.box(lam('bk' + tone.toString(16), { color: tone, vertexColors: false }), 0.3, 0.62, 0.34, { p: [-5.92, terrace + 0.75 + r * 1.02, bz2 - 0.7 + b * 0.46] });
+    }
+    k.box(mats.plank, 0.8, 0.08, 2.0, { p: [-6.32, terrace + 4.34, bz2] }, 1.1, 1.06);        // cornice
   }
+  // lectern with an open codex facing the rotunda (kept clear of the weapon rack, z 7.3-10.7)
+  k.box(mats.plankDark, 0.5, 1.1, 0.5, { p: [-5.7, terrace + 0.55, 6.2] }, 1.2, 1);
+  k.box(mats.plank, 1.0, 0.12, 0.7, { p: [-5.6, terrace + 1.22, 6.2], r: [0.5, 0, 0] }, 1.1, 1.05);
+  k.box(lam('parch', { color: PAL.parchment, vertexColors: false }), 0.8, 0.05, 0.55, { p: [-5.62, terrace + 1.31, 6.19], r: [0.5, 0, 0] });
   // trestle table + benches (where the trainees sleep)
   k.box(mats.plank, 4.2, 0.16, 1.7, { p: [0, terrace + 0.86, NAVE_Z1 - 8] }, 1.2, 1.05);
   for (const sx of [-1, 1]) k.box(mats.plankDark, 0.28, 0.86, 1.5, { p: [sx * 1.7, terrace + 0.43, NAVE_Z1 - 8] }, 1.1, 1);
@@ -437,6 +557,87 @@ function buildInterior(k: Kit, ctx: Ctx, mats: Mats, terrace: number, out: THREE
     ctx.registerFlicker(mats.glowWarm, 0.85, 0.25, 6.5);
     out.push(q);
   }
+}
+
+/**
+ * The octagonal Main Hall (D6 rotunda), drawn at the crossing under the tower: eight shafts
+ * (the four diagonal ones landing on the tower's own crossing piers), four open arches on the
+ * nave/transept axes, an eight-faced clerestory drum, a shallow faceted plaster dome on a gilt
+ * ring, and the canon knotwork plinth in the middle with blue swags. Everything sits under the
+ * nave roof line, so the exterior silhouette is untouched.
+ */
+function buildRotunda(k: Kit, mats: Mats, terrace: number): void {
+  const cx = ABBEY.tower.x, cz = ABBEY.tower.z;
+  const floorY = terrace + 0.12;
+  const R = 5.1;                       // circumradius of the octagon
+  const side = 2 * R * Math.sin(Math.PI / 8);
+  const archY = floorY + 6.0;
+  const stone = tileMat('limestone', 0xe4dcc8);
+  const plaster = lam('plaster', { color: 0xd8cdb4, vertexColors: false });
+  const plasterWarm = lam('rotundaWarm', { color: 0xe8d8b4, vertexColors: false });
+  const niche = lam('nicheDark', { color: 0x1d1a16, vertexColors: false });
+  const gold = lam('gold', { color: PAL.goldTrim, vertexColors: false });
+  const swag = lam('cloth', { color: PAL.bannerBlue, vertexColors: false });
+
+  const vx = (i: number) => cx + Math.cos((i * 45 + 22.5) * Math.PI / 180) * R;
+  const vz = (i: number) => cz + Math.sin((i * 45 + 22.5) * Math.PI / 180) * R;
+
+  // eight shafts + caps, landing on the crossing piers on the diagonals
+  for (let i = 0; i < 8; i++) {
+    const px = vx(i), pz = vz(i);
+    k.cylT(stone, 'limestone', 0.42, 0.5, archY - floorY, 8, { p: [px, floorY + (archY - floorY) / 2, pz] }, 1.5, 1.06);
+    k.boxTileM(stone, 1.1, 0.3, 1.1, { p: [px, floorY + 0.15, pz] }, 1.4, 1.02);
+    k.boxTileM(stone, 1.0, 0.34, 1.0, { p: [px, archY + 0.17, pz] }, 1.4, 1.1);
+  }
+  // ring: eight arch lintels tying the octagon together — seated ON the capitals (V0-02's
+  // "floating shelf" read came from the old 0.3 m air gap between shaft cap and ring)
+  for (let i = 0; i < 8; i++) {
+    const ax = vx(i), az = vz(i), bx = vx((i + 1) % 8), bz = vz((i + 1) % 8);
+    const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+    const ang = Math.atan2(bx - ax, bz - az);
+    k.boxTileM(stone, 0.62, 0.66, side + 0.5, { p: [mx, archY + 0.33, mz], r: [0, ang, 0] }, 1.5, 1.08);
+  }
+  // the four DIAGONAL faces are solid plaster with a blind arcade (niche-bust alcoves);
+  // the four CARDINAL faces stay open so the nave and transept axes run through the rotunda
+  for (let i = 0; i < 8; i++) {
+    const diagonal = i % 2 === 0;
+    const ax = vx(i), az = vz(i), bx = vx((i + 1) % 8), bz = vz((i + 1) % 8);
+    const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+    const ang = Math.atan2(bx - ax, bz - az);
+    if (diagonal) {
+      k.add(geoQuad(side, archY - floorY, 1.7), plaster, { p: [mx, floorY + (archY - floorY) / 2, mz], r: [0, ang + Math.PI, 0] }, 1.02);
+      // the arch head reads as a dark half-lobed recess set into the panel
+      k.add(geoQuad(side * 0.52, 2.1, 0), niche, { p: [mx, floorY + 1.5, mz], r: [0, ang + Math.PI, 0] }, 1);
+    } else {
+      // blue swag hung high across the open arch, out of the sightline to the plinth
+      k.add(geoQuad(side * 0.78, 1.5, 0), swag, { p: [mx, archY - 1.05, mz], r: [0, ang + Math.PI, 0] }, 1.04);
+    }
+  }
+  // eight-faced clerestory drum + its light wells (seated directly on the ring course)
+  const drumY = archY + 0.66, drumH = 2.0, drumR = R * Math.cos(Math.PI / 8);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * 45) * Math.PI / 180;
+    const px = cx + Math.cos(a) * (drumR - 0.16), pz = cz + Math.sin(a) * (drumR - 0.16);
+    const ang = Math.atan2(Math.cos(a), Math.sin(a));
+    k.add(geoQuad(2 * drumR * Math.sin(Math.PI / 8), drumH, 1.7), plasterWarm, { p: [px, drumY + drumH / 2, pz], r: [0, ang + Math.PI, 0] }, 1.05);
+    k.add(geoQuad(0.95, 1.25, 0), niche, { p: [cx + Math.cos(a) * (drumR - 0.3), drumY + drumH * 0.52, cz + Math.sin(a) * (drumR - 0.3)], r: [0, ang + Math.PI, 0] }, 1);
+  }
+  // shallow faceted dome on a gilt ring, wholly under the nave roof line
+  const domeR = drumR - 0.15, domeY = drumY + drumH;
+  const domeGeo = twoSided(new THREE.SphereGeometry(domeR, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).toNonIndexed());
+  domeGeo.scale(1, 0.38, 1);
+  k.add(domeGeo, plasterWarm, { p: [cx, domeY, cz], r: [0, Math.PI / 8, 0] }, 1.06);
+  k.add(new THREE.TorusGeometry(domeR + 0.05, 0.16, 5, 8).toNonIndexed(), gold, { p: [cx, domeY + 0.05, cz], r: [Math.PI / 2, 0, 0] }, 1.12);
+  const boss = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 6), gold);
+  boss.position.set(cx, domeY + domeR * 0.38 + 0.1, cz);
+  boss.name = 'rotunda_boss';
+  // the knotwork plinth: two octagonal steps, a carved block, gilt edge ring, open codex
+  k.cylT(stone, 'limestone', 2.0, 2.15, 0.2, 8, { p: [cx, floorY + 0.1, cz], r: [0, Math.PI / 8, 0] }, 1.4, 1.05);
+  k.cylT(stone, 'limestone', 1.5, 1.62, 0.22, 8, { p: [cx, floorY + 0.31, cz], r: [0, Math.PI / 8, 0] }, 1.4, 1.08);
+  k.cylT(stone, 'limestone', 0.95, 1.05, 0.62, 8, { p: [cx, floorY + 0.73, cz], r: [0, Math.PI / 8, 0] }, 1.4, 1.1);
+  k.add(new THREE.TorusGeometry(1.0, 0.07, 4, 8).toNonIndexed(), gold, { p: [cx, floorY + 1.05, cz], r: [Math.PI / 2, 0, 0] }, 1.15);
+  k.box(mats.plank, 0.9, 0.14, 0.62, { p: [cx, floorY + 1.12, cz], r: [0, Math.PI / 8, -0.12] }, 1.1, 1.1);
+  k.box(lam('parch', { color: PAL.parchment, vertexColors: false }), 0.78, 0.08, 0.52, { p: [cx, floorY + 1.21, cz], r: [0, Math.PI / 8, -0.12] });
 }
 
 /** market wagon: box body, canvas tilt, four wheels, goods on top */
