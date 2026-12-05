@@ -38,7 +38,7 @@ Playtest-only switches: `?nosave=1` (never read or write `localStorage` — mand
 
 ## What's in the valley
 
-Northshire Abbey (rose window, bell tower, interiors), cobble roads, the Northshire River with falls + wading + two timber footbridges, Echo Ridge Mine (kobold interior), Northshire Vineyards + Garrick's shack, farm loop, guarded south gate, 25 named NPCs with canon gossip, full Classic HUD (unit frames, gold-ring minimap with zone plate, segmented XP bar, action bars, quest tracker, chat), a 100% procedural WebAudio pastoral soundscape, level-up pillar & fanfare, floating combat text, and a SwiftShader auto-quality governor for software renderers.
+Northshire Abbey (rose window, bell tower, interiors), cobble roads, the Northshire River with falls + wading + two timber footbridges, Echo Ridge Mine (kobold interior), Northshire Vineyards + Garrick's shack, farm loop, guarded south gate, 25 named NPCs with canon gossip, full Classic HUD (unit frames, gold-ring minimap with zone plate, segmented XP bar, action bars, quest tracker, chat), a 100% procedural WebAudio pastoral soundscape, level-up pillar & fanfare, floating combat text, instanced torch/brazier flames and combat particles (the entire effect system costs **2 draw calls** in a 461-call frame — measured, not assumed), and a SwiftShader auto-quality governor for software renderers.
 
 **Geometry:** the valley is procedural `three.js`, plus Forma-modelled hero props — **18 `.glb` files (932 KB) authored, of which 12 distinct models are placed in 19 instances** (kobold camp packs, Northshire well, farmstead/waygate set, Echo Ridge/Eastvale set, Abbey altar/pews/candelabra, mine lift frame and debris; 6 more are crafted and awaiting placement). They load through `src/models/ModelLibrary.ts` (load once, clone many, per-material colour-keyed draw-merge: the big camp pack went **89 → 8 draws**) and are positioned by a tier-aware 19-row table in `src/world/FormaProps.ts` that anchors to named landmarks and samples the terrain so nothing floats.
 
@@ -69,17 +69,35 @@ Nine objects cover the whole frame at once at the Abbey — two ground-dressing 
 ## Known gaps (deliberately unfixed, with reasons)
 
 - **There is no equip system.** `equip` exists only as tooltip text, so a chosen reward is *kept, never worn* (`B35`). Chosen turn-in rewards are exempt from the bag cap so you always receive what you paid a quest for; the canonical fix (an equip sink, or a vendor-sold bag) is scoped for the next phase, not patched late.
-- **Bag capacity is 6** — the vanilla general-inventory anchor. Quest items and turn-in rewards bypass it; junk does not.
+- **Bag capacity is 6** — the vanilla general-inventory anchor, now owned by **one** constant (`BAG_CAPACITY` in `combat/Loot.ts`, rendered by `Hud.ts` from the same value). Quest items and turn-in rewards bypass it; junk does not, and the refusal is announced in chat.
 - **Standing on the Abbey plaza puts the welcome sign in your face** (`B40`, formerly `B2`). The board itself is correct — 3.6 × 1.5 m on a 7 m gateway, legible from the road and from the spawn — but the third-person camera trails the player by 7.4 m, so in a ~2.5 m band of plaza positions it parks directly behind the sign and the sign fills the frame. Systemic cause: **the camera has no collision.** The fix is camera-aware, not a smaller sign. (This row carried five different verdicts before anyone read the camera rig.)
 - **Mine entrance readability is currently `UNMEASURED`** (`B3`, with `B30`–`B32`). Round 2's mine stills turned out to be **death screens** — the avatar had died, and `#death-overlay` dims the world deliberately, so a "near-black" oracle reading was correct arithmetic on an invalid frame. Earlier `FIXED` verdicts were made on other builds. Alive stills are owed.
 - **Mine interior artefacts** (`B30` raw-terrain checkerboard chamber walls, `B31` a black void cube) and a floating indoor quest marker (`B32`) are open.
 - Forma props still use their exported flat materials; rebinding them to the world's atlas/Lambert set is a named follow-up.
+- **Nameplates can no longer paint over windows** (`B39`, fixed): a named z-ladder plus a probe that asserts zero plate/window intersections using `elementFromPoint` — what the compositor actually puts on top, not what a stylesheet implies. Verified on the shipped bundle after the merge.
+- **Save→reload→resume restores quest state** (21/21 oracles across two real browser sessions, including partial kill-progress and the tracker text), so the hydration seam is closed rather than assumed.
+
+## Functional state of the shipped build
+
+`tools/gameplay_smoke.cjs` on the integrated post-gate build (`GIT_SHA` stamped into its own JSON output):
+**85/85 admissible checks passed · 1 `UNMEASURABLE` · 0 console errors.** The one non-admissible row is the
+frame rate: on this container it printed 10, 12 and 13 fps *on the same build within minutes*, so the tool now
+records the number and refuses to adjudicate it unless `FPS_ADMISSIBLE=1` is passed inside a low-load sandbox.
+That refusal earned its keep immediately — before it existed, the row had manufactured four false failures and
+one false success across five runs.
+
+Getting to 85/85 is also a useful story, because **all four failures were the test, not the game**: a corpse
+click that projected an absolute world height against a terrain-relative click sphere (i.e. clicking metres
+underground), a UI check that waited a fixed 250 ms — about two frames at 10 fps — and two chat assertions whose
+regular expressions could not match anything the game is able to print, one of which then matched a *different*
+check's message left in the 80-line rolling chat log. `docs/BASELINE_DIRECTOR_CHECK.md` carries the full table.
 
 ## Evidence, not vibes
 
 Every claim above came from a machine you can re-run. Playtest videos and stills are genuine headless-Chromium (WebGL2/SwiftShader) CDP screencasts driven from **Daytona cloud sandboxes** — never generated media. Round 1 measured 13 scenarios at a frozen SHA with three locked perf tiers, and Round 2 ran the acceptance gate at `a391123` across 15 cloud sandboxes with an independently reconciled teardown; harness rules that survived review: a sabotaged event tap must abort the run as `UNMEASURABLE` before row 1, `UNMEASURED` on any P0 row yields `INCONCLUSIVE` (never `PASS`), every timing claim names its clock (`wall` / `sim` / `frames`), and **every artifact should record the SHA and build class it came from** (lane bundle / branch build / merged SHA) — because a test that passes against its own harness is not evidence about the shipped build. We enforce that unevenly and say so: Round 2b's four telemetry files carry a measurement `basis` but no SHA field, which is flagged against them, and four visual rows are `UNMEASURED` rather than quietly green.
 
 - `docs/REVIEW_ROUND_1.md` / `REVIEW_ROUND_2.md` — adversarial review rounds, including the defects that survived a first "fixed" verdict
+- `docs/verification/` — per-change acceptance records for the post-gate batch (GAME-KEY1 with its **negative control**, VFX wiring, the ui-vfx merge), each naming the SHA, build class and instrument used
 - `docs/BASELINE_DIRECTOR_CHECK.md` — canonical B1–B42 defect register
 - `docs/LORE_AND_REFERENCES.md` — the lore bible (quest table, NPC quotes, palette, HUD spec)
 - `docs/GAME_DESIGN_AND_PLAN.md` + `docs/DESIGN_DECISIONS.md` — architecture & rulings
