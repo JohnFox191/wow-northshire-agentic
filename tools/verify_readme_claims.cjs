@@ -189,6 +189,21 @@ if (process.env.CLAIMS_SELFTEST === '1') {
   const moved = gameSrc.replace(/(this\.renderScale\s*=\s*tier === 'minimal' \?\s*)0\.4\b/, '$1MIN_SCALE');
   const mB = moved.match(/this\.renderScale\s*=\s*tier === 'minimal' \?\s*([\d.]+)/);
   arms.push({ arm: 'B: floor behind a named constant', reads: mB ? mB[1] : null, predicate: !!mB, want: false });
+  // ARM C: the harness stops listening to the page (the regression this row exists for). Expect FALSE.
+  // The first version of this arm FAILED for the best possible reason: it gutted the real page read and the
+  // predicate still said TRUE, because the predicate was matching the harness's own comment text. So this
+  // arm's value is doubly real — it tests the code path AND it proved the predicate was prose-satisfiable.
+  {
+    const identityPartsRef = identityParts;   // hoisted declaration, same predicate the live row uses
+    const harnessSrc = read('tools/lib/harness.cjs');
+    const guttedSrc = harnessSrc.replace(/window\.__northshire && window\.__northshire\.build/, 'null');
+    arms.push({ arm: 'C: harness reads identity from its own checkout, not the page',
+      reads: guttedSrc === harnessSrc ? 'NO-OP (pattern drifted; arm is inert)' : 'page read removed',
+      predicate: identityPartsRef(stripComments(guttedSrc)).harnessReadsPage, want: false });
+    arms.push({ arm: 'C2 control: honest tree satisfies the identity predicate',
+      reads: 'unmodified harness',
+      predicate: identityPartsRef(stripComments(harnessSrc)).harnessReadsPage, want: true });
+  }
   // CONTROL: the honest tree must still read 0.4 and satisfy the README, or the arms prove nothing.
   arms.push({ arm: 'control: honest tree', reads: minScale, predicate: namesFloor, want: true });
   for (const a of arms) {
@@ -227,6 +242,47 @@ try {
       { file: path.relative(ROOT, dirs[0].f), header: `pass=${j.pass} fail=${j.fail} unmeasurable=${j.unmeasurable} admissible=${j.admissible} total=${j.total}`, rows: rows.length, problems });
   }
 } catch (e) { row('smoke JSON arithmetic is self-consistent (GAME-ACC1 guard)', false, String(e.message).slice(0, 140)); }
+
+// --- 5c. artifact identity: the page says who it is, and the harness has to listen ----------------
+// Published in README ("Every measurement names the artifact it ran"). Three layers must hold, because the
+// incident this defends against (2026-12-05) needed all three missing: a Director A/B measured a page served
+// by a leftover server while every tool reported buildCommit from its OWN git checkout — so the numbers were
+// labelled with an identity the artifact never had. A SHA defined but unread is decoration; a SHA read but
+// never compared is decoration with extra steps.
+//
+// TWO LESSONS ARE ENCODED HERE, both from this row's own sabotage arm:
+//   (a) the first predicate matched the harness's COMMENT text ("trust window.__northshire.build"), so
+//       gutting the real page read still printed PASS. A predicate that reads prose is satisfied by the
+//       description of the code — hence identityParts() runs on stripComments() output.
+//   (b) the row first lived AFTER the LIVE/finish flow and therefore never executed: the suite happily
+//       reported 20/20 while the 21st claim was unreachable code. A claim that cannot run is a claim that
+//       passes. Placement above the exit path is part of the predicate's honesty.
+// stripComments() is deliberately naive (it can eat '//' inside a string); acceptable because a false MISS
+// surfaces as a FAIL, and only a false PASS hides anything.
+function stripComments(t) {
+  return t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\/\/[^\n]*/g, '');
+}
+
+function identityParts(harnessCode) {
+  return {
+    viteDefines: /__BUILD_SHA__/.test(read('vite.config.ts')),
+    mainPublishes: /build:\s*__BUILD_SHA__/.test(read('src/main.ts')),
+    // must be the ASSIGNMENT itself. A looser window matched the P0 detail STRING further down the file
+    // ("trust it over the operator checkout… window.__northshire.build"), which is prose living in code —
+    // the same satisfiable-by-text fault one level deeper than the comment case above.
+    harnessReadsPage: /this\.pageBuild\s*=\s*await this\.page[\s\S]{0,80}\.evaluate\([\s\S]{0,120}__northshire\.build/.test(harnessCode),
+    harnessCompares: /buildMatch[\s\S]{0,120}wantSha|wantSha[\s\S]{0,120}pageBuild/.test(harnessCode),
+    harnessFilesP0: /artifact-mismatch/.test(harnessCode),
+  };
+}
+
+{
+  const parts = identityParts(stripComments(read('tools/lib/harness.cjs')));
+  const namedInReadme = /window\.__northshire\.build/.test(readme) && /artifact-mismatch/.test(readme);
+  row('artifact identity comes from the page, not the checkout (vite + main + harness + README)',
+    Object.values(parts).every(Boolean) && namedInReadme, { ...parts, readmeNamesIt: namedInReadme });
+}
+
 
 if (LIVE) {
   let chromium;
@@ -268,6 +324,8 @@ if (LIVE) {
     run.then(() => finish());
   } else finish();
 } else finish();
+
+
 
 function finish() {
   const fails = results.filter(r => r.state === 'FAIL');

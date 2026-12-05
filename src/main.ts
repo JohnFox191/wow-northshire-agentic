@@ -114,10 +114,15 @@ game.start();
 const formaProps = buildFormaProps(game); if (formaProps) game.scene.add(formaProps);
 
 // Playtest harness hooks (used by cdp-visual-evidence scripts):
-declare global { interface Window { __game: Game; __northshire: { version: string } } }
+declare const __BUILD_SHA__: string;
+declare global { interface Window { __game: Game; __northshire: { version: string; build: string } } }
 window.__game = game;
 // vfx debug surface (NOTES section 1, optional one-liner): live draw-call/particle telemetry.
 (window.__game as unknown as { __vfx?: unknown }).__vfx = vfx;
-// version moves with the build — a stale dist/ being previewed shows up immediately in
-// boot_check (AUDIT boot_check-fragility #2). Merged v0.1 + contract-integration pass = 0.1.0-ci1.
-window.__northshire = { version: '0.1.0-ci1' };
+// `version` is a hand-edited product label and does NOT move with the build — the old comment here
+// claimed it did, which is a comment describing its own past rather than its behaviour: two dists
+// built from different commits showed the same '0.1.0-ci1'. `build` is different: vite substitutes
+// the SHA of the checkout that produced the bundle, so a stale dist/ or a page served from the wrong
+// artifact is detectable from inside the page. Harnesses must read identity from HERE, not from their
+// own `git rev-parse`.
+window.__northshire = { version: '0.1.0-ci1', build: __BUILD_SHA__ };

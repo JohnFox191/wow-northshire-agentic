@@ -2335,3 +2335,47 @@ The branch decision is unchanged, but it no longer rests on a fake percentage:
 So: **not merged, on the artifact-difference and a fill-rate signature, with an fps effect that measured as
 indistinguishable from noise.** I sent the lane the invalidation and the re-run, because they closed their own
 engineering decision on my number.
+
+
+## Shipping the fix for my own worst fault, and the sabotage arm catching two more of the same fault inside it
+
+The identity gap is closed: the build SHA is now **baked into the bundle** (`vite.config.ts` → `__BUILD_SHA__`),
+published by the page as `window.__northshire.build`, and the harness reads it **from the page**, records
+`pageBuild`/`buildMatch` in `results.json`, and files a **P0 `artifact-mismatch`** when page and checkout disagree.
+Verified end-to-end: `git rev-parse --short HEAD` says `a7357ba`, the built bundle contains `"a7357ba"`. Also corrected
+the comment that claimed the hand-edited `version` string "moves with the build" — it never did; two dists from
+different commits printed the same `0.1.0-ci1`. That is the fourth costume (a comment describing its own past) caught in
+my own source, and it had a plausible excuse: `version` is a product label, but the sentence attached to it promised an
+integrity property it did not have.
+
+Then I added the falsifier, and it spent the next twenty minutes refuting itself three times:
+
+1. **The claim could not run.** I inserted the row just before `function finish() {` — but `finish()` is *called*
+   earlier in the file, inside the `if (LIVE)` flow. The suite reported **`20/20 ADMISSIBLE`** while my 21st claim was
+   unreachable code. **A claim that cannot execute is a claim that passes**, and the tally looked healthy. The count
+   not moving (still 20) was the only tell, and only because I was looking for that exact number.
+2. **The predicate was satisfiable by a comment.** ARM C gutted the real page read and the predicate still said TRUE —
+   the harness's own P0 *message text* contained `window.__northshire.build`. A predicate that reads prose is satisfied
+   by the description of the code. Fixed with `stripComments()`.
+3. **…and then satisfiable by a string literal.** With comments stripped, ARM C *still* said TRUE: the same phrase
+   lives in a runtime string 120 characters after `pageBuild`. Fixed by requiring the read to **be** the assignment
+   (`this.pageBuild = await this.page.evaluate(… __northshire.build`), not merely to appear near it.
+
+Final state: 21/21 static, **26/26 with `CLAIMS_SELFTEST=1`**, ARM A/B/C each making their predicate go FALSE, controls
+(C2 + the floor control) true. That ARM C's first two failures were *its own instrument's* defects is the strongest
+argument in this round for building the sabotage arm at the same moment as the guard rather than after it: the arm is
+not a check on the code, it is a check that the check can see.
+
+## Also corrected: my "12 of their 15 sites" was a count of a different unit than the thing I meant
+
+`perf-abbey` re-derived my retraction independently and came back with a better number: main routes the flat path at
+**18 of their 21 call-site equivalents**. My count was literal — 12 `Kit.flat(`/`flatBox(` sites in main vs 15 in their
+branch — and I checked their structural point rather than accepting it: main's `Abbey.ts` still carries named lambert
+fittings (`bell` ×13, `plaster` ×13, `gold` ×9, `canvas` ×6, `cloth`, `rotundaWarm`) and a raw `MeshLambertMaterial`
+cast, so the two files have **diverged structurally**. Which means the residual is not "3 literal sites" but a
+re-derivation against a rewritten file, exactly as they said.
+
+Two counts, two units, both true: **literal call sites 12 vs 15**, **routed solids 18 of 21 by their analysis**. What
+neither count changes is the conclusion, and that is the only reason this correction is a footnote rather than a
+retraction: main ships their primitive byte-identically either way, and a 4–20 % fps effect cannot serve a gate that
+needs ~2×.

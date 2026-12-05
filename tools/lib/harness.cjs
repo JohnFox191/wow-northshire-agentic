@@ -162,6 +162,21 @@ class Harness {
     );
     this.bootMs = Date.now() - navT0;
     this.hasGameObject = !!ready;
+    // ARTIFACT IDENTITY, read from the page. Until now buildCommit in results.json came from this
+    // process's own `git rev-parse`, so a stale dist/, a port held by a leftover server, or a build
+    // from another worktree produced an artifact that mislabelled itself with full confidence —
+    // exactly how a Director A/B measured a stranger's build and published a delta from it.
+    this.pageBuild = await this.page
+      .evaluate(() => (window.__northshire && window.__northshire.build) || null)
+      .catch(() => null);
+    const wantSha = ((this.argv && this.argv.sha) || (this.git && this.git.commit) || '').slice(0, 7);
+    this.buildMatch = !this.pageBuild || !wantSha ? null : this.pageBuild === wantSha;
+    if (this.buildMatch === false) {
+      this.findings.add('P0', 'artifact-mismatch',
+        `page runs build ${this.pageBuild} but the run claims ${wantSha} — every number below describes the WRONG artifact`,
+        'The page publishes window.__northshire.build; trust it over the operator checkout. Rebuild, or pass --sha=<the built commit>.');
+      this.log(`!! ARTIFACT MISMATCH: page=${this.pageBuild} expected=${wantSha} — results describe the page, not the checkout`);
+    }
     if (!ready) {
       this.envFailure = 'boot';
       this.findings.add('P0', 'game-object-missing', 'window.__game never appeared — the build did not boot', `waited ${this.budget(45)}s after navigation; every gameplay test below will record a feature-missing result.`);
@@ -779,7 +794,7 @@ class Harness {
     U.writeJson(path.join(this.outDir, 'telemetry.json'), telemetry);
     U.writeJson(path.join(this.outDir, 'results.json'), {
       schema: 'wow-round-results/1', round: this.round, exitIntent: 'UNMEASURABLE', exitCode: 2,
-      startedAt: telemetry.startedAt, finishedAt, buildCommit: this.git && this.git.commit, branch: this.git && this.git.branch,
+      startedAt: telemetry.startedAt, finishedAt, buildCommit: this.git && this.git.commit, pageBuild: this.pageBuild, buildMatch: this.buildMatch, branch: this.git && this.git.branch,
       buildClass: ((this.git && this.git.branch) === 'main' || (this.git && this.git.branch) === 'master') ? 'merged-SHA' : 'branch-build',
       root: this.root, url: this.url, bootUrl: this.bootUrl || this.url, precondition: checks, sabotageTap: !!this.sabotageTap, sabotageDeath: !!this.sabotageDeath,
       p0: { total: 0, bad: 0, met: false, unmeasured: 0 }, counts: {}, counters: {}, tests: [],
@@ -1058,6 +1073,7 @@ class Harness {
         round: this.round,
         date: telemetry.startedAt.slice(0, 10),
         buildCommit: this.git.commit,
+        pageBuild: this.pageBuild, buildMatch: this.buildMatch,
         url: this.url,
         webglRenderer: telemetry.webglRenderer,
         fps: { idleMean: windows && windows.idleMean, playMean: windows && windows.playMean, p10: windows && windows.p10, sampleMs: 60 },
