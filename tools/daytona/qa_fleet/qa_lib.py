@@ -1,0 +1,344 @@
+#!/usr/bin/env python3
+"""QA FLEET shared library — lane `qa-review-daytona-fleet` (L2 owner).
+
+EXTENDS `tools/daytona/fleet.py`; it does not rewrite it. Everything that made the
+Round-1/2 fleet trustworthy is inherited verbatim (phases, budgets, detached
+scenario launch + short polling, name-conflict resolution, teardown sweep,
+`_teardown_verified` proof). This file adds exactly what this lane needs:
+
+  * **npm-free serving** — the game is built on the host, `dist/` is tarred into the
+    sandbox and served by `python3 -m http.server`. The sandbox never runs npm install
+    of the project's dependencies nor `vite build`; only `playwright-core` is fetched,
+    because the driver needs it. (Reason: `npm install`/`vite build` in-sandbox is the
+    flake that ate two Round-2 waves, and it also means the row measures a build the
+    reviewer never saw. Serving our own dist removes both.)
+  * **served-artifact assertion** — before any scenario runs, the served `index.html`
+    is fetched and compared, byte-for-byte and by bundle filename, to the host dist that
+    was uploaded. `200` proves a port answers; this proves the page runs MY artifact.
+    A mismatch raises, so no row can be published against a stranger's build.
+  * **sandbox attribution + a fleet-wide cap gate** — every sandbox this lane creates is
+    appended to a ledger (`QA_LEDGER`, default `/tmp/opencode/qa_fleet/ledger.jsonl`),
+    and `preflight` refuses to start a wave that would put more than `QA_FLEET_CAP`
+    sandboxes on the account. Sandboxes not in the ledger are never touched.
+
+Import form used by the lane:
+
+    from qa_lib import QaFleetPipeline          # and patch fleet.FleetPipeline
+    from qa_lib import client, preflight, dist_tarball, bundle_name_of
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import shlex
+import sys
+import tarfile
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+DAYTONA_DIR = HERE.parent
+sys.path.insert(0, str(DAYTONA_DIR))
+
+import fleet  # noqa: E402  (merged runner: FleetPipeline, sweep_teardown, _teardown_verified)
+import run_playtest as rp  # noqa: E402
+
+LEDGER = Path(os.environ.get("QA_LEDGER", "/tmp/opencode/qa_fleet/ledger.jsonl"))
+CAP = int(os.environ.get("QA_FLEET_CAP", "18"))
+NAME_PREFIX = os.environ.get("QA_FLEET_PREFIX", "qa3-")
+_LEDGER_LOCK = threading.Lock()
+
+# `<script type="module" crossorigin src="/assets/index-<hash>.js">`
+_BUNDLE_RE = re.compile(r"""(?:src|href)\s*=\s*["']/?([\w./@-]+\.js)""")
+
+
+def log(msg: str) -> None:
+    print(f"[qa-fleet] {msg}", file=sys.stderr, flush=True)
+
+
+# ---------------------------------------------------------------------------
+# Daytona client + ledger (attribution) + cap gate
+# ---------------------------------------------------------------------------
+def api_key() -> str:
+    key = os.environ.get("DAYTONA_API_KEY") or os.environ.get("DAYTONA_KEY")
+    if not key:
+        raise RuntimeError("DAYTONA_API_KEY/DAYTONA_KEY unset — source /root/.daytona_env")
+    return key
+
+
+def client():
+    from daytona import Daytona, DaytonaConfig
+    return Daytona(DaytonaConfig(api_key=api_key()))
+
+
+def _ledger_append(entry: dict) -> None:
+    LEDGER.parent.mkdir(parents=True, exist_ok=True)
+    entry = dict(entry, ts=round(time.time(), 1), clock=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+    with _LEDGER_LOCK:
+        with LEDGER.open("a") as fh:
+            fh.write(json.dumps(entry) + "\n")
+
+
+def owned_ids() -> dict:
+    """sandbox_id -> owner, from OUR ledger only. Sandboxes we never created are
+    not in here, and nothing in this lane deletes one that is not in here."""
+    out: dict[str, str] = {}
+    if not LEDGER.exists():
+        return out
+    for ln in LEDGER.read_text().splitlines():
+        ln = ln.strip()
+        if not ln:
+            continue
+        try:
+            e = json.loads(ln)
+        except Exception:
+            continue
+        sid = e.get("sandbox_id")
+        if not sid:
+            continue
+        if e.get("kind") == "delete":
+            out.pop(sid, None)
+        elif e.get("kind") == "create":
+            out[sid] = e.get("owner", "?")
+    return out
+
+
+def inventory() -> dict:
+    """Live-sandbox inventory split by attribution. Read-only."""
+    c = client()
+    ours = owned_ids()
+    rows, n_ours = [], 0
+    for s in c.v0.list():
+        sid = getattr(s, "id", None)
+        nm = getattr(s, "name", "?")
+        st = str(getattr(s, "state", "") or "").upper()
+        attributed = sid in ours or str(nm).startswith(NAME_PREFIX)
+        n_ours += 1 if attributed else 0
+        rows.append({"id": sid, "name": nm, "state": st, "ours": attributed})
+    return {"total_alive": len(rows), "ours_alive": n_ours, "cap": CAP,
+            "ledger": str(LEDGER), "sandboxes": rows}
+
+
+def preflight(want: int, owner: str) -> dict:
+    """Gate BEFORE creating. Over cap => raises, so a wave cannot be the reason a
+    sibling lane's sandbox fails to schedule."""
+    inv = inventory()
+    proj = inv["ours_alive"] + want
+    report = {"owner": owner, "want": want, **inv, "projected": proj, "ok": proj <= CAP}
+    if not report["ok"]:
+        raise RuntimeError(
+            f"cap: {owner} wants {want} more -> projected {proj} > QA_FLEET_CAP={CAP}. "
+            f"Live ours: {[r['name'] for r in inv['sandboxes'] if r['ours']]}")
+    return report
+
+
+# ---------------------------------------------------------------------------
+# dist packaging + the served-artifact assertion primitives
+# ---------------------------------------------------------------------------
+def dist_dir_of(src: Path, scenario_env: dict | None = None) -> Path:
+    env = scenario_env or {}
+    if env.get("QA_DIST_DIR"):
+        return Path(env["QA_DIST_DIR"]).resolve()
+    return (Path(src).resolve() / "dist")
+
+
+def assert_dist(dist: Path) -> dict:
+    idx = dist / "index.html"
+    if not dist.is_dir() or not idx.is_file():
+        raise RuntimeError(f"dist missing/unbuilt at {dist} — run `npm run build` in that "
+                           f"checkout first. This lane never falls back to an in-sandbox build.")
+    html = idx.read_text()
+    bundle = bundle_name_of(html)
+    if not bundle:
+        raise RuntimeError(f"no <script src=...js> found in {idx} — not a built bundle")
+    if not (dist / bundle).is_file():
+        raise RuntimeError(f"index.html names {bundle} but {dist / bundle} does not exist")
+    return {"dist": str(dist), "bundle": bundle,
+            "html_sha256": hashlib.sha256(html.encode()).hexdigest()[:16],
+            "bundle_sha256": hashlib.sha256((dist / bundle).read_bytes()).hexdigest()[:16],
+            "n_assets": len(list((dist / "assets").glob("*")))}
+
+
+def bundle_name_of(html: str) -> str | None:
+    """Bundle filename as it will compare on BOTH sides. Vite writes
+    `src="./assets/index-<hash>.js"` into dist/index.html but the served page
+    (and any relative-URL normalization in the browser) says `/assets/...`, so the
+    comparison key drops every leading './' and '/'. Without this the very first
+    row would have aborted on a self-inflicted './' mismatch."""
+    for m in _BUNDLE_RE.finditer(html):
+        p = m.group(1)
+        if "assets/" in p or p.endswith(".js"):
+            while p.startswith("./"):
+                p = p[2:]
+            return p.lstrip("/")
+    return None
+
+
+def dist_tarball(dist: Path, tmp: Path, name: str = "") -> Path:
+    assert_dist(dist)
+    tmp.mkdir(parents=True, exist_ok=True)
+    out = tmp / f"dist_{name or dist.parent.name}.tar.gz"
+    with tarfile.open(out, "w:gz") as tf:
+        for p in sorted(dist.rglob("*")):
+            if p.is_file():
+                tf.add(p, arcname=str(p.relative_to(dist)))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# The pipeline
+# ---------------------------------------------------------------------------
+class QaFleetPipeline(fleet.FleetPipeline):
+    """fleet.FleetPipeline with npm-free serving + the served-bundle assertion.
+
+    Phase contract changes (everything else inherited):
+      upload    + tarballs <src>/dist (or env QA_DIST_DIR) into /app/dist
+      apt       inherited (chromium + ffmpeg + imagemagick, warm-snapshot aware)
+      install   playwright-core ONLY (project npm install removed: nothing serves from it)
+      build     no-op — asserts the uploaded dist is intact instead of rebuilding
+      preview   python3 -m http.server + assert served index.html == our dist's
+      scenario  inherited (detached nohup + 5 s poll)
+      teardown  inherited + ledger 'delete' entry
+    """
+
+    def connect(self):
+        super().connect()  # registers in fleet._CREATED for the crash sweep
+        if self.sandbox_id:
+            owner = str(getattr(self.a, "name", "?")).split("-")[1:2]
+            _ledger_append({"kind": "create", "owner": (owner[0] if owner else "?"),
+                            "name": self.a.name, "sandbox_id": self.sandbox_id})
+
+    # -- upload: source tar (inherited) + our own prebuilt dist --------------
+    def upload(self, tarball: Path, script: Path):
+        self.dist_host = dist_dir_of(Path(self.a.src), getattr(self.a, "scenario_env", None))
+        self.own_dist = assert_dist(self.dist_host)
+        super().upload(tarball, script)
+        with self.phase("upload-dist"):
+            tmp = Path(tempfile.mkdtemp(prefix="qa_dist_"))
+            tar = dist_tarball(self.dist_host, tmp, name=str(self.a.name))
+            self.sb.fs.upload_file(str(tar), "/app/dist.tar.gz")
+            self.run("mkdir -p /app/dist && cd /app && tar xzf dist.tar.gz -C dist "
+                     "&& rm -f dist.tar.gz "
+                     "&& test -f /app/dist/index.html && echo DIST_UPLOADED", step_timeout=180)
+            # Same-content proof on the remote side, before serving: the remote bundle
+            # must hash to the host bundle, else the tar/extract lied.
+            r = self.run(f"cd /app/dist && sha256sum index.html {shlex.quote(self.own_dist['bundle'])} "
+                         f"| awk '{{print $1}}' | tr '\\n' ' '", step_timeout=60)
+            self.remote_hashes = [h[:16] for h in r.split()]
+            log(f"[upload-dist] {self.a.name}: {self.own_dist['bundle']} "
+                f"({self.own_dist['n_assets']} assets) remote sha[:16]={self.remote_hashes}")
+
+    # -- install: driver only -------------------------------------------------
+    def install(self):
+        with self.phase("install"):
+            self.run("command -v python3 && python3 -c 'import http.server' && echo PY_OK",
+                     step_timeout=60)
+            pw_present = ("test -d /app/node_modules/playwright-core && echo PW_OK", "PW_OK")
+            for attempt in range(1, 4):
+                out = self.run(pw_present[0], step_timeout=30, check=False)
+                if pw_present[1] in out:
+                    break
+                self.run(f"npm install --no-save --no-audit --no-fund --no-progress "
+                         f"playwright-core@{self.a.playwright}", cwd="/app", step_timeout=240,
+                         check=False)
+            else:
+                raise RuntimeError("playwright-core never installed after 3 attempts")
+            # The global-path trick the merged runner already relies on: the driver
+            # resolves playwright-core from /app/node_modules because scenarios run cwd=/app.
+            self.run("node -e \"require.resolve('playwright-core')\" && echo PW_RESOLVED",
+                     cwd="/app", step_timeout=60)
+
+    # -- build: nothing builds in here -----------------------------------------
+    def build(self):
+        with self.phase("build"):
+            out = self.run("test -f /app/dist/index.html && test -d /app/dist/assets "
+                           "&& ls /app/dist/assets | wc -l", step_timeout=60)
+            log(f"[build] SKIPPED (npm-free serve) — uploaded dist assets: {out.strip()}")
+            n = int(out.strip().splitlines()[-1])
+            if n < 1:
+                raise RuntimeError("uploaded dist has no assets/ — refusing to measure")
+
+    # -- preview: serve our own dist and PROVE it is the one the page runs ----
+    def preview(self):
+        port = self.a.port
+        with self.phase("preview"):
+            self.run(f"nohup python3 -m http.server {port} --bind 127.0.0.1 "
+                     "--directory /app/dist >/app/http.log 2>&1 </dev/null &",
+                     step_timeout=30, check=False)
+            poll = (
+                "ok=0; for i in $(seq 1 40); do "
+                f"code=$(curl -s -o /dev/null -w '%{{http_code}}' http://127.0.0.1:{port}/ || echo 000); "
+                "if [ \"$code\" = \"200\" ]; then echo SERVE_OK $i; ok=1; break; fi; sleep 2; done; "
+                "if [ \"$ok\" != \"1\" ]; then echo SERVE_FAIL code=$code; tail -30 /app/http.log; exit 7; fi"
+            )
+            log("[preview] " + self.run(poll, step_timeout=120).strip()[:120])
+            served_bytes = int(self.run(f"curl -s http://127.0.0.1:{port}/index.html "
+                                        "| wc -c", step_timeout=60).strip())
+            served_html = self.run(f"curl -s http://127.0.0.1:{port}/index.html", step_timeout=60)
+            served_bundle = bundle_name_of(served_html)
+            own = self.own_dist
+            html_sha = hashlib.sha256(served_html.encode()).hexdigest()[:16]
+            r = self.run(f"sha256sum /app/dist/index.html | awk '{{print $1}}'", step_timeout=30)
+            idx_sha = r.strip()[:16]
+            self.served_assert = {
+                "served_bundle": served_bundle,
+                "own_bundle": own["bundle"],
+                "served_html_sha256": html_sha,
+                "own_html_sha256": own["html_sha256"],
+                "remote_idx_sha256": idx_sha,
+                "served_bytes": served_bytes,
+                "own_bytes": (self.dist_host / "index.html").stat().st_size,
+                "bundle_match": served_bundle == own["bundle"],
+                "html_match": html_sha == idx_sha == own["html_sha256"],
+                "match": bool(served_bundle == own["bundle"] and html_sha == own["html_sha256"]),
+                "url": f"http://127.0.0.1:{port}/",
+            }
+            log(f"[preview] served={served_bundle} own={own['bundle']} match={self.served_assert['match']}")
+            if not self.served_assert["match"]:
+                sa = self.served_assert
+                raise RuntimeError(
+                    f"SERVED-ARTIFACT MISMATCH: page serves {sa['served_bundle']} "
+                    f"(html {sa['served_html_sha256']}, {sa['served_bytes']}B) but this row's own dist is "
+                    f"{sa['own_bundle']} (html {sa['own_html_sha256']}, {sa['own_bytes']}B); "
+                    f"the file in /app/dist hashes to {sa['remote_idx_sha256']}. Refusing to "
+                    f"measure a build the reviewer did not package.")
+
+    def teardown(self):
+        super().teardown()
+        if self.sandbox_id and not getattr(self.a, "keep", False):
+            _ledger_append({"kind": "delete", "name": self.a.name, "sandbox_id": self.sandbox_id})
+
+    def execute(self, tarball: Path, script: Path) -> dict:
+        summary = super().execute(tarball, script)
+        summary["served_assert"] = getattr(self, "served_assert", None) or {
+            "match": False, "why": "preview never reached the assertion"}
+        summary["own_dist"] = getattr(self, "own_dist", None)
+        return summary
+
+
+# ---------------------------------------------------------------------------
+# Row-level admissibility helper the sub-lanes use when they tabulate
+# ---------------------------------------------------------------------------
+def admissible(row: dict) -> bool:
+    """A fleet row is only quotable if it served its own artifact."""
+    sa = row.get("served_assert") or {}
+    return bool(sa.get("match")) and not row.get("error")
+
+
+def fmt_row(row: dict) -> str:
+    tele = (row.get("boot_json") or {})
+    return " | ".join([
+        str(row.get("sandbox")), str(row.get("verdict", "?")),
+        "served=" + ("OK" if admissible(row) else "MISMATCH"),
+        str(row.get("build_sha", "?")),
+        f"fps={tele.get('fps', tele.get('avg_fps', '?'))}",
+        f"dur={row.get('duration_s')}s",
+    ])
+
+
+if __name__ == "__main__":  # tiny CLI for `preflight`-style checks
+    print(json.dumps(inventory(), indent=2))
