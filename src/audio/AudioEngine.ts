@@ -136,6 +136,20 @@ export class AudioEngine implements System {
   /** 'running' | 'suspended' | 'closed' | 'none' — for the lane's debug surface. */
   laneCtxState(): string { return this.ctx ? this.ctx.state : 'none'; }
 
+  /**
+   * The pastoral loop's scheduling grid, exposed so src/audio/music.ts can PHASE-LOCK to it
+   * instead of drifting against it (two free-running 66 bpm loops in the same key is the
+   * fastest way to make "procedural music" sound broken). Null until the loop is really
+   * running — a module must treat null as "no music grid yet", never as 0.
+   */
+  laneMusicGrid(): { beat: number; bar: number; nextBarAt: number; barIndex: number } | null {
+    if (!this.ctx || !this.started) return null;
+    return { beat: BEAT, bar: BAR, nextBarAt: this.nextBar, barIndex: this.barIndex };
+  }
+
+  /** Chord tones of the bar at `barIndex` (D-Bm-G-A), so a melody voice can harmonise. */
+  laneChord(barIndex: number): readonly number[] { return CHORDS[((barIndex % CHORDS.length) + CHORDS.length) % CHORDS.length]; }
+
   init(game: Game): void {
     this.game = game;
     RT.audio = this;
