@@ -206,7 +206,15 @@ export class World implements System {
         if (draws || tris) { rows.push({ child: child.name || child.type, draws, tris: Math.round(tris), objects: objs, instances: inst }); tDraws += draws; tTris += Math.round(tris); tObj += objs; }
       }
       rows.sort((a, b) => b.draws - a.draws);
-      return { totalDraws: tDraws, totalTris: tTris, totalObjects: tObj, info: this.game.renderer.info.render, byTopLevel: rows };
+      const info = this.game.renderer.info.render;
+      // Labels per Director: *_SCENE_TOTAL is frustum-independent (structural bound); lastFrame* is
+      // what the rasteriser actually paid on the previous render (the real per-frame cost). Call the
+      // census right after a render so lastFrameCalls/lastFrameTris are meaningful.
+      return {
+        SCENE_TOTAL: { draws: tDraws, tris: tTris, objects: tObj, byTopLevel: rows },
+        lastFrameCalls: info.calls, lastFrameTris: info.triangles,
+        note: 'SCENE_TOTAL draws include off-frustum meshes; lastFrameCalls is the per-frame cost.',
+      };
     };
   }
 
