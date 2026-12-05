@@ -20,6 +20,7 @@ const WARMUP = parseInt(process.env.WARMUP || '3500', 10) || 3500;
 const SETTLE = parseInt(process.env.SETTLE || '4000', 10) || 4000;
 const VP = { width: 1280, height: 720 };
 const withQuery = (b, k, v) => `${b}${b.includes('?') ? '&' : '?'}${k}=${v}`;
+const BUILD = { sha: process.env.BUILD_SHA || 'unknown', class: process.env.BUILD_CLASS || 'branch build', sha_source: 'BUILD_SHA env (git stripped from sandbox tarball)', clock: 'wall-clock rAF from first frame; run UTC ' + new Date().toISOString() };
 
 // Poses chosen for legibility content (signs, banners, cobble, rock, rose window), not just pretty.
 const POSES = [
@@ -56,7 +57,7 @@ const ACTIVE = POSES.filter((p) => WANT.includes(p.name));
     await ctx.close();
   }
   await browser.close();
-  const summary = { scenario: 'sharpness_2b', ok: shots.length > 0, basis: `Daytona SwiftShader, tier=${TIER}, CSS ${VP.width}x${VP.height} (buffer scaled per ?scale), full-res captures`,
+  const summary = { scenario: 'sharpness_2b', build: BUILD, ok: shots.length > 0, basis: `Daytona SwiftShader, tier=${TIER}, CSS ${VP.width}x${VP.height} (buffer scaled per ?scale), full-res captures`,
     scales: SHOOT, poses: WANT, shots, n: shots.length, duration_s: Math.round((Date.now() - t0) / 100) / 10 };
   fs.writeFileSync(path.join(OUT, 'telemetry.json'), JSON.stringify(summary, null, 2));
   console.log(JSON.stringify(summary));

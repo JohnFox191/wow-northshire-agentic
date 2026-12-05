@@ -42,6 +42,7 @@ const ACTIVE = POSES.filter((p) => WANT.includes(p.name));
 const PROP_POSE = ACTIVE.find((p) => p.name === (process.env.PROP_POSE || 'abbey_exterior')) || ACTIVE[ACTIVE.length - 1];
 
 const withQuery = (b, k, v) => `${b}${b.includes('?') ? '&' : '?'}${k}=${v}`;
+const BUILD = { sha: process.env.BUILD_SHA || 'unknown', class: process.env.BUILD_CLASS || 'branch build', sha_source: 'BUILD_SHA env (git stripped from sandbox tarball)', clock: 'wall-clock rAF from first frame; run UTC ' + new Date().toISOString() };
 
 const INIT_SCRIPT = () => {
   window.__fpsTimes = []; window.__fpsFrames = 0;
@@ -176,7 +177,7 @@ async function newLoadedPage(browser, url) {
   const byPose = {};
   for (const r of rows) { byPose[r.pose] = byPose[r.pose] || { fps: [], calls: [], tris: [], coverage: null, mpx: r.effectiveMpx }; byPose[r.pose].fps.push(r.fps); byPose[r.pose].calls.push(r.lastFrameCalls); byPose[r.pose].tris.push(r.lastFrameTris); byPose[r.pose].coverage = r.coverage; }
   for (const k of Object.keys(byPose)) { const b = byPose[k]; b.fps = Math.max(...b.fps); b.calls = Math.max(...b.calls.filter((x) => x != null)) || null; b.tris = Math.max(...b.tris.filter((x) => x != null)) || null; }
-  const summary = { scenario: 'overdraw_2b', ok: rows.length > 0 && Object.keys(byPose).length === ACTIVE.length,
+  const summary = { scenario: 'overdraw_2b', build: BUILD, ok: rows.length > 0 && Object.keys(byPose).length === ACTIVE.length,
     basis: `Daytona SwiftShader, tier=${TIER} LOCKED, FIXED scale=${SCALE} (matched Mpx), CSS 1280x720`, scale: SCALE, gpu,
     matched_mpx: rows[0] ? rows[0].effectiveMpx : null, poses: byPose, props_ab: propsAB, errors,
     interpretation_note: 'If fps spread across poses at matched Mpx is explained by lastFrameCalls, overdraw is NOT the lever; if a pose is faster at COMPARABLE calls but LOWER coverage(layers), overdraw IS the lever.',

@@ -61,6 +61,14 @@ export class Game implements GameContract {
    *  (The informational recolour of these notices is the UI half — see
    *  docs/PERF_NOTICE_PATCH.md; this set fixes the accumulation, which is the governor's own.) */
   private noticeShown = new Set<QualityTier>();
+  /** B-startup probe (Round 2b pacing fix): until the first tier settles, sampleFps makes tier
+   *  DECISIONS off a short 5-frame window with a relaxed grace, so a slow machine reaches a
+   *  playable tier in ~2-4 s instead of the old ~28 s descent (30 samples ≈ 11 s per decision at
+   *  2-3 fps + 8 s grace + 5 s dwell). Once the game is HOLDING at a tier that isn't too slow (or
+   *  bottoms out at minimal), this flips off and the full-hysteresis 30-sample + dwell + wide
+   *  dead-band path governs every later change and the climb back up — so fast hardware still
+   *  starts at full and a transient combat dip still can't cascade/flicker. */
+  private startupProbe = true;
   /** B17 hysteresis governor: minimum real-time ms between any two tier changes, so a
    *  transient combat dip can neither cascade multiple tiers nor flicker back and forth. */
   private lastTierChange = performance.now();
@@ -191,6 +199,23 @@ export class Game implements GameContract {
     if (raw <= 0 || raw > 2) return;                   // skip hidden-tab rAF pauses entirely
     this.fpsSamples.push(1 / raw);
     if (this.fpsSamples.length > 30) this.fpsSamples.shift();
+    // Fast startup probe: settle the FIRST tier within ~2-4 s (a 5-frame window, 1.5 s grace, a
+    // 0.6 s post-change settle) so a slow machine is never stuck in the expensive full/low tiers
+    // while the 30-sample window fills — the old ~28 s full→low→minimal descent was the single
+    // worst first-impressions defect (it put STEADY pacing stalls at 50/45 s). One notch at a
+    // time; once we HOLD at a tier that isn't too slow (or hit minimal) this disarms and the
+    // full-hysteresis path below governs later changes + the climb back (no flicker, no cascade).
+    if (this.startupProbe) {
+      if (this.fpsSamples.length < 5 || now - this.startedAt < 1500 || now - this.lastTierChange < 600) return;
+      const pavg = this.fpsSamples.reduce((a, b) => a + b, 0) / this.fpsSamples.length;
+      this.quality.fps = Math.round(pavg);
+      const pt = this.quality.tier;
+      if (pt === 'full' && pavg < Game.DROP_TO_LOW) this.setTier('low');
+      else if (pt === 'low' && pavg < Game.DROP_TO_MIN) this.setTier('minimal');
+      else this.startupProbe = false;                        // holding at a healthy tier — probe done
+      if (this.quality.tier === 'minimal') this.startupProbe = false;  // bottomed out
+      return;
+    }
     if (this.fpsSamples.length < 10) return;
     const avg = this.fpsSamples.reduce((a, b) => a + b, 0) / this.fpsSamples.length;
     this.quality.fps = Math.round(avg);

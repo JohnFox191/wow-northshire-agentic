@@ -29,6 +29,7 @@ const BOOT_MS = parseFloat(process.env.BOOT_MS || '6000') || 6000;
 const LINK = parseFloat(process.env.SETTLE_LINK_MS || '250') || 250;
 const VP = { width: 1280, height: 720 };
 const withQuery = (b, k, v) => `${b}${b.includes('?') ? '&' : '?'}${k}=${v}`;
+const BUILD = { sha: process.env.BUILD_SHA || 'unknown', class: process.env.BUILD_CLASS || 'branch build', sha_source: 'BUILD_SHA env (git stripped from sandbox tarball)', clock: 'wall-clock rAF from first frame; run UTC ' + new Date().toISOString() };
 
 const INIT_SCRIPT = () => {
   window.__fpsTimes = []; window.__tierLog = []; let lastTier = null, lastW = 0;
@@ -108,7 +109,7 @@ async function newCtx(browser, initFn) {
     await ctx.close();
   }
   await browser.close();
-  const summary = { scenario: 'pacing_2b', ok: Object.keys(out).length === modes.length,
+  const summary = { scenario: 'pacing_2b', build: BUILD, ok: Object.keys(out).length === modes.length,
     basis: 'Daytona SwiftShader, wall-clock rAF from frame 0, CSS 1280x720, abbey_exterior pose',
     thresholds: { stall_ms: STALL, boot_ms: BOOT_MS, settle_link_ms: LINK, window_ms: WINDOW_MS },
     modes: out, n: Object.keys(out).length, duration_s: Math.round((Date.now() - t0) / 100) / 10 };

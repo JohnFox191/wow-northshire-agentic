@@ -54,6 +54,7 @@ const WANT = (process.env.POSES || 'abbey_exterior,open_field').split(',').map((
 const ACTIVE = POSES.filter((p) => WANT.includes(p.name));
 
 const withQuery = (b, k, v) => `${b}${b.includes('?') ? '&' : '?'}${k}=${v}`;
+const BUILD = { sha: process.env.BUILD_SHA || 'unknown', class: process.env.BUILD_CLASS || 'branch build', sha_source: 'BUILD_SHA env (git stripped from sandbox tarball)', clock: 'wall-clock rAF from first frame; run UTC ' + new Date().toISOString() };
 
 const INIT_SCRIPT = () => {
   window.__fpsTimes = [];
@@ -184,7 +185,7 @@ async function sampleWindow(page) {
 
   const bestFloor = FLOORS.map((f) => [f, byFloor[f]]).filter(([, b]) => b && b.worst_fps != null).sort((a, b) => b[1].worst_fps - a[1].worst_fps)[0];
   const summary = {
-    scenario: 'sweep_2b', ok: rows.length > 0 && rows.every((r) => r.fps != null),
+    scenario: 'sweep_2b', build: BUILD, ok: rows.length > 0 && rows.every((r) => r.fps != null),
     basis: 'Daytona SwiftShader, tier=minimal LOCKED, wall-clock rAF, CSS 1280x720 (window fixed, buffer scaled)',
     gate: { threshold_fps: GATE, pacing: { pct_frames_over_ms: PACING, max_pct: 5 } },
     css_mpx: +(VP.width * VP.height / 1e6).toFixed(4), gpu: gpuInfo[0] || null,
