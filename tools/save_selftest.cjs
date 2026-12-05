@@ -134,6 +134,17 @@ function boot(kind, opts) {
   lootLike = { bag: [], moneyCopper: 0 };
   quests = fakeQuests(kind === 'today' || kind === 'bare' ? 'today' : 'full');
   if (kind === 'bare') { sys.injectCombat({}); }
+  else if (kind === 'nobag') {
+    // every combat seam EXCEPT the bag one — the B25-class blind spot the Director flagged
+    sys.injectCombat({ setXpAndLevel: function () {}, setHp: function () {}, setMoney: function () {} });
+  }
+  else if (kind === 'smallbag') {
+    lootLike.bagCapacity = 6;                       // the shape Loot.ts gets if it publishes a field
+    sys.injectCombat(makeCombatSaveHost(combatLike, lootLike));
+  }
+  else if (kind === 'smallbagopts') {
+    sys.injectCombat(makeCombatSaveHost(combatLike, lootLike, { bagCapacity: 6 }));   // §5.5 wiring
+  }
   else { sys.injectCombat(makeCombatSaveHost(combatLike, lootLike)); }
   sys.injectQuests(quests);
   sys.init(game);
@@ -637,6 +648,89 @@ function startServer(dir) {
     ck('G9c an explicit save under ?nosave=1 says so honestly instead of faking success',
       chatG.some((t) => /Saving is switched off for this session/.test(t))
       && (await ev(page, () => window.__SAVE_TEST__.spy().writes)) === 0);
+
+    // ══════════ PHASE H — bag capacity is the HOST's number, and a missing seam is loud ══════════
+    // 9 stacks (4 quest items + 5 junk) against a 6-slot bag: the old code sliced at its own
+    // MAX_BAG_ENTRIES=64 and quietly handed Loot 9 entries Loot can neither show nor store.
+    const nineBag = [
+      { item: 'tough_wolf_meat', count: 8 }, { item: 'small_wooden_hammer', count: 1 },
+      { item: 'kobold_scalp', count: 3 }, { item: 'red_burlap_bandana', count: 5 },
+      { item: 'militia_dagger', count: 1 }, { item: 'garricks_head', count: 1 },
+      { item: 'ensign_cloak', count: 1 }, { item: 'millys_harvest', count: 8 },
+      { item: 'layered_tunic', count: 1 },
+    ];
+    const nineSave = {
+      v: 1, level: 5, xp: 100, hp: 150, pos: { x: 0, y: 10, yaw: 0 },
+      completed: [], active: [], bag: nineBag, money: 99, kills: {}, playtime: 10, savedAt: Date.now(),
+    };
+    await ev(page, () => window.__SAVE_TEST__.disposeAll());
+    await page.goto(BASE, { waitUntil: 'load' });
+    await wait(page, 300);
+    await ev(page, () => window.__SAVE_TEST__.disposeAll());
+    await ev(page, (b) => window.__SAVE_TEST__.plantObj(b), nineSave);
+    await ev(page, () => window.__SAVE_TEST__.boot('full'));
+    await ev(page, () => window.__SAVE_TEST__.apply());
+    await wait(page, 150);
+    const hrCeil = await ev(page, () => window.__SAVE_TEST__.peek().lastRestore);
+    ck('H1 no host capacity → clamps at the 64 storage ceiling and SAYS so in lastRestore',
+      hrCeil.capacitySource === 'ceiling' && hrCeil.bagClampedTo === 64 && hrCeil.droppedEntries === 0
+      && hrCeil.bagEntries === 9 && hrCeil.bagRestored === 9 && hrCeil.seams.bag === 'setBag',
+      JSON.stringify({ src: hrCeil.capacitySource, to: hrCeil.bagClampedTo, drop: hrCeil.droppedEntries }));
+    const snCeil = await ev(page, () => window.__SAVE_TEST__.peek().sentinels.filter((x) => x.seam === 'CombatSaveHost.bagCapacity'));
+    ck('H2 the ceiling fallback leaves a named sentinel (no capacity published → visible, §5.5)',
+      snCeil.length >= 1 && /MAX_BAG_ENTRIES/.test(snCeil[snCeil.length - 1].fellBackTo || ''),
+      snCeil[0] && snCeil[0].fellBackTo && snCeil[0].fellBackTo.slice(0, 46));
+    await ev(page, () => window.__SAVE_TEST__.boot('smallbag'));
+    await ev(page, () => window.__SAVE_TEST__.apply());
+    await wait(page, 150);
+    const hrHost = await ev(page, () => window.__SAVE_TEST__.peek().lastRestore);
+    const hostsH = await ev(page, () => window.__SAVE_TEST__.hosts());
+    ck('H3 host-reported capacity 6 wins over the 64 ceiling',
+      hrHost.capacitySource === 'host' && hrHost.bagClampedTo === 6 && hrHost.bagRestored === 6,
+      JSON.stringify({ src: hrHost.capacitySource, to: hrHost.bagClampedTo, got: hostsH.bag.length }));
+    ck('H4 the clamp drops exactly the 3 overflow stacks and names them',
+      hrHost.droppedEntries === 3 && hrHost.dropped.length === 3 && hrHost.dropped.every((n) => /×/.test(n)),
+      JSON.stringify(hrHost.dropped));
+    ck('H5 quest items are the ones kept (a lost bounty head costs a chain, a tunic costs nothing)',
+      ['tough_wolf_meat', 'red_burlap_bandana', 'garricks_head', 'millys_harvest'].every((id) => hostsH.bag.some((b) => b.item === id))
+      && hrHost.dropped.every((n) => !/tough_wolf_meat|red_burlap_bandana|garricks_head|millys_harvest/.test(n)),
+      hostsH.bag.map((b) => b.item).join(','));
+    const warnH = await ev(page, () => window.__SAVE_TEST__.peek().warnings);
+    ck('H6 the clamp is a loud warn in the exact specced wording',
+      warnH.some((w) => /^bag restored: 9 entries clamped to 6 \(capacity\) — dropped 3: /.test(w)),
+      warnH.filter((w) => /bag restored/.test(w))[0]);
+    const chatH = await ev(page, () => window.__SAVE_TEST__.chat());
+    ck('H7 the player hears it too, not only the console',
+      chatH.some((t) => /Your bags hold 6 stacks — 3 items from your save could not fit/.test(t)));
+    const snH = await ev(page, () => window.__SAVE_TEST__.peek().sentinels.filter((x) => x.seam === 'CombatSaveHost.setBag'));
+    ck('H8 a B27-R sentinel records the clamp and what we fell back to',
+      snH.some((x) => x.ok === false && x.reason === 'handled' && /clamped to 6 \(host\)/.test(x.fellBackTo || '')),
+      JSON.stringify(snH.map((x) => `${x.ok}/${x.reason}`)));
+    await ev(page, () => window.__SAVE_TEST__.boot('smallbagopts'));
+    await ev(page, () => window.__SAVE_TEST__.apply());
+    await wait(page, 120);
+    const hrOpts = await ev(page, () => window.__SAVE_TEST__.peek().lastRestore);
+    ck('H9 the §5.5 wiring path (makeCombatSaveHost opts.bagCapacity) clamps the same way',
+      hrOpts.capacitySource === 'host' && hrOpts.bagClampedTo === 6 && hrOpts.droppedEntries === 3);
+    await ev(page, () => window.__SAVE_TEST__.boot('nobag'));
+    await ev(page, () => window.__SAVE_TEST__.apply());
+    await wait(page, 120);
+    const hrNo = await ev(page, () => window.__SAVE_TEST__.peek().lastRestore);
+    const snNo = await ev(page, () => window.__SAVE_TEST__.peek().sentinels.filter((x) => x.seam === 'CombatSaveHost.setBag' && x.ok === false));
+    const warnNo = await ev(page, () => window.__SAVE_TEST__.peek().warnings);
+    ck('H10 a host WITHOUT setBag is now a named seam-missing sentinel (was silent)',
+      snNo.some((x) => x.reason === 'seam-missing' && x.seam === 'CombatSaveHost.setBag'),
+      JSON.stringify(snNo.map((x) => x.reason)));
+    ck('H11 …with its own loud warn and the lastRestore seam named missing',
+      warnNo.some((w) => /bag not restored: host has no setBag seam — 9 saved stack\(s\) stayed on the shelf/.test(w))
+      && hrNo.seams.bag === 'missing', warnNo.filter((w) => /setBag seam/.test(w))[0]);
+    ck('H12 the bag really was not delivered to that host (no fake success)',
+      (await ev(page, () => window.__SAVE_TEST__.hosts().bag)).length === 0);
+    ck('H13 every other seam still reports itself by name in the same report',
+      hrNo.seams.xp === 'setXpAndLevel' && hrNo.seams.money === 'setMoney' && hrNo.seams.hp === 'setHp',
+      JSON.stringify(hrNo.seams));
+    ck('H14 no page errors through phases G–H', pageErrors.length === 0, pageErrors.slice(0, 2).join(' | '));
+
   } finally {
     if (browser) await browser.close();          // Director ruling: never leave a chromium behind
     server.close();

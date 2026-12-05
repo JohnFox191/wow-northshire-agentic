@@ -110,6 +110,39 @@ export interface SaveOptions {
   debugHandle?: boolean;
 }
 
+/**
+ * B27-R (Director ruling, docs/HUD_VFX_AUDIT.md §4a) applied to the save lever: a primitive
+ * return or a silent skip is ambiguous between "seam missing", "seam broken" and "nobody looked",
+ * so every seam outcome also leaves a typed artifact. This is deliberately a LOCAL copy of
+ * Runtime.ts's GmSentinel shape (same field names, same reason union) — save.ts must not import
+ * the UI layer, and QA reads both rings with the same code. Ring: newest last, capped at 50.
+ */
+export interface SaveSentinel {
+  ok: boolean;
+  reason?: 'seam-missing' | 'seam-threw' | 'handled';
+  seam: string;
+  fellBackTo?: string;
+  ts: number;
+}
+
+/** What the LAST applyNow() actually managed to restore — never inferred, always measured. */
+export interface SaveRestoreReport {
+  /** stacks in the save as it was read */
+  bagEntries: number;
+  /** stacks handed to the host's setBag (== bagEntries - droppedEntries) */
+  bagRestored: number;
+  /** the capacity the clamp used (host-reported, else MAX_BAG_ENTRIES) */
+  bagClampedTo: number;
+  droppedEntries: number;
+  /** what fell on the floor, e.g. ['layered_tunic×1'] — empty when nothing was dropped */
+  dropped: string[];
+  /** 'host' = the host told us, 'ceiling' = we fell back to the storage safety ceiling */
+  capacitySource: 'host' | 'ceiling';
+  /** which seams ran, which were missing, which threw (names, for one-line greps) */
+  seams: { xp: string; hp: string; money: string; bag: string; quests: string };
+  at: number;
+}
+
 export interface SavePeek {
   has: boolean;
   applied: boolean;
@@ -134,6 +167,10 @@ export interface SavePeek {
   /** true once a host proved it can actually take forced quest state (enables drift reconciliation). */
   hostQuestAuthoritative: boolean;
   warnings: string[];
+  /** B27-R ring, newest last (cap 50) */
+  sentinels: SaveSentinel[];
+  /** the last applyNow() outcome, or null before the first restore attempt */
+  lastRestore: SaveRestoreReport | null;
   data: SaveData | null;
 }
 
@@ -175,6 +212,18 @@ export interface CombatSaveHost {
   setHp?(hp: number): void;
   setMoney?(copper: number): void;
   setBag?(bag: SaveBagEntry[]): void;
+  /**
+   * How many bag stacks the CHARACTER actually owns (LootSystem renders BAG_SLOTS = 6 cells).
+   * THE B25-CLASS FIX: save.ts used to slice at its own MAX_BAG_ENTRIES = 64, a storage safety
+   * ceiling that has nothing to do with the bag the player can see — 9 saved stacks would have
+   * silently walked in and 3 of them would simply not exist in the Bag window. When a host reports
+   * a capacity we clamp to THAT and say so out loud; when none is published yet we clamp at the
+   * ceiling and record `capacitySource: 'ceiling'` so a reviewer can see the fallback fired.
+   * docs/SAVE_WIRING_REQUEST.md §5.5 asks Loot.ts to export the real number.
+   */
+  bagCapacity?: number;
+  /** preferred over the field when the host has to compute it (LootSystem today has neither). */
+  getBagCapacity?(): number | undefined;
   // --- live getters read at flush time (host state beats our counters) ---
   getMoney?(): number;
   getBag?(): readonly SaveBagEntry[];
@@ -278,6 +327,21 @@ export const shiftXpToLevel = (fromLevel: number, toLevel: number, xp: number): 
   for (let lv = lo; lv < hi; lv++) x += fromLevel > toLevel ? xpNeedAt(lv) : -xpNeedAt(lv);
   return Math.max(0, x);
 };
+
+/** Human label for a bag stack in warnings: `layered_tunic×1`. */
+const bagLabel = (b: SaveBagEntry): string => `${b.item}\u00d7${b.count}`;
+
+/**
+ * Trims a bag list to `capacity` WITHOUT silently choosing favourites: quest items are kept first
+ * (a save that loses 'Garrick\'s Head' costs the player a retry of the whole bounty chain, while a
+ * lost tunic costs nothing), then the rest in save order. The caller warns about every drop.
+ */
+function keepWithinCapacity(bag: SaveBagEntry[], capacity: number): SaveBagEntry[] {
+  if (bag.length <= capacity) return bag;
+  const rank = (b: SaveBagEntry): number => (ITEMS[b.item]?.questItem ? 0 : 1);
+  const order = bag.map((b, i) => ({ b, i })).sort((x, y) => rank(x.b) - rank(y.b) || x.i - y.i);
+  return order.slice(0, Math.max(0, capacity)).sort((x, y) => x.i - y.i).map((o) => o.b);
+}
 
 const safeId = (v: unknown, max = 64): string | null => {
   if (typeof v !== 'string') return null;
@@ -444,6 +508,10 @@ export interface CombatHostLike {
 export interface LootHostLike {
   bag: { item: string; count: number }[];
   moneyCopper: number;
+  /** every form is optional: makeCombatSaveHost reads the first one that exists (see §5.5). */
+  bagCapacity?: number;
+  bagSlots?: number;
+  BAG_SLOTS?: number;
 }
 
 /**
@@ -451,7 +519,12 @@ export interface LootHostLike {
  * main.ts, nothing private). Field writes are what the playtest `gm` setters in src/ui/Runtime.ts
  * already do, so this is the same idiom the repo sanctions — see docs/SAVE_WIRING_REQUEST.md §5.1.
  */
-export function makeCombatSaveHost(combat: CombatHostLike, loot: LootHostLike): CombatSaveHost {
+export function makeCombatSaveHost(
+  combat: CombatHostLike,
+  loot: LootHostLike,
+  /** pass `{ bagCapacity: BAG_CAPACITY }` once Loot.ts exports it (§5.5); omit until then. */
+  opts?: { bagCapacity?: number },
+): CombatSaveHost {
   return {
     setXpAndLevel(xp: number, level: number) {
       combat.level = Math.max(1, Math.min(LEVEL_CAP, Math.round(level) || 1));
@@ -467,6 +540,16 @@ export function makeCombatSaveHost(combat: CombatHostLike, loot: LootHostLike): 
     setBag(bag: SaveBagEntry[]) {
       // only KNOWN item ids get in: a hand-edited blob cannot hand the bag painter garbage
       loot.bag = bag.filter((b) => !!ITEMS[b.item]).map((b) => ({ item: b.item, count: Math.max(1, b.count) }));
+    },
+    // the ONE place that maps "whatever the loot lane publishes today" onto the save host.
+    // Nothing is public on LootSystem right now (BAG_SLOTS is a private const), so this returns
+    // undefined and applyCombat falls back to the storage ceiling WITH a recorded source. The
+    // moment `bagCapacity` / `bagSlots` / `BAG_SLOTS` becomes a public member — or the caller
+    // passes opts.bagCapacity — the clamp follows the real bag with no change here.
+    getBagCapacity() {
+      if (typeof opts?.bagCapacity === 'number') return opts.bagCapacity;
+      const anyLoot = loot as { bagCapacity?: number; bagSlots?: number; BAG_SLOTS?: number };
+      return anyLoot.bagCapacity ?? anyLoot.bagSlots ?? anyLoot.BAG_SLOTS;
     },
     // live reads at flush time — the hosts always beat the bus counters
     get level() { return combat.level; },
@@ -520,6 +603,9 @@ export class SaveSystem implements System {
   private warnedStorage = false;
   private warnedXpCurve = false;
   private warnedQuestSeam = false;   // docs/SAVE_WIRING_REQUEST.md §6.1: no forceStatus on this branch
+  /** B27-R ring (newest last, cap 50) + the measured outcome of the last restore. */
+  private sentinelRing: SaveSentinel[] = [];
+  private restoreReport: SaveRestoreReport | null = null;
   private readNotified = false;      // bad-blob chat notices (corrupt/version) are once-per-boot
 
   private dirtySince = 0;      // perf ms of first unsaved change (0 = clean)
@@ -803,6 +889,7 @@ export class SaveSystem implements System {
    * double-grant. Host hydration goes through the injected setters instead.
    */
   applyNow(opts: { teleport?: boolean; announce?: boolean; force?: boolean } = {}): boolean {
+    this.restoreReport = null;   // a fresh attempt: peek().lastRestore must describe THIS one
     const data = this.pendingData ?? this.readSave();
     if (!data) {
       this.warn('applyNow: no save data present');
@@ -824,7 +911,9 @@ export class SaveSystem implements System {
     const host = this.quests;
     const setter = host?.forceStatus ?? host?.setStatus;
     if (!setter) {
-      this.warn('quests not restored: host has no forceStatus(internal, status) — docs/SAVE_WIRING_REQUEST.md §5.2');
+      this.seamGap('seam-missing', 'QuestSystem.forceStatus',
+        'quests not restored: host has no forceStatus(internal, status) — docs/SAVE_WIRING_REQUEST.md §5.2',
+        `${data.completed.length} completed / ${data.active.length} active quest(s) kept in the save only`);
       if (!this.warnedQuestSeam) {
         this.warnedQuestSeam = true;
         this.say('Your quests could not be restored in this build — your level, purse and position were.');
@@ -836,7 +925,7 @@ export class SaveSystem implements System {
         const seed = host?.seedProgress ?? host?.setProgress;
         if (seed && Object.keys(a.progress).length) {
           try { seed.call(host, a.quest, { ...a.progress }); }
-          catch (e) { this.warn(`seedProgress(${a.quest}) threw: ${String(e)}`); }
+          catch (e) { this.seamGap('seam-threw', 'QuestSystem.seedProgress', `seedProgress(${a.quest}) threw: ${String(e)}`); }
         }
       }
     }
@@ -858,6 +947,7 @@ export class SaveSystem implements System {
 
   /** Delete the save and forget everything (fresh-session state continues in memory). */
   wipe(persist = false): void {
+    this.restoreReport = null;
     this.storage()?.removeItem(this.key);
     this.pendingData = null;
     this.applied = false;
@@ -909,6 +999,8 @@ export class SaveSystem implements System {
       hostQuests: this.quests !== null,
       hostQuestAuthoritative: this.questHostOk,
       warnings: this.warnings.slice(-12),
+      sentinels: this.sentinelRing.slice(-50),
+      lastRestore: this.restoreReport ? { ...this.restoreReport, dropped: [...this.restoreReport.dropped], seams: { ...this.restoreReport.seams } } : null,
       data: this.current(),
     };
   }
@@ -1192,9 +1284,27 @@ export class SaveSystem implements System {
 
   private applyCombat(data: SaveData): void {
     const c = this.combat;
-    if (!c) { this.warn('combat host not injected — level/xp/hp/money/bag not hydrated'); return; }
+    if (!c) {
+      this.warn('combat host not injected — level/xp/hp/money/bag not hydrated');
+      this.seamGap('seam-missing', 'SaveSystem.injectCombat', 'no combat host at all — nothing hydrated', 'memory only');
+      this.restoreReport = {
+        bagEntries: data.bag.length, bagRestored: 0, bagClampedTo: 0, droppedEntries: data.bag.length,
+        dropped: data.bag.map(bagLabel), capacitySource: 'ceiling',
+        seams: { xp: 'missing', hp: 'missing', money: 'missing', bag: 'missing', quests: this.questSeamName() },
+        at: Date.now(),
+      };
+      return;
+    }
+    const seams: SaveRestoreReport['seams'] = {
+      xp: typeof c.setXpAndLevel === 'function' ? 'setXpAndLevel' : (c.grantXp ?? c.addXp) ? 'addXp' : 'missing',
+      hp: typeof c.setHp === 'function' ? 'setHp' : 'missing',
+      money: typeof c.setMoney === 'function' ? 'setMoney' : 'missing',
+      bag: typeof c.setBag === 'function' ? 'setBag' : 'missing',
+      quests: this.questSeamName(),
+    };
     if (typeof c.setXpAndLevel === 'function') {
-      try { c.setXpAndLevel(data.xp, data.level); } catch (e) { this.warn(`setXpAndLevel threw: ${String(e)}`); }
+      try { c.setXpAndLevel(data.xp, data.level); this.sentry({ ok: true, reason: 'handled', seam: 'CombatSaveHost.setXpAndLevel' }); }
+      catch (e) { this.seamGap('seam-threw', 'CombatSaveHost.setXpAndLevel', `setXpAndLevel threw: ${String(e)}`); }
     } else {
       if (typeof c.setLevel === 'function') { try { c.setLevel(data.level); } catch (e) { this.warn(`setLevel threw: ${String(e)}`); } }
       const grant = c.grantXp ?? c.addXp;
@@ -1208,10 +1318,57 @@ export class SaveSystem implements System {
     // a host that can rebuild max hp gets the level-appropriate value BEFORE the current hp
     if (typeof c.setHpMax === 'function') { try { c.setHpMax(hpMaxForLevel(data.level)); } catch (e) { this.warn(`setHpMax threw: ${String(e)}`); } }
     if (typeof c.setHp === 'function' && data.hp !== undefined) {
-      try { c.setHp(Math.max(1, data.hp)); } catch (e) { this.warn(`setHp threw: ${String(e)}`); } // never restore into death
+      try { c.setHp(Math.max(1, data.hp)); } catch (e) { this.seamGap('seam-threw', 'CombatSaveHost.setHp', `setHp threw: ${String(e)}`); } // never restore into death
+    } else if (data.hp !== undefined) {
+      this.seamGap('seam-missing', 'CombatSaveHost.setHp', 'hp not restored: host has no setHp seam', 'whatever hp the host booted with');
     }
-    if (typeof c.setMoney === 'function') { try { c.setMoney(data.money); } catch (e) { this.warn(`setMoney threw: ${String(e)}`); } }
-    if (typeof c.setBag === 'function') { try { c.setBag(data.bag.map((b) => ({ ...b }))); } catch (e) { this.warn(`setBag threw: ${String(e)}`); } }
+    if (typeof c.setMoney === 'function') {
+      try { c.setMoney(data.money); } catch (e) { this.seamGap('seam-threw', 'CombatSaveHost.setMoney', `setMoney threw: ${String(e)}`); }
+    } else {
+      this.seamGap('seam-missing', 'CombatSaveHost.setMoney', `money not restored: host has no setMoney seam (${data.money} copper on the save)`, 'in-memory purse only');
+    }
+
+    // ── bag: clamp against the CAPACITY THE HOST REPORTS, never a silent slice (B25-class fix).
+    const cap = this.bagCapacity();
+    const kept = keepWithinCapacity(data.bag, cap.n);
+    const droppedBags = data.bag.filter((b) => !kept.includes(b));
+    const dropped = droppedBags.length;
+    if (dropped > 0) {
+      const names = droppedBags.map(bagLabel);
+      this.warn(`bag restored: ${data.bag.length} entries clamped to ${cap.n} (capacity) — dropped ${dropped}: ${names.join(', ')} [capacitySource=${cap.source}]`);
+      this.say(`Your bags hold ${cap.n} stacks — ${dropped} item${dropped === 1 ? '' : 's'} from your save could not fit and were left behind.`);
+      this.sentry({ ok: false, reason: 'handled', seam: 'CombatSaveHost.setBag', fellBackTo: `clamped to ${cap.n} (${cap.source})` });
+    }
+    if (cap.source === 'ceiling') {
+      // the host never told us how big the bag is: say which ceiling we used, so a reviewer can
+      // tell "no clamp needed" apart from "clamped against a number that is not the real bag"
+      this.sentry({ ok: true, reason: 'handled', seam: 'CombatSaveHost.bagCapacity', fellBackTo: `MAX_BAG_ENTRIES=${MAX_BAG_ENTRIES} storage ceiling (host publishes no capacity — docs/SAVE_WIRING_REQUEST.md §5.5)` });
+    }
+    if (typeof c.setBag === 'function') {
+      try { c.setBag(kept.map((b) => ({ ...b }))); this.sentry({ ok: true, reason: 'handled', seam: 'CombatSaveHost.setBag' }); }
+      catch (e) { this.seamGap('seam-threw', 'CombatSaveHost.setBag', `setBag threw: ${String(e)}`, `${kept.length} stack(s) not delivered`); }
+    } else {
+      this.seamGap('seam-missing', 'CombatSaveHost.setBag', `bag not restored: host has no setBag seam — ${kept.length} saved stack(s) stayed on the shelf`, 'in-memory snapshot only');
+    }
+    this.restoreReport = {
+      bagEntries: data.bag.length, bagRestored: kept.length, bagClampedTo: cap.n,
+      droppedEntries: dropped, dropped: droppedBags.map(bagLabel),
+      capacitySource: cap.source, seams, at: Date.now(),
+    };
+  }
+
+  /** Host-reported bag capacity when it publishes one, else the storage safety ceiling. */
+  private bagCapacity(): { n: number; source: 'host' | 'ceiling' } {
+    const c = this.combat;
+    const raw = typeof c?.getBagCapacity === 'function' ? c.getBagCapacity() : c?.bagCapacity;
+    const n = typeof raw === 'number' && Number.isFinite(raw) ? clampInt(raw, 1, MAX_BAG_ENTRIES, 0) : 0;
+    return n > 0 ? { n, source: 'host' } : { n: MAX_BAG_ENTRIES, source: 'ceiling' };
+  }
+
+  /** Name of the quest hydration seam actually in use (or 'missing' — §5.2 is not merged yet). */
+  private questSeamName(): string {
+    const q = this.quests;
+    return q?.forceStatus ? 'forceStatus' : q?.setStatus ? 'setStatus' : 'missing';
   }
 
   private forceQuestStatus(internal: string, status: QuestStatus): void {
@@ -1219,7 +1376,7 @@ export class SaveSystem implements System {
     const setter = host?.forceStatus ?? host?.setStatus;
     if (!host || !setter) return;
     try { setter.call(host, internal, status); this.questHostOk = true; }
-    catch (e) { this.warn(`forceStatus(${internal},${status}) threw: ${String(e)}`); }
+    catch (e) { this.seamGap('seam-threw', 'QuestSystem.forceStatus', `forceStatus(${internal},${status}) threw: ${String(e)}`); }
   }
 
   /**
@@ -1238,6 +1395,22 @@ export class SaveSystem implements System {
   }
 
   // ------------------------------------------------------------------ misc
+
+  /** B27-R: record a named artifact. Cheap, capped, never throws. */
+  private sentry(entry: Omit<SaveSentinel, 'ts'>): void {
+    this.sentinelRing.push({ ...entry, ts: Date.now() });
+    if (this.sentinelRing.length > 50) this.sentinelRing.shift();
+  }
+
+  /**
+   * A seam we expected but did not get (or that threw): warn LOUDLY, name the seam, record the
+   * sentinel, and say what we fell back to. This is the fix for the B25-class silence where a
+   * missing `setBag` was indistinguishable from a bag that restored fine.
+   */
+  private seamGap(reason: 'seam-missing' | 'seam-threw', seam: string, detail: string, fellBackTo?: string): void {
+    this.warn(`${detail}${fellBackTo ? ` (falling back to ${fellBackTo})` : ''}`);
+    this.sentry({ ok: false, reason, seam, fellBackTo });
+  }
 
   private warn(msg: string): void {
     this.warnings.push(msg);

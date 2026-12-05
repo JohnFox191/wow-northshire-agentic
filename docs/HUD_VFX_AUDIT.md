@@ -51,6 +51,17 @@ Evidence protocol per row: before → after PNG at 1280×720, compared side-by-s
 | Screen flash (hit/death) | **P2** | `.vignette.flash` + `#screen-flash.on` wired via 3H block; verify ≤200ms punch on `combat.playerHit` | E | ⧖ |
 | **UI-2**: floating combat text cadence | **P1** | Damage numbers appear only after several swings batch (SwiftShader frame starvation + queue?): at 4fps p50 a 1.35s rise animation on a queued number misreads as lag. E-lane to stagger/despawn old floaters under low FPS | E | ⧖ |
 
+## 2a. Clock discipline (Director measurement rule, applied in this doc)
+
+Every timing claim here names its clock: **wall** (`performance.now`, CSS animation
+timings), **sim** (`__game.time`, dt-clamped — what the player experiences), **frames**
+(counted rAF, screenshot settle). **UI-2 restated with clocks**: floater rise is a 1.35 s
+**wall**-clock CSS animation while the swing cadence is a 2.0 s **sim**-clock timer, and at
+~0.1 s dt-clamp (≈2× wall:sim divergence on this host) the floaters' visual lifetime
+overruns the next swing's sim arrival — the mush is a clock mismatch, not particle lag.
+Fix direction for lane E: despawn/replace old floaters on the NEXT damage event rather than
+pure wall-clock expiry, and label the effect timings in code comments.
+
 ## 3. Structural work already landed by this lane (pre-grading)
 
 - **CSS split** (`3512aba`, rule-for-rule verified): `src/ui.css` (frames/bars/nameplates) +

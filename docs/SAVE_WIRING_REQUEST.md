@@ -60,7 +60,8 @@ class SaveSystem implements System {
 interface SaveOptions { key?; autosaveMs?; posMs?; debounceMs?; maxBytes?;
                         autoApply?; ignoreExisting?; debugHandle? }
 
-function makeCombatSaveHost(combat: CombatHostLike, loot: LootHostLike): CombatSaveHost
+function makeCombatSaveHost(combat: CombatHostLike, loot: LootHostLike,
+                           opts?: { bagCapacity?: number }): CombatSaveHost
 function readSaveHeader(): SaveData | null      // storage read, no Game needed (SavePrompt uses it)
 function hasSaveBlob(): boolean
 function deleteSaveBlob(): boolean
@@ -68,6 +69,14 @@ function hpMaxForLevel(level: number): number   // mirror of Combat's private HP
 const SAVE_KEY = 'northshire.save.v1', SAVE_VERSION = 1, SAVE_HP_PER_LEVEL = 22
 normalizeXp / shiftXpToLevel / xpNeedAt / LEVEL_CAP / XP_CAP / parseSaveData / validateSave
 ```
+
+`peek()` is the whole evidence surface: besides `has/applied/bytes/warnings`, it carries the QA
+oracle trio `ignored: boolean` (⟺ `?nosave=1`), `reads`, `writes` (§4.1) and the restore report added
+after the Director's pre-merge review — `lastRestore: { bagEntries, bagRestored, bagClampedTo,
+droppedEntries, dropped[], capacitySource: 'host'|'ceiling', seams{xp,hp,money,bag,quests} } | null`
+plus `sentinels: { ok, reason: 'seam-missing'|'seam-threw'|'handled', seam, fellBackTo?, ts }[]`
+(B27-R ring, newest last, cap 50, a local copy of `Runtime.ts`'s `GmSentinel` shape — `save.ts` does
+not import the UI layer). See §5.5 and drift rows 6.11–6.12.
 
 `SaveSystem` installs the sanctioned debug lever `window.__northshireSave`
 (`peek/wipe/export/save/apply/has/pending/setHosts`) and merges one `save` function into the
@@ -310,6 +319,48 @@ At the next contract pass, move that row into `BusEvents` (next to `'sfx'`) and 
 augmentation from `save.ts`. Nothing else in the codebase declares or emits it yet.
 
 ---
+### 5.5 `src/combat/Loot.ts` — publish the bag capacity (one line, B25-class defect)
+
+**The bag's size belongs to the bag.** Today `src/combat/Loot.ts:18` holds
+`const BAG_SLOTS = 6;` as a private constant: `grant()` refuses the 7th stack and `refreshBag()`
+renders exactly six cells, but *nothing public exposes the number*, so no other system can respect
+it. The save system therefore cannot ask "how much bag is there?" and — before this fix — restored
+bags against `MAX_BAG_ENTRIES = 64`, its own serialized-blob safety ceiling. A 9-stack save would
+have been handed over whole, silently: Loot shows six, keeps six, and three stacks exist only in the
+save file, re-dropping themselves on every subsequent write. That is the same class of defect the
+QA fleet files as B25 (state a system reports but cannot hold). The rule now enforced here is:
+**`Loot.ts` exporting `BAG_CAPACITY` is the single source of truth for how many stacks a character
+carries; `save.ts` clamps the restored bag against the capacity the HOST reports; `MAX_BAG_ENTRIES`
+is a storage safety ceiling and nothing else** — a ceiling that stops a pathological loot storm from
+blowing the localStorage quota, never a bag size. Until the line below lands, `save.ts` clamps at
+the ceiling and records `peek().lastRestore.capacitySource === 'ceiling'` plus a named sentinel
+naming the missing publication, so the fallback is visible to a reviewer instead of being a number
+that happens to look like a policy. When a clamp does bite, the player hears it
+(`Your bags hold 6 stacks — 3 items from your save could not fit and were left behind.`), the
+warning is `bag restored: 9 entries clamped to 6 (capacity) — dropped 3: …`, the choice of what to
+drop is quest-items-first (a lost `Garrick's Head` costs a whole bounty chain, a lost tunic costs
+nothing), and `peek().lastRestore.{bagClampedTo, droppedEntries, dropped, capacitySource}` makes the
+whole outcome assertable. Requested change (owned by the gameplay-data/combat lane — this lane will
+not touch `Loot.ts`):
+
+```ts
+export const BAG_CAPACITY = BAG_SLOTS;   // src/combat/Loot.ts, next to line 18
+```
+
+and then, in the main.ts block, either of these (both are already supported by `save.ts`, no
+further work here):
+
+```ts
+save.injectCombat(makeCombatSaveHost(combat, loot, { bagCapacity: BAG_CAPACITY }));  // explicit
+save.injectCombat(makeCombatSaveHost(combat, loot));                               // if LootSystem
+                                                                                   // gains a public
+                                                                                   // bagCapacity field
+```
+
+`makeCombatSaveHost` reads, in order: `opts.bagCapacity` → `loot.bagCapacity` → `loot.bagSlots` →
+`loot.BAG_SLOTS`, and the host seam `CombatSaveHost.bagCapacity` / `getBagCapacity()` is honoured
+for any adapter that wants to supply it directly.
+
 
 ## 6. Contract drift report — stranded `feat/save-3f` vs `ui-vfx-contract` (what changed and how it was absorbed)
 
@@ -325,6 +376,8 @@ worst first, each with the workaround that is **already in `src/state/save.ts`**
 | 6.5 | `src/core/SaveGame.ts` (the old owned path) no longer exists, and this branch's contract puts shared runtime state under `src/state/` (`types.ts` only). | Import paths + ownership would be wrong. | Landed as `src/state/save.ts`; `types.ts` untouched; `src/core/**` untouched (the selftest imports the real `EventBus` read-only). |
 | 6.6 | `xpCurve.ts` (`XP_TO_NEXT = [400,750,1100,1400,1950,2650]`, `MAX_LEVEL = 6`) and `layout.ts` (`VALLEY.bounds`, `LANDMARKS.spawn`) are **unchanged** — `LEVEL_CAP`, `XP_CAP`, `normalizeXp`, `shiftXpToLevel` and the position clamps carried over verbatim. | — | Re-asserted by the selftest's curve table rather than trusted. |
 | 6.7 | `QUESTS` gained copy edits (`completionText` for Report to Goldshire) and `QUEST_BY_ID` exists; `fmtMoney`/`fmtSilver` moved to long-form canon ("25 Silver 0 Copper"). | Cosmetic only. | `deriveStatus` now reads `QUEST_BY_ID` (O(1)) instead of `QUESTS.find`; `SavePrompt` imports `fmtMoney` from `src/ui/Runtime.ts` so money copy stays owned by the UI-polish canon and cannot drift. |
+| 6.11 | **Director pre-merge finding (B25-class), fixed here**: restore sliced/replaced the bag at `MAX_BAG_ENTRIES = 64` while `Loot.ts` enforces a private `BAG_SLOTS = 6` — no owner for the number, and the slice was silent. | A 9-stack save "restored" 9 stacks into a 6-cell bag: 3 stacks invisible in the UI, refused by `grant()`, and re-dropped on every later write. | Bag is clamped to the host-reported capacity (`CombatSaveHost.bagCapacity` / `getBagCapacity()` / the factory's duck-typed read), quest items kept first, loud `warn` + chat notice + `peek().lastRestore.{bagClampedTo,droppedEntries,dropped,capacitySource}`. §5.5 requests the one-line `BAG_CAPACITY` export. Asserted by `save_selftest` **H1–H9**. |
+| 6.12 | **Director pre-merge finding, fixed here**: `applyCombat` warned when `setBag` **threw** but said nothing when `setBag` did **not exist** — the B27 lesson in the other direction. | A host without the seam looked exactly like a successful restore (`{}`-host and correct-host were indistinguishable from outside). | B27-R named sentinels on the save lever (local `SaveSentinel` copy of `GmSentinel`, no `ui/Runtime` import): `seam-missing` / `seam-threw` / `handled` with `seam: 'CombatSaveHost.setBag'` etc., readable as `peek().sentinels`; every seam also names itself in `peek().lastRestore.seams`. Asserted by **H10–H13**. |
 | 6.8 | No bus row announces "a save was restored" (only `'chat'`). | A lane that wants to re-sync on restore has nothing to listen to. | `applyNow()` emits only two frozen rows (`quest.marker.refresh`, and `quest.accepted` **opt-in** via `{announce:true}`); `SavePrompt` exposes `onResume`/`onDelete` callbacks for whoever wires it. Requested row for a future contract pass: `'save.restored': { level: number; quests: number }`. |
 | 6.9 | **Bug found in the stranded source, fixed here**: `update()` computed `Math.round(playtime + dt * 10) / 10` — the rounding brackets cover the whole expression, so the sum is rounded *before* the divide. | 2.5 s ticks went 0 → 2.5 → 2.8 → 2.8: `SaveData.playtime` saturated at ~3 seconds forever and every save stamp after that lied. | Rewritten to `Math.round((playtime + dt) * 10) / 10` (one decimal of the sum). Asserted by `save_selftest` **A9** (kills 3 wolves / playtime 8 s after three 2.5 s ticks). |
 | 6.10 | **Bug found in the stranded source, fixed here**: `applyPosition()` teleported the player but then `samplePosition(true)` re-copied from `lastMove`, which a freshly restored session has not fed yet (`player.moved` only resumes next frame). | Any write inside the first frame after a restore — a `pagehide` right after clicking Resume, or the autosave tick — wrote the **spawn position** back over the position it had just restored, silently teleporting the character home on the *next* load. | `applyPosition` now seeds `lastMove` + `lastMoveSeen` from the applied coordinates before sampling. Asserted by **B19** (post-restore write round-trips `pos = -45.25 / 88.5 / 1.234`, not the spawn). |
@@ -356,7 +409,7 @@ worst first, each with the workaround that is **already in `src/state/save.ts`**
 ### 7.1 Measured result (this branch, 2026-12-05)
 
 ```
-node tools/save_selftest.cjs        →  74/74 assertions passed      (exit 0)
+node tools/save_selftest.cjs        →  88/88 assertions passed      (exit 0)
 npx tsc --noEmit                    →  clean for src/state/save.ts + src/ui/SavePrompt.ts
 ```
 
@@ -370,6 +423,7 @@ npx tsc --noEmit                    →  clean for src/state/save.ts + src/ui/Sa
 | **E** (7) | hostile data: damaged JSON dropped + reported, foreign `v` left alone + reported, missing position → Abbey spawn, unwalkable position → spawn + warning |
 | **F** (11) | pure math (xp curve/steps/`normalizeXp`/`shiftXpToLevel`/hp mirror/`validateSave` repair), BootCard gate, `dispose()` teardown + clean re-install |
 | **G** (11) | the §4.1 `?nosave=1` isolation contract, with a `Storage.prototype` spy as the independent second oracle |
+| **H** (14) | §5.5 bag capacity: ceiling-vs-host clamp, the exact warn wording, quest-items-first keep order, the player notice, and a host **without** `setBag` producing a `seam-missing` sentinel instead of silence (B25/B27-R) |
 
 Evidence written per run: `save_selftest.json`, `save_prompt.png`, `save_prompt_confirm.png`
 (default `/tmp/opencode/ui-vfx/save/`, which is this lane's scratch dir).
