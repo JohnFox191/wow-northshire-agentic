@@ -87,9 +87,10 @@ history, named replacement, `discriminator_history` precedent per the Director's
 Same ruling extended to T-V4's reason string (2026-12-06): the prefix is BRANCH-AWARE — when the
 mean floor trips, the row keeps the word `near-black` (true of the frame; T-V4 answers a
 black-hole question), and only when σ alone trips on a bright frame does it print
-`flat-contrast:`. The falsifier carries four noun-pins (three dark frames must print
-`near-black:`, gray50 must print `flat-contrast:`) so the noun can never rot back to lying about
-the frame it graded.
+`flat-contrast:`. The falsifier carries noun-pins (dark frames must print
+`near-black:`, gray50 must print `flat-contrast:`; the suite prints its own pin count — this
+paragraph will not, per the least-verified-number rule) so the noun can never rot back to lying
+about the frame it graded.
 
 ## Census readings measured, not debated (main@0071eab, tier_census.cjs over a static main build)
 
