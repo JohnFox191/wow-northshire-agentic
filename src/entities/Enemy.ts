@@ -142,12 +142,12 @@ export class EnemySystem implements System {
       case 'defias_thug':
         return gear(buildHuman({
           skin: 0xd9a066, hair: 0x5a3a22, shirt: 0x556b4a, pants: 0x4a4a33, boots: 0x5a340b,
-          bandana: 0xa83232, weapon: 'sword', belt: 0x2f2418, apron: 0x6b4a2a,
+          weapon: 'sword', belt: 0x2f2418, apron: 0x6b4a2a, // bandana lives on the Forma hood (P1-2)
         }));
       case 'garrick_padfoot':
         return gear(buildHuman({
           skin: 0xe8bc8a, hair: 0xc2a15a, shirt: 0x9c2f2f, pants: 0x8c3a3a, boots: 0x4a2f2f,
-          bandana: 0xc03434, weapon: 'dagger', scale: 1.07, belt: 0x3a3a44, mail: false,
+          weapon: 'dagger', scale: 1.07, belt: 0x3a3a44, mail: false, // bandana lives on the Forma hood (P1-2)
         }));
     }
   }
