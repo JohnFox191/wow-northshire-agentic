@@ -47,6 +47,9 @@ export interface LandmarkSpec {
   minTier: QualityTier;
   /** one-line lore anchor; becomes the object's debug name */
   tag: string;
+  /** full path override (e.g. '/models/mine_cart.glb') for reusing a shipped asset
+   *  that predates the landmarks/ tree; wins over the family-composed url */
+  absUrl?: string;
 }
 
 const TIER_RANK: Record<QualityTier, number> = { minimal: 0, low: 1, full: 2 };
@@ -92,7 +95,7 @@ export function makeLandmarkPack(
       // merge:true: per-material merged template — SwiftShader is draw-bound, same rule
       // that collapsed the shipped packs (kobold_camp 89 -> 8 draws). Missing .glb -> null
       // -> the row silently never appears. Never rejects.
-      const url = `/models/landmarks/${family}/${spec.url}.glb`;
+      const url = spec.absUrl ?? `/models/landmarks/${family}/${spec.url}.glb`;
       void ModelLibrary.place(url, new THREE.Vector3(x, y, z), spec.rotY, 1, undefined, { merge: true })
         .then((obj) => {
           if (!obj) return;
