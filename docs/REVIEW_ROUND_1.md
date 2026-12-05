@@ -316,3 +316,23 @@ would be the wrong thing to quote. And it is **headroom, not a gate lever** — 
 triangles the heaviest pose is not draw-obese, so the software-raster gate is unaffected; if 5/prop
 ever needs to come down it is Forma geometry-merge work in `forma-forge`, not `world` work. Recording it
 as a known quantity rather than discovering it in a later round is the point.
+
+### §10 addendum — the fix verified second-instrument, and the mechanism nailed down
+
+`forma-forge` independently re-verified my integration fix at the gate SHA on the shipped bundle and
+**ran the negative test I did not**: with the old bad anchor, `buildFormaProps` now returns `null` and
+warns while the game keeps rendering (27 counted frames), where pre-fix code threw and the screen went
+black. That is the B26 discipline applied to a guard — proving the guard fires, not just that it exists.
+
+They also **corrected their own earlier claim** (`registration inits synchronously`) against the real
+lifecycle: `registerSystem` only inits a system if the game is *already* running (`Game.ts:71-74`), and
+`start()` sets `running` and *then* runs the init loop (`Game.ts:107-110`). So the rule is not "put it a
+few statements later" — **every anchor before `game.start()` is wrong**, which is now what
+`docs/FORMA_PLACEMENT.md` §1 says.
+
+**Tier gating is measured, not assumed:** `formaProps` holds **19/19 children, 98 meshes, 13,498 tris at
+`full`** and **8/8 children, 53 meshes, 6,804 tris at `minimal`**, 0 console/page errors, matching their
+pre-declared census exactly. One handoff nit they spotted and I am deliberately not touching mid-freeze:
+the `FormaProps` docstring still claims `null` happens only when `game.world` is null, which my `ctx.hf`
+guard made false — a comment-only fix, so it waits for the post-gate fold-in rather than break my promise
+that post-gate `main` moves in docs and media only.
