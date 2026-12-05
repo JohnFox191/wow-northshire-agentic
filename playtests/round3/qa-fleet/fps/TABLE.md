@@ -55,3 +55,12 @@ host drifts ~30% under a fixed artifact — these Daytona rows are the authority
 | origin/main | 16bbb152d001 | full locked, no landmark packs | 1 | 1.7 | 600 ms | 683 ms | 683 ms | 100% | 0.92 Mpx | measured (cost row) | ecb4aa375751eac4 | 2026-12-05T23:45:04.989Z |
 | origin/main | 16bbb152d001 | adaptive (governor live) → minimal | 0.4 | 5.1 | 200 ms | 200 ms | 283 ms | 2.2% | 0.15 Mpx | FAIL | ecb4aa375751eac4 | 2026-12-05T23:45:04.989Z |
 | origin/main | 16bbb152d001 | full @ renderScale=1.0 | 1 | 1.7 | 583 ms | 600 ms | 600 ms | 100% | 0.92 Mpx | measured (cost row) | ecb4aa375751eac4 | 2026-12-05T23:45:04.989Z |
+| fix-loot-quests-mine | 58cec995991b | full (locked) | 1 | 1.3 | 717 ms | 783 ms | 800 ms | 100% | 0.92 Mpx | measured (cost row) | 050f9b44c6416dcb | 2026-12-05T23:50:30.844Z |
+| fix-loot-quests-mine | 58cec995991b | adaptive (governor live) → minimal | 0.4 | 4.8 | 200 ms | 283 ms | 283 ms | 8.9% | 0.15 Mpx | FAIL | 050f9b44c6416dcb | 2026-12-05T23:50:30.844Z |
+| fix-loot-quests-mine | 58cec995991b | full @ renderScale=1.0 | 1 | 1.4 | 700 ms | 717 ms | 783 ms | 100% | 0.92 Mpx | measured (cost row) | 050f9b44c6416dcb | 2026-12-05T23:50:30.844Z |
+| perf-abbey-lod | ae3093745eeb | full (locked) | 1 | 2.2 | 417 ms | 500 ms | 500 ms | 100% | 0.92 Mpx | measured (cost row) | 51dc51652201228f | 2026-12-05T23:50:24.024Z |
+| perf-abbey-lod | ae3093745eeb | adaptive (governor live) → minimal | 0.4 | 6.6 | 183 ms | 200 ms | 217 ms | 0% | 0.15 Mpx | FAIL | 51dc51652201228f | 2026-12-05T23:50:24.024Z |
+| perf-abbey-lod | ae3093745eeb | full @ renderScale=1.0 | 1 | 2.1 | 483 ms | 500 ms | 500 ms | 100% | 0.92 Mpx | measured (cost row) | 51dc51652201228f | 2026-12-05T23:50:24.024Z |
+| ui-hud-map-polish | ab41090e2f27 | full (locked) | 1 | 1.7 | 600 ms | 617 ms | 683 ms | 100% | 0.92 Mpx | measured (cost row) | b97b3ad7bf55e6e3 | 2026-12-05T23:50:27.663Z |
+| ui-hud-map-polish | ab41090e2f27 | adaptive (governor live) → minimal | 0.4 | 5.3 | 200 ms | 200 ms | 283 ms | 1.1% | 0.15 Mpx | FAIL | b97b3ad7bf55e6e3 | 2026-12-05T23:50:27.663Z |
+| ui-hud-map-polish | ab41090e2f27 | full @ renderScale=1.0 | 1 | 1.7 | 600 ms | 600 ms | 617 ms | 100% | 0.92 Mpx | measured (cost row) | b97b3ad7bf55e6e3 | 2026-12-05T23:50:27.663Z |
