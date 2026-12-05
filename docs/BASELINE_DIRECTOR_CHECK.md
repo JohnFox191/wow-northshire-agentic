@@ -424,3 +424,39 @@ Two row corrections, because the register has to stay unambiguous:
   hardening** item (`onScreen` flag or clamped projection with a named sentinel). B12 is the
   accept→Level-2 pacing gate row and nothing else. I am correcting this because a lane citing a gate row for
   an unrelated debug-API gap is exactly how a register starts lying.
+
+## Round-2 closure batch
+
+**B12 CLOSED — the core loop is completable inside a demo session.** Measured on Daytona at an isolated
+frozen build (`076cc27` = gate game code + branch harness), 0 errors: **accept → Level 2 = 54.5 `sim` s**
+(wall 117.4 s; `sim` runs slower than wall because `dt` is clamped — both clocks named), median
+**time-to-kill 24.3 `sim` s** over two real Kobold Vermin kills, `loop_completable_accept_to_level2=true`.
+
+**The qualifier is part of the result, not a footnote:** the XP route is *"real-combat + `grantXp` top-up on
+the same `CombatSystem.addXp` path"* — two real kills paid real XP and a documented debug seam topped the
+remainder to fit the sandbox wall budget. **This does not contradict the 170 `sim` s pacing figure** and must
+never be quoted as if it did: that figure models the *full chain* from measured primitives, this row drove a
+*short two-quest chain* with a top-up. Both are true; they answer different questions. Anyone comparing them
+is comparing a stopwatch to a model, which is the error this register has spent a round eliminating.
+
+**B35 CLOSED end-to-end.** Junk cap proven (6 barrels fill the bag, the 7th is refused with a chat message),
+8 quest-item bandanas exempt, then `turnIn` takes the bag 7 → 8 entries with **`chosen_reward = militia_dagger`
+surviving a bag already past the nominal six**, and `hud_slot_count_equals_bag_capacity_6=true`. The bag bar
+carries no `/N` label at all (`barLabel=null`) — reported as measured rather than asserted, with the 6-cell
+grid as the capacity truth. **My original B25/B35 chain of findings closes here: capacity 6 is right, quest
+items and chosen rewards are exempt, and the surviving-defect half (no equip sink) is the named deferred gap.**
+
+**B30 / B31 / B32 — `UNMEASURED` in Round 2, and I am recording that myself rather than wait.** Mine-chamber
+raw-terrain checkerboard walls, the black void cube, and the floating indoor quest marker received no verdict;
+`r2-mine` PASSED on traversal, which is not the same claim. **An omitted row reads as "nothing found"**, which
+is how B29-style ghosts get created in reverse, so the three carry into the next round explicitly — cheap
+single-scenario stills, no new machinery.
+
+### ID namespace rule (my error, fixed)
+
+`docs/QA_HOOK_REQUESTS.md` numbers its seam requests `B11`, `B12`, `B13-pick`, `B14-proj`. **Those collide with
+canonical defect IDs** — canonical **B11** is the `gm.keys()` class fix and canonical **B12** is the accept→L2
+gate row, so a hook request cited as "B12" is indistinguishable from the most consequential defect in the
+project. **Hook/seam requests now take an `HR-` prefix.** This is my fault: I adopted their local numbering
+into my own mails before checking what those IDs already meant, and the register is the one artifact that must
+stay unambiguous.

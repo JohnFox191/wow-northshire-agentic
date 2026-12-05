@@ -20,14 +20,14 @@ the correct shape for a gate verdict and the reason I would trust it to fail me.
 | **B2** welcome board | ⛔ **NOT A DEFECT — pose artifact** | *Director restatement, see §3* |
 | **B33** polka-dot ground | ✅ not reproducing | dot-lattice detector clean on Abbey courtyard, mine yard, full-tier ground |
 | **B34** rectangular clouds | ✅ not visible | sky band is a clean gradient, no billboard silhouettes |
-| **B35** bag invariant (measured half) | ✅ PASS | HUD renders 6 slots = `BAG_CAPACITY`; no `/8` label. End-to-end reward survival was not measurable in wave A (chain reason, harness) → repair wave |
+| **B35** bag invariant | ✅ **CLOSED end-to-end** | junk cap proven (7th barrel refused with a chat message), quest-item bandanas exempt, `turnIn` takes the bag 7→8 entries with **`militia_dagger` surviving past nominal 6**; `hud_slot_count_equals_bag_capacity_6=true`; no `/N` label exists (`barLabel=null`), reported as measured |
 | **B17/B24** governor notices | ⚠️ confirmed present | emitted on channel `system`, which `Chat.ts` styles `#ff5b4a` (error red); log holds 80 lines with no expiry ⇒ red **and** persistent |
 | **Performance — adaptive/shipped** | ❌ **FAIL** | settles to `minimal`, **5.5 fps idle** (wall `rAF`), **20% of frames > 250 ms** (p95 417 ms, worst 2317 ms) vs ≥10 fps and ≤5% |
 | Performance — locked tiers | ⚠️ reproduces Round 1 | 1.6→1.7 / 2.4→2.3 / 4.3→4.1 fps @ 0.92/0.67/0.28 Mpx; **the renderScale-governor change bought nothing at matched Mpx** |
 | Performance — native | ❌ confirms fill-bound | 1.6 / 1.9 / 2.1 fps **all at 0.92 Mpx** ⇒ tier "dressing" is worth ≈0.5 fps |
-| **B12** core loop | ⚠️ not yet judged | wave A died to a harness `ReferenceError` **while building the summary object** — correctly recorded as "no game verdict possible", repaired and re-run |
-| **B38** corpse click | ⚠️ open, mechanism located | stale projection after teleport; driver-side, confirmation pending |
-| **B30 / B31 / B32** mine artefacts | ❓ **no verdict returned** | must be reported `UNMEASURED` explicitly rather than omitted |
+| **B12** core loop | ✅ **PASS — the loop is completable** | **accept → Level 2 = 54.5 `sim` s** (wall 117.4 s, `sim` slower than wall under clamped `dt`), median **TTK 24.3 `sim` s** over two real kills, `loop_completable_accept_to_level2=true`. Honest label: 2 real kills paid real XP, a documented `addXp` seam topped the remainder to fit the sandbox wall budget — **not** a contradiction of the 170 `sim` s full-chain model figure |
+| **B38** corpse click | ✅ CLOSED as a harness defect | the harness projected an **absolute** `y=0.35` while the pick sphere is **terrain-relative** (`Combat.ts:326` / `Enemy.ts:206`), i.e. it clicked metres underground; `E` worked because `interactNearest` is distance-based. Click row → `PASS` |
+| **B30 / B31 / B32** mine artefacts | ❓ **`UNMEASURED`** | recorded by me as unmeasured rather than left silent — an omitted row reads as "nothing found". Cheap stills, next round |
 
 ## 2. Performance — the ship-blocker, and what I am doing about it
 
