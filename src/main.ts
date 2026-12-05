@@ -36,6 +36,7 @@ import { TradeUi } from './ui/Trade';
 import { SaveSystem, makeCombatSaveHost } from './state/save';
 import { SavePrompt } from './ui/SavePrompt';
 import { buildFormaProps } from './world/FormaProps';
+import { buildLandmarkPacks } from './world/landmarks';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const game = new Game();
@@ -121,6 +122,10 @@ game.start();
 // it (window.__game never assigned, black screen). Found by post-merge verification, not by any
 // lane test — no lane test boots the shipped bundle with this line in it.
 const formaProps = buildFormaProps(game); if (formaProps) game.scene.add(formaProps);
+
+// Round-3 landmark families (forma-forge lane): abbey-yard / vineyards / mine / road.
+// Same post-start() rule as buildFormaProps — grounding reads ctx.y, which needs World.init.
+const landmarkPacks = buildLandmarkPacks(game); if (landmarkPacks) game.scene.add(landmarkPacks);
 
 // Playtest harness hooks (used by cdp-visual-evidence scripts):
 declare const __BUILD_SHA__: string;
