@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 /**
- * tests_smoke_tristate.cjs — NEGATIVE TEST for the shipped smoke tri-state (main @ c1af75c).
+ * tests_smoke_tristate.cjs — NEGATIVE TEST for the shipped smoke tri-state (era 1 @ f673909,
+ * era 2 / GAME-ACC1 hardening @ d0723e1 — citations measured with git log -S, because my first
+ * citation (c1af75c) turned out to be a DOCS commit: a probe's version guard must cite the commit
+ * that ships the instrument, and that is blame-able, not remembered.
  *
  * The claim under test: in tools/gameplay_smoke.cjs a third state (null ⇒ UNMEASURABLE) can
  * never silently become a verdict — not a FAIL (the original `!r.ok` coercion, HARNESS-11),
@@ -24,7 +27,14 @@
  *     ...unmeasurable: third, reason: third ? (opts.reason || `NON-TRISTATE ok=${typeof ok}:${String(ok)}`) : ''
  *
  * Usage: node tools/tests_smoke_tristate.cjs [path/to/gameplay_smoke.cjs] [--strict]
- * Exit: 0 = required properties hold; 1 = a property failed (or --strict and the hole exists);
+ * Two recognized eras: era 1 (f673909: `unmeasurable: ok === null`, phantom-fourth hole open —
+ * --strict gates it) and era 2 (d0723e1 GAME-ACC1: one boolean pair, every non-boolean loudly
+ * UNMEASURABLE — asserted unconditionally as behavior (d)). Unknown era = refuse, never guess.
+ * Note on copied formulas: `shipped()` below mirrors the ERA-1 aggregation arithmetic
+ * (admissible = total − unmeasurable); era 2 changed the FORMULA (admissible = pass + fail, and
+ * its own aggregation exits 2 if the buckets stop partitioning) while remaining arithmetically
+ * identical on fully-partitioned rows — which era 2 guarantees and assertion (d) re-proves here.
+ * Exit: 0 = required properties hold; 1 = a property failed (or era 1 under --strict);
  *       2 = target file predates the tri-state (nothing to probe — says so, does not guess).
  */
 'use strict';
@@ -39,11 +49,20 @@ let src;
 try { src = fs.readFileSync(target, 'utf8'); } catch (e) { console.error(`cannot read ${target}: ${e.message}`); process.exit(2); }
 
 // Refuse to probe a file that never shipped the tri-state — "target lacks the instrument" must be
-// loud and distinct from "instrument works" (the same rule the oracle follows).
-if (!/unmeasurable:\s*ok === null/.test(src)) {
-  console.log(`NOT-ENFORCEABLE: ${target} predates the shipped tri-state (needs c1af75c+). This probe refuses to certify an instrument that is not there.`);
+// loud and distinct from "instrument works" (the same rule the oracle follows). Two ERAS ship the
+// instrument, and both must be recognized: era 1 (c1af75c) marks `unmeasurable: ok === null` — a
+// third state with the phantom-fourth hole this audit filed; era 2 (GAME-ACC1 hardening, single
+// pair of derivation booleans) closes that hole. A guard that only recognizes the era it was
+// written against goes BLIND on an improved instrument — the round's field-drop shape wearing a
+// detector's clothes: it would refuse to certify the very hardening it recommended.
+const ERA1 = /unmeasurable:\s*ok === null/.test(src);
+const ERA2 = /const isUnmeasurable = !isPass && !isFail/.test(src);
+if (!ERA1 && !ERA2) {
+  console.log(`NOT-ENFORCEABLE: ${target} contains NEITHER recognized tri-state shape (era 1: unmeasurable: ok === null @ f673909 · era 2: single derived boolean pair @ d0723e1). The predicate is instrument PRESENCE, not git history — this probe refuses to certify an instrument that is not there.`);
   process.exit(2);
 }
+const ERA = ERA2 ? 2 : 1;
+console.log(`target era ${ERA}: ${ERA2 ? 'GAME-ACC1 hardening — one boolean pair, non-booleans counted UNMEASURABLE + WARNed' : 'c1af75c partial — null-only third state (phantom-fourth hole expected, see DIAG)'} · ${target}`);
 
 // Extract the REAL check() (column-0 closing brace ends it) — the test runs shipped code, not a paraphrase.
 const m = /function check\(name, ok, info, opts = \{\}\) \{[\s\S]*?\n\}/.exec(src);
@@ -116,12 +135,16 @@ const assert = (label, cond, detail) => {
   for (const r of results) console.log(`      ${r.name}: state="${r.state}" ok=${r.ok} fail=${r.fail} unmeasurable=${r.unmeasurable} reason="${r.reason}"`);
   if (phantom.length) {
     console.log(`AUDIT ${phantom.length}/3 non-tristate rows are counted as neither FAIL nor UNMEASURABLE → they SILENTLY PASS.`);
-    console.log('      main has a live instance TODAY: check("zone label follows the player", await page.evaluate(...textContent)) passes a STRING.');
+    console.log('      main had a live instance at era 1: check("zone label follows the player", await page.evaluate(...textContent)) passed a STRING.');
     console.log('      One-line hardening: const third = ok !== true && ok !== false;  → unmeasurable: third, with the reason naming the type.');
   } else {
     console.log('AUDIT hardened already: non-tristate inputs are forced into the loud state. Remove --strict exemption nowhere.');
   }
-  if (STRICT) assert('--strict: no phantom fourth state', phantom.length === 0, `${phantom.length} phantom rows`);
+  // Under era 2 the absence of phantoms is not a hope — it is THE CLAIM of that implementation,
+  // so it is asserted as behavior (d), enforced with or without --strict. Under era 1 the hole is
+  // the documented audit finding; --strict is what turns it into a gate.
+  if (ERA === 2) assert('(d) era 2: zero phantom rows (undefined/string/number all counted UNMEASURABLE)', phantom.length === 0 && agg.unmeasurable === 3, `phantom=${phantom.length} unmeasurable=${agg.unmeasurable}`);
+  if (STRICT && ERA === 1) assert('--strict (era 1): no phantom fourth state', phantom.length === 0, `${phantom.length} phantom rows`);
 }
 
 console.log(`\n${failures ? 'NEGATIVE TEST FAILED' : 'NEGATIVE TEST PASSED'}: ${failures} assertion(s) failed · target=${target}${STRICT ? ' · --strict' : ''}`);

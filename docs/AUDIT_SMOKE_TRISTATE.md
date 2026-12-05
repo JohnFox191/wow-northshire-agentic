@@ -53,3 +53,24 @@ assertion flips green and stays green.
 **Reproduce:** `node tools/tests_smoke_tristate.cjs [path-to-gameplay_smoke.cjs]` — exit 0 on
 the required properties, exit 2 (NOT-ENFORCEABLE, loudly) against a pre-tri-state target rather
 than certifying an instrument that is not there, `--strict` to gate the hardening.
+
+
+## RESOLVED — the hardening shipped, and the probe was blind to it until today
+
+The recommendation was ADOPTED and shipped at **d0723e1** (GAME-ACC1) in a form stronger than my
+one-liner: a single derived boolean pair (`isPass/isFail/isUnmeasurable`), `WARN` on any non-boolean
+`ok`, `admissible = pass + fail`, the aggregation **exits 2 if the buckets stop partitioning**, and a
+built-in `SMOKE_SELFTEST=1` negative test driving true/false/null/undefined/'Elwynn Forest' through
+the REAL check(). Era history measured with `git log -S`: era 1 = f673909, era 2 = d0723e1. (My
+original audit cited c1af75c as the era-1 ship — that turned out to be a DOCS commit; a version
+guard's citation is blame-able, not remembered, and the probe's refusal now keys on instrument
+PRESENCE, not history.)
+
+**The probe's own lesson:** driving it against post-merge main, my era-1-only detector REFUSED the
+hardened file — a guard written against the era it was born in goes blind on an improved instrument
+and reports NOT-ENFORCEABLE for the very hardening it recommended: the round's field-drop class
+wearing a detector's clothes. `tools/tests_smoke_tristate.cjs` is now two-era (era 1: (a)(b)(c) +
+strict-gated phantom diagnostic; era 2: (a)(b)(c) + phantom-zero as first-class assertion (d),
+enforced without --strict). Matrix re-run green: era2 strict=0, era1 plain=0, era1 strict=1 (hole),
+pre-instrument refusal=2, and main's embedded SMOKE_SELFTEST passes (legacy reading printed beside:
+would have reported pass=4 of 5 with 2 phantom greens).
