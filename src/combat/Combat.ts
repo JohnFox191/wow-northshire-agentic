@@ -545,7 +545,16 @@ export class CombatSystem implements System {
     for (const def of ABILITIES) {
       const cdRemaining = this.cds[def.id];
       let usable = true, reason = '';
-      if (this.gcd > 0.02) { usable = false; reason = 'Global Cooldown'; }
+      // GAME-KEY1: the GCD gates ability SPENDS. `auto_attack` spends nothing — it flips a
+      // preference and emits no swing — so gating it here reproduced the exact B14 failure mode
+      // ("the corrective re-press is swallowed, so a QA run ends up with zero damage for the rest
+      // of the fight") through a different door. B14 removed the per-ability cooldown
+      // (`cds[id] = 1`) and I stopped there; the global one kept swallowing the re-press for up to
+      // 1.5 s. Measured, not theorised: a second Digit6 press 400 ms after the first was rejected
+      // with `gcd = 0.97` still running (tools/gameplay_smoke.cjs keybind oracle, first run after
+      // it shipped). `Hud.ts:260` greys the slot off this same flag, so the button also stopped
+      // lying about itself.
+      if (this.gcd > 0.02 && def.id !== 'auto_attack') { usable = false; reason = 'Global Cooldown'; }
       else if (cdRemaining > 0) { usable = false; reason = `${cdRemaining.toFixed(1)} sec`; }
       else if (this.playerRage < def.rage) { usable = false; reason = 'Not enough Rage'; }
       else if (def.maxCharges && this.healingCharges <= 0) { usable = false; reason = 'No uses left'; }
