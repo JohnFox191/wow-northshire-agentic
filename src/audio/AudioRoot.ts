@@ -71,8 +71,7 @@ export class AudioRoot implements System {
     window.addEventListener('pointerdown', arm, { once: true });
     window.addEventListener('keydown', arm, { once: true });
 
-    const w = window as unknown as { __AUDIO_LANE__?: () => LaneDebug };
-    w.__AUDIO_LANE__ = () => ({
+    const api = (() => ({
       attached: this.attached,
       modules: MODULES.map((m) => m.name),
       moduleErrors: Object.fromEntries(this.errors),
@@ -82,7 +81,17 @@ export class AudioRoot implements System {
       ctx: RT.audio?.laneCtxState() ?? 'none',
       rms: +this.rms.toFixed(4),
       forced: this.force,
-    });
+    })) as (() => LaneDebug) & { captureStart?: (s: number) => boolean; captureRead?: () => string | null };
+    /**
+     * Playtest-only master recorder, dormant until a driver calls it. This is how an AUDIO
+     * lane ships evidence: a .wav of the real master bus muxed under the gameplay video is
+     * proof that the fix is audible, which no screenshot or counter can be. It allocates a
+     * ScriptProcessor tap on the master bus for N seconds and hands back base64 PCM; nothing
+     * in the game ever calls it, and a driver that never calls it costs one if-branch.
+     */
+    api.captureStart = (s: number) => this.captureStart(s);
+    api.captureRead = () => this.captureReadBase64();
+    (window as unknown as { __AUDIO_LANE__?: unknown }).__AUDIO_LANE__ = api;
   }
 
   /** Called once per frame until AudioEngine's context exists, then never again. */
@@ -134,6 +143,72 @@ export class AudioRoot implements System {
       }
     }
     this.attached = true;
+  }
+
+  /**
+   * Playtest-only master recorder — dormant until a driver calls captureStart(). This is how
+   * an AUDIO lane ships evidence: a .wav of the real master bus muxed under a gameplay video
+   * proves the fix is AUDIBLE, which no screenshot or counter can. Allocated on demand, lives
+   * for the requested seconds, then disconnects itself; nothing in the game ever calls it.
+   */
+  private rec: { sp: ScriptProcessorNode; want: number; got: number; chunks: Float32Array[] } | null = null;
+
+  private captureStart(seconds: number): boolean {
+    const nodes = RT.audio?.laneNodes();
+    if (!nodes || this.rec) return false;
+    try {
+      const sp = nodes.ctx.createScriptProcessor(2048, 1, 1);
+      const want = Math.max(1, Math.floor(seconds * nodes.ctx.sampleRate));
+      this.rec = { sp, want, got: 0, chunks: [] };
+      sp.onaudioprocess = (e) => {
+        const r = this.rec;
+        if (!r) return;
+        const inp = e.inputBuffer.getChannelData(0);
+        r.chunks.push(new Float32Array(inp));
+        r.got += inp.length;
+        if (r.got >= r.want) this.captureStop();
+      };
+      nodes.master.connect(sp);
+      sp.connect(nodes.ctx.destination);   // a ScriptProcessor only runs if it reaches destination
+      return true;
+    } catch {
+      this.rec = null;
+      return false;
+    }
+  }
+
+  private captureStop(): void {
+    const r = this.rec;
+    if (!r) return;
+    try { r.sp.disconnect(); } catch { /* already gone */ }
+    r.sp.onaudioprocess = null;
+    this.recLive = r;
+    this.rec = null;
+  }
+
+  /** the finished take, awaiting read (chunks are only ever appended before stop) */
+  private recLive: { want: number; got: number; chunks: Float32Array[] } | null = null;
+
+  /** base64 16-bit mono PCM at the context's sample rate, or null if nothing is ready. */
+  private captureReadBase64(): string | null {
+    const take = this.recLive;
+    if (!take) return null;
+    const total = take.chunks.reduce((n, c) => n + c.length, 0);
+    const pcm = new Int16Array(total);
+    let o = 0;
+    for (const c of take.chunks) {
+      for (let i = 0; i < c.length; i++) {
+        const v = Math.max(-1, Math.min(1, c[i]));
+        pcm[o++] = v < 0 ? Math.round(v * 0x8000) : Math.round(v * 0x7fff);
+      }
+    }
+    this.recLive = null;
+    const bytes = new Uint8Array(pcm.buffer);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + 0x8000)));
+    }
+    return btoa(bin);
   }
 
   /**
