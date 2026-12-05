@@ -273,7 +273,33 @@ export class CombatSystem implements System {
       }
       if (p.kind === 'npc' || p.kind === 'crate') return { type: p.kind, id: p.id };
     }
-    return null;
+
+    // Classic is forgiving: a click that lands on a creature's silhouette still selects it.
+    // Our merged-geometry bodies are thin, so also accept a near miss on a body sphere.
+    const limit = hits.length ? hits[0].distance : 70;
+    type Cand = { type: 'mob' | 'corpse' | 'npc' | 'crate'; id: string; t: number };
+    const cand: Cand[] = [];
+    const near = (x: number, y: number, z: number, chest: number, r: number,
+      type: Cand['type'], id: string): void => {
+      TMP.set(x, y + chest, z);
+      if (this.ray.ray.distanceSqToPoint(TMP) > r * r) return;
+      const t = this.ray.ray.direction.dot(TMP.sub(this.ray.ray.origin));
+      if (t <= 0 || t > limit) return;
+      cand.push({ type, id, t });
+    };
+    for (const m of RT.enemy?.mobs ?? []) {
+      if (m.vanished) continue;
+      const r = m.kind.includes('kobold') ? 0.85 : 1.05;
+      near(m.pos.x, m.pos.y, m.pos.z, m.alive ? 0.85 : 0.35, r, m.alive ? 'mob' : 'corpse', m.id);
+    }
+    for (const n of RT.npc?.npcs ?? []) near(n.pos.x, n.pos.y, n.pos.z, 1.1, 1.0, 'npc', n.id);
+    for (const c of RT.loot?.crates ?? []) {
+      if (c.taken) continue;
+      near(c.pos.x, c.pos.y, c.pos.z, 0.5, 0.8, 'crate', c.id);
+    }
+    if (!cand.length) return null;
+    cand.sort((a, b) => a.t - b.t);
+    return { type: cand[0].type, id: cand[0].id };
   }
 
   private hoverPick(): void {

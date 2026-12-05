@@ -279,12 +279,17 @@ async function killOne(page, tag) {
   });
   check('an easy mob is reachable', !!easy, easy && `${easy.name} @${easy.x},${easy.z}`);
   await tele(page, easy.x + 2.6, easy.z + 1.2);
-  await wait(page, 600);
-  const sp = await page.evaluate((id) => window.__WOW_DEBUG__.enemyScreenPos(id), easy.id);
-  if (sp && sp.inFront) await page.mouse.click(sp.x, sp.y);
-  await wait(page, 300);
+  await wait(page, 700);
+  let clicked = false;
+  for (let i = 0; i < 4 && !clicked; i++) {
+    const q = await page.evaluate((id) => window.__WOW_DEBUG__.enemyScreenPos(id), easy.id);
+    if (!q || !q.inFront) { await wait(page, 250); continue; }
+    await page.mouse.click(q.x, q.y);
+    await wait(page, 300);
+    clicked = await page.evaluate(() => !!window.__WOW_DEBUG__.state().target);
+  }
   s = await st(page);
-  check('click-to-target works', !!s.target, s.target ? s.target.name : sp);
+  check('click-to-target works', !!s.target, s.target ? s.target.name : 'no target after 4 clicks');
   check('target frame appears', await page.evaluate(() => !document.getElementById('target-frame').classList.contains('hidden')));
   check('hostile nameplate shows over the mob', await page.evaluate(() =>
     document.querySelectorAll('#nameplates .np:not(.hidden)').length) > 0);
