@@ -1,0 +1,75 @@
+# FORMASPEC — hero_torso : Stormwind warrior mail hauberk + plate yoke + tabard
+# Idea: the QA round-3 note is "the player reads as a stiff box from behind". This torso answers
+#   it on BOTH sides. FRONT: a real waist pinch (hip 0.41 -> waist 0.40 -> chest 0.51 -> shoulder
+#   0.60 m, all >=3 cm steps), a leather belt with a gold buckle, and a Stormwind-blue tabard
+#   panel with gold vertical trim + a raised gold diamond. BACK (the complaint): a steel back
+#   plate that stands off the mail, TWO vertical spine ridges with a valley between them, and a
+#   gold-banded cloak bar across the shoulder tops, plus a gorged neck collar and two steel
+#   shoulder caps so the silhouette steps OUT at the top instead of ending square.
+# Datum: origin = the HIP PIVOT (waist / belt line). Built UPWARD from z=-0.26 (tunic skirt hem)
+#   to z=+0.78 (neck collar top; shoulder cap tops at +0.70). Forma Z-up -> glb Y-up:
+#   glTF_x=forma_x, glTF_y=forma_z, glTF_z=-forma_y.  FRONT = forma -Y (nose/chest/tabard/buckle),
+#   BACK = forma +Y (back plate, spine ridges, cloak bar). Depth kept <= 0.34 m.
+# Dims: 0.60 wide at the shoulders (0.74 including the shoulder caps), z -0.26 .. +0.783.
+BLUE = (0.165, 0.373, 0.800)       # PAL.stormwindBlue (tabard)
+TUNIC = (0.184, 0.306, 0.612)      # PAL.tunicBlue (mail hauberk)
+DEEP = (0.141, 0.251, 0.498)       # PAL.deepBlue (tunic skirt)
+GOLD = (0.788, 0.631, 0.235)       # PAL.gold
+GOLDHI = (0.941, 0.784, 0.376)     # PAL.goldHi
+STEEL = (0.557, 0.584, 0.624)      # PAL.steel
+STEEL_L = (0.737, 0.761, 0.784)    # PAL.steelLight
+LEATHER = (0.420, 0.290, 0.165)    # PAL.leather
+LEATHER_D = (0.227, 0.165, 0.094)  # PAL.leatherDark
+
+# octagonal (rounded-rect) body section: kw = half width, kd = half depth, CCW
+def sec(kw, kd) = [( kw, kd * 0.5), ( kw * 0.72, kd), (-kw * 0.72, kd), (-kw, kd * 0.5),
+                   (-kw, -kd * 0.5), (-kw * 0.72, -kd), ( kw * 0.72, -kd), (kw, -kd * 0.5)]
+
+# ---------------------------------------------------------------- mail hauberk: hips -> waist pinch -> chest -> shoulders
+hero_torso_body = loft([(-0.040, sec(0.196, 0.132)), (0.060, sec(0.205, 0.140)),
+                        ( 0.160, sec(0.200, 0.135)), (0.300, sec(0.216, 0.138)),
+                        ( 0.440, sec(0.256, 0.145)), (0.580, sec(0.288, 0.145)),
+                        ( 0.680, sec(0.300, 0.140))], segs = 8)
+  | mat("torso_mail", color = TUNIC, metallic = 0.25, roughness = 0.7)
+
+# ---------------------------------------------------------------- tunic skirt hanging below the belt
+hero_torso_skirt = loft([(0.060, sec(0.206, 0.140)), (-0.060, sec(0.214, 0.146)),
+                         (-0.180, sec(0.222, 0.152)), (-0.260, sec(0.226, 0.156))], segs = 8)
+  | mat("torso_skirt", color = DEEP, metallic = 0.1, roughness = 0.82)
+
+# ---------------------------------------------------------------- leather belt (solid, stands off the waist)
+hero_torso_belt = extrude2d(sec(0.214, 0.150), z0 = 0.035, z1 = 0.135)
+  | add(box(0.300, 0.030, 0.035, at = (0, 0.140, 0.118)))
+  | mat("torso_belt", color = LEATHER, metallic = 0.05, roughness = 0.9)
+
+# ---------------------------------------------------------------- gold: buckle, tabard trim, diamond, cloak bands
+hero_torso_gold = box(0.085, 0.055, 0.078, at = (0, -0.140, 0.085))
+  | add(box(0.042, 0.030, 0.042, at = (0, -0.155, 0.085)))
+  | add(box(0.018, 0.050, 0.440, at = (-0.078, -0.142, 0.380)))
+  | add(box(0.018, 0.050, 0.440, at = (0.078, -0.142, 0.380)))
+  | add(box(0.110, 0.040, 0.110, at = (0, -0.150, 0.420), rot = (0, 45, 0)))
+  | add(box(0.018, 0.046, 0.240, at = (-0.070, -0.140, -0.090)))
+  | add(box(0.018, 0.046, 0.240, at = (0.070, -0.140, -0.090)))
+  | add(box(0.540, 0.030, 0.018, at = (0, 0.150, 0.682)))
+  | add(box(0.038, 0.046, 0.068, at = (-0.258, 0.140, 0.655)))
+  | add(box(0.038, 0.046, 0.068, at = (0.258, 0.140, 0.655)))
+  | mat("torso_gold", color = GOLDHI, metallic = 0.82, roughness = 0.3)
+
+# ---------------------------------------------------------------- stormwind-blue tabard: chest panel + skirt panel
+hero_torso_tabard = box(0.215, 0.050, 0.470, at = (0, -0.140, 0.375))
+  | add(box(0.205, 0.046, 0.270, at = (0, -0.136, -0.095)))
+  | mat("torso_tabard", color = BLUE, metallic = 0.1, roughness = 0.78)
+
+# ---------------------------------------------------------------- BACK: plate + 2 spine ridges + cloak bar + shoulder caps
+hero_torso_back = box(0.340, 0.050, 0.430, at = (0, 0.138, 0.415))
+  | add(box(0.060, 0.036, 0.370, at = (-0.055, 0.153, 0.415)))
+  | add(box(0.060, 0.036, 0.370, at = (0.056, 0.153, 0.415)))
+  | add(box(0.500, 0.042, 0.056, at = (0, 0.140, 0.655)))
+  | mat("torso_back_steel", color = STEEL, metallic = 0.85, roughness = 0.4)
+
+# ---------------------------------------------------------------- gorged neck collar + steel shoulder caps
+hero_torso_collar = cone(0.118, 0.088, 0.078, segs = 8, z0 = 0.660)
+  | add(cyl(0.082, 0.048, segs = 8, z0 = 0.732))
+  | add(cone(0.108, 0.050, 0.100, segs = 8, at = (0.262, 0, 0.600)))
+  | add(cone(0.108, 0.050, 0.100, segs = 8, at = (-0.262, 0, 0.600)))
+  | mat("torso_steel_light", color = STEEL_L, metallic = 0.88, roughness = 0.32)

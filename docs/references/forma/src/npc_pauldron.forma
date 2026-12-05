@@ -1,0 +1,38 @@
+# FORMASPEC — Marshal McBride / militia shoulder pauldron (QA round 3 #4: stop reading as grey humanoid)
+# Idea: one big domed mail/plate shoulder reused L and R — a flat domed plate cap with a proud gold
+# rim strip, two overlapping flaring lames (widest 0.41 m across), and a leather strap boss with
+# steel rivets at the front. Reads "armoured shoulder" at 25 m.
+# Datum: origin = SHOULDER JOINT (game: x ±0.26, y 1.44). Dome top z +0.10, lowest lame rim z -0.14.
+# Facing: front = forma -Y (lames sweep slightly forward). Symmetric about x=0 so one asset flips L/R.
+# Dims: max radius 0.205 (lame flare), z -0.14 .. +0.10.
+STEEL  = (0.557, 0.584, 0.624)      # PAL.steel
+STEEL_L= (0.737, 0.761, 0.784)      # PAL.steelLight
+GOLD   = (0.788, 0.631, 0.235)      # PAL.gold
+LEATHER= (0.420, 0.290, 0.165)      # PAL.leather
+
+# ---------------------------------------------------------------- flat domed plate cap
+_dome = revolve([(0, 0.10), (0.085, 0.092), (0.13, 0.075), (0.158, 0.045), (0.166, 0.01), (0.168, -0.025), (0, -0.025)], segs=8)
+pauldron_cap = _dome
+  | mat("pauldron_plate", color=STEEL, metallic=0.55, roughness=0.42)
+
+# gold rim strip proud of the dome edge (solid frustum band, top buried in the cap)
+pauldron_rim = cone(0.19, 0.166, 0.04, segs=10, z0=-0.062)
+  | mat("pauldron_gold", color=GOLD, metallic=0.7, roughness=0.35)
+
+# ---------------------------------------------------------------- overlapping lames (slight forward sweep)
+pauldron_lame1 = cone(0.182, 0.15, 0.09, segs=8, z0=-0.105)
+  | move(0, -0.012, 0)
+  | mat("pauldron_lame", color=STEEL_L, metallic=0.55, roughness=0.4)
+pauldron_lame2 = cone(0.205, 0.155, 0.065, segs=8, z0=-0.14)
+  | move(0, -0.022, 0)
+  | mat("pauldron_plate", color=STEEL, metallic=0.55, roughness=0.42)
+
+# ---------------------------------------------------------------- leather strap boss + rivets (x-symmetric, front -Y)
+pauldron_boss = box(0.085, 0.05, 0.05, at=(0, -0.19, -0.047), rot=(10, 0, 0))
+  | mat("pauldron_strap", color=LEATHER, roughness=0.9)
+pauldron_rivets = cyl(0.013, 0.034, segs=6, axis=y, at=(0.045, -0.207, -0.047))
+  | add(cyl(0.013, 0.034, segs=6, axis=y, at=(-0.045, -0.207, -0.047)))
+  | add(box(0.05, 0.012, 0.032, at=(0, -0.212, -0.047), rot=(10, 0, 0)))
+  | mat("pauldron_lame", color=STEEL_L, metallic=0.6, roughness=0.38)
+
+section(pauldron_lame2, -0.09)

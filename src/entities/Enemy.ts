@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Game, MobHandle, MobKind, SpawnDef, System } from '../state/types';
 import { MOB_STATS, SPAWNS, type MobStats } from '../data/spawns';
 import { buildKobold, type KoboldRig } from './builders/Kobold';
+import { equipHuman, equipKobold, gearForMob } from './CharacterGear';
 import { buildWolf } from './builders/Wolf';
 import { buildHuman } from './builders/Human';
 import { animateRig, type Rig } from './builders/geo';
@@ -123,22 +124,31 @@ export class EnemySystem implements System {
   }
 
   private buildModel(kind: MobKind): Rig {
+    // The bestiary's Forma gear (QA round 3 #4): every kobold gets the candle-helmet that is its
+    // silhouette cue, every Defias gets the blood-red bandana + hood. Both are additive swaps that
+    // leave the procedural body on if the asset is absent.
+    const gear = (rig: Rig): Rig => { equipHuman(rig, gearForMob(kind)); return rig; };
+    const kobold = (v: 'vermin' | 'worker' | 'laborer'): Rig => {
+      const rig = buildKobold(v) as KoboldRig;
+      equipKobold(rig);
+      return rig;
+    };
     switch (kind) {
-      case 'kobold_vermin': return buildKobold('vermin');
-      case 'kobold_worker': return buildKobold('worker');
-      case 'kobold_laborer': return buildKobold('laborer');
+      case 'kobold_vermin': return kobold('vermin');
+      case 'kobold_worker': return kobold('worker');
+      case 'kobold_laborer': return kobold('laborer');
       case 'timber_wolf': return buildWolf('timber');
       case 'young_wolf': return buildWolf('young');
       case 'defias_thug':
-        return buildHuman({
+        return gear(buildHuman({
           skin: 0xd9a066, hair: 0x5a3a22, shirt: 0x556b4a, pants: 0x4a4a33, boots: 0x5a340b,
           bandana: 0xa83232, weapon: 'sword', belt: 0x2f2418, apron: 0x6b4a2a,
-        });
+        }));
       case 'garrick_padfoot':
-        return buildHuman({
+        return gear(buildHuman({
           skin: 0xe8bc8a, hair: 0xc2a15a, shirt: 0x9c2f2f, pants: 0x8c3a3a, boots: 0x4a2f2f,
           bandana: 0xc03434, weapon: 'dagger', scale: 1.07, belt: 0x3a3a44, mail: false,
-        });
+        }));
     }
   }
 
@@ -494,7 +504,11 @@ export class EnemySystem implements System {
         if (!m) { light.visible = false; light.intensity = 0; continue; }
         const candle = (m.rig as KoboldRig).candle;
         candle.add(light);
-        light.position.set(0, 1.12, 0.11);
+        // the Forma candle-crown moves the flame (it stands 0.32 m above the crown it fits over);
+        // the asset stamps flameAnchor when it lands, and the procedural cap keeps the old height.
+        const anchor = candle.userData.flameAnchor as [number, number, number] | undefined;
+        if (anchor) light.position.set(anchor[0], anchor[1], anchor[2]);
+        else light.position.set(0, 1.12, 0.11);
         light.visible = true;
         m.candleLight = light;
       }
@@ -508,7 +522,7 @@ export class EnemySystem implements System {
     for (const m of this.mobs) {
       const candle = (m.rig as KoboldRig).candle;
       if (!candle || !m.alive) continue;
-      const flame = candle.children[0] as THREE.Mesh | undefined;
+      const flame = candle.getObjectByName('flame') as THREE.Mesh | undefined;
       if (flame) {
         const s = 1 + Math.sin(this.clock * 9 + m.phase) * 0.16 + Math.random() * 0.06;
         flame.scale.setScalar(s);
