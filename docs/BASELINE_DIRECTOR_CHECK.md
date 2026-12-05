@@ -1195,3 +1195,61 @@ looking *resolved* is how a test quietly stops testing.
 That is the **third wrong-root error of the round** (`game.scene` vs `game.world.scene` twice, now
 `__WOW_DEBUG__` vs `__WOW_DEBUG__.gm`) and it has the same cure, which is now the shape of the code rather than a
 rule in my head: the resolver returns *why* it fell back, so the payload carries its own refutation.
+
+
+# Merging the B41 governor on its own measurement — and the third invented assertion in one afternoon
+
+`perf-render` is merged (`fa5c00c`). I had held this branch deliberately for most of the round, because
+`?noforms`/B24-style branch-only artifacts had taught me to distrust "it's on main". The reason it merges now is
+specific: **the pacing half of the bar is met only with the governor live** (fleet2f at the hero Abbey, full 45 s
+window from frame 0, 2/2 cloud samples, **2.6 % and 1.6 %** over 250 ms, STEADY-class stalls 2 and 0, settle
+6.4–6.6 s against 28.2 s before). Shipping without it means shipping 36.9 %.
+
+Pre-flight computed rather than remembered, using the metric the QA fleet corrected me toward: merge-base **is**
+current `main` (they rebased onto `d0723e1`), 14 commits, **paths changed on both sides with different bytes = 0**,
+and — the check that actually protects the numbers — **the last commit touching `src/` is the measured boots-at-low
+change itself, everything after it is docs**, so the tree I ship is the tree they measured. That last item is the
+`perf-2c` provenance discipline applied as a merge gate: *"did my measurement substrate move?"* is a different
+question from *"does the branch touch `src/`?"*, and only the first one threatens a verdict.
+
+What I did **not** do is merge a fix for the half that is still failing: the Abbey fps ceiling stays 6.7, native
+`renderScale 1.0` stays published unsoftened, and landing `minimal` at **0.40** buys the pacing with resolution —
+**512×288 upscaled to 1280×720** at the Abbey. That cost goes in the README in plain sight, because a governor
+described only as "adaptive" reads as free and it is not.
+
+## My third invented-oracle error, caught by a probe I wrote to confirm something I wanted to be true
+
+I wrote a governor probe expecting to *confirm* that boot starts at the cheapest tier. It reported:
+
+```
+verdicts: { boots_at_cheapest_tier: false, minimal_lands_at_040: false,
+            buffer_matches_scale_at_1280x720: true, no_errors: true }
+observed : boots at 'low' 0.85 (1088x612), stays at low, fps 8 -> 13, 0 errors
+```
+
+Reading the policy in `Game.ts` instead of arguing with my probe: the boot tier **is** `low` by design (B41v5,
+"the expensive tier is a reward, not a default" — my own words to the lane), demotion `low → minimal` requires an
+average **below 6 fps** (`DROP_TO_MIN = 6`), and my host sat at 8–13. **The governor was correct and both of my
+assertions were fictions** — one about the boot tier, one about when 0.40 should appear. Same shape as the
+zone-label row two hours earlier: I found a thing broken, then asserted what I *assumed* it should do. Three
+times in one day, and the pattern is now unambiguous: **an assertion I invent without reading the code is not
+evidence, it is a wish with a PASS/FAIL attached.** The deterministic version of this check is `?tier=minimal` →
+buffer 512×288 and `game.renderScale === 0.4`, which does not depend on host load at all.
+
+## Why I am re-measuring a lane's number in the favourable direction
+
+fleet2f says MET. I am about to publish MET, replacing my own **PARTLY MET** from three hours earlier (which was
+correct for the build I had: 8.1 %/4.9 % at `0ed49b1`). A verdict that moves in the direction I want is the one my
+own record says to distrust hardest, so I am reproducing it myself in fresh Daytona sandboxes on the **merged**
+tree with their now-merged instrument, 2 samples, and my own hands on the harness.
+
+Two launch failures came first, both mine, both recorded because they are the round's theme:
+
+1. my first runner crashed on **nested quoting three deep** (`node -e "require('...')"` inside a Python string
+   inside a shell heredoc) — and because it crashed *before* `create()`, the honest answer to "did it leak a
+   sandbox?" was 0, which I checked rather than assumed;
+2. the second run reached the download step and failed with **`DaytonaFileNotFoundError: telemetry.json`** —
+   and I had not captured the run's stdout, so I was reporting an error *name* instead of an error *text*, the
+   exact mistake I have written up three times. The fix was a diagnostic run that prints every probe:
+   node/chromium presence, `npm root -g`, whether `playwright-core` resolves, whether `lib.cjs` loads, the HTTP
+   code, and the last 25 lines of the run itself.
