@@ -119,6 +119,13 @@ questText: (internal: string) => {
 xpCurve: () => import('../data/xpCurve').then(m => ({ toNext: m.XP_TO_NEXT, maxLevel: m.MAX_LEVEL })),
 // ---- B10: the type hole — `audio` is installed (Runtime.ts:332) but NOT declared
 // in the `declare global` block (:212-238). Add `audio(): …` there so tsc consumers can call it.
+// ---- B11 (NEW, urgent — see the H-8 keybind note): stop drivers hardcoding keycodes ---------
+// Derived from the shipped ABILITIES table, so a re-bind can never silently strand a driver again.
+// Combat.ts already exposes the table's `code` per ability (Combat.ts:33-38); this only re-keys it by id.
+keys: () => Object.fromEntries((RT.combat?.abilityStates() ?? []).map(a => [a.def.id, a.def.code]))
+  as Record<string, string>,
+// returns e.g. { charge:'Digit1', heroic_strike:'Digit2', intimidating_shout:'Digit3', rend:'Digit4',
+//              healing_aid:'Digit5', auto_attack:'Digit6' }
 ```
 
 **Determinism notes.** `frame`/`teleport`/`mobInfo`/`combatClock`/`questText`/`xpCurve` are pure reads or
@@ -364,3 +371,36 @@ Three honest shapes, in ascending order of work:
 Owner: whoever owns `src/main.ts` and `src/state/save.ts`. Not this lane — and deliberately not landed
 during the Round 2 freeze, since it changes restore behaviour under a running acceptance gate.
 
+
+## H-8. **P0 for the playtest fleet** — my C-09 key rotation silently invalidated every hardcoded keycode in the drivers
+The shipped ability table was `Digit1=Auto-Attack, Digit2=Charge, Digit3=Heroic, Digit4=Shout,
+Digit5=Rend, Digit6=Bandage` from the original combat commit (`51cfdfe`). My C-09 fix wave (`7c0e521`)
+rotated it so the toggle sits last; it is now
+`Digit1=Charge, Digit2=Heroic, Digit3=Shout, Digit4=Rend, Digit5=Bandage, Digit6=Auto-Attack`.
+The rotation was correct (a passive toggle should not own the most-pressed key, and B14 needs slot 1 to be
+an ability), but **I rotated the table without chasing the drivers that hardcode the old map**, so their
+scripts now do something other than what their comments claim. Verified by reading each site, not by
+inference:
+
+| site | what it means to press | what it actually presses | consequence |
+|---|---|---|---|
+| `tools/daytona/scenarios/kobold_candle_flee.cjs:490` | Heroic Strike (`casts.heroic++`) | **Intimidating Shout** | a scenario built to watch the kobold's own 22 % flee break *without fear* is fear-ing the mob; the fabricated `casts.heroic` counter is in its results row. Its guard comment "NEVER Digit4 (Shout)" is now pointing at Rend |
+| `…/interact_loot_corpse.cjs:407`, `…/video_combat_kobold.cjs:607` | Bandage at hp<35 % (`bandages++`) | **auto-attack toggle → OFF** | both combat-footage scripts stop their own swings mid-fight, up to twice, then believe they healed. Expect inflated TTK and failed kills |
+| `…/kobold_candle_flee.cjs:491`, `tools/ui_polish_playtest.cjs:133,196` | Rend (`rage >= 8`) | **Bandage** | no Rend applied; `casts.rend` is fiction |
+| `tools/qa/scenario_lib.cjs:291,294` (+ 5 scenario copies, 13 sites total) | restore auto-attack | **Charge** (needs 20 rage + a target in range) | the recovery cannot work, so once auto-attack is off it stays off for the rest of the run |
+
+**Tactical fix (their files, ~10 min):** `Digit3→Digit2` (heroic), `Digit5→Digit4` (rend),
+`Digit6→Digit5` (bandage), and delete the `press('Digit1')` "recovery" — auto-attack ships ON, and if it is
+somehow off the answer is a named seam (`gm.setAutoAttack(true)`), not a keypress whose meaning changed.
+
+**Class fix (why B11 exists):** drivers must not know keycodes. `tools/lib/layout.cjs:119` should resolve
+`KEYS.heroic` etc. from `__WOW_DEBUG__.gm.keys()` (row B11 above), which derives from `ABILITIES` at
+runtime. Then a future re-bind costs one line in `Combat.ts` and nothing anywhere else.
+
+**Not exposed by this** (checked, so the gate does not need re-signalling): `tools/round2_playtest.cjs` is a
+wrapper over `tools/round1_playtest.cjs`, neither has a bag/loot/reward assertion, and the driver's own
+`KEYS.attack` press at `round1_playtest.cjs:701-705` is behind `if (!aaOn)` with auto-attack defaulting to ON.
+
+**In my fence I could only make it loud:** `tools/gameplay_smoke.cjs` now presses Digit6 and requires
+`autoAttack` `true → false → true`, and presses Digit5 requiring exactly one healing charge consumed (or
+prints `NOTE … SKIPPED, not passed`). Two oracles, 88 → 90 check call sites. It cannot fail silently again.

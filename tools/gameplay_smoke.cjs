@@ -650,7 +650,14 @@ async function killOne(page, tag) {
     const before = D.state().bag.length;
     const after = D.gm.addBag('wolfskin_bracers', 1);            // junk: must STILL be refused
     const chat = (document.getElementById('chat-log').textContent || '').replace(/\s+/g, ' ');
-    return { before, after, announced: /bags are full[^.]*Wolfskin Bracers/i.test(chat) };
+    // The canonical refusal line is Loot.ts:276 — `Your bags are full. ${left} × ${name} could not
+    // be carried.` My first draft of this oracle matched it as /bags are full[^.]*Wolfskin/ and that
+    // regex can NEVER match: the real sentence has a full stop right after "full", and [^.]* cannot
+    // cross it. Fixed by matching the shipped string exactly (and it now asserts the count too).
+    return {
+      before, after,
+      announced: /Your bags are full\. 1 × Wolfskin Bracers could not be carried\./.test(chat),
+    };
   });
   check('vendor trash is still refused at the cap, and the loss is announced (B35 keeps the cap)',
     trashRefused.after === 6 && trashRefused.after === trashRefused.before && trashRefused.announced,
@@ -676,8 +683,9 @@ async function killOne(page, tag) {
     const chat = (document.getElementById('chat-log').textContent || '').replace(/\s+/g, ' ');
     return {
       turned, bag,
-      received: /You receive loot: Militia Shortsword/i.test(chat),
-      destroyed: /Militia Shortsword could not be carried|bags are full[^.]*Militia Shortsword/i.test(chat),
+      received: /You receive loot: Militia Shortsword\./.test(chat),
+      // same canonical-string discipline as the refusal oracle above, count included
+      destroyed: /Your bags are full\. \d+ × Militia Shortsword could not be carried\./.test(chat),
     };
   });
   check('B35: a chosen turn-in reward lands in a FULL bag instead of being destroyed',
@@ -685,6 +693,41 @@ async function killOne(page, tag) {
       && rewardPost.received && !rewardPost.destroyed,
     { turned: rewardPost.turned, bagSlots: rewardPost.bag.length, received: rewardPost.received,
       destroyed: rewardPost.destroyed });
+
+  // ── keybind contract: the two bindings the QA fleet's scenario scripts assume ──
+  // Behavioural, not label-based: tools/qa/scenario_lib.cjs and six daytona scenarios press Digit6
+  // "for Bandages" (the pre-rework slot-6 meaning) and press Digit1 "for auto-attack" as a recovery.
+  // Both are wrong on this build — Digit5 is Bandage, Digit6 is the auto-attack TOGGLE — so a
+  // low-HP branch in those scripts silently switches auto-attack OFF and the recovery press fires
+  // Charge instead of restoring it. This oracle does not fix them (tools/qa/** and tools/daytona/**
+  // are not this lane's files); it makes the collision loud here so a re-bind can never strand the
+  // fleet again unnoticed. Placed at the end of the run and self-restoring.
+  const kbPre = await page.evaluate(() => window.__WOW_DEBUG__.state().combat.autoAttack);
+  await page.keyboard.press('Digit6');
+  await page.waitForTimeout(400);
+  const kbOff = await page.evaluate(() => window.__WOW_DEBUG__.state().combat.autoAttack);
+  await page.keyboard.press('Digit6');
+  await page.waitForTimeout(400);
+  const kbOn = await page.evaluate(() => window.__WOW_DEBUG__.state().combat.autoAttack);
+  check('Digit6 toggles auto-attack off and a second press restores it (the fleet\'s slot-6 "Bandage" press is this toggle)',
+    kbPre === true && kbOff === false && kbOn === true, { pre: kbPre, afterFirstPress: kbOff, afterSecondPress: kbOn });
+
+  const bdPre = await page.evaluate(() => {
+    const c = window.__WOW_DEBUG__.state().combat;
+    return { charges: c.charges, gcd: c.gcd };
+  });
+  if (bdPre.charges > 0 && bdPre.gcd < 0.05) {
+    await page.keyboard.press('Digit5');
+    await page.waitForTimeout(600);
+    const bdPost = await page.evaluate(() => window.__WOW_DEBUG__.state().combat.charges);
+    check('Digit5 is Bandage: one press consumes exactly one healing charge',
+      bdPost === bdPre.charges - 1, { before: bdPre.charges, after: bdPost });
+  } else {
+    // Deliberately NOT a pass: a skipped oracle must say so, because a vacuous green is what this
+    // round's whole evidence discipline is meant to stop.
+    console.log(`NOTE bandage-keybind oracle SKIPPED, not passed: charges=${bdPre.charges} gcd=${bdPre.gcd.toFixed(2)} `
+      + `(nothing to consume / GCD running). Digit5 semantics unverified in this run.`);
+  }
 
   const clock = await page.evaluate(() => {
     const c = window.__WOW_DEBUG__.state().combat;
