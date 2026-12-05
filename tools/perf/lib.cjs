@@ -118,7 +118,31 @@ const INIT_SCRIPT = () => {
     });
     const groups = [...byMaterial.values()].sort((a, b) => b.tris - a.tris);
     meshes.sort((a, b) => b.tris - a.tris);
-    return { objects, visible, instancedMeshes: instanced, instancesTotal: instanceTotal, materialGroups: groups, bigMeshes: meshes.slice(0, 12) };
+    // Attribute draw calls to the TOP-LEVEL scene child that owns them: this is how we
+    // tell world props apart from entities (off-limits) and vfx. game.scene.children are
+    // the world group + every System's own group added by main.ts.
+    const byTopLevel = [];
+    for (const child of g.scene.children) {
+      let draws = 0, tris = 0, objs = 0, inst = 0;
+      const mats = new Set();
+      child.traverse((o) => {
+        if (o === child) objs++; else objs++;
+        const isM = o.isMesh === true || o.isInstancedMesh === true || o.isPoints === true || o.isLine === true;
+        if (!isM || !o.visible) return;
+        const count = o.isInstancedMesh ? o.count : 1;
+        const gp = o.geometry && o.geometry.getAttribute ? o.geometry.getAttribute('position') : null;
+        const idx = o.geometry && o.geometry.getIndex ? o.geometry.getIndex() : null;
+        const tri = (idx ? idx.count / 3 : (gp ? gp.count / 3 : 0)) * count;
+        draws += Array.isArray(o.material) ? o.material.length : 1;
+        tris += tri; inst += count;
+        const mm = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mm) mats.add(m && (m.name || m.type));
+      });
+      if (draws || tris) byTopLevel.push({ child: child.name || child.type, draws, tris: Math.round(tris), objects: objs, instances: inst, materials: [...mats].slice(0, 6) });
+    }
+    byTopLevel.sort((a, b) => b.draws - a.draws);
+    // Top-10 most expensive objects by draw contribution (merged meshes report their own).
+    return { objects, visible, instancedMeshes: instanced, instancesTotal: instanceTotal, materialGroups: groups, bigMeshes: meshes.slice(0, 12), byTopLevel: byTopLevel.slice(0, 16) };
   };
 };
 
