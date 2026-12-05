@@ -367,7 +367,17 @@ def _teardown_verified(keep: bool, wait_s: float = 150.0) -> dict:
     `verified:false` for a run whose sandboxes were all genuinely gone seconds
     later (a false alarm that would have wasted an operator's investigation).
     So: poll up to `wait_s`, treat DESTROYING/STOPPED as settling (reported but
-    not a failure), and only STARTED/STARTING counts as a real leak."""
+    not a failure), and only STARTED/STARTING counts as a real leak.
+
+    Margin, measured 2026-12-05 (single warm-snapshot create -> delete -> poll
+    every 4 s): the sandbox was absent from list() within ONE poll of delete()
+    returning (< 4 s). The Director independently observed a deleted sandbox
+    STILL LISTED AS STARTED right after delete() returned — which is why the
+    leak verdict belongs only at the deadline: ours_alive recomputes per poll
+    and keeps retrying, so a post-delete STARTED costs one extra retry, never
+    a false alarm. wait_s=150 is a ~37x margin on the measured lag; an entry
+    still STARTED at 150 s is a real leak, and this function is allowed to
+    scream about it and be believed."""
     info = {"verified": False, "polled_s": 0.0, "attempts": 0, "total_alive": None,
             "ours_alive": [], "ours_settling": [], "other_alive": []}
     if keep:  # --keep means "leave them on purpose" — nothing to verify
