@@ -286,3 +286,22 @@ build succeeding said nothing about whether the game starts. The only evidence t
 booting the bundle and looking. My earlier note to `ui-vfx-contract` — *a lane test that passes against
 its own harness while the integrated build is untested* — applies to a Director's own two-line merge
 just as much as to a lane's 88-check selftest.
+
+## 11. Round 2 fired, and one branch deliberately not merged
+
+**Round 2 (the acceptance gate) is running on `a391123`**, the SHA after forma-forge, gameplay-data's
+B35 fix, harness-hardening-v2, the ui-vfx save chain and perf-render were all integrated. Catalog and
+verdict rules are in the fleet dispatch; the two scoring changes are the new performance basis (§7) and
+a minimum of two samples per perf tier.
+
+**`harness-hardening` (3 commits, tip `f0fb364`) is superseded and deliberately not merged.** Checked
+before merging, not after: `settleFrames` on counted rAF frames and the per-shot `frameIndex` assertion
+are already on `main` via the v2 merge (`tools/lib/harness.cjs:253,277`), and B23 is documented in
+`HARNESS_READINESS.md`. The old branch's net diff re-vendors 5,206 lines of a `tools/lib` `main` already
+carries in hardened form, with predicted add/add conflicts — the exact mess that branch was created to
+escape. It stays pushed at `f0fb364`, so no work is lost; `main` simply took the other lineage.
+
+**Excluded from Round 2 by decision, not oversight:** `ui-vfx-contract`'s in-flight `Hud.ts` refactor to
+read `BAG_CAPACITY`. They are editing that file live (68 dirty paths), I do not merge mid-edit, and
+since `BAG_CAPACITY === 6` the hardcoded count renders correctly today — it is drift prevention, not a
+live defect. It goes in the handoff if it lands after the freeze.
