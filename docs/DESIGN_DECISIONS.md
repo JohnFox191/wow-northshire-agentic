@@ -14,6 +14,8 @@
 | D8 | R1-prep | Kobold fur | PAL.koboldFur → darker **`#633b21`** (measured from renders). Guard tabard `#2f457c` confirms bannerBlue. Recognition rule: ONE oversized silhouette prop per mob (candle-in-paw, bandana knot-tail ribbon, tower shield, mustache box). | NOTES_MODEL_SHAPES.md [M] measurements |
 | D9 | R1-prep | Wounded Trainees | Keep as Cata-era-adjacent ambience ONLY (kneeling/lying bandaged figures); never quest-givers. Wounded linked-pair wolf aggro = Young+Mangy canonical (we implement Young-pair packId). | NOTES_MODEL_SHAPES.md era notes |
 | D10 | R1-prep | Perf at merge | Apply L's 12-action checklist at integration: pixelRatio 0.85 under ?perf=1 · sky depthWrite:false first · alphaTest not transparent · merged static geoms w/ vertex AO · **0 real point lights** (emissive quads) + no shadow maps · scene.matrixWorldAutoUpdate=false post-build · A/B `preserveDrawingBuffer:false` (smoke-test evidence: screencast worked without it) — keep false iff frames still valid. | NOTES_SWIFTSHADER_PERF.md §9 + host smoke test |
+| D11 | R1-prep | Forma props + bridge span | 6 Forma .glb PASS (public/models/, ≤150 KB each). Bridge span ruling: `World.bridgeDeckAt()` arc = SINGLE SOURCE OF TRUTH for deck surface (player never floats); our span 12 stays (walkability proven), Forma footbridge prop re-authored to span 12 at integration OR used as mid-span detail; bell tower integrates via node groups hiding ref-only collar. | FM1 CATALOG §3.5 + gameplay-walkability evidence |
+
 
 
 
