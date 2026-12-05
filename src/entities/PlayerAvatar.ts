@@ -242,19 +242,29 @@ export class PlayerAvatar implements System {
     this.object3d.rotation.y = this.yaw;
 
     // ---------------- spring camera
-    const cp = Math.cos(this.camPitch), sp = Math.sin(this.camPitch);
+    // W1b: indoors the 7 m / 20-degree arm rams the low ceilings (the containment march then
+    // crams the view against the player's back). The arm shortens + flattens inside rooms.
+    const kind = game.world ? game.world.interiorKindAt(this.position.x, this.position.y + EYE, this.position.z) : 0;
+    const camDist = kind === 2 ? 3.9 : kind === 1 ? 5.2 : this.camDist;
+    const camPitch = kind === 2 ? Math.min(this.camPitch, 0.12) : kind === 1 ? Math.min(this.camPitch, 0.3) : this.camPitch;
+    const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
     const target = new THREE.Vector3(
-      this.position.x - Math.sin(this.camYaw) * this.camDist * cp,
-      this.position.y + EYE + 0.35 + this.camDist * sp,
-      this.position.z - Math.cos(this.camYaw) * this.camDist * cp
+      this.position.x - Math.sin(this.camYaw) * camDist * cp,
+      this.position.y + EYE + 0.35 + camDist * sp,
+      this.position.z - Math.cos(this.camYaw) * camDist * cp
     );
     if (game.world) {
+      // W1b: pull the 7 m spring arm up when it would cross a building wall or the mine shell,
+      // so interiors (nave, mine drift/chamber) stay visible instead of the camera popping out
+      // through the hill or a wall. Outdoors this returns the plain anchor unchanged.
+      const a = game.world.camAnchorFor(this.position.x, this.position.y, this.position.z, target.x, target.y, target.z);
+      target.set(a.x, a.y, a.z);
       // never let the ground eat the camera
       const h = game.world.heightAt(target.x, target.z) + 0.55;
       if (target.y < h) target.y = h;
     }
     // critically damped follow (frame-rate independent)
-    const k = 1 - Math.pow(0.0015, dt);
+    const k = 1 - Math.pow(0.0015, Math.max(0, dt));
     this.camPos.lerp(target, k);
     this.camLook.lerp(new THREE.Vector3(this.position.x, this.position.y + EYE, this.position.z), 1 - Math.pow(0.0009, dt));
     game.camera.position.copy(this.camPos);
