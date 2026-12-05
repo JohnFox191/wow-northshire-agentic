@@ -53,6 +53,20 @@ void main() {
 }
 `;
 
+/**
+ * The mirror of VERT's varyings, prepended to every effect's fragment body. A raw
+ * ShaderMaterial gets no automatic `..._pars_fragment` chunk, so a body that forgot these
+ * fails to link on the real GPU while typechecking perfectly in TypeScript — which is exactly
+ * what the SwiftShader probe in NOTES_INTEGRATION.md caught.
+ */
+const FRAG_PARS = /* glsl */ `
+varying vec2 vUv;
+varying float vK;
+varying float vAlpha;
+varying vec3 vColor;
+varying float vParam2;
+`;
+
 export class Batch {
   readonly mesh: THREE.InstancedMesh;
   readonly capacity: number;
@@ -88,7 +102,7 @@ export class Batch {
       name: o.name ?? 'vfx.batch',
       uniforms: this.uniforms,
       vertexShader: VERT,
-      fragmentShader: `uniform float uTime;\n${o.fragment}`,
+      fragmentShader: `uniform float uTime;\n${FRAG_PARS}\n${o.fragment}`,
       transparent: true,
       depthTest: o.depthTest ?? true,
       depthWrite: o.depthWrite ?? false,
