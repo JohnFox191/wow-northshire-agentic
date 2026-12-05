@@ -1,5 +1,12 @@
 /**
  * FROZEN WIRING — both implementer tracks keep this file as-is; wiring changes go through the orchestrator.
+ * MERGE GEOMETRY (AUDIT P1-2) — only two zones may ever differ between the tracks:
+ *  1. the handle block below: `const x = new X(game); game.x = x; game.registerSystem(x);`
+ *     (3A owns the World/Player row, 3B owns npcs→quests; P0-1 wiring applied by CI1);
+ *  2. brand-new systems, appended in ONE contiguous `// ── 3b-extras` / `// ── 3a-extras` block
+ *     AFTER the AudioEngine line. Anything edited outside those two zones is a red flag.
+ * System ORDER stays as-is: world → player → npcs → enemies → combat → loot → floaters →
+ * quests → HUD/UI → boot → audio (AUDIT P2-5).
  */
 import './ui.css';
 import { Game } from './core/Game';
@@ -33,12 +40,16 @@ game.player = player;
 
 game.registerSystem(world);
 game.registerSystem(player);
-game.registerSystem(new NpcSystem(game));
-game.registerSystem(new EnemySystem(game));
-game.registerSystem(new CombatSystem(game));
-game.registerSystem(new LootSystem(game));
-game.registerSystem(new FloatingText(game));
-game.registerSystem(new QuestSystem(game));
+
+// P0-1 handle wiring (CI1) — one line per system, same pattern and same ORDER in both tracks.
+// Handles are typed as the structural views in state/types.ts; the merged 3b UI keeps using
+// its own RT service locator — both point at the SAME instances.
+const npcs = new NpcSystem(game); game.npcs = npcs; game.registerSystem(npcs);
+const enemies = new EnemySystem(game); game.enemies = enemies; game.registerSystem(enemies);
+const combat = new CombatSystem(game); game.combat = combat; game.registerSystem(combat);
+const loot = new LootSystem(game); game.loot = loot; game.registerSystem(loot);
+const floaters = new FloatingText(game); game.floaters = floaters; game.registerSystem(floaters);
+const quests = new QuestSystem(game); game.quests = quests; game.registerSystem(quests);
 game.registerSystem(new Hud(game));
 game.registerSystem(new Minimap(game));
 game.registerSystem(new Nameplates(game));
@@ -50,9 +61,15 @@ game.registerSystem(new LevelUpFx(game));
 game.registerSystem(new BootCard(game));
 game.registerSystem(new AudioEngine(game));
 
+// ── 3a-extras / 3b-extras append point: new systems (Grass, Tooltip, Abilities, Guards, Save,
+//    Vfx, …) register HERE, in one contiguous block, keeping world-first / audio-last.
+//    (VfxSystem merge wiring per src/vfx/NOTES_INTEGRATION.md goes to the orchestrator.)
+
 game.start();
 
 // Playtest harness hooks (used by cdp-visual-evidence scripts):
 declare global { interface Window { __game: Game; __northshire: { version: string } } }
 window.__game = game;
-window.__northshire = { version: '0.1.0-skeleton' };
+// version moves with the build — a stale dist/ being previewed shows up immediately in
+// boot_check (AUDIT boot_check-fragility #2). Merged v0.1 + contract-integration pass = 0.1.0-ci1.
+window.__northshire = { version: '0.1.0-ci1' };
