@@ -11,11 +11,21 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { chromium } = require('/usr/local/lib/node_modules/playwright-core');
 
 const URL0 = process.argv[2];
 const OUT = process.argv[3] || '.';
 fs.mkdirSync(OUT, { recursive: true });
+
+// playwright-core lives in a global dir on this host and in /app/node_modules inside a Daytona
+// sandbox. A hardcoded absolute path is how the sibling lane drivers ask for it — and it does not
+// exist there, so their remote run cannot boot. Resolve it from wherever it actually is.
+function loadPlaywright() {
+  const tries = ['/usr/local/lib/node_modules/playwright-core', 'playwright-core',
+    '/app/node_modules/playwright-core'];
+  for (const p of tries) { try { return require(p); } catch (e) { /* next candidate */ } }
+  throw new Error('playwright-core not resolvable from: ' + tries.join(', '));
+}
+const { chromium } = loadPlaywright();
 
 const KIT = ['militia_shortsword', 'pikeman_shield', 'deputies_chainmail',
   'outfitters_boots', 'outfitters_gloves', 'ensign_cloak'];
@@ -128,9 +138,13 @@ async function video(browser, url, out, errors, log) {
   fs.mkdirSync(dir, { recursive: true });
   const stamps = [];
   let n = 0;
+  let wall0 = 0;
+  let wall1 = 0;
   session.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
     fs.writeFileSync(path.join(dir, `f${String(++n).padStart(4, '0')}.jpg`), Buffer.from(data, 'base64'));
     stamps.push(metadata.timestamp);
+    if (!wall0) wall0 = Date.now();
+    wall1 = Date.now();
     try { await session.send('Page.screencastFrameAck', { sessionId }); } catch (e) { /* ack race */ }
   });
   await session.send('Page.startScreencast', {
@@ -206,21 +220,38 @@ async function video(browser, url, out, errors, log) {
   await sleep(500);
   await page.close();
 
-  const spanS = stamps.length > 1 ? (stamps[stamps.length - 1] - stamps[0]) / 1e6 : 1;
-  const fps = Math.max(4, Math.min(20, Math.round((stamps.length - 1) / (spanS || 1))));
+  // two independent clocks: the CDP frame timestamps, and this process's own wall clock
+  const spanCdp = stamps.length > 1 ? stamps[stamps.length - 1] - stamps[0] : 0;
+  const spanWall = wall0 ? (wall1 - wall0) / 1000 : 0;
+  const spanS = spanCdp > 5 ? spanCdp : spanWall;
+  const fps = +Math.max(1, Math.min(30, (stamps.length - 1) / (spanS || 1))).toFixed(3);
   const mp4 = path.join(out, 'upgrade.mp4');
   let encode;
   try {
     execFileSync('ffmpeg', ['-y', '-framerate', String(fps), '-i', path.join(dir, 'f%04d.jpg'),
       '-c:v', 'libx264', '-crf', '28', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4], { stdio: 'pipe' });
-    encode = { ok: true, frames: n, fps, seconds: +spanS.toFixed(1), bytes: fs.statSync(mp4).size };
-    fs.rmSync(dir, { recursive: true, force: true });          // the mp4 is the artifact, not the frames
+    const dur = +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration',
+      '-of', 'default=nw=1:nk=1', mp4], { encoding: 'utf8' }).trim();
+    encode = { ok: true, frames: n, fps, captureSeconds: +spanS.toFixed(1),
+      cdpSeconds: +spanCdp.toFixed(1), wallSeconds: +spanWall.toFixed(1),
+      durationSeconds: dur, bytes: fs.statSync(mp4).size };
+    // the mp4 is the artifact, not its 110 jpegs — but keep the frames if the clip does NOT match
+    // the capture span, because then the encode is the suspect and needs re-doing by hand.
+    if (Math.abs(dur - spanS) < 1.5) fs.rmSync(dir, { recursive: true, force: true });
   } catch (e) {
     encode = { ok: false, frames: n, fps, error: String(e).slice(0, 220) };
   }
   log('video ' + JSON.stringify(encode));
   return { build: arm.ident.build, bundle: arm.ident.bundle, dressed, fight: t1, upgraded, meal, encode };
 }
+
+/**
+ * PHASE lets one .cjs serve both halves of the run. run_playtest.py gives a scenario only 240 s,
+ * and the full capture (two arms of screenshots + a screencast + an ffmpeg encode) does not fit in
+ * that on a 4-vCPU SwiftShader sandbox — so Daytona runs PHASE=shots and PHASE=video in two
+ * sandboxes and the host merges the two telemetry.json files. Locally, PHASE defaults to `all`.
+ */
+const PHASE = (process.env.PHASE || 'all').toLowerCase();
 
 (async () => {
   const errors = [];
@@ -234,8 +265,10 @@ async function video(browser, url, out, errors, log) {
   });
 
   const sep = URL0.includes('?') ? '&' : '?';
-  const telemetry = { url: URL0, startedAt: new Date().toISOString(), arms: {} };
+  const telemetry = { url: URL0, phase: PHASE, startedAt: new Date().toISOString(), arms: {} };
 
+  // ---- BEFORE / AFTER pair: the same artifact, one query flag apart
+  if (PHASE !== 'video') {
   // ---- BEFORE: the same artifact with the gear layer switched off at init
   const before = await bootArm(browser, URL0 + sep + 'gear=off&nosave=1', 'before', errors);
   await stuffBag(before.page);
@@ -247,9 +280,21 @@ async function video(browser, url, out, errors, log) {
 
   // ---- AFTER: default arm, same bag, the kit worn
   const after = await bootArm(browser, URL0 + sep + 'nosave=1', 'after', errors);
+  // THE DRAW-CALL BASELINE: read at the same pose with an EMPTY bag, because granting the kit is what
+  // auto-equips it — a baseline taken after stuffBag() would already be wearing the kit and report a
+  // delta of zero (the first draft did exactly that, which is a measurement bug, not a result).
+  // The delta is also read in the SAME page at the SAME pose, so it is the gear and not the scene:
+  // a chat line or a damage floater is a draw call too, and the cross-arm delta is noisy by ±1-2.
+  await pose(after.page, FRAMES[0][1]);
+  const bareCalls = await after.page.evaluate(() => window.__game.renderer.info.render.calls);
+  const bareMeshes = await after.page.evaluate(() => {
+    let k = 0; window.__game.scene.traverse((o) => { if (/^gearAnchor:/.test(o.name || '')) k += o.children.length; });
+    return k;
+  });
   await stuffBag(after.page);
   await after.page.evaluate((ids) => { ids.forEach((id) => window.__game.__gear.equip(id)); }, KIT);
   await sleep(1400);
+  telemetry.arms.afterBaseline = { drawCalls: bareCalls, gearMeshes: bareMeshes, bagEmpty: true };
   await pose(after.page, FRAMES[0][1]);
   telemetry.arms.after = await measure(after.page);
   telemetry.arms.after.ident = after.ident;
@@ -265,14 +310,17 @@ async function video(browser, url, out, errors, log) {
     swingFloorLift: b.swingMin - a.swingMin,
     armourAbsorbedOf50Raw: a.lostFrom50Raw - b.lostFrom50Raw,
     addedMeshes: b.gearMeshes - a.gearMeshes,
-    addedDrawCalls: b.drawCalls - a.drawCalls,
+    addedDrawCallsCrossArm: b.drawCalls - a.drawCalls,
+    addedMeshesSamePage: b.gearMeshes - (telemetry.arms.afterBaseline?.gearMeshes ?? b.gearMeshes),
+    addedDrawCallsSamePage: b.drawCalls - (telemetry.arms.afterBaseline?.drawCalls ?? b.drawCalls),
     equips: b.equips,
     visuals: b.gear ? b.gear.visuals : null,
     numbers: b.gear ? b.gear.numbers : null,
   };
   log('claims ' + JSON.stringify(telemetry.claims));
+  }
 
-  telemetry.video = await video(browser, URL0, OUT, errors, log);
+  if (PHASE !== 'shots') telemetry.video = await video(browser, URL0, OUT, errors, log);
 
   telemetry.errors = errors;
   telemetry.log = logLines;
@@ -285,10 +333,11 @@ async function video(browser, url, out, errors, log) {
   for (const [l, r, out] of pairs) {
     if (!fs.existsSync(path.join(OUT, l)) || !fs.existsSync(path.join(OUT, r))) continue;
     try {
+      // LEFT is always the ?gear=off arm, RIGHT the default arm: same bundle, same pose, same bag.
+      // (No -title: montage wants an X core font a headless sandbox has not got — it wrote the sheet
+      // anyway and still exited non-zero. The caption belongs in report.md, not baked into pixels.)
       execFileSync('montage', [path.join(OUT, l), path.join(OUT, r), '-tile', '2x1',
-        '-geometry', '640x360+6+6', '-background', '#111',
-        '-title', 'gear lane: ?gear=off (left) vs default (right) - same build, same pose',
-        path.join(OUT, out)], { stdio: 'pipe' });
+        '-geometry', '640x360+8+8', '-background', '#14161a', path.join(OUT, out)], { stdio: 'pipe' });
     } catch (e) { log('montage skipped for ' + out + ': ' + String(e).slice(0, 120)); }
   }
 
