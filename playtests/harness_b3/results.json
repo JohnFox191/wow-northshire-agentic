@@ -1,0 +1,2745 @@
+{
+  "schema": "wow-round-results/1",
+  "round": 1,
+  "exitIntent": "FAIL(P0 x4)",
+  "exitCode": 1,
+  "startedAt": "2026-12-05T20:20:37.371Z",
+  "finishedAt": "2026-12-05T20:37:35.711Z",
+  "durationSec": 1018.3,
+  "timeScale": 1,
+  "dryRun": false,
+  "buildCommit": "e9ee491",
+  "branch": "harness-hardening-v2",
+  "buildClass": "branch-build",
+  "root": "/root/orca/workspaces/wow-northshire-agentic/harness-hardening",
+  "url": "http://127.0.0.1:4400/",
+  "bootUrl": "http://127.0.0.1:4400/?nosave=1",
+  "serverCmd": "npm run preview -- --host 127.0.0.1 --port 4400 --strictPort",
+  "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "p0": {
+    "total": 16,
+    "bad": 4,
+    "met": false,
+    "unmeasured": 0
+  },
+  "precondition": {
+    "recPresent": true,
+    "tapAttached": true,
+    "eventCount": 31,
+    "eventCountRequired": 3,
+    "rafFrames": 15,
+    "rafFramesRequired": 3,
+    "rafWindowMs": 2000,
+    "eventWindowMs": 4000,
+    "trigger": "scripted 400ms KeyW expecting 'player.moved' (game.ready is pre-subscription, uncatchable by S1)",
+    "saveIsolation": "enforced",
+    "saveReason": "nosave=1 honoured: ignored===true, no #save-prompt node",
+    "reasons": [],
+    "pass": true
+  },
+  "sabotageTap": false,
+  "sentinels": [],
+  "seamGaps": 0,
+  "counts": {
+    "PASS": 32,
+    "FAIL": 16,
+    "SKIP": 1,
+    "BLOCKED": 0,
+    "UNMEASURED": 0,
+    "total": 49,
+    "P0": {
+      "PASS": 12,
+      "FAIL": 4,
+      "SKIP": 0,
+      "BLOCKED": 0,
+      "UNMEASURED": 0
+    },
+    "P1": {
+      "PASS": 14,
+      "FAIL": 9,
+      "SKIP": 0,
+      "BLOCKED": 0,
+      "UNMEASURED": 0
+    },
+    "P2": {
+      "PASS": 6,
+      "FAIL": 3,
+      "SKIP": 1,
+      "BLOCKED": 0,
+      "UNMEASURED": 0
+    }
+  },
+  "evidence": {
+    "video": true,
+    "videoBytes": 8412729,
+    "contactSheet": true,
+    "namedShots": 22,
+    "telemetry": true,
+    "report": true,
+    "ok": true
+  },
+  "fps": {
+    "idleMean": 5.9,
+    "playMean": null,
+    "p10": 5.5
+  },
+  "errors": {
+    "console": 0,
+    "page": 0,
+    "network": 0
+  },
+  "counters": {
+    "kills": 0,
+    "levelReached": 0,
+    "swings": 0,
+    "loot": 0,
+    "questsTurnedIn": [],
+    "questsAccepted": []
+  },
+  "teleportsUsed": 7,
+  "tests": [
+    {
+      "id": "T-A1",
+      "severity": "P0",
+      "title": "WebGL2 renderer probe",
+      "result": "PASS",
+      "expected": "",
+      "actual": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#webglRenderer"
+      ],
+      "atSec": 29.5,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-A2",
+      "severity": "P0",
+      "title": "Zero console/page/network errors (running counter)",
+      "result": "PASS",
+      "expected": "",
+      "actual": "0 errors through the whole run (checkpoint: end of run)",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#errors"
+      ],
+      "atSec": 778,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-A5",
+      "severity": "P0",
+      "title": "Game boots to play phase",
+      "result": "PASS",
+      "expected": "",
+      "actual": "booted in 4597ms, version 0.1.0-ci1, phase=play (game.ready fired pre-exposure (uncatchable by S1) — proved boot via phase=play)",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#bootMs"
+      ],
+      "atSec": 29.5,
+      "notEnforceable": false,
+      "data": {
+        "bootMs": 4597,
+        "version": "0.1.0-ci1",
+        "statePhase": "play",
+        "readyObserved": false
+      }
+    },
+    {
+      "id": "T-A4",
+      "severity": "P0",
+      "title": "Pixel content proof on spawn frame",
+      "result": "PASS",
+      "expected": "",
+      "actual": "σ=35.2 skyσ=48.3 terracotta=30662px",
+      "skipReason": "",
+      "evidence": [
+        "01_spawn.jpg"
+      ],
+      "atSec": 29.5,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-B1",
+      "severity": "P0",
+      "title": "Spawn hero shot: abbey, roofs, cobble, sky",
+      "result": "PASS",
+      "expected": "",
+      "actual": "σ=35.2 terracotta=30662px cobble-ish=1590px skyσ=48.3",
+      "skipReason": "",
+      "evidence": [
+        "01_spawn.jpg"
+      ],
+      "atSec": 29.5,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-C1",
+      "severity": "P0",
+      "title": "Spawn camera correct (pos, distance, yaw)",
+      "result": "PASS",
+      "expected": "",
+      "actual": "pos (-12,52) 0.0 m off spawn, camera 7.3 m, yaw 180°",
+      "skipReason": "",
+      "evidence": [
+        "01_spawn.jpg"
+      ],
+      "atSec": 29.5,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-F1",
+      "severity": "P1",
+      "title": "HUD elements exist with sane geometry",
+      "result": "PASS",
+      "expected": "",
+      "actual": "9 HUD elements present and placed as specified",
+      "skipReason": "",
+      "evidence": [
+        "07_minimap_hud.jpg"
+      ],
+      "atSec": 29.5,
+      "notEnforceable": false,
+      "data": {
+        "player-frame": {
+          "exists": true,
+          "x": 10,
+          "y": 10,
+          "w": 196,
+          "h": 66,
+          "right": 206,
+          "bottom": 76,
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "target-frame": {
+          "exists": true,
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0,
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "buff-row": {
+          "exists": true,
+          "x": 1090,
+          "y": 196,
+          "w": 178,
+          "h": 30,
+          "right": 1268,
+          "bottom": 226,
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "minimap-wrap": {
+          "exists": true,
+          "x": 1092,
+          "y": 8,
+          "w": 178,
+          "h": 186,
+          "right": 1270,
+          "bottom": 194,
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "minimap": {
+          "exists": true,
+          "x": 1106,
+          "y": 36,
+          "w": 150,
+          "h": 150,
+          "right": 1256,
+          "bottom": 186,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "zone-label": {
+          "exists": true,
+          "x": 1097,
+          "y": 12,
+          "w": 168,
+          "h": 21,
+          "right": 1265,
+          "bottom": 33,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "quest-tracker": {
+          "exists": true,
+          "x": 1036,
+          "y": 238,
+          "w": 232,
+          "h": 38,
+          "right": 1268,
+          "bottom": 276,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "chat-log": {
+          "exists": true,
+          "x": 10,
+          "y": 504,
+          "w": 372,
+          "h": 186,
+          "right": 382,
+          "bottom": 690,
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "action-bars": {
+          "exists": true,
+          "x": 523,
+          "y": 640,
+          "w": 234,
+          "h": 46,
+          "right": 757,
+          "bottom": 686,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "xp-bar": {
+          "exists": true,
+          "x": 330,
+          "y": 696,
+          "w": 620,
+          "h": 12,
+          "right": 950,
+          "bottom": 708,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "bag-bar": {
+          "exists": true,
+          "x": 922,
+          "y": 666,
+          "w": 348,
+          "h": 42,
+          "right": 1270,
+          "bottom": 708,
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "floaters": {
+          "exists": true,
+          "x": 0,
+          "y": 0,
+          "w": 1280,
+          "h": 720,
+          "right": 1280,
+          "bottom": 720,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "markers": {
+          "exists": true,
+          "x": 0,
+          "y": 0,
+          "w": 1280,
+          "h": 720,
+          "right": 1280,
+          "bottom": 720,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "nameplates": {
+          "exists": true,
+          "x": 0,
+          "y": 0,
+          "w": 1280,
+          "h": 720,
+          "right": 1280,
+          "bottom": 720,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "hud": {
+          "exists": true,
+          "x": 0,
+          "y": 0,
+          "w": 1280,
+          "h": 0,
+          "right": 1280,
+          "bottom": 0,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "ui-root": {
+          "exists": true,
+          "x": 0,
+          "y": 0,
+          "w": 1280,
+          "h": 720,
+          "right": 1280,
+          "bottom": 720,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "10",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        }
+      }
+    },
+    {
+      "id": "T-F2",
+      "severity": "P2",
+      "title": "HUD elements do not overlap",
+      "result": "PASS",
+      "expected": "",
+      "actual": "no overlaps between minimap/tracker, bag/action bars, xp/action bars",
+      "skipReason": "",
+      "evidence": [
+        "07_minimap_hud.jpg"
+      ],
+      "atSec": 29.5,
+      "notEnforceable": false,
+      "data": {
+        "player-frame": {
+          "exists": true,
+          "x": 10,
+          "y": 10,
+          "w": 196,
+          "h": 66,
+          "right": 206,
+          "bottom": 76,
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "target-frame": {
+          "exists": true,
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0,
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "buff-row": {
+          "exists": true,
+          "x": 1090,
+          "y": 196,
+          "w": 178,
+          "h": 30,
+          "right": 1268,
+          "bottom": 226,
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "minimap-wrap": {
+          "exists": true,
+          "x": 1092,
+          "y": 8,
+          "w": 178,
+          "h": 186,
+          "right": 1270,
+          "bottom": 194,
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "minimap": {
+          "exists": true,
+          "x": 1106,
+          "y": 36,
+          "w": 150,
+          "h": 150,
+          "right": 1256,
+          "bottom": 186,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "zone-label": {
+          "exists": true,
+          "x": 1097,
+          "y": 12,
+          "w": 168,
+          "h": 21,
+          "right": 1265,
+          "bottom": 33,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "quest-tracker": {
+          "exists": true,
+          "x": 1036,
+          "y": 238,
+          "w": 232,
+          "h": 38,
+          "right": 1268,
+          "bottom": 276,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "chat-log": {
+          "exists": true,
+          "x": 10,
+          "y": 504,
+          "w": 372,
+          "h": 186,
+          "right": 382,
+          "bottom": 690,
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "action-bars": {
+          "exists": true,
+          "x": 523,
+          "y": 640,
+          "w": 234,
+          "h": 46,
+          "right": 757,
+          "bottom": 686,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "xp-bar": {
+          "exists": true,
+          "x": 330,
+          "y": 696,
+          "w": 620,
+          "h": 12,
+          "right": 950,
+          "bottom": 708,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "bag-bar": {
+          "exists": true,
+          "x": 922,
+          "y": 666,
+          "w": 348,
+          "h": 42,
+          "right": 1270,
+          "bottom": 708,
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "floaters": {
+          "exists": true,
+          "x": 0,
+          "y": 0,
+          "w": 1280,
+          "h": 720,
+          "right": 1280,
+          "bottom": 720,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "markers": {
+          "exists": true,
+          "x": 0,
+          "y": 0,
+          "w": 1280,
+          "h": 720,
+          "right": 1280,
+          "bottom": 720,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "nameplates": {
+          "exists": true,
+          "x": 0,
+          "y": 0,
+          "w": 1280,
+          "h": 720,
+          "right": 1280,
+          "bottom": 720,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "hud": {
+          "exists": true,
+          "x": 0,
+          "y": 0,
+          "w": 1280,
+          "h": 0,
+          "right": 1280,
+          "bottom": 0,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "auto",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        },
+        "ui-root": {
+          "exists": true,
+          "x": 0,
+          "y": 0,
+          "w": 1280,
+          "h": 720,
+          "right": 1280,
+          "bottom": 720,
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "zIndex": "10",
+          "fontFamily": "Georgia, \"Times New Roman\", serif"
+        }
+      }
+    },
+    {
+      "id": "T-F5",
+      "severity": "P2",
+      "title": "Zone label exactly \"Elwynn forest\"",
+      "result": "PASS",
+      "expected": "",
+      "actual": "\"Elwynn forest\"",
+      "skipReason": "",
+      "evidence": [
+        "07_minimap_hud.jpg"
+      ],
+      "atSec": 29.5,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-G1",
+      "severity": "P1",
+      "title": "AFK soak: no new errors, game alive, no death",
+      "result": "PASS",
+      "expected": "",
+      "actual": "60s AFK: 0 new errors, game alive (fps 15), no death",
+      "skipReason": "",
+      "evidence": [
+        "harness.log",
+        "telemetry.json#fps"
+      ],
+      "atSec": 89.5,
+      "notEnforceable": false,
+      "data": {
+        "seconds": 60,
+        "newErrors": [],
+        "alive": true,
+        "deathReleased": false,
+        "fpsAfter": 15
+      }
+    },
+    {
+      "id": "T-C2",
+      "severity": "P1",
+      "title": "Walk & turn feel (W/A displacement, moving events)",
+      "result": "PASS",
+      "expected": "",
+      "actual": "Δz=45.0m north, 32 moving events, Δx=1.6m on A",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#posTrail"
+      ],
+      "atSec": 99.5,
+      "notEnforceable": false,
+      "data": {
+        "zDelta": 45.01,
+        "movingEvents": 32,
+        "xDelta": 1.5599999999999987,
+        "from": {
+          "x": -12,
+          "y": -0.33,
+          "z": 52,
+          "yaw": 3.142,
+          "moving": false,
+          "camYaw": 3.1416
+        },
+        "to": {
+          "x": -13.21,
+          "y": 1.45,
+          "z": 6.99,
+          "yaw": 1.571,
+          "moving": true,
+          "camYaw": 3.0749
+        }
+      }
+    },
+    {
+      "id": "T-C3",
+      "severity": "P1",
+      "title": "Camera orbit (RMB) + wheel zoom clamp",
+      "result": "PASS",
+      "expected": "",
+      "actual": "yaw +40°, distance 7.35→6.27 m (clamp 3–12)",
+      "skipReason": "",
+      "evidence": [
+        "harness.log"
+      ],
+      "atSec": 99.5,
+      "notEnforceable": false,
+      "data": {
+        "yawDeltaDeg": 39.68878680600002,
+        "distBefore": 7.35,
+        "distAfter": 6.27,
+        "distDelta": 1.072
+      }
+    },
+    {
+      "id": "T-B3",
+      "severity": "P1",
+      "title": "Minimap content (terrain, arrow, ring, N)",
+      "result": "PASS",
+      "expected": "",
+      "actual": "σ=22.6 green=12933px white=17px (centre cluster 17) canvas=150px ring=css? N=dom",
+      "skipReason": "",
+      "evidence": [
+        "07_minimap_hud.jpg"
+      ],
+      "atSec": 103.2,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-F4",
+      "severity": "P1",
+      "title": "Minimap content + zoom buttons change the map",
+      "result": "PASS",
+      "expected": "",
+      "actual": "σ=22.6 green=12933px arrow=17px; zoom changed map (px Δ=43%)",
+      "skipReason": "",
+      "evidence": [
+        "07_minimap_hud.jpg"
+      ],
+      "atSec": 103.2,
+      "notEnforceable": false,
+      "data": {
+        "first": {
+          "exists": true,
+          "size": 150,
+          "height": 150,
+          "cssW": 150,
+          "x": 1106,
+          "y": 36,
+          "std": 22.6,
+          "mean": 114.5,
+          "green": 12933,
+          "white": 17,
+          "whiteCenter": 17,
+          "hash": 2697563848,
+          "ringStyle": "none border:rgb(240, 230, 200)",
+          "ring": null,
+          "nGlyph": "dom",
+          "zoomButtons": 2
+        },
+        "mm": {
+          "exists": true,
+          "size": 150,
+          "height": 150,
+          "cssW": 150,
+          "x": 1106,
+          "y": 36,
+          "std": 27.3,
+          "mean": 122.2,
+          "green": 11615,
+          "white": 17,
+          "whiteCenter": 17,
+          "hash": 78558227,
+          "ringStyle": "none border:rgb(240, 230, 200)",
+          "ring": null,
+          "nGlyph": "dom",
+          "zoomButtons": 2,
+          "zoomChanged": true,
+          "hashDelta": 12298,
+          "pxDelta": 43,
+          "attempts": [
+            "button:+",
+            "button:−"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T-B2",
+      "severity": "P1",
+      "title": "River + bridge visible east of the gate",
+      "result": "PASS",
+      "expected": "",
+      "actual": "water-hue 11192px, band σ=18.8",
+      "skipReason": "",
+      "evidence": [
+        "08_valley_river_east.jpg"
+      ],
+      "atSec": 120.5,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-B4",
+      "severity": "P1",
+      "title": "Abbey facade reads tall with rose window + roofs",
+      "result": "PASS",
+      "expected": "",
+      "actual": "roof 40838px, stone 985px",
+      "skipReason": "",
+      "evidence": [
+        "02_abbey_facade.jpg"
+      ],
+      "atSec": 159.8,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-C4",
+      "severity": "P0",
+      "title": "Reach Willem, marker visible, interact works",
+      "result": "PASS",
+      "expected": "",
+      "actual": "interact.npc willem at t=166798.1ms, dialogue \"Deputy Willem Deputy of the Northshire Watch ✕ ! A Threat Wi…\"",
+      "skipReason": "",
+      "evidence": [
+        "03_dialogue_willem.jpg",
+        "telemetry.json#recEvents"
+      ],
+      "atSec": 178.8,
+      "notEnforceable": false,
+      "data": {
+        "tried": [
+          "E"
+        ]
+      }
+    },
+    {
+      "id": "T-B5",
+      "severity": "P1",
+      "title": "Dialogue panel legible with ! marker",
+      "result": "PASS",
+      "expected": "",
+      "actual": "panel visible (560×374), 615 chars, contrast Δ=200",
+      "skipReason": "",
+      "evidence": [
+        "03_dialogue_willem.jpg"
+      ],
+      "atSec": 178.8,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-C5",
+      "severity": "P0",
+      "title": "Accept A Threat Within (tracker + chat)",
+      "result": "PASS",
+      "expected": "",
+      "actual": "quest.accepted {quest:a_threat_within} t=176655.1ms; tracker \"Quests A Threat Within ·Speak with Marshal McBride\"",
+      "skipReason": "",
+      "evidence": [
+        "04_quest_log.jpg",
+        "telemetry.json#recEvents"
+      ],
+      "atSec": 189,
+      "notEnforceable": false,
+      "data": {
+        "quest": "a_threat_within"
+      }
+    },
+    {
+      "id": "T-C6",
+      "severity": "P0",
+      "title": "Quest log opens and closes with L",
+      "result": "PASS",
+      "expected": "",
+      "actual": "toggle open+close observed (2 ui.toggle events), \"Quest Log Quests: 1/12 ✕ · A Threat Within L1 A Threat Withi\"",
+      "skipReason": "",
+      "evidence": [
+        "04_quest_log.jpg",
+        "telemetry.json#recEvents"
+      ],
+      "atSec": 189.1,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-B6",
+      "severity": "P1",
+      "title": "Quest log parchment with objectives + buttons",
+      "result": "FAIL",
+      "expected": "non-empty quest log with buttons",
+      "actual": "no Accept/Complete/Abandon control found",
+      "skipReason": "",
+      "evidence": [
+        "04_quest_log.jpg"
+      ],
+      "atSec": 189.1,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-C7",
+      "severity": "P0",
+      "title": "Turn in to McBride → kobold branch unlocks",
+      "result": "PASS",
+      "expected": "",
+      "actual": "turnedIn {\"quest\":\"a_threat_within\",\"xp\":40}, branch accepted kobold_camp_cleanup, 13 sfx event(s)",
+      "skipReason": "",
+      "evidence": [
+        "03b_mcbride_turnin.jpg",
+        "telemetry.json#recEvents"
+      ],
+      "atSec": 214.6,
+      "notEnforceable": false,
+      "data": {
+        "turnIns": 1,
+        "accepts": 2,
+        "walk": {
+          "ok": true,
+          "dist": 0.8809086218218095,
+          "seconds": 10.5
+        }
+      }
+    },
+    {
+      "id": "T-C8",
+      "severity": "P0",
+      "title": "Kill loop: target → swing → mob.died → loot",
+      "result": "FAIL",
+      "expected": "target set, ≥24 swings, hits >0, ≥8 kobold_vermin mob.died, ≥1 loot/money event",
+      "actual": "player swings 16 < 24; kobold_vermin deaths 2 < 8; no loot.acquired / money.gained from corpses [MANUAL-FALLBACK: click 2 corpses by hand and log the copper]",
+      "skipReason": "",
+      "evidence": [
+        "05_combat_kobold.jpg"
+      ],
+      "atSec": 389.2,
+      "notEnforceable": false,
+      "data": {
+        "kills": 2,
+        "swings": 16,
+        "hits": 16,
+        "corpses": 0,
+        "loot": 0
+      }
+    },
+    {
+      "id": "T-D1",
+      "severity": "P0",
+      "title": "Swing cadence ≈2.0 s, no double-fire, rage ≤ max",
+      "result": "PASS",
+      "expected": "",
+      "actual": "median 2095 ms over 15 intervals (min 1313 ms), 16 swings, rage≤max",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#swing"
+      ],
+      "atSec": 389.2,
+      "notEnforceable": false,
+      "data": {
+        "available": true,
+        "swings": 16,
+        "samples": 15,
+        "medianIv": 2095,
+        "minIv": 1313,
+        "doubles": 0,
+        "ivals": [
+          1313,
+          2172,
+          2233,
+          2095,
+          2098,
+          2193,
+          4380,
+          2007,
+          2097,
+          2090,
+          2053,
+          1986,
+          2047,
+          2327,
+          2045
+        ]
+      }
+    },
+    {
+      "id": "T-D2",
+      "severity": "P0",
+      "title": "Kobold aggro line \"You no take candle!\"",
+      "result": "PASS",
+      "expected": "",
+      "actual": "mob.aggro at t=266046.2ms: \"You no take candle!\"",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#recEvents",
+        "05_combat_kobold.jpg"
+      ],
+      "atSec": 389.2,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-D3",
+      "severity": "P1",
+      "title": "Floating combat text appears on hits",
+      "result": "PASS",
+      "expected": "",
+      "actual": "peak 40 floater(s), first-hit gap 246ms, own-dmg rgb(255, 255, 255)",
+      "skipReason": "",
+      "evidence": [
+        "05_combat_kobold.jpg"
+      ],
+      "atSec": 389.2,
+      "notEnforceable": false,
+      "data": {
+        "exists": true,
+        "maxChildren": 40,
+        "firstHitGapMs": 246,
+        "playerDmgColor": "rgb(255, 255, 255)",
+        "samples": 127,
+        "hostChildren": 40,
+        "hitSeen": true
+      }
+    },
+    {
+      "id": "T-D6",
+      "severity": "P2",
+      "title": "Ability hotkeys 1–6 always react",
+      "result": "PASS",
+      "expected": "",
+      "actual": "Digit2:+13 bus events Digit3:+27 bus events Digit5:+19 bus events",
+      "skipReason": "",
+      "evidence": [
+        "harness.log"
+      ],
+      "atSec": 389.2,
+      "notEnforceable": false,
+      "data": {
+        "results": [
+          {
+            "key": "Digit2",
+            "react": true,
+            "how": "+13 bus events"
+          },
+          {
+            "key": "Digit3",
+            "react": true,
+            "how": "+27 bus events"
+          },
+          {
+            "key": "Digit5",
+            "react": true,
+            "how": "+19 bus events"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T-F6",
+      "severity": "P1",
+      "title": "Hostile nameplate colour rgb(255,46,46) ±12",
+      "result": "FAIL",
+      "expected": "colour rgb(255,46,46) ±12 and a level prefix in the text",
+      "actual": "\"1Young Wolf\" in rgb(240, 230, 200)",
+      "skipReason": "",
+      "evidence": [
+        "05_combat_kobold.jpg"
+      ],
+      "atSec": 389.2,
+      "notEnforceable": false,
+      "data": {
+        "exists": true,
+        "childCount": 52,
+        "children": [
+          {
+            "text": "1Young Wolf",
+            "cls": "np near-aggro",
+            "color": "rgb(240, 230, 200)",
+            "visible": true
+          },
+          {
+            "text": "2Timber Wolf",
+            "cls": "np near-aggro",
+            "color": "rgb(240, 230, 200)",
+            "visible": true
+          },
+          {
+            "text": "1Young Wolf",
+            "cls": "np",
+            "color": "rgb(240, 230, 200)",
+            "visible": false
+          },
+          {
+            "text": "2Kobold Vermin",
+            "cls": "np hidden",
+            "color": "rgb(240, 230, 200)",
+            "visible": false
+          },
+          {
+            "text": "2Timber Wolf",
+            "cls": "np hidden",
+            "color": "rgb(240, 230, 200)",
+            "visible": false
+          },
+          {
+            "text": "",
+            "cls": "np hidden",
+            "color": "rgb(240, 230, 200)",
+            "visible": false
+          },
+          {
+            "text": "",
+            "cls": "np hidden",
+            "color": "rgb(240, 230, 200)",
+            "visible": false
+          },
+          {
+            "text": "",
+            "cls": "np hidden",
+            "color": "rgb(240, 230, 200)",
+            "visible": false
+          },
+          {
+            "text": "",
+            "cls": "np hidden",
+            "color": "rgb(240, 230, 200)",
+            "visible": false
+          },
+          {
+            "text": "",
+            "cls": "np hidden",
+            "color": "rgb(240, 230, 200)",
+            "visible": false
+          },
+          {
+            "text": "",
+            "cls": "np hidden",
+            "color": "rgb(240, 230, 200)",
+            "visible": false
+          },
+          {
+            "text": "",
+            "cls": "np hidden",
+            "color": "rgb(240, 230, 200)",
+            "visible": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "T-B7",
+      "severity": "P1",
+      "title": "Kobold readable with candle cue + nameplate + dmg",
+      "result": "PASS",
+      "expected": "",
+      "actual": "nameplates=52 floaters=40 candleCue=2272px",
+      "skipReason": "",
+      "evidence": [
+        "05_combat_kobold.jpg"
+      ],
+      "atSec": 389.3,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-C9",
+      "severity": "P0",
+      "title": "Progress → completable → Level 2",
+      "result": "FAIL",
+      "expected": "quest.progress 8/8 → quest.completable → turnedIn {xp:170} → levelup ≥2 + #levelup-fx visible",
+      "actual": "no second quest.turnedIn (Kobold Camp Cleanup, xp 170); levelReached 0 < 2; #levelup-fx never lost .hidden within 500 ms of the levelup event",
+      "skipReason": "",
+      "evidence": [
+        "06_levelup.jpg"
+      ],
+      "atSec": 547.2,
+      "notEnforceable": false,
+      "data": {
+        "levelupEvents": 0,
+        "fx": {
+          "levelupSeen": false,
+          "elementExists": true,
+          "visibleMs": null,
+          "level": 0
+        }
+      }
+    },
+    {
+      "id": "T-D4",
+      "severity": "P1",
+      "title": "Level-up FX element stays up ≥1 s",
+      "result": "FAIL",
+      "expected": "",
+      "actual": "feature-missing: no levelup event to hook",
+      "skipReason": "",
+      "evidence": [
+        "06_levelup.jpg"
+      ],
+      "atSec": 547.2,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-B8",
+      "severity": "P1",
+      "title": "Level-up golden FX + toast",
+      "result": "FAIL",
+      "expected": "≥200 gold FX px in the player region + readable toast",
+      "actual": "gold FX pixels in player region 0 < 200; no Level-n toast text found in DOM/chat",
+      "skipReason": "",
+      "evidence": [
+        "06_levelup.jpg"
+      ],
+      "atSec": 547.2,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-F3",
+      "severity": "P1",
+      "title": "XP text format XP: n/m",
+      "result": "PASS",
+      "expected": "",
+      "actual": "\"XP: 110/400\" fill=0.275",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#gameSnapshotFinal"
+      ],
+      "atSec": 547.2,
+      "notEnforceable": false,
+      "data": {
+        "exists": true,
+        "text": "XP: 110/400",
+        "match": "XP: 110/400",
+        "have": 110,
+        "need": 400,
+        "fillRatio": 0.275
+      }
+    },
+    {
+      "id": "T-F7",
+      "severity": "P1",
+      "title": "! marker before accept, ? marker after 8 kills",
+      "result": "PASS",
+      "expected": "",
+      "actual": "'!' rgb(255, 209, 0) before accept; '?' present after objectives complete",
+      "skipReason": "",
+      "evidence": [
+        "03_dialogue_willem.jpg",
+        "03b_mcbride_turnin.jpg"
+      ],
+      "atSec": 547.2,
+      "notEnforceable": false,
+      "data": {
+        "before": [
+          {
+            "text": "!",
+            "cls": "qmarker offer",
+            "npcId": null,
+            "visible": true,
+            "x": 723,
+            "y": 159,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          }
+        ],
+        "after": [
+          {
+            "text": "?",
+            "cls": "qmarker turnin",
+            "npcId": null,
+            "visible": true,
+            "x": 456,
+            "y": 69,
+            "fontSize": "46px",
+            "color": "rgb(207, 210, 216)"
+          },
+          {
+            "text": "!",
+            "cls": "qmarker offer",
+            "npcId": null,
+            "visible": true,
+            "x": 177,
+            "y": 93,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          },
+          {
+            "text": "",
+            "cls": "qmarker hidden",
+            "npcId": null,
+            "visible": false,
+            "x": 0,
+            "y": 0,
+            "fontSize": "46px",
+            "color": "rgb(255, 209, 0)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T-E1",
+      "severity": "P0",
+      "title": "Quest chain rows 1–2 accept/turn-in + gates",
+      "result": "FAIL",
+      "expected": "rows 1–2 of §E complete accept→(progress→completable)→turn-in; level gates respected",
+      "actual": "#1 A Threat Within: accept→1 progress→completable→turnIn xp40 | #2 Kobold Camp Cleanup: accept→2 progress→no-completable→NO-turnIn Level gate check: OK (no L4/L5 offers at low level)",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#recEvents"
+      ],
+      "atSec": 547.2,
+      "notEnforceable": false,
+      "data": {
+        "rows": [
+          {
+            "n": 1,
+            "title": "A Threat Within",
+            "classicId": 783,
+            "accepted": true,
+            "progressEvents": 1,
+            "lastCounter": "interact:mcbride 1/1",
+            "completable": true,
+            "turnedIn": true,
+            "xp": 40
+          },
+          {
+            "n": 2,
+            "title": "Kobold Camp Cleanup",
+            "classicId": 7,
+            "accepted": true,
+            "progressEvents": 2,
+            "lastCounter": "kill:kobold_vermin 2/8",
+            "completable": false,
+            "turnedIn": false,
+            "xp": null
+          }
+        ],
+        "attempted": [],
+        "gate": {
+          "ok": true,
+          "detail": "no L4/L5 offers at low level",
+          "text": "Deputy Willem Deputy of the Northshire Watch ✕ ! A Threat Within A Threat Within I hope you strapped your belt on tight, young Warrior, because there is work to"
+        }
+      }
+    },
+    {
+      "id": "T-G3",
+      "severity": "P1",
+      "title": "Long path walk to mine + south gate, no softlock",
+      "result": "FAIL",
+      "expected": "mine entrance then south gate reached, no errors, guards present",
+      "actual": "mine entrance not reached (closest 56.3 m); south gate not reached (closest 77.8 m)",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#posTrail"
+      ],
+      "atSec": 772,
+      "notEnforceable": false,
+      "data": {
+        "mineBest": 56.3,
+        "gateBest": 77.8,
+        "trailLength": 302
+      }
+    },
+    {
+      "id": "T-B10",
+      "severity": "P2",
+      "title": "South gate end-card with guards + banners (L5 gate)",
+      "result": "FAIL",
+      "expected": "game.phase endcard or 'Goldshire awaits' overlay",
+      "actual": "phase=play text=\"\"",
+      "skipReason": "",
+      "evidence": [
+        "10_endcard_gate.jpg"
+      ],
+      "atSec": 772,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-B9",
+      "severity": "P2",
+      "title": "Vineyards rows + barn + Defias (L4 gate)",
+      "result": "SKIP",
+      "expected": "",
+      "actual": "",
+      "skipReason": "feature-missing/gated: L4 not reached this run (level 0) — plan allows SKIP for §B9",
+      "evidence": [],
+      "atSec": 772,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-G4",
+      "severity": "P2",
+      "title": "Reload boots clean again",
+      "result": "PASS",
+      "expected": "",
+      "actual": "reloaded clean in 5192ms, 0 new errors",
+      "skipReason": "",
+      "evidence": [
+        "harness.log"
+      ],
+      "atSec": 777.2,
+      "notEnforceable": false,
+      "data": {
+        "booted": true,
+        "readyEvent": true,
+        "ms": 5192,
+        "newErrors": []
+      }
+    },
+    {
+      "id": "T-A3",
+      "severity": "P0",
+      "title": "FPS ≥10 sustained (60-frame rolling windows)",
+      "result": "FAIL",
+      "expected": "",
+      "actual": "feature-missing: no rAF frame stream to sample — not enough rAF frames for a 60-frame window",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#fpsWindows"
+      ],
+      "atSec": 778,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-A6",
+      "severity": "P2",
+      "title": "Draw/material budget (warn, never fail)",
+      "result": "FAIL",
+      "expected": "calls ≤140, textures ≤40, materials ≤24 (design §1)",
+      "actual": "473 draw calls, 166410 tris, 445 geometries, 49 textures, 188 materials — over: draw calls 473>140, textures 49>40, materials 188>24 (warn, never blocks)",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#renderer"
+      ],
+      "atSec": 778,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-D5",
+      "severity": "P1",
+      "title": "Flee line + aggro-0 defensive law",
+      "result": "FAIL",
+      "expected": "mob.flee {line: /Yiieeeee|me run/} and no kobold aggro before the first player swing",
+      "actual": "no mob.flee with the Classic flee line",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#recEvents"
+      ],
+      "atSec": 778,
+      "notEnforceable": false,
+      "data": null
+    },
+    {
+      "id": "T-F8",
+      "severity": "P2",
+      "title": "Chat channel colours (quest yellow, system red)",
+      "result": "FAIL",
+      "expected": "quest channel yellow rgb(255,240,0)±15 and red-ish system lines",
+      "actual": "quest line colour rgb(255, 91, 74) not rgb(255,240,0)±15",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#chatLines"
+      ],
+      "atSec": 778,
+      "notEnforceable": false,
+      "data": [
+        {
+          "text": "All",
+          "color": "rgb(255, 209, 0)",
+          "cls": "chat-tab clickable active"
+        },
+        {
+          "text": "General",
+          "color": "rgb(201, 191, 159)",
+          "cls": "chat-tab clickable"
+        },
+        {
+          "text": "Combat",
+          "color": "rgb(201, 191, 159)",
+          "cls": "chat-tab clickable"
+        },
+        {
+          "text": "Loot",
+          "color": "rgb(201, 191, 159)",
+          "cls": "chat-tab clickable"
+        },
+        {
+          "text": "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+          "color": "rgb(255, 91, 74)",
+          "cls": "chat-line ch-system"
+        },
+        {
+          "text": "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+          "color": "rgb(255, 91, 74)",
+          "cls": "chat-line ch-system"
+        },
+        {
+          "text": "A Threat Within — speak with Deputy Willem at the gate.",
+          "color": "rgb(255, 240, 0)",
+          "cls": "chat-line ch-quest"
+        },
+        {
+          "text": "Say:",
+          "color": "rgb(255, 217, 74)",
+          "cls": "chat-prefix"
+        }
+      ]
+    },
+    {
+      "id": "T-F9",
+      "severity": "P2",
+      "title": "Tooltip palette (MANUAL-FALLBACK half)",
+      "result": "PASS",
+      "expected": "",
+      "actual": "bg rgba(26, 16, 34, 0.96), border rgb(201, 161, 60), text rgb(240, 230, 200) [MANUAL-FALLBACK: human hovers a bag slot to confirm]",
+      "skipReason": "",
+      "evidence": [
+        "harness.log"
+      ],
+      "atSec": 778,
+      "notEnforceable": false,
+      "data": {
+        "exists": true,
+        "visible": false,
+        "bg": "rgba(26, 16, 34, 0.96)",
+        "border": "rgb(201, 161, 60)",
+        "color": "rgb(240, 230, 200)",
+        "text": ""
+      }
+    },
+    {
+      "id": "T-G2",
+      "severity": "P2",
+      "title": "JS heap drift logged",
+      "result": "PASS",
+      "expected": "heap drift <+30% or <+40 MB (info only, plan says never hard-fail)",
+      "actual": "2 samples, 30 MB → 26 MB (-3.7 MB, -12.3%)",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#memoryDrift"
+      ],
+      "atSec": 778,
+      "notEnforceable": false,
+      "data": [
+        {
+          "label": "soak-start",
+          "at": 29186,
+          "used": 31877048
+        },
+        {
+          "label": "soak-end",
+          "at": 89188,
+          "used": 27948640
+        }
+      ]
+    },
+    {
+      "id": "T-V1",
+      "severity": "P1",
+      "title": "Viewport exposure: no viewpoint near-black or blown-out (σ/mean floor)",
+      "result": "FAIL",
+      "expected": "every viewpoint: mean ≥ 15% and gray σ ≥ 12 (0..255); no single over-bright surface",
+      "actual": "NEAR-BLACK Echo Ridge mine entrance (11_mine_entrance.jpg): σ=12.5 mean=7%; NEAR-BLACK kobold combat (05_combat_kobold.jpg): σ=14.1 mean=7%",
+      "skipReason": "",
+      "evidence": [
+        "report.md §4",
+        "(11_mine_entrance.jpg",
+        "(05_combat_kobold.jpg"
+      ],
+      "atSec": 796.6,
+      "notEnforceable": false,
+      "data": {
+        "measured": [
+          "spawn (01_spawn.jpg): σ=35.2 mean=25%",
+          "abbey plaza hero vista (00_hero_vista_abbey_plaza.jpg): σ=38.7 mean=25%",
+          "abbey facade (02_abbey_facade.jpg): σ=33.2 mean=18%",
+          "river / east bridge (08_valley_river_east.jpg): σ=32.8 mean=35%",
+          "Echo Ridge mine entrance (11_mine_entrance.jpg): σ=12.5 mean=7%",
+          "kobold combat (05_combat_kobold.jpg): σ=14.1 mean=7%"
+        ],
+        "bad": [
+          "NEAR-BLACK Echo Ridge mine entrance (11_mine_entrance.jpg): σ=12.5 mean=7%",
+          "NEAR-BLACK kobold combat (05_combat_kobold.jpg): σ=14.1 mean=7%"
+        ]
+      }
+    },
+    {
+      "id": "T-V2",
+      "severity": "P1",
+      "title": "HUD/nameplate text legible at 1280×720 (font px + contrast + target name/level)",
+      "result": "FAIL",
+      "expected": "HUD/nameplate text ≥ 11px, text/bg luminance delta ≥ 45, target frame shows name+level",
+      "actual": "text below 11px: player-frame 9.5px \"1Northshire Volunteer100 / 100Warrior\", target-frame 10px \"2Kobold Vermin65 / 65\", action-bars 9.5px \"12021033048526\", xp-bar 10.5px \"XP: 40/400\", nameplate 10px (e.g. \"2Kobold Vermin\"); contrast below 45: target-frame contrast 0.5 \"2Kobold Vermin65 / 65\", nameplate contrast 0.5 (measured player-frame:9.5px c=153.3, target-frame:10px c=0.5, chat-log:12px c=182.7, action-bars:9.5px c=234, xp-bar:10.5px c=234, zone-label:12.5px c=182.7, quest-tracker:12px c=209, nameplate:10px)",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#dom",
+        "05_combat_kobold.jpg",
+        "07_minimap_hud.jpg"
+      ],
+      "atSec": 796.6,
+      "notEnforceable": false,
+      "data": {
+        "viewport": {
+          "w": 1280,
+          "h": 720
+        },
+        "nodes": {
+          "player-frame": {
+            "exists": true,
+            "fontSizePx": 9.5,
+            "color": "rgb(184, 174, 148)",
+            "bgLum": 21,
+            "textLum": 174.2,
+            "contrast": 153.3,
+            "text": "1Northshire Volunteer100 / 100Warrior",
+            "textLen": 37,
+            "visible": true
+          },
+          "target-frame": {
+            "exists": true,
+            "fontSizePx": 10,
+            "color": "rgb(32, 20, 5)",
+            "bgLum": 21,
+            "textLum": 21.5,
+            "contrast": 0.5,
+            "text": "2Kobold Vermin65 / 65",
+            "textLen": 21,
+            "visible": true
+          },
+          "chat-log": {
+            "exists": true,
+            "fontSizePx": 12,
+            "color": "rgb(255, 209, 0)",
+            "bgLum": 21,
+            "textLum": 203.7,
+            "contrast": 182.7,
+            "text": "AllGeneralCombatLootNorthshire Valley — Elwynn Forest. Type ",
+            "textLen": 581,
+            "visible": true
+          },
+          "action-bars": {
+            "exists": true,
+            "fontSizePx": 9.5,
+            "color": "rgb(255, 255, 255)",
+            "bgLum": 21,
+            "textLum": 255,
+            "contrast": 234,
+            "text": "12021033048526",
+            "textLen": 14,
+            "visible": true
+          },
+          "xp-bar": {
+            "exists": true,
+            "fontSizePx": 10.5,
+            "color": "rgb(255, 255, 255)",
+            "bgLum": 21,
+            "textLum": 255,
+            "contrast": 234,
+            "text": "XP: 40/400",
+            "textLen": 10,
+            "visible": true
+          },
+          "zone-label": {
+            "exists": true,
+            "fontSizePx": 12.5,
+            "color": "rgb(255, 209, 0)",
+            "bgLum": 21,
+            "textLum": 203.7,
+            "contrast": 182.7,
+            "text": "Northshire Abbey",
+            "textLen": 16,
+            "visible": true
+          },
+          "quest-tracker": {
+            "exists": true,
+            "fontSizePx": 12,
+            "color": "rgb(240, 230, 200)",
+            "bgLum": 21,
+            "textLum": 230,
+            "contrast": 209,
+            "text": "QuestsKobold Camp Cleanup·Kobold Vermin slain: 0/8",
+            "textLen": 50,
+            "visible": true
+          },
+          "bag-bar": {
+            "exists": true,
+            "fontSizePx": 11,
+            "color": "rgb(240, 230, 200)",
+            "bgLum": 21,
+            "textLum": 230,
+            "contrast": 209,
+            "text": "0 CopperB",
+            "textLen": 9,
+            "visible": true
+          }
+        },
+        "presentIds": [
+          "player-frame",
+          "target-frame",
+          "chat-log",
+          "action-bars",
+          "xp-bar",
+          "zone-label",
+          "quest-tracker",
+          "bag-bar"
+        ],
+        "nameplate": {
+          "count": 52,
+          "minFont": 10,
+          "maxFont": 16,
+          "minContrast": 0.5,
+          "sample": [
+            "2Kobold Vermin"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "hasName": true,
+          "hasLevel": true,
+          "text": "2Kobold Vermin65 / 65"
+        }
+      }
+    },
+    {
+      "id": "T-V3",
+      "severity": "P1",
+      "title": "B2 hero view: NORTHSHIRE sign plane must not dominate the abbey vista (geometry, not std)",
+      "result": "FAIL",
+      "expected": "no lettered sign slab covering ≥ 8% of the frame or ≥ 25% of the lower third at ANY hero pose (hero-capture, B2-band, approach-14m, spawn)",
+      "actual": "B2-band: abbey_13/tex256x128@MeshBasicMaterial 3.6×1.5m@0,4,28.4 cam(0,29.5) player(0,22) camDist=8.21 scr=67% lt=100% front=true worstPlayerZ=20.4..21.5 — worst coverage occurs with the PLAYER at z ≈ 20.4–21.5 (camera, not player, crosses the board: camDist 8.21 m) — std not used (lettering defeats it)",
+      "skipReason": "",
+      "evidence": [
+        "12_b2_sign_pose.jpg",
+        "00_hero_vista_abbey_plaza.jpg"
+      ],
+      "atSec": 802.7,
+      "notEnforceable": false,
+      "data": {
+        "observations": [
+          {
+            "at": "hero-vista capture pose",
+            "pose": "teleport(0,34)+face(0,20) — 14 m approach (B40 capture-rig move)",
+            "player": {
+              "x": 0,
+              "y": 0.3,
+              "z": 34
+            },
+            "camDist": 7.99,
+            "camera": {
+              "x": 0,
+              "y": 3.67,
+              "z": 41.25
+            },
+            "planes": [
+              {
+                "id": "blockade_1/tex256x128@MeshBasicMaterial",
+                "worldW": 3,
+                "worldH": 1.3,
+                "dist": 126.32,
+                "center": [
+                  118,
+                  6.3,
+                  -3.8
+                ],
+                "screenAreaFrac": 0,
+                "lowerThirdFrac": 0,
+                "depth": 43.002,
+                "playerBand": {
+                  "playerAt": [
+                    0,
+                    0.3,
+                    34
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    -11.6,
+                    -10.4
+                  ]
+                },
+                "onScreen": false,
+                "inFrontOfTower": false
+              },
+              {
+                "id": "abbey_13/tex256x128@MeshBasicMaterial",
+                "worldW": 3.6,
+                "worldH": 1.5,
+                "dist": 12.83,
+                "center": [
+                  0,
+                  4,
+                  28.4
+                ],
+                "screenAreaFrac": 0.02,
+                "lowerThirdFrac": 0,
+                "depth": 12.372,
+                "playerBand": {
+                  "playerAt": [
+                    0,
+                    0.3,
+                    34
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    20.6,
+                    21.7
+                  ]
+                },
+                "onScreen": true,
+                "inFrontOfTower": true
+              },
+              {
+                "id": "props_7/tex256x128@MeshBasicMaterial",
+                "worldW": 2.91,
+                "worldH": 1.23,
+                "dist": 14.05,
+                "center": [
+                  12,
+                  2.4,
+                  34.1
+                ],
+                "screenAreaFrac": 0,
+                "lowerThirdFrac": 0,
+                "depth": 7.29,
+                "playerBand": {
+                  "playerAt": [
+                    0,
+                    0.3,
+                    34
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    26.3,
+                    27.4
+                  ]
+                },
+                "onScreen": false,
+                "inFrontOfTower": true
+              },
+              {
+                "id": "props_8/tex256x128@MeshBasicMaterial",
+                "worldW": 2.91,
+                "worldH": 1.23,
+                "dist": 50.27,
+                "center": [
+                  22,
+                  2.5,
+                  -3.9
+                ],
+                "screenAreaFrac": 0.001,
+                "lowerThirdFrac": 0,
+                "depth": 44.11,
+                "playerBand": {
+                  "playerAt": [
+                    0,
+                    0.3,
+                    34
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    -11.7,
+                    -10.6
+                  ]
+                },
+                "onScreen": true,
+                "inFrontOfTower": false
+              },
+              {
+                "id": "props_9/tex256x128@MeshBasicMaterial",
+                "worldW": 2.91,
+                "worldH": 1.23,
+                "dist": 71.32,
+                "center": [
+                  -4,
+                  2.1,
+                  -29.9
+                ],
+                "screenAreaFrac": 0,
+                "lowerThirdFrac": 0,
+                "depth": 69.42,
+                "playerBand": {
+                  "playerAt": [
+                    0,
+                    0.3,
+                    34
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    -37.7,
+                    -36.6
+                  ]
+                },
+                "onScreen": true,
+                "inFrontOfTower": false
+              },
+              {
+                "id": "props_10/tex256x128@MeshBasicMaterial",
+                "worldW": 2.91,
+                "worldH": 1.23,
+                "dist": 56.12,
+                "center": [
+                  -56,
+                  1.9,
+                  38.1
+                ],
+                "screenAreaFrac": 0,
+                "lowerThirdFrac": 0,
+                "depth": 3.535,
+                "playerBand": {
+                  "playerAt": [
+                    0,
+                    0.3,
+                    34
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    30.3,
+                    31.4
+                  ]
+                },
+                "onScreen": false,
+                "inFrontOfTower": true
+              }
+            ],
+            "tower": {
+              "x": 640,
+              "y": 38,
+              "onScreen": true,
+              "depth": 39.92,
+              "world": {
+                "x": 0,
+                "y": 12,
+                "z": -2
+              }
+            }
+          },
+          {
+            "at": "oracle pose B2-band",
+            "pose": "teleport(0,22)+face(0,-6)",
+            "player": {
+              "x": 0,
+              "y": 1.45,
+              "z": 22
+            },
+            "camDist": 8.21,
+            "camera": {
+              "x": 0,
+              "y": 4.8,
+              "z": 29.5
+            },
+            "planes": [
+              {
+                "id": "blockade_1/tex256x128@MeshBasicMaterial",
+                "worldW": 3,
+                "worldH": 1.3,
+                "dist": 122.6,
+                "center": [
+                  118,
+                  6.3,
+                  -3.8
+                ],
+                "screenAreaFrac": 0,
+                "lowerThirdFrac": 0,
+                "depth": 31.902,
+                "playerBand": {
+                  "playerAt": [
+                    0,
+                    1.5,
+                    22
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    -11.8,
+                    -10.7
+                  ]
+                },
+                "onScreen": false,
+                "inFrontOfTower": false
+              },
+              {
+                "id": "abbey_13/tex256x128@MeshBasicMaterial",
+                "worldW": 3.6,
+                "worldH": 1.5,
+                "dist": 1.36,
+                "center": [
+                  0,
+                  4,
+                  28.4
+                ],
+                "screenAreaFrac": 0.671,
+                "lowerThirdFrac": 1,
+                "depth": 1.24,
+                "playerBand": {
+                  "playerAt": [
+                    0,
+                    1.5,
+                    22
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    20.4,
+                    21.5
+                  ]
+                },
+                "onScreen": true,
+                "inFrontOfTower": true
+              },
+              {
+                "id": "props_8/tex256x128@MeshBasicMaterial",
+                "worldW": 2.91,
+                "worldH": 1.23,
+                "dist": 40.09,
+                "center": [
+                  22,
+                  2.5,
+                  -3.9
+                ],
+                "screenAreaFrac": 0.002,
+                "lowerThirdFrac": 0,
+                "depth": 33,
+                "playerBand": {
+                  "playerAt": [
+                    0,
+                    1.5,
+                    22
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    -12,
+                    -10.9
+                  ]
+                },
+                "onScreen": true,
+                "inFrontOfTower": false
+              },
+              {
+                "id": "props_9/tex256x128@MeshBasicMaterial",
+                "worldW": 2.91,
+                "worldH": 1.23,
+                "dist": 59.63,
+                "center": [
+                  -4,
+                  2.1,
+                  -29.9
+                ],
+                "screenAreaFrac": 0.001,
+                "lowerThirdFrac": 0,
+                "depth": 58.328,
+                "playerBand": {
+                  "playerAt": [
+                    0,
+                    1.5,
+                    22
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    -38,
+                    -36.9
+                  ]
+                },
+                "onScreen": true,
+                "inFrontOfTower": false
+              }
+            ],
+            "tower": {
+              "x": 640,
+              "y": 11,
+              "onScreen": true,
+              "depth": 28.84,
+              "world": {
+                "x": 0,
+                "y": 12,
+                "z": -2
+              }
+            }
+          },
+          {
+            "at": "oracle pose approach-14m",
+            "pose": "teleport(0,34)+face(0,20)",
+            "player": {
+              "x": 0,
+              "y": 0.3,
+              "z": 34
+            },
+            "camDist": 7.61,
+            "camera": {
+              "x": 0,
+              "y": 3.71,
+              "z": 40.8
+            },
+            "planes": [
+              {
+                "id": "blockade_1/tex256x128@MeshBasicMaterial",
+                "worldW": 3,
+                "worldH": 1.3,
+                "dist": 126.16,
+                "center": [
+                  118,
+                  6.3,
+                  -3.8
+                ],
+                "screenAreaFrac": 0,
+                "lowerThirdFrac": 0,
+                "depth": 42.51,
+                "playerBand": {
+                  "playerAt": [
+                    0,
+                    0.3,
+                    34
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    -11.1,
+                    -10
+                  ]
+                },
+                "onScreen": false,
+                "inFrontOfTower": false
+              },
+              {
+                "id": "abbey_13/tex256x128@MeshBasicMaterial",
+                "worldW": 3.6,
+                "worldH": 1.5,
+                "dist": 12.38,
+                "center": [
+                  0,
+                  4,
+                  28.4
+                ],
+                "screenAreaFrac": 0.021,
+                "lowerThirdFrac": 0,
+                "depth": 11.925,
+                "playerBand": {
+                  "playerAt": [
+                    0,
+                    0.3,
+                    34
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    21.1,
+                    22.2
+                  ]
+                },
+                "onScreen": true,
+                "inFrontOfTower": true
+              },
+              {
+                "id": "props_7/tex256x128@MeshBasicMaterial",
+                "worldW": 2.91,
+                "worldH": 1.23,
+                "dist": 13.83,
+                "center": [
+                  12,
+                  2.4,
+                  34.1
+                ],
+                "screenAreaFrac": 0,
+                "lowerThirdFrac": 0,
+                "depth": 6.855,
+                "playerBand": {
+                  "playerAt": [
+                    0,
+                    0.3,
+                    34
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    26.7,
+                    27.8
+                  ]
+                },
+                "onScreen": false,
+                "inFrontOfTower": true
+              },
+              {
+                "id": "props_8/tex256x128@MeshBasicMaterial",
+                "worldW": 2.91,
+                "worldH": 1.23,
+                "dist": 49.87,
+                "center": [
+                  22,
+                  2.5,
+                  -3.9
+                ],
+                "screenAreaFrac": 0.001,
+                "lowerThirdFrac": 0,
+                "depth": 43.635,
+                "playerBand": {
+                  "playerAt": [
+                    0,
+                    0.3,
+                    34
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    -11.3,
+                    -10.2
+                  ]
+                },
+                "onScreen": true,
+                "inFrontOfTower": false
+              },
+              {
+                "id": "props_9/tex256x128@MeshBasicMaterial",
+                "worldW": 2.91,
+                "worldH": 1.23,
+                "dist": 70.87,
+                "center": [
+                  -4,
+                  2.1,
+                  -29.9
+                ],
+                "screenAreaFrac": 0,
+                "lowerThirdFrac": 0,
+                "depth": 68.917,
+                "playerBand": {
+                  "playerAt": [
+                    0,
+                    0.3,
+                    34
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    -37.3,
+                    -36.2
+                  ]
+                },
+                "onScreen": true,
+                "inFrontOfTower": false
+              },
+              {
+                "id": "props_10/tex256x128@MeshBasicMaterial",
+                "worldW": 2.91,
+                "worldH": 1.23,
+                "dist": 56.1,
+                "center": [
+                  -56,
+                  1.9,
+                  38.1
+                ],
+                "screenAreaFrac": 0,
+                "lowerThirdFrac": 0,
+                "depth": 3.107,
+                "playerBand": {
+                  "playerAt": [
+                    0,
+                    0.3,
+                    34
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    30.7,
+                    31.8
+                  ]
+                },
+                "onScreen": false,
+                "inFrontOfTower": true
+              }
+            ],
+            "tower": {
+              "x": 640,
+              "y": 33,
+              "onScreen": true,
+              "depth": 39.41,
+              "world": {
+                "x": 0,
+                "y": 12,
+                "z": -2
+              }
+            }
+          },
+          {
+            "at": "oracle pose spawn",
+            "pose": "teleport(-12,52)+face(0,20)",
+            "player": {
+              "x": -12,
+              "y": -0.33,
+              "z": 52
+            },
+            "camDist": 7.95,
+            "camera": {
+              "x": -11.76,
+              "y": 3.04,
+              "z": 59.2
+            },
+            "planes": [
+              {
+                "id": "blockade_1/tex256x128@MeshBasicMaterial",
+                "worldW": 3,
+                "worldH": 1.3,
+                "dist": 144.26,
+                "center": [
+                  118,
+                  6.3,
+                  -3.8
+                ],
+                "screenAreaFrac": 0,
+                "lowerThirdFrac": 0,
+                "depth": 55.998,
+                "playerBand": {
+                  "playerAt": [
+                    -12,
+                    -0.3,
+                    52
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    -11.5,
+                    -10.4
+                  ]
+                },
+                "onScreen": false,
+                "inFrontOfTower": true
+              },
+              {
+                "id": "abbey_13/tex256x128@MeshBasicMaterial",
+                "worldW": 3.6,
+                "worldH": 1.5,
+                "dist": 32.96,
+                "center": [
+                  0,
+                  4,
+                  28.4
+                ],
+                "screenAreaFrac": 0.004,
+                "lowerThirdFrac": 0,
+                "depth": 29.218,
+                "playerBand": {
+                  "playerAt": [
+                    -12,
+                    -0.3,
+                    52
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    20.7,
+                    21.8
+                  ]
+                },
+                "onScreen": true,
+                "inFrontOfTower": true
+              },
+              {
+                "id": "props_7/tex256x128@MeshBasicMaterial",
+                "worldW": 2.91,
+                "worldH": 1.23,
+                "dist": 34.6,
+                "center": [
+                  12,
+                  2.4,
+                  34.1
+                ],
+                "screenAreaFrac": 0,
+                "lowerThirdFrac": 0,
+                "depth": 23.753,
+                "playerBand": {
+                  "playerAt": [
+                    -12,
+                    -0.3,
+                    52
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    26.3,
+                    27.4
+                  ]
+                },
+                "onScreen": false,
+                "inFrontOfTower": true
+              },
+              {
+                "id": "props_8/tex256x128@MeshBasicMaterial",
+                "worldW": 2.91,
+                "worldH": 1.23,
+                "dist": 71.6,
+                "center": [
+                  22,
+                  2.5,
+                  -3.9
+                ],
+                "screenAreaFrac": 0.001,
+                "lowerThirdFrac": 0,
+                "depth": 60.217,
+                "playerBand": {
+                  "playerAt": [
+                    -12,
+                    -0.3,
+                    52
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    -11.7,
+                    -10.6
+                  ]
+                },
+                "onScreen": true,
+                "inFrontOfTower": false
+              },
+              {
+                "id": "props_9/tex256x128@MeshBasicMaterial",
+                "worldW": 2.91,
+                "worldH": 1.23,
+                "dist": 89.48,
+                "center": [
+                  -4,
+                  2.1,
+                  -29.9
+                ],
+                "screenAreaFrac": 0,
+                "lowerThirdFrac": 0,
+                "depth": 86.348,
+                "playerBand": {
+                  "playerAt": [
+                    -12,
+                    -0.3,
+                    52
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    -37.7,
+                    -36.6
+                  ]
+                },
+                "onScreen": true,
+                "inFrontOfTower": false
+              },
+              {
+                "id": "props_10/tex256x128@MeshBasicMaterial",
+                "worldW": 2.91,
+                "worldH": 1.23,
+                "dist": 49.05,
+                "center": [
+                  -56,
+                  1.9,
+                  38.1
+                ],
+                "screenAreaFrac": 0,
+                "lowerThirdFrac": 0,
+                "depth": 22.205,
+                "playerBand": {
+                  "playerAt": [
+                    -12,
+                    -0.3,
+                    52
+                  ],
+                  "playerZwhereCameraCrossesSlab": [
+                    30.3,
+                    31.4
+                  ]
+                },
+                "onScreen": false,
+                "inFrontOfTower": true
+              }
+            ],
+            "tower": {
+              "x": 808,
+              "y": 73,
+              "onScreen": true,
+              "depth": 56.73,
+              "world": {
+                "x": 0,
+                "y": 12,
+                "z": -2
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T-C10",
+      "severity": "P1",
+      "title": "Continuous video of C1–C9 (<10 MB) + contact sheet",
+      "result": "PASS",
+      "expected": "",
+      "actual": "1600 frames, 235.3s at real 6.8 fps capture, 8.0 MB, contact sheet ok",
+      "skipReason": "",
+      "evidence": [
+        "playtest.mp4",
+        "contact_sheet.jpg"
+      ],
+      "atSec": 1018.3,
+      "notEnforceable": false,
+      "data": {
+        "frames": 1600,
+        "dur": 235.295,
+        "fps": 6.8,
+        "bytes": 8412729
+      }
+    }
+  ],
+  "harnessNotes": [
+    "[P2] walk-incomplete-kobold-camp: Walk 'kobold-camp' timed out before arriving",
+    "[P2] walk-incomplete-to-mob: Walk 'to-mob' timed out before arriving",
+    "[P2] harness-teleport-used: Harness teleported the player (flagged, not gameplay physics)",
+    "[P2] walk-incomplete-camp-crawl: Walk 'camp-crawl' timed out before arriving",
+    "[P1] phase-timeout-C8-combat: Phase 'C8-combat' exceeded its time budget",
+    "[P2] walk-incomplete-mcbride-return: Walk 'mcbride-return' timed out before arriving",
+    "[P1] interact-failed-mcbride-turnin2: Interacting with mcbride did nothing",
+    "[P1] interact-failed-mcbride-turnin2:open: Interacting with mcbride did nothing",
+    "[P1] phase-timeout-C9-levelup: Phase 'C9-levelup' exceeded its time budget",
+    "[P2] walk-incomplete-mine: Walk 'mine' timed out before arriving",
+    "[P2] walk-incomplete-south-gate: Walk 'south-gate' timed out before arriving",
+    "[P1] b2-northshire-sign-plane: Giant lettered NORTHSHIRE sign plane still dominates a hero viewpoint (B2 geometry)"
+  ]
+}
