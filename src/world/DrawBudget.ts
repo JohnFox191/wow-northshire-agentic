@@ -129,7 +129,17 @@ export class DrawBudget {
 
   private lastCam = new THREE.Vector3();
 
-  /** Per-frame: pick near / lo / hidden per cell from the camera. A few hundred cheap tests. */
+  /**
+   * Per-frame: pick near / lo / hidden per cell from the camera. A few hundred cheap tests.
+   *
+   * A cell shows EITHER its full near mesh OR its lean far mesh — never both — and past the
+   * category's cull distance NEITHER is drawn, so a cell always pays exactly one draw call
+   * worth of CPU submission when it is on screen. (Measured lesson, canopy pose: an earlier
+   * version swapped `near` OFF at the lo distance, so every cell kept submitting a draw call
+   * forever and 25 extra draws cost 26 ms of SwiftShader CPU — more than the lean mesh saved.
+   * On this engine a draw call is ~1 ms of CPU, so the number of cells you chunk into is a
+   * real budget: fewer, bigger cells win.)
+   */
   update(camera: THREE.Camera): void {
     this.ticks++;
     this.lastCam.copy(camera.position);
@@ -145,7 +155,11 @@ export class DrawBudget {
         if (cell.seamHidden) { cell.near.visible = false; if (cell.far) cell.far.visible = false; continue; }
         const dx = p.x - cell.cx, dy = p.y - cell.cy, dz = p.z - cell.cz;
         const d = Math.sqrt(dx * dx + dy * dy + dz * dz) - cell.r;   // distance to nearest content
-        if (d > cu) { cell.near.visible = false; if (cell.far) cell.far.visible = false; continue; }
+        // A cell whose nearest content is beyond the FAR plane is behind the renderer's own
+        // depth cutoff — three.js frustum-culls it the same way (Sphere.intersectsFrustum
+        // rejects spheres further than `far`), so the governor's `far` tightens culling too.
+        const lim = Math.min(cu, (camera as THREE.PerspectiveCamera).far ?? Infinity);
+        if (d > lim) { cell.near.visible = false; if (cell.far) cell.far.visible = false; continue; }
         if (!cell.far) { cell.near.visible = true; continue; }
         const useLo = d > lo;
         cell.near.visible = !useLo;
@@ -300,16 +314,35 @@ export function chunkMesh(budget: DrawBudget, src: THREE.Mesh, o: ChunkOpts): TH
   const group = new THREE.Group();
   group.name = base;
   const cells: Cell[] = [];
-  const smax = Math.max(src.scale.x, src.scale.y, src.scale.z);
+  // The chunk geometry carries WORLD positions, so the group's effective world transform must
+  // be identity: parent it where src was, but set its local matrix to the INVERSE of the
+  // parent's world matrix (baking W already used src.matrixWorld, which includes the parent
+  // chain — every current caller is identity anyway, this just makes any future one correct).
+  // Cell centres/radii are world-space, so they stay honest for any source transform.
+  const nm = new THREE.Matrix3().setFromMatrix4(W);
   for (const [k, verts] of buckets) {
     const g = new THREE.BufferGeometry();
     for (const name of names) {
       const at2 = geo.getAttribute(name);
       const itemSize = at2.itemSize;
-      const arr = new Float32Array(verts.length * itemSize);
+      const Ctor = (at2.array.constructor as Float32ArrayConstructor);
+      const arr = new Ctor(verts.length * itemSize);
       for (let j = 0; j < verts.length; j++) {
         const vi = verts[j]!;
         for (let comp = 0; comp < itemSize; comp++) arr[j * itemSize + comp] = at2.getComponent(vi, comp);
+      }
+      if (name === 'position') {
+        const v = new THREE.Vector3();
+        for (let j = 0; j < verts.length; j += 3) {
+          v.set(arr[j]!, arr[j + 1]!, arr[j + 2]!).applyMatrix4(W);
+          arr[j] = v.x; arr[j + 1] = v.y; arr[j + 2] = v.z;
+        }
+      } else if (name === 'normal') {
+        const v = new THREE.Vector3();
+        for (let j = 0; j < verts.length; j += 3) {
+          v.set(arr[j]!, arr[j + 1]!, arr[j + 2]!).applyMatrix3(nm).normalize();
+          arr[j] = v.x; arr[j + 1] = v.y; arr[j + 2] = v.z;
+        }
       }
       g.setAttribute(name, new THREE.BufferAttribute(arr, itemSize, (at2 as THREE.BufferAttribute).normalized === true));
     }
@@ -322,12 +355,16 @@ export function chunkMesh(budget: DrawBudget, src: THREE.Mesh, o: ChunkOpts): TH
     let sx = 0, sy = 0, sz = 0;
     for (let j = 0; j < verts.length; j += 3) { at(a, verts[j]!); sx += a.x; sy += a.y; sz += a.z; }
     const n = verts.length / 3;
-    const rr = (g.boundingSphere ? g.boundingSphere.radius : 0) * smax + cell * 0.75;
+    // positions are world-baked, so the geometry's own bounding sphere is the true one
+    const rr = (g.boundingSphere ? g.boundingSphere.radius : 0) + cell * 0.5;
     cells.push({ near: mesh, far: null, cx: sx / n, cy: sy / n, cz: sz / n, r: rr, nFull: 1, seamHidden: false });
     group.add(mesh);
   }
-  group.position.copy(src.position); group.quaternion.copy(src.quaternion); group.scale.copy(src.scale);
-  if (parent) { parent.add(group); parent.remove(src); }
+  if (parent) {
+    parent.add(group); parent.remove(src);
+    group.matrixAutoUpdate = false;
+    group.matrix.copy(parent.matrixWorld).invert();   // parentWorld × this = identity → baked world verts are exact
+  }
   src.geometry.dispose();                   // chunks own fresh copies; the source buffer is dead
 
   budget._add({ name: base, instanced: false, cells, loDist: Infinity, cullDist: o.cullDist ?? Infinity, fracs: [1, 1], thinByDistance: false });

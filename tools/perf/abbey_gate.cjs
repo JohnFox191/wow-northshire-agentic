@@ -49,6 +49,7 @@ const VIEWS = {
   abbey: { x: 0, z: 34, look: [0, -6], note: 'plaza/gate hero view: cream facade + rose window' },
   approach: { x: 2, z: 52, look: [0, 12], note: 'lane approach looking north at the Abbey through copses' },
   plaza_wide: { x: -14, z: 40, look: [8, 4], note: 'plaza wide: well, carts, fences, copses' },
+  canopy: { x: 0, z: 30, look: [0, 10], canopy: true, note: 'under the nearest oak/pine canopy, camera pitched UP into the leaves' },
 };
 const VIEWS_ON = (process.env.VIEWS || 'abbey,approach').split(',').map((s) => s.trim()).filter(Boolean);
 const CONDITIONS = (process.env.CONDITIONS || 'adaptive:*;low:0.65;full:1.0;minimal:*;low:1.0')
@@ -215,6 +216,37 @@ const INIT_SCRIPT = () => {
       if (!gpu) gpu = await page.evaluate(() => { const c = document.createElement('canvas'); const gl = c.getContext('webgl2') || c.getContext('webgl'); if (!gl) return null; const d = gl.getExtension('WEBGL_debug_renderer_info'); return d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : null; }).catch(() => null);
       await page.evaluate(([x, z]) => window.__WOW_DEBUG__ && window.__WOW_DEBUG__.teleport(x, z), [view.x, view.z]).catch(() => {});
       await page.evaluate(([x, z]) => window.__WOW_DEBUG__ && window.__WOW_DEBUG__.aimAt(x, z), view.look).catch(() => {});
+      if (view.canopy) {
+        // Stand under the nearest real canopy instance and look UP into the leaves — the pose
+        // that would expose single-winding cards as holes if the DoubleSide material did not
+        // already shade back faces. Trees are found in the LIVE scene (name-agnostic: material
+        // alphaTest + instance height), so the identical code runs on the base build too.
+        const cinfo = await page.evaluate(() => {
+          const g = window.__game; if (!g || !g.scene || !g.player) return null;
+          const V = g.camera.position.constructor; const M = g.camera.matrixWorld.constructor;
+          const m = new M(); const pts = [];
+          g.scene.traverse((o) => {
+            if (!o.isInstancedMesh || !o.material || !(o.material.alphaTest > 0.3) || o.count < 50) return;
+            if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+            const bs = o.geometry.boundingSphere; if (!bs || bs.radius < 1.8) return;   // leaf-scale, not grass
+            o.updateWorldMatrix(true, false);
+            for (let i = 0; i < o.count; i++) {
+              o.getMatrixAt(i, m);
+              const p = new V().setFromMatrixPosition(m).applyMatrix4(o.matrixWorld);
+              pts.push({ x: p.x, y: p.y, z: p.z });
+            }
+          });
+          if (!pts.length) return null;
+          const pl = g.player.position;
+          pts.sort((a, b) => ((a.x - pl.x) ** 2 + (a.z - pl.z) ** 2) - ((b.x - pl.x) ** 2 + (b.z - pl.z) ** 2));
+          const t = pts[0];
+          window.__WOW_DEBUG__.teleport(t.x + 2.0, t.z - 2.0);
+          window.__WOW_DEBUG__.aimAt(t.x, t.z);
+          const cam = g.player; cam.camDist = 4.2; cam.camPitch = -0.5;   // negative = up (seat pose uses +0.32 for down)
+          return { tx: +t.x.toFixed(1), tz: +t.z.toFixed(1), trees: pts.length };
+        }).catch((e) => ({ err: String(e) }));
+        if (cinfo) console.log(`canopy pose: tree(${cinfo.tx},${cinfo.tz}) of ${cinfo.trees} candidates ${cinfo.err || ''}`);
+      }
       await page.waitForTimeout(SETTLE);
       const probe = await page.evaluate(() => window.__probe());
       const bundle = probe ? probe.bundle : null;

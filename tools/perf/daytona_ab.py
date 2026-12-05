@@ -27,6 +27,8 @@ def main() -> int:
     ap.add_argument("--new", required=True, help="host dir of the NEW dist")
     ap.add_argument("--out", required=True, help="host output dir")
     ap.add_argument("--name", default="perf-abbey-lod-ab")
+    ap.add_argument("--mode", choices=["ab", "gate"], default="ab",
+                    help="ab = interleaved A/B of both dists; gate = cost hide-ladder / conditions on --new only")
     ap.add_argument("--cpu", type=int, default=4)
     ap.add_argument("--mem", type=int, default=8)
     ap.add_argument("--disk", type=int, default=10)
@@ -43,9 +45,10 @@ def main() -> int:
     stage = out / "_stage"
     subprocess.run(["rm", "-rf", str(stage)], check=False)
     (stage / "dist_base").mkdir(parents=True); (stage / "dist_new").mkdir(parents=True)
-    subprocess.run(f"cp -r {base}/. {stage}/dist_base/ && cp -r {new}/. {stage}/dist_new/ && cp {here}/abbey_ab.cjs {stage}/", shell=True, check=True)
+    subprocess.run(f"cp -r {base}/. {stage}/dist_base/ && cp -r {new}/. {stage}/dist_new/ "
+                   f"&& cp {here}/abbey_ab.cjs {here}/abbey_gate.cjs {stage}/", shell=True, check=True)
     tar = out / "ab_stage.tar.gz"
-    subprocess.run(f"tar -czf {tar} -C {stage} dist_base dist_new abbey_ab.cjs", shell=True, check=True)
+    subprocess.run(f"tar -czf {tar} -C {stage} dist_base dist_new abbey_ab.cjs abbey_gate.cjs", shell=True, check=True)
     log(f"[stage] {tar.stat().st_size/1e6:.1f} MB")
 
     from daytona import Daytona, DaytonaConfig
@@ -68,15 +71,24 @@ def main() -> int:
         sb = client.v0.create(params, timeout=300)
         log(f"[create] {a.name} id={sb.id} state={sb.state}")
 
-        def run(cmd, to=300, check=True):
+        def run(cmd, to=300, check=True, cwd=None):
             log(f"[exec] {cmd[:220]}")
-            r = sb.process.exec(cmd, cwd="/app", timeout=int(to))
+            r = sb.process.exec(cmd, cwd=cwd, timeout=int(to))
             res = r.result or ""
             if r.exit_code not in (0, None) and check:
                 raise RuntimeError(f"exit {r.exit_code}: {cmd[:160]}\n{res[-3000:]}")
             return res
 
-        run("mkdir -p /app /app/out", 60)
+        # the sandbox may still be booting when create() returns; exec against a missing
+        # cwd (/app) or a not-yet-ready runner surfaces as a confusing fork/exec error
+        for _ in range(20):
+            try:
+                if run("echo READY; test -d /app && echo HAS_APP || echo NO_APP", 60, check=False).find("READY") >= 0:
+                    break
+            except Exception as e:  # noqa: BLE001
+                log(f"[wait] exec not ready: {e}")
+            time.sleep(4)
+        run("mkdir -p /app /app/out", 60, cwd=None)
         run("env DEBIAN_FRONTEND=noninteractive apt-get update -qq", 420)
         run("env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq chromium || "
             "env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq chromium-browser", 900)
@@ -89,17 +101,20 @@ def main() -> int:
         env = {"NODE_PATH": "/app/node_modules", "SEC": os.environ.get("SEC", "8"),
                "N": os.environ.get("N", "2"), "VIEWS": os.environ.get("VIEWS", "abbey,approach"),
                "CONDITIONS": os.environ.get("CONDITIONS", "low:0.65;full:1.0")}
-        log(f"[scenario] env {env}")
-        r = sb.process.exec("cd /app && node abbey_ab.cjs /app/dist_base /app/dist_new /app/out", cwd="/app",
-                            env=env, timeout=int(a.budget - (time.time() - t0) - 60))
+        log(f"[scenario] env {env} mode={a.mode}")
+        cmd = ("cd /app && node abbey_ab.cjs /app/dist_base /app/dist_new /app/out" if a.mode == "ab"
+               else 'cd /app && DIST=/app/dist_new PORT=4711 node abbey_gate.cjs "" /app/out')
+        r = sb.process.exec(cmd, cwd="/app", env=env, timeout=int(a.budget - (time.time() - t0) - 60))
         log("[scenario output]\n" + (r.result or "")[-6000:])
-        for f in ("ab_results.json",):
+        listing = run("cd /app/out && ls -1", 60, check=False)
+        for f in [n.strip() for n in listing.splitlines() if n.strip()]:
             try:
-                (out / f).write_text(sb.fs.download_file(f"/app/out/{f}"))
-                log(f"[download] /app/out/{f} -> {out/f}")
+                data = sb.fs.download_file(f"/app/out/{f}")
+                (out / f).write_bytes(data if isinstance(data, (bytes, bytearray)) else str(data).encode())
+                log(f"[download] /app/out/{f}")
             except Exception as e:  # noqa: BLE001
                 log(f"[download] {f} failed: {e}")
-        res = out / "ab_results.json"
+        res = out / ("ab_results.json" if a.mode == "ab" else "gate_results.json")
         if res.exists():
             print(json.dumps(json.loads(res.read_text())))
         return 0

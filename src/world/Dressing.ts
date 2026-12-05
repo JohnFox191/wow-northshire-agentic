@@ -77,9 +77,16 @@ export interface Dressing {
   setTier(level: 0 | 1 | 2): void;
 }
 
-/** grid edge for the chunked categories: big enough that a 55° frustum sees only a few cells,
- *  small enough that a cell is a fraction of the screen (measured: see playtests/round3) */
-const CELL = 55;
+/** grid edge for the broad sparse categories (bush/rock/crop/props). This is NOT chosen by
+ *  "what looks culled" — it is a draw-call budget: on SwiftShader each submitted draw call
+ *  costs ~0.5-1 ms of CPU no matter how few triangles it carries, and the canopy pose (camera
+ *  pitched up: the frustum then spans most of the map) measured 535 draws at CELL 55 against
+ *  the base's 89, i.e. 2.5 fps vs 3.7. 90 m cells keep the off-frustum win (the Abbey hero
+ *  view still rejects everything behind/beside it) at ~a quarter of the cell count. */
+const CELL = 90;
+/** trees get a tighter grid: they are the one category whose cull is worth the extra calls,
+ *  a copse cell is 60-300 leaf cards and the hero views are all tree-framed */
+const TREE_CELL = 55;
 /** oak limbs are stubby and live INSIDE the leaf mass: past this they are sub-pixel noise */
 const LIMB_FAR = 48;
 /** 1 m grass cards: gone from the frame at this range long before they leave the frustum */
@@ -182,7 +189,7 @@ export function buildDressing(ctx: Ctx, mats: Mats, budget: DrawBudget): Dressin
   trunks.instanceMatrix.needsUpdate = true;
   trunks.name = 'oakTrunk';
   g.add(trunks);
-  chunkInstanced(budget, trunks, { cell: CELL });
+  chunkInstanced(budget, trunks, { cell: TREE_CELL });
 
   // ---- scaffold limbs (NOTES_ART_FLORA §2): bare oak trunks carry 5 stubby limbs that
   // run out into the leaf mass. Without them every tree is a perfect lollipop.
@@ -210,7 +217,7 @@ export function buildDressing(ctx: Ctx, mats: Mats, budget: DrawBudget): Dressin
     limbs.instanceMatrix.needsUpdate = true;
     limbs.name = 'oakLimb';
     g.add(limbs);
-    chunkInstanced(budget, limbs, { cell: CELL, cullDist: LIMB_FAR });
+    chunkInstanced(budget, limbs, { cell: TREE_CELL, cullDist: LIMB_FAR });
   }
 
   // canopy: crossed leaf cards per tree — one instanced draw, and some plane always presents
@@ -244,7 +251,7 @@ export function buildDressing(ctx: Ctx, mats: Mats, budget: DrawBudget): Dressin
   if (canopy.instanceColor) canopy.instanceColor.needsUpdate = true;
   canopy.name = 'oakCanopy';
   g.add(canopy);
-  chunkInstanced(budget, canopy, { cell: CELL, loGeometry: canopyLo, loDist: LO_FAR });
+  chunkInstanced(budget, canopy, { cell: TREE_CELL, loGeometry: canopyLo, loDist: LO_FAR });
 
   // ---------------------------------------------------------------- pines (rim forest)
   const pinePts: Array<[number, number]> = [];
@@ -295,8 +302,8 @@ export function buildDressing(ctx: Ctx, mats: Mats, budget: DrawBudget): Dressin
   if (pineCrown.instanceColor) pineCrown.instanceColor.needsUpdate = true;
   pineCrown.name = 'pineCrown'; pineTrunks.name = 'pineTrunk';
   g.add(pineCrown, pineTrunks);
-  chunkInstanced(budget, pineCrown, { cell: CELL, loGeometry: crownLo, loDist: LO_FAR, fracs: [0.6, 0.3] });
-  chunkInstanced(budget, pineTrunks, { cell: CELL, fracs: [0.6, 0.3] });
+  chunkInstanced(budget, pineCrown, { cell: TREE_CELL, loGeometry: crownLo, loDist: LO_FAR, fracs: [0.6, 0.3] });
+  chunkInstanced(budget, pineTrunks, { cell: TREE_CELL, fracs: [0.6, 0.3] });
 
   // ---------------------------------------------------------------- grass cards
   const N_GRASS = 1700;
@@ -444,7 +451,7 @@ export function buildDressing(ctx: Ctx, mats: Mats, budget: DrawBudget): Dressin
     if (crops.instanceColor) crops.instanceColor.needsUpdate = true;
     crops.name = 'cropRow';
     g.add(crops);
-    chunkInstanced(budget, crops, { cell: CELL, cullDist: CROP_FAR, fracs: [0, 0] });
+    chunkInstanced(budget, crops, { cell: CELL, cullDist: Math.min(CROP_FAR, 140), fracs: [0, 0] });
   }
 
   // fence along the farm road + abbey garden + farm plots
@@ -578,7 +585,7 @@ export function buildDressing(ctx: Ctx, mats: Mats, budget: DrawBudget): Dressin
   // merged mesh whose parts span the valley carries a valley-sized bounding sphere and is
   // therefore never culled. Chunking the merged RESULT keeps the per-material merge and gets
   // the culling back (the graveyard does not draw when the player is at the mine).
-  for (const m of props.children.slice()) if ((m as THREE.Mesh).isMesh) chunkMesh(budget, m as THREE.Mesh, { cell: CELL });
+  for (const m of props.children.slice()) if ((m as THREE.Mesh).isMesh) chunkMesh(budget, m as THREE.Mesh, { cell: CELL, cullDist: 150 });
 
   const setTier = (level: 0 | 1 | 2): void => { budget.setLevel(level); };
   return { group: g, grass: grassCards, windU: wU, budget, setTier };
