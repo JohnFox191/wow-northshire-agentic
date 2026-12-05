@@ -37,6 +37,10 @@ export class Game implements GameContract {
   headless = params.get('headless') === '1';
   /** ?perf=1 — force the low tier from boot (Daytona perf runs) */
   perf = params.get('perf') === '1';
+  /** ?tier=full|low|minimal — force AND lock a tier for deterministic benchmarking.
+   *  No shipped URL uses this; the ?tier-less default path keeps the live auto-governor.
+   *  (Render Performance & SwiftShader FPS Lead — bench hook.) */
+  tierLock = ['full', 'low', 'minimal'].includes((params.get('tier') || '').toLowerCase());
   time = 0;
 
   private systems: System[] = [];
@@ -88,6 +92,14 @@ export class Game implements GameContract {
     // P0 perf (CI1 addendum): ?perf=1 forces the low tier from start — AFTER system inits, so
     // World's own ?perf hook (setPixelRatio 0.85) cannot out-rank the governor's viewport.
     if (this.perf) this.setTier('low');
+    // ?tier=full|low|minimal — force AND lock one tier (deterministic FPS bench +
+    // before/after art A/B). setTier still steps down to low/minimal; ?tier=full simply
+    // freezes the default high tier. The lock then stops the live governor.
+    const tierParam = (params.get('tier') || '').toLowerCase();
+    if (tierParam === 'full' || tierParam === 'low' || tierParam === 'minimal') {
+      this.setTier(tierParam as QualityTier);
+      this.tierLock = true;
+    }
     this.bus.emit('game.ready', undefined);
     let last = performance.now();
     const loop = (now: number) => {
@@ -114,6 +126,7 @@ export class Game implements GameContract {
    *                                 by reading quality.lowFx/tier).
    */
   private sampleFps(raw: number, now: number): void {
+    if (this.tierLock) return;                        // bench: tier frozen — never retune
     if (raw <= 0 || raw > 2) return;                   // skip hidden-tab rAF pauses entirely
     this.fpsSamples.push(1 / raw);
     if (this.fpsSamples.length > 30) this.fpsSamples.shift();
