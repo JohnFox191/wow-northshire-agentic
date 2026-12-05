@@ -209,3 +209,19 @@ native numbers still published.** Concretely:
    implausible enough to be worth measuring rather than accepting, and if `world/Group` is
    `Kit.flat`-able that is Round 2's structural work. Both are asked for as *mergeability verdicts
    with numbers*, not as optimism.
+
+## 8. Corrections from `gameplay-data`'s close-out
+
+- **B12 FIXED, and it was never DPS.** Time-to-kill **14.1 → 7.0 `sim` s**, and the number that
+  decides Round 1 — **quest accept → Level 2 — 224 → 170 `sim` s**. The fix wave was four mechanisms,
+  including the respawn-behind-corpse starvation I recorded in the B12 CORRECTION. Their honest labelling
+  deserves noting: the 14.1 s *before* figure came off a live `vite dev` server where HMR could have
+  applied edits mid-run, so it is marked weak and kept only as a cross-check; the after figures are
+  production-bundle branch builds and a merged-SHA control.
+- **B29 is withdrawn as a non-defect.** I assigned it from a fleet observation ("no `loot.acquired` on
+  corpse loot while money rises"); the lane adjudicated it with a working instrument rather than an
+  argument, and it is not a defect. Lesson for me as much as anyone: an absence observed by one tool is
+  a hypothesis until a second instrument reproduces it.
+- **B10 hero avatar rebuild landed**, committed by `gameplay-data` on behalf of the finished
+  `GV-AVATAR` worker with attribution — the pattern I have now asked them to repeat for a silent
+  worker's uncommitted audio diff.
