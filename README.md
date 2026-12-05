@@ -44,30 +44,43 @@ Northshire Abbey (rose window, bell tower, interiors), cobble roads, the Northsh
 
 ## Performance on software rasterisers — honest numbers
 
-The original target was **≥10 fps at native 1280×720 on SwiftShader**. **It was not met, and it is not reachable in this scene at any quality tier on cloud SwiftShader.** Measured, lock-held tiers, wall-clock `rAF` in cloud sandboxes:
+**The original target — ≥10 fps at CSS 1280×720 on SwiftShader — is not met at the Abbey, and we have now measured why.** Round 2 failed the restated gate outright (adaptive governor: **5.5 fps idle**, **20 % of frames over 250 ms**, against ≥10 fps and ≤5 %). Round 2b then swept the only lever that has ever moved pixels, in Daytona cloud sandboxes, wall-clock `rAF`, two samples per cell, tiers lock-held:
 
-| Tier | Effective Mpx | fps | fps per Mpx |
+| `renderScale` | effective Mpx | Abbey exterior fps | open-field fps |
 |---|---|---|---|
-| `full` | 0.92 | **1.6** | 1.7 |
-| `low` | 0.67 | **2.4** | 3.6 |
-| `minimal` | 0.28 | **4.0** | 14.3 |
+| **1.0 (native, published unsoftened)** | 0.922 | **3.0 / 3.1** | 4.6 / 5.0 |
+| 0.55 (shipped floor) | 0.279 | 5.1 / 5.2 | 7.7 / 7.8 |
+| 0.45 | 0.187 | 6.0 / 6.0 | 8.9 / 9.4 |
+| 0.40 | 0.148 | 6.5 / 6.3 | 9.5 / 9.7 |
+| **0.33 (deepest tested)** | 0.100 | **6.7 / 6.8 — fails** | **10.7 / 10.2 — passes** |
 
-The cost is **fill rate** (software-rasterising up to 0.92 Mpx), not game logic: with rendering disabled the same build runs ≈59 fps, and the heaviest pose draws only ~193 calls / 94k triangles. So the shipped game uses an **adaptive `renderScale`** (floor 0.55) that keeps a 720p *window* while rendering fewer pixels, and the acceptance gate was restated in the open — **≥10 fps at CSS 1280×720 with adaptive scaling on, plus a pacing criterion that no more than 5% of frames exceed 250 ms** — with the native `renderScale = 1.0` row still published and unsoftened. Full reasoning: `docs/REVIEW_ROUND_1.md` §7.
+So the bar **is** reachable on this hardware — in ordinary terrain, at a soft 0.10 Mpx buffer — and **the Abbey plaza, the game's hero location, is 1.5× too expensive**. The cause is named, not atmospheric. At identical pixel counts (0.279 Mpx, identical framebuffer):
+
+| pose | fps | draw calls | layers of overdraw per pixel |
+|---|---|---|---|
+| mine chamber | 9.0 / 9.2 | **56** | 2.25 |
+| open field | 8.1 / 8.2 | 223 | 1.47 |
+| **Abbey exterior** | **5.3 / 5.4** | **415** | **13.71** |
+
+Nine objects cover the whole frame at once at the Abbey — two ground-dressing planes, seven Abbey meshes, one prop and the sky dome — and a software rasteriser has no early-Z, so occlusion cannot rescue any of them. Game logic is not the bottleneck: with rendering disabled the same build runs ≈59 fps.
+
+**And the stutter was never the steady-state renderer.** Classified over a 45-second window: the adaptive governor boots at `full` and takes **28.2 s** to descend `full → low → minimal`, producing **36.9 %** of frames over 250 ms, where a fixed floor of 0.40 produces **1.1 %** and steady state is 0 %. A player's first 28 seconds were the worst 28 seconds in the game, and the windows that reported "20 % stutter" were measuring the governor, not the renderer. Both halves are open and tracked as `B41` (governor boot policy) and `B42` (Abbey overdraw), with a dressing-seam experiment running to decide whether the honest ship sentence is *"met after deleting geometry nobody sees"* or *"not met — here is the sweep."* No third restatement either way.
 
 ## Known gaps (deliberately unfixed, with reasons)
 
 - **There is no equip system.** `equip` exists only as tooltip text, so a chosen reward is *kept, never worn* (`B35`). Chosen turn-in rewards are exempt from the bag cap so you always receive what you paid a quest for; the canonical fix (an equip sink, or a vendor-sold bag) is scoped for the next phase, not patched late.
 - **Bag capacity is 6** — the vanilla general-inventory anchor. Quest items and turn-in rewards bypass it; junk does not.
-- **An oversized zone-name plate can fill the frame at the Abbey plaza** (`B2`, reopened after a false pass). Legible in some stills; not yet resolved.
+- **Standing on the Abbey plaza puts the welcome sign in your face** (`B40`, formerly `B2`). The board itself is correct — 3.6 × 1.5 m on a 7 m gateway, legible from the road and from the spawn — but the third-person camera trails the player by 7.4 m, so in a ~2.5 m band of plaza positions it parks directly behind the sign and the sign fills the frame. Systemic cause: **the camera has no collision.** The fix is camera-aware, not a smaller sign. (This row carried five different verdicts before anyone read the camera rig.)
+- **Mine entrance readability is currently `UNMEASURED`** (`B3`, with `B30`–`B32`). Round 2's mine stills turned out to be **death screens** — the avatar had died, and `#death-overlay` dims the world deliberately, so a "near-black" oracle reading was correct arithmetic on an invalid frame. Earlier `FIXED` verdicts were made on other builds. Alive stills are owed.
 - **Mine interior artefacts** (`B30` raw-terrain checkerboard chamber walls, `B31` a black void cube) and a floating indoor quest marker (`B32`) are open.
 - Forma props still use their exported flat materials; rebinding them to the world's atlas/Lambert set is a named follow-up.
 
 ## Evidence, not vibes
 
-Every claim above came from a machine you can re-run. Playtest videos and stills are genuine headless-Chromium (WebGL2/SwiftShader) CDP screencasts driven from **Daytona cloud sandboxes** — never generated media. Round 1 measured 13 scenarios at a frozen SHA with three locked perf tiers; harness rules that survived review: a sabotaged event tap must abort the run as `UNMEASURABLE` before row 1, `UNMEASURED` on any P0 row yields `INCONCLUSIVE` (never `PASS`), every timing claim names its clock (`wall` / `sim` / `frames`), and **every artifact records the SHA and build class it came from** (lane bundle / branch build / merged SHA) — because a test that passes against its own harness is not evidence about the shipped build.
+Every claim above came from a machine you can re-run. Playtest videos and stills are genuine headless-Chromium (WebGL2/SwiftShader) CDP screencasts driven from **Daytona cloud sandboxes** — never generated media. Round 1 measured 13 scenarios at a frozen SHA with three locked perf tiers, and Round 2 ran the acceptance gate at `a391123` across 15 cloud sandboxes with an independently reconciled teardown; harness rules that survived review: a sabotaged event tap must abort the run as `UNMEASURABLE` before row 1, `UNMEASURED` on any P0 row yields `INCONCLUSIVE` (never `PASS`), every timing claim names its clock (`wall` / `sim` / `frames`), and **every artifact should record the SHA and build class it came from** (lane bundle / branch build / merged SHA) — because a test that passes against its own harness is not evidence about the shipped build. We enforce that unevenly and say so: Round 2b's four telemetry files carry a measurement `basis` but no SHA field, which is flagged against them, and four visual rows are `UNMEASURED` rather than quietly green.
 
 - `docs/REVIEW_ROUND_1.md` / `REVIEW_ROUND_2.md` — adversarial review rounds, including the defects that survived a first "fixed" verdict
-- `docs/BASELINE_DIRECTOR_CHECK.md` — canonical B1–B35 defect register
+- `docs/BASELINE_DIRECTOR_CHECK.md` — canonical B1–B42 defect register
 - `docs/LORE_AND_REFERENCES.md` — the lore bible (quest table, NPC quotes, palette, HUD spec)
 - `docs/GAME_DESIGN_AND_PLAN.md` + `docs/DESIGN_DECISIONS.md` — architecture & rulings
 - `docs/HARNESS_READINESS.md` + `docs/ROUND1_EVIDENCE_AUDIT.md` — what the harness can and cannot prove
