@@ -44,7 +44,15 @@ Northshire Abbey (rose window, bell tower, interiors), cobble roads, the Northsh
 
 ## Performance on software rasterisers — honest numbers
 
-**The original target — ≥10 fps at CSS 1280×720 on SwiftShader — is not met at the Abbey, and we have now measured both what causes it and what does not fix it.** Round 2 failed the restated gate outright (adaptive governor: **5.5 fps idle**, **20 % of frames over 250 ms**, against ≥10 fps and ≤5 %). Round 2b then swept the only lever that has ever moved pixels, in Daytona cloud sandboxes, wall-clock `rAF`, two samples per cell, tiers lock-held:
+**The original target — ≥10 fps at CSS 1280×720 on SwiftShader — is not met at the Abbey, and we have now measured both what causes it and what does not fix it.**
+
+An independent acceptance fleet, run blind on the frozen gate SHA and on the gate's own basis, reached the same
+verdict from different samples: **4.3 and 4.6 fps** at CSS 1280×720 with **27.1 % and 23.8 %** of frames over
+250 ms, and **1.6 / 1.7 fps with 100 % stalls** at native `renderScale = 1.0`. Its attribution travels with
+the numbers — across 15 samples spanning three bases, `fps × megapixels` varies by only **1.76×**, which is
+the signature of a rasterisation-bound CPU renderer rather than game logic — and it computes what passing
+would require: about **0.12 Mpx, i.e. `renderScale ≈ 0.36`**, below the shipped 0.55 floor. Two independent
+measurements of a failure are worth more than one confident one. Round 2 failed the restated gate outright (adaptive governor: **5.5 fps idle**, **20 % of frames over 250 ms**, against ≥10 fps and ≤5 %). Round 2b then swept the only lever that has ever moved pixels, in Daytona cloud sandboxes, wall-clock `rAF`, two samples per cell, tiers lock-held:
 
 | `renderScale` | effective Mpx | Abbey exterior fps | open-field fps |
 |---|---|---|---|
@@ -87,13 +95,21 @@ Every rung that removed only *layers* moved fps by −0.3 to +0.1 — inside the
 - **Mine entrance readability is currently `UNMEASURED`** (`B3`, with `B30`–`B32`). Round 2's mine stills turned out to be **death screens** — the avatar had died, and `#death-overlay` dims the world deliberately, so a "near-black" oracle reading was correct arithmetic on an invalid frame. Earlier `FIXED` verdicts were made on other builds. Alive stills are owed.
 - **Mine interior artefacts** (`B30` raw-terrain checkerboard chamber walls, `B31` a black void cube) and a floating indoor quest marker (`B32`) are open.
 - Forma props still use their exported flat materials; rebinding them to the world's atlas/Lambert set is a named follow-up.
+- **Corpse looting drops some clicks (`B38`, open).** Of 14 pick-confirmed clicks an acceptance fleet traced across six sandboxes, 4 opened the loot window, 6 correctly reported *Empty*, and **4 were dropped between the input queue draining and the window opening** — roughly 29 % of real attempts. An earlier "this was only the test harness" closure was wrong: the harness bug was genuine and the game-side drop is too. A green test proves the test.
+- **The camera looks where you drag it, but a bot cannot ask it to.** Pitch is right-mouse-hold only (`camPitch` clamped 0.03–1.15 rad), which is canonical for this game, and measured drags sweep the resting 14.09° up to 46.11° and back to 4.42°. What is missing is a debug seam for it, so harness-driven screenshots are yaw-only over the default tilt — filed as `HOOK-CAMPITCH`, not as a defect.
+- **Floating combat text no longer stacks into mush** (`UI-2`, fixed): damage numbers are keyed by target and kind so repeat hits reuse one rising number, and the rise/fade/punch are computed from the **simulation** clock instead of a wall-clock CSS animation — six hits on one target now draw one number instead of six overlapping ones, verified on the shipped bundle.
 - **Nameplates can no longer paint over windows** (`B39`, fixed): a named z-ladder plus a probe that asserts zero plate/window intersections using `elementFromPoint` — what the compositor actually puts on top, not what a stylesheet implies. Verified on the shipped bundle after the merge.
 - **Save→reload→resume restores quest state** (21/21 oracles across two real browser sessions, including partial kill-progress and the tracker text), so the hydration seam is closed rather than assumed.
 
 ## Functional state of the shipped build
 
 `tools/gameplay_smoke.cjs` on the integrated post-gate build (`GIT_SHA` stamped into its own JSON output):
-**85/85 admissible checks passed · 1 `UNMEASURABLE` · 0 console errors.** The one non-admissible row is the
+**85/85 admissible checks passed · 1 `UNMEASURABLE` · 0 console errors** — quoted with its run count, because
+the same build also returned **79/85** once on this host and the suite is not deterministic under load. Six
+rows in the corpse-loot → second-kill → crate-interaction chain failed together with the state snapshot reading
+`kills: 1, damageTaken: 105`: the shape of a run where the player dies mid-suite. An isolate-and-rebuild A/B
+initially blamed the change then in flight and was wrong, because it was one run per arm; re-running gave 85/85
+again. **A single run can raise a question but cannot answer one**, and this suite now carries that rule. The one non-admissible row is the
 frame rate: on this container it printed 10, 12 and 13 fps *on the same build within minutes*, so the tool now
 records the number and refuses to adjudicate it unless `FPS_ADMISSIBLE=1` is passed inside a low-load sandbox.
 That refusal earned its keep immediately — before it existed, the row had manufactured four false failures and
