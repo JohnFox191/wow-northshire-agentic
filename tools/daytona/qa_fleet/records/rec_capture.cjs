@@ -1774,6 +1774,9 @@ BEAT_DEFS.loot3 = {
 
   const summary = {
     scenario: 'rec_capture', url: URL_, url_used, tier_policy, served_bundle: servedBundle, page_build: ready.build,
+    // which commit of THIS driver filmed the row, so a pair can be checked for having been
+    // filmed by the same measurement code, not just the same game
+    driver_rev: process.env.REC_DRIVER_SHA || null,
     boot: ready, webgl_renderer: gl, ffmpeg: !missing.length, missing_bins: missing,
     crf: CRF, max_mb: MAX_MB, every_nth_frame: EVERY, jpeg_q: JPEG_Q,
     beats_requested: BEATS, viewport: `${W}x${H}`, beats: {}, ok: false,
