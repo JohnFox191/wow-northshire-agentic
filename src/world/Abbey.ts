@@ -48,9 +48,28 @@ export function buildAbbey(ctx: Ctx, mats: Mats): THREE.Group {
   // ---------------------------------------------------------------- nave shell
   const naveLen = NAVE_Z1 - NAVE_Z0;
   const naveCz = (NAVE_Z0 + NAVE_Z1) / 2;
-  // side walls (x = ±7) in three bays so we can leave window piers
+  // side walls (x = ±7) in bays with REAL window openings — V1-06/V2-11: the lancets were
+  // bright cards glued to a solid wall, so from outside they read as hairline scratches and
+  // from inside the hall never had window light. Each of the 4 bays now has a true hole
+  // (1.7 m × 4.0 m, sill at +4.7 under a lancet head), and the stained glass sits inside the
+  // reveal — glowing through from both sides, MeshBasic = lit at dusk without a light source.
+  const winZ: number[] = [];
+  for (let b = 0; b < 4; b++) winZ.push(NAVE_Z0 + 8 + b * 7.2);
+  const W_WIN = 0.85, Y0 = terrace + 4.7, Y1 = terrace + 8.7;
   for (const sx of [-1, 1]) {
-    k.boxTileM(M, T, NAVE_H, naveLen, { p: [sx * (NAVE_HW + T / 2), terrace + NAVE_H / 2, naveCz] }, 2.1, sx < 0 ? 1.0 : 0.97);
+    const wx = sx * (NAVE_HW + T / 2);
+    const tint = sx < 0 ? 1.0 : 0.97;
+    // full-height piers between the openings
+    let zc = NAVE_Z0;
+    for (const wz of winZ) {
+      const seg = wz - W_WIN - zc;
+      if (seg > 0.01) k.boxTileM(M, T, NAVE_H, seg, { p: [wx, terrace + NAVE_H / 2, zc + seg / 2] }, 2.1, tint);
+      // sill under the opening, head over it
+      k.boxTileM(M, T, Y0 - terrace, 2 * W_WIN, { p: [wx, terrace + (Y0 - terrace) / 2, wz] }, 2.1, tint);
+      k.boxTileM(M, T, terrace + NAVE_H - Y1, 2 * W_WIN, { p: [wx, (Y1 + terrace + NAVE_H) / 2, wz] }, 2.1, tint);
+      zc = wz + W_WIN;
+    }
+    k.boxTileM(M, T, NAVE_H, NAVE_Z1 - zc, { p: [wx, terrace + NAVE_H / 2, zc + (NAVE_Z1 - zc) / 2] }, 2.1, tint);
     // stepped buttresses
     for (let b = 0; b < 5; b++) {
       const bz = NAVE_Z0 + 4.5 + b * 7.2;
@@ -62,11 +81,26 @@ export function buildAbbey(ctx: Ctx, mats: Mats): THREE.Group {
     // plinth course
     k.boxTileM(M, 1.15, 0.9, naveLen + 1, { p: [sx * (NAVE_HW + 0.55), terrace + 0.45, naveCz] }, 1.8, 0.86);
   }
-  // north end wall (with a modest door for the back route)
-  k.boxTileM(M, ABBEY.naveWidth + 2 * T, NAVE_H, T, { p: [0, terrace + NAVE_H / 2, NAVE_Z0 - T / 2] }, 2.1, 0.93);
-  k.boxTileM(M, 2.6, 0.7, 1.3, { p: [0, terrace + 5.9, NAVE_Z0 - T / 2] }, 1.6, 1.0); // lintel over north door
-  for (const sx of [-1, 1]) k.boxTileM(M, 1.5, 3.6, 1.2, { p: [sx * 2.05, terrace + 1.8, NAVE_Z0 - T / 2] }, 1.6, 0.9);
-  k.boxTileM(M, 2.9, 1.1, 1.5, { p: [0, terrace + 4.05, NAVE_Z0 - T / 2] }, 1.5, 1.05); // arch block
+  // north end wall (with a modest door for the back route) — V1-07: the gable had NO window,
+  // so the nave read as a blind box from the north field. A lancet opening with lit glass now
+  // sits over the door arch; the reveal is real, the pane is emissive on both sides.
+  const NWALL_W = ABBEY.naveWidth + 2 * T, NZ = NAVE_Z0 - T / 2;
+  k.boxTileM(M, NWALL_W, 4.8, T, { p: [0, terrace + 2.4, NZ] }, 2.1, 0.93);                       // under course
+  k.boxTileM(M, (NWALL_W - 1.7) / 2, 5.7, T, { p: [-(NWALL_W + 1.7) / 4, terrace + 7.65, NZ] }, 2.1, 0.93); // jamb W
+  k.boxTileM(M, (NWALL_W - 1.7) / 2, 5.7, T, { p: [(NWALL_W + 1.7) / 4, terrace + 7.65, NZ] }, 2.1, 0.93);  // jamb E
+  k.boxTileM(M, NWALL_W, NAVE_H - 10.5, T, { p: [0, terrace + (10.5 + NAVE_H) / 2, NZ] }, 2.1, 0.93);        // head course
+  k.boxTileM(M, 2.6, 0.7, 1.3, { p: [0, terrace + 5.9, NZ] }, 1.6, 1.0); // lintel over north door
+  for (const sx of [-1, 1]) k.boxTileM(M, 1.5, 3.6, 1.2, { p: [sx * 2.05, terrace + 1.8, NZ] }, 1.6, 0.9);
+  k.boxTileM(M, 2.9, 1.1, 1.5, { p: [0, terrace + 4.05, NZ] }, 1.5, 1.05); // arch block
+  // the gable lancet: lit pane in the reveal + head
+  {
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 2.5), lancetMat(1));
+    (gl.material as THREE.MeshBasicMaterial).side = THREE.DoubleSide;
+    gl.position.set(0, terrace + 8.4, NZ);
+    g.add(gl);
+    k.boxTileM(M, 2.3, 0.4, 1.15, { p: [0, terrace + 6.15, NZ - 0.06] }, 1.5, 1.08); // sill band
+    k.coneT(M, 'limestone', 1.15, 1.15, 3, { p: [0, terrace + 10.6, NZ - 0.04], r: [0, Math.PI, 0] }, 1.4, 1.06);
+  }
   // north door leaf (open, swung)
   k.box(WOOD, 1.35, 3.4, 0.16, { p: [-1.5, terrace + 1.7, NAVE_Z0 - 1.1], r: [0, 0.9, 0] }, 0, 1);
 
@@ -113,19 +147,25 @@ export function buildAbbey(ctx: Ctx, mats: Mats): THREE.Group {
   }
   k.boxTileM(M, ABBEY.naveWidth + 2 * T + 0.4, 0.42, 0.8, { p: [0, terrace + 4.55, zf + 0.3] }, 1.5, 1.12);
 
-  // nave lancets, both sides
+  // nave lancets, both sides — the panes now stand IN the wall reveal (real openings cut in
+  // the side walls above), not glued to the outside face (V1-07/V2-11). From the courtyard the
+  // glass reads as light coming THROUGH the building; from inside it is the hall's daylight.
   for (const sx of [-1, 1]) {
     for (let b = 0; b < 4; b++) {
-      const wz = NAVE_Z0 + 8 + b * 7.2;
-      const wx = sx * (NAVE_HW + T + 0.06);
-      const wy = terrace + 6.55;
-      const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 3.1), lancetMat(b % 3));
+      const wz = winZ[b]!;
+      const wx = sx * (NAVE_HW + T / 2);   // wall centreline = the reveal
+      const wy = terrace + 6.7;
+      const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 3.5), lancetMat(b % 3));
       (gl.material as THREE.MeshBasicMaterial).side = THREE.DoubleSide;
       gl.position.set(wx, wy, wz);
       gl.rotation.y = sx < 0 ? -Math.PI / 2 : Math.PI / 2;
       g.add(gl);
-      k.boxTileM(M, 0.34, 3.7, 2.1, { p: [wx + sx * 0.04, wy, wz] }, 1.4, 1.09); // frame block
-      k.coneT(M, 'limestone', 1.05, 1.1, 3, { p: [wx + sx * 0.04, wy + 2.2, wz], r: [0, sx < 0 ? -Math.PI / 2 : Math.PI / 2, 0] }, 1.4, 1.06);
+      // outer trim that does NOT plug the hole: flanking jamb strips + sill + head cone
+      for (const tz of [-1, 1]) {
+        k.boxTileM(M, 0.42, 4.6, 0.5, { p: [wx + sx * 0.12, wy, wz + tz * 1.12] }, 1.4, 1.09);
+      }
+      k.boxTileM(M, 0.5, 0.34, 2.3, { p: [wx + sx * 0.14, terrace + 4.55, wz] }, 1.5, 1.12);   // sill
+      k.coneT(M, 'limestone', 1.05, 1.1, 3, { p: [wx + sx * 0.14, wy + 2.6, wz], r: [0, sx < 0 ? -Math.PI / 2 : Math.PI / 2, 0] }, 1.4, 1.06);
     }
   }
 
@@ -538,12 +578,13 @@ function buildRotunda(k: Kit, mats: Mats, terrace: number): void {
     k.boxTileM(stone, 1.1, 0.3, 1.1, { p: [px, floorY + 0.15, pz] }, 1.4, 1.02);
     k.boxTileM(stone, 1.0, 0.34, 1.0, { p: [px, archY + 0.17, pz] }, 1.4, 1.1);
   }
-  // ring: eight arch lintels tying the octagon together
+  // ring: eight arch lintels tying the octagon together — seated ON the capitals (V0-02's
+  // "floating shelf" read came from the old 0.3 m air gap between shaft cap and ring)
   for (let i = 0; i < 8; i++) {
     const ax = vx(i), az = vz(i), bx = vx((i + 1) % 8), bz = vz((i + 1) % 8);
     const mx = (ax + bx) / 2, mz = (az + bz) / 2;
     const ang = Math.atan2(bx - ax, bz - az);
-    k.boxTileM(stone, 0.62, 0.62, side + 0.5, { p: [mx, archY + 0.66, mz], r: [0, ang, 0] }, 1.5, 1.08);
+    k.boxTileM(stone, 0.62, 0.66, side + 0.5, { p: [mx, archY + 0.33, mz], r: [0, ang, 0] }, 1.5, 1.08);
   }
   // the four DIAGONAL faces are solid plaster with a blind arcade (niche-bust alcoves);
   // the four CARDINAL faces stay open so the nave and transept axes run through the rotunda
@@ -553,7 +594,7 @@ function buildRotunda(k: Kit, mats: Mats, terrace: number): void {
     const mx = (ax + bx) / 2, mz = (az + bz) / 2;
     const ang = Math.atan2(bx - ax, bz - az);
     if (diagonal) {
-      k.add(geoQuad(side, archY - floorY - 0.3, 1.7), plaster, { p: [mx, floorY + (archY - floorY - 0.3) / 2, mz], r: [0, ang + Math.PI, 0] }, 1.02);
+      k.add(geoQuad(side, archY - floorY, 1.7), plaster, { p: [mx, floorY + (archY - floorY) / 2, mz], r: [0, ang + Math.PI, 0] }, 1.02);
       // the arch head reads as a dark half-lobed recess set into the panel
       k.add(geoQuad(side * 0.52, 2.1, 0), niche, { p: [mx, floorY + 1.5, mz], r: [0, ang + Math.PI, 0] }, 1);
     } else {
@@ -561,8 +602,8 @@ function buildRotunda(k: Kit, mats: Mats, terrace: number): void {
       k.add(geoQuad(side * 0.78, 1.5, 0), swag, { p: [mx, archY - 1.05, mz], r: [0, ang + Math.PI, 0] }, 1.04);
     }
   }
-  // eight-faced clerestory drum + its light wells
-  const drumY = archY + 1.0, drumH = 2.0, drumR = R * Math.cos(Math.PI / 8);
+  // eight-faced clerestory drum + its light wells (seated directly on the ring course)
+  const drumY = archY + 0.66, drumH = 2.0, drumR = R * Math.cos(Math.PI / 8);
   for (let i = 0; i < 8; i++) {
     const a = (i * 45) * Math.PI / 180;
     const px = cx + Math.cos(a) * (drumR - 0.16), pz = cz + Math.sin(a) * (drumR - 0.16);
