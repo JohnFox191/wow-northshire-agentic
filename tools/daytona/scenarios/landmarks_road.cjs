@@ -65,7 +65,12 @@ fs.mkdirSync(OUT, { recursive: true });
 const FAMILY_SRC = '/app/src/world/landmarks/RoadMarkers.ts';
 const GLBS = ['signpost_4way', 'signpost_single', 'stone_boundary_wall', 'field_fence', 'wolf_den_rocks']
   .map((n) => '/app/public/models/landmarks/road/' + n + '.glb');
-const FOOTPRINTS = { wolf_den_rocks: [1.75, 1.4], stone_boundary_wall: [2.1, 0.55], field_fence: [2.1, 0.55], signpost_4way: [0.5, 0.5], signpost_single: [0.5, 0.5] };
+// Half-extents MEASURED from each committed .glb's POSITION accessor min/max (see
+// docs/references/forma/renders/landmarks/road/ for the same models as renders), because
+// an assumed radius would under- or over-state exactly what has to be grounded. The
+// signpost boxes include their ARMS, which are up in the air, so their live relief is a
+// pessimistic ceiling on what the post base actually sees.
+const FOOTPRINTS = { wolf_den_rocks: [1.86, 1.97], stone_boundary_wall: [2.07, 0.46], field_fence: [2.13, 0.35], signpost_4way: [0.74, 0.88], signpost_single: [0.51, 0.58] };
 
 const sha256 = (f) => { try { return crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 16); } catch (e) { return 'unreadable:' + (e && e.code); } };
 const bytes = (f) => { try { return fs.statSync(f).size; } catch (e) { return null; } };
@@ -315,7 +320,7 @@ function rmse(fa, fb) {
       // host-side `npm run build` of the same commit even though .git is stripped here.
       dist_bundle_sha256_16: Object.fromEntries(ownDist.map((f) => [f, sha256('/app/dist/assets/' + f)])),
       glb_sha256_16: Object.fromEntries(GLBS.map((f) => [path.basename(f), sha256(f)])),
-      glb_bytes: Object.fromEntries(GLBS.map((f) => bytes(f))),
+      glb_bytes: Object.fromEntries(GLBS.map((f) => [path.basename(f), bytes(f)])),
       note: 'vite __BUILD_SHA__ resolves from `git rev-parse` inside the sandbox, and .git is stripped from the uploaded tarball, so page build reads "unknown" unless BUILD_SHA was exported. The sha256_16 columns above identify the exact bytes of THIS worker\'s files as they sat in the sandbox that produced these pixels.',
     };
     const errorsAtBoot = errors.length;

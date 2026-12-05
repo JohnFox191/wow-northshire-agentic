@@ -24,7 +24,7 @@ const { spawn } = require('child_process');
 const URL_ = process.argv[2] || 'http://127.0.0.1:4173/';
 const OUT = process.argv[3] || '/app/artifacts';
 // Leave room for marker flush + artifact copy inside the pipeline's 240 s step.
-const DEADLINE_MS = Number(process.env.ROAD_SMOKE_DEADLINE_MS || 212000);
+const DEADLINE_MS = Number(process.env.ROAD_SMOKE_DEADLINE_MS || 220000);
 const SMOKE = '/app/tools/gameplay_smoke.cjs';
 const SMOKE_OUT = '/app/playtests/dev';
 const LOG = path.join(OUT, 'gameplay_smoke_output.txt');
@@ -62,13 +62,27 @@ function harvest(log) {
 (async () => {
   const t0 = Date.now();
   try { fs.unlinkSync(MARK); } catch (e) { /* fresh */ }
+  // ENVIRONMENT SHIM (reported, not hidden): tools/gameplay_smoke.cjs requires
+  // '/usr/local/lib/node_modules/playwright-core' by ABSOLUTE path — that is the host
+  // global install, and it does not exist inside a Daytona sandbox, where the pipeline
+  // npm-installs playwright-core into /app/node_modules. Without this the smoke dies in
+  // 3 s with MODULE_NOT_FOUND and there is no verdict to quote. So the expected path is
+  // linked to the real one; nothing in the repo is modified and the game is untouched.
+  let shim = 'already-present';
+  try {
+    if (!fs.existsSync('/usr/local/lib/node_modules/playwright-core')) {
+      fs.mkdirSync('/usr/local/lib/node_modules', { recursive: true });
+      fs.symlinkSync('/app/node_modules/playwright-core', '/usr/local/lib/node_modules/playwright-core');
+      shim = 'symlinked /usr/local/lib/node_modules/playwright-core -> /app/node_modules/playwright-core';
+    }
+  } catch (e) { shim = 'FAILED: ' + String(e); }
   const url = (() => { try { const x = new URL(URL_); x.searchParams.set('tier', 'low'); x.searchParams.set('hour', '13'); return x.toString(); } catch (e) { return URL_; } })();
   const out = fs.openSync(LOG, 'w');
   const child = spawn('node', [SMOKE, url], { cwd: '/app', detached: true, stdio: ['ignore', out, out],
     env: Object.assign({}, process.env, { GIT_SHA: process.env.BUILD_SHA || 'unlabelled', BUILD_CLASS: 'daytona in-sandbox (road lane)' }) });
   child.on('exit', (code) => { try { fs.writeFileSync(MARK, String(code == null ? -1 : code)); } catch (e) { /* gone */ } });
   child.unref();
-  console.log(`[road-smoke] spawned ${SMOKE} pid=${child.pid} url=${url} deadline=${DEADLINE_MS}ms load=${load()}`);
+  console.log(`[road-smoke] spawned ${SMOKE} pid=${child.pid} url=${url} deadline=${DEADLINE_MS}ms load=${load()} playwright=${shim}`);
 
   let exit = null, timedOut = false;
   while (Date.now() - t0 < DEADLINE_MS) {
@@ -103,6 +117,7 @@ function harvest(log) {
     deadline_ms: DEADLINE_MS,
     wall_s: Math.round((Date.now() - t0) / 100) / 10,
     cmd: `node ${SMOKE} ${url}`,
+    playwright_core_shim: shim,
     load_at_start: load(),
     load_at_end: load(),
     artifacts_copied: copied,
