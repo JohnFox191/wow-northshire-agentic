@@ -188,13 +188,17 @@ export class World implements System {
         let draws = 0, tris = 0, objs = 0, inst = 0;
         child.traverse((o) => {
           objs++;
-          const isM = o.isMesh === true || o.isInstancedMesh === true || o.isPoints === true || o.isLine === true;
-          if (!isM || !(o as THREE.Object3D).visible) return;
-          const cnt = (o as THREE.InstancedMesh).isInstancedMesh ? (o as THREE.InstancedMesh).count : 1;
-          const gp = o.geometry && o.geometry.getAttribute ? o.geometry.getAttribute('position') : null;
-          const idx = o.geometry && o.geometry.getIndex ? o.geometry.getIndex() : null;
+          const m = o as THREE.Object3D & {
+            isMesh?: boolean; isInstancedMesh?: boolean; isPoints?: boolean; isLine?: boolean;
+            count?: number; geometry?: THREE.BufferGeometry; material?: THREE.Material | THREE.Material[];
+          };
+          const isM = m.isMesh === true || m.isInstancedMesh === true || m.isPoints === true || m.isLine === true;
+          if (!isM || !m.visible) return;
+          const cnt = m.isInstancedMesh ? (m.count ?? 1) : 1;
+          const gp = m.geometry && m.geometry.getAttribute ? m.geometry.getAttribute('position') : null;
+          const idx = m.geometry && m.geometry.getIndex ? m.geometry.getIndex() : null;
           tris += (idx ? idx.count / 3 : (gp ? gp.count / 3 : 0)) * cnt;
-          draws += Array.isArray(o.material) ? o.material.length : 1; inst += cnt;
+          draws += Array.isArray(m.material) ? m.material.length : 1; inst += cnt;
         });
         if (draws || tris) { rows.push({ child: child.name || child.type, draws, tris: Math.round(tris), objects: objs, instances: inst }); tDraws += draws; tTris += Math.round(tris); tObj += objs; }
       }
