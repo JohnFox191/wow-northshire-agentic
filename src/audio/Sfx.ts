@@ -11,7 +11,20 @@ export type SfxName =
   | 'heal' | 'levelup' | 'levelup_soft' | 'quest_accept' | 'quest_turnin' | 'coins'
   | 'objective_ting' | 'error' | 'window_open' | 'window_close' | 'bag_rustle' | 'bag_open'
   | 'map_open' | 'page_turn' | 'loot_pickup' | 'boot' | 'death' | 'target_lock' | 'bell_toll'
-  | 'quest_fanfare';
+  | 'quest_fanfare' | 'quest_log_open';
+
+/** A4 (AUDIT_AUDIO): runtime truth-check for the bus `sfx` name (it is an untyped
+ *  string at the wire). Replaces the silent `as SfxName` swallow — unknown names are
+ *  now aliased or warned-once instead of vanishing into `default: break`. */
+const SFX_NAMES: ReadonlySet<string> = new Set<SfxName>([
+  'swing', 'swing_crit', 'hit_flesh', 'hit_taken', 'clang', 'wolf_bark', 'wolf_bite',
+  'wolf_yelp', 'kobold_squeak', 'defias_grunt', 'mob_death', 'shout', 'charge', 'rend',
+  'heal', 'levelup', 'levelup_soft', 'quest_accept', 'quest_turnin', 'coins',
+  'objective_ting', 'error', 'window_open', 'window_close', 'bag_rustle', 'bag_open',
+  'map_open', 'page_turn', 'loot_pickup', 'boot', 'death', 'target_lock', 'bell_toll',
+  'quest_fanfare', 'quest_log_open',
+]);
+export function isSfxName(name: string): name is SfxName { return SFX_NAMES.has(name); }
 
 let noiseBuffer: AudioBuffer | null = null;
 
@@ -220,6 +233,18 @@ export class SfxBank {
       case 'page_turn':
         this.noise(t, 0.08, 0.1, 'band', 2200, 1100, 1.2);
         break;
+      case 'quest_log_open': {
+        // A4: opening the quest log = parchment journal unfolding. Paper-shuffle synth:
+        // 4 crisp high-passed flip bursts (staggered, decaying) + a soft leather-cover
+        // thunk + one settling rustle — the Classic journal "whump-fffft".
+        const flips = [0, 0.055, 0.115, 0.16];
+        flips.forEach((d, i) => {
+          this.noise(t + d, 0.045, 0.13 - i * 0.022, 'high', 2600 - i * 250, 1500, 0.8);
+        });
+        this.tone(t + 0.02, 'sine', 180, 90, 0.14, 0.1, 0.012);
+        this.noise(t + 0.19, 0.12, 0.06, 'band', 1900, 2600, 1.1);
+        break;
+      }
       case 'boot':
         this.tone(t, 'sawtooth', 146.83, 146.83, 1.6, 0.14, 0.3);
         this.tone(t + 0.05, 'triangle', 220, 220, 1.5, 0.1, 0.35);

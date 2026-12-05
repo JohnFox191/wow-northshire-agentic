@@ -1,7 +1,7 @@
 import type { Game, System } from '../state/types';
 import { ABBEY, LANDMARKS } from '../data/layout';
 import { RT, dist2D, isHeadless } from '../ui/Runtime';
-import { SfxBank, getNoise, type SfxName } from './Sfx';
+import { SfxBank, getNoise, isSfxName, type SfxName } from './Sfx';
 
 /** D-major pastoral loop, 72 bpm (plan §9): pad + harp arpeggio + answering horn line. */
 const BPM = 72;
@@ -53,7 +53,7 @@ export class AudioEngine implements System {
     this.game = game;
     RT.audio = this;
 
-    game.bus.on('sfx', (p) => this.sfx(p.name as SfxName));
+    game.bus.on('sfx', (p) => this.emitCue(p.name));
     game.bus.on('quest.turnedIn', (p) => { if (p.quest === 'grape_manifest') this.sfx('bell_toll'); });
     // A1/A2 (AUDIT_AUDIO): the old `mob.aggro`→wolf_bark and `death.released`→levelup_soft
     // handlers are DELETED — the data-driven `aggroSfx` path (Enemy/spawns) and Combat's
@@ -353,6 +353,26 @@ export class AudioEngine implements System {
   }
 
   // ---------------------------------------------------------------- sfx
+
+  /** A4 (AUDIT_AUDIO): bus-name resolution — the `sfx` wire carries an untyped string.
+   *  Known names play; unknown names alias by generic UI heuristics (never silence)
+   *  and console.warn exactly once so integration gaps surface in playtests. */
+  private warnedCues = new Set<string>();
+
+  private emitCue(raw: string, when = 0): void {
+    if (isSfxName(raw)) { this.sfx(raw, when); return; }
+    const alias: SfxName | undefined =
+      /close/.test(raw) ? 'window_close'
+        : /open|unlock/.test(raw) ? 'window_open'
+          : /error|fail|deny/.test(raw) ? 'error'
+            : /click|lock/.test(raw) ? 'target_lock'
+              : undefined;
+    if (!this.warnedCues.has(raw)) {
+      this.warnedCues.add(raw);
+      console.warn(`[audio] unknown sfx cue "${raw}"${alias ? ` aliased to "${alias}"` : ' ignored'}`);
+    }
+    if (alias) this.sfx(alias, when);
+  }
 
   /** A1/A2 defense-in-depth: same cue name re-fired within this window = one fire.
    *  Protects the signature ear-cons from double-emission (wolf bark, levelup_soft,
