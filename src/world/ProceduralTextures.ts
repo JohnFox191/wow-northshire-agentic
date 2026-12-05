@@ -831,7 +831,7 @@ export function digDecalTexture(): THREE.CanvasTexture {
  * never ice-blue. PAL.water/waterDeep blues are only palette.ts legacy (merge request filed).
  */
 export function waterTexture(): THREE.CanvasTexture {
-  const W_SHALLOW = 0x5b6a52, W_SIG = 0x455a55, W_DEEP = 0x374c45;
+  const W_SHALLOW = 0x6f9bb0, W_SIG = 0x3a627a, W_DEEP = 0x2d4a5e;   // B8: was green sage (reads as wet grass) → river blue-cyan
   const k = makeCanvas(256); const { c, w, h } = k; const R = mulberry32(809);
   c.fillStyle = css(W_DEEP); c.fillRect(0, 0, w, h);
   // broad shallow flats drifting over the deep bed
@@ -844,7 +844,7 @@ export function waterTexture(): THREE.CanvasTexture {
     for (let px = 0; px <= w; px += 12) c.lineTo(px, y + Math.sin(px * 0.09 + i) * 4);
     c.stroke();
   }
-  for (let i = 0; i < 120; i++) stroke(c, R() * w, R() * h, 8 + R() * 26, 0, 1.5, rgba(0xbcd0bc, 0.26)); // sage glints
+  for (let i = 0; i < 120; i++) stroke(c, R() * w, R() * h, 8 + R() * 26, 0, 1.5, rgba(0xcfe0ee, 0.26)); // B8: cool foam glints (was sage)
   const t = toTex(k.canvas);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;

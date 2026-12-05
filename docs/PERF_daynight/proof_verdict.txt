@@ -1,4 +1,8 @@
 B20 setTimeOfDay proof — run: node tools/perf/daynight_proof.cjs http://127.0.0.1:4391/
+**Build provenance: BRANCH BUILD of perf-render at `be23ba2`** (not the merged SHA; the stills in
+this folder are the same branch build). The coordinator independently re-ran this proof on the
+merged build `db93072` and reproduced PROVEN.
+
 RESULT: golden-hour no-op=true  determinism=true  driver-works=true  => PROVEN
 
 Method (headless Chromium, SwiftShader, built dist, game started):
