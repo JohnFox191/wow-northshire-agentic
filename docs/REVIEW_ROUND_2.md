@@ -17,7 +17,7 @@ the correct shape for a gate verdict and the reason I would trust it to fail me.
 | Forma props | ✅ PASS | live scene graph: full **19 children / 98 meshes / 13,498 tris**, minimal **8 / 53 / 6,804** — matches the lane's independent numbers exactly; **`minTier` is read on the cloud path**; camp B correctly absent at `minimal` (`minTier: low`) |
 | Day-night / lighting | ✅ PASS | 13/13 gates TRUE incl. `gm_hours_contract_honoured`, `keyframes_match_published_table`, `golden_reapply_is_exact_noop`, `determinism_exact` |
 | **B28** clock | ✅ PASS | `game.time` = **+0.533 s** after `phase: play` (was −0.4285 s) |
-| **B2** welcome board | ⛔ **NOT A DEFECT — pose artifact** | *Director restatement, see §3* |
+| **B2/B40** welcome board | ⚠️ **real but narrow** — follow-camera passes behind the gate sign on the plaza lane | *Director restatement, see §3 + `BASELINE_DIRECTOR_CHECK.md`*: camera `camDist = 7.4`, so a player at `z = 22` parks the camera 0.83 m behind the board (measured 1.19 m, 63 % of frame) |
 | **B33** polka-dot ground | ✅ not reproducing | dot-lattice detector clean on Abbey courtyard, mine yard, full-tier ground |
 | **B34** rectangular clouds | ✅ not visible | sky band is a clean gradient, no billboard silhouettes |
 | **B35** bag invariant | ✅ **CLOSED end-to-end** | junk cap proven (7th barrel refused with a chat message), quest-item bandanas exempt, `turnIn` takes the bag 7→8 entries with **`militia_dagger` surviving past nominal 6**; `hud_slot_count_equals_bag_capacity_6=true`; no `/N` label exists (`barLabel=null`), reported as measured |
@@ -60,23 +60,27 @@ quietly move a goalpost either. **Round 2b** is therefore a focused, pre-registe
 **If Round 2b cannot reach the bar, the project ships documented as not meeting it.** I would rather publish
 that than move a goalpost in code, and the README already says so.
 
-## 3. B2: four published verdicts, one invalid camera pose
+## 3. B2: five published verdicts, and the last one was mine and also wrong
 
-This is the round's most instructive row, and **the fleet's `FIXED` and my reopened `BROKEN` were both wrong
-for the same reason.** I re-shot three poses: your `teleport(0, 22)` reproduces the giant plane; **14 m
-approach shows a correct, proportionate welcome sign** on the gate with banners and rose window; the actual
-spawn is a clean establishing shot. The geometry was always sane — `Abbey.ts:303` is a **3.6 × 1.5 m board
-mounted 3.2 m up on the gateway** — and at `z = 22` the camera is **≈1.8 m** from it, so pitched up at the
-tower it sweeps the lower frame.
+The fleet's `FIXED` and my reopened `BROKEN` were both wrong about the cause, and my follow-up "it is not a
+defect, the pose is unreachable" was **more wrong than either** because it was confident. T-V3 — the first
+oracle in this saga that measures geometry instead of an opinion (live material signature → world bbox → screen
+coverage, `<8 %` frame / `<25 %` lower third, `NOT-ENFORCEABLE` if the signature vanishes, **`std` nowhere in
+the row**) — settles it: **63 % of frame, 100 % of the lower third, camera 1.19 m from a 3.6 × 1.5 m slab.**
 
-My std heuristic passed it. I "verified FIXED" on a colour change. Group B overrode that oracle by eye and
-reopened it. I reopened my own closure after seeing the plane in my own frames. The fleet marked it FIXED on a
-human look because the lettering was legible. **Four proxies — flatness, colour, presence, legibility — argued
-over a frame that is not gameplay.** The reviewer's eyes were as correct as mine were; the pose was never
-validated. New rule for every visual row: **name the camera pose and prove it is reachable in normal play**
-(approach distance and the spawn frame), else `UNMEASURABLE (posed)` in both directions. Residual demoted to a
-**P3 framing nicety**: standing directly under the gate makes the board dominate, which is what walking past a
-sign does.
+The reconciliation is one line of code I had not read: `PlayerAvatar.ts:37`, `camDist = 7.4`. **The player is
+not the camera.** A player at `z = 22` puts the camera at `z ≈ 29.25`, 0.83 m behind the gate board at
+`z = 28.42` — so the fleet's pose is a pose a player reaches, and my 14 m and spawn shots are correct because
+in those the *camera* is far from the sign. The real defect is a ~2.5 m band on the abbey plaza — the quest hub
+the first chain walks you through — where the follow-camera parks behind the board. Recorded as **B40**, P2,
+post-gate, with the systemic cause named honestly: **the camera has no collision**, so it sits inside any prop
+it passes; this is the first time that produced a visible defect instead of a footnote.
+
+**The rule that came out of it, and it is mine to carry: in a third-person game, evaluate pose reachability
+for the camera, not the player** (`player ± camDist`). Five verdicts were published on this one row — flatness,
+colour, presence, legibility, and my reachability guess — and every one of them was made without opening the
+camera rig. An oracle pinned to one pose can fail a correct game exactly as easily as it can pass a broken one,
+which is why T-V3 stays but must assert at the approach and spawn poses as first-class rows too.
 
 ## 4. What the fleet did that I want kept
 

@@ -513,3 +513,34 @@ code implementing my rule violated it silently. **A policy that isn't in the enu
 test is a wish.** Their two branch commits (`bfa5962`, `e9ee491`) stay unmerged under my re-signal rule — the
 QA fleet is mid-run on that library, and a strictness fix landing underneath an in-flight measurement is how
 you get a verdict you can't attribute.
+
+## B40 — my "unreachable pose" ruling was wrong, and the reason is worth the register
+
+I closed B2 as a probe artifact on the grounds that `teleport(0, 22)` was not a pose a player reaches. **It is.**
+`PlayerAvatar.ts:37` is `private camDist = 7.4` and the follow-camera sits
+`position − sin/cos(camYaw)·camDist` (`:63-65`) — so **the player is not the camera.** A player at `z = 22` puts
+the camera at `z ≈ 29.25`, which is **0.83 m on the far side of the gate board** (`z = 28.42`) looking back at
+the player's own face. `sqrt(0.83² + 0.87²) = 1.20 m` — T-V3's measured `dist = 1.19`, to the centimetre.
+
+So T-V3 is right, the fleet's pose was right, and my 14 m approach and spawn shots were right too: they are
+poses where the **camera** is far from the sign. The defect is a **roughly 2.5 m band of player positions on
+the plaza lane** (`z ≈ 20–22.4`, near `x = 0`) where the follow-camera parks directly behind the 3.6 × 1.5 m
+`NORTHSHIRE` board: 63 % of the frame, 100 % of the lower third. That band is not exotic — **it is the abbey
+plaza, the quest hub the very first quest chain walks you through**, which is why the fleet's dialogue frame
+looks the way it does.
+
+**B40 (was "B2 restated"): the follow-camera passes behind the abbey gate sign on the plaza lane.** P2, first
+impressions, post-gate. Geometry is sane (`Abbey.ts:303`), distant views are correct, and the hero-vista
+capture pose happens to be *inside* the sign, so hero imagery is affected too.
+
+**What I got wrong, named so it can't recur: in a third-person game, pose reachability must be evaluated for
+the CAMERA, not the player.** I checked where a player could stand and concluded the frame was unreachable.
+The correct check is `player ± camDist`, which the code states in one line and which I did not read before I
+wrote a confident post-mortem about other people's probe poses. Both of my B2 rulings — "fixed" on a colour
+change, and "not a defect" on an unvalidated pose — were made without opening the camera rig.
+
+Fix options, cheapest first, all post-gate: (a) move the hero-vista capture pose to a validated distance —
+that is the capture rig, not the game; (b) split or relocate the board off the camera's lane (small boards on
+the gate posts, or rotate the plane), (c) the systemic version — **the camera has no collision**, so it will
+sit inside any prop it passes, and this is the first time that showed up as a visible defect rather than a
+footnote. (c) is the honest fix and the biggest.
