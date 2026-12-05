@@ -117,4 +117,46 @@ Conclusions that shape the fix:
   real multi-lever governor (not viewport scaling) was the correct target, and why the
   off-limits entity draw calls are the binding constraint on the dense scenes.
 
+## 7. W1b / exterior-fin consumed the headroom (post-rebase reality, `ca2ef22`)
+
+`origin/main` advanced twice under this lane (`e1d91d2` exterior-fin, then `b7da793` **W1b**
+= `Mine.ts` +478 dedicated ashlar/flagstone textures + `Abbey.ts` +249 lancet glass + seated
+rotunda). Per the integration rule the new visuals win, so **W1b reverted my two biggest
+merges** (I took their Abbey/Mine). Net effect on the isolated structural census (high tier):
+
+| scene | pre-perf baseline (`dbb6de5`) | my optimised (pre-W1b) | **post-W1b (`ca2ef22`)** |
+|---|---|---|---|
+| objects | 594 | 504 | **603** |
+| abbay structural | ~456 | 114 | **480** |
+| mine structural | ~162 | 66 | **282** |
+| draws/frame abbay_ext | 347 | 303 | **383** |
+| draws/frame vineyard | 384 | 345 | **435** |
+| draws/frame mine | 390 | 314 | **374** |
+| draws/frame open_field | 128 | 128 | **178** |
+
+So W1b + exterior-fin spent **all** the draw/object headroom the world-merge pass created and
+then some — at most scenes the world is now *heavier* than the pre-optimisation baseline.
+**Net current world headroom vs baseline ≈ zero / slightly negative.**
+
+**forma-forge budget (the number the Director asked for):** gate the 11 hero props on
+**draws + materials, not triangles** (SwiftShader is draw/program-bound; fill is only ~45% of
+frame time and 0.3× at minimal tier — scene is ~150k tris and triangles are relatively slack).
+Props that **reuse an existing material or `Kit.flat()`/`InstancedMesh` cost ≤ ~1 draw each
+(~0 net)**; one new material per prop = +11 draws + up to +11 shader-compile stalls. To
+create *real* headroom first, re-apply `Kit.flat()` on W1b's **new abbay/mine untextured
+fittings** (`Kit.flat()/flatMat()/flatBox()` are on this branch, `src/world/Kit.ts`) — recovers
+~150–250 structural draws. Recommended: a dedicated W1c flat pass once W1 stops churning.
+
+### B-status after the rebase (cite the Director table)
+* **B3 — RESOLVED.** The near-black mine was the atlas-UV bug (W1b's fix); it is now a
+  readable, properly-textured flagstone tunnel (dark-but-legible, not a void).
+* **B7 / B2-interior — IMPROVED by W1b** (bright rotunda + lancet glass; interior mean 52→75).
+* **B4 — FIXED by this lane** (warm golden key: warmth R−B +22…+45 on exteriors, greens
+  preserved, hero cream/green/maroon intact — colour-only, strengths kept).
+* **B2** — the gate NORTHSHIRE sign still blows to white (`Abbey.ts:271` / `Mats.sign`);
+  left identical (not a regression from this lane); one-line fix = warm-tan `color` on
+  `mats.sign`, routed to the abbay/HUD lane.
+* **B1 (≥10 fps gate)** — still open; W1b made the scene heavier, so the path is the entity
+  merges (§5) + a W1c flat pass + the minimal tier, not world merging alone.
+
 <!-- CLOUD_PAIR_TABLE_PLACEHOLDER -->
