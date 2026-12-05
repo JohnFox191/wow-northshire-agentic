@@ -114,7 +114,7 @@ of renderScale (it is ~2 s at every basis).
 
 ---
 
-## 5. Governor boot-policy fix (B41) + pacing AFTER — `621f61c` (fill table from fleet2c)
+## 5. Governor boot-policy fix (B41) + pacing AFTER — `621f61c` (v2) + `0ed49b1` (v3, fleet2d)
 
 **Design (in `src/core/Game.ts`):** a startup probe settles the FIRST tier off a short 5-frame
 window (1.5 s grace, 0.6 s post-change settle); the full-hysteresis 30-sample + dwell + wide-dead-band
@@ -128,9 +128,26 @@ async-load frame gaps poison — it reported 14–15 fps on a box sustained at 2
 disarmed itself at `full` believing the lie. Two corrections in `621f61c`: window fps =
 **frames ÷ window-seconds (harmonic)**, and a "healthy" reading only disarms the probe after the 8 s
 async-world settle. Behaviour proof on the contended host (clock not admissible, behaviour is):
-`minimal` reached at **~12 s vs 27.2 s**, reported fps honest (2–5) throughout.
+`minimal` reached at **~12 s vs 27.2 s**, reported fps honest (2–5) throughout. BEFORE numbers are the
+§4 table (adaptive row: 36.9 %, {6/2/50}, settle 28.2 s).
 
-<!-- PACING_AFTER_TABLE -->
+**AFTER v2 — `621f61c`, fleet2c, same scenario/clock, 2 samples, adaptive = governor LIVE at abbey:**
+
+| sample | p95 | worst (ms @ frame, class) | % >250ms | stalls BOOT/SETTLE/**STEADY** | settle |
+|---|---|---|---|---|---|
+| A | 283 | 2466 @ #2 BOOT | **6.8** | 4 / 2 / **8** | full@0 → low@6.8s → **minimal@8.7s** |
+| B | 300 | 1833 @ #4 BOOT | **11.9** | 6 / 1 / **17** | full@0 → low@4.2s → **minimal@6.3s** |
+
+The descent is fixed by design: **28.2 s → 6.3–8.7 s**, STEADY stalls 50 → 8/17, and the governor
+lands where the sweep says the game should live within one startup probe. But ≤5 % is still missed,
+and the residue is one named variable: the STEADY stalls are slow-but-not-tier-changing frames at the
+abbey **with `minimal` landing at 0.55** — precisely where §1's sweep measured the p95 sitting ON the
+250 ms boundary (0.55: max 5 % >250 ms; 0.45: 0 %, fps tied). So the tier's landing floor moved to the
+sweep-proven sufficient floor.
+
+**AFTER v3 — `0ed49b1` (minimal lands at 0.45), fleet2d, 2 samples:**
+
+<!-- PACING_AFTER_V3 -->
 
 ---
 
@@ -180,7 +197,10 @@ Montages in `docs/PERF_2b/` (order **1.0 | 0.40 | 0.33**): `sharp_spawn_vista.pn
   look is largely gone.
 
 This is a real cost to every player on every machine — which is why the sharpness-free culling lever
-(§6) is preferred if it exists.
+(§6) is preferred if it exists. **Note on the shipped minimal tier:** after B41v3 the governor's
+`minimal` lands at renderScale **0.45** (576×324), between the 0.40 and 1.0 captures here — so the
+0.40 column slightly **overstates** today's minimal softening, while 0.33 remains the worst-case a
+manual floor could choose.
 
 ---
 
