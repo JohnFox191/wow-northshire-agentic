@@ -155,6 +155,25 @@ export class AudioEngine implements System {
     RT.audio = this;
 
     game.bus.on('sfx', (p) => this.emitCue(p.name));
+    // `ui.volume` is the ui-hud lane's sanctioned settings event (src/ui/settings.ts, 4c8557f,
+    // branch ui-hud-map-polish — NOT on origin/main yet). The Director named it the shared
+    // contract name for master volume, so the lane obeys it. Subscribed through a narrow cast
+    // rather than a competing `declare module` augmentation: two lanes augmenting the same key
+    // with different payload shapes is a type error at merge, and obeying the event does not
+    // require owning its type. When their settings.ts lands, the merge owner switches this to
+    // the typed form and deletes the cast.
+    const bus = this.game.bus as unknown as { on(n: string, cb: (p: unknown) => void): void };
+    bus.on('ui.volume', (p) => {
+      const v = (p ?? {}) as { level?: number; master?: number; muted?: boolean; music?: number; ambient?: number; sfx?: number };
+      const patch: Partial<AudioLevels> = {};
+      if (typeof v.master === 'number') patch.master = v.master;
+      if (typeof v.level === 'number') patch.master = v.level;
+      if (typeof v.music === 'number') patch.music = v.music;
+      if (typeof v.ambient === 'number') patch.ambient = v.ambient;
+      if (typeof v.sfx === 'number') patch.sfx = v.sfx;
+      if (Object.keys(patch).length) this.setLevels(patch);
+      if (typeof v.muted === 'boolean' && v.muted !== this.muted) this.toggleMute();
+    });
     game.bus.on('quest.turnedIn', (p) => { if (p.quest === 'grape_manifest') this.sfx('bell_toll'); });
     // A1/A2 (AUDIT_AUDIO): the old `mob.aggro`→wolf_bark and `death.released`→levelup_soft
     // handlers are DELETED — the data-driven `aggroSfx` path (Enemy/spawns) and Combat's
