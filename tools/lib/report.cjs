@@ -526,7 +526,11 @@ function buildResultsJson({ round, meta, results, telemetry }) {
     webglRenderer: meta.webglRenderer,
     p0: { total: (t.p0Gate && t.p0Gate.total) || 0, bad: (t.p0Gate && t.p0Gate.bad) || 0, met: !!(t.p0Gate && t.p0Gate.met), unmeasured: (t.p0Gate && t.p0Gate.unmeasured) || 0 },
     precondition: t.precondition || null,
-    sabotageTap: !!t.sabotageTap,
+    sabotageTap: !!(t.sabotageTap || meta.sabotageTap),
+    sabotageDeath: !!(t.sabotageDeath || meta.sabotageDeath),
+    // poseFacts must survive the projection or framingCheck() sees UNKNOWN forever — the same
+    // field-drop bug class the sabotage artifact caught in the telemetry shots projection.
+    poseFacts: meta.poseFacts || null,
     sentinels: t.sentinels || [], seamGaps: (t.seamGaps || []).length,
     counts: rc,
     evidence: t.evidence || { video: false, videoBytes: 0, contactSheet: false, namedShots: 0, ok: false },
