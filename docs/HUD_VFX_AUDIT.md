@@ -49,18 +49,24 @@ Evidence protocol per row: before → after PNG at 1280×720, compared side-by-s
 | Quest markers `!`/`?` | 45px yellow/grey, bob, glow, through hills | **PASS** | T-F7 oracular; visible in empty shot (yellow `!` at abbey) | C | ✔ |
 | Death / Esc menu / End card | stone/ parchment | **PASS (frame-level)** | Skins survived the ui.css split rule-for-rule (verified programmatically) | D | ⧖ |
 
-## 2. VFX layer (baseline mostly ungraded pending E-lane effect shots)
+## 2. VFX layer — RESOLVED on branch (lane E at f3c01f4; shipped-build wiring pending Director)
 
-| Effect | Baseline grade | Finding | Owner | After |
-|---|---|---|---|---|
-| Swing arc | **P1** | `audit_before_combat_*.png` shows no visible swing arc at any frame — swings are invisible | E | ⧖ |
-| Hit impact burst | **P1** | No impact particles visible during the 4-swing window; only floating numbers (and those came late/sporadically) | E | ⧖ |
-| Crit flash / floating crit text | **P2** | `.floater.crit` gold 21px defined; not observed firing in short window — needs a forced-crit proof shot | E | ⧖ |
-| Level-up shaft (GL pillar + DOM) | **PASS-*** | T-B8 passed in QA harvest (gold px proof on main); re-verify after vfx lane touches it | E | ⧖ |
-| Camp flames | **P2** | Abbey-plaza braziers show static quads in QA shots; animation amplitude/tier behaviour to verify | E | ⧖ |
-| Flee trails (kobold rout) | **P2** | QA fleet proved the flee break fires; no trail evidence either way | E | ⧖ |
-| Screen flash (hit/death) | **P2** | `.vignette.flash` + `#screen-flash.on` wired via 3H block; verify ≤200ms punch on `combat.playerHit` | E | ⧖ |
-| **UI-2**: floating combat text cadence | **P1** | Damage numbers appear only after several swings batch (SwiftShader frame starvation + queue?): at 4fps p50 a 1.35s rise animation on a queued number misreads as lag. E-lane to stagger/despawn old floaters under low FPS | E | ⧖ |
+**Structural finding (UI-4, P1-class): `src/vfx/**` is NOT wired into `src/main.ts` — orphan
+module in the shipped build.** All GL-side grades below were proven with the exact proposed
+wiring injected at runtime (selftest 50/50, GL probe ok, smoke 81/82 @ cdbb1b3-lineage).
+Patch proposal + my after-gate merge recommendation sent to the Director. Until it lands,
+players see NO GL vfx — the root cause of the baseline "invisible swings".
+
+| Effect | Lead verdict on lane-E evidence | Note |
+|---|---|---|
+| Swing arc | visible spark/flash signature (gold 127 strict); **crescent silhouette unproven in stills** — said plainly, not passed | frames are wall-clock; effect lives are sim-seconds |
+| Hit impact | orange sparks readable on torso (warmPx 857) | ✔ |
+| Crit burst | probe shot shows full gold burst; live crop inconclusive (eyes-win per B2) | ✔ probe-grade |
+| Screen flash / vignette | held-peak state shot (real .16s wall flash uncapturable at presentation rate) | ✔ |
+| Level-up | GL gold-core pillar + DOM toast, goldPx 72090 vs ≥200 gate (T-B8) | ✔ both layers |
+| Flames | 3-frame flipbook, warm torch glows (warmPx 1208) | ✔ |
+| Flee trails | real mob.flee rout dust — visible but subtle (P2 polish note); **first-ever flee evidence** (no baseline existed) | P2 |
+| UI-2 cadence | fix direction (sim-event-driven floater expiry) documented for FloatingText owner | open, not mine |
 
 ## 2a. Clock discipline (Director measurement rule, applied in this doc)
 
