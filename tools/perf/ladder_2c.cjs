@@ -71,6 +71,11 @@ const RUNGS = [
   { id: 'N_small', kind: 'negative', label: 'NEGATIVE control: -one smallest abbey_* mesh', sel: ['small:re:^abbey_\\d+$'] },
   { id: 'R0b', kind: 'baseline', label: 'baseline REPEAT (drift control)', sel: [] },
   { id: 'C_allbg', kind: 'anchor', label: 'ANCHOR: -sky -river -dressing -formaProps (lane R5 replica)', sel: ['name:skyDome', 'name:river', 'name:dressing', 'name:formaProps'] },
+  // The ceiling rung: EVERYTHING this ladder can name, hero geometry included. This is the only
+  // honest answer to "is >=10 fps reachable at the Abbey by deleting geometry?" — anything less is
+  // an extrapolation from marginals. It deletes the ground and the Abbey, so it ships nothing; it
+  // bounds what shipping anything else could ever achieve.
+  { id: 'C_all6', kind: 'ceiling', label: 'CEILING: -every category (dressing+forma+river+sky+banks+abbey+terrain)', sel: ['name:dressing', 'name:formaProps', 'name:river', 'name:skyDome', 're:^bankDressing_', 're:^abbey_\\d+$', 'name:terrain'] },
 ];
 const WANT = process.env.RUNGS ? process.env.RUNGS.split(',').map((s) => s.trim()) : RUNGS.map((r) => r.id);
 const ACTIVE = RUNGS.filter((r) => WANT.includes(r.id));

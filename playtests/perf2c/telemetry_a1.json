@@ -1,0 +1,2006 @@
+{
+  "scenario": "ladder_2c",
+  "build": {
+    "sha": "e6d852cf42795be59704c4dc2417c6e05925065f",
+    "sha_source": "BUILD_SHA env, set by tools/daytona/matrix/perf2c_ladder.json from `git rev-parse HEAD` at tarball time (git is stripped from the sandbox tarball, so the tarball IS this SHA)",
+    "class": "clean worktree @ perf-2c-overdraw",
+    "branch": "perf-2c-overdraw",
+    "worktree_dirty": "no",
+    "dirty_paths": "",
+    "snapshot_id": "wow-pt-warm-08007833a9",
+    "sandbox_id": "35d2ad03-8f5a-400a-8719-e413054e011f",
+    "env_kind": "daytona",
+    "expected_bundle": "index-CL1HlZJF.js",
+    "label": "a1",
+    "clock": "wall-clock rAF timestamps (performance.now) around the game loop; the harness adds no render loop of its own",
+    "run_utc": "2026-12-05T20:50:20.159Z"
+  },
+  "ok": true,
+  "basis": "Daytona SwiftShader (sandbox 35d2ad03-8f5a-400a-8719-e413054e011f); ?tier=minimal LOCKED (tierLock read back every rung), render buffer LOCKED at scale 0.45 via renderer.setSize(w,h,false) and re-asserted every rung, CSS 1280x720, pose abbey_exterior, wall-clock rAF clock",
+  "admissible_for_fps": true,
+  "inadmissible_reason": null,
+  "pose": {
+    "name": "abbey_exterior",
+    "x": 0,
+    "z": 34,
+    "look": [
+      0,
+      -10
+    ]
+  },
+  "tier": "minimal",
+  "floor_locked": 0.45,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "asserts": [
+    {
+      "tag": "boot",
+      "tier": "minimal",
+      "tierOk": true,
+      "buf": [
+        576,
+        324
+      ],
+      "bufOk": true,
+      "want": [
+        576,
+        324
+      ],
+      "bundle": "index-CL1HlZJF.js",
+      "bundleOk": true,
+      "reapplied": true,
+      "pixelRatio": 1,
+      "censusKind": "function"
+    },
+    {
+      "tag": "posed",
+      "tier": "minimal",
+      "tierOk": true,
+      "buf": [
+        576,
+        324
+      ],
+      "bufOk": true,
+      "want": [
+        576,
+        324
+      ],
+      "bundle": "index-CL1HlZJF.js",
+      "bundleOk": true,
+      "reapplied": false,
+      "pixelRatio": 1,
+      "censusKind": "function"
+    },
+    {
+      "tag": "R0:pre",
+      "tier": "minimal",
+      "tierOk": true,
+      "buf": [
+        576,
+        324
+      ],
+      "bufOk": true,
+      "want": [
+        576,
+        324
+      ],
+      "bundle": "index-CL1HlZJF.js",
+      "bundleOk": true,
+      "reapplied": false,
+      "pixelRatio": 1,
+      "censusKind": "function"
+    },
+    {
+      "tag": "C_forma:pre",
+      "tier": "minimal",
+      "tierOk": true,
+      "buf": [
+        576,
+        324
+      ],
+      "bufOk": true,
+      "want": [
+        576,
+        324
+      ],
+      "bundle": "index-CL1HlZJF.js",
+      "bundleOk": true,
+      "reapplied": false,
+      "pixelRatio": 1,
+      "censusKind": "function"
+    },
+    {
+      "tag": "C_river:pre",
+      "tier": "minimal",
+      "tierOk": true,
+      "buf": [
+        576,
+        324
+      ],
+      "bufOk": true,
+      "want": [
+        576,
+        324
+      ],
+      "bundle": "index-CL1HlZJF.js",
+      "bundleOk": true,
+      "reapplied": false,
+      "pixelRatio": 1,
+      "censusKind": "function"
+    },
+    {
+      "tag": "C_sky:pre",
+      "tier": "minimal",
+      "tierOk": true,
+      "buf": [
+        576,
+        324
+      ],
+      "bufOk": true,
+      "want": [
+        576,
+        324
+      ],
+      "bundle": "index-CL1HlZJF.js",
+      "bundleOk": true,
+      "reapplied": false,
+      "pixelRatio": 1,
+      "censusKind": "function"
+    },
+    {
+      "tag": "C_banks:pre",
+      "tier": "minimal",
+      "tierOk": true,
+      "buf": [
+        576,
+        324
+      ],
+      "bufOk": true,
+      "want": [
+        576,
+        324
+      ],
+      "bundle": "index-CL1HlZJF.js",
+      "bundleOk": true,
+      "reapplied": false,
+      "pixelRatio": 1,
+      "censusKind": "function"
+    },
+    {
+      "tag": "C_dress:pre",
+      "tier": "minimal",
+      "tierOk": true,
+      "buf": [
+        576,
+        324
+      ],
+      "bufOk": true,
+      "want": [
+        576,
+        324
+      ],
+      "bundle": "index-CL1HlZJF.js",
+      "bundleOk": true,
+      "reapplied": false,
+      "pixelRatio": 1,
+      "censusKind": "function"
+    },
+    {
+      "tag": "C_abbey:pre",
+      "tier": "minimal",
+      "tierOk": true,
+      "buf": [
+        576,
+        324
+      ],
+      "bufOk": true,
+      "want": [
+        576,
+        324
+      ],
+      "bundle": "index-CL1HlZJF.js",
+      "bundleOk": true,
+      "reapplied": false,
+      "pixelRatio": 1,
+      "censusKind": "function"
+    },
+    {
+      "tag": "C_terrain:pre",
+      "tier": "minimal",
+      "tierOk": true,
+      "buf": [
+        576,
+        324
+      ],
+      "bufOk": true,
+      "want": [
+        576,
+        324
+      ],
+      "bundle": "index-CL1HlZJF.js",
+      "bundleOk": true,
+      "reapplied": false,
+      "pixelRatio": 1,
+      "censusKind": "function"
+    },
+    {
+      "tag": "N_small:pre",
+      "tier": "minimal",
+      "tierOk": true,
+      "buf": [
+        576,
+        324
+      ],
+      "bufOk": true,
+      "want": [
+        576,
+        324
+      ],
+      "bundle": "index-CL1HlZJF.js",
+      "bundleOk": true,
+      "reapplied": false,
+      "pixelRatio": 1,
+      "censusKind": "function"
+    },
+    {
+      "tag": "R0b:pre",
+      "tier": "minimal",
+      "tierOk": true,
+      "buf": [
+        576,
+        324
+      ],
+      "bufOk": true,
+      "want": [
+        576,
+        324
+      ],
+      "bundle": "index-CL1HlZJF.js",
+      "bundleOk": true,
+      "reapplied": false,
+      "pixelRatio": 1,
+      "censusKind": "function"
+    },
+    {
+      "tag": "C_allbg:pre",
+      "tier": "minimal",
+      "tierOk": true,
+      "buf": [
+        576,
+        324
+      ],
+      "bufOk": true,
+      "want": [
+        576,
+        324
+      ],
+      "bundle": "index-CL1HlZJF.js",
+      "bundleOk": true,
+      "reapplied": false,
+      "pixelRatio": 1,
+      "censusKind": "function"
+    }
+  ],
+  "category_census": [
+    {
+      "root": "game.scene",
+      "name": "dressing",
+      "isGroup": true,
+      "drawables": 25,
+      "tris": 40150,
+      "visible": true
+    },
+    {
+      "root": "game.scene",
+      "name": "terrain",
+      "isGroup": false,
+      "drawables": 1,
+      "tris": 28800,
+      "visible": true
+    },
+    {
+      "root": "game.scene",
+      "name": "abbey",
+      "isGroup": true,
+      "drawables": 56,
+      "tris": 9146,
+      "visible": true
+    },
+    {
+      "root": "game.scene",
+      "name": "abbey",
+      "isGroup": true,
+      "drawables": 17,
+      "tris": 8858,
+      "visible": true
+    },
+    {
+      "root": "game.scene",
+      "name": "formaProps",
+      "isGroup": true,
+      "drawables": 53,
+      "tris": 6804,
+      "visible": true
+    },
+    {
+      "root": "game.scene",
+      "name": "river",
+      "isGroup": true,
+      "drawables": 54,
+      "tris": 5398,
+      "visible": true
+    },
+    {
+      "root": "game.scene",
+      "name": "sky",
+      "isGroup": true,
+      "drawables": 4,
+      "tris": 512,
+      "visible": true
+    },
+    {
+      "root": "game.scene",
+      "name": "skyDome",
+      "isGroup": false,
+      "drawables": 1,
+      "tris": 468,
+      "visible": true
+    }
+  ],
+  "rungs": [
+    {
+      "id": "R0",
+      "kind": "baseline",
+      "label": "baseline (nothing hidden)",
+      "selectors": [],
+      "hidden": {
+        "matchedRoots": 0,
+        "perRoot": {},
+        "flippedGroupsOrMeshes": 0,
+        "drawablesHidden": 0,
+        "alreadyHiddenByGame": 0,
+        "trisRemovedStructural": 0,
+        "detail": [],
+        "notes": []
+      },
+      "enforceable": false,
+      "restoredFromPrevRung": 0,
+      "fps_samples": [
+        5.9,
+        6
+      ],
+      "fps_mean": 5.95,
+      "fps_max": 6,
+      "fps_min": 5.9,
+      "frame_ms": {
+        "p50": 183.3,
+        "p95": 200,
+        "worst": 200.1,
+        "pctOver250_max": 0
+      },
+      "lastFrameCalls": 407,
+      "lastFrameTris": 124702,
+      "effectiveMpx": 0.1866,
+      "coverage": {
+        "coverageMeshes": 14.361,
+        "coverageInstanced": 0.358,
+        "coverageTotal": 14.719,
+        "meshCount": 544,
+        "culled": 125,
+        "instMeshes": 13,
+        "instTotal": 1617,
+        "top": [
+          {
+            "name": "bankDressing_0",
+            "layers": 1
+          },
+          {
+            "name": "bankDressing_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_0",
+            "layers": 1
+          },
+          {
+            "name": "abbey_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_2",
+            "layers": 1
+          },
+          {
+            "name": "abbey_12",
+            "layers": 1
+          },
+          {
+            "name": "abbey_16",
+            "layers": 1
+          },
+          {
+            "name": "props_2",
+            "layers": 1
+          }
+        ],
+        "fb": 186624
+      },
+      "pose_check": {
+        "player": {
+          "x": 0,
+          "y": 0.3,
+          "z": 34
+        },
+        "cam": {
+          "x": 0,
+          "y": 3.67,
+          "z": 41.25
+        }
+      },
+      "tier_readback": "minimal",
+      "renderScaleField": 0.55,
+      "cameraFar": 160,
+      "gpuTimerExt": true,
+      "screenshot": "shots/a1_R0.png"
+    },
+    {
+      "id": "C_forma",
+      "kind": "category",
+      "label": "- formaProps (whole group, game.scene root)",
+      "selectors": [
+        "name:formaProps"
+      ],
+      "hidden": {
+        "matchedRoots": 1,
+        "perRoot": {
+          "game.scene": 1
+        },
+        "flippedGroupsOrMeshes": 1,
+        "drawablesHidden": 53,
+        "alreadyHiddenByGame": 0,
+        "trisRemovedStructural": 6804,
+        "detail": [
+          {
+            "name": "formaProps",
+            "drawables": 53,
+            "tris": 6804
+          }
+        ],
+        "notes": [
+          "name:formaProps->formaProps"
+        ]
+      },
+      "enforceable": true,
+      "restoredFromPrevRung": 0,
+      "fps_samples": [
+        6.1,
+        6.1
+      ],
+      "fps_mean": 6.1,
+      "fps_max": 6.1,
+      "fps_min": 6.1,
+      "frame_ms": {
+        "p50": 183.3,
+        "p95": 200,
+        "worst": 200,
+        "pctOver250_max": 0
+      },
+      "lastFrameCalls": 376,
+      "lastFrameTris": 119836,
+      "effectiveMpx": 0.1866,
+      "coverage": {
+        "coverageMeshes": 14.323,
+        "coverageInstanced": 0.358,
+        "coverageTotal": 14.681,
+        "meshCount": 491,
+        "culled": 103,
+        "instMeshes": 13,
+        "instTotal": 1617,
+        "top": [
+          {
+            "name": "bankDressing_0",
+            "layers": 1
+          },
+          {
+            "name": "bankDressing_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_0",
+            "layers": 1
+          },
+          {
+            "name": "abbey_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_2",
+            "layers": 1
+          },
+          {
+            "name": "abbey_12",
+            "layers": 1
+          },
+          {
+            "name": "abbey_16",
+            "layers": 1
+          },
+          {
+            "name": "props_2",
+            "layers": 1
+          }
+        ],
+        "fb": 186624
+      },
+      "pose_check": {
+        "player": {
+          "x": 0,
+          "y": 0.3,
+          "z": 34
+        },
+        "cam": {
+          "x": 0,
+          "y": 3.67,
+          "z": 41.25
+        }
+      },
+      "tier_readback": "minimal",
+      "renderScaleField": 0.55,
+      "cameraFar": 160,
+      "gpuTimerExt": true,
+      "screenshot": null
+    },
+    {
+      "id": "C_river",
+      "kind": "category",
+      "label": "- river/water (whole group)",
+      "selectors": [
+        "name:river"
+      ],
+      "hidden": {
+        "matchedRoots": 1,
+        "perRoot": {
+          "game.scene": 1,
+          "game.world.scene": 1
+        },
+        "flippedGroupsOrMeshes": 1,
+        "drawablesHidden": 54,
+        "alreadyHiddenByGame": 0,
+        "trisRemovedStructural": 5398,
+        "detail": [
+          {
+            "name": "river",
+            "drawables": 54,
+            "tris": 5398
+          }
+        ],
+        "notes": [
+          "name:river->river",
+          "name:river->river"
+        ]
+      },
+      "enforceable": true,
+      "restoredFromPrevRung": 1,
+      "fps_samples": [
+        6.2,
+        6
+      ],
+      "fps_mean": 6.1,
+      "fps_max": 6.2,
+      "fps_min": 6,
+      "frame_ms": {
+        "p50": 183.3,
+        "p95": 200,
+        "worst": 200.1,
+        "pctOver250_max": 0
+      },
+      "lastFrameCalls": 377,
+      "lastFrameTris": 121292,
+      "effectiveMpx": 0.1866,
+      "coverage": {
+        "coverageMeshes": 12.148,
+        "coverageInstanced": 0.358,
+        "coverageTotal": 12.506,
+        "meshCount": 494,
+        "culled": 107,
+        "instMeshes": 13,
+        "instTotal": 1617,
+        "top": [
+          {
+            "name": "abbey_0",
+            "layers": 1
+          },
+          {
+            "name": "abbey_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_2",
+            "layers": 1
+          },
+          {
+            "name": "abbey_12",
+            "layers": 1
+          },
+          {
+            "name": "abbey_16",
+            "layers": 1
+          },
+          {
+            "name": "props_2",
+            "layers": 1
+          },
+          {
+            "name": "skyDome",
+            "layers": 1
+          },
+          {
+            "name": "vfx.particles",
+            "layers": 1
+          }
+        ],
+        "fb": 186624
+      },
+      "pose_check": {
+        "player": {
+          "x": 0,
+          "y": 0.3,
+          "z": 34
+        },
+        "cam": {
+          "x": 0,
+          "y": 3.67,
+          "z": 41.25
+        }
+      },
+      "tier_readback": "minimal",
+      "renderScaleField": 0.55,
+      "cameraFar": 160,
+      "gpuTimerExt": true,
+      "screenshot": null
+    },
+    {
+      "id": "C_sky",
+      "kind": "category",
+      "label": "- skyDome (one mesh)",
+      "selectors": [
+        "name:skyDome"
+      ],
+      "hidden": {
+        "matchedRoots": 1,
+        "perRoot": {
+          "game.scene": 1,
+          "game.world.scene": 1
+        },
+        "flippedGroupsOrMeshes": 1,
+        "drawablesHidden": 1,
+        "alreadyHiddenByGame": 0,
+        "trisRemovedStructural": 468,
+        "detail": [
+          {
+            "name": "skyDome",
+            "drawables": 1,
+            "tris": 468
+          }
+        ],
+        "notes": [
+          "name:skyDome->skyDome",
+          "name:skyDome->skyDome"
+        ]
+      },
+      "enforceable": true,
+      "restoredFromPrevRung": 1,
+      "fps_samples": [
+        6,
+        6
+      ],
+      "fps_mean": 6,
+      "fps_max": 6,
+      "fps_min": 6,
+      "frame_ms": {
+        "p50": 183.3,
+        "p95": 200.1,
+        "worst": 200.1,
+        "pctOver250_max": 0
+      },
+      "lastFrameCalls": 401,
+      "lastFrameTris": 123534,
+      "effectiveMpx": 0.1866,
+      "coverage": {
+        "coverageMeshes": 13.363,
+        "coverageInstanced": 0.358,
+        "coverageTotal": 13.72,
+        "meshCount": 543,
+        "culled": 125,
+        "instMeshes": 13,
+        "instTotal": 1617,
+        "top": [
+          {
+            "name": "bankDressing_0",
+            "layers": 1
+          },
+          {
+            "name": "bankDressing_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_0",
+            "layers": 1
+          },
+          {
+            "name": "abbey_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_2",
+            "layers": 1
+          },
+          {
+            "name": "abbey_12",
+            "layers": 1
+          },
+          {
+            "name": "abbey_16",
+            "layers": 1
+          },
+          {
+            "name": "props_2",
+            "layers": 1
+          }
+        ],
+        "fb": 186624
+      },
+      "pose_check": {
+        "player": {
+          "x": 0,
+          "y": 0.3,
+          "z": 34
+        },
+        "cam": {
+          "x": 0,
+          "y": 3.67,
+          "z": 41.25
+        }
+      },
+      "tier_readback": "minimal",
+      "renderScaleField": 0.55,
+      "cameraFar": 160,
+      "gpuTimerExt": true,
+      "screenshot": null
+    },
+    {
+      "id": "C_banks",
+      "kind": "category",
+      "label": "- bankDressing_*",
+      "selectors": [
+        "re:^bankDressing_"
+      ],
+      "hidden": {
+        "matchedRoots": 2,
+        "perRoot": {
+          "game.scene": 2,
+          "game.world.scene": 2
+        },
+        "flippedGroupsOrMeshes": 2,
+        "drawablesHidden": 2,
+        "alreadyHiddenByGame": 0,
+        "trisRemovedStructural": 1200,
+        "detail": [
+          {
+            "name": "bankDressing_1",
+            "drawables": 1,
+            "tris": 900
+          },
+          {
+            "name": "bankDressing_0",
+            "drawables": 1,
+            "tris": 300
+          }
+        ],
+        "notes": [
+          "re:^bankDressing_->bankDressing_0",
+          "re:^bankDressing_->bankDressing_1",
+          "re:^bankDressing_->bankDressing_0",
+          "re:^bankDressing_->bankDressing_1"
+        ]
+      },
+      "enforceable": true,
+      "restoredFromPrevRung": 1,
+      "fps_samples": [
+        6,
+        5.9
+      ],
+      "fps_mean": 5.95,
+      "fps_max": 6,
+      "fps_min": 5.9,
+      "frame_ms": {
+        "p50": 183.3,
+        "p95": 200,
+        "worst": 200.1,
+        "pctOver250_max": 0
+      },
+      "lastFrameCalls": 410,
+      "lastFrameTris": 124202,
+      "effectiveMpx": 0.1866,
+      "coverage": {
+        "coverageMeshes": 12.363,
+        "coverageInstanced": 0.358,
+        "coverageTotal": 12.721,
+        "meshCount": 542,
+        "culled": 125,
+        "instMeshes": 13,
+        "instTotal": 1617,
+        "top": [
+          {
+            "name": "abbey_0",
+            "layers": 1
+          },
+          {
+            "name": "abbey_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_2",
+            "layers": 1
+          },
+          {
+            "name": "abbey_12",
+            "layers": 1
+          },
+          {
+            "name": "abbey_16",
+            "layers": 1
+          },
+          {
+            "name": "props_2",
+            "layers": 1
+          },
+          {
+            "name": "skyDome",
+            "layers": 1
+          },
+          {
+            "name": "vfx.particles",
+            "layers": 1
+          }
+        ],
+        "fb": 186624
+      },
+      "pose_check": {
+        "player": {
+          "x": 0,
+          "y": 0.3,
+          "z": 34
+        },
+        "cam": {
+          "x": 0,
+          "y": 3.67,
+          "z": 41.25
+        }
+      },
+      "tier_readback": "minimal",
+      "renderScaleField": 0.55,
+      "cameraFar": 160,
+      "gpuTimerExt": true,
+      "screenshot": null
+    },
+    {
+      "id": "C_dress",
+      "kind": "category",
+      "label": "- dressing (whole group: trees/rocks/cards)",
+      "selectors": [
+        "name:dressing"
+      ],
+      "hidden": {
+        "matchedRoots": 1,
+        "perRoot": {
+          "game.scene": 1,
+          "game.world.scene": 1
+        },
+        "flippedGroupsOrMeshes": 1,
+        "drawablesHidden": 25,
+        "alreadyHiddenByGame": 0,
+        "trisRemovedStructural": 40150,
+        "detail": [
+          {
+            "name": "dressing",
+            "drawables": 25,
+            "tris": 40150
+          }
+        ],
+        "notes": [
+          "name:dressing->dressing",
+          "name:dressing->dressing"
+        ]
+      },
+      "enforceable": true,
+      "restoredFromPrevRung": 2,
+      "fps_samples": [
+        7.7,
+        7.7
+      ],
+      "fps_mean": 7.7,
+      "fps_max": 7.7,
+      "fps_min": 7.7,
+      "frame_ms": {
+        "p50": 116.6,
+        "p95": 183.3,
+        "worst": 183.4,
+        "pctOver250_max": 0
+      },
+      "lastFrameCalls": 412,
+      "lastFrameTris": 94448,
+      "effectiveMpx": 0.1866,
+      "coverage": {
+        "coverageMeshes": 13.361,
+        "coverageInstanced": 0.01,
+        "coverageTotal": 13.371,
+        "meshCount": 528,
+        "culled": 112,
+        "instMeshes": 5,
+        "instTotal": 409,
+        "top": [
+          {
+            "name": "bankDressing_0",
+            "layers": 1
+          },
+          {
+            "name": "bankDressing_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_0",
+            "layers": 1
+          },
+          {
+            "name": "abbey_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_2",
+            "layers": 1
+          },
+          {
+            "name": "abbey_12",
+            "layers": 1
+          },
+          {
+            "name": "abbey_16",
+            "layers": 1
+          },
+          {
+            "name": "skyDome",
+            "layers": 1
+          }
+        ],
+        "fb": 186624
+      },
+      "pose_check": {
+        "player": {
+          "x": 0,
+          "y": 0.3,
+          "z": 34
+        },
+        "cam": {
+          "x": 0,
+          "y": 3.67,
+          "z": 41.25
+        }
+      },
+      "tier_readback": "minimal",
+      "renderScaleField": 0.55,
+      "cameraFar": 160,
+      "gpuTimerExt": true,
+      "screenshot": null
+    },
+    {
+      "id": "C_abbey",
+      "kind": "decisive",
+      "label": "DECISIVE: -abbey_* hero chunks",
+      "selectors": [
+        "re:^abbey_\\d+$"
+      ],
+      "hidden": {
+        "matchedRoots": 17,
+        "perRoot": {
+          "game.scene": 17,
+          "game.world.scene": 17
+        },
+        "flippedGroupsOrMeshes": 17,
+        "drawablesHidden": 17,
+        "alreadyHiddenByGame": 0,
+        "trisRemovedStructural": 8858,
+        "detail": [
+          {
+            "name": "abbey_0",
+            "drawables": 1,
+            "tris": 2988
+          },
+          {
+            "name": "abbey_1",
+            "drawables": 1,
+            "tris": 1630
+          },
+          {
+            "name": "abbey_12",
+            "drawables": 1,
+            "tris": 1264
+          },
+          {
+            "name": "abbey_3",
+            "drawables": 1,
+            "tris": 1032
+          },
+          {
+            "name": "abbey_2",
+            "drawables": 1,
+            "tris": 552
+          },
+          {
+            "name": "abbey_4",
+            "drawables": 1,
+            "tris": 456
+          },
+          {
+            "name": "abbey_5",
+            "drawables": 1,
+            "tris": 180
+          },
+          {
+            "name": "abbey_10",
+            "drawables": 1,
+            "tris": 144
+          },
+          {
+            "name": "abbey_14",
+            "drawables": 1,
+            "tris": 144
+          },
+          {
+            "name": "abbey_9",
+            "drawables": 1,
+            "tris": 128
+          }
+        ],
+        "notes": [
+          "re:^abbey_\\d+$->abbey_0",
+          "re:^abbey_\\d+$->abbey_1",
+          "re:^abbey_\\d+$->abbey_2",
+          "re:^abbey_\\d+$->abbey_3",
+          "re:^abbey_\\d+$->abbey_4",
+          "re:^abbey_\\d+$->abbey_5",
+          "re:^abbey_\\d+$->abbey_6",
+          "re:^abbey_\\d+$->abbey_7",
+          "re:^abbey_\\d+$->abbey_8",
+          "re:^abbey_\\d+$->abbey_9",
+          "re:^abbey_\\d+$->abbey_10",
+          "re:^abbey_\\d+$->abbey_11",
+          "re:^abbey_\\d+$->abbey_12",
+          "re:^abbey_\\d+$->abbey_13",
+          "re:^abbey_\\d+$->abbey_14",
+          "re:^abbey_\\d+$->abbey_15",
+          "re:^abbey_\\d+$->abbey_16",
+          "re:^abbey_\\d+$->abbey_0",
+          "re:^abbey_\\d+$->abbey_1",
+          "re:^abbey_\\d+$->abbey_2",
+          "re:^abbey_\\d+$->abbey_3",
+          "re:^abbey_\\d+$->abbey_4",
+          "re:^abbey_\\d+$->abbey_5",
+          "re:^abbey_\\d+$->abbey_6",
+          "re:^abbey_\\d+$->abbey_7",
+          "re:^abbey_\\d+$->abbey_8",
+          "re:^abbey_\\d+$->abbey_9",
+          "re:^abbey_\\d+$->abbey_10",
+          "re:^abbey_\\d+$->abbey_11",
+          "re:^abbey_\\d+$->abbey_12",
+          "re:^abbey_\\d+$->abbey_13",
+          "re:^abbey_\\d+$->abbey_14",
+          "re:^abbey_\\d+$->abbey_15",
+          "re:^abbey_\\d+$->abbey_16"
+        ]
+      },
+      "enforceable": true,
+      "restoredFromPrevRung": 1,
+      "fps_samples": [
+        6.4,
+        6.5
+      ],
+      "fps_mean": 6.45,
+      "fps_max": 6.5,
+      "fps_min": 6.4,
+      "frame_ms": {
+        "p50": 183.3,
+        "p95": 200,
+        "worst": 216.6,
+        "pctOver250_max": 0
+      },
+      "lastFrameCalls": 400,
+      "lastFrameTris": 117244,
+      "effectiveMpx": 0.1866,
+      "coverage": {
+        "coverageMeshes": 6.431,
+        "coverageInstanced": 0.358,
+        "coverageTotal": 6.789,
+        "meshCount": 527,
+        "culled": 124,
+        "instMeshes": 13,
+        "instTotal": 1617,
+        "top": [
+          {
+            "name": "bankDressing_0",
+            "layers": 1
+          },
+          {
+            "name": "bankDressing_1",
+            "layers": 1
+          },
+          {
+            "name": "props_2",
+            "layers": 1
+          },
+          {
+            "name": "skyDome",
+            "layers": 1
+          },
+          {
+            "name": "vfx.particles",
+            "layers": 1
+          },
+          {
+            "name": "Mesh",
+            "layers": 0.616
+          },
+          {
+            "name": "bridge_2",
+            "layers": 0.049
+          },
+          {
+            "name": "bridge_1",
+            "layers": 0.038
+          }
+        ],
+        "fb": 186624
+      },
+      "pose_check": {
+        "player": {
+          "x": 0,
+          "y": 0.3,
+          "z": 34
+        },
+        "cam": {
+          "x": 0,
+          "y": 3.67,
+          "z": 41.25
+        }
+      },
+      "tier_readback": "minimal",
+      "renderScaleField": 0.55,
+      "cameraFar": 160,
+      "gpuTimerExt": true,
+      "screenshot": "shots/a1_C_abbey.png"
+    },
+    {
+      "id": "C_terrain",
+      "kind": "decisive",
+      "label": "DECISIVE: -terrain (ground mesh)",
+      "selectors": [
+        "name:terrain"
+      ],
+      "hidden": {
+        "matchedRoots": 1,
+        "perRoot": {
+          "game.scene": 1,
+          "game.world.scene": 1
+        },
+        "flippedGroupsOrMeshes": 1,
+        "drawablesHidden": 1,
+        "alreadyHiddenByGame": 0,
+        "trisRemovedStructural": 28800,
+        "detail": [
+          {
+            "name": "terrain",
+            "drawables": 1,
+            "tris": 28800
+          }
+        ],
+        "notes": [
+          "name:terrain->terrain",
+          "name:terrain->terrain"
+        ]
+      },
+      "enforceable": true,
+      "restoredFromPrevRung": 17,
+      "fps_samples": [
+        6.6,
+        6.8
+      ],
+      "fps_mean": 6.7,
+      "fps_max": 6.8,
+      "fps_min": 6.6,
+      "frame_ms": {
+        "p50": 116.7,
+        "p95": 200,
+        "worst": 200.1,
+        "pctOver250_max": 0
+      },
+      "lastFrameCalls": 411,
+      "lastFrameTris": 96602,
+      "effectiveMpx": 0.1866,
+      "coverage": {
+        "coverageMeshes": 14.362,
+        "coverageInstanced": 0.358,
+        "coverageTotal": 14.72,
+        "meshCount": 543,
+        "culled": 124,
+        "instMeshes": 13,
+        "instTotal": 1617,
+        "top": [
+          {
+            "name": "bankDressing_0",
+            "layers": 1
+          },
+          {
+            "name": "bankDressing_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_0",
+            "layers": 1
+          },
+          {
+            "name": "abbey_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_2",
+            "layers": 1
+          },
+          {
+            "name": "abbey_12",
+            "layers": 1
+          },
+          {
+            "name": "abbey_16",
+            "layers": 1
+          },
+          {
+            "name": "props_2",
+            "layers": 1
+          }
+        ],
+        "fb": 186624
+      },
+      "pose_check": {
+        "player": {
+          "x": 0,
+          "y": 0.3,
+          "z": 34
+        },
+        "cam": {
+          "x": 0,
+          "y": 3.67,
+          "z": 41.25
+        }
+      },
+      "tier_readback": "minimal",
+      "renderScaleField": 0.55,
+      "cameraFar": 160,
+      "gpuTimerExt": true,
+      "screenshot": "shots/a1_C_terrain.png"
+    },
+    {
+      "id": "N_small",
+      "kind": "negative",
+      "label": "NEGATIVE control: -one smallest abbey_* mesh",
+      "selectors": [
+        "small:re:^abbey_\\d+$"
+      ],
+      "hidden": {
+        "matchedRoots": 1,
+        "perRoot": {
+          "game.scene": 1,
+          "game.world.scene": 1
+        },
+        "flippedGroupsOrMeshes": 1,
+        "drawablesHidden": 1,
+        "alreadyHiddenByGame": 0,
+        "trisRemovedStructural": 8,
+        "detail": [
+          {
+            "name": "abbey_8",
+            "drawables": 1,
+            "tris": 8
+          }
+        ],
+        "notes": [
+          "small:re:^abbey_\\d+$->abbey_0",
+          "small:re:^abbey_\\d+$->abbey_1",
+          "small:re:^abbey_\\d+$->abbey_2",
+          "small:re:^abbey_\\d+$->abbey_3",
+          "small:re:^abbey_\\d+$->abbey_4",
+          "small:re:^abbey_\\d+$->abbey_5",
+          "small:re:^abbey_\\d+$->abbey_6",
+          "small:re:^abbey_\\d+$->abbey_7",
+          "small:re:^abbey_\\d+$->abbey_8",
+          "small:re:^abbey_\\d+$->abbey_9",
+          "small:re:^abbey_\\d+$->abbey_10",
+          "small:re:^abbey_\\d+$->abbey_11",
+          "small:re:^abbey_\\d+$->abbey_12",
+          "small:re:^abbey_\\d+$->abbey_13",
+          "small:re:^abbey_\\d+$->abbey_14",
+          "small:re:^abbey_\\d+$->abbey_15",
+          "small:re:^abbey_\\d+$->abbey_16",
+          "small:re:^abbey_\\d+$->abbey_0",
+          "small:re:^abbey_\\d+$->abbey_1",
+          "small:re:^abbey_\\d+$->abbey_2",
+          "small:re:^abbey_\\d+$->abbey_3",
+          "small:re:^abbey_\\d+$->abbey_4",
+          "small:re:^abbey_\\d+$->abbey_5",
+          "small:re:^abbey_\\d+$->abbey_6",
+          "small:re:^abbey_\\d+$->abbey_7",
+          "small:re:^abbey_\\d+$->abbey_8",
+          "small:re:^abbey_\\d+$->abbey_9",
+          "small:re:^abbey_\\d+$->abbey_10",
+          "small:re:^abbey_\\d+$->abbey_11",
+          "small:re:^abbey_\\d+$->abbey_12",
+          "small:re:^abbey_\\d+$->abbey_13",
+          "small:re:^abbey_\\d+$->abbey_14",
+          "small:re:^abbey_\\d+$->abbey_15",
+          "small:re:^abbey_\\d+$->abbey_16"
+        ]
+      },
+      "enforceable": true,
+      "restoredFromPrevRung": 1,
+      "fps_samples": [
+        5.7,
+        5.7
+      ],
+      "fps_mean": 5.7,
+      "fps_max": 5.7,
+      "fps_min": 5.7,
+      "frame_ms": {
+        "p50": 183.4,
+        "p95": 200,
+        "worst": 200.1,
+        "pctOver250_max": 0
+      },
+      "lastFrameCalls": 416,
+      "lastFrameTris": 126094,
+      "effectiveMpx": 0.1866,
+      "coverage": {
+        "coverageMeshes": 14.327,
+        "coverageInstanced": 0.358,
+        "coverageTotal": 14.685,
+        "meshCount": 543,
+        "culled": 125,
+        "instMeshes": 13,
+        "instTotal": 1617,
+        "top": [
+          {
+            "name": "bankDressing_0",
+            "layers": 1
+          },
+          {
+            "name": "bankDressing_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_0",
+            "layers": 1
+          },
+          {
+            "name": "abbey_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_2",
+            "layers": 1
+          },
+          {
+            "name": "abbey_12",
+            "layers": 1
+          },
+          {
+            "name": "abbey_16",
+            "layers": 1
+          },
+          {
+            "name": "props_2",
+            "layers": 1
+          }
+        ],
+        "fb": 186624
+      },
+      "pose_check": {
+        "player": {
+          "x": 0,
+          "y": 0.3,
+          "z": 34
+        },
+        "cam": {
+          "x": 0,
+          "y": 3.67,
+          "z": 41.25
+        }
+      },
+      "tier_readback": "minimal",
+      "renderScaleField": 0.55,
+      "cameraFar": 160,
+      "gpuTimerExt": true,
+      "screenshot": null
+    },
+    {
+      "id": "R0b",
+      "kind": "baseline",
+      "label": "baseline REPEAT (drift control)",
+      "selectors": [],
+      "hidden": {
+        "matchedRoots": 0,
+        "perRoot": {},
+        "flippedGroupsOrMeshes": 0,
+        "drawablesHidden": 0,
+        "alreadyHiddenByGame": 0,
+        "trisRemovedStructural": 0,
+        "detail": [],
+        "notes": []
+      },
+      "enforceable": false,
+      "restoredFromPrevRung": 1,
+      "fps_samples": [
+        5.7,
+        5.8
+      ],
+      "fps_mean": 5.75,
+      "fps_max": 5.8,
+      "fps_min": 5.7,
+      "frame_ms": {
+        "p50": 183.4,
+        "p95": 200,
+        "worst": 200.1,
+        "pctOver250_max": 0
+      },
+      "lastFrameCalls": 413,
+      "lastFrameTris": 125858,
+      "effectiveMpx": 0.1866,
+      "coverage": {
+        "coverageMeshes": 14.364,
+        "coverageInstanced": 0.358,
+        "coverageTotal": 14.722,
+        "meshCount": 544,
+        "culled": 125,
+        "instMeshes": 13,
+        "instTotal": 1617,
+        "top": [
+          {
+            "name": "bankDressing_0",
+            "layers": 1
+          },
+          {
+            "name": "bankDressing_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_0",
+            "layers": 1
+          },
+          {
+            "name": "abbey_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_2",
+            "layers": 1
+          },
+          {
+            "name": "abbey_12",
+            "layers": 1
+          },
+          {
+            "name": "abbey_16",
+            "layers": 1
+          },
+          {
+            "name": "props_2",
+            "layers": 1
+          }
+        ],
+        "fb": 186624
+      },
+      "pose_check": {
+        "player": {
+          "x": 0,
+          "y": 0.3,
+          "z": 34
+        },
+        "cam": {
+          "x": 0,
+          "y": 3.67,
+          "z": 41.25
+        }
+      },
+      "tier_readback": "minimal",
+      "renderScaleField": 0.55,
+      "cameraFar": 160,
+      "gpuTimerExt": true,
+      "screenshot": null
+    },
+    {
+      "id": "C_allbg",
+      "kind": "anchor",
+      "label": "ANCHOR: -sky -river -dressing -formaProps (lane R5 replica)",
+      "selectors": [
+        "name:skyDome",
+        "name:river",
+        "name:dressing",
+        "name:formaProps"
+      ],
+      "hidden": {
+        "matchedRoots": 4,
+        "perRoot": {
+          "game.scene": 4,
+          "game.world.scene": 3
+        },
+        "flippedGroupsOrMeshes": 4,
+        "drawablesHidden": 133,
+        "alreadyHiddenByGame": 0,
+        "trisRemovedStructural": 52820,
+        "detail": [
+          {
+            "name": "dressing",
+            "drawables": 25,
+            "tris": 40150
+          },
+          {
+            "name": "formaProps",
+            "drawables": 53,
+            "tris": 6804
+          },
+          {
+            "name": "river",
+            "drawables": 54,
+            "tris": 5398
+          },
+          {
+            "name": "skyDome",
+            "drawables": 1,
+            "tris": 468
+          }
+        ],
+        "notes": [
+          "name:river->river",
+          "name:dressing->dressing",
+          "name:skyDome->skyDome",
+          "name:formaProps->formaProps",
+          "name:river->river",
+          "name:dressing->dressing",
+          "name:skyDome->skyDome"
+        ]
+      },
+      "enforceable": true,
+      "restoredFromPrevRung": 0,
+      "fps_samples": [
+        8.3,
+        8.1
+      ],
+      "fps_mean": 8.2,
+      "fps_max": 8.3,
+      "fps_min": 8.1,
+      "frame_ms": {
+        "p50": 100,
+        "p95": 183.3,
+        "worst": 183.4,
+        "pctOver250_max": 0
+      },
+      "lastFrameCalls": 336,
+      "lastFrameTris": 83616,
+      "effectiveMpx": 0.1866,
+      "coverage": {
+        "coverageMeshes": 10.109,
+        "coverageInstanced": 0.01,
+        "coverageTotal": 10.119,
+        "meshCount": 424,
+        "culled": 72,
+        "instMeshes": 5,
+        "instTotal": 409,
+        "top": [
+          {
+            "name": "abbey_0",
+            "layers": 1
+          },
+          {
+            "name": "abbey_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_2",
+            "layers": 1
+          },
+          {
+            "name": "abbey_12",
+            "layers": 1
+          },
+          {
+            "name": "abbey_16",
+            "layers": 1
+          },
+          {
+            "name": "vfx.particles",
+            "layers": 1
+          },
+          {
+            "name": "abbey_4",
+            "layers": 0.728
+          },
+          {
+            "name": "Mesh",
+            "layers": 0.616
+          }
+        ],
+        "fb": 186624
+      },
+      "pose_check": {
+        "player": {
+          "x": 0,
+          "y": 0.3,
+          "z": 34
+        },
+        "cam": {
+          "x": 0,
+          "y": 3.67,
+          "z": 41.25
+        }
+      },
+      "tier_readback": "minimal",
+      "renderScaleField": 0.55,
+      "cameraFar": 160,
+      "gpuTimerExt": true,
+      "screenshot": "shots/a1_C_allbg.png"
+    }
+  ],
+  "errors": [],
+  "coverage_probe_note": "coverageTotal is the fleet-1 bounding-SPHERE screen-area proxy (an upper bound for merged meshes); the causal columns are lastFrameCalls/lastFrameTris and fps.",
+  "duration_s": 279.8,
+  "boot": {
+    "tier": "minimal",
+    "tierLock": true,
+    "renderScaleField": 0.55,
+    "cameraFar": 160,
+    "bufW": 576,
+    "bufH": 324,
+    "cssW": 1280,
+    "cssH": 720,
+    "pixelRatio": 1,
+    "lastFrameCalls": 368,
+    "lastFrameTris": 121044,
+    "censusKind": "function",
+    "cenErr": null,
+    "bundle": "index-CL1HlZJF.js",
+    "player": {
+      "x": -12,
+      "y": -0.33,
+      "z": 52
+    },
+    "cam": {
+      "x": -12,
+      "y": 3.04,
+      "z": 59.25
+    },
+    "gpuTimerExt": true,
+    "hiddenNow": 0
+  },
+  "rank": [
+    {
+      "id": "R0",
+      "kind": "baseline",
+      "label": "baseline (nothing hidden)",
+      "enforceable": false,
+      "hiddenDrawables": 0,
+      "hiddenTrisStructural": 0,
+      "fps": 5.95,
+      "fps_samples": [
+        5.9,
+        6
+      ],
+      "calls": 407,
+      "tris": 124702,
+      "layers": 14.719,
+      "p95_ms": 200,
+      "pctOver250": 0,
+      "d_fps_vs_base": 0,
+      "pct_fps_vs_base": 0,
+      "d_calls_vs_base": 0,
+      "d_tris_vs_base": 0,
+      "d_layers_vs_base": 0,
+      "share_of_anchor_fps": 0,
+      "share_of_anchor_calls": 0,
+      "share_of_anchor_tris": 0
+    },
+    {
+      "id": "C_forma",
+      "kind": "category",
+      "label": "- formaProps (whole group, game.scene root)",
+      "enforceable": true,
+      "hiddenDrawables": 53,
+      "hiddenTrisStructural": 6804,
+      "fps": 6.1,
+      "fps_samples": [
+        6.1,
+        6.1
+      ],
+      "calls": 376,
+      "tris": 119836,
+      "layers": 14.681,
+      "p95_ms": 200,
+      "pctOver250": 0,
+      "d_fps_vs_base": 0.15,
+      "pct_fps_vs_base": 2.5,
+      "d_calls_vs_base": -31,
+      "d_tris_vs_base": -4866,
+      "d_layers_vs_base": -0.04,
+      "share_of_anchor_fps": 7,
+      "share_of_anchor_calls": 44,
+      "share_of_anchor_tris": 12
+    },
+    {
+      "id": "C_river",
+      "kind": "category",
+      "label": "- river/water (whole group)",
+      "enforceable": true,
+      "hiddenDrawables": 54,
+      "hiddenTrisStructural": 5398,
+      "fps": 6.1,
+      "fps_samples": [
+        6.2,
+        6
+      ],
+      "calls": 377,
+      "tris": 121292,
+      "layers": 12.506,
+      "p95_ms": 200,
+      "pctOver250": 0,
+      "d_fps_vs_base": 0.15,
+      "pct_fps_vs_base": 2.5,
+      "d_calls_vs_base": -30,
+      "d_tris_vs_base": -3410,
+      "d_layers_vs_base": -2.21,
+      "share_of_anchor_fps": 7,
+      "share_of_anchor_calls": 42,
+      "share_of_anchor_tris": 8
+    },
+    {
+      "id": "C_sky",
+      "kind": "category",
+      "label": "- skyDome (one mesh)",
+      "enforceable": true,
+      "hiddenDrawables": 1,
+      "hiddenTrisStructural": 468,
+      "fps": 6,
+      "fps_samples": [
+        6,
+        6
+      ],
+      "calls": 401,
+      "tris": 123534,
+      "layers": 13.72,
+      "p95_ms": 200.1,
+      "pctOver250": 0,
+      "d_fps_vs_base": 0.05,
+      "pct_fps_vs_base": 0.8,
+      "d_calls_vs_base": -6,
+      "d_tris_vs_base": -1168,
+      "d_layers_vs_base": -1,
+      "share_of_anchor_fps": 2,
+      "share_of_anchor_calls": 8,
+      "share_of_anchor_tris": 3
+    },
+    {
+      "id": "C_banks",
+      "kind": "category",
+      "label": "- bankDressing_*",
+      "enforceable": true,
+      "hiddenDrawables": 2,
+      "hiddenTrisStructural": 1200,
+      "fps": 5.95,
+      "fps_samples": [
+        6,
+        5.9
+      ],
+      "calls": 410,
+      "tris": 124202,
+      "layers": 12.721,
+      "p95_ms": 200,
+      "pctOver250": 0,
+      "d_fps_vs_base": 0,
+      "pct_fps_vs_base": 0,
+      "d_calls_vs_base": 3,
+      "d_tris_vs_base": -500,
+      "d_layers_vs_base": -2,
+      "share_of_anchor_fps": 0,
+      "share_of_anchor_calls": -4,
+      "share_of_anchor_tris": 1
+    },
+    {
+      "id": "C_dress",
+      "kind": "category",
+      "label": "- dressing (whole group: trees/rocks/cards)",
+      "enforceable": true,
+      "hiddenDrawables": 25,
+      "hiddenTrisStructural": 40150,
+      "fps": 7.7,
+      "fps_samples": [
+        7.7,
+        7.7
+      ],
+      "calls": 412,
+      "tris": 94448,
+      "layers": 13.371,
+      "p95_ms": 183.3,
+      "pctOver250": 0,
+      "d_fps_vs_base": 1.75,
+      "pct_fps_vs_base": 29.4,
+      "d_calls_vs_base": 5,
+      "d_tris_vs_base": -30254,
+      "d_layers_vs_base": -1.35,
+      "share_of_anchor_fps": 78,
+      "share_of_anchor_calls": -7,
+      "share_of_anchor_tris": 74
+    },
+    {
+      "id": "C_abbey",
+      "kind": "decisive",
+      "label": "DECISIVE: -abbey_* hero chunks",
+      "enforceable": true,
+      "hiddenDrawables": 17,
+      "hiddenTrisStructural": 8858,
+      "fps": 6.45,
+      "fps_samples": [
+        6.4,
+        6.5
+      ],
+      "calls": 400,
+      "tris": 117244,
+      "layers": 6.789,
+      "p95_ms": 200,
+      "pctOver250": 0,
+      "d_fps_vs_base": 0.5,
+      "pct_fps_vs_base": 8.4,
+      "d_calls_vs_base": -7,
+      "d_tris_vs_base": -7458,
+      "d_layers_vs_base": -7.93,
+      "share_of_anchor_fps": 22,
+      "share_of_anchor_calls": 10,
+      "share_of_anchor_tris": 18
+    },
+    {
+      "id": "C_terrain",
+      "kind": "decisive",
+      "label": "DECISIVE: -terrain (ground mesh)",
+      "enforceable": true,
+      "hiddenDrawables": 1,
+      "hiddenTrisStructural": 28800,
+      "fps": 6.7,
+      "fps_samples": [
+        6.6,
+        6.8
+      ],
+      "calls": 411,
+      "tris": 96602,
+      "layers": 14.72,
+      "p95_ms": 200,
+      "pctOver250": 0,
+      "d_fps_vs_base": 0.75,
+      "pct_fps_vs_base": 12.6,
+      "d_calls_vs_base": 4,
+      "d_tris_vs_base": -28100,
+      "d_layers_vs_base": 0,
+      "share_of_anchor_fps": 33,
+      "share_of_anchor_calls": -6,
+      "share_of_anchor_tris": 68
+    },
+    {
+      "id": "N_small",
+      "kind": "negative",
+      "label": "NEGATIVE control: -one smallest abbey_* mesh",
+      "enforceable": true,
+      "hiddenDrawables": 1,
+      "hiddenTrisStructural": 8,
+      "fps": 5.7,
+      "fps_samples": [
+        5.7,
+        5.7
+      ],
+      "calls": 416,
+      "tris": 126094,
+      "layers": 14.685,
+      "p95_ms": 200,
+      "pctOver250": 0,
+      "d_fps_vs_base": -0.25,
+      "pct_fps_vs_base": -4.2,
+      "d_calls_vs_base": 9,
+      "d_tris_vs_base": 1392,
+      "d_layers_vs_base": -0.03,
+      "share_of_anchor_fps": -11,
+      "share_of_anchor_calls": -13,
+      "share_of_anchor_tris": -3
+    },
+    {
+      "id": "R0b",
+      "kind": "baseline",
+      "label": "baseline REPEAT (drift control)",
+      "enforceable": false,
+      "hiddenDrawables": 0,
+      "hiddenTrisStructural": 0,
+      "fps": 5.75,
+      "fps_samples": [
+        5.7,
+        5.8
+      ],
+      "calls": 413,
+      "tris": 125858,
+      "layers": 14.722,
+      "p95_ms": 200,
+      "pctOver250": 0,
+      "d_fps_vs_base": -0.2,
+      "pct_fps_vs_base": -3.4,
+      "d_calls_vs_base": 6,
+      "d_tris_vs_base": 1156,
+      "d_layers_vs_base": 0,
+      "share_of_anchor_fps": -9,
+      "share_of_anchor_calls": -8,
+      "share_of_anchor_tris": -3
+    },
+    {
+      "id": "C_allbg",
+      "kind": "anchor",
+      "label": "ANCHOR: -sky -river -dressing -formaProps (lane R5 replica)",
+      "enforceable": true,
+      "hiddenDrawables": 133,
+      "hiddenTrisStructural": 52820,
+      "fps": 8.2,
+      "fps_samples": [
+        8.3,
+        8.1
+      ],
+      "calls": 336,
+      "tris": 83616,
+      "layers": 10.119,
+      "p95_ms": 183.3,
+      "pctOver250": 0,
+      "d_fps_vs_base": 2.25,
+      "pct_fps_vs_base": 37.8,
+      "d_calls_vs_base": -71,
+      "d_tris_vs_base": -41086,
+      "d_layers_vs_base": -4.6,
+      "share_of_anchor_fps": 100,
+      "share_of_anchor_calls": 100,
+      "share_of_anchor_tris": 100
+    }
+  ],
+  "decomposition": {
+    "baseline_fps": 5.95,
+    "baseline_calls": 407,
+    "baseline_tris": 124702,
+    "baseline_layers": 14.719,
+    "anchor_all_background": {
+      "fps": 8.2,
+      "d_fps": 2.25,
+      "d_calls": -71,
+      "d_tris": -41086
+    },
+    "biggest_single_category": {
+      "id": "C_dress",
+      "label": "- dressing (whole group: trees/rocks/cards)",
+      "d_fps": 1.75,
+      "d_calls": 5,
+      "d_tris": -30254,
+      "share_of_anchor_fps": 78
+    },
+    "decisive_pair_fps_sum": 1.25,
+    "decisive_share_of_anchor_pct": 56,
+    "fps_noise_band_from_repeat_rung": {
+      "min": 5.7,
+      "max": 6,
+      "spread": 0.3
+    },
+    "one_line": "Most of the anchor's +2.25 fps @0.45 comes from - dressing (whole group: trees/rocks/cards) (+1.75 fps, +5 calls, -30254 tris), ~78% of it; the two decisive categories (abbey chunks + terrain) together account for ~56% ."
+  }
+}

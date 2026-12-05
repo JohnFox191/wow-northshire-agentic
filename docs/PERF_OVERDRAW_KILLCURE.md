@@ -104,7 +104,30 @@ would report 0 and a false null.
 
 > **<!--FILL:one_line-->**
 
-<!--FILL:answer_prose-->
+### 4.1 Framing: this ladder is a diagnostic, not a shopping list
+
+Every rung here deletes something the player can **see** from the hero pose, except possibly the
+sky dome. The screenshots in §5 show which ones changed the picture. So a positive Δfps on a rung
+is *not* automatically a shippable win — it is a statement about where the milliseconds live. The
+cost-free half of the question ("delete what the player cannot see") was already answered by B42:
+invisible full-frame dressing is worth −0.3 … +0.1 fps. This ladder answers the other half: how
+much is even on the table if you delete things you *can* see.
+
+### 4.2 The gate, tested against the decomposition
+
+<!--FILL:gate_test-->
+
+### 4.3 What this changes about the published sentence
+
+<!--FILL:what_changes-->
+
+### 4.4 What the falsifier says
+
+The coordinator pre-registered the falsifier: *if the two decisive categories (Abbey chunks +
+terrain) together explain **less than ~60 %** of the anchor's gain, the residual is distributed and
+the "hero chunks + terrain fill" sentence must not ship.*
+
+<!--FILL:falsifier-->
 
 ## 5. Screenshots
 

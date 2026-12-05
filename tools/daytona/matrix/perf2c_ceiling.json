@@ -1,0 +1,25 @@
+[
+  {
+    "name": "p2c-a3",
+    "src": "/root/orca/workspaces/wow-northshire-agentic/perf-2c-overdraw",
+    "script": "/root/orca/workspaces/wow-northshire-agentic/perf-2c-overdraw/tools/perf/ladder_2c.cjs",
+    "out": "/tmp/opencode/perf2c/a3",
+    "scenario": "script",
+    "scenario_timeout": 420,
+    "budget": "9m",
+    "env": {
+      "LABEL": "a3",
+      "FLOOR": "0.45",
+      "TIER": "minimal",
+      "POSE": "abbey_exterior",
+      "SAMPLES": "2",
+      "SEC": "10",
+      "SETTLE": "3500",
+      "WARMUP": "4500",
+      "EXPECTED_BUNDLE": "index-CL1HlZJF.js",
+      "SNAPSHOT_ID": "wow-pt-warm-08007833a9",
+      "RUNGS": "R0,C_dress,C_abbey,C_terrain,C_all6",
+      "SHOTS": "R0,C_all6"
+    }
+  }
+]
