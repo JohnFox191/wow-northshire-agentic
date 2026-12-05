@@ -46,8 +46,19 @@ export class Game implements GameContract {
   private systems: System[] = [];
   private running = false;
   private fpsSamples: number[] = [];
-  /** render-buffer scale applied by the tier governor (1 / 0.8 / 0.65) */
+  /** render-buffer scale applied by the tier governor (1 / 0.85 / 0.55 — CSS-upscaled) */
   private renderScale = 1;
+  /**
+   * Tier-side world knobs the frozen `quality` contract doesn't cover, so they live as
+   * plain Game fields (the {grass,fps,lowFx,tier} contract shape is untouched). World /
+   * Dressing / Ctx read these and shed per-frame work when the governor steps down:
+   *   dressLevel — 0 full, 1 low (thin farm/bush/rock density), 2 minimal (also drop far
+   *                pines + rocks + farm crops).
+   *   sway       — when false, Ctx skips the per-frame banner vertex-waves + flicker
+   *                (CPU) and World freezes the wind uniform (GPU trig) on all foliage.
+   */
+  dressLevel: 0 | 1 | 2 = 0;
+  sway = true;
 
   registerSystem(s: System): void {
     this.systems.push(s);
@@ -146,13 +157,19 @@ export class Game implements GameContract {
     if (rank[tier] <= rank[this.quality.tier]) return;
     this.quality.tier = tier;
     if (tier !== 'full') { this.quality.grass = false; this.quality.lowFx = true; }
-    this.renderScale = tier === 'minimal' ? 0.65 : tier === 'low' ? 0.8 : 1;
+    // Real work per tier — the fixed per-frame cost (draw calls + vertices) is what the
+    // governor must attack, not just pixels. far-plane + dressing density + sway are the
+    // geometry/CPU levers; renderScale is the pixel lever (the canvas stays full-viewport
+    // and the compositor upscales the smaller backing store, so low internal res = free).
+    this.renderScale = tier === 'minimal' ? 0.55 : tier === 'low' ? 0.85 : 1;
+    this.dressLevel = tier === 'minimal' ? 2 : tier === 'low' ? 1 : 0;
+    this.sway = tier === 'full';
     this.applyViewport();
-    this.camera.far = tier === 'full' ? 400 : 260;
+    this.camera.far = tier === 'full' ? 400 : tier === 'low' ? 260 : 160;
     this.camera.updateProjectionMatrix();
     this.bus.emit('chat', { channel: 'system', text: tier === 'minimal'
-      ? 'Auto-quality: minimal (render scale 65%, far plane 260)'
-      : 'Auto-quality: reduced (render scale 80%, far plane 260)' });
+      ? 'Auto-quality: minimal (render 55%, far 160, dressing thinned)'
+      : 'Auto-quality: reduced (render 85%, far 260, dressing reduced)' });
     this.bus.emit('quality.changed', { grass: this.quality.grass, lowFx: this.quality.lowFx, fps: this.quality.fps });
     this.bus.emit('quality.tier', { tier });
     this.fpsSamples.length = 0;                        // re-baseline the window post-change

@@ -61,6 +61,8 @@ export class World implements System {
   private foamMesh: THREE.Object3D | null = null;
   private qualityCheck = 0;
   private buildMs = 0;
+  /** last dressing density tier the scene-side applied (avoids redundant setTier calls) */
+  private dressLevel: 0 | 1 | 2 = 0;
 
   // ---------------------------------------------------------------- lifecycle
   init(game: Game): void {
@@ -139,20 +141,29 @@ export class World implements System {
       this.mats.foam.map.offset.x = Math.sin(now * 1.7) * 0.03;
     }
     this.sky.drift(dt);
-    this.ctx.animate(dt, now);
-    this.dressing.windU.value = now;   // one uniform drives sway on every card material
+    // Sway/banner/flame animation is the governor's first thing to go: on lowFx we stop
+    // advancing the shared wind uniform (GPU trig on every foliage vertex) AND skip the
+    // per-frame banner vertex-waves + flicker (CPU, incl. a per-mesh computeBoundingSphere).
+    // The scene simply holds its last pose — reads as a calm day, not a defect.
+    if (!this.game.quality.lowFx) {
+      this.ctx.animate(dt, now);
+      this.dressing.windU.value = now;
+    }
 
     // foam only shows near the falls
     const p = this.game.player?.position;
     if (this.foamMesh && p) this.foamMesh.visible = Math.hypot(p.x - 31, p.z + 128) < 60;
 
-    // auto-quality governor: honour game.quality.grass (checked every 2 s)
+    // auto-quality governor: honour game.quality every 2 s (contract-visible fields only)
     this.qualityCheck -= dt;
     if (this.qualityCheck <= 0) {
       this.qualityCheck = 2;
       const on = this.game.quality.grass;
       if (this.dressing.grass.visible !== on) this.dressing.grass.visible = on;
       this.mats.mist.visible = !this.game.quality.lowFx;
+      const t = this.game.quality.tier;
+      const level: 0 | 1 | 2 = t === 'minimal' ? 2 : t === 'low' ? 1 : 0;
+      if (level !== this.dressLevel) { this.dressLevel = level; this.dressing.setTier(level); }
     }
   }
 

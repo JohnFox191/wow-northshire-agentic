@@ -59,6 +59,8 @@ export interface Dressing {
   grass: THREE.InstancedMesh;
   /** shared clock every wind-swayed card material samples */
   windU: { value: number };
+  /** tier density: 0 full, 1 low, 2 minimal — thins farm/bush/rock/pine instance counts */
+  setTier(level: 0 | 1 | 2): void;
 }
 
 export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
@@ -66,6 +68,11 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
   g.name = 'dressing';
   const wU = { value: 0 };
   void ctx;
+
+  // Thinable instanced categories collected so setTier() can lower .count per tier
+  // (reduces vertices + fragments processed on software raster without changing layout).
+  type Thin = { mesh: THREE.InstancedMesh; full: number; low: number; min: number };
+  const tiers: Thin[] = [];
 
   /** wind sway injected into any card material (phase from the instance/camera-free world pos) */
   const windify = (m: THREE.Material, amp: number): void => {
@@ -232,6 +239,8 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
   pineTrunks.instanceMatrix.needsUpdate = true;
   if (pineCrown.instanceColor) pineCrown.instanceColor.needsUpdate = true;
   g.add(pineCrown, pineTrunks);
+  tiers.push({ mesh: pineCrown, full: pinePts.length, low: Math.floor(pinePts.length * 0.6), min: Math.floor(pinePts.length * 0.3) });
+  tiers.push({ mesh: pineTrunks, full: pinePts.length, low: Math.floor(pinePts.length * 0.6), min: Math.floor(pinePts.length * 0.3) });
 
   // ---------------------------------------------------------------- grass cards
   const N_GRASS = 1700;
@@ -301,6 +310,7 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
     bushes.instanceMatrix.needsUpdate = true;
     if (bushes.instanceColor) bushes.instanceColor.needsUpdate = true;
     g.add(bushes);
+    tiers.push({ mesh: bushes, full: bushPts.length, low: Math.floor(bushPts.length * 0.5), min: Math.floor(bushPts.length * 0.2) });
   }
   const rockPts: Array<[number, number]> = [];
   scatter(150, 3003, (x, z) => canPlace(x, z, 0.3), rockPts);
@@ -328,6 +338,7 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
   rocks.instanceMatrix.needsUpdate = true;
   if (rocks.instanceColor) rocks.instanceColor.needsUpdate = true;
   g.add(rocks);
+  tiers.push({ mesh: rocks, full: rockPts.length, low: Math.floor(rockPts.length * 0.55), min: 0 });
 
   // ---------------------------------------------------------------- farms, fences, litter
   const fp = LANDMARKS.farmPlots;
@@ -369,6 +380,7 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
     crops.instanceMatrix.needsUpdate = true;
     if (crops.instanceColor) crops.instanceColor.needsUpdate = true;
     g.add(crops);
+    tiers.push({ mesh: crops, full: ci, low: 0, min: 0 });
   }
 
   // fence along the farm road + abbey garden + farm plots
@@ -487,7 +499,10 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
   k.box(mats.plankDark, 7, 0.4, 0.5, { p: [sg.x, groundHeight(sg.x, sg.z) + 5.4, sg.z] }, 1.2, 1);
 
   g.add(k.build('props'));
-  return { group: g, grass, windU: wU };
+  const setTier = (level: 0 | 1 | 2): void => {
+    for (const t of tiers) t.mesh.count = level === 0 ? t.full : level === 1 ? t.low : t.min;
+  };
+  return { group: g, grass, windU: wU, setTier };
 }
 
 function ROOFRED(mats: Mats): THREE.Material {
