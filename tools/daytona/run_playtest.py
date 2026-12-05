@@ -167,6 +167,54 @@ class Pipeline:
         return out
 
     # --- pipeline steps -----------------------------------------------------
+    def _create_resolving_name_conflict(self, client, params):
+        """FLEET-3 (measured 2026-12-05): Daytona sandbox names are unique AND
+        delete() is ASYNC, so re-running the same matrix — which is exactly what a
+        retry after the npm flake is — dies with
+            DaytonaConflictError: Sandbox with name qa-day-i-defias already exists
+        while its own predecessor is still being reaped. Group A's otherwise-clean
+        re-run lost defias_vineyard to exactly that (boot + kobold both passed, so
+        this was the only failure). Fix: on a name conflict, delete the stale
+        sandbox by name, poll until the reap actually lands, then retry. Bounded,
+        and loud rather than silent if a sandbox refuses to die."""
+        last = None
+        for attempt in range(1, 4):
+            try:
+                return client.v0.create(params, timeout=min(300, self.budget.remaining() or 300))
+            except Exception as e:  # noqa: BLE001 - classified below
+                msg = str(e)
+                last = e
+                if "already exist" not in msg and "conflict" not in msg.lower():
+                    raise
+                log(f"[create] name conflict on '{self.a.name}' (attempt {attempt}/3) — reaping stale sandbox")
+                stale = []
+                try:
+                    stale = [s for s in list(client.v0.list())
+                             if str(getattr(s, "name", "")) == self.a.name]
+                except Exception as e2:  # noqa: BLE001
+                    log(f"[create] could not list sandboxes: {e2}")
+                for s in stale:
+                    try:
+                        client.v0.delete(s)
+                        log(f"[create] deleted stale {getattr(s, 'id', '?')} ({self.a.name})")
+                    except Exception as e2:  # noqa: BLE001
+                        log(f"[create] stale delete failed: {e2}")
+                # the name is only reusable once the async reap lands, so poll it
+                for _ in range(20):
+                    time.sleep(3)
+                    try:
+                        still = [s for s in list(client.v0.list())
+                                 if str(getattr(s, "name", "")) == self.a.name]
+                    except Exception:  # noqa: BLE001
+                        still = []
+                    if not still:
+                        break
+                else:
+                    raise RuntimeError(
+                        f"sandbox name '{self.a.name}' still held after 60s of reaping "
+                        f"— reporting explicitly instead of proceeding silently") from last
+        raise last  # retries exhausted
+
     def connect(self):
         from daytona import Daytona, DaytonaConfig
         from daytona.v0 import CreateSandboxFromImageParams, CreateSandboxFromSnapshotParams, Resources
@@ -184,7 +232,7 @@ class Pipeline:
                     resources=Resources(cpu=self.a.cpu, memory=self.a.mem, disk=self.a.disk),
                     auto_stop_interval=self.a.autostop,
                 )
-                self.sb = client.v0.create(params, timeout=min(300, self.budget.remaining() or 300))
+                self.sb = self._create_resolving_name_conflict(client, params)
                 self.sandbox_id = self.sb.id
                 log(f"[create] WARM sandbox {self.a.name} id={self.sandbox_id} snapshot={warm}")
             else:
@@ -194,7 +242,7 @@ class Pipeline:
                     resources=Resources(cpu=self.a.cpu, memory=self.a.mem, disk=self.a.disk),
                     auto_stop_interval=self.a.autostop,
                 )
-                self.sb = client.v0.create(params, timeout=min(300, self.budget.remaining() or 300))
+                self.sb = self._create_resolving_name_conflict(client, params)
                 self.sandbox_id = self.sb.id
                 log(f"[create] sandbox {self.a.name} id={self.sandbox_id} state={self.sb.state}")
 
