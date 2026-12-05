@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { PAL } from '../data/palette';
 import { LANDMARKS, ABBEY, ROADS } from '../data/layout';
 import { Kit, geoCyl, geoQuad, retile, hash1, lam, crossCard, twoSided } from './Kit';
+import { boulderTexture } from './ProceduralTextures';
 import type { Mats } from './Mats';
 import type { Ctx } from './Ctx';
 import { groundHeight, riverDist, riverHalf, nearestRoadInfo, HeightField } from './Terrain';
@@ -29,6 +30,10 @@ const KEEPOUTS: Array<[number, number, number]> = [
 export function canPlace(x: number, z: number, pad = 0): boolean {
   if (Math.abs(x) > 185 || Math.abs(z) > 190) return false;
   for (const [kx, kz, kr] of KEEPOUTS) if (Math.hypot(x - kx, z - kz) < kr + pad) return false;
+  // V2-10 family: nothing may grow INSIDE the abbey terrace (42 × 46 at y 1.45) or on the
+  // cobble plaza disc — cards and rocks used to poke through the paving.
+  if (Math.abs(x) < 22.5 + pad && z > -21 - pad && z < 27 + pad) return false;
+  if (Math.hypot(x - ABBEY.plaza.x, z - ABBEY.plaza.z) < 13.5 + pad) return false;
   const road = nearestRoadInfo(x, z);
   if (road.dist < road.width * 0.5 + 1.6 + pad) return false;
   if (riverDist(x, z) < riverHalf(z) + 2.2 + pad) return false;
@@ -302,27 +307,27 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
     if (bushes.instanceColor) bushes.instanceColor.needsUpdate = true;
     g.add(bushes);
   }
+  // ---------------------------------------------------------------- rocks (V1-01 rework)
   const rockPts: Array<[number, number]> = [];
   scatter(150, 3003, (x, z) => canPlace(x, z, 0.3), rockPts);
-  const rockGeo = retile(new THREE.IcosahedronGeometry(1, 0).toNonIndexed(), 'rock');
-  {
-    const pa = rockGeo.getAttribute('position') as THREE.BufferAttribute;
-    for (let i = 0; i < pa.count; i++) {
-      const n = 0.82 + hash1(i * 3.7 | 0) * 0.36;
-      pa.setXYZ(i, pa.getX(i) * n, pa.getY(i) * n * 0.72, pa.getZ(i) * n);
-    }
-    rockGeo.computeVertexNormals();
-  }
-  const rocks = new THREE.InstancedMesh(rockGeo, mats.atlas, rockPts.length);
+  const rocks = new THREE.InstancedMesh(boulderGeo(), rockMat(), rockPts.length);
   rocks.frustumCulled = false;
   rockPts.forEach(([x, z], i) => {
     const y = groundHeight(x, z);
-    const sc = 0.45 + hash1(i * 71) * 1.5;
-    ee.set(hash1(i) * 0.4, hash1(i * 3) * 6.28, hash1(i * 5) * 0.4);
+    // scale capped at 1.4 m radius in the field and 0.5 m inside the abbey vista, where the
+    // old draw reached ~3 m and read as a shard pile (the shot here measured ~100 cm)
+    const dAbbey = Math.hypot(x, z);
+    const sc = dAbbey < 34 ? 0.2 + Math.min(0.3, hash1(i * 71) * 0.9) : 0.35 + Math.min(1.05, hash1(i * 71) * 1.5);
+    ee.set(hash1(i) * 0.3, hash1(i * 3) * 6.28, hash1(i * 5) * 0.3);
     qq.setFromEuler(ee);
-    mm.compose(vv.set(x, y + sc * 0.35, z), qq, new THREE.Vector3(sc * (1 + hash1(i) * 0.5), sc, sc));
+    mm.compose(vv.set(x, y + sc * 0.2, z), qq, new THREE.Vector3(sc * (1 + hash1(i) * 0.25), sc * (0.72 + hash1(i * 9) * 0.2), sc));
     rocks.setMatrixAt(i, mm);
-    col.setHex(hash1(i * 91) < 0.35 ? PAL.stoneMid : PAL.stoneShadow);
+    // tint = near-white with ±15 % brightness and a warm/cool granite bias. The material
+    // map already carries the mid-grey value, so multiplying by stoneShadow here is what
+    // made every boulder near-black (0x5b6060 map × 0x5b6060 tint = RGB 32,36,36).
+    const j = 0.86 + hash1(i * 13) * 0.34;
+    const warm = hash1(i * 7) < 0.42;
+    col.setRGB(j * (warm ? 1.06 : 0.93), j, j * (warm ? 0.93 : 1.1));
     rocks.setColorAt(i, col);
   });
   rocks.instanceMatrix.needsUpdate = true;
@@ -492,6 +497,36 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
 
 function ROOFRED(mats: Mats): THREE.Material {
   return lam('roofSil', { map: mats.roofTex, color: 0xa8564a });
+}
+
+/**
+ * V1-01 — one rounded granite boulder, watertight. The old prop scaled each vertex of a
+ * NON-INDEXED icosahedron by a per-vertex random, so the three corners of every triangle
+ * moved differently and the "boulder" tore into a pile of black spikes with daylight
+ * between the facets. Noise here is keyed to the quantised vertex position, so shared
+ * corners agree and the shell stays closed; subdivision 1 gives a rounded silhouette.
+ */
+function boulderGeo(): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(1, 1);
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  const seen = new Map<number, number>();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const key = (Math.round(x * 97) + 512) * 1048576 + (Math.round(y * 97) + 512) * 1024 + (Math.round(z * 97) + 512);
+    let n = seen.get(key);
+    if (n === undefined) { n = 0.84 + hash1(key % 100003) * 0.34; seen.set(key, n); }
+    pos.setXYZ(i, x * n, y * n * 0.74, z * n);
+  }
+  const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 1.7, uv.getY(i) * 1.7);
+  const flat = g.toNonIndexed();
+  flat.computeVertexNormals();
+  return flat;
+}
+
+/** Bright boulder surface + a grey emissive floor so sun-averted faces stay granite, not void. */
+function rockMat(): THREE.MeshLambertMaterial {
+  return lam('rockBoulder', { map: boulderTexture(), flat: true, color: 0xe9e5da, emissive: 0x303538 });
 }
 
 /** north rim line (kept local so this file does not need the whole VALLEY import) */
