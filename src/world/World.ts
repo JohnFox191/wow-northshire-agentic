@@ -177,6 +177,34 @@ export class World implements System {
     this.buildMs = performance.now() - t0;
     // eslint-disable-next-line no-console
     console.log(`[world] built in ${this.buildMs.toFixed(0)} ms · ${(this.game.renderer.info.render.triangles / 1000).toFixed(0)}k tris · vineyard barn clear of river by ${BARN_CLEAR.river} m / road by ${BARN_CLEAR.road} m`);
+
+    // PERF-3: expose the draw/triangle census ON WINDOW in the shipped build so every lane
+    // (forma-forge prop budget, QA, harness) can attribute draw calls to the top-level scene
+    // child that owns them, without injecting a script. On-demand only (no per-frame cost).
+    (window as unknown as { __PERF_CENSUS__?: () => unknown }).__PERF_CENSUS__ = () => {
+      const rows: Array<{ child: string; draws: number; tris: number; objects: number; instances: number }> = [];
+      let tDraws = 0, tTris = 0, tObj = 0;
+      for (const child of this.game.scene.children) {
+        let draws = 0, tris = 0, objs = 0, inst = 0;
+        child.traverse((o) => {
+          objs++;
+          const m = o as THREE.Object3D & {
+            isMesh?: boolean; isInstancedMesh?: boolean; isPoints?: boolean; isLine?: boolean;
+            count?: number; geometry?: THREE.BufferGeometry; material?: THREE.Material | THREE.Material[];
+          };
+          const isM = m.isMesh === true || m.isInstancedMesh === true || m.isPoints === true || m.isLine === true;
+          if (!isM || !m.visible) return;
+          const cnt = m.isInstancedMesh ? (m.count ?? 1) : 1;
+          const gp = m.geometry && m.geometry.getAttribute ? m.geometry.getAttribute('position') : null;
+          const idx = m.geometry && m.geometry.getIndex ? m.geometry.getIndex() : null;
+          tris += (idx ? idx.count / 3 : (gp ? gp.count / 3 : 0)) * cnt;
+          draws += Array.isArray(m.material) ? m.material.length : 1; inst += cnt;
+        });
+        if (draws || tris) { rows.push({ child: child.name || child.type, draws, tris: Math.round(tris), objects: objs, instances: inst }); tDraws += draws; tTris += Math.round(tris); tObj += objs; }
+      }
+      rows.sort((a, b) => b.draws - a.draws);
+      return { totalDraws: tDraws, totalTris: tTris, totalObjects: tObj, info: this.game.renderer.info.render, byTopLevel: rows };
+    };
   }
 
   /** B20: pose the whole scene (sky dome, sun disc, directional/hemisphere/ambient, fog) to a
