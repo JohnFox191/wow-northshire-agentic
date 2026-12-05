@@ -285,8 +285,10 @@ the objective itself. One-line ask, additive and safe:
 
 `tools/gameplay_smoke.cjs` now pins the observable consequence instead of the missing one: it
 asserts the offer panel contains `Objectives` + `Kobold Vermin slain` + `170 XP`, and separately
-that the tracker shows `Kobold Vermin slain (n/8)`. When this patch lands, add the offer-side count
-assertion and the gap closes.
+polls the tracker for `Kobold Vermin slain: N/8` (measured DOM format from `tracker_probe2.cjs`:
+`QuestsKobold Camp Cleanup·Kobold Vermin slain: 0/8` — the parenthesised ` (N/8)` form exists only
+in the debug-state string, so an oracle written against that would never pass on the DOM). When
+this patch lands, add the offer-side count assertion and the gap closes.
 
 ## H-6. `src/ui/Hud.ts:464-466` — `mobClassLabel()` defaults to `'Humanoid'`, so the next mob kind is silently mistyped
 

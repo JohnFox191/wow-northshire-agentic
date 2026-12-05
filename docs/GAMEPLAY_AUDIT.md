@@ -19,7 +19,7 @@ SHA. Where the class is weak, the row says so.
 | harness run B 74 PASS/8 FAIL · run C 73 PASS/9 FAIL | `smoke_after2.txt`, `smoke_final.txt` | `7c0e521` · `d15c518` | **branch build** (`vite preview`) |
 | harness **control** 63 PASS/9 FAIL | `smoke_ctl.txt` | `origin/main` @ `75d63fd` | **merged SHA** — detached worktree, its own `tsc` + `npm run build`, its own preview |
 | GAME-2 corpse-click probe | in-session output | `d15c518` | branch build — and **confounded**, which is why §11b reports the cause as unattributed |
-| quest-tracker probe | in-session output | `d15c518` | branch build |
+| quest-tracker probes | `tracker_probe.cjs`, `tracker_probe2.cjs` (in-session output) | `d15c518`, `f78ec1b` | branch build — probe 1 (fresh boot) showed gating and I wrongly used it to explain the oracle; probe 2 walked the real chain and proved the tracker prints `Kobold Vermin slain: 0/8`, i.e. **my oracle's format was wrong**, not the feature (§11a) |
 | accept → Level 2 = 224 → **170** `sim`-s | `pacing_model.cjs`, `pacing_model_after.js` | data at `ebdec65` → `7c0e521` | **not a browser artifact**: arithmetic over shipped `src/data` + the measured kill times above. The 170 is a consequence of measured primitives, not a stopwatch run |
 | counted starvation 90 s → **0** | `spawn_math.cjs` | `ebdec65` → `7c0e521` | node model over `src/data/spawns.ts`, no browser |
 | `tsc --noEmit` + `npm run build` green | this session | `8c007ea` | branch build (795.36 kB js / gzip 225.75 kB) |
@@ -368,23 +368,34 @@ composite exceeded the old 20 s timeout and killed the run mid-harness.
 | A | fix tree, grown harness with my new block running mid-file | 50 | many | **my fault**: the block parked the player inside the abbey doorway and left the dialogue open, so `WASD`, targeting, nameplate, tooltip and loot downstream were all blocked. Fixed by moving the block to the end and adding `the chain-integrity block leaves no UI or position residue` (passes) |
 | B | same, block relocated + one oracle corrected | **74** | 8 | `WASD 1.5 m`, corpse-click trio, `H` ×2, my new tracker `/8` oracle, fps oracle |
 | C | same, after the frame-fair sampling fixes in §11c | **73** | 9 | `WASD` and both `H` checks **now pass**; the flake set rotated to `tracker cleared`, `second kill for the E loot path`, `kills tracked`, `crate E answers with lore flavour`. Stable: corpse-click trio, fps, my tracker oracle |
+| D | `f78ec1b` + harness with `?nosave=1` and the frame-fair sampling | **77** | 5 | corpse-click trio, my tracker oracle, fps. Everything that rotated in C (`tracker cleared`, `second kill`, `kills tracked`, `crate E`) passed |
+| E | same tree, tracker oracle corrected (below) | *pending* | | re-running to confirm the last self-inflicted red is gone |
 | control | `origin/main` `75d63fd` + the **unmodified** 73-check harness | **63** | 9 | `quest tracker lists it`, `WASD 1.3 m`, `click-to-target`, `target frame`, corpse-click trio, `Escape opens the menu`, fps |
 
-`tsc --noEmit` and `npm run build` are green in every case (795.36 kB js / gzip 225.75 kB on the fix
-tree, 793.62 kB on the control).
+`tsc --noEmit` and `npm run build` are green in every case (795.33 kB js / gzip 225.75 kB on the fix
+tree at `f78ec1b`, 793.62 kB on the control).
 
-Two conclusions, and neither is "green":
+Three conclusions, and none of them is "green":
 
-1. **My sampling fixes did what they claimed** — `WASD movement works` and both `H` checks went from
-   red to green between runs B and C, with their thresholds untouched.
+1. **The frame-fair sampling fixes did what they claimed** — `WASD movement works` and both `H`
+   checks went from red to green between runs B and C and stayed green in D, thresholds untouched.
 2. **The remaining reds rotate between runs and mostly predate this branch.** `quest tracker lists
-   it` failing on `main` while passing here is the clearest proof: my own suspicion that the tracker
-   was broken is therefore **retired**, and an isolated probe explains the rest — at a fresh boot
-   `gm.accept('kobold_camp_cleanup')` returns `false` because the quest is still gated behind
-   `a_threat_within`, and the tracker correctly lists only *active* quests (`"active":
-   ["a_threat_within:available"]`, tracker text `QuestsNo quests.`). My end-of-run `/8` oracle
-   depends on that accept succeeding, so it inherits whatever the earlier sections left behind; it
-   stays in as a real oracle, and it is flagged rather than deleted.
+   it` failing on `main` while passing here is the clearest proof that a check can be
+   timing-sensitive rather than diagnostic.
+3. **My own `/8` oracle was the one stable red I actually owned, and my first explanation for it was
+   wrong.** I wrote that it was context, because an isolated probe showed `gm.accept` returning
+   `false` at a fresh boot behind the `a_threat_within` gate. That is true at a fresh boot and
+   irrelevant to the harness, where the accept returns **`true`**. `tracker_probe2.cjs`, against the
+   same branch build, walks the real chain (`a_threat_within` → `completable` → turn-in →
+   `kobold_camp_cleanup:available` → accept `true`) and prints the tracker:
+   `QuestsKobold Camp Cleanup·Kobold Vermin slain: 0/8`. The tracker was never broken and the count
+   was never missing — **my oracle demanded the parenthesised ` (0/8)` form, which is how the debug
+   state renders objectives, while the DOM prints `: 0/8`**. An oracle that cannot pass is not a
+   test, it is noise, and it had also been reading the DOM in the same tick as the accept. Both
+   fixed in run E: predicate matches the real DOM contract and polls for up to 12 s. That is the
+   fourth self-inflicted oracle error this round (after mid-file contamination in A, the offer-panel
+   contract in B, and the same-tick reads), and each one was found by probing rather than by
+   re-reading the code I had already convinced myself about.
 
 ## 11b. GAME-2 — `clicking a corpse opens the loot window` fails reproducibly (P2, **pre-existing on `main`, cause not yet isolated**)
 

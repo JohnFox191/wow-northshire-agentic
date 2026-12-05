@@ -600,12 +600,22 @@ async function killOne(page, tag) {
   }
   check('gm.accept drives the kobold quest active',
     await page.evaluate((q) => window.__WOW_DEBUG__.gm.accept(q), CHAIN_KB) === true);
-  // the count has to be visible SOMEWHERE, and the offer panel is not it (hook request H-5) —
-  // the tracker is, so that is where the 8-count is pinned
-  const trackerTxt = await page.evaluate(() => document.getElementById('quest-tracker').textContent);
-  check('the quest tracker shows the objective as a "/8" count',
-    /Kobold Vermin slain\s*\(\d\/8\)/.test(trackerTxt.replace(/\s+/g, ' ')),
-    trackerTxt.replace(/\s+/g, ' ').slice(0, 120));
+  // The count has to be visible SOMEWHERE, and the offer panel is not it (hook request H-5) — the
+  // tracker is. Two of my own mistakes were baked into the first version of this oracle and both
+  // are fixed here: (a) it demanded the parenthesised form `Kobold Vermin slain (0/8)`, which is
+  // the DEBUG-STATE format, while the tracker DOM prints `Kobold Vermin slain: 0/8` — an oracle
+  // that cannot pass is not a test, it is noise (tracker_probe2.cjs, same branch build); and (b) it
+  // read the DOM in the same tick as gm.accept(), the fixed-sample error already fixed for WASD,
+  // the corpse click and the H checks. The predicate below is page-side because `until` runs it
+  // through page.evaluate; the text for the failure detail is read separately. Same condition
+  // either way — polling only decides when the harness looks.
+  const trackerShown = await until(page, () =>
+    /Kobold Vermin slain:\s*\d+\/8/.test(
+      (document.getElementById('quest-tracker').textContent || '').replace(/\s+/g, ' ')),
+  12000, 250);
+  const trackerTxt = await page.evaluate(() =>
+    (document.getElementById('quest-tracker').textContent || '').replace(/\s+/g, ' ').slice(0, 140));
+  check('the quest tracker shows the objective as an "N/8" count', trackerShown, trackerTxt);
   const verminAlive = await page.evaluate(() =>
     window.__WOW_DEBUG__.state().mobs.filter((m) => m.alive && m.kind === 'kobold_vermin').length);
   const verminKilled = await page.evaluate(() => window.__WOW_DEBUG__.gm.killAll('kobold_vermin'));
