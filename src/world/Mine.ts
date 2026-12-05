@@ -25,7 +25,6 @@ const TUN_PATH: Array<[number, number]> = (() => {
   const e = LANDMARKS.mineEntrance, inn = LANDMARKS.mineInterior;
   return [[e.x, e.z - 1.2], [e.x - 0.8, e.z - 7], [e.x - 2.5, e.z - 13], [e.x + 1.5, inn.z + 6], [inn.x, inn.z + 5.6]];
 })();
-const TUN_HW = 2.1;
 /** metres of continuous descent, mouth floor → chamber floor (V0-01: was a 26 m discontinuity) */
 const TUN_DESCENT = 6.5;
 const TUN_LEN = (() => { let L = 0; for (let i = 0; i < TUN_PATH.length - 1; i++) L += Math.hypot(TUN_PATH[i + 1]![0] - TUN_PATH[i]![0], TUN_PATH[i + 1]![1] - TUN_PATH[i]![1]); return L; })();
@@ -36,8 +35,56 @@ const END_FLOOR = MOUTH_FLOOR - TUN_DESCENT;
 const PORTAL_X = LANDMARKS.mineEntrance.x;
 const PORTAL_Z = LANDMARKS.mineEntrance.z - 1.2;
 
-/** distance along the drift for (x,z), or -1 when outside the corridor */
-function tunS(x: number, z: number): number {
+/** Half-width of the mapped cave AIR. It starts at the timber portal's clear opening and opens
+ *  out into a worked drift once the corridor is buried in the cut (s ≥ 5 m). The nav grid is
+ *  baked straight off this footprint, so it has to be at least half the visible corridor. */
+const AIR_HW_MOUTH = 2.05, AIR_HW_FULL = 2.9, TAPER_S0 = 5, TAPER_S1 = 10.5;
+const airHwAtS = (s: number): number =>
+  AIR_HW_MOUTH + (AIR_HW_FULL - AIR_HW_MOUTH) * Math.min(1, Math.max(0, (s - TAPER_S0) / (TAPER_S1 - TAPER_S0)));
+
+/** Arc length at which the descent has to be finished: the chamber's SOUTH DOORWAY, measured
+ *  off the polyline (24.96 m of the 25.35 m path), not guessed. The old DESCENT_S=24 guess and
+ *  the TUN_LEN ramp the floor actually used differed by 0.106 m at the doorway. */
+const DESCENT_S = (() => {
+  const zDoor = LANDMARKS.mineInterior.z + 5.7;
+  let acc = 0;
+  for (let i = 0; i < TUN_PATH.length - 1; i++) {
+    const [, az] = TUN_PATH[i]!, [, bz] = TUN_PATH[i + 1]!;
+    const [ax, bx] = [TUN_PATH[i]![0], TUN_PATH[i + 1]![0]];
+    const seg = Math.hypot(bx - ax, bz - az);
+    if (az !== bz && (az - zDoor) * (bz - zDoor) <= 0) return acc + seg * (az - zDoor) / (az - bz);
+    acc += seg;
+  }
+  return TUN_LEN;
+})();
+/** One floor bay of the drift. The visible floor slabs in buildTunnel are built at exactly
+ *  these heights, so feet and rock coincide; the old drift laid ONE flat slab per polyline
+ *  segment (up to 0.76 m off the analytic ramp) while heightAt walked a smooth incline. */
+const BAY = DESCENT_S / Math.max(1, Math.round(DESCENT_S / 0.9));
+/** Which bay's lantern card carries the drift's PointLight: the card nearest 40% down the
+ *  drift (just past the first bend). Kept on the same 8-bay rhythm as the cards themselves. */
+const LIT_LANTERN_B = 4 + 8 * Math.max(0, Math.round((TUN_LEN * 0.4 - 4 * BAY) / (8 * BAY)));
+
+/** Clear HEIGHT of the mine air; the chamber is a taller worked-out stope than the drift. */
+export const TUN_CEIL = 2.65;
+const CHAMBER_CEIL = 5.6;
+/** Laborer chamber analytic box (its walls are drawn at ±6.1/±5.7 — see buildTunnel) */
+const CHAMBER_HW = 6.2, CHAMBER_HD = 5.7;
+
+/** Floor height at arc length s: the height of the BAY you are standing in, which is the height
+ *  the floor slab under you was built at. Bottoms out at DESCENT_S = the chamber doorway, so
+ *  the corridor meets the chamber floor with no step and stops descending under the walls. */
+export const tunFloorAtS = (s: number): number =>
+  MOUTH_FLOOR - TUN_DESCENT * Math.min(1, (Math.floor(s / BAY) * BAY) / DESCENT_S);
+
+/**
+ * Where (x,z) falls on the drift: arc length s from the portal + distance d from the
+ * centreline, or null. `z > PORTAL_Z` is refused outright: the polyline's round START CAP used
+ * to hang 2.1 m of MOUTH_FLOOR out into the yard, so heightAt lifted the player 1.38 m above
+ * the apron two metres before the door even began (QA's "threshold snag").
+ */
+function tunProj(x: number, z: number): { s: number; d: number } | null {
+  if (z > PORTAL_Z) return null;
   let best = Infinity, s = 0, acc = 0;
   for (let i = 0; i < TUN_PATH.length - 1; i++) {
     const [ax, az] = TUN_PATH[i]!, [bx, bz] = TUN_PATH[i + 1]!;
@@ -50,40 +97,58 @@ function tunS(x: number, z: number): number {
     if (d < best) { best = d; s = acc + seg * t; }
     acc += seg;
   }
-  return best > TUN_HW ? -1 : s;
+  return { s, d: best };
+}
+
+/**
+ * The mapped cave AIR at (x,z) — the drift or the Laborer chamber — with its floor and clear
+ * height, or null in the open. THIS is what World.cellWalkable bakes the nav grid from: the
+ * nav lattice is 2 m, so the footprint it reads has to be the corridor you can actually see,
+ * not a 2.1 m ribbon down the middle of it (the old footprint put the walkable drift in one
+ * column of cells and left (8,-108) — dead centre of the drift — un-bakeable).
+ */
+export function mineAirAt(x: number, z: number): { s: number; d: number; floor: number; ceil: number } | null {
+  const inn = LANDMARKS.mineInterior;
+  if (Math.abs(x - inn.x) < CHAMBER_HW && Math.abs(z - inn.z) < CHAMBER_HD) {
+    return { s: DESCENT_S, d: 0, floor: END_FLOOR, ceil: CHAMBER_CEIL };
+  }
+  const p = tunProj(x, z);
+  if (!p || p.d > airHwAtS(p.s)) return null;
+  return { s: p.s, d: p.d, floor: tunFloorAtS(p.s), ceil: TUN_CEIL };
+}
+
+/**
+ * The nav lattice is a 2 m grid (World NAV_STEP) and isWalkable(x,z) answers for the WHOLE cell
+ * whose bake point sits down-left of you, so a cell the mine makes walkable can stand you up to
+ * 2·√2 = 2.83 m outside the drift's air — out there the raw heightfield is the ridge 12-29 m
+ * over your head. That is the "heightAt breaks inside the drift" launch (and the stall in front
+ * of it). Anywhere you stand in a cell the mine claimed, the answer is the drift's own floor at
+ * YOUR position: continuous with the air (same formula, no step), and never the ridge.
+ *
+ * It is keyed off the same lattice World bakes, so it claims exactly the cells the nav can put
+ * you in and no others — the bench on the hillside above the mine keeps its own ground.
+ */
+function shadowFloor(x: number, z: number): number | null {
+  if (z > PORTAL_Z) return null;                       // the yard keeps its own apron
+  const cell = mineAirAt(2 * Math.floor(x / 2), 2 * Math.floor(z / 2));
+  if (!cell) return null;
+  const p = tunProj(x, z);
+  return p ? tunFloorAtS(p.s) : cell.floor;
 }
 
 /** If (x,z) is inside the mine interior, the walkable floor height there; else null. */
 export function tunnelFloor(x: number, z: number): number | null {
-  const inn = LANDMARKS.mineInterior;
-  // Laborer chamber: a 12 × 11 box at the end of the drift, on the SAME floor line the
-  // corridor arrives at (before, this returned the SURFACE height of the ridge — 27.8 m —
-  // so the chamber and the corridor's last segment were built 26 m above the player).
-  if (Math.abs(x - inn.x) < 6.2 && Math.abs(z - inn.z) < 5.7) return END_FLOOR;
-  const s = tunS(x, z);
-  if (s < 0) return null;
-  return MOUTH_FLOOR - TUN_DESCENT * Math.min(1, s / TUN_LEN);
+  const a = mineAirAt(x, z);
+  if (a) return a.floor;
+  return shadowFloor(x, z);
 }
-
-/** interior clear height of the drift; the chamber gets a taller worked-out stope */
-export const TUN_CEIL = 2.65;
-const CHAMBER_CEIL = 5.6;
-
-/** Where the drift's descent bottoms out: at the chamber entrance (s≈24 m), NOT at the end
- *  of the drift path (38.8 m, which is 15 m past the chamber) — the corridor used to hang
- *  3 m above the flat chamber floor at the doorway and keep descending under the walls. */
-const DESCENT_S = 24;
-export const tunFloorAtS = (s: number): number =>
-  MOUTH_FLOOR - TUN_DESCENT * Math.min(1, s / DESCENT_S);
 
 /** Clear HEIGHT of the mine air at (x,z) (0 outside the shell) — lets the camera choose a
  *  short arm in the 2.65 m drift and a normal one in the 5.6 m worked-out stope. */
 export function mineCeilAt(x: number, z: number): number {
-  const inn = LANDMARKS.mineInterior;
-  if (Math.abs(x - inn.x) < 6.5 && Math.abs(z - inn.z) < 6.0) return CHAMBER_CEIL;
-  const s = tunS(x, z);
-  if (s < 0) return 0;
-  return TUN_CEIL;
+  const a = mineAirAt(x, z);
+  if (a) return a.ceil;
+  return shadowFloor(x, z) !== null ? TUN_CEIL : 0;
 }
 
 /** Floor of the mine air space (drift or chamber) containing (x,y,z), or null. W1b camera fix.
@@ -94,13 +159,14 @@ export function mineRoomAt(x: number, y: number, z: number): number | null {
     if (y >= END_FLOOR - 0.6 && y <= END_FLOOR + CHAMBER_CEIL + 0.3) return END_FLOOR;
     return null;
   }
-  if (Math.abs(x - inn.x) < 2.1 && z > inn.z - 6.0 && z < inn.z + 6.0) {
+  if (Math.abs(x - inn.x) < 3.0 && z > inn.z - 6.0 && z < inn.z + 6.0) {
     if (y >= END_FLOOR - 0.6 && y <= END_FLOOR + CHAMBER_CEIL + 0.3) return END_FLOOR;
   }
-  const s = tunS(x, z);
-  if (s < 0) return null;
-  const f = MOUTH_FLOOR - TUN_DESCENT * Math.min(1, s / TUN_LEN);
-  if (y < f - 0.55 && s > 3) return null;
+  const p = tunProj(x, z);
+  if (!p) return null;
+  const f = tunnelFloor(x, z);            // the drift air, or the drift floor of the nav cell you are in
+  if (f === null) return null;
+  if (y < f - 0.55 && p.s > 3) return null;
   if (y > f + TUN_CEIL + 0.7) return null;
   return f;
 }
@@ -392,50 +458,98 @@ export function buildMine(ctx: Ctx, mats: Mats): THREE.Group {
   return g;
 }
 
-/** Corridor of box segments + the Laborer chamber; one merged mesh per material. */
+/** A point on the drift centreline at arc length s, with its left-hand normal + yaw. */
+function pointAtS(s: number): { x: number; z: number; nx: number; nz: number } {
+  let acc = 0;
+  for (let i = 0; i < TUN_PATH.length - 1; i++) {
+    const [ax, az] = TUN_PATH[i]!, [bx, bz] = TUN_PATH[i + 1]!;
+    const seg = Math.hypot(bx - ax, bz - az);
+    if (acc + seg >= s || i === TUN_PATH.length - 2) {
+      const t = Math.min(1, Math.max(0, seg > 0 ? (s - acc) / seg : 0));
+      const dx = (bx - ax) / (seg || 1), dz = (bz - az) / (seg || 1);
+      return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, nx: dz, nz: -dx };
+    }
+    acc += seg;
+  }
+  const last = TUN_PATH[TUN_PATH.length - 1]!;
+  return { x: last[0], z: last[1], nx: 1, nz: 0 };
+}
+
+/** Ctx.animate writes `.opacity` on every registered flicker each frame; a PointLight has no
+ *  opacity, so this forwards the same gentle wave to the lantern's intensity. One hook for the
+ *  whole scene, and it stops with lowFx like the banner/flicker pass it rides on. */
+function flickerLight(ctx: Ctx, light: THREE.PointLight, intensity: number, amp: number, spd: number): void {
+  const driver = {
+    get opacity(): number { return light.intensity / intensity; },
+    set opacity(v: number) { light.intensity = intensity * v; },
+  };
+  light.intensity = intensity;
+  ctx.registerFlicker(driver as unknown as THREE.Material, 1, amp, spd);
+}
+
+/** Warm lantern light that actually lands on the rock (unlit glow quads alone read as painted
+ *  cards). Four lights total, radius-limited so nothing outside the mine sees them: two down
+ *  the drift, two in the stope. The Abbey is 100 m away and beyond every `distance`. */
+function lanternLight(ctx: Ctx, g: THREE.Group, x: number, y: number, z: number, intensity: number, dist: number, spd: number): void {
+  const l = new THREE.PointLight(0xffb066, intensity, dist, 2);
+  l.position.set(x, y, z);
+  g.add(l);
+  flickerLight(ctx, l, intensity, 0.17, spd);
+}
+
+/** Corridor of floor bays + the Laborer chamber; one merged mesh per material. */
 function buildTunnel(ctx: Ctx, mats: Mats, caveRock: THREE.Material, x1: number, z1: number): THREE.Group {
   const g = new THREE.Group();
   const k = new Kit();
-  const path = TUN_PATH;
-  const ceil = 2.65;
+  const ceil = TUN_CEIL;
   const timber = mats.plankDark;
   const seam = lam('mineSeam', { map: caveRockTexture(), color: 0xa9bccf });   // cached: same instance as the yard
-  for (let i = 0; i < path.length - 1; i++) {
-    const [ax, az] = path[i]!, [bx, bz] = path[i + 1]!;
-    const len = Math.hypot(bx - ax, bz - az);
-    const mx = (ax + bx) / 2, mz = (az + bz) / 2;
-    const ang = Math.atan2(bx - ax, bz - az);
-    const fy = tunnelFloor(mx, mz) ?? MOUTH_FLOOR;
-    // floor, ceiling, two walls — each face tiles ONE cave-rock tile per 1.9 m
-    k.box(caveRock, 4.4, 0.3, len + 0.7, { p: [mx, fy - 0.15, mz], r: [0, ang, 0] }, 1.9, 0.82);
-    k.box(caveRock, 4.6, 0.4, len + 0.7, { p: [mx, fy + ceil, mz], r: [0, ang, 0] }, 2.1, 0.55);
+  // One bay per BAY metres of drift: the floor/ceiling/walls of a bay sit at EXACTLY the
+  // height tunnelFloor() returns inside it, so the avatar never walks knee-deep in the floor
+  // slab or floats over it (the old shell was one flat slab per polyline segment).
+  const NB = Math.max(1, Math.ceil(TUN_LEN / BAY));
+  for (let b = 0; b < NB; b++) {
+    const s0 = b * BAY, s1 = Math.min(TUN_LEN, (b + 1) * BAY);
+    const a0 = pointAtS(s0), a1 = pointAtS(s1);
+    const sc = (s0 + s1) / 2;
+    const ang = Math.atan2(a1.x - a0.x, a1.z - a0.z);
     const nx = Math.cos(ang), nz = -Math.sin(ang);
+    const mx = (a0.x + a1.x) / 2, mz = (a0.z + a1.z) / 2;
+    const fy = tunFloorAtS(s0);
+    const hw = airHwAtS(sc);
+    // the floor/ceiling slabs overhang the walls once the drift is buried, so a player pushed
+    // to the far side of a nav cell (see shadowFloor) still stands on visible cave floor
+    const ledge = 0.25 + 0.9 * Math.min(1, Math.max(0, (sc - TAPER_S0) / (TAPER_S1 - TAPER_S0)));
+    const dep = (s1 - s0) + (b ? 0.24 : 0.02);
+    k.box(caveRock, 2 * (hw + ledge), 0.35, dep, { p: [mx, fy - 0.175, mz], r: [0, ang, 0] }, 1.9, 0.82);
+    k.box(caveRock, 2 * (hw + ledge), 0.45, dep, { p: [mx, fy + ceil + 0.225, mz], r: [0, ang, 0] }, 2.1, 0.55);
     for (const s of [-1, 1]) {
-      k.box(caveRock, 0.5, ceil + 0.6, len + 0.7, { p: [mx + nx * s * 2.05, fy + ceil / 2, mz + nz * s * 2.05], r: [0, ang, 0] }, 1.9, 0.7 + s * 0.06);
+      k.box(caveRock, 0.5, ceil + 1.4, dep, { p: [mx + nx * s * (hw + 0.25), fy + ceil / 2 - 0.45, mz + nz * s * (hw + 0.25)], r: [0, ang, 0] }, 1.9, 0.7 + s * 0.06);
     }
-    // pit props every ~3 m
-    const posts = Math.max(1, Math.round(len / 3));
-    for (let p = 0; p <= posts; p++) {
-      const t = p / posts;
-      const px = ax + (bx - ax) * t, pz = az + (bz - az) * t;
-      const pyy = tunnelFloor(px, pz) ?? MOUTH_FLOOR;
-      for (const s of [-1, 1]) k.box(timber, 0.22, ceil, 0.22, { p: [px + nx * s * 1.75, pyy + ceil / 2, pz + nz * s * 1.75], r: [0, ang, 0] }, 1.3, 1);
-      k.box(timber, 3.9, 0.24, 0.26, { p: [px, pyy + ceil - 0.12, pz], r: [0, ang, 0] }, 1.2, 0.95);
+    if (b && b % 3 === 0) {   // pit props every ~2.7 m
+      for (const s of [-1, 1]) k.box(timber, 0.22, ceil, 0.22, { p: [a0.x + nx * s * (hw - 0.06), fy + ceil / 2, a0.z + nz * s * (hw - 0.06)], r: [0, ang, 0] }, 1.3, 1);
+      k.box(timber, 2 * hw - 0.05, 0.24, 0.26, { p: [a0.x, fy + ceil - 0.12, a0.z], r: [0, ang, 0] }, 1.2, 0.95);
     }
     // rails down the middle of the drift (canon: they run inside the south corridor)
     for (const s of [-1, 1]) {
-      const rx = mx + nx * s * 0.375, rz = mz + nz * s * 0.375;
-      k.flatBox(0x6b6f74, 0.11, 0.09, len, { p: [rx, fy + 0.06, rz], r: [0, ang, 0] });
+      k.flatBox(0x6b6f74, 0.11, 0.09, (s1 - s0) * 0.96, { p: [mx + nx * s * 0.375, fy + 0.045, mz + nz * s * 0.375], r: [0, ang, 0] });
     }
     // a lantern every ~7 m so the player navigates toward light
-    if (i % 2 === 0) {
+    if (b % 8 === 4) {
       const gl = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), mats.glowWarm);
       gl.position.set(mx, fy + 2.0, mz);
       ctx.registerFlicker(mats.glowWarm, 0.85, 0.25, 6.5);
       g.add(gl);
-      k.box(timber, 0.26, 0.3, 0.26, { p: [mx + nx * 1.8, fy + 2.0, mz + nz * 1.8], r: [0, ang, 0] }, 1, 1.2);
+      k.box(timber, 0.26, 0.3, 0.26, { p: [mx + nx * (hw - 0.12), fy + 2.0, mz + nz * (hw - 0.12)], r: [0, ang, 0] }, 1, 1.2);
+      // ONE of the four drift lanterns carries a real light — the card just past the first
+      // bend, where the corridor's shape has to be read. The others stay unlit cards: the
+      // point-light budget for the whole mine is 4 (drift + doorway + two in the chamber).
+      if (b === LIT_LANTERN_B) lanternLight(ctx, g, mx, fy + 1.85, mz, 26, 13, 5.3);
     }
   }
+  // light at the doorway, so the chamber reads from the drift and the drift reads from the door
+  lanternLight(ctx, g, x1, END_FLOOR + 2.3, z1 + 5.2, 22, 12, 4.4);
+
   // ---- the Laborer chamber (flat on the terminal floor line) ----------------------------
   // W1b: the room is a worked-out STOPEN, not a 2.65 m tube — a taller roof lets the follow
   // camera stand up inside it, and the south wall now has the doorway the drift arrives at
@@ -445,12 +559,14 @@ function buildTunnel(ctx: Ctx, mats: Mats, caveRock: THREE.Material, x1: number,
   k.box(caveRock, 12.4, 0.3, 11.4, { p: [x1, cy - 0.15, z1] }, 1.9, 0.85);
   k.box(caveRock, 13, 0.5, 12, { p: [x1, cy + cCeil + 0.25, z1] }, 2.2, 0.5);
   for (const s of [-1, 1]) k.box(caveRock, 0.6, cCeil + 0.5, 11.4, { p: [x1 + s * 6.1, cy + (cCeil + 0.5) / 2 - 0.2, z1] }, 1.9, 0.66);
-  // north wall solid; south wall split for the drift doorway + timbered lintel
+  // north wall solid; south wall split for the drift doorway + timbered lintel. The gap is as
+  // wide as the drift that arrives in it (the drift opened out to 5.8 m, this gap was 3.6 m, so
+  // the walk-in cut straight through a solid wall slab on either side of the doorway).
   k.box(caveRock, 12.4, cCeil + 0.5, 0.6, { p: [x1, cy + (cCeil + 0.5) / 2 - 0.2, z1 - 5.7] }, 1.9, 0.7);
-  for (const s of [-1, 1]) k.box(caveRock, 4.4, cCeil + 0.5, 0.6, { p: [x1 + s * 4.0, cy + (cCeil + 0.5) / 2 - 0.2, z1 + 5.7] }, 1.9, 0.7);
-  k.box(caveRock, 4.4, cCeil - 3.2, 0.6, { p: [x1, cy + cCeil - (cCeil - 3.2) / 2 + 0.05, z1 + 5.7] }, 1.9, 0.7);
-  k.box(timber, 4.5, 0.3, 0.5, { p: [x1, cy + 3.05, z1 + 5.7] }, 1.3, 0.95);
-  for (const s of [-1, 1]) k.box(timber, 0.28, 3.0, 0.5, { p: [x1 + s * 2.1, cy + 1.5, z1 + 5.7] }, 1.3, 1);
+  for (const s of [-1, 1]) k.box(caveRock, 3.2, cCeil + 0.5, 0.6, { p: [x1 + s * 4.6, cy + (cCeil + 0.5) / 2 - 0.2, z1 + 5.7] }, 1.9, 0.7);
+  k.box(caveRock, 6.2, cCeil - 3.2, 0.6, { p: [x1, cy + cCeil - (cCeil - 3.2) / 2 + 0.05, z1 + 5.7] }, 1.9, 0.7);
+  k.box(timber, 6.4, 0.3, 0.5, { p: [x1, cy + 3.05, z1 + 5.7] }, 1.3, 0.95);
+  for (const s of [-1, 1]) k.box(timber, 0.28, 3.0, 0.5, { p: [x1 + s * 3.05, cy + 1.5, z1 + 5.7] }, 1.3, 1);
   // canon rock island the walk orbits, so the room reads as a worked-out stope
   blobOf(k, caveRock, 2.4, 2.6, { p: [x1 - 1.4, cy + 0.4, z1 + 1.2], s: [1.35, 1.15, 0.9] }, 8, 5, 1.05);
   blobOf(k, caveRock, 2.2, 1.8, { p: [x1 + 2.2, cy + 0.2, z1 - 2.6], s: [1.2, 0.9, 1.15] }, 7, 5, 0.95);
@@ -476,6 +592,11 @@ function buildTunnel(ctx: Ctx, mats: Mats, caveRock: THREE.Material, x1: number,
     ctx.registerFlicker(mats.glowWarm, 0.85, 0.25, 6.5);
     g.add(gl);
   }
+  // and the two that actually light it: the kobold stash (the quest objective) and the west
+  // lantern by the loft. Glow cards alone light nothing — this is what puts warm light ON the
+  // rock. Together with the drift + doorway lanterns the mine's whole point-light budget is 4.
+  lanternLight(ctx, g, x1 + 4.2, cy + 2.7, z1 - 2.6, 34, 15, 5.9);
+  lanternLight(ctx, g, x1 - 3.4, cy + 2.9, z1 + 4.2, 30, 14, 4.9);
   // --- kobold gnaw-piles (NOTES_MINE_CAMPS §1.2: "mixed small bones + gnawed chunks + a
   // few coins/shiny rocks — kobolds are thieves/scavengers")
   const bone = lam('bone', { color: 0xd6cfb6, vertexColors: false });
