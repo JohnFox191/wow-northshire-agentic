@@ -1,0 +1,75 @@
+FONTLOG for the "Northshire" HUD webfont subsets
+=================================================
+Bundle: docs/references/fonts/  (WoW Northshire Valley web demo)
+Built by: make_subset.sh + rename_derivative.py in this folder.
+Toolchain: fontTools 4.69.1 (pyftsubset + varLib.instancer), brotli 1.2.1,
+           Python 3.11. Reproducible: `./make_subset.sh` then `python3 make_preview.py`.
+
+This file documents the Modified Versions (OFL 1.1 terminology) shipped as the
+game HUD webfonts, per OFL-FAQ "What do I need to do to redistribute a modified
+font?".
+
+--------------------------------------------------------------------------
+Component: Northshire Display SemiBold / Bold  (cinzel-subset.woff2, cinzel-heavy-subset.woff2)
+  Derived from : Cinzel[wght].ttf  (wght instances 600 and 700)
+  Upstream     : https://github.com/google/fonts/tree/main/ofl/cinzel
+                 https://github.com/NDISCOVER/Cinzel
+  Copyright    : Copyright 2020 The Cinzel Project Authors — SIL OFL 1.1, no RFN declared.
+  Changes      : fvar/instancer pin to wght=600 (resp. 700); subset to HUD charset
+                 (printable ASCII + nbsp © ® ° · × en/em dash curly quotes • … ™);
+                 layout features kept: kern, mark, ccmp, locl (onum/ss01/ss02/dlig
+                 dropped -> default LINING figures stay active); TrueType hinting and
+                 DSIG dropped; name table renamed to "Northshire Display".
+  Notes        : Cinzel's lowercase glyphs are small-cap forms (x-height 600 vs cap
+                 height 700 per-1000), which reproduces Blizzard's "big initial +
+                 smaller caps" title look with no CSS small-caps trick.
+
+Component: Northshire Uncial Regular  (medievalsharp-subset.woff2)
+  Derived from : MedievalSharp.ttf
+  Upstream     : https://github.com/google/fonts/tree/main/ofl/medievalsharp
+  Copyright    : Copyright (c) 2011, wmk69 (wmk69@o2.pl) — SIL OFL 1.1.
+                 DECLARED RFNs: "MedievalSharp" (OFL.txt) and "NovaRound" (name ID 13)
+                 -> both removed from the derivative's name table.
+  Changes      : subset to the HUD charset; LTSH/VDMX/hdmx/gasp + hinting dropped
+                 (11 KB -> 11 KB file, ~24 KB before this drop); the font has no
+                 GSUB/GPOS at all, so no layout features are kept; renamed.
+
+Component: Northshire Text Regular / SemiBold  (eb-garamond-subset.woff2, eb-garamond-600-subset.woff2)
+  Derived from : EBGaramond[wght].ttf (wght instances 400 and 600)
+  Upstream     : https://github.com/google/fonts/tree/main/ofl/ebgaramond
+                 https://github.com/octaviopardo/EBGaramond12
+  Copyright    : Copyright 2017 The EB Garamond Project Authors — SIL OFL 1.1, no RFN declared.
+  Changes      : instanced to 400 / 600; subset to full HUD charset (chat needs
+                 @ # / _ etc.); features kept: kern, mark, ccmp, liga, calt,
+                 smcp, c2sc, pcap, tnum, lnum (onum/frac/ligature-extras dropped).
+                 Default digits are LINING + TABULAR (all 480/1000 advance) which is
+                 why this face owns every live counter in the HUD.
+
+Component: Northshire Parchment Regular / Italic  (imfell-subset.woff2, imfell-italic-subset.woff2)
+  Derived from : IMFeENrm28P.ttf / IMFeENit28P.ttf
+  Upstream     : https://github.com/google/fonts/tree/main/ofl/imfellenglish
+                 https://www.iginomarini.com
+  Copyright    : Copyright (c) 2010/2007 Igino Marini — SIL OFL 1.1.
+                 DECLARED RFN: "IM FELL English Roman" / "IM FELL English Italic"
+                 -> removed from the derivative's name table.
+  Changes      : subset to a reduced READING charset (no @ # $ / _ { } etc., the face
+                 is never used for chat or slash commands) because the ink-splat
+                 outlines are heavy; GSUB hist/dlig/aalt/salt/ss01-04 dropped, liga kept;
+                 renamed.
+
+Component: Northshire Gothic Bold  (grenze-gotisch-subset.woff2)  [optional flavour]
+  Derived from : GrenzeGotisch[wght].ttf (wght instance 700)
+  Upstream     : https://github.com/google/fonts/tree/main/ofl/grenzegotisch
+                 https://github.com/Omnibus-Type/Grenze-Gotisch
+  Copyright    : Copyright 2020 The Grenze Gotisch Project Authors — SIL OFL 1.1, no RFN declared.
+  Changes      : instanced to 700; subset to HUD charset; features kept: kern, mark,
+                 ccmp, tnum, lnum; renamed.
+
+--------------------------------------------------------------------------
+Not derived here / deliberately NOT used:
+  * FRIZ Quadrata ("Friz Quadrata TT", Frank Grimm & Klaus Hella, Letraset/URW) —
+    the proprietary font of the Classic WoW UI. Not downloaded, not subset, not
+    shipped, not referenced by any CSS url(). All HUD type is OFL substitutes.
+
+Acknowledgement (not required by the OFL, given anyway): the designers named
+above for the source designs.

@@ -1,0 +1,9 @@
+File:    sfx_harp_gliss_C_PD.oga (Ogg Vorbis, stereo 44.1k, 5.78 s, 96 KB) — original Commons file, unmodified
+Source:  https://commons.wikimedia.org/wiki/File:Gliss.ogg
+         https://upload.wikimedia.org/wikipedia/commons/7/7f/Gliss.ogg
+Author:  "Bischoff" (Commons uploader); description "C-Dur Glissando auf der Harfe" = C-major glissando on harp
+License: Public domain (verified via Commons API LicenseShortName, 2026-12-05)
+Verify:  ffprobe OK (Duration 00:00:05.78, vorbis stereo); mean_volume -21.4 dB, max 0.0 dB
+Use:     TIMBRE reference only for the "quest accept = bright harp gliss up" ear-con (LORE §9).
+NOTE:    No CC0 harp *arpeggio* clip was findable in this sandbox (Pixabay/FMA not reliably fetchable;
+         Commons search returned only CC BY/BY-SA or >200 KB files). This PD glissando is the closest.

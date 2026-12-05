@@ -13,5 +13,7 @@
 | D7 | R1-prep | Contract patch | Auditor P0-P1s ship as ONE contract-patch branch (3H) merged AFTER 3A/3B: additive facade handles, per-owner pressed edges, CROSSINGS table (also fixes vineyard-road river-lock P0#3 — vineyard/Defias chain would be hard-locked!), boot-card input guard, fx.shake/player.died events, #end-card/#loot-window/#menu containers. Merge-time wiring: World.isWalkable delegates to crossings helper; spawn nudged 11.4 m onto cobble (layout spawn → (-6,52)). | docs/AUDIT_CONTRACT.md 8-step order |
 | D8 | R1-prep | Kobold fur | PAL.koboldFur → darker **`#633b21`** (measured from renders). Guard tabard `#2f457c` confirms bannerBlue. Recognition rule: ONE oversized silhouette prop per mob (candle-in-paw, bandana knot-tail ribbon, tower shield, mustache box). | NOTES_MODEL_SHAPES.md [M] measurements |
 | D9 | R1-prep | Wounded Trainees | Keep as Cata-era-adjacent ambience ONLY (kneeling/lying bandaged figures); never quest-givers. Wounded linked-pair wolf aggro = Young+Mangy canonical (we implement Young-pair packId). | NOTES_MODEL_SHAPES.md era notes |
+| D10 | R1-prep | Perf at merge | Apply L's 12-action checklist at integration: pixelRatio 0.85 under ?perf=1 · sky depthWrite:false first · alphaTest not transparent · merged static geoms w/ vertex AO · **0 real point lights** (emissive quads) + no shadow maps · scene.matrixWorldAutoUpdate=false post-build · A/B `preserveDrawingBuffer:false` (smoke-test evidence: screencast worked without it) — keep false iff frames still valid. | NOTES_SWIFTSHADER_PERF.md §9 + host smoke test |
+
 
 
