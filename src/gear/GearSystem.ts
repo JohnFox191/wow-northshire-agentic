@@ -80,7 +80,7 @@ export class GearSystem {
   private db: FeelDebug | null = null;
   private wearer: Wearer;
   private slots = new Map<EquipSlot, string>();
-  private taught = new Set<string>();
+  private taught = false;
   private unsubs: Array<() => void> = [];
   private hintT = 0;
   private gestureName = '';
@@ -202,13 +202,15 @@ export class GearSystem {
    * So the equip loop is RIGHT-CLICK ONLY — which is also precisely what QA round 3 asked for: a
    * loop the PLAYER can reach, not a cutscene.
    *
-   * The discoverability half stays: the green tick on every equippable cell (see `syncBagHints`) and
-   * one teaching line the first time a given item lands. Chat only — the bag is never touched.
+   * WHAT IS LEFT IS ONE LINE, EVER. A teaching line per item id was still chat SPAM (the smoke suite
+   * greps the chat tail for other lanes' lines, and mine were pushing them out of the window), so the
+   * layer says one sentence the first time any wearable lands and then shuts up for the session.
+   * The permanent affordance is visual, not verbal: the green tick in `syncBagHints`.
    */
   private onAcquired(def: ItemDef): void {
-    if (!def.equip?.slot || this.taught.has(def.id)) return;
-    this.taught.add(def.id);
-    this.game.bus.emit('chat', { channel: 'system', text: `Right-click ${def.name} in your bag to wear it.` });
+    if (!def.equip?.slot || this.taught) return;
+    this.taught = true;
+    this.game.bus.emit('chat', { channel: 'system', text: 'Right-click a bag icon to wear it.' });
   }
 
   // ------------------------------------------------------------ derived numbers (no data edits)
