@@ -692,7 +692,9 @@ async function killOne(page, tag) {
   });
   check('combat exposes a live swing/GCD clock inside the 1.5 s GCD ceiling',
     clock.gcd >= 0 && clock.gcd <= 1.5 && clock.swingIn >= 0 && clock.swingIn <= 2.6, clock);
-  check('auto-attack ships ON so pressing 1 can never stop a fight (B14 precondition)', clock.auto === true, clock);
+  // Label corrected, assertion untouched: since the C-09 rework the auto-attack TOGGLE is Digit6,
+  // Digit1 is Charge, so "pressing 1" was stale wording on a check that only asserts the default.
+  check('auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)', clock.auto === true, clock);
   const audioTough = await page.evaluate(() => {
     let thrown = null;
     try {
