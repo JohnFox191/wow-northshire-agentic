@@ -11,7 +11,20 @@ export type SfxName =
   | 'heal' | 'levelup' | 'levelup_soft' | 'quest_accept' | 'quest_turnin' | 'coins'
   | 'objective_ting' | 'error' | 'window_open' | 'window_close' | 'bag_rustle' | 'bag_open'
   | 'map_open' | 'page_turn' | 'loot_pickup' | 'boot' | 'death' | 'target_lock' | 'bell_toll'
-  | 'quest_fanfare';
+  | 'quest_fanfare' | 'quest_log_open';
+
+/** A4 (AUDIT_AUDIO): runtime truth-check for the bus `sfx` name (it is an untyped
+ *  string at the wire). Replaces the silent `as SfxName` swallow — unknown names are
+ *  now aliased or warned-once instead of vanishing into `default: break`. */
+const SFX_NAMES: ReadonlySet<string> = new Set<SfxName>([
+  'swing', 'swing_crit', 'hit_flesh', 'hit_taken', 'clang', 'wolf_bark', 'wolf_bite',
+  'wolf_yelp', 'kobold_squeak', 'defias_grunt', 'mob_death', 'shout', 'charge', 'rend',
+  'heal', 'levelup', 'levelup_soft', 'quest_accept', 'quest_turnin', 'coins',
+  'objective_ting', 'error', 'window_open', 'window_close', 'bag_rustle', 'bag_open',
+  'map_open', 'page_turn', 'loot_pickup', 'boot', 'death', 'target_lock', 'bell_toll',
+  'quest_fanfare', 'quest_log_open',
+]);
+export function isSfxName(name: string): name is SfxName { return SFX_NAMES.has(name); }
 
 let noiseBuffer: AudioBuffer | null = null;
 
@@ -32,13 +45,39 @@ export function getNoise(ctx: AudioContext): AudioBuffer {
   return buf;
 }
 
-interface VoiceBus { ctx: AudioContext; out: GainNode }
+interface VoiceBus { ctx: AudioContext; out: GainNode; reverb?: GainNode }
 
 /** One-shot helpers. `t` is the ctx time to start at. */
 export class SfxBank {
   constructor(private bus: VoiceBus) {}
 
   private get ctx(): AudioContext { return this.bus.ctx; }
+
+  /** Route a voice into the stone-vault send (abbey bell / turn-in bells). */
+  private send(node: AudioNode, level = 0.5): void {
+    if (!this.bus.reverb) return;
+    const s = this.ctx.createGain();
+    s.gain.value = level;
+    node.connect(s);
+    s.connect(this.bus.reverb);
+  }
+
+  /** Additive inharmonic bell (partials 1 / 2.76 / 5.4) — real cast-bell character. */
+  private bell(t: number, f0: number, dur: number, peak: number): void {
+    [[1, 1], [2.76, 0.45], [5.4, 0.18]].forEach(([m, a]) => {
+      const o = this.ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = f0 * m;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(peak * a, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur * (1 - 0.25 * m / 5.4));
+      o.connect(g);
+      g.connect(this.bus.out);
+      this.send(g, 0.45);
+      o.start(t); o.stop(t + dur + 0.05);
+    });
+  }
 
   private gainEnv(t: number, dur: number, peak: number, attack = 0.005): GainNode {
     const g = this.ctx.createGain();
@@ -90,16 +129,23 @@ export class SfxBank {
   play(name: SfxName, when = 0): void {
     const t = this.ctx.currentTime + when;
     switch (name) {
-      case 'swing':
-        this.noise(t, 0.16, 0.22, 'band', 1700, 420, 1.3);
+      case 'swing': {
+        // A16: ±8 % pitch roll per swing — the identical whoosh was fatiguing fast.
+        const v = 0.92 + Math.random() * 0.16;
+        this.noise(t, 0.16, 0.22, 'band', 2400 * v, 800 * v, 1.3);
         break;
-      case 'swing_crit':
-        this.noise(t, 0.2, 0.3, 'band', 2400, 500, 1.6);
-        this.tone(t + 0.02, 'square', 980, 720, 0.35, 0.06);
+      }
+      case 'swing_crit': {
+        const v = 0.92 + Math.random() * 0.16;
+        this.noise(t, 0.2, 0.3, 'band', 2400 * v, 500 * v, 1.6);
+        this.tone(t + 0.02, 'square', 980 * v, 720 * v, 0.35, 0.06);
         break;
+      }
       case 'hit_flesh':
-        this.noise(t, 0.09, 0.3, 'low', 700, 180);
-        this.tone(t, 'sine', 130, 62, 0.16, 0.28);
+        // spec row 6: the impact must sit ~-6 dB UNDER the swing whoosh (0.22) — the
+        // old peaks were inverted (0.30 > 0.22) so every hit drowned its own swing.
+        this.noise(t, 0.09, 0.12, 'low', 700, 180);
+        this.tone(t, 'sine', 130, 62, 0.16, 0.13);
         break;
       case 'hit_taken':
         this.noise(t, 0.13, 0.34, 'low', 520, 120);
@@ -140,8 +186,10 @@ export class SfxBank {
         this.noise(t, 0.4, 0.14, 'low', 900, 160);
         break;
       case 'shout':
+        // intimidating_shout earcon: brassy roar + expanding sonar-cone whoosh sweep
         this.tone(t, 'sawtooth', 84, 140, 0.5, 0.34);
         this.noise(t, 0.5, 0.2, 'band', 700, 240, 0.9);
+        this.noise(t, 0.42, 0.14, 'band', 1900, 240, 2.4);
         break;
       case 'charge':
         this.noise(t, 0.3, 0.24, 'band', 400, 2200, 0.8);
@@ -185,8 +233,10 @@ export class SfxBank {
         break;
       }
       case 'quest_turnin':
-        this.pluck(t, 1046.5, 0.7, 0.13);
-        this.pluck(t + 0.12, 1318.5, 0.8, 0.12);
+        // A14 (spec row 11): two cast bells (880 / 1108 Hz, inharmonic partials) 150 ms
+        // apart + the coin cascade — plain plucks had no bronze character.
+        this.bell(t, 880, 1.1, 0.12);
+        this.bell(t + 0.15, 1108.7, 1.3, 0.11);
         this.coins(t + 0.2, 9);
         break;
       case 'coins':
@@ -196,8 +246,9 @@ export class SfxBank {
         this.coins(t, 3);
         break;
       case 'objective_ting':
-        this.pluck(t, 1568, 0.5, 0.13);
-        this.pluck(t + 0.05, 2093, 0.45, 0.08);
+        // A15: spec says the objective check is ~12 dB under the turn-in chime.
+        this.pluck(t, 1568, 0.5, 0.06);
+        this.pluck(t + 0.05, 2093, 0.45, 0.04);
         break;
       case 'error':
         this.tone(t, 'sine', 170, 120, 0.22, 0.26);
@@ -211,8 +262,14 @@ export class SfxBank {
         this.noise(t, 0.1, 0.12, 'band', 900, 420, 1.4);
         this.tone(t, 'triangle', 420, 300, 0.11, 0.07);
         break;
+      case 'bag_open': {
+        // spec row 15: six 30 ms high-passed crinkle bursts, not one long sweep
+        for (let i = 0; i < 6; i++) {
+          this.noise(t + i * 0.055 + Math.random() * 0.012, 0.03, 0.14 - i * 0.012, 'high', 1200 + Math.random() * 600, 900);
+        }
+        break;
+      }
       case 'bag_rustle':
-      case 'bag_open':
       case 'map_open':
         this.noise(t, 0.34, 0.16, 'band', 1700, 900, 0.8);
         if (name === 'map_open') this.pluck(t + 0.1, 880, 0.4, 0.07);
@@ -220,6 +277,18 @@ export class SfxBank {
       case 'page_turn':
         this.noise(t, 0.08, 0.1, 'band', 2200, 1100, 1.2);
         break;
+      case 'quest_log_open': {
+        // A4: opening the quest log = parchment journal unfolding. Paper-shuffle synth:
+        // 4 crisp high-passed flip bursts (staggered, decaying) + a soft leather-cover
+        // thunk + one settling rustle — the Classic journal "whump-fffft".
+        const flips = [0, 0.055, 0.115, 0.16];
+        flips.forEach((d, i) => {
+          this.noise(t + d, 0.045, 0.13 - i * 0.022, 'high', 2600 - i * 250, 1500, 0.8);
+        });
+        this.tone(t + 0.02, 'sine', 180, 90, 0.14, 0.1, 0.012);
+        this.noise(t + 0.19, 0.12, 0.06, 'band', 1900, 2600, 1.1);
+        break;
+      }
       case 'boot':
         this.tone(t, 'sawtooth', 146.83, 146.83, 1.6, 0.14, 0.3);
         this.tone(t + 0.05, 'triangle', 220, 220, 1.5, 0.1, 0.35);
@@ -233,7 +302,9 @@ export class SfxBank {
         this.tone(t, 'square', 760, 640, 0.07, 0.05);
         break;
       case 'bell_toll': {
-        // FM bell with a long tail (abbey bell: Neals' turn-in / hour toll)
+        // FM bell with a long tail (abbey bell: grape_manifest turn-in / hour toll).
+        // A12: layered inharmonic partial stack underneath the FM strike, and the whole
+        // toll now sends into the abbey convolver — it rings across the valley.
         const car = this.ctx.createOscillator();
         const mod = this.ctx.createOscillator();
         const modGain = this.ctx.createGain();
@@ -246,6 +317,8 @@ export class SfxBank {
         env.gain.linearRampToValueAtTime(0.3, t + 0.02);
         env.gain.exponentialRampToValueAtTime(0.0001, t + 4.2);
         car.connect(env); env.connect(this.bus.out);
+        this.send(env, 0.6);
+        this.bell(t, 262, 4.2, 0.09);          // bronze partials + hum
         car.start(t); mod.start(t);
         car.stop(t + 4.3); mod.stop(t + 4.3);
         break;
