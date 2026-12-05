@@ -55,6 +55,37 @@ export const prim = {
   blob(r: number, sy = 1): THREE.BufferGeometry {
     return cached(`blob${r}_${sy}`, () => new THREE.SphereGeometry(r, 8, 6).toNonIndexed());
   },
+  /**
+   * Chamfered, tapered limb box — the house answer to "hard cube limbs". An 8-sided
+   * prism whose top rect (wt×dt) and bottom rect (wb×db) differ, with every corner cut
+   * by `cut` so a limb catches three lit facets instead of one flat cube face.
+   * Deliberately capped-open (both ends disappear inside the neighbouring joint) so it
+   * costs 16 tris, only 4 more than a box. Additive helper: no existing prim changes.
+   */
+  taper(wt: number, dt: number, wb: number, db: number, h: number, cut = 0.045): THREE.BufferGeometry {
+    return cached(`tap${wt}_${dt}_${wb}_${db}_${h}_${cut}`, () => {
+      const ring = (w: number, d: number): [number, number][] => {
+        const a = w / 2, b = d / 2;
+        const kx = Math.min(cut, a * 0.62), kz = Math.min(cut, b * 0.62);
+        return [
+          [a - kx, -b], [a, -b + kz], [a, b - kz], [a - kx, b],
+          [-a + kx, b], [-a, b - kz], [-a, -b + kz], [-a + kx, -b],
+        ];
+      };
+      const top = ring(wt, dt), bot = ring(wb, db);
+      const pos: number[] = [];
+      for (let i = 0; i < 8; i++) {
+        const j = (i + 1) % 8;
+        const a = top[i], b = top[j], c = bot[j], d = bot[i];
+        pos.push(a[0], h / 2, a[1], c[0], -h / 2, c[1], d[0], -h / 2, d[1]);
+        pos.push(a[0], h / 2, a[1], b[0], h / 2, b[1], c[0], -h / 2, c[1]);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+      g.computeVertexNormals();          // non-indexed => per-face normals (flat, chunky)
+      return g;
+    });
+  },
 };
 
 /** Accumulates transformed, vertex-coloured primitives and bakes one geometry. */

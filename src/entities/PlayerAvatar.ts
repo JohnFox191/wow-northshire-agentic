@@ -1,15 +1,17 @@
 /**
- * PlayerAvatar — the Level-1 human warrior (male body type: red tunic, brown boots and
- * belt, short dark hair, hammer in hand) plus the third-person spring camera.
+ * PlayerAvatar — the Level-1 Northshire militia volunteer (Stormwind blue-and-gold tabard,
+ * mail shoulders, leather bracers/boots, war hammer) plus the third-person spring camera.
  *
- * The body is a dozen flat-shaded parts parented at their joints, so the whole animation
- * set is just rotations: breath bob when idle, a leg swing walking cycle, a lean when
- * running, an overarm hammer swing on attack, and a collapse on death. No skins, no
- * morph targets — Classic's own trick at a fraction of the cost.
+ * The body itself is built by `builders/Human.buildHero()` — the same merged, vertex-coloured,
+ * chamfered-box house style as the kobolds and wolves (8 draw calls, one hero-local material),
+ * which is what closed director finding B10 ("crude flat-red blocky figure"). The body is a
+ * handful of parts parented at their joints, so the whole animation set is still just
+ * rotations: a breathing/weapon-hold idle, a leg swing walking cycle, a lean when running, a
+ * wind-up-and-strike hammer swing, and a collapse on death. No skins, no morph targets.
  */
 import * as THREE from 'three';
 import type { Game, System } from '../state/types';
-import { PAL } from '../data/palette';
+import { buildHero, HERO_HIP_Y } from './builders/Human';
 import { LANDMARKS } from '../data/layout';
 
 type Anim = 'idle' | 'walk' | 'run' | 'attack' | 'dead';
@@ -68,85 +70,22 @@ export class PlayerAvatar implements System {
   }
 
   // ---------------------------------------------------------------- body
+  /**
+   * B10: the hero comes out of `buildHero()` (Human.ts) — merged vertex-coloured chamfered
+   * boxes with the Stormwind cloth ladder, not a stack of raw cube parts. This method only
+   * wires the rig handles the animation contract needs.
+   */
   private buildBody(): void {
-    const L = (color: number, flat = true) => new THREE.MeshLambertMaterial({ color, flatShading: flat });
-    const tunic = L(PAL.militiaRed), tunicDark = L(0x6d2626), skin = L(PAL.skin);
-    const boot = L(PAL.woodDark), belt = L(0x3a2a18), hair = L(0x2a1d12);
-    const mk = (g: THREE.BufferGeometry, m: THREE.Material, p: [number, number, number]): THREE.Mesh => {
-      const mesh = new THREE.Mesh(g, m);
-      mesh.position.set(p[0], p[1], p[2]);
-      this.parts.push(mesh);
-      return mesh;
+    const hero = buildHero();
+    hero.root.name = 'hero';
+    this.object3d.name = 'player';
+    this.object3d.add(hero.root);
+    this.parts = hero.meshes;
+    const r = hero;
+    this.rig = {
+      root: this.object3d, torso: r.torso, head: r.head,
+      armL: r.armL, armR: r.armR, legL: r.legL, legR: r.legR, cape: r.cape, hammer: r.hammer,
     };
-    const box = (w: number, h: number, d: number, m: THREE.Material, p: [number, number, number]) => mk(new THREE.BoxGeometry(w, h, d), m, p);
-    const cyl = (rt: number, rb: number, h: number, seg: number, m: THREE.Material, p: [number, number, number]) => mk(new THREE.CylinderGeometry(rt, rb, h, seg), m, p);
-
-    const root = this.object3d;
-    root.name = 'player';
-
-    // ---- legs: pivot at the hip
-    const legOf = (sx: number): { g: THREE.Group; mesh: THREE.Mesh } => {
-      const grp = new THREE.Group();
-      grp.position.set(sx * 0.17, 0.86, 0);
-      const thigh = cyl(0.13, 0.15, 0.52, 6, tunicDark, [0, -0.26, 0]);
-      const shin = cyl(0.11, 0.12, 0.42, 6, boot, [0, -0.72, 0.01]);
-      const foot = box(0.24, 0.14, 0.4, boot, [0, -0.96, 0.09]);
-      grp.add(thigh, shin, foot);
-      root.add(grp);
-      return { g: grp, mesh: thigh };
-    };
-    const legL = legOf(-1), legR = legOf(1);
-
-    // ---- torso + hips
-    const torso = new THREE.Group();
-    torso.position.set(0, 0.86, 0);
-    root.add(torso);
-    torso.add(box(0.52, 0.3, 0.32, belt, [0, 0.06, 0]));           // belt
-    torso.add(box(0.56, 0.62, 0.34, tunic, [0, 0.52, 0]));          // chest
-    torso.add(box(0.6, 0.16, 0.36, tunicDark, [0, 0.84, 0]));       // shoulder yoke
-    torso.add(box(0.2, 0.5, 0.06, L(PAL.goldTrim), [0, 0.5, 0.19])); // tunic device
-    const head = new THREE.Group();
-    head.position.set(0, 0.95, 0);
-    torso.add(head);
-    head.add(box(0.14, 0.14, 0.14, skin, [0, 0.02, 0]));            // neck
-    head.add(box(0.34, 0.36, 0.32, skin, [0, 0.27, 0]));            // face
-    head.add(box(0.37, 0.16, 0.35, hair, [0, 0.44, -0.01]));         // short dark hair
-    head.add(box(0.38, 0.1, 0.1, hair, [0, 0.4, -0.16]));
-    head.add(box(0.1, 0.07, 0.06, L(0x241a12), [0.08, 0.28, 0.17])); // eyes
-    head.add(box(0.1, 0.07, 0.06, L(0x241a12), [-0.08, 0.28, 0.17]));
-    head.add(box(0.14, 0.05, 0.06, skin, [0, 0.2, 0.18]));           // nose/mouth block
-
-    // ---- arms: pivot at the shoulder
-    const armOf = (sx: number): THREE.Group => {
-      const grp = new THREE.Group();
-      grp.position.set(sx * 0.34, 0.78, 0);
-      grp.add(cyl(0.11, 0.1, 0.44, 6, tunic, [0, -0.22, 0]));
-      grp.add(cyl(0.09, 0.085, 0.38, 6, skin, [0, -0.62, 0]));
-      grp.add(box(0.16, 0.16, 0.18, skin, [0, -0.85, 0.01]));        // gauntlet/fist
-      torso.add(grp);
-      return grp;
-    };
-    const armL = armOf(-1);
-    const armR = armOf(1);
-
-    // ---- war hammer in the right hand ( haft + head + steel collar )
-    const hammer = new THREE.Group();
-    hammer.position.set(0, -0.86, 0.04);
-    armR.add(hammer);
-    const haft = cyl(0.045, 0.05, 1.05, 6, L(PAL.bark), [0, 0.1, 0]);
-    const head1 = box(0.3, 0.26, 0.26, L(PAL.stoneMid), [0, 0.62, 0]);
-    const head2 = box(0.34, 0.2, 0.2, L(PAL.stoneLight), [0, 0.62, 0]);
-    hammer.add(haft, head1, head2);
-
-    // ---- cape from the shoulders (two tapered panels, animated by speed)
-    const capeGeo = new THREE.PlaneGeometry(0.62, 1.1, 3, 5);
-    const capeMat = new THREE.MeshLambertMaterial({ color: 0x8d2f2f, side: THREE.DoubleSide });
-    const cape = new THREE.Mesh(capeGeo, capeMat);
-    cape.position.set(0, 0.5, -0.2);
-    cape.rotation.x = 0.1;
-    torso.add(cape);
-
-    this.rig = { root, torso, head, armL, armR, legL: legL.g, legR: legR.g, cape, hammer };
   }
 
   // ---------------------------------------------------------------- public anim hooks
@@ -289,8 +228,10 @@ export class PlayerAvatar implements System {
     const walking = this.animState === 'walk' || this.animState === 'run';
     const runF = this.animState === 'run' ? 1.55 : 1;
     const cyc = t * (this.animState === 'run' ? 9.4 : 6.4);
+    // 0.21 Hz chest breath + a slow weight shift: the idle is never a frozen statue
+    const breath = Math.sin(t * 1.35);
 
-    // idle: breathing; walk/run: leg scissor + arm counter-swing
+    // ---------------- legs: scissor on the move, a relaxed stance when still
     const legAmp = walking ? 0.62 * runF : 0.02;
     const legS = Math.sin(cyc) * legAmp;
     r.legL.rotation.x = legS;
@@ -302,42 +243,85 @@ export class PlayerAvatar implements System {
       r.legL.rotation.z = 0.03;
       r.legR.rotation.z = -0.03;
     }
-    const bob = walking ? Math.abs(Math.sin(cyc)) * 0.055 * runF : Math.sin(t * 1.5) * 0.016;
-    r.torso.position.y = 0.86 + bob;
-    r.torso.rotation.x = walking ? 0.12 * runF : Math.sin(t * 1.5) * 0.02;
-    r.torso.rotation.z = walking ? Math.sin(cyc) * 0.05 : 0;
-    r.head.rotation.x = -0.06 - (walking ? 0.05 : 0) + Math.sin(t * 0.7) * 0.03;
+
+    // ---------------- torso: bob / breath, lean into the run, unwind through a swing
+    const bob = walking ? Math.abs(Math.sin(cyc)) * 0.055 * runF : breath * 0.014;
+    r.torso.position.y = HERO_HIP_Y + bob;
+    r.torso.rotation.x = walking ? 0.12 * runF : 0.02 + breath * 0.02;
+    r.torso.rotation.z = walking ? Math.sin(cyc) * 0.05 : breath * 0.012;
+    let torsoYaw = 0, lunge = 0, headYaw = 0, armLExtra = 0;
+
+    // ---------------- head: looks around when idle, sights the target when swinging
+    r.head.rotation.x = -0.06 - (walking ? 0.05 : 0) + Math.sin(t * 0.7) * 0.03 + breath * 0.012;
     r.head.rotation.y = walking ? Math.sin(cyc * 0.5) * 0.06 : Math.sin(t * 0.45) * 0.18;
 
-    // arms: left swings with the legs, right holds the hammer out
-    const armSwingL = walking ? -Math.sin(cyc) * 0.55 * runF : Math.sin(t * 1.4) * 0.04;
-    r.armL.rotation.x = armSwingL;
-    let armR = walking ? Math.sin(cyc) * 0.5 * runF : -0.16 + Math.sin(t * 1.2) * 0.03;
+    // ---------------- arms: left counter-swings, right keeps a live weapon-hold
+    r.armL.rotation.x = (walking ? -Math.sin(cyc) * 0.55 * runF : Math.sin(t * 1.4) * 0.04 - breath * 0.025) + armLExtra;
+    let armR = walking ? Math.sin(cyc) * 0.5 * runF : -0.2 - breath * 0.04;
     let hammerRoll = 0;
+    // the hammer head tips gently while he holds it at the ready
+    let hammerPitch = -0.12 + Math.sin(t * 0.9) * 0.055;
+    r.armL.rotation.z = -0.12 - breath * 0.02;
+    r.armR.rotation.z = 0.12 + breath * 0.02;
+
     if (this.attackT >= 0) {
+      // Three beats inside the 0.5 s window: coil over the shoulder, accelerate through
+      // the strike, follow through. Eased so the impact frame is readable at 4 fps.
       const a = Math.min(1, this.attackT / 0.5);
-      // wind up over the shoulder, then a fast overarm strike
-      const swing = a < 0.32 ? -2.4 * (a / 0.32) : -2.4 + 3.9 * ((a - 0.32) / 0.68);
-      armR = swing;
-      hammerRoll = a < 0.32 ? -0.6 * (a / 0.32) : -0.6 + 1.5 * ((a - 0.32) / 0.68);
-      r.torso.rotation.y = a < 0.32 ? -0.32 * (a / 0.32) : -0.32 + 0.62 * ((a - 0.32) / 0.68);
-      r.torso.rotation.x = 0.1 + (a > 0.5 ? 0.28 : 0);
+      const W = 0.36, S = 0.64;
+      if (a < W) {
+        const u = a / W, e = 1 - (1 - u) * (1 - u);           // ease-out into the coil
+        armR = -0.2 - 2.5 * e;
+        hammerRoll = -0.95 * e;
+        hammerPitch = -0.12 - 0.5 * e;
+        torsoYaw = -0.44 * e;
+        r.torso.rotation.x = 0.02 - 0.12 * e;
+        lunge = -0.04 * e;
+        armLExtra = -0.55 * e;
+        headYaw = 0.16 * e;
+        r.armR.rotation.z = 0.12 + 0.3 * e;
+      } else if (a < S) {
+        const u = (a - W) / (S - W), e = u * u;                // ease-in: it accelerates into the hit
+        armR = -2.7 + 3.85 * e;
+        hammerRoll = -0.95 + 1.75 * e;
+        hammerPitch = -0.62 + 0.95 * e;
+        torsoYaw = -0.44 + 0.74 * e;
+        r.torso.rotation.x = -0.1 + 0.46 * e;
+        lunge = -0.04 + 0.13 * e;
+        armLExtra = -0.55 + 0.4 * e;
+        headYaw = 0.16 - 0.28 * e;
+        r.armR.rotation.z = 0.42 - 0.4 * e;
+      } else {
+        const e = (a - S) / (1 - S);                            // follow-through settles back
+        armR = 1.15 - 0.85 * e;
+        hammerRoll = 0.8 - 0.72 * e;
+        hammerPitch = 0.33 - 0.45 * e;
+        torsoYaw = 0.3 - 0.3 * e;
+        r.torso.rotation.x = 0.36 - 0.34 * e;
+        lunge = 0.09 * (1 - e);
+        armLExtra = -0.15 * (1 - e);
+        headYaw = -0.12 * (1 - e);
+      }
+      r.armL.rotation.x += armLExtra;
+      r.head.rotation.y = headYaw;
+      r.torso.rotation.y = torsoYaw;
+      r.torso.position.z = lunge;
       this.attackT += dt;
-      if (this.attackT > 0.5) { this.attackT = -1; r.torso.rotation.y = 0; }
+      if (this.attackT > 0.5) { this.attackT = -1; r.torso.rotation.y = 0; r.torso.position.z = 0; }
     } else {
       r.torso.rotation.y *= 1 - Math.min(1, dt * 8);
+      r.torso.position.z *= 1 - Math.min(1, dt * 8);
     }
     r.armR.rotation.x = armR;
     r.hammer.rotation.z = hammerRoll;
-    r.armL.rotation.z = -0.12;
-    r.armR.rotation.z = 0.12;
+    r.hammer.rotation.x = hammerPitch;
 
-    // cape streams with speed, settles when still
+    // ---------------- cloak streams with speed, settles when still
     const cap = r.cape.geometry.getAttribute('position') as THREE.BufferAttribute;
     const flow = this.moving ? (this.animState === 'run' ? 0.36 : 0.2) : 0.06;
     for (let i = 0; i < cap.count; i++) {
       const y = cap.getY(i);
-      const down = (0.55 - y) / 1.1;             // 0 at the shoulders, 1 at the hem
+      const down = (0.56 - y) / 0.92;                 // 0 at the shoulders, 1 at the hem
       cap.setZ(i, -down * flow - Math.sin(t * 6 + y * 5 + cap.getX(i) * 3) * 0.03 * down * (this.moving ? 1.6 : 0.5));
     }
     cap.needsUpdate = true;
