@@ -8,3 +8,4 @@ dist/
 tmp/
 playtests/**/frames/
 *.local
+playtests/dev/
