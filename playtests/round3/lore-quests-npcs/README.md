@@ -1,6 +1,7 @@
-# lore-quests-npcs — round 3 evidence (L2 contract row)
 
-Subject: the Abbey trade windows the lane added (src/ui/Trade.ts + src/content/vendorApi.ts seams).
-`before/` is origin/main aa2bf95 (no lane seams: no trade window, no provisions tray, no coin seam, eating does nothing); `after/` is this branch. Same driver both times: playtests/round3/lore-quests-npcs/drive.cjs, run in Daytona (lore-quests-trade-before2 / lore-quests-trade-after3), real clicks only, 1280x720.
+## Lane health (load-stamped per the OPS broadcast)
 
-after3 telemetry: ok=true, 16/16 checks, 0 console errors, page_bundle index-D6hwsPV7.js. before2 telemetry: ok=false, 2/17 — the failures ARE the before state.
+`node tools/gameplay_smoke.cjs http://127.0.0.1:4561/` on this branch: **87/87 ADMISSIBLE · 1 UNMEASURABLE · 0 console errors**.
+The served artifact was asserted first (`curl :4561` returned `assets/index-iEMMbj4T.js` = the name in `dist/assets`).
+UNMEASURABLE is the fps row only: this host runs load 130-170 with many lanes, so 9-10 fps is a HOST measurement,
+not a verdict — fps adjudication belongs in a Daytona sandbox.
