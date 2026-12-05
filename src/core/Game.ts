@@ -111,6 +111,13 @@ export class Game implements GameContract {
     // P0 perf (CI1 addendum): ?perf=1 forces the low tier from start — AFTER system inits, so
     // World's own ?perf hook (setPixelRatio 0.85) cannot out-rank the governor's viewport.
     if (this.perf) this.setTier('low');
+    // B22: the documented ?quality=low|medium|minimal entry point existed in the docs but was
+    // never read, so it changed nothing. Map it to setTier so it actually applies the tier's
+    // pixel/geometry work (renderScale + far + dressing). Like ?perf it sets the START tier and
+    // leaves the live governor free to adapt; ?tier=... below still wins and freezes.
+    const qParam = (params.get('quality') || '').toLowerCase();
+    if (qParam === 'low' || qParam === 'medium') this.setTier('low');
+    else if (qParam === 'minimal' || qParam === 'potato' || qParam === 'lowest') this.setTier('minimal');
     // ?tier=full|low|minimal — force AND lock one tier (deterministic FPS bench +
     // before/after art A/B). setTier still steps down to low/minimal; ?tier=full simply
     // freezes the default high tier. The lock then stops the live governor.
@@ -120,10 +127,15 @@ export class Game implements GameContract {
       this.tierLock = true;
     }
     this.bus.emit('game.ready', undefined);
-    let last = performance.now();
+    // B19/B22: seed `last` from the FIRST rAF timestamp, NOT construction time. rAF timestamps
+    // can lag performance.now() at boot, so the first (now - last) went NEGATIVE, driving
+    // game.time — and every HUD/minimap/VFX accumulator that reads it — into debt (the minimap
+    // disc was transparent for the first several seconds). dt is now clamped on both ends.
+    let last = 0;
     const loop = (now: number) => {
-      const raw = (now - last) / 1000;                 // TRUE frame time…
-      const dt = Math.min(0.1, raw);                   // …physics stays clamped (anti-tunnel)
+      if (last === 0) { last = now; requestAnimationFrame(loop); return; }  // first frame: seed only
+      const raw = (now - last) / 1000;                 // TRUE frame time (now always >= 0)
+      const dt = Math.min(0.1, Math.max(0, raw));      // clamp both ends (anti-tunnel + no debt)
       last = now;
       this.time += dt;
       this.sampleFps(raw, now);                        // governor must see the UCLAMPED delta
