@@ -913,7 +913,7 @@ const tests = {
       const rec = `${label} (${name}): σ=${sd.toFixed(1)} mean=${(mean * 100).toFixed(0)}%`;
       measured.push(rec);
       const defect = exposureDefect(mean, sd);
-      if (defect === 'NEAR-BLACK') bad.push(`NEAR-BLACK ${rec}`);
+      if (defect === 'FLAT-CONTRAST') bad.push(`FLAT-CONTRAST ${rec}`); // history: older artifacts print NEAR-BLACK — same floor, older noun (see REVIEW_EVIDENCE_INDEX annotation)
       else if (defect === 'BLOWN-OUT') bad.push(`BLOWN-OUT ${rec}`);
     }
     if (!measured.length && deadish.length) {
@@ -1297,7 +1297,7 @@ const VOIDBLACK_MAX_FRAC = 0.25;     // B31 floor: >= 25% of the centre within f
 
 /** T-V1 per-frame exposure defect name, or null. */
 function exposureDefect(mean, sd) {
-  if (mean < DARK_MEAN || sd < FLAT_STD) return 'NEAR-BLACK';
+  if (mean < DARK_MEAN || sd < FLAT_STD) return 'FLAT-CONTRAST'; // renamed 2026-12-06 from NEAR-BLACK in the open:
   if (mean > BLOWN_MEAN && sd < 22) return 'BLOWN-OUT';
   return null;
 }

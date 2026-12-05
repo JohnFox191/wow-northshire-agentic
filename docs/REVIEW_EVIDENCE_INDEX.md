@@ -71,3 +71,15 @@ lettering drives std UP), the B2 verdict comes **only** from the T-V3 geometry r
 
 ## Not-game / environment (do NOT read as defects)
 - T-A3 FPS, T-C2 walk displacement, T-C8/C9 combat-count, T-D1 swing cadence, T-E1 row-2, T-G3 long-walk — all load-coupled at 73–84 (inadmissible) or clock-caveated (wall vs sim). See the *Measurement clocks & admissibility* table in `HARNESS_READINESS.md`.
+
+
+## Instrument-history annotation — the `NEAR-BLACK` → `FLAT-CONTRAST` rename (2026-12-06)
+
+Every `NEAR-BLACK` verdict recorded in `playtests/harness_{b2,b3,b4,v2,dry}/` graded a frame that
+was genuinely dark (mean 6–14 %), so the flag was right AND the noun was right for every shipped
+artifact — those records stay exactly as written. The noun was only ever wrong in potential: the
+falsifier's synthetic `xc:gray50` sample (mean 50 %, σ 0) proved the floor fires on flat BRIGHT
+frames too, where "NEAR-BLACK" would be a false claim about the artifact. From this commit the
+floor prints `FLAT-CONTRAST` and keeps the numbers in the row (`σ`, mean, void-black), so a later
+reader quoting an old `NEAR-BLACK` row is quoting the same floor under its older name — visible
+history, named replacement, `discriminator_history` precedent per the Director's ruling.
