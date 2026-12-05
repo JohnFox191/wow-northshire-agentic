@@ -95,3 +95,27 @@ turns green without edits once the Save system is registered.
 3. **P5 Refinement** — fan-out fixes for every P0 + high-impact P1.
 4. **P6 Round 2** — re-run matrix into `playtests/round2/`, before/after verification, `docs/REVIEW_ROUND_2.md`.
 5. **P7 Polish** — README, final green gates, pushed `main`, 0 leaked sandboxes, `/workspace/orchestrator_done.flag`.
+
+## Round 2 execution state (updated at integration freeze)
+
+**Gate SHA: `a391123`.** All six lanes are integrated: forma-forge, gameplay-data, harness-hardening-v2,
+ui-vfx-contract (save chain), perf-render, plus my own integration fixes (B2 sign, `gm.setTimeOfDay`
+HOURS→t01 unit boundary, Forma P0 call site + boot guard).
+
+| Lane | State |
+|---|---|
+| perf-render | task completed, terminal released — everything is an ancestor of the gate SHA |
+| forma-forge | task completed, lane merged (18 `.glb`, 12 models in 19 instances) |
+| gameplay-data | task completed, lane merged incl. B35 fix (a) |
+| harness-hardening-v2 | merged; **the older `harness-hardening` branch is superseded and intentionally not merged** (B23 already on `main`); kept pushed at `f0fb364` |
+| ui-vfx-contract | still open: `Hud.ts` `BAG_CAPACITY` refactor excluded from Round 2 by decision |
+| QA fleet | **Round 2 running on a fresh worker**, dispatch `ctx_ca3b4cc81f05`, task `task_4412a3ae7d4b`, brief `/tmp/opencode/specs/round2_runner_brief.md` |
+
+### Trap worth knowing: a dispatch to a settled worker is accepted and never read
+
+`orchestration send --to dispatch:<id> --type dispatch` returns `{"ok":true}` even when that worker's
+terminal is closed, and nothing tells you the message is undeliverable. `worker-show` is the check:
+`state: succeeded` with `terminal: None` means the mailbox is dead. **Two of my Round-2 signals were
+accepted into exactly that.** The fix is `worker-start` against the same worktree with a
+**self-contained** brief — which is also better practice anyway, because a fresh runner gets the rules it
+needs instead of inheriting a context that may no longer apply.
