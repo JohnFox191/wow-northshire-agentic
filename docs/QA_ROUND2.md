@@ -130,7 +130,7 @@ that discovers it inconvenient mid-round. My recommendation is in §11.
 | B30/B31/B32 | `regression_stills`, shot **alive** | B30 **PASS**, B31 **PASS**, B32 **INCONCLUSIVE (instrument failed)** | on-host (gate build) | §12a: 0 lattice detected · 0 black-material meshes + 0.93 % frame near-black · one marker on screen indoors but the objective-projection discriminator threw |
 | **B3** | `regression_stills`, alive | **PASS** | on-host | frame mean 0.184 (a death screen reads ≈0.06), entrance σ 0.0538 |
 | L2 survivability | `l2_survivability` | UNMEASURABLE (driver could not hold targets) | on-host | 0 deaths in 20 engagements, 224 damage taken total; 17/20 lost-target; camp phase never reached (§12b) |
-| B34 | `regression_stills` | still, human review | — | labelled a **probe pose** (nobody walks aiming at the sky) |
+| B34 | `regression_stills` + `probe_pitch` | **NOT-OBSERVABLE IN GAME** | on-host (gate build) | §16: the follow camera's pitch is **fixed at −14.09°** and never moves, so the sky cannot be looked at in normal play |
 | B17/B24 | `regression_stills` | PASS (observed) | Daytona | 3 governor steps in-shot, both step-downs announced in the HUD |
 
 ---
@@ -299,6 +299,27 @@ before I caught them**, which is the only reason they are worth listing:
    *before* launching, which is now a step rather than an intention.
 9. **Procedural:** `pkill -f "scenarios/b2_lettering…"` matched its own command line and killed the shell running
    it, taking two validation runs with it. Kills are now by PID.
+10. **The kill-by-PID rule bit me in a new way:** one of my cleanup loops (`pgrep -f "vite…preview --port 4173"`)
+    matched *itself* and returned exit 143, and a later targeted kill took down the preview server **that my own
+    stills and survivability rows were still driving against**. Restarting on port 4188 from the frozen gate tree
+    with a `served == own-dist` check recovered it, but it cost wall clock I had budgeted for samples — one of
+    which (`l2_surv5`) never landed (§15c). Recording it because "I cleaned up my processes" is not automatically
+    a good outcome when the cleanup was aimed by eye.
+11. **`hotbar_readback: []` while the hotbar is plainly on screen.** My selector used `.hotbar-slot` /
+    `.ability-slot`, which do not exist; the real classes are `.slot`, `.slot-key`, `.slot-cost`, `.slot-cd`,
+    `.slot-charges`, `.bag-slots` (`tools/qa/probe_hud_dom.cjs`). An empty readback reads as "the build renders
+    no hotbar" and would have been quoted as a HUD defect.
+12. **A probe that reported "0 floating, 0 grounded" having measured nothing:** the bounds accumulator was
+    initialised without the keys it reads, so `acc.minY === null` was false for an absent key, `Math.min(undefined, y)`
+    was `NaN`, and `NaN` fails both the floating *and* the grounded test. Both branches returning zero is the tell,
+    and it is now the first thing checked in that file (§15a).
+13. **"Widest flat mesh = terrain" is wrong in this scene:** the widest such mesh is `props_0`, merged props at
+    271 × 134 × 23 m, so the second floating-prop probe computed gaps against props. Scene-root groups are unnamed
+    at this SHA, so there is no honest selector for the ground; the question goes unfiled rather than guessed (§15a).
+14. **`montage -label` renders one line and lets it run across the neighbouring tile** — the built sheet's fifth
+    row was unreadable overprint. Captions are now wrapped to the tile's pixel width and truncated with an
+    ellipsis. Same commit fixes local tiles printing `bundle ?`: fleet rows store `served_bundle` (list), local
+    rows `served_bundle_name` (string), and the builder read only the former.
 
 ---
 
@@ -439,6 +460,56 @@ this SHA, so every scenario's boot wait falls through to its timeout (benign, bu
 and `__WOW_DEBUG__.game` is absent while `window.__game` exists — an inconsistency that cost me a verdict
 above.
 
+**And the hotbar assertion has a correct selector now.** My fallback printed `hotbar_readback: []`, which
+reads like "the build renders no hotbar" — it does not: open any still and the hotbar is plainly there. The
+real classes (`tools/qa/probe_hud_dom.cjs` against the gate build) are **`.slot` ×12, `.slot-key` ×6 (the
+`1`…`6` labels), `.slot-cost`, `.slot-cd`, `.slot-charges`, `.bag-slots`** — my query used `.hotbar-slot`
+and `.ability-slot`, which do not exist. So a keymap-vs-HUD assertion is possible at this SHA after all:
+read `.slot-key` next to the ability it labels. That probe also re-confirms the overlay inventory used in
+the B39 row (`#floaters` 40 children, `#markers` 12, `#nameplates` 52, `#hud` 9, all under `#ui-root`) and
+that `combat.autoAttack` is **true at boot**, which is what makes it turning off later worth a look.
+
+---
+
+### 12d. Why the camp was never reached: an auto-attack that is not sticky (measured)
+
+The survivability row's real finding is a mechanism, and it explains the death-screen stills better than
+"the camp is too hard" does. In the pinned-chase run (`l2_surv4`, 20 engagements, 0 deaths, level stuck at
+1), the driver read `combat.autoAttack` **before every engagement without writing it** — and it was:
+
+```
+autoAttack true at engagement start : 10 of 20
+autoAttack false at engagement start: 10 of 20        ← the flag alternates, fight by fight
+total damage dealt over 607 s wall  : 321   (≈16 per engagement)
+total kills                         : 1     → 35 XP → level stuck at 1 (400 needed)
+final rage                          : 0
+```
+
+Chain of consequence, all of it measured in the same artifact: **auto-attack off → no rage generated →
+Heroic Strike (10 rage) cannot fire → ~16 damage per engagement → the Kobold Vermin never dies → no XP →
+level 2 never happens → `kobold_camp_cleanup` is never offered.** The camp's difficulty is not what stopped
+this run; the driver's ability to swing was.
+
+Two things follow, and they belong to different owners:
+
+1. **Harness (mine, fixed):** the row read the flag and *asserted* it in prose instead of acting on it.
+   It now presses the **resolved** `auto_attack` code when and only when the read says off, re-reads
+   rather than assumes, and stamps `auto_attack_turned_on_by_harness` per engagement. A run whose fights
+   dealt no damage now says so in its own verdict line instead of reporting "0 deaths".
+2. **Game (for the combat owner, not mine to fix):** in that run **nothing between engagements pressed
+   `Digit6`** — no keypress, no release (0 deaths), no manual de-target (0 low-hp disengagements) — and yet
+   the flag was off at half the engagement starts, alternating. Candidate: auto-attack is not sticky when
+   the target changes or the target leaves range, i.e. a player chasing a kobold that sidesteps would
+   quietly stop swinging. I cannot claim that from a loop that teleports and re-targets every iteration, so
+   it is filed as a **measured observation with a named confound**, not a defect. If it is real it is a
+   serious one for feel, and the cheapest confirmation is to walk into range normally and watch the flag.
+
+And the honest inversion of the Director's hypothesis: his was *"a driver with no retreat policy died, and
+the overlay is the harness's fault"*. My data supports *"a driver that cannot damage the mob stands there
+taking hits until it dies"* — which is a stronger and simpler story, and it makes the retreat policy beside
+the point. I record his as unproven and mine as **the shape my own artifact shows**, and neither as settled:
+my driver never got to fight the camp at level 2.
+
 ---
 
 ## 13. A finding about the QA driver, not the game
@@ -495,6 +566,106 @@ earlier lane history. All of them are moved under `playtests/qa_fleet_interim/in
 one prefix from this lane and no add/add binary conflicts; nothing was deleted, and
 `playtests/qa_fleet_interim/README.md` says whose bytes are whose. This lane's own Round-2 evidence lives in
 `playtests/round2/`.
+
+---
+
+## 15. Things I looked at, and what I refused to claim
+
+### 15a. The B34 tile appears to show floating props — and I could not measure it
+
+Opened at full resolution, the `still_b34_sky.jpg` frame (a probe pose aimed upward from the abbey road)
+shows two tower-like props with a clear gap of grass underneath them and a pale slab sitting above the
+hillside. That looks like a placement defect. Filing it from a picture is exactly what this round is
+supposed to stop, so I tried twice to measure it and **failed twice**:
+
+* **Instrument 1** ranked every named group by `minY` above the **world origin** and produced a confident
+  "25 floating objects". That number is worthless: Elwynn's hills climb above 20 m, so a building on a
+  slope is legitimately 9 m above the origin. (That run also first printed **"0 floating, 0 grounded"**,
+  because the accumulator was initialised without the bound keys — `acc.minY === null` is false for an
+  *absent* key, so `Math.min(undefined, y)` is `NaN`, and `NaN` fails both comparisons. A reassuring zero
+  from a probe that had measured nothing: §9's pattern, one more time, in a file I wrote eleven minutes
+  earlier.)
+* **Instrument 2** tried to be honest — gap to the **ground under the prop** — and chose "the ground mesh"
+  as the widest flat-ish mesh in the scene. That mesh is **`props_0`**: merged props, 271 × 134 m and 23 m
+  tall. The reference surface was itself props, so the one gap it reported (`abbey_13`, 2.08 m, with its
+  nearest ground vertex 7.8 m away) is meaningless too. The scene root's groups are **unnamed** (`Group`
+  with 8 / 28 / 11 / 41 / 11 children, plus `formaProps` with 19), so there is no reliable name to select
+  the terrain by either.
+
+**So: no defect is filed.** The two candidate groups are named here for the level owner — `abbey_5`
+(minY 9.5 m, `#ffffff`, 32.5 × 6.4 m) and `abbey_9` (minY 8.23 m, `#e8d8b4`), plus a pale `#6f8ea8`
+`props_11` at minY 34.19 m over at x ≈ −193 — any of which may be perfectly correct geometry on a hill.
+What is *defensible from the artifact* is only this: the props' lowest points sit 8-34 m above the world
+origin, and **nothing in this round establishes the height of the ground beneath them.** To settle it
+needs the terrain object, which at this SHA is addressable only as an unnamed group — worth fixing in the
+debug surface, because every placement question in the game has to go through it.
+
+### 15b. The boot tile is not a title screen
+
+The thumbnail looked like a menu, so I cropped it at full size: the frame is in-world — `Northshire
+Volunteer`, 100/100, Warrior, level 1, HUD and trees rendered. The `boot` row's telemetry carries seven
+named gates (`game_present`, `zero_console_errors`, `zero_page_errors`, `formaProps_group_with_meshes`,
+`webgl2`, `rendered_real_pixels`, `bundle_provenance`) all true plus the renderer string, so its PASS is
+measured, not asserted. No correction needed — but the check was worth doing, because the B35 tile one
+thumbnail away was *not* what its caption said (§14a).
+
+### 15c. The L2 survivability row's last sample never landed
+
+The AA-corrected sample (`l2_surv5`, which presses the resolved `auto_attack` code when the read says off)
+was still inside its own level-earning budget when my wall clock ran out and `timeout 430` killed it —
+**no `telemetry.json`, so no artifact and no claim.** What this row therefore establishes is §12d's
+mechanism from `l2_surv4` (10 of 20 engagements started with auto-attack off, 321 total damage, 1 kill,
+level stuck at 1) and the fix in code, not a survivability number. **The camp's difficulty at level 2 is
+UNMEASURED this round**, and the scenario is ready to run for whoever has the frame budget: it needs a
+build that holds above ~10 fps, which per §0 the gate build does not have in Daytona.
+
+---
+
+## 16. The camera cannot look up — measured, and it changes what visual QA can claim
+
+A "sky" pose came back full of ground. I could have captioned that "pitch is clamped" from the frame,
+which would have been a guess dressed as a finding. Measured instead
+(`tools/qa/probe_pitch.cjs`, gate build, 12 settled frames after each command):
+
+| commanded elevation of the aim point | achieved camera pitch | achieved yaw |
+|---|---|---|
+| rest | **−14.09°** | −180° |
+| 0° | −14.1° | 90.1° |
+| +15° | −14.09° | 90° |
+| +45° | −14.09° | 90° |
+| +70° | −14.09° | 90° |
+| 0° (different azimuth) | −14.1° | 0° |
+| +45° (different azimuth) | −14.09° | 45° |
+
+**Yaw follows every command exactly; pitch never leaves −14.09°, and camera height never leaves 3.04 m.**
+The follow rig recomputes pitch and height itself, and no aim call reachable from the debug surface
+changes them. Consequences, in order of who cares:
+
+1. **For the world/art lane:** anything above the horizon is **never rendered to a player** — cloud cards,
+   roof undersides, the top of the abbey tower, the mine portal's lintel. A fixed **14° downward** tilt at
+   3.04 m means the visible band is ground and mid-height geometry. Sky-side art is currently invisible
+   work, and any bug report about how the sky looks is untestable in play until the rig exposes pitch.
+2. **For B34 specifically:** the verdict is **NOT-OBSERVABLE IN GAME**, not PASS and not FAIL. Cloud cards
+   can only be judged from a still taken with a camera the game itself never uses, and that still must be
+   labelled as such.
+3. **For every visual row in this report, including my own:** every "pose aimed at X" I wrote controls
+   **yaw only**, over a fixed downward tilt. That is why the discipline of *proving the subject is inside
+   the frame numerically* mattered — B2 (inverse-distance arithmetic on the board), B8 (sampling inside the
+   water's own projected rectangle) and B32 (turn-to-objective, marker lands within 62 px) all survive this
+   finding precisely because none of them trusted the pose description. Rows that had relied on "the pose
+   says it is looking at the thing" would have been wrong, and I checked which those were: the ones that
+   made in-frame proofs are the ones quoted in this report.
+
+And the two instruments I got wrong on the way, because they are the same story again:
+
+* **Reading the camera between frames.** The first version commanded an aim and immediately read
+  `matrixWorld`: pitch identical for all commands, which looks like a clamp and *was* one here — but it was
+  unprovable as written, because the follow rig recomputes in the frame loop and a synchronous read measures
+  the previous frame. Yaw now proves the commands land (90.1° / 0° / 45°), so the constant pitch is a real
+  constraint and not a stale read.
+* **Reading `+Z` as forward.** three.js cameras look down their local **−Z**; reading column 2 unsigned
+  reported a camera looking 14° *down* as looking 14° *up*. A sign error of that kind would have inverted
+  every statement above, including "the sky is unobservable" → "the ground is unobservable".
 
 ---
 

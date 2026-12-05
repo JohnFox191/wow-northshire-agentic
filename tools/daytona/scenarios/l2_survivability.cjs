@@ -306,7 +306,22 @@ async function drainSentinels(page) {
     await page.evaluate((t) => { window.__WOW_DEBUG__.teleport(t.x + 2.0, t.z + 2.0, { face: [t.x, t.z] });
       window.__WOW_DEBUG__.aimAt(t.x, t.z); }, tgt).catch(() => {});
     await frames(3);
-    const aa0 = await page.evaluate(() => { try { return window.__WOW_DEBUG__.state().combat.autoAttack; } catch (e) { return null; } }).catch(() => null);
+    // ── AUTO-ATTACK: read it, and if it is OFF, turn it on with the RESOLVED code and re-read. ──
+    // This row's earlier drafts read the flag but did not act on it, and the fights where it was
+    // false dealt exactly zero damage (mob hp 100 -> 100 over 20 sim s). An avatar that cannot damage
+    // a Kobold Vermin stands next to it taking hits until it dies — which is the most likely
+    // mechanism behind the death-screen stills this row was created to investigate. Pressing the
+    // resolved auto_attack code is B36's toggle hazard, so it is pressed ONCE, only when the read
+    // says off, and the result is re-read rather than assumed.
+    let aa0 = await page.evaluate(() => { try { return window.__WOW_DEBUG__.state().combat.autoAttack; } catch (e) { return null; } }).catch(() => null);
+    let aaTurnedOnHere = false;
+    if (aa0 === false) {
+      await page.keyboard.press(kit.auto).catch(() => {});
+      await frames(3);
+      const again = await page.evaluate(() => { try { return window.__WOW_DEBUG__.state().combat.autoAttack; } catch (e) { return null; } }).catch(() => null);
+      aaTurnedOnHere = (again === true);
+      aa0 = again;
+    }
     // the kit opens the way the shipped kit opens: target by click, charge in, then swing
     const proj = await page.evaluate((mid) => window.__WOW_DEBUG__.enemyScreenPos(mid), tgt.id).catch(() => null);
     if (proj && proj.inFront && proj.x > 40 && proj.x < W - 40 && proj.y > 40 && proj.y < H - 40) {
@@ -326,11 +341,11 @@ async function drainSentinels(page) {
         const s = window.__WOW_DEBUG__.state(); const q = (s.mobs || []).find((x) => x.id === mid);
         const p = s.player || {}; const c = s.combat || {};
         return { dead: !!c.playerDead || (p.hp || 0) <= 0, hp: p.hp, healing: c.healingCharges,
-                 dmgTaken: (s.stats || {}).damageTaken, level: p.level,
+                 dmgTaken: (s.stats || {}).damageTaken, level: p.level, rage: p.rage,
                  mob: q ? { alive: !!q.alive, hp: q.hp, dist: +Math.hypot(q.x - p.x, q.z - p.z).toFixed(2), state: q.state } : null };
       }, tgt.id).catch(() => null);
       if (!both) break;
-      const m = { dead: both.dead, hp: both.hp, healing: both.healing, dmgTaken: both.dmgTaken, level: both.level };
+      const m = { dead: both.dead, hp: both.hp, healing: both.healing, dmgTaken: both.dmgTaken, level: both.level, rage: both.rage };
       if (m.dead) { died = true; break; }
       const mob = both.mob ? both.mob : { gone: true };
       if (!mob || mob.gone || mob.alive === false) { died = false; break; }
@@ -359,7 +374,7 @@ async function drainSentinels(page) {
         closed++;
         if (closed > 40) { lost = true; break; }   // 40 pins without a kill is not a fight either
       }
-      await page.keyboard.press(kit.heroic).catch(() => {}); heroic++;
+      if (m.rage == null || m.rage >= 10) { await page.keyboard.press(kit.heroic).catch(() => {}); heroic++; }
       await frames(2, 20000);
       await page.keyboard.press(kit.rend).catch(() => {}); rend++;
       await frames(2, 20000);
@@ -368,7 +383,7 @@ async function drainSentinels(page) {
     const after = await me();
     const simB = await page.evaluate(() => window.__simTime());
     engagements.push({ phase, target: tgt.id, opened_with: 'click + Charge, auto-attack asserted',
-      auto_attack_before: aa0, died,
+      auto_attack_before: aa0, auto_attack_turned_on_by_harness: aaTurnedOnHere, died,
       ended: died ? 'player died' : (retreated ? 'harness disengaged at low hp' : (lost ? 'driver lost the target' : 'mob dead or loop exit')),
       could_not_hold_target: lost, retreated_low_hp: retreated, teleport_pins: closed,
       bias_disclosure: 'pinned next to the target each iteration: the mob could not kite for free damage, '
@@ -428,6 +443,8 @@ async function drainSentinels(page) {
   const simT = await page.evaluate(() => window.__simTime());
   const killsInRow = engagements.filter((e) => !e.died && e.target).length;
   const fights = engagements.filter((e) => e.ttk_sim_s != null);
+  const zeroDamageFights = fights.filter((f) => f.damage_taken_this_fight != null && f.auto_attack_before === false).length;
+  const dealtZero = engagements.filter((e) => e.auto_attack_before === false).length;
   const med = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 
   RESULT = {
@@ -445,19 +462,22 @@ async function drainSentinels(page) {
       // named separately on purpose: an earlier draft printed "retreats: 19" when 16 of them were
       // the driver failing to stay on a walking kobold at 4 fps with full health
       fights_that_ended_with_the_mob_alive_and_unretreated: engagements.filter((e) => e.could_not_hold_target).length,
+      engagements_that_started_with_auto_attack_off: dealtZero,
+      engagements_that_dealt_no_damage: engagements.filter((e) => (e.damage_taken_this_fight === 0)).length,
       fights: fights.length, median_ttk_sim_s: med(fights.map((f) => f.ttk_sim_s)),
       elapsed_sim_s: (simT != null && simT0 != null) ? +(simT - simT0).toFixed(1) : null,
       elapsed_wall_s: Math.round((Date.now() - wall0) / 1000),
       quest_completed: questDone,
       needed_a_retreat: retreats > 0,
       verdict: (end.level || 1) < 2 ? 'UNMEASURABLE: level 2 was not reached inside the budget at this frame rate (harness/environment)'
-        : (lostTargets > fights.length / 2 ? 'UNMEASURABLE: the driver could not hold a target on '
+        : (zeroDamageFights > 0 ? 'UNMEASURABLE: ' + zeroDamageFights + '/' + fights.length + ' engagements dealt ZERO damage because auto-attack was off at engagement start (harness defect, and the likely mechanism behind the death-screen stills this row exists for) — survivability of the camp is unmeasured until the driver can actually attack'
+          : (lostTargets > fights.length / 2 ? 'UNMEASURABLE: the driver could not hold a target on '
             + lostTargets + '/' + fights.length + ' engagements (harness, not game — the mob outruns the '
             + 'poll rate at 4 fps); survivability cannot be scored from fights that never happened'
           : (deaths >= 2 ? 'FAIL: a fresh Level 2 died ' + deaths + ' times to Kobold Vermin with the shipped kit — real difficulty-tuning finding'
           : (deaths === 1 ? 'PASS WITH FINDING: one death in ' + fights.length + ' fights; survivable but the camp is not free'
             : (questDone ? 'PASS: no deaths, quest completed with the shipped kit'
-              : 'PASS (no deaths) but the quest did not complete inside the budget — see progress fields')))),
+              : 'PASS (no deaths) but the quest did not complete inside the budget — see progress fields'))))),
       reading: 'Deaths, low-hp disengagements and lost-target endings are reported SEPARATELY on purpose. A harness that never '
         + 'retreats manufactures deaths and calls them difficulty; one that always retreats hides them. '
         + 'This driver bandages at <=40 hp and disengages at <=15 hp with no charges left, and counts every '

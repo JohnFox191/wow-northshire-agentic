@@ -28,7 +28,7 @@ PRIORITY = [
     ('stills_v9', 'still_b32_indoor.jpg', 'B32 indoors with quest active: pointer, not beacon'),
         ('regression_stills', 'still_b33_abbey_floor.jpg', 'B33 Abbey plaza floor'),
     ('regression_stills', 'still_b33_mine_floor.jpg', 'B33 mine-yard paving'),
-    ('regression_stills', 'still_b34_sky.jpg', 'B34 sky / cloud cards'),
+    ('regression_stills', 'still_b34_sky.jpg', 'B34: the camera pitch is FIXED at -14.09 deg (measured) so no pose can look up - sky art is unobservable in play'),
     ('regression_stills', 'still_b30_mine_chamber.jpg', 'B30/B31 mine chamber (synthetic pose)'),
     ('regression_stills', 'b39_quest_log.jpg', 'B39 nameplates vs open quest log (before)'),
     ('regression_stills', 'b39_dialogue.jpg', 'B39 nameplates vs dialogue (before)'),
@@ -70,7 +70,13 @@ def main():
                 if os.path.exists(cand):
                     found = cand
                     tele = read_json(os.path.join(os.path.dirname(cand), 'telemetry.json')) or {}
-                    sha = (tele.get('provenance') or {}).get('served_bundle') or ['?']
+                    prov = tele.get('provenance') or {}
+                    # fleet rows record served_bundle (a list), local runs served_bundle_name (a string);
+                    # reading only one made the local tiles print "bundle ?" when provenance was present
+                    sha = prov.get('served_bundle') or ([prov['served_bundle_name']]
+                                                         if prov.get('served_bundle_name')
+                                                         else (tele.get('bundle') if isinstance(tele.get('bundle'), list) else None)
+                                                         or ['n/a (this row records a provenance gate, not a bundle name)'])
                     break
             if found:
                 break
@@ -92,8 +98,30 @@ def main():
                              '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf']
                  if os.path.exists(f)), None)
     args_m = ['montage']
+
+    # ── montage renders -label on ONE line and lets it run straight across the neighbouring tile.
+    #    The built sheet had row 5 unreadable for exactly that reason. Wrap on word boundaries to the
+    #    tile's pixel width (pointsize 10 ≈ 6 px/char at 320 px wide), cap the lines, and end with an
+    #    ellipsis instead of an overlap: a caption that cannot fit is a caption I wrote badly.
+    def wrap_label(label, chars=50, max_lines=3):
+        lines = []
+        for hard in label.split('\n'):
+            cur = ''
+            for word in hard.split(' '):
+                if len(cur) + len(word) + 1 <= chars:
+                    cur = (cur + ' ' + word).strip()
+                else:
+                    if cur:
+                        lines.append(cur)
+                    cur = word[:chars]
+            lines.append(cur)
+        if len(lines) > max_lines:
+            lines = lines[:max_lines]
+            lines[-1] = lines[-1][:chars - 1] + '\u2026'
+        return '\n'.join(lines)
+
     for path_, lab in tiles:
-        args_m += ['-label', lab, path_]
+        args_m += ['-label', wrap_label(lab), path_]
     args_m += ['-tile', '4x', '-geometry', '320x180>', '-background', '#111', '-fill', '#eee',
                '-pointsize', '10']
     if font:
