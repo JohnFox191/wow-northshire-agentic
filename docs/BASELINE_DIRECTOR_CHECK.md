@@ -218,3 +218,31 @@ and the whole point of the freeze is that Round 2 measures one attributable SHA.
 same family as everything else this round: **renaming a public surface without chasing its consumers
 silently converts measurement into fiction.** `git show <old>:file` and a grep would have caught it in a
 minute, and I am adding "does anything hardcode this?" to what a rebind must answer before it merges.
+
+### B37 (P1, integration scope) — `VfxSystem` is orphaned: the GL VFX layer never ships
+
+Raised by `ui-vfx-contract` during the freeze, as a decision request rather than an action — correct
+instinct. `src/vfx/**` is **not wired into `src/main.ts` on any branch**; the append-block comment at
+`main.ts:68-69` even names Vfx as a not-yet-registered system. Consequences, stated plainly because two of
+them change how Round 2 must be read:
+
+1. **Round 2 measures the GL VFX layer as dead code.** Swing arcs, impact sparks, flipbook flames and crit
+   GL bursts exist in the repository and **never render for a player**. Level-up rows that pass on gold
+   pixels pass **on the DOM pillar and toast layer only**, and must be labelled that way rather than read as
+   evidence the GL layer works.
+2. **The "invisible swings" baseline root cause was this, not the renderer** — which retroactively
+   reclassifies an earlier visual finding as an integration gap.
+
+**Decision: do not merge during the gate.** This is the same risk class that produced B36-adjacent damage an
+hour ago: `forma-forge`'s flame block is `start()`-order-sensitive, and I had a `tsc`-clean, build-green
+**black screen** from exactly one misplaced registration line. Adding a moving part to `a391123` for a
+cosmetic gain would trade attributability for looks. **It becomes the first post-gate commit**, and the
+following fleet wave retakes the VFX rows as **GL-off at `a391123` versus GL-on post-merge** — a cleaner
+before/after than anything a lane could stage, because the "before" is real.
+
+Conditions on that post-gate merge, all learned this round: **boot-proof on the shipped bundle** (the module
+group for forma props *and* the vfx group both present, 0 console errors — a lane test that injects the
+wiring at runtime proves the wiring, not the integration), the flame block **after** `game.start()`, and
+**peak vfx draw calls measured per tier** so a visual win does not arrive as an unmeasured perf cost. Their
+runtime-injected smoke run at the identical wiring (81/82, 0 errors, peak 7 vfx draws) makes the risk small;
+"small" is not "measured on the shipped build".

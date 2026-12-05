@@ -119,3 +119,11 @@ terminal is closed, and nothing tells you the message is undeliverable. `worker-
 accepted into exactly that.** The fix is `worker-start` against the same worktree with a
 **self-contained** brief — which is also better practice anyway, because a fresh runner gets the rules it
 needs instead of inheriting a context that may no longer apply.
+
+
+## Shared-container hard rule added mid-round
+
+**`/tmp/opencode/<other-lane>/` is off-limits.** A sibling lane wiped lane E's scratch directory under
+`/tmp/opencode/ui-vfx/vfx` mid-run, and their drivers survived only because they had mirrored into
+`/tmp/opencode/laneE-vfx`. Write only inside your own lane's directory, and mirror anything you cannot
+afford to lose into your worktree so it is recoverable from git rather than from `/tmp`.
