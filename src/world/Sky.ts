@@ -2,6 +2,19 @@
  * Sky — one gradient dome, a low sun haze in the southwest, and two slow cloud-card
  * layers. Fog is FogExp2 in PAL.fog, matched to the dome's horizon band, which is what
  * makes the far ridges dissolve like Classic's draw-distance fog.
+ *
+ * PERF (baseline census B1: "sky ≈ 21 draws/frame — every cloud card is its own draw"):
+ * the 20 cards used to be 20 `Mesh`es against one material, i.e. 20 draws. They are ONE
+ * `InstancedMesh` now — a single draw for the whole overcast, one cloud program — and the
+ * two counter-drifting layers live in the instance matrices: `drift(dt)` premultiplies each
+ * card's frozen base matrix by its layer's Y-rotation, which is exactly what the two parent
+ * `Group.rotation.y` values used to do. 20 matrix writes + a 1.2 kB upload per frame is
+ * free next to 19 saved draw calls on a software rasteriser.
+ *
+ * Nothing about the look moves: same card geometry, same `cloudCard` material, same 20
+ * positions/scales/rotations, same angular speeds and signs. Cloud order inside the merged
+ * draw is no longer back-to-front per card, but every card is the same near-white puff at
+ * α 0.55 with `depthWrite:false`, so the composite is a soft overcast either way.
  */
 import * as THREE from 'three';
 import { PAL } from '../data/palette';
@@ -10,6 +23,12 @@ import { makeCanvas, css, rgba, mulberry32, blobWrap, toTex } from './Procedural
 import type { Mats } from './Mats';
 
 export interface Sky { group: THREE.Group; drift: (dt: number) => void }
+
+/** cloud layers: card count + angular drift speed (rad/s), exactly as the two Groups did */
+const CLOUD_LAYERS: ReadonlyArray<{ n: number; spd: number }> = [
+  { n: 12, spd: 0.0035 },
+  { n: 8, spd: -0.0016 },
+];
 
 export function buildSky(mats: Mats): Sky {
   const g = new THREE.Group();
@@ -55,7 +74,7 @@ export function buildSky(mats: Mats): Sky {
   bloom.scale.set(300, 180, 1);
   g.add(bloom);
 
-  // ---- cloud cards: two layers of stretched puffs, very slow
+  // ---- cloud cards: two counter-drifting layers of stretched puffs, ONE draw call
   const cloudTex = makeCanvas(128);
   const cc = cloudTex.c;
   cc.clearRect(0, 0, 128, 128);
@@ -64,31 +83,50 @@ export function buildSky(mats: Mats): Sky {
   const ct = toTex(cloudTex.canvas);
   ct.wrapS = ct.wrapT = THREE.ClampToEdgeWrapping;
   const cloudMat = uni('cloudCard', { map: ct, color: 0xf7fbff, transparent: true, opacity: 0.55, depthWrite: false, fog: false });
-  const layers: THREE.Group[] = [];
-  for (let L = 0; L < 2; L++) {
-    const layer = new THREE.Group();
-    const n = L === 0 ? 12 : 8;
-    const geo = new THREE.PlaneGeometry(1, 1);
-    for (let i = 0; i < n; i++) {
-      const m = new THREE.Mesh(geo, cloudMat);
-      const ang = (i / n) * Math.PI * 2 + L * 0.7;
-      const rr = 150 + L * 60 + (i % 3) * 22;
-      m.position.set(Math.cos(ang) * rr, 70 + L * 34 + (i % 4) * 9, Math.sin(ang) * rr);
-      m.scale.set(60 + (i % 5) * 26, 16 + (i % 3) * 8, 1);
-      m.rotation.x = -Math.PI / 2 + 0.12;
-      m.rotation.z = ang;
-      layer.add(m);
+
+  // every card keeps the transform it had as its own Mesh (position on a ring, a stretched
+  // quad tilted almost flat, yawed outward) — only the container changes.
+  const total = CLOUD_LAYERS.reduce((n, l) => n + l.n, 0);
+  const base: THREE.Matrix4[] = [];
+  const layerOf: number[] = [];
+  const p = new THREE.Vector3(), s = new THREE.Vector3();
+  const e = new THREE.Euler(), q = new THREE.Quaternion();
+  CLOUD_LAYERS.forEach((L, li) => {
+    for (let i = 0; i < L.n; i++) {
+      const ang = (i / L.n) * Math.PI * 2 + li * 0.7;
+      const rr = 150 + li * 60 + (i % 3) * 22;
+      p.set(Math.cos(ang) * rr, 70 + li * 34 + (i % 4) * 9, Math.sin(ang) * rr);
+      e.set(-Math.PI / 2 + 0.12, 0, ang);          // Object3D default 'XYZ', as before
+      q.setFromEuler(e);
+      s.set(60 + (i % 5) * 26, 16 + (i % 3) * 8, 1);
+      base.push(new THREE.Matrix4().compose(p, q, s));
+      layerOf.push(li);
     }
-    g.add(layer);
-    layers.push(layer);
-  }
+  });
+  const card = new THREE.PlaneGeometry(1, 1);
+  const clouds = new THREE.InstancedMesh(card, cloudMat, total);
+  clouds.name = 'cloudCards';
+  // one merged ring spanning r ≈ 68…336 m: culling it by its (tiny) card bounds would make
+  // the overcast vanish, and per-card culling is what produced the variable draw count.
+  clouds.frustumCulled = false;
+  for (let i = 0; i < total; i++) clouds.setMatrixAt(i, base[i]!);
+  clouds.instanceMatrix.needsUpdate = true;
+  g.add(clouds);
+
   let t = 0;
+  const spin = [new THREE.Matrix4(), new THREE.Matrix4()];
+  const m = new THREE.Matrix4();
   return {
     group: g,
     drift: (dt: number) => {
       t += dt;
-      layers[0]!.rotation.y = t * 0.0035;
-      layers[1]!.rotation.y = -t * 0.0016;
+      spin[0]!.makeRotationY(t * CLOUD_LAYERS[0]!.spd);
+      spin[1]!.makeRotationY(t * CLOUD_LAYERS[1]!.spd);
+      for (let i = 0; i < total; i++) {
+        m.copy(spin[layerOf[i]!]!).multiply(base[i]!);   // parent rotation ∘ card transform
+        clouds.setMatrixAt(i, m);
+      }
+      clouds.instanceMatrix.needsUpdate = true;
     },
   };
 }
