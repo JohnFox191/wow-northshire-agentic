@@ -96,7 +96,10 @@ def main() -> int:
     ap.add_argument("--waves", nargs="+", required=True)
     ap.add_argument("--build-set", required=True)
     ap.add_argument("--dest", required=True)
+    ap.add_argument("--exclude", nargs="*", default=[],
+                    help="wave/row names to omit from TABLE (e.g. superseded rows with stale sha labels)")
     a = ap.parse_args()
+    excluded = set(a.exclude or [])
     build_set = json.loads(Path(a.build_set).read_text())
     sha_to_branch = {v: ("origin/main" if k == "main" else k) for k, v in build_set.items()}
     dest = Path(a.dest)
@@ -117,6 +120,8 @@ def main() -> int:
         data = json.loads(rj.read_text())
         for r in data.get("results", []):
             name = r.get("sandbox") or r.get("name") or "?"
+            if f"{wave}/{name}" in excluded:
+                continue
             sha = r.get("build_sha") or r.get("sha") or ""
             branch = sha_to_branch.get(sha, sha_to_branch.get(sha[:12], f"<unpinned {sha[:8]}>"))
             sa = r.get("served_assert") or {}
