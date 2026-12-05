@@ -1484,3 +1484,21 @@ And this is why the claims guard matters more than my memory: three of my verifi
 without naming the tier they were measured at, which was true of the *default session* on a pre-merge boot policy
 and is no longer. A number that silently stops describing the shipped artifact is exactly the failure the guard
 exists to make loud.
+
+
+## The last one, found because the tree was dirty and I did not shrug at it
+
+Final gate reported one dirty file: `playtests/integration/ui_vfx_questlog_over_plates.jpg`, modified by **my own
+boot probe**, which screenshots that path on every run — the same path that
+`docs/verification/UI_VFX_MERGE.md` cites as its evidence. So every time I re-verified the shipped build, the probe
+silently replaced the artifact I had cited, with a capture from a different build, and nobody chose that.
+
+Two ways this goes wrong and I hit both: leave it dirty, and the tree is dishonest; commit it, and I have *quietly
+swapped the evidence behind a claim* — the same family as the tier-free `98 / 13,498` numbers, one step further,
+because there the number was stale and here the **artifact** moved under the citation. So I fixed the cause: the
+probe writes to `/tmp/opencode/evidence/` now, with a comment saying why, and repo evidence gets replaced only
+deliberately, with the build named.
+
+Fourteenth instrument fault of the round, and the lesson it adds is narrow but real: **a verification tool must not
+write into the record it is verifying.** Restored the cited artifact, tree clean at `80a3925`, boot probe re-run
+green against `/tmp`.
