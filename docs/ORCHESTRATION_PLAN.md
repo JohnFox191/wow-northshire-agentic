@@ -15,8 +15,26 @@
 | Gameplay/Quest/Combat/Audio | `gameplay-data` | `src/data/**`, `src/entities/**`, `src/combat/**`, `src/quests/**`, `src/audio/**` | `docs/GAMEPLAY_AUDIT.md` + in-scope fixes + `docs/QA_HOOK_REQUESTS.md` |
 | HUD/VFX/Icons/Save | `ui-vfx-contract` | `src/ui/**`, `src/ui.css`, `src/vfx/**`, `src/art/paint/**`, `src/state/save.ts` | painted icon suite, save system port + selftest, HUD/VFX audit + fixes |
 
-Level-2 leads are instructed to spawn their own Level-3 specialists / Level-4 verifiers
-(`--environment local --agent opencode`), keeping ~16-24 agents live on the B300's 32 slots.
+## Agent + sandbox budget (delegated, per the user's self-assembly directive)
+
+Global capacity: 32 B300 decode slots → **45-48 target concurrent agents** (1.5×), plus
+**20-30 concurrent Daytona sandboxes**. Depth is deliberately NOT micromanaged: each Lead
+self-assembles its own L3/L4 hierarchy and may sub-delegate part of its budget to an L3 sub-lead.
+
+| Lane | Dispatch | Agent budget | Daytona budget |
+|---|---|---|---|
+| `forma-forge` | `ctx_8583df89b355` | 10 | 0 |
+| `qa-daytona` | `ctx_a60c7025546c` | 10 | **24** (may request up to 30) |
+| `gameplay-data` | `ctx_77f1a700fbb8` | 8 | 0 |
+| `ui-vfx-contract` | `ctx_aeec8667a024` | 9 | 0 |
+| `perf-render` | `ctx_b9f42b94ebbf` | 10 | 4 (namespaced `perf-*`) |
+| `harness-hardening` | `ctx_1e20626d593c` | 4 | 0 |
+| Director (`int-world`) | — | 1 + reallocation reserve | — |
+
+Allocated: 51 agents (deliberately ~1.5% oversubscribed because ramp-up is staggered; Leads must
+ask before exceeding). Every sandbox must be namespaced per lane, created with
+`auto_stop_interval=30..60`, torn down in `try/finally`, and reconciled against a per-lane ledger —
+no lane may delete a sandbox it does not own. The Director reallocates spare capacity as lanes close.
 
 ## Gate status
 

@@ -5,9 +5,9 @@
  * all foliage shares a single wind uniform so sway costs nothing.
  */
 import * as THREE from 'three';
-import { PAL } from '../data/palette';
 import { LANDMARKS, ABBEY, ROADS } from '../data/layout';
-import { Kit, geoCyl, geoQuad, retile, hash1, lam, crossCard, twoSided } from './Kit';
+import { Kit, geoCyl, geoQuad, retile, hash1, lam, uni, crossCard, twoSided } from './Kit';
+import { boulderTexture, signBoardTexture } from './ProceduralTextures';
 import type { Mats } from './Mats';
 import type { Ctx } from './Ctx';
 import { groundHeight, riverDist, riverHalf, nearestRoadInfo, HeightField } from './Terrain';
@@ -29,6 +29,10 @@ const KEEPOUTS: Array<[number, number, number]> = [
 export function canPlace(x: number, z: number, pad = 0): boolean {
   if (Math.abs(x) > 185 || Math.abs(z) > 190) return false;
   for (const [kx, kz, kr] of KEEPOUTS) if (Math.hypot(x - kx, z - kz) < kr + pad) return false;
+  // V2-10 family: nothing may grow INSIDE the abbey terrace (42 × 46 at y 1.45) or on the
+  // cobble plaza disc — cards and rocks used to poke through the paving.
+  if (Math.abs(x) < 22.5 + pad && z > -21 - pad && z < 27 + pad) return false;
+  if (Math.hypot(x - ABBEY.plaza.x, z - ABBEY.plaza.z) < 13.5 + pad) return false;
   const road = nearestRoadInfo(x, z);
   if (road.dist < road.width * 0.5 + 1.6 + pad) return false;
   if (riverDist(x, z) < riverHalf(z) + 2.2 + pad) return false;
@@ -98,6 +102,12 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
 
   const grassMat = lam('grassWind', { map: mats.grass.map ?? null, alphaTest: 0.4, side: THREE.DoubleSide, color: 0xddeacf, emissive: 0x1b2a12 });
   windify(grassMat, 1.15);
+  // V1-03 — multiplicative tint ladder. Instance colours multiply the card texture, and the
+  // card textures are ALREADY mid-green, so tinting with a PAL green (canopy 0x557f31)
+  // squared the darkness and every leaf/pine/bush card went near-black. These are
+  // near-white hues with a green bias: they shift tone without crushing value.
+  const LEAF_SUN = 0xeaf1cf, LEAF_MID = 0xcaddb0, LEAF_SHADE = 0xa6c48e;
+  const PINE_SUN = 0xdceab8, PINE_MID = 0xbcd6a2, PINE_SHADE = 0x98b888;
   const leafMat = lam('leafWind', { map: mats.foliage.map ?? null, alphaTest: 0.42, side: THREE.DoubleSide, emissive: 0x243a18 });
   windify(leafMat, 0.55);
   const bushMat = lam('bushWind', { map: mats.bush.map ?? null, alphaTest: 0.42, side: THREE.DoubleSide, emissive: 0x20331a });
@@ -131,9 +141,14 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
   const qq = new THREE.Quaternion();
   const ee = new THREE.Euler();
   const vv = new THREE.Vector3();
+  // V1-03 — ONE scale per tree. Trunk and canopy used to be drawn with two different
+  // random scales (hash1(i*31) vs hash1(i*17)), so the canopy of a small tree with a big
+  // card set floated up to 2.2 m above the trunk top: a green island in the air. The trunk
+  // geometry is 3.6 m tall centred on its origin, so its crown sits at 3.55·sc — the canopy
+  // centre is now keyed to exactly that (4.7·sc, card half-height 2.1·sc ⇒ 0.7·sc overlap).
   oakPts.forEach(([x, z], i) => {
     const y = groundHeight(x, z);
-    const sc = 0.8 + hash1(i * 31) * 0.65;
+    const sc = 0.85 + hash1(i * 31) * 0.6;
     ee.set(0, hash1(i) * 6.28, (hash1(i + 5) - 0.5) * 0.09);
     qq.setFromEuler(ee);
     mm.compose(vv.set(x, y + 1.75 * sc, z), qq, new THREE.Vector3(sc, sc, sc));
@@ -141,6 +156,33 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
   });
   trunks.instanceMatrix.needsUpdate = true;
   g.add(trunks);
+
+  // ---- scaffold limbs (NOTES_ART_FLORA §2): bare oak trunks carry 5 stubby limbs that
+  // run out into the leaf mass. Without them every tree is a perfect lollipop.
+  {
+    const limbGeo = retile(geoCyl(0.06, 0.17, 2.0, 5, 0.8), 'bark');
+    limbGeo.translate(0, 1.0, 0);                      // grow from its base along +Y
+    const limbs = new THREE.InstancedMesh(limbGeo, mats.atlas, oakPts.length * 5);
+    limbs.frustumCulled = false;
+    let li = 0;
+    oakPts.forEach(([x, z], i) => {
+      const y = groundHeight(x, z);
+      const sc = 0.85 + hash1(i * 31) * 0.6;
+      const base = 2.15 + hash1(i * 23) * 0.5;         // where the crown starts to branch
+      for (let j = 0; j < 5; j++) {
+        const yaw = hash1(i * 11 + j * 3) * 6.283;
+        const lift = 0.82 + hash1(i * 13 + j) * 0.5;   // radians out of vertical
+        ee.set(lift, yaw, 0, 'YXZ');
+        qq.setFromEuler(ee);
+        const ls = sc * (0.75 + hash1(i + j * 19) * 0.5);
+        mm.compose(vv.set(x, y + (base + j * 0.24) * sc, z), qq, vv.clone().set(ls, ls, ls));
+        limbs.setMatrixAt(li++, mm);
+      }
+    });
+    limbs.count = li;
+    limbs.instanceMatrix.needsUpdate = true;
+    g.add(limbs);
+  }
 
   // canopy: 5 crossed leaf cards per tree (N/E/S/W + 45° pair + top cap facing UP),
   // one instanced draw — denser silhouette, and some plane always presents a lit face
@@ -174,13 +216,13 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
   const col = new THREE.Color();
   oakPts.forEach(([x, z], i) => {
     const y = groundHeight(x, z);
-    const sc = 1.05 + hash1(i * 17) * 0.75;
+    const sc = 0.85 + hash1(i * 31) * 0.6;            // SAME scale as the trunk + limbs
     ee.set(0, hash1(i * 3) * 6.28, 0);
     qq.setFromEuler(ee);
-    mm.compose(vv.set(x, y + 4.9 * sc, z), qq, new THREE.Vector3(sc, sc * (0.82 + hash1(i) * 0.3), sc));
+    mm.compose(vv.set(x, y + 4.7 * sc, z), qq, new THREE.Vector3(sc, sc * (0.82 + hash1(i) * 0.3), sc));
     canopy.setMatrixAt(i, mm);
     const t = hash1(i * 29);
-    col.setHex(t < 0.4 ? PAL.canopySun : t < 0.9 ? PAL.canopy : PAL.oliveDeep);
+    col.setHex(t < 0.4 ? LEAF_SUN : t < 0.9 ? LEAF_MID : LEAF_SHADE);
     canopy.setColorAt(i, col);
   });
   canopy.instanceMatrix.needsUpdate = true;
@@ -219,7 +261,10 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
     retile(crown, 'pineNeedle');
   }
   const pineTrunk = retile(geoCyl(0.26, 0.5, 5.2, 6, 2.0), 'bark');
-  const pineCrown = new THREE.InstancedMesh(crown, mats.atlas, pinePts.length);
+  // pine crowns are solid cones on the atlas tile whose base IS PAL.pine — tinting them
+  // with PAL.pine again put them at ~5 % luminance (the black-fir read on the north road)
+  const pineMat = lam('pineCrown', { map: mats.atlasTex, color: 0xffffff, emissive: 0x1f3120 });
+  const pineCrown = new THREE.InstancedMesh(crown, pineMat, pinePts.length);
   const pineTrunks = new THREE.InstancedMesh(pineTrunk, mats.atlas, pinePts.length);
   pineCrown.frustumCulled = false; pineTrunks.frustumCulled = false;
   pinePts.forEach(([x, z], i) => {
@@ -232,7 +277,7 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
     mm.compose(vv.set(x, y + 2.5 * sc, z), qq, new THREE.Vector3(sc, sc, sc));
     pineTrunks.setMatrixAt(i, mm);
     const t = hash1(i * 41);
-    col.setHex(t < 0.3 ? 0x2b5636 : t < 0.7 ? PAL.pine : 0x3c6b41);
+    col.setHex(t < 0.3 ? PINE_SUN : t < 0.7 ? PINE_MID : PINE_SHADE);
     pineCrown.setColorAt(i, col);
   });
   pineCrown.instanceMatrix.needsUpdate = true;
@@ -280,7 +325,7 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
     const t = hash1(tries * 37);
     const near = nearestRoadInfo(x, z);
     const dry = near.dist < near.width * 0.5 + 4 ? 0.35 : 0;
-    col.setHex(t < 0.16 + dry ? PAL.grassSun : t < 0.55 ? PAL.canopySun : t < 0.85 ? PAL.grassBase : PAL.oliveDeep);
+    col.setHex(t < 0.16 + dry ? LEAF_SUN : t < 0.55 ? LEAF_MID : t < 0.85 ? LEAF_MID : LEAF_SHADE);
     grass.setColorAt(gi, col);
     gi++;
   }
@@ -304,7 +349,7 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
       qq.setFromEuler(ee);
       mm.compose(vv.set(x, y + 0.95 * sc, z), qq, new THREE.Vector3(sc, sc, sc));
       bushes.setMatrixAt(i, mm);
-      col.setHex(hash1(i * 7) < 0.3 ? PAL.canopySun : hash1(i * 11) < 0.5 ? PAL.oliveDeep : PAL.canopy);
+      col.setHex(hash1(i * 7) < 0.3 ? LEAF_SUN : hash1(i * 11) < 0.5 ? LEAF_SHADE : LEAF_MID);
       bushes.setColorAt(i, col);
     });
     bushes.instanceMatrix.needsUpdate = true;
@@ -312,27 +357,27 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
     g.add(bushes);
     tiers.push({ mesh: bushes, full: bushPts.length, low: Math.floor(bushPts.length * 0.5), min: Math.floor(bushPts.length * 0.2) });
   }
+  // ---------------------------------------------------------------- rocks (V1-01 rework)
   const rockPts: Array<[number, number]> = [];
   scatter(150, 3003, (x, z) => canPlace(x, z, 0.3), rockPts);
-  const rockGeo = retile(new THREE.IcosahedronGeometry(1, 0).toNonIndexed(), 'rock');
-  {
-    const pa = rockGeo.getAttribute('position') as THREE.BufferAttribute;
-    for (let i = 0; i < pa.count; i++) {
-      const n = 0.82 + hash1(i * 3.7 | 0) * 0.36;
-      pa.setXYZ(i, pa.getX(i) * n, pa.getY(i) * n * 0.72, pa.getZ(i) * n);
-    }
-    rockGeo.computeVertexNormals();
-  }
-  const rocks = new THREE.InstancedMesh(rockGeo, mats.atlas, rockPts.length);
+  const rocks = new THREE.InstancedMesh(boulderGeo(), rockMat(), rockPts.length);
   rocks.frustumCulled = false;
   rockPts.forEach(([x, z], i) => {
     const y = groundHeight(x, z);
-    const sc = 0.45 + hash1(i * 71) * 1.5;
-    ee.set(hash1(i) * 0.4, hash1(i * 3) * 6.28, hash1(i * 5) * 0.4);
+    // scale capped at 1.4 m radius in the field and 0.5 m inside the abbey vista, where the
+    // old draw reached ~3 m and read as a shard pile (the shot here measured ~100 cm)
+    const dAbbey = Math.hypot(x, z);
+    const sc = dAbbey < 34 ? 0.2 + Math.min(0.3, hash1(i * 71) * 0.9) : 0.35 + Math.min(1.05, hash1(i * 71) * 1.5);
+    ee.set(hash1(i) * 0.3, hash1(i * 3) * 6.28, hash1(i * 5) * 0.3);
     qq.setFromEuler(ee);
-    mm.compose(vv.set(x, y + sc * 0.35, z), qq, new THREE.Vector3(sc * (1 + hash1(i) * 0.5), sc, sc));
+    mm.compose(vv.set(x, y + sc * 0.2, z), qq, new THREE.Vector3(sc * (1 + hash1(i) * 0.25), sc * (0.72 + hash1(i * 9) * 0.2), sc));
     rocks.setMatrixAt(i, mm);
-    col.setHex(hash1(i * 91) < 0.35 ? PAL.stoneMid : PAL.stoneShadow);
+    // tint = near-white with ±15 % brightness and a warm/cool granite bias. The material
+    // map already carries the mid-grey value, so multiplying by stoneShadow here is what
+    // made every boulder near-black (0x5b6060 map × 0x5b6060 tint = RGB 32,36,36).
+    const j = 0.86 + hash1(i * 13) * 0.34;
+    const warm = hash1(i * 7) < 0.42;
+    col.setRGB(j * (warm ? 1.06 : 0.93), j, j * (warm ? 0.93 : 1.1));
     rocks.setColorAt(i, col);
   });
   rocks.instanceMatrix.needsUpdate = true;
@@ -370,7 +415,7 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
           qq.setFromEuler(ee);
           mm.compose(vv.set(rx, groundHeight(rx, rz) + 0.48, rz), qq, new THREE.Vector3(1, 1, 1));
           crops.setMatrixAt(ci, mm);
-          col.setHex(ci % 5 === 0 ? PAL.canopySun : PAL.canopy);
+          col.setHex(ci % 5 === 0 ? 0xe4dfa8 : ci % 5 === 4 ? 0xb9cc92 : 0xcddcae);
           crops.setColorAt(ci, col);
           ci++;
         }
@@ -458,8 +503,13 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
   }
 
   // ---------------------------------------------------------------- signposts
+  // V1-09: the 'NORTHSHIRE / ABBEY' board used to stand at (-6,40) — about 14 m from the
+  // abbey gate's own NORTHSHIRE welcome board, so the gate read as a double sign. The
+  // abbey gate board is canonical, so this one is gone. Remaining boards are re-baked with
+  // signBoardTexture(), which MEASURES the lettering and shrinks it to fit inside a margin
+  // (the old bake let 'ECHO RIDGE' run off the right-hand edge), and each board now sits
+  // between two posts instead of hovering beside a single one.
   const signs: Array<[number, number, string[], boolean]> = [
-    [-6, 40, ['NORTHSHIRE', 'ABBEY'], true],
     [12, 34, ['GOLDSHIRE', 'SOUTH'], false],
     [22, -4, ['EASTVALE'], true],
     [-4, -30, ['ECHO RIDGE'], false],
@@ -467,8 +517,13 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
   ];
   for (const [sx3, sz3, lines, arrow] of signs) {
     const y = groundHeight(sx3, sz3);
-    k.cylT(mats.plankDark, 'bark', 0.13, 0.15, 2.7, 6, { p: [sx3, y + 1.35, sz3], r: [0, 0, 0.03] }, 1.2, 1);
-    k.box(mats.sign(lines, arrow), 2.5, 1.05, 0.12, { p: [sx3 + 0.5, y + 2.35, sz3 + 0.05], r: [0, 0.2, 0.02] });
+    for (const s of [-1, 1]) {
+      k.cylT(mats.plankDark, 'bark', 0.11, 0.14, 2.75, 6, { p: [sx3 + s * 0.95, y + 1.37, sz3], r: [0, 0, s * 0.02] }, 1.2, 1);
+    }
+    // Kit.uni caches BY KEY — a constant key would hand EVERY board the first cached
+    // material (all four planks showing 'GOLDSHIRE'), so the key must embed the text.
+    k.box(uni('signPlank' + lines.join('|') + arrow, { map: signBoardTexture(lines, arrow) }), 2.9, 1.2, 0.12, { p: [sx3, y + 2.34, sz3 + 0.06], r: [0, 0, 0.01] });
+    k.box(mats.plankDark, 3.1, 0.14, 0.2, { p: [sx3, y + 2.98, sz3], r: [0, 0, 0.01] }, 1, 1);
   }
 
   // ---------------------------------------------------------------- distant silhouettes
@@ -507,6 +562,36 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
 
 function ROOFRED(mats: Mats): THREE.Material {
   return lam('roofSil', { map: mats.roofTex, color: 0xa8564a });
+}
+
+/**
+ * V1-01 — one rounded granite boulder, watertight. The old prop scaled each vertex of a
+ * NON-INDEXED icosahedron by a per-vertex random, so the three corners of every triangle
+ * moved differently and the "boulder" tore into a pile of black spikes with daylight
+ * between the facets. Noise here is keyed to the quantised vertex position, so shared
+ * corners agree and the shell stays closed; subdivision 1 gives a rounded silhouette.
+ */
+function boulderGeo(): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(1, 1);
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  const seen = new Map<number, number>();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const key = (Math.round(x * 97) + 512) * 1048576 + (Math.round(y * 97) + 512) * 1024 + (Math.round(z * 97) + 512);
+    let n = seen.get(key);
+    if (n === undefined) { n = 0.84 + hash1(key % 100003) * 0.34; seen.set(key, n); }
+    pos.setXYZ(i, x * n, y * n * 0.74, z * n);
+  }
+  const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 1.7, uv.getY(i) * 1.7);
+  const flat = g.toNonIndexed();
+  flat.computeVertexNormals();
+  return flat;
+}
+
+/** Bright boulder surface + a grey emissive floor so sun-averted faces stay granite, not void. */
+function rockMat(): THREE.MeshLambertMaterial {
+  return lam('rockBoulder', { map: boulderTexture(), flat: true, color: 0xe9e5da, emissive: 0x303538 });
 }
 
 /** north rim line (kept local so this file does not need the whole VALLEY import) */

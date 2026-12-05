@@ -1,0 +1,107 @@
+# round1_full.yaml — ROUND 1 FULL SCENARIO MATRIX (QA fleet lead)
+# Run against origin/main frozen source. Use warm snapshot.
+# Fleet command:
+#   source /root/.daytona_env && export DAYTONA_API_KEY="$DAYTONA_KEY"
+#   python3 tools/daytona/fleet.py --matrix tools/daytona/matrix/round1_full.yaml \
+#     --src /tmp/opencode/qa-daytona/src --out /tmp/opencode/qa-daytona/fleet-round1-full \
+#     --warm-snapshot wow-pt-warm-08007833a9 --budget 35m --parallel 10
+#
+# Naming: all sandboxes prefixed qa-day- (fleet uses entry name as sandbox name).
+# Budget: 2-4 vCPU/4-8 GiB defaults from pipeline. auto_stop_interval 60.
+
+- name: qa-day-r1-boot
+  scenario: boot
+  out: boot
+  budget: 12m
+  scenario_timeout: 240
+
+- name: qa-day-r1-walk
+  scenario: walk_check
+  out: walk
+  budget: 12m
+  scenario_timeout: 300
+
+- name: qa-day-r1-fps
+  scenario: fps_bench
+  out: fps
+  budget: 18m
+  scenario_timeout: 700
+
+- name: qa-day-r1-hud
+  scenario: hud_suite
+  out: hud
+  budget: 12m
+  scenario_timeout: 360
+
+- name: qa-day-r1-combat-wolves
+  scenario: combat_wolves
+  out: combat_wolves
+  budget: 15m
+  scenario_timeout: 480
+
+- name: qa-day-r1-kobold
+  scenario: kobold_candle_flee
+  out: kobold
+  budget: 15m
+  scenario_timeout: 480
+
+- name: qa-day-r1-defias
+  scenario: defias_vineyard
+  out: defias
+  budget: 15m
+  scenario_timeout: 420
+
+- name: qa-day-r1-quest-accept
+  scenario: quest_accept_willem
+  out: quest_accept
+  budget: 15m
+  scenario_timeout: 420
+
+- name: qa-day-r1-quest-chain
+  scenario: quest_turnin_chain
+  out: quest_chain
+  budget: 18m
+  scenario_timeout: 600
+
+- name: qa-day-r1-save-load
+  scenario: save_load_roundtrip
+  out: save_load
+  budget: 15m
+  scenario_timeout: 420
+
+- name: qa-day-r1-levelup
+  scenario: levelup_fx
+  out: levelup
+  budget: 12m
+  scenario_timeout: 360
+
+- name: qa-day-r1-lighting
+  scenario: lighting_daynight
+  out: lighting
+  budget: 12m
+  scenario_timeout: 360
+
+- name: qa-day-r1-perf-tiers
+  scenario: perf_tiers
+  out: perf_tiers
+  budget: 20m
+  scenario_timeout: 900
+
+# Hero video scenarios (run separately or with smaller parallelism; produce screencast frames)
+- name: qa-day-r1-video-spawn
+  scenario: video_spawn_vista
+  out: video_spawn
+  budget: 18m
+  scenario_timeout: 600
+
+- name: qa-day-r1-video-combat
+  scenario: video_combat_kobold
+  out: video_combat
+  budget: 20m
+  scenario_timeout: 720
+
+- name: qa-day-r1-video-quest
+  scenario: video_quest_dialogue
+  out: video_quest
+  budget: 18m
+  scenario_timeout: 600

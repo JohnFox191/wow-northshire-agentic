@@ -2,29 +2,14 @@
  * Northshire River — water ribbon along RIVER_PATH, the falls at its source, foam, mist,
  * the two WOOD arched footbridges (D1) the roads use to cross, and the felled-log blockade
  * that closes the Eastvale road (lore §2: the valley has one way in and one way out).
- *
- * PERF (baseline census B1: "river ≈ 33 draws/frame — water/foam/each bridge plank"):
- * every STATIC, OPAQUE piece of this file now queues into ONE `Kit`, and `Kit.build()`
- * emits one mesh per material — so falls collars, bank rocks, abutment sills and ford
- * stones are a single `rock`-tiled mesh; both bridge decks are a single timber mesh; all
- * rails/posts/cappings/stringers are one flat-colour mesh; 10 blockade bush cards and 150
- * reed cards are one mesh each. Before: 2 bridge groups × 4 materials + 10 loose bush
- * quads + 4 mist planes + 3 veil ribbons + 4 kit groups ≈ 34 draws. After: water + veil +
- * 2 foam sheets + mist + 7 merged buckets = 12 draws, and 2 fewer materials touched per
- * frame. Transparent pieces stay separate on purpose (they are depth-sorted individually).
- *
- * B8 (director baseline): the water deck is NOT missing at the east crossing — see the
- * note on `waterY` below for the measurement and for the Terrain-side patch that fixes it.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { RIVER_PATH, WATERFALL, LANDMARKS } from '../data/layout';
-import { PAL } from '../data/palette';
-import { Kit, lam, twoSided, wavePlane, geoBox } from './Kit';
-import { mixHex } from './ProceduralTextures';
+import { RIVER_PATH, WATERFALL, LANDMARKS, ABBEY } from '../data/layout';
+import { Kit, geoSphere, lam, uni, twoSided, wavePlane } from './Kit';
+import { boulderTexture, fallsVeilTexture } from './ProceduralTextures';
 import type { Mats } from './Mats';
 import type { Ctx } from './Ctx';
-import { riverHalf, groundHeight } from './Terrain';
+import { riverHalf, groundHeight, FALLS, gorgeChannelX } from './Terrain';
 
 /** point along the river polyline at arc-length fraction t (0 source → 1 mouth) */
 function sampleRiver(t: number): { x: number; z: number; nx: number; nz: number; dist: number } {
@@ -51,25 +36,7 @@ function sampleRiver(t: number): { x: number; z: number; nx: number; nz: number;
   return { x: a[0], z: a[1], nx: 1, nz: 0, dist: 0 };
 }
 
-/**
- * water surface height at a point on the river
- *
- * B8 VERDICT ("no water visible at the east river bridge crossing", `04_east_bridge.jpg`):
- * measured against the terrain mesh here at the crossing (z −6…−2, river centre x 42.6):
- * the bed is −3.3 m, the water sheet is −1.87 m and the terrain surface is above it in
- * 0 of 10 channel cells — the ribbon is present, continuous and 0.2…1.45 m clear of the
- * bed, and it is in fact visible north of the deck in the baseline shot. What makes the
- * crossing read as "a platform on land" is that `bank − 0.18` puts the waterline within
- * ~0.15 m of the surrounding flood plain, so there is no visible channel cut, and that
- * `meadow()`'s east-road embankment (+0.8 m, x 44…130, −22 < z < 12) raises the bed inside
- * the east half of the channel. Both live in Terrain.ts, which this lane does not own; the
- * patch to land there is: deepen `riverCut` to about −4.3 with the flat bottom out to
- * d < hw*0.9, and fade the embankment inside the channel by `max(0, (d − hw)/4)`.
- * (River-side alternative the referee can pull instead: freeboard `bank − 0.18` →
- * `bank − 0.75`, which cuts a visible channel — everything here derives its height from
- * this function so the falls/decks/foam follow it coherently.)
- * The formula itself is FROZEN: World.isWet / PlayerAvatar wading read it.
- */
+/** water surface height at a point on the river */
 export function waterY(x: number, z: number): number {
   const bed = groundHeight(x, z);
   const bank = Math.max(groundHeight(x + riverHalf(z) + 3, z), groundHeight(x - riverHalf(z) - 3, z));
@@ -105,32 +72,7 @@ export function bridgeDeckAt(x: number, z: number): number | null {
   return null;
 }
 
-/**
- * The white base material that every untextured solid-colour fitting in this file merges
- * into. `Kit.add()` writes the requested colour into the per-vertex `color` attribute and
- * routes the part through `withVC(base)`, so all of them land in ONE mesh with ONE draw:
- * MeshLambert multiplies white × vertexColor, so it shades like the solid `lam()` colour
- * it replaced. This is the same trick as `Kit.flat()`/`flatMat()` on the `perf-render` Kit
- * (dc74b42), re-expressed on the Kit API that exists on this branch so the file compiles
- * either way; the material parameters are identical, so after the lanes merge the two
- * share one compiled program.
- */
-let _flatWhite: THREE.MeshLambertMaterial | null = null;
-function flatWhite(): THREE.MeshLambertMaterial {
-  if (!_flatWhite) {
-    _flatWhite = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    _flatWhite.name = 'flatWhite';
-  }
-  return _flatWhite;
-}
-
-/** mean tone of `plankTexture(base, dark)` — used for the flat timber fittings above */
-const plankTone = (base: number, dark: number): [number, number, number] => {
-  const c = new THREE.Color(mixHex(base, dark, 0.5));
-  return [c.r, c.g, c.b];
-};
-
-export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex: THREE.Texture; foamTex: THREE.Texture } {
+export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex: THREE.Texture; foamTex: THREE.Texture; veilTex: THREE.Texture } {
   const g = new THREE.Group();
   g.name = 'river';
 
@@ -170,7 +112,7 @@ export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex
   wGeo.setIndex(idx);
   wGeo.computeVertexNormals();
   const water = new THREE.Mesh(wGeo, mats.water);
-  water.name = 'riverWater';           // World.ts reads this name for waterLevelY — keep it
+  water.name = 'riverWater';
   water.renderOrder = 2;
   g.add(water);
 
@@ -184,79 +126,110 @@ export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex
   foam.visible = false; // only near the falls: toggled by distance in World.update
   g.add(foam);
 
-  // ---- waterfall at the source (D4): rounded granite collars, 2-3 tan veil ribbons,
-  // thin mist ≤0.15, and the plunge pool runs DEAD CALM downstream.
-  const k = new Kit();                 // ONE bucket list for every static opaque piece below
+  // ---- waterfall at the source (D4 / V1-05): real gorge — a ~7 m granite lip carved by
+  // Terrain.gorgeCut, rounded wall spurs, a granite collar, THREE tan veil ribbons over the
+  // face (NOTES §2: rock reads THROUGH the veil, #AB9877-keyed, α≈0.7 — never a white
+  // column), a thin trickle on the right flank, a muted beige foam ring, and thin mist
+  // (α ≤ 0.15). The plunge pool below runs DEAD CALM — that calmness is the Classic look.
   const wf = WATERFALL;
-  const poolY = waterY(wf.x, wf.z + 6);
-  const lipY = poolY + 4.1;
+  const chx = gorgeChannelX(FALLS.z);
+  const poolY = waterY(wf.x, FALLS.poolCz);
+  const crestY = waterY(chx, FALLS.z - FALLS.slide - 1);   // upstream surface on the plateau
   const hw = riverHalf(wf.z);
-  // ledge across the river — rounded granite collars (rock tile, never timber)
+  const dropY = crestY - poolY;
+
+  // bright warm granite — the same boulder idiom as the field rocks, sunlit tan-grey
+  const GRAN = boulderTexture(11);
+  const mixc = (hex: number, t: number): number => {
+    const r = Math.min(255, Math.round(((hex >> 16) & 255) * t));
+    const g = Math.min(255, Math.round(((hex >> 8) & 255) * t));
+    const b = Math.min(255, Math.round((hex & 255) * t));
+    return (r << 16) | (g << 8) | b;
+  };
+  const graniteOf = (tint: number): THREE.MeshLambertMaterial =>
+    lam('gorgeGranite' + tint, { map: GRAN, flat: true, color: mixc(0xbfb09a, tint), emissive: 0x2e3133 });
+  const boulder = (r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, tint = 1): THREE.Mesh => {
+    const m = new THREE.Mesh(geoSphere(r, 9, 6), graniteOf(tint));
+    m.position.set(x, y, z);
+    m.scale.set(sx * (0.9 + ((x * 31 + z * 17) % 1 + 1) % 1 * 0.24), sy, sz);
+    m.rotation.y = (x * 7 + z * 13) % 6.28;
+    return m;
+  };
+  const falls = new THREE.Group();
+  falls.name = 'waterfall';
+  // bulging lip/shoulder across the channel (water spills over its crown)
   for (let i = -2; i <= 2; i++) {
-    k.sphereT(mats.atlas, 'rock', 2.1 + (2 - Math.abs(i)) * 0.5, { p: [wf.x + i * (hw * 0.55), lipY - 1.15, wf.z - 2.2], s: [1.15, 0.62, 1] }, 8, 5, 2.2, 0.96 + (i % 2) * 0.06);
+    falls.add(boulder(2.1 + (2 - Math.abs(i)) * 0.55, chx + i * (hw * 0.55), crestY - 1.35, FALLS.z - 2.4, 1.15, 0.62, 1.1, 0.94 + (i % 2) * 0.06));
   }
-  k.sphereT(mats.atlas, 'rock', 2.4, { p: [wf.x, lipY - 2.2, wf.z - 4.2], s: [1.6, 0.75, 1] }, 8, 5, 2.2, 0.9);
-  for (const s of [-1, 1]) { // jaw rocks
-    k.sphereT(mats.atlas, 'rock', 2.5, { p: [wf.x + s * (hw + 1.6), lipY - 1.4, wf.z - 0.4], s: [1, 0.8, 1] }, 7, 5, 2.2, 0.94);
-    k.sphereT(mats.atlas, 'rock', 1.7, { p: [wf.x + s * (hw + 3.4), poolY + 0.6, wf.z + 1.6], s: [1, 0.7, 1] }, 7, 5, 2.2, 0.88);
+  // the two HUGE rounded walls flanking the notch (NOTES §2 setting)
+  for (const s of [-1, 1]) {
+    falls.add(boulder(6.8, chx + s * (hw + 4.6), crestY - 3.4, FALLS.z - 2.0, 1.0, 0.9, 1.35, s < 0 ? 1 : 0.92));
+    falls.add(boulder(3.1, chx + s * (hw + 2.4), crestY - 4.8, FALLS.z + 0.8, 1.1, 0.7, 1.1, 0.96));
+    // fat rounded masses at the pool edge — right side is the stacked cluster
+    falls.add(boulder(s < 0 ? 2.3 : 1.7, chx + s * (hw + 2.9), poolY - 0.2, FALLS.poolCz - 2.6, 1, 0.72, 1, 0.9));
   }
-  k.sphereT(mats.atlas, 'rock', 1.3, { p: [wf.x - 1.2, poolY + 0.3, wf.z + 3.2], s: [1, 0.6, 1] }, 7, 5, 2.2, 0.82);
+  const stack = [[1.7, 0.35, -1.4], [1.35, 1.35, -0.6], [1.0, 2.2, 0.15]] as const;
+  for (const [r, dy, dz] of stack) falls.add(boulder(r, chx + hw + 3.3, poolY + dy, FALLS.poolCz + dz, 1, 0.85, 1, 0.97));
+  // two boulders closing the LEFT of the pool + a cushion at the impact (reads through the veil)
+  falls.add(boulder(2.4, chx - hw - 3.6, poolY - 0.3, FALLS.poolCz + 1.4, 1.1, 0.75, 1.2, 0.88));
+  falls.add(boulder(1.6, chx - hw - 1.4, poolY - 0.4, FALLS.poolCz + 4.2, 1, 0.68, 1, 0.93));
+  falls.add(boulder(1.5, chx - hw * 0.35, poolY - 0.9, FALLS.z + 2.4, 1.2, 0.6, 1.1, 0.85));
+  g.add(falls);
 
-  // three tan veil ribbons of different width/length over the lip — merged into ONE mesh.
-  // They used to be three Meshes (3 draws) registered as three banners; the wave rig keys
-  // its phase off local x, so the merged sheet still flutters across its width, just at
-  // one speed instead of three near-identical ones.
-  const veil = lam('fallsVeil', { map: mats.foam.map ?? null, color: 0xcbb89a, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide });
-  const veilX = wf.x, veilY = lipY - 2.4, veilZ = wf.z - 0.9;   // the merged mesh's pivot
-  const veils: THREE.BufferGeometry[] = [];
-  for (const [i, vw, vh] of [[-1, 0.62, 4.5], [0, 1.0, 4.9], [1, 0.55, 4.2]] as const) {
-    const rib = wavePlane(hw * vw * 1.9, vh, 4, 3);
-    rib.rotateX(0.16);                                     // was mesh.rotation.x
-    // was mesh.position = (wf.x + i*hw*0.52, lipY - vh/2 - 0.15, wf.z - 0.9)
-    rib.translate(i * hw * 0.52, (lipY - vh / 2 - 0.15) - veilY, 0);
-    veils.push(rib);
-  }
-  const veilGeo = mergeGeometries(veils, false);
-  for (const v of veils) if (v !== veilGeo) v.dispose();
-  if (veilGeo) {
-    const rib = new THREE.Mesh(veilGeo, veil);
-    rib.position.set(veilX, veilY, veilZ);
+  // ---- three tan veil ribbons over the face + the lip slide + a right-flank trickle
+  const veilTex = fallsVeilTexture();
+  const veil = uni('fallsVeil', { map: veilTex, color: 0xffffff, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide });
+  const ribbon = (w: number, h: number, x: number, y: number, z: number, tilt: number, spd: number): THREE.Mesh => {
+    const rib = new THREE.Mesh(wavePlane(w, h, 5, 4), veil);
+    rib.position.set(x, y, z);
+    rib.rotation.x = tilt;
     rib.renderOrder = 2;
-    ctx.registerBanner(rib, 0.05, 2.2);  // gentle flutter, same billboard rig as banners
-    g.add(rib);
-  }
+    ctx.registerBanner(rib, 0.05, spd); // gentle wobble, same rig as banners
+    return rib;
+  };
+  const vh = dropY + 2.6;                       // reach from above the crest into the pool
+  const vcy = (crestY + 0.9 + poolY - 0.5) / 2; // face centre
+  g.add(ribbon(hw * 1.18, vh, chx - hw * 0.5, vcy, FALLS.z + 0.15, 0.1, 2.1));
+  g.add(ribbon(hw * 1.55, vh + 0.5, chx + hw * 0.16, vcy - 0.12, FALLS.z + 0.3, 0.11, 2.6));
+  g.add(ribbon(hw * 1.0, vh - 0.5, chx + hw * 0.72, vcy + 0.25, FALLS.z + 0.05, 0.09, 1.7));
+  // the rounded-lip slide: water gathered on the plateau spills over the collar crown
+  const slide = new THREE.Mesh(wavePlane(hw * 1.9, FALLS.slide + 2.2, 5, 3), veil);
+  slide.position.set(chx, crestY - 0.28, FALLS.z - FALLS.slide * 0.52);
+  slide.rotation.x = Math.PI / 2 - 0.5;         // near-horizontal, tilting down to the lip
+  slide.renderOrder = 2;
+  g.add(slide);
+  // thin secondary trickle cascade on the right flank (visible in northshire_river_falls.jpg)
+  const trickle = uni('fallsTrickle', { map: veilTex, color: 0xd8c8a8, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+  const tri = new THREE.Mesh(wavePlane(hw * 0.5, dropY * 0.72, 3, 3), trickle);
+  tri.position.set(chx + hw * 1.34, poolY + dropY * 0.46, FALLS.z + 0.6);
+  tri.renderOrder = 2;
+  g.add(tri);
 
-  // foam at the lip + the churn in the plunge pool: kept as two Meshes on purpose —
-  // World.update picks the LAST direct child carrying `mats.foam` and toggles its
-  // visibility by distance to the falls, and the sheet has to stay visible so the falls
-  // still read as a waterfall from the valley (it is the 60 m gate, merging them would
-  // make the whole falls vanish beyond it).
-  const sheetFoam = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2.0, 4.6), mats.foam);
-  sheetFoam.position.set(wf.x, lipY - 2.05, wf.z - 0.45);
-  sheetFoam.rotation.x = 0.16;
+  // ---- muted BEIGE foam: impact ring + sheet foot + a shy downstream fade (never white)
+  const sheetFoam = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2.3, 3.2), mats.foam);
+  sheetFoam.position.set(chx, poolY + 1.5, FALLS.z + 1.15);
+  sheetFoam.rotation.x = 0.55;
   g.add(sheetFoam);
-  const plunge = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2.4, 2.6), mats.foam);
+  const plunge = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2.6, 3.4), mats.foam);
   plunge.rotation.x = -Math.PI / 2;
-  plunge.position.set(wf.x, poolY + 0.12, wf.z + 1.6);
+  plunge.position.set(chx, poolY + 0.14, FALLS.z + 2.0);
   g.add(plunge);
-
-  // ---- mist bank: four upright cards, merged into ONE draw (they are static)
-  const mists: THREE.BufferGeometry[] = [];
-  const mistY = poolY + 1.6;
+  const fadeFoam = new THREE.Mesh(new THREE.PlaneGeometry(hw * 1.8, 3.6), mats.foam);
+  fadeFoam.rotation.x = -Math.PI / 2;
+  fadeFoam.position.set(chx + 0.6, poolY + 0.13, FALLS.poolCz + 2.6);
+  fadeFoam.renderOrder = 2;
+  g.add(fadeFoam);
+  const mist: THREE.Mesh[] = [];
   for (let i = 0; i < 4; i++) {
-    const m = new THREE.PlaneGeometry(7 + i * 2.5, 6 + i * 2);
-    m.translate((i - 1.5) * 2.2, (mistY + i * 0.7) - mistY, 2.6 + i * 0.5);   // was mesh.position
-    mists.push(m);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(7 + i * 2.5, 6 + i * 2), mats.mist);
+    m.position.set(chx + (i - 1.5) * 2.2, poolY + 1.6 + i * 0.7, FALLS.z + 2.6 + i * 0.5);
+    mist.push(m);
+    g.add(m);
   }
-  const mistGeo = mergeGeometries(mists, false);
-  for (const m of mists) if (m !== mistGeo) m.dispose();
-  if (mistGeo) {
-    const mistBank = new THREE.Mesh(mistGeo, mats.mist);
-    mistBank.position.set(wf.x, mistY, wf.z);   // upright, as the four cards were
-    g.add(mistBank);
-  }
+  // mist always faces the camera roughly: keep them upright billboards
 
-  // ---- reeds + bank rocks along the water (same placement, same materials, merged here)
+  // ---- reeds + bank rocks along the water
+  const rk = new Kit();
   for (let i = 0; i < 150; i++) {
     const t = 0.06 + (i / 150) * 0.92;
     const s = sampleRiver(t);
@@ -266,55 +239,59 @@ export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex
     if (Math.abs(x) > 170 || Math.abs(z) > 170) continue;
     const y = groundHeight(x, z);
     if (y > waterY(s.x, s.z) + 1.2) continue;
-    k.quad(mats.reed, 1.5 + Math.random(), 1.5 + Math.random() * 1.2, { p: [x, y + 0.8, z], r: [0, Math.random() * 3.14, 0] });
-    if (i % 6 === 0) k.sphereT(mats.atlas, 'rock', 0.45 + Math.random() * 0.6, { p: [x - s.nx * side, y - 0.1, z - s.nz * side], s: [1, 0.7, 1] }, 6, 4, 2, 0.9);
+    rk.quad(mats.reed, 1.5 + Math.random(), 1.5 + Math.random() * 1.2, { p: [x, y + 0.8, z], r: [0, Math.random() * 3.14, 0] });
+    if (i % 6 === 0) rk.sphereT(mats.atlas, 'rock', 0.45 + Math.random() * 0.6, { p: [x - s.nx * side, y - 0.1, z - s.nz * side], s: [1, 0.7, 1] }, 6, 4, 2, 0.9);
   }
+  g.add(rk.build('bankDressing'));
 
-  // ---- bridges (D1 timber footbridges) — both decks in ONE timber draw, all fittings in
-  // one flat-colour draw, both abutment sills folded into the shared rock bucket.
-  for (const b of BRIDGES) buildBridge(k, mats, b);
+  // ---- bridges (D1 timber footbridges)
+  for (const b of BRIDGES) g.add(buildBridge(mats, b));
+  void ABBEY;
 
   // ---- Eastvale road blockade: felled logs + brush + a warning board
+  const bk = new Kit();
   const bx = LANDMARKS.eastBlockade.x, bz = LANDMARKS.eastBlockade.z;
   const by = ctx.y(bx, bz);
   for (let i = 0; i < 7; i++) {
     const ang = -0.5 + (i % 3) * 0.42;
     const len = 6 + (i % 4) * 1.6;
     const yy = by + 0.45 + Math.floor(i / 3) * 0.85;
-    k.cylT(mats.atlas, 'bark', 0.42, 0.5, len, 8, { p: [bx + (i - 3) * 0.7, yy, bz + (i % 2) * 0.9], r: [Math.PI / 2, 0, ang] }, 2.4, 1 - i * 0.03);
-    if (i % 2 === 0) k.cylT(mats.atlas, 'bark', 0.1, 0.12, 1.1, 5, { p: [bx + (i - 3) * 0.7 + 0.5, yy + 0.4, bz + (i % 2) * 0.9], r: [0.6, 0, 1.2] }, 1.4, 1.1);
+    bk.cylT(mats.atlas, 'bark', 0.42, 0.5, len, 8, { p: [bx + (i - 3) * 0.7, yy, bz + (i % 2) * 0.9], r: [Math.PI / 2, 0, ang] }, 2.4, 1 - i * 0.03);
+    if (i % 2 === 0) bk.cylT(mats.atlas, 'bark', 0.1, 0.12, 1.1, 5, { p: [bx + (i - 3) * 0.7 + 0.5, yy + 0.4, bz + (i % 2) * 0.9], r: [0.6, 0, 1.2] }, 1.4, 1.1);
   }
-  for (let i = 0; i < 10; i++) {   // 10 loose quads before → one merged card mesh now
-    k.add(twoSided(new THREE.PlaneGeometry(2.4, 2.0)), mats.bush,
-      { p: [bx - 4 + Math.random() * 8, by + 1.1 + Math.random(), bz - 2 + Math.random() * 4], r: [0, Math.random() * 3.14, 0] });
+  for (let i = 0; i < 10; i++) {
+    const q = new THREE.Mesh(twoSided(new THREE.PlaneGeometry(2.4, 2.0)), mats.bush);
+    q.position.set(bx - 4 + Math.random() * 8, by + 1.1 + Math.random(), bz - 2 + Math.random() * 4);
+    q.rotation.y = Math.random() * 3.14;
+    g.add(q);
   }
   for (const s of [-1, 1]) {
-    k.cylT(mats.plankDark, 'bark', 0.14, 0.16, 2.2, 6, { p: [bx + s * 3.4, by + 1.1, bz + 2.2] }, 1.2, 1);
+    bk.cylT(mats.plankDark, 'bark', 0.14, 0.16, 2.2, 6, { p: [bx + s * 3.4, by + 1.1, bz + 2.2] }, 1.2, 1);
   }
-  k.box(mats.sign(['EASTVALE', 'ROAD CLOSED'], false), 3.0, 1.3, 0.12, { p: [bx, by + 1.9, bz + 2.25] });
+  bk.box(mats.sign(['EASTVALE', 'ROAD CLOSED'], false), 3.0, 1.3, 0.12, { p: [bx, by + 1.9, bz + 2.25] });
+  g.add(bk.build('blockade'));
 
   // ---- gentle ford stones where the farm road dips (visual only)
+  const fs = new Kit();
   for (let i = 0; i < 9; i++) {
     const z = 74 + i * 1.6;
     const x = 22 + Math.sin(i) * 2.4;
-    k.sphereT(mats.atlas, 'rock', 0.5 + Math.random() * 0.4, { p: [x, waterY(x, z) - 0.15, z], s: [1.2, 0.42, 1.2] }, 7, 4, 2.0, 1.05);
+    fs.sphereT(mats.atlas, 'rock', 0.5 + Math.random() * 0.4, { p: [x, waterY(x, z) - 0.15, z], s: [1.2, 0.42, 1.2] }, 7, 4, 2.0, 1.05);
   }
+  g.add(fs.build('ford'));
 
-  // Built LAST: `Kit.build` returns a Group, and World.ts scans the river group's DIRECT
-  // children for the foam material — the plunge sheet above has to stay the last of them.
-  g.add(k.build('riverDressing'));
-
-  return { group: g, waterTex: mats.water.map ?? mats.atlasTex, foamTex: mats.foam.map ?? mats.atlasTex };
+  return { group: g, waterTex: mats.water.map ?? mats.atlasTex, foamTex: mats.foam.map ?? mats.atlasTex, veilTex };
 }
 
 /**
  * D1 (DESIGN_DECISIONS): WOOD arched footbridge — timber trio planks, rise:span ≈ 1:6,
  * deck sits road+0.4 m, capped posts 0.95 m tall, twin rails at 0.75 m. Built as arc
  * segments so the hump reads from the road approach, stringers and rails follow the arc.
- * Queues into the caller's Kit, so the two bridges share their merged meshes.
  */
-function buildBridge(k: Kit, mats: Mats, b: { x: number; z: number; yaw: number; span: number; width: number }): void {
+function buildBridge(mats: Mats, b: { x: number; z: number; yaw: number; span: number; width: number }): THREE.Group {
   const { x, z, yaw, span, width } = b;
+  const g = new THREE.Group();
+  const k = new Kit();
   const rise = span / 6;                                   // 2 m over a 12 m span
   const c = Math.cos(yaw), s2 = Math.sin(yaw);
   const along: [number, number] = [s2, c];                 // travel direction across the river
@@ -322,14 +299,7 @@ function buildBridge(k: Kit, mats: Mats, b: { x: number; z: number; yaw: number;
   const arcY = (t: number) => endY + rise * (1 - Math.pow(2 * t - 1, 2) * 1.0); // t 0..1 across span
   const SEG = 7;
   const yawOf = (t0: number, t1: number) => Math.atan2(arcY(t1) - arcY(t0), span * (t1 - t0));
-  // flat-colour timber tones: the mean of the two plank textures these fittings used to
-  // carry. At 19 cm posts / 12×14 cm rails a whole 128² plank sheet is smeared over one
-  // face anyway, so the average tone is what actually reads at gameplay distance.
-  const plank = plankTone(PAL.woodOak, PAL.woodDark);
-  const dark = plankTone(PAL.woodDark, 0x33210c);
-  // the stringers carried tint 0.92 on top of plankDark — folded into the colour instead
-  const darkStr: [number, number, number] = [dark[0] * 0.92, dark[1] * 0.92, dark[2] * 0.92];
-  // deck: plank segments tangent-following the arc — the one surface that keeps its texture
+  // deck: plank segments tangent-following the arc
   for (let i = 0; i < SEG; i++) {
     const t0 = i / SEG, t1 = (i + 1) / SEG, tm = (t0 + t1) / 2;
     const segLen = span / SEG + 0.12;
@@ -344,7 +314,7 @@ function buildBridge(k: Kit, mats: Mats, b: { x: number; z: number; yaw: number;
       const t0 = i / SEG, t1 = (i + 1) / SEG, tm = (t0 + t1) / 2;
       const px = x + along[0] * (span * (tm - 0.5)) + c * t * (width / 2 - 0.45);
       const pz = z + along[1] * (span * (tm - 0.5)) - s2 * t * (width / 2 - 0.45);
-      k.box(flatWhite(), 0.3, 0.32, span / SEG + 0.15, { p: [px, (arcY(t0) + arcY(t1)) / 2 - 0.42, pz], r: [0, yaw, 0] }, 0, darkStr);
+      k.box(mats.plankDark, 0.3, 0.32, span / SEG + 0.15, { p: [px, (arcY(t0) + arcY(t1)) / 2 - 0.42, pz], r: [0, yaw, 0] }, 1.4, 0.92);
     }
   }
   // dry-stone abutment sills at each bank (only the footings are masonry)
@@ -359,19 +329,21 @@ function buildBridge(k: Kit, mats: Mats, b: { x: number; z: number; yaw: number;
       const tm = (i + 2) / 4;
       const qxp = px + along[0] * (span * (tm - 0.5)), qzp = pz + along[1] * (span * (tm - 0.5));
       const qy = arcY(tm);
-      k.box(flatWhite(), 0.19, 0.95, 0.19, { p: [qxp, qy + 0.56, qzp], r: [0, yaw, 0] }, 0, plank);
-      k.box(flatWhite(), 0.3, 0.09, 0.3, { p: [qxp, qy + 1.07, qzp], r: [0, yaw, 0.2] }, 0, dark); // capping
+      k.box(mats.plank, 0.19, 0.95, 0.19, { p: [qxp, qy + 0.56, qzp], r: [0, yaw, 0] }, 1.2, 1);
+      k.box(mats.plankDark, 0.3, 0.09, 0.3, { p: [qxp, qy + 1.07, qzp], r: [0, yaw, 0.2] }, 1, 1); // capping
     }
     for (const h of [0.75, 0.48]) { // twin rails as three arc-following planks per side
       for (const [t0, t1] of [[0, 1 / 3], [1 / 3, 2 / 3], [2 / 3, 1]] as const) {
         const tm = (t0 + t1) / 2;
         const rx = px + along[0] * (span * (tm - 0.5)), rz = pz + along[1] * (span * (tm - 0.5));
-        const rail = geoBox(0.12, 0.14, span / 3 + 0.25);
+        const rail = new THREE.BoxGeometry(0.12, 0.14, span / 3 + 0.25);
         rail.rotateX(-yawOf(t0, t1));
-        k.add(rail, flatWhite(), { p: [rx, (arcY(t0) + arcY(t1)) / 2 + h, rz], r: [0, yaw, 0] }, plank);
+        k.add(rail, mats.plank, { p: [rx, (arcY(t0) + arcY(t1)) / 2 + h, rz], r: [0, yaw, 0] }, 1);
       }
     }
   }
+  g.add(k.build('bridge'));
+  return g;
 }
 
 /** Dark, still pool water — D3 deep ladder colour, not blue. */
