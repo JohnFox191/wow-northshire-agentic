@@ -21,6 +21,7 @@
  * cannot be loaded (refuses to certify what it could not run).
  */
 'use strict';
+console.log('NOTE: every forma/tier number this suite prints is a SENTINEL FIXTURE (111/222/3333/4444) or a card built from synthetic constants — never a live census. A fixture that reused real census values (80/53/98) was quoted as a production reading once already (2026-12-06); the sentinels make that structurally impossible.');
 let failures = 0;
 const assert = (label, cond, detail) => {
   console.log(`${cond ? 'PASS' : 'FAIL'}  ${label}${detail ? '  — ' + detail : ''}`);
@@ -47,10 +48,10 @@ const path = require('path');
       startedAt: 't0', finishedAt: 't1', durationSec: 1,
       git: { commit: 'feedface1234', branch: 'harness-hardening-v2' },
       root: '/r', url: 'u', sabotageDeath: true,
-      poseFacts: { tier: 'low', urlTier: null, forma: { placed: 80, visible: 80, trisPlaced: 11680, trisVisible: 11680 } },
+      poseFacts: { tier: 'low', urlTier: null, forma: { placed: 111, visible: 222, trisPlaced: 3333, trisVisible: 4444 } }, // SENTINEL fixture — never a live census shape
     };
     const payload = R.buildResultsJson({ round: 9, meta, results: { counts: () => ({ PASS: 1 }), list: () => [] }, telemetry: {} });
-    assert('A1 poseFacts survives the meta→results.json projection', payload.poseFacts && payload.poseFacts.forma.visible === 80 && payload.poseFacts.tier === 'low', JSON.stringify(payload.poseFacts));
+    assert('A1 poseFacts survives the meta→results.json projection', payload.poseFacts && payload.poseFacts.forma.visible === 222 && payload.poseFacts.tier === 'low', JSON.stringify(payload.poseFacts) + ' [projected SENTINEL fixture]');
     assert('A2 sabotageDeath survives the projection', payload.sabotageDeath === true, `sabotageDeath=${payload.sabotageDeath}`);
     assert('A3 buildCommit survives (framingCheck cites it)', payload.buildCommit === 'feedface1234', `buildCommit=${payload.buildCommit}`);
     // Round-trip through the REAL file path the rule reads, then the rule itself.
@@ -84,11 +85,11 @@ const path = require('path');
   if (typeof H.projectUiState !== 'function') {
     assert('C0 projectUiState exported', false, 'not exported — the ledger is back to being inline prose');
   } else {
-    const st = { ok: true, hp: 100, dead: false, overlays: [], camera: { x: 1, y: 2, z: 3 }, player: { x: 4, y: 5, z: 6 }, camDist: 7.99, camPitchDeg: 14.1, wantedCamDist: 7.4, springSettled: true, tier: 'low', urlTier: null, forma: { placed: 80, visible: 80 }, gamePhase: 'play', junkField: 'must-not-ride' };
+    const st = { ok: true, hp: 100, dead: false, overlays: [], camera: { x: 1, y: 2, z: 3 }, player: { x: 4, y: 5, z: 6 }, camDist: 7.99, camPitchDeg: 14.1, wantedCamDist: 7.4, springSettled: true, tier: 'low', urlTier: null, forma: { placed: 111, visible: 222 }, gamePhase: 'play', junkField: 'must-not-ride' };
     const rec = H.projectUiState(st);
     const keys = Object.keys(rec).sort();
     assert(`C1 ledger is exactly the pinned ${LEDGER.length}-name key set`, JSON.stringify(keys) === JSON.stringify(LEDGER.slice().sort()), keys.join(','));
-    assert('C2 values pass through (camPitchDeg + forma are the seat/era detectors)', rec.camPitchDeg === 14.1 && rec.forma.visible === 80 && rec.springSettled === true, `pitch=${rec.camPitchDeg} forma=${JSON.stringify(rec.forma)}`);
+    assert('C2 values pass through (camPitchDeg + forma are the seat/era detectors)', rec.camPitchDeg === 14.1 && rec.forma.visible === 222 && rec.springSettled === true, `pitch=${rec.camPitchDeg} forma=${JSON.stringify(rec.forma)} [FIXTURE INPUT, not a census]`);
     assert('C3 unknown fields do not ride the ledger', !('junkField' in rec), Object.keys(rec).includes('junkField') ? 'LEAKED' : 'clean');
     const srcTxt = fs.readFileSync(path.join(__dirname, 'lib', 'harness.cjs'), 'utf8');
     const calls = (srcTxt.match(/(?<!function )projectUiState\(/g) || []).length;
