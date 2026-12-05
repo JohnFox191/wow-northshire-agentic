@@ -146,3 +146,9 @@ du -h playtests/round1/contact_sheet.jpg   # keep < 8 MB
 ## 8. Close-out report (`report.md` + `telemetry.json`)
 
 Write `telemetry.json` with: `{webglRenderer, fpsSamples, consoleErrors, pageErrors, failedRequests, framesCaptured, videoDuration, buildCommit}`. Zero errors is the bar — any non-empty error array goes into the report as P0/P1 findings verbatim. Then VISUALLY READ your own screenshots with the read tool (vision) and describe per image what is actually visible before critiquing.
+
+## 9. Where to run: host vs Daytona offload
+
+- **Host (default for a single sequential run):** everything above runs on the B300 host — fine for ONE Chromium at a time (SwiftShader is CPU-bound).
+- **Daytona sandbox (use for PARALLEL scenarios / heavy suites):** the repo ships `tools/daytona/run_playtest.py` (see its README) — archives a chosen checkout, spins `node:22-bookworm` (4 CPU/8 GB), installs chromium+ffmpeg, `npm install`, `vite preview`, runs either the boot scenario or your `--script` driver (.cjs using this skill's recipes), downloads artifacts back to the host, always tears the sandbox down. Source `/root/.daytona_env` first (never print the key). Launch 2-3 scenarios in parallel with `&` + `wait` (see `tools/daytona/parallel_example.md`). Inspect downloaded artifacts on the host with vision as usual.
+
