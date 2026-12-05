@@ -9,7 +9,10 @@
   (first cut, failed honestly in Daytona)**, SHA/clock labelling, `dressing_2b` ladder. → the dressing
   kill-or-cure tables.
 - `621f61c` — `branch build (perf-render)`: B41 governor fix v2 (**harmonic** window fps + 8 s
-  healthy-disarm gate) — the pacing-AFTER table, measured in `fleet2c`.
+  healthy-disarm gate).
+- `0ed49b1` / `5f4f807` — landing-floor search (0.45 / **0.40**), each cloud-measured.
+- `6843c32` (fleet label `263db29`, pre-amend tree-identical SHA) — B41v5 **low-boot policy**:
+  the final pacing tables (fleet2f, 2/2 samples ≤5 %).
 
 **Clock on every timing number:** wall-clock `requestAnimationFrame` timestamps, patched before any
 page script, `fps = frames/Δt`, p50/p95/worst from raw consecutive timestamps (never Game.ts's
@@ -174,7 +177,29 @@ itself — so the policy stopped starting at a tier nobody chose:
 **AFTER v5 — boot measured at `263db29` (tree = `6843c32`; label is the pre-message-amend SHA —
 identical content, verified by `git diff`), fleet2f, 2 samples:**
 
-<!-- PACING_AFTER_V5 -->
+| sample | p95 | % >250ms | stalls BOOT/SETTLE/**STEADY** | steady-window %>250 | settle |
+|---|---|---|---|---|---|
+| A | 200 | **2.6 ✓** | 3 / 1 / **2** | **0.9 %** | low@0 → **minimal@6.6s** |
+| B | 200 | **1.6 ✓** | 3 / 1 / **0** | **0.0 %** | low@0 → **minimal@6.4s** |
+
+**VERDICT: the pacing sub-gate (≤5 % frames >250 ms) is MET with the governor LIVE, at the hero
+abbey pose, in the FULL 45 s window that starts at frame 0, 2/2 samples — worst 2.6 %.** The shipped
+policy is the conjunction of all five steps: boot at `low` (never pay a `full` tier nobody chose),
+harmonic startup-probe descent (one step, ~6.5 s), `full` earned only above 40 fps average, and the
+0.40 landing floor. What remains above zero is exactly four BOOT-class frames — the ~2.4 s
+first-render (shader compile + first texture upload), a fixed cost measured at every basis and every
+floor, attributed but NOT fixed here; the candidate fix (`renderer.compile()` pre-warm during the
+loading screen) is handed to the integration wave with its numbers in §4.
+
+Full ladder, same scenario/pose/clock throughout, every row 2 samples, worst-of-2 quoted:
+
+| build | policy change | worst %>250ms | STEADY stalls | settle to minimal |
+|---|---|---|---|---|
+| `f95b1d6` | baseline (start at full, 30-sample descent, lands 0.55) | **36.9** | 50 | **28.2 s** |
+| `621f61c` | + harmonic startup-probe | 6.8–11.9 | 8–17 | 6.3–8.7 s |
+| `0ed49b1` | + lands at 0.45 | 8.1 | 5–12 | 5.5–8.2 s |
+| `5f4f807` | + lands at 0.40 | 6.9 | 4–11 | 6.5–8.7 s |
+| `263db29` | + **boots at low** (full is earned) | **1.6–2.6 ✓ MET** | 0–2 | 6.4–6.6 s |
 
 ---
 
@@ -250,21 +275,25 @@ explicit bench override.
 
 ## 9. Ship statement
 
-**Pacing sub-gate (≤5 % frames >250 ms): MET by policy, not by renderer.** A fixed floor of
-`renderScale 0.40` measures **1.1 %** with **zero STEADY stalls**, and the B41 governor startup-probe
-(§5) brings the live-adaptive path from **<!-- SHIP_PCT_AFTER -->** to the same regime, settling in
-**<!-- SHIP_SETTLE_AFTER -->** instead of 28.2 s. Verified in cloud, 2 samples, same clock
-(`fleet2c`, `621f61c`).
+**Pacing sub-gate (≤5 % frames >250 ms): MET by policy, governor LIVE, 2/2 cloud samples.** The
+shipped boot policy (`621f61c`+`5f4f807`+`6843c32`, §5) — boot at `low`, harmonic startup-probe
+descent, `full` only earned above 40 fps, 0.40 landing floor — measures **1.6 % / 2.6 %** over the
+full 45 s window at the hero abbey, settling in **6.4–6.6 s** instead of 28.2 s, steady-window
+0–0.9 %. Before the policy: 36.9 % / 28.2 s / 50 STEADY stalls. The only residue is the ~2.4 s
+first-render BOOT frame (shader compile + first upload), a fixed cost present at every basis,
+attributed in §4 and handed forward with a candidate fix.
 
 **fps sub-gate (≥10 fps at CSS 1280×720): NOT MET at the hero abbey pose, with no cost-free fix
 available.** The floor sweep reaches 10.7/10.2 fps at 0.33 in ordinary terrain but plateaus at 6.7 at
 the abbey — monotone across the whole sweep — and the dressing ladder proves why: with the sky dome,
 river, ALL ground dressing and every Forma prop deleted (a look regression, −78 draws, −4.6 layers/px)
 the abbey still only reaches 7.0 @0.55 / 9.2 @0.45. The remaining cost is the hero building's own
-chunks and terrain fill; the only further lever is deleting the hero. Native `renderScale=1.0`
-(3.0–3.1 fps abbey / 4.6–5.0 open) stays published unsoftened above. **The bar is not moved: B1
-ships documented NOT MET on the fps half, and the sharpness pair (§7) shows what any future
-floor choice would cost every player.**
+chunks and terrain fill; the only further lever is deleting the hero. The shipped 0.40 landing floor
+measures 6.3–6.5 fps at the abbey / 9.5–9.7 open-field — chosen for the pacing win it buys, not
+pretended to be an fps fix; 10+ exists only at 0.33 in ordinary terrain, and the abbey never clears
+10 at any floor. Native `renderScale=1.0` (3.0–3.1 fps abbey / 4.6–5.0 open) stays published
+unsoftened in §1. **The bar is not moved: B1 ships documented NOT MET on the fps half, MET by design
+on the pacing half.**
 
 Two honest footnotes: the working model `fps ≈ 0.98/Mpx + 0.53` is retracted (§1); and B42's
 "13.71 layers/px, occlusion cannot rescue them" framing was a false lead built on a true metric —
