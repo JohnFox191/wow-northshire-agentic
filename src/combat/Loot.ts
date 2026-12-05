@@ -238,7 +238,9 @@ export class LootSystem implements System {
    */
   grant(itemId: string, count: number): number {
     const def = itemDef(itemId);
-    const stackMax = def.stack ?? 1;
+    // Math.max(1, …) is load-bearing: the loop below advances by `min(stackMax, left)` per turn,
+    // so a stack size of 0 in the data would spin forever instead of granting nothing.
+    const stackMax = Math.max(1, def.stack ?? 1);
     let left = Math.max(0, Math.round(count));
     while (left > 0) {
       const room = this.bag.find((b) => b.item === itemId && b.count < stackMax);
