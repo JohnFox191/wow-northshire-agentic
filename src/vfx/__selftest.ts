@@ -25,7 +25,7 @@ class FakeBus {
     let set = this.map.get(name);
     if (!set) { set = new Set(); this.map.set(name, set); }
     set.add(cb as Handler<EventName>);
-    return () => { set!.delete(cb as Handler<EventName); };
+    return () => { set!.delete(cb as Handler<EventName>); };
   }
 
   emit<E extends EventName>(name: E, payload: BusEvents[E]): void {
@@ -37,6 +37,16 @@ class FakeBus {
 
   listenerCount(name: EventName): number {
     return this.map.get(name)?.size ?? 0;
+  }
+
+  /** Same, for names OUTSIDE the frozen contract (the contract-patch 'fx.shake'). */
+  rawListenerCount(name: string): number {
+    return this.map.get(name)?.size ?? 0;
+  }
+
+  /** Emit through the raw string key — how a not-yet-typed event will arrive after the merge. */
+  emitRaw(name: string, payload: unknown): void {
+    this.emit(name as EventName, payload as never);
   }
 }
 
@@ -62,7 +72,7 @@ interface Harness {
   frames(n?: number): void;
 }
 
-function makeHarness(opts: { nulls?: boolean; lowFx?: boolean } = {}): Harness {
+function makeHarness(opts: { nulls?: boolean; lowFx?: boolean; cameraShake?: boolean } = {}): Harness {
   const bus = new FakeBus();
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 400);
@@ -85,7 +95,7 @@ function makeHarness(opts: { nulls?: boolean; lowFx?: boolean } = {}): Harness {
     registerSystem(s: { update(dt: number, now: number): void }): void { systems.push(s); },
   };
   const game = raw as unknown as Game;
-  const vfx = new VfxSystem(game);
+  const vfx = new VfxSystem(game, opts.cameraShake ? { cameraShake: true } : undefined);
   vfx.init(game);
   systems.push(vfx);
 
@@ -222,6 +232,45 @@ export function runVfxSelfTest(verbose = true): SelfTestResult {
   h.frames(2);
   check('flames detached cleanly', h.vfx.debugInfo().flames === 0);
 
+  // ---- 2b. fx.shake: the contract-patch event, consumed defensively -----
+  h.frames(150); // 2.5 s: the impulse must snap to exactly 0 (not asymptotic drift)
+  check('shake impulse decays to exactly zero', h.vfx.shakeAmplitude === 0, String(h.vfx.shakeAmplitude));
+  check('fx.shake listener is registered', h.bus.rawListenerCount('fx.shake') === 1,
+    String(h.bus.rawListenerCount('fx.shake')));
+  h.bus.emitRaw('fx.shake', { magnitude: 0.2 });
+  check('fx.shake {magnitude} drives the shake hook', h.vfx.shakeAmplitude > 0.1, String(h.vfx.shakeAmplitude));
+  h.bus.emitRaw('fx.shake', { magnitude: 99 }); // clamped, never nauseating
+  check('fx.shake clamped to 0.4', h.vfx.shakeAmplitude <= 0.4, String(h.vfx.shakeAmplitude));
+  h.frames(1);
+  h.bus.emitRaw('fx.shake', { magnitude: NaN });
+  h.bus.emitRaw('fx.shake', undefined);
+  h.bus.emitRaw('fx.shake', 'nonsense');
+  h.frames(2);
+  check('garbage fx.shake payloads stay inert', Number.isFinite(h.vfx.shakeAmplitude) && h.vfx.shakeAmplitude >= 0,
+    String(h.vfx.shakeAmplitude));
+  h.frames(90);
+
+  // ---- 2c. opt-in auto camera shake: nudge now, un-nudge next frame ----
+  const hc = makeHarness({ cameraShake: true });
+  hc.camera.lookAt(hc.player.position);
+  const home = hc.camera.position.clone();
+  hc.vfx.shake(0.3);
+  hc.frames(3);
+  check('{cameraShake:true} displaces the camera', hc.camera.position.distanceTo(home) > 1e-4,
+    hc.camera.position.distanceTo(home).toFixed(4));
+  hc.frames(150);
+  check('auto shake leaves zero residual drift once decayed',
+    hc.camera.position.distanceTo(home) < 1e-9, hc.camera.position.distanceTo(home).toExponential(2));
+  const hnc = makeHarness(); // default: the module must not touch the camera
+  hnc.camera.lookAt(hnc.player.position);
+  const home2 = hnc.camera.position.clone();
+  hnc.vfx.shake(0.3);
+  hnc.frames(4);
+  check('default build never writes to game.camera', hnc.camera.position.distanceTo(home2) === 0,
+    hnc.camera.position.distanceTo(home2).toExponential(2));
+  hnc.vfx.applyShake(hnc.camera);
+  check('explicit applyShake still works', hnc.camera.position.distanceTo(home2) > 1e-4);
+
   // ---- 3. pool saturation / budgets --------------------------------------
   for (let i = 0; i < 400; i++) {
     h.bus.emit('combat.hit', { target: mob, amount: 5, crit: i % 3 === 0 });
@@ -235,6 +284,40 @@ export function runVfxSelfTest(verbose = true): SelfTestResult {
   check('worst-case draw calls <= 8', d.drawCalls <= 8, String(d.drawCalls));
   sample(h.vfx, 'after 400-hit spam');
   h.frames(120);
+
+  // ---- 3b. absolute worst case: every effect alive on the SAME frame ----
+  const hw = makeHarness();
+  const anchorA = new THREE.Object3D(); anchorA.position.set(-4, 2.2, 30); anchorA.updateMatrixWorld();
+  const anchorB = new THREE.Object3D(); anchorB.position.set(4, 2.2, 30); anchorB.updateMatrixWorld();
+  hw.vfx.attachFlame(anchorA, { scale: 1 });
+  hw.vfx.attachFlame(anchorB, { scale: 0.9 });
+  for (let i = 0; i < 8; i++) {
+    hw.bus.emit('combat.swing', { source: 'player', hit: true, crit: i % 2 === 0 });
+    hw.bus.emit('combat.hit', { target: mob, amount: 20, crit: true, overkill: i === 7 });
+    hw.bus.emit('mob.died', { kind: 'timber_wolf', npcId: 'w' + i, pos: mob.pos.clone(), handle: mob });
+    hw.bus.emit('mob.flee', { kind: 'kobold_vermin' });
+  }
+  hw.bus.emit('levelup', { level: 5 });
+  hw.bus.emit('quest.accepted', { quest: 'wolves_across_the_border' });
+  hw.frames(1);
+  const dw = hw.vfx.debugInfo();
+  sample(hw.vfx, 'ALL EFFECTS ON');
+  check('pool + 4 batches + level show all alive',
+    dw.particles > 0 && dw.flashAlive > 0 && dw.arcAlive > 0 && dw.decalAlive > 0 && dw.flames === 2 && dw.levelActive,
+    JSON.stringify(dw));
+  check('absolute worst case stays <= 8 draw calls', dw.drawCalls <= 8, String(dw.drawCalls));
+  check('torch billboards keep the steady state at <= 3 draw calls',
+    (() => { hw.frames(200); return hw.vfx.debugInfo().drawCalls <= 3; })(), String(hw.vfx.debugInfo().drawCalls));
+  hw.vfx.clearTransient(); // decal + pool reset, flames remain
+  hw.frames(2);
+  check('two torches + ambient motes === 2 draw calls', hw.vfx.debugInfo().drawCalls === 2,
+    String(hw.vfx.debugInfo().drawCalls));
+  // a quiet valley (no torches left) must cost exactly the one point-sprite call for the pollen
+  hw.vfx.clearTransient();
+  const dbg0 = hw.vfx.debugInfo();
+  check('clearTransient frees every transient effect', dbg0.flashAlive === 0 && dbg0.arcAlive === 0 && dbg0.decalAlive === 0,
+    JSON.stringify(dbg0));
+  hw.vfx.dispose();
 
   // ---- 4. lowFx governor halves the particle load -----------------------
   const hl = makeHarness({ lowFx: true });
@@ -262,9 +345,13 @@ export function runVfxSelfTest(verbose = true): SelfTestResult {
 
   // ---- 6. dispose detaches every listener ------------------------------
   const listenersBefore = h.bus.listenerCount('combat.hit');
+  const fxShakeBefore = h.bus.rawListenerCount('fx.shake');
   h.vfx.dispose();
   const listenersAfter = h.bus.listenerCount('combat.hit');
   check('dispose unsubscribed combat.hit', listenersBefore === 1 && listenersAfter === 0, `${listenersBefore}->${listenersAfter}`);
+  check('dispose unsubscribed fx.shake', fxShakeBefore === 1 && h.bus.rawListenerCount('fx.shake') === 0,
+    `${fxShakeBefore}->${h.bus.rawListenerCount('fx.shake')}`);
+  check('mob.aggro was never subscribed (nameplates own that tell)', h.bus.rawListenerCount('mob.aggro') === 0);
   h.bus.emit('combat.hit', { target: mob, amount: 1, crit: false });
   hn.vfx.dispose();
   check('post-dispose emits are inert', true);
