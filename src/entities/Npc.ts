@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Game, NpcDef, NpcHandle, System, Vec2 } from '../state/types';
 import { NPCS, NPC_PATROLS, NPC_PETS, NPC_PROPS } from '../data/npcs';
 import { buildHuman, humanStyle } from './builders/Human';
+import { equipHuman, gearForNpc } from './CharacterGear';
 import { buildWolf, type WolfRig } from './builders/Wolf';
 import { buildProp } from './builders/Props';
 import { animateRig, type Rig } from './builders/geo';
@@ -67,6 +68,9 @@ export class NpcSystem implements System {
     if (def.role === 'marshal' || def.role === 'trainer_war') style.scale = 1.04;
     if (def.role === 'guard') style.scale = 1.02;
     const rig = buildHuman(style);
+    // Forma silhouette gear (QA round 3 #4): the marshal's mail pauldrons, the deputy's crested
+    // helm and spear, the Defias bandana-and-hood. Additive and fail-open — see CharacterGear.
+    equipHuman(rig, gearForNpc(def));
     const lying = def.role === 'wounded';
     rig.root.position.set(def.pos.x, this.ground(def.pos.x, def.pos.z), def.pos.z);
     const yaw = def.facing ?? 0;

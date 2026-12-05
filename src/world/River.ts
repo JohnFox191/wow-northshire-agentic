@@ -5,8 +5,8 @@
  */
 import * as THREE from 'three';
 import { RIVER_PATH, WATERFALL, LANDMARKS, ABBEY } from '../data/layout';
-import { Kit, geoSphere, lam, uni, twoSided, wavePlane } from './Kit';
-import { boulderTexture, fallsVeilTexture } from './ProceduralTextures';
+import { Kit, geoSphere, lam, uni, twoSided, wavePlane, crossCard } from './Kit';
+import { boulderTexture, fallsVeilTexture, foamChurnTexture, foamTexture, puffTexture } from './ProceduralTextures';
 import type { Mats } from './Mats';
 import type { Ctx } from './Ctx';
 import { riverHalf, groundHeight, FALLS, gorgeChannelX } from './Terrain';
@@ -44,6 +44,14 @@ export function waterY(x: number, z: number): number {
 }
 
 const RIBBON_STEPS = 96;
+
+/** Scale a plane's UVs to metre-based texture repeats (stops 0..1 foam stretching to giant blobs). */
+function uvScaled(g: THREE.BufferGeometry, su: number, sv: number): THREE.BufferGeometry {
+  const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+  uv.needsUpdate = true;
+  return g;
+}
 
 /** The two D1 timber footbridges — shared between builder and the heightAt/inRiver queries. */
 export const BRIDGES: ReadonlyArray<{ x: number; z: number; yaw: number; span: number; width: number }> = [
@@ -99,7 +107,7 @@ export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex
     const fx = (hw - 0.8) / hw;
     fpos.push(lx + (rx - lx) * (1 - fx) * 0.5, lY + 0.04, lz + (rz - lz) * (1 - fx) * 0.5,
       rx - (rx - lx) * (1 - fx) * 0.5, rY + 0.04, rz - (rz - lz) * (1 - fx) * 0.5);
-    fuvs.push(0, vAcc / 1.4, 1, vAcc / 1.4);
+    fuvs.push(0, vAcc / 2, (2 * hw * fx) / 2, vAcc / 2);   // metre-tiled (was u 0..1 stretched across the whole width)
     if (i < RIBBON_STEPS) {
       const a = i * 2;
       idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
@@ -127,10 +135,11 @@ export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex
   g.add(foam);
 
   // ---- waterfall at the source (D4 / V1-05): real gorge — a ~7 m granite lip carved by
-  // Terrain.gorgeCut, rounded wall spurs, a granite collar, THREE tan veil ribbons over the
-  // face (NOTES §2: rock reads THROUGH the veil, #AB9877-keyed, α≈0.7 — never a white
-  // column), a thin trickle on the right flank, a muted beige foam ring, and thin mist
-  // (α ≤ 0.15). The plunge pool below runs DEAD CALM — that calmness is the Classic look.
+  // Terrain.gorgeCut, rounded wall spurs, a granite collar, layered white-blue rushing-water
+  // ribbons over the face (WATERFALL QA3: streak sheets on independent parallax scrolls + spray
+  // + crest aeration — never a flat strip), a thin trickle on the right flank, a churning foam
+  // plunge ring with splash puffs, and thin mist (α ≤ 0.15). The plunge pool below runs DEAD
+  // CALM — that calmness is the Classic look.
   const wf = WATERFALL;
   const chx = gorgeChannelX(FALLS.z);
   const poolY = waterY(wf.x, FALLS.poolCz);
@@ -176,11 +185,24 @@ export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex
   falls.add(boulder(1.5, chx - hw * 0.35, poolY - 0.9, FALLS.z + 2.4, 1.2, 0.6, 1.1, 0.85));
   g.add(falls);
 
-  // ---- three tan veil ribbons over the face + the lip slide + a right-flank trickle
-  const veilTex = fallsVeilTexture();
+  // ---- layered waterfall (WATERFALL QA3): white-blue streak ribbons on independently scrolling
+  // texture clones (parallax), a wider low-alpha spray behind them, an aerated crest band, a
+  // churning plunge ring and crossed splash puffs at the impact — +4 quads over the old 3-veil
+  // build. The plunge pool below stays DEAD CALM: that calmness is the Classic look.
+  const veilTex = fallsVeilTexture(0);
+  const veilB = fallsVeilTexture(1);           // second streak pattern so layers parallax
+  const veilScroll: { tex: THREE.Texture; spd: number; ring?: number }[] = [];
+  const scrollClone = (t: THREE.Texture, spd: number, ring = 0): THREE.Texture => {
+    const cl = t.clone();
+    cl.needsUpdate = true;
+    veilScroll.push(ring ? { tex: cl, spd, ring } : { tex: cl, spd });
+    return cl;
+  };
   const veil = uni('fallsVeil', { map: veilTex, color: 0xffffff, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide });
-  const ribbon = (w: number, h: number, x: number, y: number, z: number, tilt: number, spd: number): THREE.Mesh => {
-    const rib = new THREE.Mesh(wavePlane(w, h, 5, 4), veil);
+  const veilLayer = (key: string, map: THREE.Texture, op: number, col = 0xffffff): THREE.MeshBasicMaterial =>
+    uni(key, { map, color: col, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
+  const ribbon = (w: number, h: number, x: number, y: number, z: number, tilt: number, spd: number, mat: THREE.Material): THREE.Mesh => {
+    const rib = new THREE.Mesh(wavePlane(w, h, 5, 4), mat);
     rib.position.set(x, y, z);
     rib.rotation.x = tilt;
     rib.renderOrder = 2;
@@ -189,36 +211,63 @@ export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex
   };
   const vh = dropY + 2.6;                       // reach from above the crest into the pool
   const vcy = (crestY + 0.9 + poolY - 0.5) / 2; // face centre
-  g.add(ribbon(hw * 1.18, vh, chx - hw * 0.5, vcy, FALLS.z + 0.15, 0.1, 2.1));
-  g.add(ribbon(hw * 1.55, vh + 0.5, chx + hw * 0.16, vcy - 0.12, FALLS.z + 0.3, 0.11, 2.6));
-  g.add(ribbon(hw * 1.0, vh - 0.5, chx + hw * 0.72, vcy + 0.25, FALLS.z + 0.05, 0.09, 1.7));
+  // wide low-alpha spray layer behind the sheets (depth cue, scrolls slowest)
+  const sprayMat = veilLayer('fallsSpray', scrollClone(veilB, 0.55), 0.3, 0xd8ecf8);
+  const spray = new THREE.Mesh(wavePlane(hw * 2.25, vh + 1.8, 5, 3), sprayMat);
+  spray.position.set(chx + 0.2, vcy + 0.2, FALLS.z - 0.45);
+  spray.rotation.x = 0.12;
+  spray.renderOrder = 1;
+  g.add(spray);
+  g.add(ribbon(hw * 1.18, vh, chx - hw * 0.5, vcy, FALLS.z + 0.15, 0.1, 2.1, veil));
+  g.add(ribbon(hw * 1.55, vh + 0.5, chx + hw * 0.16, vcy - 0.12, FALLS.z + 0.34, 0.11, 2.6,
+    veilLayer('fallsVeilB', scrollClone(veilTex, 1.5), 0.66)));
+  g.add(ribbon(hw * 1.0, vh - 0.5, chx + hw * 0.72, vcy + 0.25, FALLS.z + 0.05, 0.09, 1.7,
+    veilLayer('fallsVeilC', scrollClone(veilB, 0.8), 0.7)));
   // the rounded-lip slide: water gathered on the plateau spills over the collar crown
-  const slide = new THREE.Mesh(wavePlane(hw * 1.9, FALLS.slide + 2.2, 5, 3), veil);
+  const slideMat = veilLayer('fallsSlide', scrollClone(veilTex, 1.05), 0.8);
+  const slide = new THREE.Mesh(wavePlane(hw * 1.9, FALLS.slide + 2.2, 5, 3), slideMat);
   slide.position.set(chx, crestY - 0.28, FALLS.z - FALLS.slide * 0.52);
   slide.rotation.x = Math.PI / 2 - 0.5;         // near-horizontal, tilting down to the lip
   slide.renderOrder = 2;
   g.add(slide);
+  // aerated crest band: the white waterline where the river goes over the lip (churns on alpha)
+  const crestMat = veilLayer('fallsCrest', scrollClone(mats.foam.map ?? foamTexture(), 1.3), 0.85, 0xf2fbff);
+  const crest = new THREE.Mesh(uvScaled(new THREE.PlaneGeometry(hw * 1.5, 1.9), hw * 1.5 / 2.1, 1.9 / 2.1), crestMat);
+  crest.position.set(chx, crestY + 0.5, FALLS.z - FALLS.slide * 0.85);
+  crest.rotation.x = Math.PI / 2 - 0.62;
+  crest.renderOrder = 2;
+  ctx.registerFlicker(crestMat, 0.85, 0.3, 4.6);
+  g.add(crest);
   // thin secondary trickle cascade on the right flank (visible in northshire_river_falls.jpg)
-  const trickle = uni('fallsTrickle', { map: veilTex, color: 0xd8c8a8, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+  const trickle = veilLayer('fallsTrickle', scrollClone(veilB, 1.3), 0.55, 0xbcdcef);
   const tri = new THREE.Mesh(wavePlane(hw * 0.5, dropY * 0.72, 3, 3), trickle);
   tri.position.set(chx + hw * 1.34, poolY + dropY * 0.46, FALLS.z + 0.6);
   tri.renderOrder = 2;
   g.add(tri);
 
-  // ---- muted BEIGE foam: impact ring + sheet foot + a shy downstream fade (never white)
-  const sheetFoam = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2.3, 3.2), mats.foam);
+  // ---- impact foam: churning plunge ring (own churn texture, swirls + alpha pulse), an angled
+  // sheet foot and a downstream fade (mats.foam: hidden far from the falls by World).
+  const sheetFoam = new THREE.Mesh(uvScaled(new THREE.PlaneGeometry(hw * 2.3, 3.2), hw * 2.3 / 2.2, 3.2 / 2.2), mats.foam);
   sheetFoam.position.set(chx, poolY + 1.5, FALLS.z + 1.15);
   sheetFoam.rotation.x = 0.55;
   g.add(sheetFoam);
-  const plunge = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2.6, 3.4), mats.foam);
+  const plungeMat = uni('fallsPlunge', { map: scrollClone(foamChurnTexture(), 1.25, 0.08), color: 0xeaf6ff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
+  const plunge = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2.6, 3.6), plungeMat);
   plunge.rotation.x = -Math.PI / 2;
   plunge.position.set(chx, poolY + 0.14, FALLS.z + 2.0);
+  ctx.registerFlicker(plungeMat, 0.85, 0.28, 3.2);
   g.add(plunge);
-  const fadeFoam = new THREE.Mesh(new THREE.PlaneGeometry(hw * 1.8, 3.6), mats.foam);
+  const fadeFoam = new THREE.Mesh(uvScaled(new THREE.PlaneGeometry(hw * 1.8, 3.6), hw * 1.8 / 2.2, 3.6 / 2.2), mats.foam);
   fadeFoam.rotation.x = -Math.PI / 2;
   fadeFoam.position.set(chx + 0.6, poolY + 0.13, FALLS.poolCz + 2.6);
   fadeFoam.renderOrder = 2;
   g.add(fadeFoam);
+  // splash puffs at the plunge: crossed aerated cards, alpha-pulsed (+1 draw)
+  const splashMat = uni('fallsSplash', { map: puffTexture(1.6, 21), color: 0xe8f6ff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+  const splash = new THREE.Mesh(crossCard(5.6, 4.6), splashMat);
+  splash.position.set(chx, poolY + 0.05, FALLS.z + 1.9);
+  ctx.registerFlicker(splashMat, 0.5, 0.55, 5.2);
+  g.add(splash);
   const mist: THREE.Mesh[] = [];
   for (let i = 0; i < 4; i++) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(7 + i * 2.5, 6 + i * 2), mats.mist);
@@ -227,6 +276,8 @@ export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex
     g.add(m);
   }
   // mist always faces the camera roughly: keep them upright billboards
+  ctx.registerFlicker(mats.mist, 0.14, 0.6, 1.7);  // the mist breathes
+  ctx.registerFlicker(mats.foam, 0.9, 0.22, 3.4);  // impact foam churns (it is only visible near the falls)
 
   // ---- reeds + bank rocks along the water
   const rk = new Kit();
@@ -280,6 +331,9 @@ export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex
   }
   g.add(fs.build('ford'));
 
+  // the falls' layered sheets scroll at their own rates — the clone list rides on veilTex so
+  // World.update's river block (the ONLY water animation loop) can drive them all.
+  veilTex.userData.scroll = veilScroll;
   return { group: g, waterTex: mats.water.map ?? mats.atlasTex, foamTex: mats.foam.map ?? mats.atlasTex, veilTex };
 }
 

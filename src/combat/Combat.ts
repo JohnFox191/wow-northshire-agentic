@@ -702,6 +702,16 @@ export class CombatSystem implements System {
   useAbility(id: string): boolean {
     const def = ABILITIES.find((a) => a.id === id);
     if (!def || this.playerDead || RT.phase !== 'play') return false;
+    // An on/off SWITCH is not an ability: it has no cooldown, no cost, and no target requirement,
+    // so it must not be gated by the usable test below. That gate made the corrective re-press
+    // after an accidental 'off' do nothing until the GCD expired — measured on main by the 3b
+    // smoke (GAME-KEY1: press 1 turned auto-attack off, press 2 left it off with gcd 1.5 live),
+    // and it is the same B14 failure class one notch earlier: a stray keypress stopping a fight.
+    if (id === 'auto_attack') {
+      this.autoAttack = !this.autoAttack;
+      this.game.bus.emit('chat', { channel: 'combat', text: this.autoAttack ? 'Auto-attack on.' : 'Auto-attack off.' });
+      return true;
+    }
     const state = this.abilityStates().find((s) => s.def.id === id);
     if (!state) return false;
     if (!state.usable) {
@@ -714,13 +724,6 @@ export class CombatSystem implements System {
     }
 
     switch (id) {
-      case 'auto_attack': {
-        this.autoAttack = !this.autoAttack;
-        this.game.bus.emit('chat', { channel: 'combat', text: this.autoAttack ? 'Auto-attack on.' : 'Auto-attack off.' });
-        // B14: no cooldown on a toggle. The old `cds[id] = 1` swallowed the corrective re-press,
-        // which is how a QA run ends up with zero damage for the rest of a fight.
-        break;
-      }
       case 'charge': {
         const t = this.target!;
         const p = this.game.player!;
