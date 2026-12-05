@@ -38,8 +38,13 @@ export function buildAbbey(ctx: Ctx, mats: Mats): THREE.Group {
   const terrace = FLOOR;
   k.boxTileM(M, 42, 1.5, 46, { p: [0, terrace - 0.75, 3] }, 2.0, 0.94); // big platform
   k.boxTileM(M, 44, 0.5, 48, { p: [0, terrace - 1.45, 3] }, 2.0, 0.8);  // footing
-  // terrace parapet + steps at the south front
-  k.boxTileM(M, 42, 0.55, 0.7, { p: [0, terrace + 0.27, 25.6] }, 2, 1.05);
+  // terrace parapet + steps at the south front. QA R3 §2 (B): the parapet used to run the
+  // FULL 42 m, straight across the stair corridor — walking the wall route meant wading
+  // chest-deep through the stone. It now stops at the stair mouth (|x| ≤ 4.6), matching the
+  // garden wall's own 4.5 m gate gap; the walk band itself is solid-blocked outside it
+  // (World.buildSolids), so nothing clips a wall again.
+  k.boxTileM(M, 16.4, 0.55, 0.7, { p: [-12.8, terrace + 0.27, 25.6] }, 2, 1.05);
+  k.boxTileM(M, 16.4, 0.55, 0.7, { p: [12.8, terrace + 0.27, 25.6] }, 2, 1.05);
   for (let s = 0; s < 3; s++) k.boxTileM(M, 13, 0.34, 0.9, { p: [0, terrace - 0.17 - s * 0.34, 26.4 + s * 0.9] }, 1.6, 1.02);
   for (const sx of [-1, 1]) { // cheek walls of the stair
     k.boxTileM(M, 0.7, 1.1, 3.1, { p: [sx * 6.9, terrace - 0.1, 27.6] }, 2, 1);
@@ -300,7 +305,13 @@ export function buildAbbey(ctx: Ctx, mats: Mats): THREE.Group {
     k.box(mats.plankDark, 0.42, 0.4, 7.4, { p: [sx * 1.85, gy + 2.5, gz] }, 1.2, 0.9);
   }
   k.box(mats.plankDark, 7.6, 0.55, 0.7, { p: [0, gy + 4.35, gz] }, 1.2, 1.05);
-  k.box(mats.sign(['NORTHSHIRE'], true), 3.6, 1.5, 0.12, { p: [0, gy + 3.2, gz + 0.42] });
+  // QA R3 §2 (A): the NORTHSHIRE board used to hang dead-centre in the gate opening at
+  // eye height (gy+3.2), squarely inside the third-person sight corridor — approaching the
+  // arch filled the screen with blurry letters and hid Willem. Re-proportioned and seated
+  // on the TOP lintel like a real gate sign (3.4 × 1.1, base gy+4.15), above the sightline;
+  // the spring camera additionally stops-and-lifts at its volume (World.buildSolids) and
+  // the board fades near/through the camera (PlayerAvatar obstruction fade).
+  k.box(mats.sign(['NORTHSHIRE'], true), 3.4, 1.1, 0.12, { p: [0, gy + 4.7, gz + 0.42] });
   // lamp posts on the plaza (warm unlit glow, no shadow map cost)
   for (const [lx, lz] of [[-8.5, 22], [8.5, 22], [-8.5, 30], [8.5, 30]] as const) {
     const ly = ctx.y(lx, lz);
