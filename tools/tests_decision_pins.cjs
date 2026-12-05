@@ -1,0 +1,101 @@
+#!/usr/bin/env node
+/**
+ * tests_decision_pins.cjs — committed falsifiers for DECISIONS this lane paid for.
+ *
+ * Round-2 rule (register, 2026-12-06): *where a decision cost something to make, the decision
+ * itself needs a falsifier or it is documentation with extra steps.* The visual noun-pins proved
+ * the shape; this file applies it to the lane's own fixes, which were each proven ONCE ad hoc in
+ * /tmp and then shipped unguarded — any later edit could undo them into a silently-blind state
+ * that is also, damningly, self-consistent.
+ *
+ * PIN A — the field-drop fix: buildResultsJson hand-picks fields, and dropping poseFacts /
+ *         sabotageDeath here makes framingCheck answer UNKNOWN on every future artifact forever.
+ *         A guard whose input is dropped upstream is a light that can only be green or blind.
+ * PIN B — the framing rule itself (Director's five-row table), as committed assertions: an
+ *         absent card must yield UNKNOWN, never agreement; equal props at different tiers are
+ *         DIFFERENT (tier carries renderScale). Prose adoption is not the rule; this pin is.
+ * PIN C — the pose-card ledger: projectUiState's exact 13-name key set, and the anti-re-inlining
+ *         wiring check that shot() calls it (a re-inlined copy would drift from the pin silently).
+ *
+ * Exit: 0 all pins hold · 1 a pin fails (a decision has been quietly undone) · 2 a dependency
+ * cannot be loaded (refuses to certify what it could not run).
+ */
+'use strict';
+let failures = 0;
+const assert = (label, cond, detail) => {
+  console.log(`${cond ? 'PASS' : 'FAIL'}  ${label}${detail ? '  — ' + detail : ''}`);
+  if (!cond) failures++;
+};
+
+let R, H;
+try {
+  R = require('./lib/report.cjs');
+  H = require('./lib/harness.cjs');
+} catch (e) {
+  console.error(`NOT-ENFORCEABLE: cannot load report/harness libs: ${e.message}`);
+  process.exit(2);
+}
+const fs = require('fs');
+const path = require('path');
+
+// ── PIN A: the projector must keep the guard's input ────────────────────────────────────────
+{
+  if (typeof R.buildResultsJson !== 'function') {
+    assert('A0 buildResultsJson exported (pin has something to test)', false, 'not exported — pin cannot run');
+  } else {
+    const meta = {
+      startedAt: 't0', finishedAt: 't1', durationSec: 1,
+      git: { commit: 'feedface1234', branch: 'harness-hardening-v2' },
+      root: '/r', url: 'u', sabotageDeath: true,
+      poseFacts: { tier: 'low', urlTier: null, forma: { placed: 80, visible: 80, trisPlaced: 11680, trisVisible: 11680 } },
+    };
+    const payload = R.buildResultsJson({ round: 9, meta, results: { counts: () => ({ PASS: 1 }), list: () => [] }, telemetry: {} });
+    assert('A1 poseFacts survives the meta→results.json projection', payload.poseFacts && payload.poseFacts.forma.visible === 80 && payload.poseFacts.tier === 'low', JSON.stringify(payload.poseFacts));
+    assert('A2 sabotageDeath survives the projection', payload.sabotageDeath === true, `sabotageDeath=${payload.sabotageDeath}`);
+    assert('A3 buildCommit survives (framingCheck cites it)', payload.buildCommit === 'feedface1234', `buildCommit=${payload.buildCommit}`);
+    // Round-trip through the REAL file path the rule reads, then the rule itself.
+    const dir = '/tmp/opencode/harness-hardening/decision_pins';
+    fs.mkdirSync(dir, { recursive: true });
+    R.writeResultsJson({ outDir: dir, round: 9, meta, results: { counts: () => ({ PASS: 1 }), list: () => [] }, telemetry: {} });
+    const back = R.readResultsJson(path.join(dir, 'results.json'));
+    assert('A4 readResultsJson→framingCheck round-trip sees the card', back.found && back.meta && back.meta.poseFacts && R.framingCheck(back.meta, back.meta).state === 'SAME FRAMING', back.meta && back.meta.poseFacts ? 'card present, SAME' : 'CARD LOST — framingCheck would UNKNOWN forever');
+  }
+}
+
+// ── PIN B: the framing rule, five branches (Director's verified table) ───────────────────────
+{
+  const card = (t, v, b) => ({ poseFacts: { tier: t, urlTier: null, forma: { placed: v, visible: v } }, buildCommit: b || 'abcdef123' });
+  const rows = [
+    ['identical cards (80, low)', card('low', 80), card('low', 80), 'SAME FRAMING'],
+    ['98/full vs 80/low', card('full', 98), card('low', 80), 'DIFFERENT FRAMING'],
+    ['same 80 props, low vs minimal (tier carries renderScale)', card('low', 80), card('minimal', 80), 'DIFFERENT FRAMING'],
+    ['base lacks card → UNKNOWN, never agreement', {}, card('low', 80), 'UNKNOWN'],
+    ['neither has a card → UNKNOWN', {}, {}, 'UNKNOWN'],
+  ];
+  for (const [label, a, b, want] of rows) {
+    const got = R.framingCheck(a, b).state;
+    assert(`B [${want}] ${label}`, got === want, `got ${got}`);
+  }
+}
+
+// ── PIN C: the pose-card ledger key set + wiring ─────────────────────────────────────────────
+{
+  const LEDGER = ['hp', 'dead', 'overlays', 'camera', 'player', 'camDist', 'camPitchDeg', 'wantedCamDist', 'springSettled', 'tier', 'urlTier', 'forma', 'gamePhase'];
+  if (typeof H.projectUiState !== 'function') {
+    assert('C0 projectUiState exported', false, 'not exported — the ledger is back to being inline prose');
+  } else {
+    const st = { ok: true, hp: 100, dead: false, overlays: [], camera: { x: 1, y: 2, z: 3 }, player: { x: 4, y: 5, z: 6 }, camDist: 7.99, camPitchDeg: 14.1, wantedCamDist: 7.4, springSettled: true, tier: 'low', urlTier: null, forma: { placed: 80, visible: 80 }, gamePhase: 'play', junkField: 'must-not-ride' };
+    const rec = H.projectUiState(st);
+    const keys = Object.keys(rec).sort();
+    assert(`C1 ledger is exactly the pinned ${LEDGER.length}-name key set`, JSON.stringify(keys) === JSON.stringify(LEDGER.slice().sort()), keys.join(','));
+    assert('C2 values pass through (camPitchDeg + forma are the seat/era detectors)', rec.camPitchDeg === 14.1 && rec.forma.visible === 80 && rec.springSettled === true, `pitch=${rec.camPitchDeg} forma=${JSON.stringify(rec.forma)}`);
+    assert('C3 unknown fields do not ride the ledger', !('junkField' in rec), Object.keys(rec).includes('junkField') ? 'LEAKED' : 'clean');
+    const srcTxt = fs.readFileSync(path.join(__dirname, 'lib', 'harness.cjs'), 'utf8');
+    const calls = (srcTxt.match(/(?<!function )projectUiState\(/g) || []).length;
+    const inlined = /rec2\.uiState = \{/.test(srcTxt);
+    assert('C4 shot() CALLS projectUiState and the inline copy stays dead', calls >= 1 && !inlined, `calls=${calls} inline-copy-present=${inlined}`);
+  }
+}
+
+console.log(`\n${failures ? 'DECISION PINS FAILED' : 'DECISION PINS HELD'}: ${failures} assertion(s) failed — a FAIL here means a decision paid for in this project was quietly undone`);
+process.exit(failures ? 1 : 0);

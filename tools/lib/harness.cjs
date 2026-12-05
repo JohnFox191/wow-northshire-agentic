@@ -368,7 +368,7 @@ class Harness {
       // The artifact names its own state (Director ask #1): every graded shot carries the UI
       // state it was captured in; dead frames are loud (deadState) not quiet (metrics still
       // record honest pixels, but T-V1 & friends must treat deadState frames as NO MEASUREMENT).
-      if (gateRes.uiState) rec2.uiState = { hp: gateRes.uiState.hp, dead: gateRes.uiState.dead, overlays: gateRes.uiState.overlays, camera: gateRes.uiState.camera, player: gateRes.uiState.player, camDist: gateRes.uiState.camDist, camPitchDeg: gateRes.uiState.camPitchDeg, wantedCamDist: gateRes.uiState.wantedCamDist, springSettled: gateRes.uiState.springSettled, tier: gateRes.uiState.tier, urlTier: gateRes.uiState.urlTier, forma: gateRes.uiState.forma, gamePhase: gateRes.uiState.gamePhase };
+      if (gateRes.uiState) rec2.uiState = projectUiState(gateRes.uiState);
       if (gateRes.deadState) rec2.deadState = true;
       if (gateRes.revived) rec2.revivedDuringCapture = true;
       // B23 assertion: when the caller tells us the frame the triggering state change happened on,
@@ -1367,4 +1367,13 @@ function summarizeGameplay({ counts = {}, busEvents = [], counters = {} }) {
   };
 }
 
-module.exports = { Harness, summarizeSnapshot, summarizeGameplay, exitCode, BUS_NAMES };
+
+/** The pose-card ledger: every graded frame's state, projected ONE way. Extracted from shot()
+ *  so the KEY SET is testable (tools/tests_decision_pins.cjs asserts the exact 13 names) — the
+ *  telemetry shots projection already silently dropped fields once this round, and a pose card
+ *  missing camPitchDeg or forma is exactly the "guard whose input is dropped upstream" shape. */
+function projectUiState(st) {
+  return { hp: st.hp, dead: st.dead, overlays: st.overlays, camera: st.camera, player: st.player, camDist: st.camDist, camPitchDeg: st.camPitchDeg, wantedCamDist: st.wantedCamDist, springSettled: st.springSettled, tier: st.tier, urlTier: st.urlTier, forma: st.forma, gamePhase: st.gamePhase };
+}
+
+module.exports = { Harness, summarizeSnapshot, summarizeGameplay, exitCode, BUS_NAMES, projectUiState };
