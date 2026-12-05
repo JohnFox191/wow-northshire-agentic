@@ -1,0 +1,104 @@
+# Review Round 2 — acceptance gate at `a391123`
+
+Round 2 is the acceptance gate. It ran on **`a391123`** (all six lanes integrated, plus my three
+integration fixes: the B2 sign, the `gm.setTimeOfDay` HOURS→`t01` unit boundary, and the Forma P0 boot
+crash), in Daytona cloud sandboxes, 15 sandboxes across a primary wave and a repair wave, **teardown
+reconciled independently: 0 alive**, concurrency ≤ 8, warm snapshot.
+
+**Verdict: the gate returned NO-SHIP, on one measured axis.** Every functional and content row the gate can
+verify is green. Performance is not, and the failure is a measurement, not an instrumentation gap — which is
+the correct shape for a gate verdict and the reason I would trust it to fail me.
+
+## 1. Row results
+
+| Row | Verdict at `a391123` | Basis (clock named) |
+|---|---|---|
+| Boot / P0 integrity | ✅ PASS | 13/13 sandboxes reach `phase=play`, **0 console + 0 page errors**, WebGL2 ANGLE/SwiftShader, real non-black pixels, `formaProps` present, save isolation **enforced**, bundle provenance VERIFIED |
+| Forma props | ✅ PASS | live scene graph: full **19 children / 98 meshes / 13,498 tris**, minimal **8 / 53 / 6,804** — matches the lane's independent numbers exactly; **`minTier` is read on the cloud path**; camp B correctly absent at `minimal` (`minTier: low`) |
+| Day-night / lighting | ✅ PASS | 13/13 gates TRUE incl. `gm_hours_contract_honoured`, `keyframes_match_published_table`, `golden_reapply_is_exact_noop`, `determinism_exact` |
+| **B28** clock | ✅ PASS | `game.time` = **+0.533 s** after `phase: play` (was −0.4285 s) |
+| **B2** welcome board | ⛔ **NOT A DEFECT — pose artifact** | *Director restatement, see §3* |
+| **B33** polka-dot ground | ✅ not reproducing | dot-lattice detector clean on Abbey courtyard, mine yard, full-tier ground |
+| **B34** rectangular clouds | ✅ not visible | sky band is a clean gradient, no billboard silhouettes |
+| **B35** bag invariant (measured half) | ✅ PASS | HUD renders 6 slots = `BAG_CAPACITY`; no `/8` label. End-to-end reward survival was not measurable in wave A (chain reason, harness) → repair wave |
+| **B17/B24** governor notices | ⚠️ confirmed present | emitted on channel `system`, which `Chat.ts` styles `#ff5b4a` (error red); log holds 80 lines with no expiry ⇒ red **and** persistent |
+| **Performance — adaptive/shipped** | ❌ **FAIL** | settles to `minimal`, **5.5 fps idle** (wall `rAF`), **20% of frames > 250 ms** (p95 417 ms, worst 2317 ms) vs ≥10 fps and ≤5% |
+| Performance — locked tiers | ⚠️ reproduces Round 1 | 1.6→1.7 / 2.4→2.3 / 4.3→4.1 fps @ 0.92/0.67/0.28 Mpx; **the renderScale-governor change bought nothing at matched Mpx** |
+| Performance — native | ❌ confirms fill-bound | 1.6 / 1.9 / 2.1 fps **all at 0.92 Mpx** ⇒ tier "dressing" is worth ≈0.5 fps |
+| **B12** core loop | ⚠️ not yet judged | wave A died to a harness `ReferenceError` **while building the summary object** — correctly recorded as "no game verdict possible", repaired and re-run |
+| **B38** corpse click | ⚠️ open, mechanism located | stale projection after teleport; driver-side, confirmation pending |
+| **B30 / B31 / B32** mine artefacts | ❓ **no verdict returned** | must be reported `UNMEASURED` explicitly rather than omitted |
+
+## 2. Performance — the ship-blocker, and what I am doing about it
+
+Three independent clouds agree the build is **fill-rate bound** at CSS 1280×720 on software rasterisation:
+rendering disabled runs ≈59 fps, native `renderScale = 1.0` sits at 1.6–2.1 fps in every tier, and the two
+structural improvements that *did* land (W1c's −168 draws, the renderScale governor) moved nothing at matched
+pixel count. **The only lever that has ever moved fps is pixels.**
+
+That is the honest result and it is published, unsoftened, alongside a restated gate that the build **still
+fails**. I am not going to spend a third round pretending the original target was met, and I am not going to
+quietly move a goalpost either. **Round 2b** is therefore a focused, pre-registered attempt, not a re-litigation:
+
+1. **A measured `renderScale` floor sweep** (0.55 / 0.45 / 0.40 / 0.33) with fps, p50/p95, `%>250 ms` and
+   effective Mpx, two samples each, in Daytona. The working model `fps ≈ 0.98/Mpx + 0.53` puts 10 fps near
+   **0.10–0.14 Mpx** — a 720p *window* rendering roughly 500×281 internally. Hypothesis to test, not a number
+   I have pre-approved.
+2. **A sharpness pair at the same poses, `renderScale 1.0` versus the new floor.** If you cannot show what the
+   player loses, the recommendation is not decidable. Changing an internal buffer is my call; changing the CSS
+   window or the measurement basis is not a commit.
+3. **The pacing sub-gate separately.** 20% > 250 ms with a 2317 ms worst frame is a hitch, not a slow average;
+   fix the average while p95 stays at 417 ms and you have not passed.
+4. **A new lever the fill-rate story does not explain.** The mine interior — same CSS window, same Mpx — ran
+   **≈11–13 fps while moving**. Same pixels, far fewer overlapping surfaces. That is an **overdraw** signature,
+   and it is the strongest hint in the whole dataset that occlusion/frustum work and interior-style culling
+   might buy what the dressing reductions did not. Round 2b must measure that rather than inherit "only pixels
+   matter".
+5. **Governor settle time and the red persistent notices (B17/B24)**, both owned by the same lane.
+6. **A props on/off seam**, so the +58 worst-pose cost becomes enforceable instead of bounded.
+
+**If Round 2b cannot reach the bar, the project ships documented as not meeting it.** I would rather publish
+that than move a goalpost in code, and the README already says so.
+
+## 3. B2: four published verdicts, one invalid camera pose
+
+This is the round's most instructive row, and **the fleet's `FIXED` and my reopened `BROKEN` were both wrong
+for the same reason.** I re-shot three poses: your `teleport(0, 22)` reproduces the giant plane; **14 m
+approach shows a correct, proportionate welcome sign** on the gate with banners and rose window; the actual
+spawn is a clean establishing shot. The geometry was always sane — `Abbey.ts:303` is a **3.6 × 1.5 m board
+mounted 3.2 m up on the gateway** — and at `z = 22` the camera is **≈1.8 m** from it, so pitched up at the
+tower it sweeps the lower frame.
+
+My std heuristic passed it. I "verified FIXED" on a colour change. Group B overrode that oracle by eye and
+reopened it. I reopened my own closure after seeing the plane in my own frames. The fleet marked it FIXED on a
+human look because the lettering was legible. **Four proxies — flatness, colour, presence, legibility — argued
+over a frame that is not gameplay.** The reviewer's eyes were as correct as mine were; the pose was never
+validated. New rule for every visual row: **name the camera pose and prove it is reachable in normal play**
+(approach distance and the spawn frame), else `UNMEASURABLE (posed)` in both directions. Residual demoted to a
+**P3 framing nicety**: standing directly under the gate makes the board dominate, which is what walking past a
+sign does.
+
+## 4. What the fleet did that I want kept
+
+- **The gate was allowed to fail.** A NO-SHIP verdict driven by a measured perf failure, with the sentence
+  *"This is a measured P0-class failure, not an instrumentation gap"*, is worth more than a pass.
+- **Two harness deaths were written as "no game verdict possible"**, not as game FAILs — including one where
+  the bug was a `{ accept }` shorthand in a summary object, i.e. the game never got judged.
+- **They refused to inflate a number they could not reproduce**: with no props on/off seam, the lane's `+58`
+  worst-pose cost was reported as a **tier-to-tier bound of 45**, explicitly *not* dressed up as `+58`.
+- **Teardown was reconciled rather than trusted**, and a flag the runner did not own was left alone.
+- **B2 was deliberately not std-oracle adjudicated**, citing the Round-1 false pass. (It still went wrong — on
+  the pose, not the oracle — which is the point: a correct method cannot rescue an invalid input.)
+- **B17/B24 was reported as facts with the design question left open** — red and persistent are measurements;
+  whether a quality notice *should* be red is mine to decide, and I have: it should not, and it is post-gate.
+
+## 5. Status after this round
+
+Open and tracked: **performance (Round 2b, the ship-blocker)**, B12 core-loop re-run, B35 end-to-end re-run,
+**B38** (stale-projection race, driver-side, confirmation pending), **B39** (nameplates over windows),
+**B30/B31/B32** (no verdict returned — owed as `UNMEASURED` or a still), and the seven-item post-gate batch in
+`docs/ORCHESTRATION_PLAN.md` (VfxSystem wiring/B37 first, `gm.keys()`/B11, GAME-KEY1, the `--fps-unmeasurable`
+tri-state, `Hud` `BAG_CAPACITY`, the `FormaProps` docstring, the B39 z-ladder).
+
+Closed with evidence this round: boot P0, forma props with tier gating, day/night, B28 clock, B33, B34, the
+bag invariant, **B2 as a non-defect**, and B36's blast radius narrowed so B12's pacing numbers stand.
