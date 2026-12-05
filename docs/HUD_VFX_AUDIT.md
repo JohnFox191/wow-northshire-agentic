@@ -15,6 +15,17 @@ E = VFX lane, A = icons lane, F = runtime lane, L = lead.
 Evidence protocol per row: before → after PNG at 1280×720, compared side-by-side against
 `docs/references/hud_*.png|jpg` with vision; T-F oracles re-run through `tools/gameplay_smoke.cjs`.
 
+## 0. Artifact provenance (Director policy: every artifact names its SHA + build class)
+
+| Artifact class | Build it was produced on | SHA |
+|---|---|---|
+| `audit_before_*`, `frames_before_*`, `panels_before_*`, `vfx_before_*` (before-shots) | branch build (lane base, pre-fix) | `38cf04b` (+split `3512aba`); visually valid vs frozen `ffd78fc`, stated not claimed |
+| `save_selftest` 88/88 | **lane bundle** (self entry; cannot reach main.ts) | `ba54b75` — shipped-build gap closed by Director's `tools/director_save_wiring_proof.cjs` at `0c32478` |
+| Lane F runtime evidence (14/14) | branch build | `842fd93` |
+| Lane D panels evidence (12/12 probe) | branch build | `ba24d10` |
+| `*_after_*` shots (A/C/E, landing) | branch build at their lane commit SHA (named per lane report) | — |
+| Round-2 VERDICTS | **merged SHA** (Director interim smoke wave) | post-`62167b0` |
+
 ## 1. HUD elements
 
 | Element | Classic §8 target | Baseline grade | Findings (UI-n) | Owner | After |
