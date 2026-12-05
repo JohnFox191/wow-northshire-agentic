@@ -75,6 +75,13 @@ export class World implements System {
   waterLevelY = waterY(RIVER_PATH[4]![0], RIVER_PATH[4]![1]);
 
   private nav!: Uint8Array;
+  /** QA R3 §2 camera/collision solids (fix-camera-collision-ui lane): outdoor sign boards
+   *  and the terrace wall/parapet bands the spring arm must never fly through. Built once
+   *  in init from the same constants the builders place the geometry with. */
+  private camStops: Array<{ x0: number; x1: number; y0: number; y1: number; z0: number; z1: number; board?: boolean }> = [];
+  /** Fine-grained walk-solid bands (wall thickness, not nav-cell resolution): the player
+   *  can no longer step inside the terrace garden walls / south parapet / gate posts. */
+  private solidBands: Array<[number, number, number, number]> = [];
   private riverTex: THREE.Texture | null = null;
   private veilTex: THREE.Texture | null = null;
   private foamMeshes: THREE.Object3D[] = [];
@@ -165,6 +172,7 @@ export class World implements System {
     this.scene.add(this.ctx.clouds);
 
     this.buildNav();
+    this.buildSolids();
 
     // D10 perf: ?perf=1 forces a 0.85 render scale (Game.ts is frozen — hook lands here).
     if (new URLSearchParams(location.search).get('perf') === '1') {
@@ -360,6 +368,13 @@ export class World implements System {
   isWalkable(x: number, z: number): boolean {
     const b = VALLEY.bounds;
     if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) return false;
+    // QA R3 §2 (B): the terrace garden walls / south parapet / gate posts are solid at
+    // EXACT thickness — the 2 m nav grid cannot express a 0.7 m wall, so the player used
+    // to walk chest-deep inside them. Fine band test in front of the coarse nav lookup.
+    for (let i = 0; i < this.solidBands.length; i++) {
+      const [x0, x1, z0, z1] = this.solidBands[i]!;
+      if (x > x0 && x < x1 && z > z0 && z < z1) return false;
+    }
     const i = Math.floor((x + VALLEY.extent / 2 + NAV_STEP) / NAV_STEP);
     const j = Math.floor((z + VALLEY.extent / 2 + NAV_STEP) / NAV_STEP);
     if (i < 0 || j < 0 || i >= NAV_N || j >= NAV_N) return false;
@@ -418,6 +433,15 @@ export class World implements System {
       const z = pz + (az - pz) * t;
       const fl = this.interiorAt(x, y, z);
       if (fl !== null) { out = { x, y: Math.max(y, fl + 0.7), z }; continue; }
+      // QA R3 §2 (A): the arm stops at an outdoor sign board / wall band just short of the
+      // surface. A BOARD stop additionally lifts the anchor over the board's top edge, so
+      // the approach to the abbey gate reads as camera-pull-in-and-over, never as a screen
+      // full of blurry letters with Willem behind the wood.
+      const st = this.camStopAt(x, y, z);
+      if (st) {
+        if (st.board) out = { x: out.x, y: Math.max(out.y, st.y1 + 0.45), z: out.z };
+        break;
+      }
       if (mineHillAt(x, y, z) || abbeyWallAt(x, y, z)) break;
       const s = this.hf ? this.hf.at(x, z) : groundHeight(x, z);
       if (y < s - 0.25) break;
@@ -425,6 +449,77 @@ export class World implements System {
     }
     return out;
   }
+
+  /** The camera-stop box containing (x,y,z) with a small skin, or null. Linear scan —
+   *  the table is a dozen boxes, ~22 march samples per frame. */
+  private camStopAt(x: number, y: number, z: number): { y1: number; board?: boolean } | null {
+    for (const b of this.camStops) {
+      if (x > b.x0 - 0.18 && x < b.x1 + 0.18 && z > b.z0 - 0.18 && z < b.z1 + 0.18 &&
+          y > b.y0 - 0.18 && y < b.y1 + 0.18) return b;
+    }
+    return null;
+  }
+
+  /** Un-trap the follow camera: if camPos ended up INSIDE a stop volume (a teleport, or the
+   *  damped lerp crossing a thin board between frames), walk it back along the arm toward
+   *  the player's eye to the first free point. Returns the input when already free. */
+  camEscape(cx: number, cy: number, cz: number, px: number, py: number, pz: number): { x: number; y: number; z: number } {
+    if (!this.camStopAt(cx, cy, cz)) return { x: cx, y: cy, z: cz };
+    const y0 = py + 1.0;
+    for (let i = 1; i <= 12; i++) {
+      const t = i / 12;
+      const x = cx + (px - cx) * t;
+      const y = cy + (y0 - cy) * t;
+      const z = cz + (pz - cz) * t;
+      if (!this.camStopAt(x, y, z) && !abbeyWallAt(x, y, z)) return { x, y, z };
+    }
+    return { x: px, y: y0, z: pz };
+  }
+
+  /** Build the two solid tables from the SAME constants the builders use (Abbey gate is
+   *  at ABBEY.gate = (0, 28); the terrace wall ring is at x ±21 / z −16 and 26, 0.7 m thick,
+   *  the parapet band at z 25.6; dressing signposts and their post spacing are listed at
+   *  Dressing.ts §signposts — positions copied with provenance, geometry NOT owned here). */
+  private buildSolids(): void {
+    const gy = this.hf ? this.hf.at(0, 28) : 0.6;           // the gate stands on raw heightfield
+    const deck = 1.45;                                       // abbey terrace top (Abbey.ts FLOOR)
+    const S = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, board = false) =>
+      this.camStops.push({ x0, x1, y0, y1, z0, z1, board });
+    const B = (x0: number, x1: number, z0: number, z1: number) => this.solidBands.push([x0, x1, z0, z1]);
+
+    // ---- abbey gate: NORTHSHIRE board (re-proportioned onto the top lintel, 3.4 × 1.1),
+    //      longitudinal rails, posts. Board = camera-lift stop; posts also block feet.
+    S(-1.85, 1.85, gy + 4.05, gy + 5.35, 28.20, 28.62, true);
+    for (const sx of [-1, 1]) {
+      S(Math.min(sx * 1.5, sx * 2.35), Math.max(sx * 1.5, sx * 2.35), gy + 2.15, gy + 4.05, 24.2, 31.9);
+      S(sx * 3.6 - 0.5, sx * 3.6 + 0.5, gy - 0.2, gy + 5.5, 27.55, 28.45);
+      B(sx * 3.6 - 0.5, sx * 3.6 + 0.5, 27.55, 28.45);
+    }
+    // ---- terrace garden walls + piers (east/west x ±21, north z −16, south z 26 ring)
+    for (const sx of [-1, 1]) {
+      S(sx * 21 - 0.55, sx * 21 + 0.55, 0.9, deck + 2.75, -16.75, 26.75);
+      B(sx * 21 - 0.85, sx * 21 + 0.85, -16.85, 26.85);
+    }
+    S(-21.85, 21.85, 0.9, deck + 2.75, -16.55, -15.65);
+    B(-21.85, 21.85, -16.85, -15.35);
+    // south: parapet (z 25.25–25.95) + wall (z 25.65–26.35) fuse into one solid except the
+    // stair approach corridor |x| ≤ 4.3 (Abbey.ts now cuts the parapet there too)
+    S(-21.85, -4.3, deck - 0.55, deck + 0.95, 25.05, 26.55);
+    S(4.3, 21.85, deck - 0.55, deck + 0.95, 25.05, 26.55);
+    B(-21.85, -4.3, 24.9, 26.7);
+    B(4.3, 21.85, 24.9, 26.7);
+    for (const sx of [-1, 1]) { // stair cheek walls
+      S(sx * 6.9 - 0.45, sx * 6.9 + 0.45, 0.6, deck + 1.2, 26.05, 29.2);
+      B(sx * 6.9 - 0.45, sx * 6.9 + 0.45, 26.05, 29.2);
+    }
+
+    // ---- dressing signposts (Dressing.ts §signposts): 2.9 × 1.2 boards between two posts
+    for (const [sx3, sz3] of [[12, 34], [22, -4], [-4, -30], [-56, 38]] as const) {
+      const y = this.hf ? this.hf.at(sx3, sz3) : 0;
+      S(sx3 - 1.65, sx3 + 1.65, y + 1.55, y + 3.15, sz3 - 0.3, sz3 + 0.3, true);
+    }
+  }
+
 
   spawnPoint(): { pos: Vec2; yaw: number } { return { pos: LANDMARKS.spawn.pos, yaw: LANDMARKS.spawn.yaw }; }
   get stats(): { buildMs: number; drawCalls: number; triangles: number } {

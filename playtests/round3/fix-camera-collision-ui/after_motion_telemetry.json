@@ -1,0 +1,37 @@
+{
+ "url": "http://127.0.0.1:4331/?nosave=1",
+ "views": [
+  {
+   "label": "B2_wall_e_side",
+   "px": 19.2,
+   "pz": 2,
+   "py": 1.45
+  },
+  {
+   "label": "B2_wall_w_side",
+   "px": -19.2,
+   "pz": 12,
+   "py": 1.45
+  },
+  {
+   "label": "B2_parapet_side",
+   "px": -9,
+   "pz": 24.4,
+   "py": 1.45
+  },
+  {
+   "label": "B2_stair_walk",
+   "px": 0,
+   "pz": 25,
+   "py": 1.45
+  }
+ ],
+ "fin": {
+  "px": 0,
+  "pz": 50.35,
+  "py": -0.29
+ },
+ "frames": 181,
+ "wallSecs": 26.8,
+ "errors": []
+}

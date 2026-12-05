@@ -94,7 +94,7 @@ export const NPCS: NpcDef[] = [
   },
   {
     id: 'khelden', name: 'Khelden Bremen', title: 'Mage Trainer', role: 'flavor',
-    pos: { x: ABBEY.northDoor.x - 6.5, z: ABBEY.northDoor.z - 2.5 }, facing: 0.3,
+    pos: { x: ABBEY.northDoor.x - 5.5, z: ABBEY.northDoor.z + 2 }, facing: 0.3, // QA R3 §2: old pos sat inside the (now-solid) north wall band
     gossip: ['Frost is a patient teacher. Fire is a faster one. Neither cares whether you were listening.'],
     model: 'human_m_robe',
   },
