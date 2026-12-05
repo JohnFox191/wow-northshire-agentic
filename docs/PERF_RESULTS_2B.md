@@ -99,25 +99,49 @@ of renderScale (it is ~2 s at every basis).
 
 ---
 
-## 5. Governor boot-policy fix + pacing AFTER — `0ddea52` (fill from fleet2/pacing2)
+## 5. Governor boot-policy fix (B41) + pacing AFTER — `621f61c` (fill table from fleet2c)
 
-Fix shipped in `src/core/Game.ts`: a **fast startup probe** settles the first tier off a 5-frame
-window (1.5 s grace, 0.6 s post-change settle) so a slow machine reaches a playable tier in ~2–4 s
-instead of 27 s, then the full-hysteresis 30-sample + dwell + wide-dead-band path governs every later
-change and the climb back (fast hardware still starts at full; a transient combat dip still cannot
-cascade/flicker).
+**Design (in `src/core/Game.ts`):** a startup probe settles the FIRST tier off a short 5-frame
+window (1.5 s grace, 0.6 s post-change settle); the full-hysteresis 30-sample + dwell + wide-dead-band
+path still governs every later change and the climb back (fast hardware still starts at `full`; a
+transient combat dip cannot cascade/flicker).
+
+**The first cut of this fix FAILED honestly, and the failure is the finding.** Measured in Daytona at
+`0ddea52`: adaptive timeline unchanged (low@17.3 s, minimal@27.3 s, 37.6 % >250 ms). An in-page
+internals trace caught the mechanism: the governor's window is an **arithmetic mean of 1/dt**, which
+async-load frame gaps poison — it reported 14–15 fps on a box sustained at 2–5, and the probe
+disarmed itself at `full` believing the lie. Two corrections in `621f61c`: window fps =
+**frames ÷ window-seconds (harmonic)**, and a "healthy" reading only disarms the probe after the 8 s
+async-world settle. Behaviour proof on the contended host (clock not admissible, behaviour is):
+`minimal` reached at **~12 s vs 27.2 s**, reported fps honest (2–5) throughout.
 
 <!-- PACING_AFTER_TABLE -->
 
 ---
 
-## 6. Dressing kill-or-cure (Director last experiment) — `0ddea52` (fill from fleet2/dress_*)
+## 6. Dressing kill-or-cure (Director last experiment) — `0ddea52`, Daytona, abbey, tier=minimal LOCKED, 2 samples/rung
 
-`?nodress=<name[,..]>` hides scene objects by name at an identical pose + pixel budget. Ladder on the
-abbey pose at matched Mpx, each rung screenshotted to expose whether the removed geometry is invisible
-(free fps) or a real look regression.
+`?nodress=<name[,..]>` hides scene objects by name at an identical pose + pixel budget; every rung is
+screenshotted (`/tmp/opencode/fleet2b_b/dress_*/artifacts/`) to expose whether the removed geometry is
+invisible (free fps) or a real look regression.
 
-<!-- DRESSING_TABLE -->
+| rung (abbey pose) | layers/px @0.55 | fps @0.55 | layers/px @0.45 | fps @0.45 | lastFrameCalls Δ |
+|---|---|---|---|---|---|
+| R0 baseline | 13.71 | **5.0** | 13.71 | **6.4** | — |
+| R1 −skyDome | 12.71 | 5.1 | 12.71 | 6.4 | −1 |
+| R2 −bankDressing | 11.71 | 5.1 | 11.71 | 6.1 | −3 |
+| R3 −sky −banks | 10.71 | 5.1 | 10.71 | 6.3 | −3 |
+| R4 −sky −banks −props | 9.70 | 5.0 | 9.70 | 6.5 | 0 |
+| R5 −all background (dressing+sky+river+forma) | 9.10 | 7.0 | 9.11 | **9.2** | −78 |
+
+**VERDICT = KILL, at both scales.** The four *near-invisible* rungs (sky dome, river banks, one prop
+cluster) strip up to **4.0 of the 13.71 layers/px and buy +0.0–0.1 fps** — coverage reduction does not
+convert to frame rate at the abbey. The remaining cost is the hero `abbey_0/1/2/12/16` chunks +
+terrain fill themselves: irreducible without deleting the hero. Only R5 — deleting **visible** grass,
+trees, river and village props (78 draws) — gains +2.8 fps, and even that still misses 10 at 0.45 and
+is a look regression, not a free lunch. **Resolution is the only pixel lever that exists at the hero
+pose; B1's fps half ships documented NOT MET** unless the governor-policy win (§5) alone clears the
+restated pacing bar.
 
 ---
 
