@@ -1,0 +1,96 @@
+# waygate_arch — Northshire -> Goldshire road waygate: two pale stone piers with
+# quoins and impost caps, stone lentel + keystone + capping slab, Stormwind
+# blue-and-gold pennant on the lintel, two timber lantern posts with glowing
+# lanterns just outside the piers, and an angled fingerpost sign beside the +X pier.
+# Opening axis = local Z (players pass through along +/-Z); presentation/sign side +Z.
+# LORE 2: the south road over the bridge to the pass gate is the way out toward
+# Goldshire — this waygate marks the Goldshire road just north of the pass.
+# CONVENTION: forma is Z-up; game +Z (front) == forma -Y; game X == forma X, the
+# opening runs along forma Y. Datum z0=0 = pier bases. op-level rot() = about origin.
+# Rebuild (repo root):
+#  /usr/local/bin/forma eval --scene --strict --critique \
+#    --out public/models/waygate_arch.glb \
+#    --render tools/forma/renders/waygate_arch-quad.png --view quad --size 512 \
+#    tools/forma/src/waygate_arch.forma
+#  then: --view iso --size 512 --render tools/forma/renders/waygate_arch-iso.png
+#  and:  --view front --size 512 --render tools/forma/renders/waygate_arch-front.png
+
+PX = 2.60                                 # pier centres (opening runs along forma Y)
+PW = 0.90                                 # pier square section
+PH = 2.92                                 # pier height -> clear opening 4.28 x 2.90
+
+# ---- piers (disjoint boxes keep the boolean cheap) ----
+gate_stone_piers = box(PW, PW, PH, at=(PX, 0, PH / 2))
+  | add(box(PW, PW, PH, at=(-PX, 0, PH / 2)))
+  | mat("gate_stone", color=(0.737, 0.761, 0.784))
+
+# ---- plinths + impost caps + mid string course: project front/back, stay flush
+# across the opening so the clear width is never narrowed ----
+gate_stone_trim = box(0.94, 1.14, 0.18, at=(PX, 0, 0.09))
+  | add(box(0.94, 1.14, 0.18, at=(-PX, 0, 0.09)))
+  | add(box(0.94, 1.12, 0.16, at=(PX, 0, 2.86)))
+  | add(box(0.94, 1.12, 0.16, at=(-PX, 0, 2.86)))
+  | add(box(0.96, 1.06, 0.11, at=(PX, 0, 1.48)))
+  | add(box(0.96, 1.06, 0.11, at=(-PX, 0, 1.48)))
+  | mat("gate_stone", color=(0.737, 0.761, 0.784))
+
+# ---- quoins: alternating blocks proud of the pier faces by 0.05 ----
+def q(s) = box(0.32, 0.10, 0.34, at=(s * 2.90, -0.45, 0.30))
+  | add(box(0.32, 0.10, 0.34, at=(s * 2.90, -0.45, 1.10)))
+  | add(box(0.32, 0.10, 0.34, at=(s * 2.90, -0.45, 1.90)))
+  | add(box(0.32, 0.10, 0.34, at=(s * 2.30, -0.45, 2.55)))
+  | add(box(0.10, 0.32, 0.34, at=(s * 3.05, -0.26, 0.70)))
+  | add(box(0.10, 0.32, 0.34, at=(s * 3.05, 0.26, 1.50)))
+  | add(box(0.10, 0.32, 0.34, at=(s * 3.05, -0.26, 2.30)))
+  | add(box(0.10, 0.32, 0.34, at=(s * 2.17, 0.26, 0.70)))
+  | add(box(0.10, 0.32, 0.34, at=(s * 2.17, -0.26, 1.50)))
+  | add(box(0.10, 0.32, 0.34, at=(s * 2.17, 0.26, 2.30)))
+gate_stone_quoins = q(1) | add(q(-1))
+  | mat("gate_stoneDark", color=(0.541, 0.573, 0.604))
+
+# ---- lentel + keystone + capping slab: soffit at z=2.90, top at 3.37 ----
+gate_stone_lintel = box(6.60, 0.94, 0.34, at=(0, 0, 3.07))
+  | add(box(6.74, 1.04, 0.11, at=(0, 0, 3.295)))                # capping slab
+  | add(box(0.62, 1.02, 0.49, at=(0, 0, 3.145)))                 # keystone (soffit flush)
+  | mat("gate_stone", color=(0.737, 0.761, 0.784))
+
+# ---- Stormwind pennant plate on the lintel centre (front face, +Z) ----
+# kept above the soffit (z >= 2.90) so the walk-through clearance stays 2.90 m
+gate_banner_field = box(0.72, 0.07, 0.26, at=(0, -0.525, 3.07))
+  | mat("gate_banner", color=(0.184, 0.306, 0.612))
+gate_banner_gold = box(0.90, 0.05, 0.34, at=(0, -0.485, 3.07))
+  | add(box(0.13, 0.08, 0.13) | rot(0, 45, 0) | move(0, -0.575, 3.07))
+  | mat("gate_gold", color=(0.788, 0.631, 0.235))
+
+# ---- two timber lantern posts just outside the piers, arms over the road ----
+LX = 3.40
+LY = -0.74
+gate_lantern_posts = box(0.15, 0.15, 2.40, at=(LX, LY, 1.20))
+  | add(box(0.15, 0.15, 2.40, at=(-LX, LY, 1.20)))
+  | add(box(0.28, 0.28, 0.14, at=(LX, LY, 0.07)))
+  | add(box(0.28, 0.28, 0.14, at=(-LX, LY, 0.07)))
+  | add(box(0.66, 0.09, 0.09) | rot(0, 16.5, 0) | move(3.11, LY, 2.34))   # angled arm
+  | add(box(0.66, 0.09, 0.09) | rot(0, -16.5, 0) | move(-3.11, LY, 2.34))
+  | add(box(0.32, 0.32, 0.08) | rot(0, 16.5, 0) | move(2.82, LY, 2.44))   # lantern cap
+  | add(box(0.32, 0.32, 0.08) | rot(0, -16.5, 0) | move(-2.82, LY, 2.44))
+  | add(box(0.20, 0.20, 0.10) | rot(0, 16.5, 0) | move(2.82, LY, 2.10))   # lantern sill
+  | add(box(0.20, 0.20, 0.10) | rot(0, -16.5, 0) | move(-2.82, LY, 2.10))
+  | mat("gate_wood", color=(0.541, 0.353, 0.169))
+
+gate_lantern_flame = box(0.22, 0.22, 0.26, at=(2.82, LY, 2.26))
+  | add(box(0.22, 0.22, 0.26, at=(-2.82, LY, 2.26)))
+  | mat("gate_flame", color=(1.0, 0.8, 0.4), emissive=(1.0, 0.75, 0.35),
+        emissive_strength=2.0, roughness=0.35)
+
+# ---- angled fingerpost beside the +X pier, presentation side ----
+SX = 2.98
+SY = -1.00
+def arm(z, a) = extrude2d([(0.0, -0.11), (0.42, -0.11), (0.62, 0.0),
+                          (0.42, 0.11), (0.0, 0.11)], z0=0, z1=0.20)
+  | rot(0, 0, a) | move(SX, SY, z)
+gate_sign = box(0.16, 0.16, 2.24, at=(SX, SY, 1.12))
+  | add(arm(1.92, 202))
+  | add(arm(1.62, -22))
+  | mat("gate_wood", color=(0.541, 0.353, 0.169))
+gate_sign_base = box(0.34, 0.34, 0.16, at=(SX, SY, 0.08))
+  | mat("gate_stone", color=(0.737, 0.761, 0.784))
