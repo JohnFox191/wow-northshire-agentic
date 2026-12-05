@@ -68,6 +68,14 @@ players see NO GL vfx — the root cause of the baseline "invisible swings".
 | Flee trails | real mob.flee rout dust — visible but subtle (P2 polish note); **first-ever flee evidence** (no baseline existed) | P2 |
 | UI-2 cadence | fix direction (sim-event-driven floater expiry) documented for FloatingText owner | open, not mine |
 
+**Director decisions on VFX (recorded so Round 3 does not re-litigate):** peak vfx draw
+calls are 7 flat across tiers **by construction** (constant batches + instanced flames set
+the floor; tiers relieve particle counts) — a `lowFx` flame cap was proposed and **declined**:
+the cloud gate's constraint is fill rate (rendering-off ≈59 fps control) against ~600 scene
+draws, so 7→5–6 draws buys ~1–4% of a non-gating number. VFX wiring merges FIRST post-gate
+with boot-proof on the shipped bundle (forma + vfx groups present, 0 console errors), flame
+block after `game.start()` with the ordering comment, and smoke on the real wiring.
+
 ## 2a. Clock discipline (Director measurement rule, applied in this doc)
 
 Every timing claim here names its clock: **wall** (`performance.now`, CSS animation
