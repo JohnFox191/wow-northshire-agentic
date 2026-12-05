@@ -3,13 +3,20 @@ import type { Game, System, BusEvents } from '../state/types';
 import { PLAYER_NAME, RT, byId, el } from './Runtime';
 
 type Channel = BusEvents['chat']['channel'];
-type Line = { channel: Channel; text: string };
+/** 'info' is a RENDER-side channel only (QA R3 §6): engine/governor notices — "Auto-quality:
+ *  reduced (render scale …)" and friends — keep their bus channel but are filtered out of
+ *  the roleplay log into a quiet Info tab, the way Classic parked system spam out of General. */
+type Line = { channel: Channel | 'info'; text: string };
 
-const TABS: { id: string; label: string; show: Channel[] }[] = [
+/** System lines that are machine notices, not roleplay — routed to Info. */
+const NOTICE = /^(Auto-quality|Auto-attack|\[)/;
+
+const TABS: { id: string; label: string; show: (Channel | 'info')[] }[] = [
   { id: 'all', label: 'All', show: ['system', 'combat', 'quest', 'loot', 'say', 'mob'] },
   { id: 'general', label: 'General', show: ['system', 'quest', 'say', 'mob'] },
   { id: 'combat', label: 'Combat', show: ['combat', 'mob'] },
   { id: 'loot', label: 'Loot', show: ['loot'] },
+  { id: 'info', label: 'Info', show: ['info'] },
 ];
 const MAX_LINES = 80;
 const EMOTES: Record<string, string> = {
@@ -27,6 +34,8 @@ export class Chat implements System {
 
   private lines: Line[] = [];
   private tab = 'all';
+  private infoUnread = 0;
+  private tabBtns = new Map<string, HTMLElement>();
   private body!: HTMLElement;
   private host!: HTMLElement;
   private inputEl!: HTMLDivElement;
@@ -42,6 +51,7 @@ export class Chat implements System {
     for (const t of TABS) {
       const b = el('button', `chat-tab clickable${t.id === 'all' ? ' active' : ''}`, tabs, t.label);
       b.dataset.tab = t.id;
+      this.tabBtns.set(t.id, b);
       b.addEventListener('click', () => this.setTab(t.id));
     }
     this.body = el('div', 'chat-body', host);
@@ -137,6 +147,11 @@ export class Chat implements System {
 
   private setTab(id: string): void {
     this.tab = id;
+    if (id === 'info') {
+      this.infoUnread = 0;
+      const ib = this.tabBtns.get('info');
+      if (ib) ib.textContent = 'Info';
+    }
     for (const b of Array.from(this.host.querySelectorAll('.chat-tab'))) {
       b.classList.toggle('active', (b as HTMLElement).dataset.tab === id);
     }
@@ -146,7 +161,7 @@ export class Chat implements System {
 
   /** Extra emphasis class for a chat line: crits jump off the scroll (lore §8 "crits
    *  emphasised"); a plain "You hit X for N." line stays readable as-is. */
-  private lineClass(channel: Channel, text: string): string {
+  private lineClass(channel: Channel | 'info', text: string): string {
     let cls = `chat-line ch-${channel}`;
     if (/\bcrit/i.test(text)) cls += ' crit';
     return cls;
@@ -155,11 +170,19 @@ export class Chat implements System {
   private push(channel: Channel, text: string): void {
     const last = this.lines[this.lines.length - 1];
     if (last && last.channel === channel && last.text === text) return;   // no "Me run!" spam
-    this.lines.push({ channel, text });
+    // QA R3 §6: governor/diagnostics notices keep the bus but leave the RP scroll — they
+    // live on the quiet Info tab (which dots itself when a notice lands off-tab).
+    const ch: Channel | 'info' = channel === 'system' && NOTICE.test(text) ? 'info' : channel;
+    this.lines.push({ channel: ch, text });
     if (this.lines.length > MAX_LINES) this.lines.shift();
+    if (ch === 'info' && this.tab !== 'info') {
+      this.infoUnread++;
+      const btn = this.tabBtns.get('info');
+      if (btn) btn.textContent = `Info ·${this.infoUnread}`;
+    }
     const def = TABS.find((t) => t.id === this.tab)!;
-    if (def.show.includes(channel)) {
-      el('div', this.lineClass(channel, text), this.body, text);
+    if (def.show.includes(ch)) {
+      el('div', this.lineClass(ch, text), this.body, text);
       while (this.body.children.length > MAX_LINES) this.body.removeChild(this.body.firstChild!);
       this.body.scrollTop = this.body.scrollHeight;
     }
