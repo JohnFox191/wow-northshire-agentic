@@ -1,0 +1,104 @@
+# FORMASPEC — Defias crate + barrel cluster, bandana-draped hero crate
+# Brief: bandit-camp dressing cluster that must read at 15 m — colour pop = blood-red bandana
+# + gold coin spill. Prop language follows the Elwynn camp shots
+# (docs/references/eastvale_camp.jpg): chunky hoop barrels, pale plank crates, a side-lying barrel.
+# Datum: origin = ground at the cluster centre, +Z up in forma (exports Y-up), +X = the side a
+# player walking the camp path sees first. Footprint ~2.4 x 2.0 m, tallest 1.05 m.
+def rect2(a, b) = [(-a, -b), (a, -b), (a, b), (-a, b)]
+
+CRATE = (0.741, 0.620, 0.420)      # pale camp plank (matches the Vineyard crate tint)
+CRATE_D = (0.435, 0.310, 0.157)    # PAL bark/batten brown
+INTERIOR = (0.145, 0.102, 0.055)   # dark inside
+IRON = (0.30, 0.31, 0.33)
+BANDANA = (0.659, 0.196, 0.196)    # PAL.bloodBandana
+BANDANA_D = (0.45, 0.12, 0.12)
+GOLD = (0.788, 0.631, 0.235)       # PAL.goldTrim
+
+# ---------------------------------------------------------------- big closed crate (back left)
+crate_big = box(0.84, 0.84, 0.78, at=(-0.62, -0.34, 0.39), rot=(0, 0, 9))
+  | mat("defias_crate", color=CRATE, roughness=0.9)
+crate_big_battens = box(0.9, 0.9, 0.09, at=(-0.62, -0.34, 0.76), rot=(0, 0, 9))
+  | add(box(0.9, 0.9, 0.08, at=(-0.62, -0.34, 0.05), rot=(0, 0, 9)))
+  | add(box(0.88, 0.11, 0.16, at=(-0.62, -0.72, 0.42), rot=(0, 0, 9)))
+  | add(box(0.88, 0.11, 0.16, at=(-0.62, 0.04, 0.42), rot=(0, 0, 9)))
+  | add(box(0.11, 0.88, 0.16, at=(-0.2, -0.34, 0.42), rot=(0, 0, 9)))
+  | add(box(0.11, 0.88, 0.16, at=(-1.04, -0.34, 0.42), rot=(0, 0, 9)))
+  | add(box(0.1, 0.1, 0.78, at=(-0.2, -0.72, 0.39), rot=(0, 0, 9)))
+  | add(box(0.1, 0.1, 0.78, at=(-1.04, 0.04, 0.39), rot=(0, 0, 9)))
+  | mat("defias_crate_dark", color=CRATE_D, roughness=0.92)
+
+# ---------------------------------------------------------------- small open crate + lid leaning on the big crate
+crate_open = box(0.64, 0.64, 0.44, at=(0.1, -0.76, 0.22), rot=(0, 0, -17))
+  | cut(box(0.54, 0.54, 0.4, at=(0.1, -0.76, 0.34), rot=(0, 0, -17)))
+  | mat("defias_crate", color=CRATE, roughness=0.9)
+crate_open_void = box(0.52, 0.52, 0.22, at=(0.1, -0.76, 0.15), rot=(0, 0, -17))
+  | mat("defias_interior", color=INTERIOR, roughness=0.98)
+crate_open_rims = box(0.68, 0.68, 0.07, at=(0.1, -0.76, 0.43), rot=(0, 0, -17))
+  | cut(box(0.52, 0.52, 0.3, at=(0.1, -0.76, 0.43), rot=(0, 0, -17)))
+  | add(box(0.08, 0.08, 0.44, at=(-0.18, -1.05, 0.22), rot=(0, 0, -17)))
+  | add(box(0.08, 0.08, 0.44, at=(0.38, -0.47, 0.22), rot=(0, 0, -17)))
+  | mat("defias_crate_dark", color=CRATE_D, roughness=0.92)
+crate_lid = box(0.66, 0.5, 0.06, at=(0.74, -1.06, 0.26), rot=(62, 0, -34))
+  | add(box(0.7, 0.09, 0.08, at=(0.79, -1.15, 0.42), rot=(62, 0, -34)))
+  | mat("defias_crate_dark", color=CRATE_D, roughness=0.92)
+
+# ---------------------------------------------------------------- barrels: one stood, one on its side
+_barrel = revolve([(0.0, 0.0), (0.22, 0.0), (0.30, 0.17), (0.34, 0.36), (0.30, 0.55), (0.22, 0.72), (0.0, 0.72)], segs=12)
+barrel_stood = _barrel | move(0.68, 0.46, 0)
+  | mat("defias_crate", color=CRATE, roughness=0.9)
+barrel_hoops = cyl(0.29, 0.05, segs=12, at=(0.68, 0.46, 0.1))
+  | add(cyl(0.352, 0.055, segs=12, at=(0.68, 0.46, 0.36)))
+  | add(cyl(0.29, 0.05, segs=12, at=(0.68, 0.46, 0.62)))
+  | mat("defias_iron", color=IRON, metallic=0.7, roughness=0.5)
+barrel_stood_lid = cyl(0.235, 0.05, segs=12, at=(0.68, 0.46, 0.73))
+  | add(cyl(0.235, 0.04, segs=12, at=(0.68, 0.46, 0.005)))
+  | mat("defias_crate_dark", color=CRATE_D, roughness=0.92)
+_sidebarrel = revolve([(0.0, 0.0), (0.2, 0.0), (0.27, 0.15), (0.30, 0.33), (0.27, 0.51), (0.2, 0.66), (0.0, 0.66)], segs=12)
+  | rot(0, 90, 0)
+barrel_lying = _sidebarrel | move(-0.02, 0.96, 0.3) | rot(0, 0, -12)
+  | mat("defias_crate", color=CRATE, roughness=0.9)
+barrel_lying_hoop = cyl(0.262, 0.05, segs=12, axis=x, at=(0.13, 0.96, 0.3))
+  | add(cyl(0.312, 0.055, segs=12, axis=x, at=(0.32, 0.96, 0.3)))
+  | add(cyl(0.262, 0.05, segs=12, axis=x, at=(0.51, 0.96, 0.3)))
+  | rot(0, 0, -12)
+  | mat("defias_iron", color=IRON, metallic=0.7, roughness=0.5)
+barrel_lying_end = cyl(0.21, 0.05, segs=12, axis=x, at=(0.0, 0.97, 0.3), rot=(0, 0, -12))
+  | mat("defias_crate_dark", color=CRATE_D, roughness=0.92)
+
+# ---------------------------------------------------------------- hero crate with the blood-bandana half-drape
+band_crate = box(0.72, 0.72, 0.68, at=(0.0, 0.06, 0.34), rot=(0, 0, -6))
+  | mat("defias_crate", color=CRATE, roughness=0.9)
+band_crate_battens = box(0.76, 0.76, 0.08, at=(0.0, 0.06, 0.66), rot=(0, 0, -6))
+  | add(box(0.76, 0.76, 0.07, at=(0.0, 0.06, 0.045), rot=(0, 0, -6)))
+  | add(box(0.76, 0.1, 0.14, at=(0.0, -0.26, 0.36), rot=(0, 0, -6)))
+  | add(box(0.1, 0.76, 0.14, at=(0.27, 0.06, 0.36), rot=(0, 0, -6)))
+  | mat("defias_crate_dark", color=CRATE_D, roughness=0.92)
+# cloth: covers the back half of the lid, folds over the back edge, tail hangs down the side
+bandana = loft([(0.6, rect2(0.38, 0.38)), (0.68, rect2(0.39, 0.36)), (0.74, rect2(0.36, 0.2)), (0.75, rect2(0.3, 0.06))])
+  | move(0.0, 0.16, 0.02) | rot(0, 0, -6)
+  | mat("defias_bandana", color=BANDANA, roughness=0.95)
+bandana_skirt = box(0.66, 0.06, 0.34, at=(0.0, 0.42, 0.52), rot=(0, 0, -6))
+  | add(box(0.24, 0.055, 0.26, at=(0.26, 0.44, 0.34), rot=(0, 0, -6)))
+  | add(box(0.22, 0.055, 0.2, at=(-0.24, 0.43, 0.4), rot=(0, 0, -6)))
+  | mat("defias_bandana", color=BANDANA, roughness=0.95)
+bandana_tail = box(0.2, 0.05, 0.4, at=(0.33, 0.24, 0.34), rot=(0, 26, 16))
+  | add(box(0.17, 0.05, 0.3, at=(0.44, 0.14, 0.16), rot=(0, 40, 26)))
+  | mat("defias_bandana_dark", color=BANDANA_D, roughness=0.95)
+bandana_knot = box(0.17, 0.15, 0.14, at=(0.3, 0.3, 0.58), rot=(12, 0, 24))
+  | mat("defias_bandana_dark", color=BANDANA_D, roughness=0.95)
+bandana_hem = box(0.62, 0.09, 0.05, at=(0.0, 0.02, 0.75), rot=(0, 0, -6))
+  | add(box(0.62, 0.05, 0.09, at=(0.0, 0.4, 0.68), rot=(0, 0, -6)))
+  | mat("defias_bandana_dark", color=BANDANA_D, roughness=0.95)
+
+# ---------------------------------------------------------------- coin spill + loose planks
+coin = cyl(0.055, 0.022, segs=8)
+  | mat("defias_gold", color=GOLD, metallic=0.9, roughness=0.28)
+coins = inst(coin, at=[(0.42, -1.02, 0.02), (0.52, -0.9, 0.03), (0.33, -1.12, 0.02),
+                       (0.62, -1.08, 0.05), (0.5, -1.2, 0.02), (0.7, -0.96, 0.02),
+                       (-0.62, 0.72, 0.02), (-0.48, 0.82, 0.02)],
+  rot=[(4, 12, 20), (-6, 20, 40), (10, -8, 0), (0, 0, 18), (14, 6, 30), (-10, 14, 8),
+       (6, -12, 24), (-4, 8, 44)], group="defias/coins")
+planks = box(1.05, 0.16, 0.05, at=(-1.0, 0.62, 0.05), rot=(0, 0, 34))
+  | add(box(0.78, 0.15, 0.05, at=(-1.16, 0.4, 0.1), rot=(0, 0, 62)))
+  | add(box(0.66, 0.14, 0.05, at=(1.0, -0.42, 0.04), rot=(0, 0, -12)))
+  | mat("defias_crate_dark", color=CRATE_D, roughness=0.95)

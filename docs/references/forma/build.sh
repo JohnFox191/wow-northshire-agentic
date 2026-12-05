@@ -24,18 +24,28 @@ ln, ty = struct.unpack('<II', d[12:20])
 j = json.loads(d[20:20 + ln])
 tris = verts = mats = prims = 0
 meshes = j.get('meshes', [])
-for m in meshes:
+mt = {}
+for idx, m in enumerate(meshes):
+    t = 0
     for pr in m['primitives']:
         prims += 1
         acc = j['accessors'][pr['indices']]
-        tris += acc['count'] // 3
+        t += acc['count'] // 3
         if 'POSITION' in pr['attributes']:
             verts += j['accessors'][pr['attributes']['POSITION']]['count']
-    for pr in m['primitives']:
-        pass
+    mt[idx] = t
+    tris += t
+    m['name'] = m.get('name', f'mesh{idx}')
 mats = len(j.get('materials', []))
 kb = os.path.getsize(p) / 1024.0
-inst = sum(1 for n in j.get('nodes', []) if 'mesh' in n)
-print(f"{os.path.basename(p)}: {kb:.1f} KB  tris={tris} verts={verts} prims={prims} meshes={len(meshes)} mats={mats} nodes={inst}")
-print(f"budget: {'OK' if tris < 3000 and kb < 150 else 'OVER'} (tris<3000, <150KB)")
+# drawn tris = every mesh instance actually referenced by a node (instancing shares geometry)
+drawn = 0
+nodes = j.get('nodes', [])
+for n in nodes:
+    if 'mesh' in n:
+        drawn += mt.get(n['mesh'], 0)
+drawn = max(drawn, tris)
+print(f"{os.path.basename(p)}: {kb:.1f} KB  unique_tris={tris} drawn_tris={drawn} verts={verts}")
+print(f"           prims={prims} meshes={len(meshes)} mats={mats} nodes={len(nodes)}")
+print(f"budget: {'OK' if drawn < 3000 and kb < 150 else 'OVER'} (drawn tris<3000, <150KB)")
 PY
