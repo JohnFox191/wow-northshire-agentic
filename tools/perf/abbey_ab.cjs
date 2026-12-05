@@ -118,7 +118,8 @@ const INIT = () => {
               const V = g.camera.position.constructor; const M = g.camera.matrixWorld.constructor;
               const m = new M(); const pts = [];
               g.scene.traverse((o) => {
-                if (!o.isInstancedMesh || !o.material || !(o.material.alphaTest > 0.3) || o.count < 50) return;
+                // identical candidate rule on BOTH arms (see abbey_gate.cjs): material + size only
+                if (!o.isInstancedMesh || !o.material || !(o.material.alphaTest > 0.3) || o.count < 1) return;
                 if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
                 const bs = o.geometry.boundingSphere; if (!bs || bs.radius < 1.8) return;
                 o.updateWorldMatrix(true, false);

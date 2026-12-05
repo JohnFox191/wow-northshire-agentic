@@ -27,8 +27,9 @@ def main() -> int:
     ap.add_argument("--new", required=True, help="host dir of the NEW dist")
     ap.add_argument("--out", required=True, help="host output dir")
     ap.add_argument("--name", default="perf-abbey-lod-ab")
-    ap.add_argument("--mode", choices=["ab", "gate"], default="ab",
-                    help="ab = interleaved A/B of both dists; gate = cost hide-ladder / conditions on --new only")
+    ap.add_argument("--mode", choices=["ab", "gate", "smoke"], default="ab",
+                    help="ab = interleaved A/B of both dists; gate = cost hide-ladder / conditions on --new only; "
+                         "smoke = tools/gameplay_smoke.cjs against --new's dist (real gameplay, not fps)")
     ap.add_argument("--cpu", type=int, default=4)
     ap.add_argument("--mem", type=int, default=8)
     ap.add_argument("--disk", type=int, default=10)
@@ -46,9 +47,10 @@ def main() -> int:
     subprocess.run(["rm", "-rf", str(stage)], check=False)
     (stage / "dist_base").mkdir(parents=True); (stage / "dist_new").mkdir(parents=True)
     subprocess.run(f"cp -r {base}/. {stage}/dist_base/ && cp -r {new}/. {stage}/dist_new/ "
-                   f"&& cp {here}/abbey_ab.cjs {here}/abbey_gate.cjs {stage}/", shell=True, check=True)
+                   f"&& cp {here}/abbey_ab.cjs {here}/abbey_gate.cjs {here}/run_with_dist.cjs "
+                   f"{here}/../gameplay_smoke.cjs {stage}/", shell=True, check=True)
     tar = out / "ab_stage.tar.gz"
-    subprocess.run(f"tar -czf {tar} -C {stage} dist_base dist_new abbey_ab.cjs abbey_gate.cjs", shell=True, check=True)
+    subprocess.run(f"tar -czf {tar} -C {stage} dist_base dist_new abbey_ab.cjs abbey_gate.cjs run_with_dist.cjs gameplay_smoke.cjs", shell=True, check=True)
     log(f"[stage] {tar.stat().st_size/1e6:.1f} MB")
 
     from daytona import Daytona, DaytonaConfig
@@ -102,19 +104,32 @@ def main() -> int:
                "N": os.environ.get("N", "2"), "VIEWS": os.environ.get("VIEWS", "abbey,approach"),
                "CONDITIONS": os.environ.get("CONDITIONS", "low:0.65;full:1.0")}
         log(f"[scenario] env {env} mode={a.mode}")
-        cmd = ("cd /app && node abbey_ab.cjs /app/dist_base /app/dist_new /app/out" if a.mode == "ab"
-               else 'cd /app && DIST=/app/dist_new PORT=4711 node abbey_gate.cjs "" /app/out')
-        r = sb.process.exec(cmd, cwd="/app", env=env, timeout=int(a.budget - (time.time() - t0) - 60))
-        log("[scenario output]\n" + (r.result or "")[-6000:])
-        listing = run("cd /app/out && ls -1", 60, check=False)
+        if a.mode == "smoke":
+            # gameplay_smoke.cjs requires playwright-core by ABSOLUTE host path; make that
+            # path real in the sandbox instead of editing a shared tool for the cloud.
+            run("mkdir -p /usr/local/lib/node_modules && ln -sfn /app/node_modules/playwright-core "
+                "/usr/local/lib/node_modules/playwright-core && test -d /usr/local/lib/node_modules/playwright-core && echo SHIM_OK", 60)
+            cmd = ('cd /app && mkdir -p playtests/dev && DIST=/app/dist_new PORT=4173 node run_with_dist.cjs '
+                   '-- node gameplay_smoke.cjs %URL%')
+            r = sb.process.exec("cd /app && DIST=/app/dist_new PORT=4173 node run_with_dist.cjs -- node gameplay_smoke.cjs http://127.0.0.1:4173/?nosave=1",
+                                cwd="/app", env={"NODE_PATH": "/app/node_modules"},
+                                timeout=int(a.budget - (time.time() - t0) - 60))
+            log("[scenario output tail]\n" + (r.result or "")[-5000:])
+        else:
+            cmd = ("cd /app && node abbey_ab.cjs /app/dist_base /app/dist_new /app/out" if a.mode == "ab"
+                   else 'cd /app && DIST=/app/dist_new PORT=4711 node abbey_gate.cjs "" /app/out')
+            r = sb.process.exec(cmd, cwd="/app", env=env, timeout=int(a.budget - (time.time() - t0) - 60))
+            log("[scenario output]\n" + (r.result or "")[-6000:])
+        listing = run("cd /app/out && ls -1", 60, check=False) if a.mode != "smoke" else run("cd /app && ls -1 playtests/dev", 60, check=False)
         for f in [n.strip() for n in listing.splitlines() if n.strip()]:
             try:
-                data = sb.fs.download_file(f"/app/out/{f}")
+                remote = f"/app/out/{f}" if a.mode != "smoke" else f"/app/playtests/dev/{f}"
+                data = sb.fs.download_file(remote)
                 (out / f).write_bytes(data if isinstance(data, (bytes, bytearray)) else str(data).encode())
-                log(f"[download] /app/out/{f}")
+                log(f"[download] {remote}")
             except Exception as e:  # noqa: BLE001
                 log(f"[download] {f} failed: {e}")
-        res = out / ("ab_results.json" if a.mode == "ab" else "gate_results.json")
+        res = out / ("ab_results.json" if a.mode == "ab" else "gate_results.json" if a.mode == "gate" else "3b_smoke.json")
         if res.exists():
             print(json.dumps(json.loads(res.read_text())))
         return 0

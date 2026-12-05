@@ -226,7 +226,11 @@ const INIT_SCRIPT = () => {
           const V = g.camera.position.constructor; const M = g.camera.matrixWorld.constructor;
           const m = new M(); const pts = [];
           g.scene.traverse((o) => {
-            if (!o.isInstancedMesh || !o.material || !(o.material.alphaTest > 0.3) || o.count < 50) return;
+            // Candidates must be IDENTICAL between builds: filter on material + card size only.
+            // (A count>50 filter here silently broke pose parity: chunking splits a 60-instance
+            // canopy mesh into cells of 1-15, so the chunked build found different trees than
+            // the base — an A/B of two different cameras, not of two builds.)
+            if (!o.isInstancedMesh || !o.material || !(o.material.alphaTest > 0.3) || o.count < 1) return;
             if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
             const bs = o.geometry.boundingSphere; if (!bs || bs.radius < 1.8) return;   // leaf-scale, not grass
             o.updateWorldMatrix(true, false);

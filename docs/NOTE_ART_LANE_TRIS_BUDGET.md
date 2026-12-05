@@ -21,7 +21,26 @@ same screen area and `DoubleSide` disables back-face culling, so **every leaf/gr
 runs the alpha-tested Lambert shader twice**. A single-winding card + the same 2-sided material
 is a guaranteed halving of that card's overdraw, with zero art change.
 
+## Measured fill attribution at the Abbey gate hero pose (this branch, `?tier=low&scale=0.65`)
+
+Per-frame overdraw layers/px by hide-ladder (exact per-frame geometry census, not fps):
+
+| system | layers/px of the 17.5 total | note |
+|---|---|---|
+| **abbey (the building itself)** | **8.8** | the hero frame's #1 cost: at ~55 % screen coverage the nave/transept stack draws ~16 surfaces per pixel (both wall skins, inner+outer roof, floor, tiers, dome ×2 via `twoSided`, lancet/rose glass) |
+| terrain (chunked) | 3.4 | far hills, mostly early-Z-rejected opaque |
+| river + vineyard + mine | 2.4 | vine crosses ×`twoSided` |
+| dressing (my set, post-LOD) | 1.9 | was ~7.2 on `origin/main` |
+| sky dome | 1.0 | one full-screen pass — worth trying an unlit `MeshBasicMaterial` dome |
+| formaProps, roads | ≈ 0 | fine |
+
+**If the Abbey building halves its 8.8 layers (single-winding dome/glass, cull the inner roof
+and the far wall skin where the outer one is opaque, drop the nave floor from outside views),
+that is worth more at this pose than everything else combined.** That geometry is your file;
+my lane cannot reach it without editing `Abbey.ts`, which is not mine.
+
 ## For the ART lane (your files — untouched by me)
+
 
 Highest-value sites, biggest first (counts at `?tier=low`, scene census on this branch):
 
