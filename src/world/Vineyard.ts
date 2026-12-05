@@ -108,9 +108,10 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
   // ---- red barn
   const bx = v.x - 22, bz = v.z - 6;
   const by = groundHeight(bx, bz);
-  const barnWall = lam('barnRed', { color: 0x8d3b32 });
-  const barnTrim = lam('barnTrim', { color: 0xe8e0cf });
-  const barnRoof = lam('barnRoof', { map: mats.roofTex, color: 0x9a5f45 });
+  // NOTES_MINE_CAMPS measured: wall maroon-red #8A3324, shingle roof #482B2E, cream-tan trim
+  const barnWall = lam('barnRed', { color: 0x8a3324 });
+  const barnTrim = lam('barnTrim', { color: 0xc9a06a });
+  const barnRoof = lam('barnRoof', { map: mats.roofTex, color: 0x482b2e });
   k.box(barnWall, 15, 6.2, 10, { p: [bx, by + 3.1, bz] }, 2, 1);
   k.gableT(barnWall, 'limestone', 10, 3.1, 0.4, { p: [bx, by + 6.2, bz - 4.9], r: [0, Math.PI / 2, 0] }, 2, 1);
   k.gableT(barnWall, 'limestone', 10, 3.1, 0.4, { p: [bx, by + 6.2, bz + 4.9], r: [0, Math.PI / 2, 0] }, 2, 1);

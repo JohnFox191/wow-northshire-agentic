@@ -32,7 +32,7 @@ export function buildSky(mats: Mats): Sky {
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(300, 18, 14),
-    uni('skyDome', { map: tex, side: THREE.BackSide, fog: false })
+    uni('skyDome', { map: tex, side: THREE.BackSide, fog: false, depthWrite: false })
   );
   dome.name = 'skyDome';
   g.add(dome);
