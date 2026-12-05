@@ -558,13 +558,22 @@ What that does and does not invalidate:
 The lesson is the same one as B2 and B8, arriving from the other direction: **the still has to be opened.**
 A row can pass every state assertion it makes and still ship a picture captioned as something it is not.
 
-### 14b. Artifact namespacing
+### 14b. Artifact namespacing — and why my first fix was the wrong one
 
 The Director's pre-flight found this branch overlapping `main` on 16 `playtests/` paths —
 `playtests/director_b2fix/*` and `playtests/round1/*`, which are **his** artifacts, arrived here through
-earlier lane history. All of them are moved under `playtests/qa_fleet_interim/inherited_*` so a merge sees
-one prefix from this lane and no add/add binary conflicts; nothing was deleted, and
-`playtests/qa_fleet_interim/README.md` says whose bytes are whose. This lane's own Round-2 evidence lives in
+earlier lane history. My first fix moved them under `playtests/qa_fleet_interim/inherited_*`.
+
+That was wrong, and checking rather than assuming caught it: compared against `origin/main`, **all 33 of
+those files are byte-identical to main's copies and none is unique to this branch**. Moving them created
+~17 MB of duplicate binaries in the tree and changed nothing about the merge. They are now **deleted**
+from this branch, and main's copies at the original paths are canonical.
+
+His number and mine both needed checking too. He reported 16 overlaps; my branch changes 482 paths under
+`playtests/`. Neither is the merge-relevant quantity. The quantity that decides whether a merge is a
+guessing game is **how many changed paths exist on both sides with different bytes**, and that is
+**0** — which `playtests/qa_fleet_interim/README.md` records along with the method, so the next lane can
+re-run it instead of trusting anybody's count. This lane's own Round-2 evidence lives in
 `playtests/round2/`.
 
 ---

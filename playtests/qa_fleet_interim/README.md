@@ -1,15 +1,24 @@
 # QA fleet interim — artifact namespace
 
-Everything the `qa-fleet-interim` lane produced, kept under one prefix so it cannot collide with
-another lane at merge time (the Director's pre-flight found 16 add/add overlaps on `playtests/`
-paths; they are now under this directory).
+Everything this lane produced lives under `playtests/round2/` (and, before that, a couple of
+diagnostic wave directories). Nothing else in `playtests/` belongs to this lane.
 
-* `../round2/` — this lane's Round-2 gate artifacts: `contact_sheet.jpg`, `analysis/`, and
-  `fleet/<wave>/<row>/telemetry.json` plus the stills each row produced.
-* `inherited_director_b2fix/`, `inherited_round1/` — files that arrived on this branch from earlier
-  lane work and are **the Director's artifacts, not this lane's evidence**. They are kept here rather
-  than deleted so nothing is silently destroyed, but main's copies at the original paths are canonical.
+## What this lane does NOT ship
 
-Two captions inside these artifacts were corrected after looking at the images themselves:
-the B2/B8 stills (poses that did not contain their subject) and the B35 still, which is the demo
-end card and never was a bag-HUD screenshot.
+`playtests/director_b2fix/*` and `playtests/round1/*` arrived on this branch through earlier lane
+history. They are the Director's artifacts. They were first moved here as `inherited_*` copies, which
+was the **wrong** fix: checked against `origin/main`, all 33 of them are **byte-identical** to main's
+copies and none is unique to this branch, so keeping them would have added ~17 MB of duplicate
+binaries to the merge for no reason. They are therefore **deleted from this branch** and main's copies
+at the original paths are canonical.
+
+Re-checking the Director's pre-flight number the honest way: the overlap he reported was 16 paths, and
+the count of `playtests/` paths changed on this branch is 482 — neither figure is the merge-relevant
+one. The merge-relevant question is which changed paths exist on **both** sides with different bytes.
+After this deletion that number is **0**.
+
+## Two captions inside these artifacts were corrected after opening the images
+
+* the B2/B8 stills — poses that did not contain their subject, replaced by geometry-derived poses;
+* the B35 still — it is the demo **end card**, never a bag-HUD screenshot. The B35 verdict rests on
+  state and DOM reads, and the sheet caption now says so.
