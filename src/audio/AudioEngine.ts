@@ -43,12 +43,17 @@ export class AudioEngine implements System {
   private riverGain: GainNode | null = null;
   private windGain: GainNode | null = null;
   private choirGain: GainNode | null = null;
+  /** A3 (AUDIT_AUDIO): cues emitted before the gesture gate (e.g. `boot` from
+   *  BootCard, ~60 ms before enableFromGesture) are buffered and flushed once the
+   *  context exists — the boot sting is now genuinely audible without touching BootCard. */
+  private static readonly MAX_PENDING = 8;
+  private pendingCues: Array<{ name: SfxName; when: number }> = [];
 
   init(game: Game): void {
     this.game = game;
     RT.audio = this;
 
-    game.bus.on('sfx', (p) => this.sfx(p.name));
+    game.bus.on('sfx', (p) => this.sfx(p.name as SfxName));
     game.bus.on('quest.turnedIn', (p) => { if (p.quest === 'grape_manifest') this.sfx('bell_toll'); });
     // A1/A2 (AUDIT_AUDIO): the old `mob.aggro`→wolf_bark and `death.released`→levelup_soft
     // handlers are DELETED — the data-driven `aggroSfx` path (Enemy/spawns) and Combat's
@@ -100,12 +105,15 @@ export class AudioEngine implements System {
       this.ambBus.connect(this.master);
 
       this.sfxBank = new SfxBank({ ctx: this.ctx, out: this.master });
-      void this.ctx.resume();
+      this.ctx.resume().catch(() => { /* autoplay policy edge: stay silent, stay alive */ });
       if (!isHeadless()) this.startBeds();
       if (!isHeadless()) {
-        this.musicBus.gain.linearRampToValueAtTime(0.5, this.ctx.currentTime + 3);
+        this.musicBus.gain.linearRampToValueAtTime(0.55, this.ctx.currentTime + 3);
         this.started = true;
       }
+      // A3: flush cues buffered before the gate — the `boot` sting finally gets heard.
+      const pending = this.pendingCues.splice(0, this.pendingCues.length);
+      for (const c of pending) this.sfx(c.name, Math.max(c.when, 0.08));
     } catch {
       this.ctx = null;   // headless/no-audio environments: stay silent, stay alive
     }
@@ -361,7 +369,12 @@ export class AudioEngine implements System {
 
   sfx(name: SfxName, when = 0): void {
     if (!this.ctx || !this.sfxBank) {
-      if (!this.enabled) return;
+      // Pre-gesture (or after an enable failure). Before the gate we buffer a small
+      // FIFO so the first sounds of the session (the `boot` sting above all) survive
+      // the emit-ordering race; after a failed enable we stay silent like before.
+      if (!this.enabled && this.pendingCues.length < AudioEngine.MAX_PENDING) {
+        this.pendingCues.push({ name, when });
+      }
       return;
     }
     if (this.deduped(name, performance.now())) return;
