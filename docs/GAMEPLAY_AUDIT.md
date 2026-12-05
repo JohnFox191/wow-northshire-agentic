@@ -766,6 +766,100 @@ silently produce no-clicks for anyone who guesses.** Run J's `NOTE projection-he
 every future run, so if the seam ever moves under the fleet the number moves in the log instead of turning
 into somebody's mystery red.
 
+## 11h. Re-anchor on `main` `c1af75c` — the fleet's only code collision, and two findings it produced
+
+The integration pre-flight flagged this branch as the fleet's only **code** overlap (2 files). Measured
+before touching anything: `git diff HEAD origin/main -- src/combat/Combat.ts` is **empty** — GAME-KEY1 is
+shipped at `main:src/combat/Combat.ts:557` (`if (this.gcd > 0.02 && def.id !== 'auto_attack')`), so that
+half of the "collision" was content-identical and there was nothing to negotiate. The harness was the real
+one, and `main` had been rewritten. I merged with `-X theirs` so **main wins both code overlaps**, and
+verified nothing of main's machinery was lost: `fail === true` (1), `unmeasurable` (5), `FPS_ADMISSIBLE` (4),
+`fps_admissible` (1), `buildClass` (1), `GIT_SHA` (1), `JSON.stringify(info` (2), seam-projected corpse click
+(2) — all present in the merged copy. After the merge `git diff HEAD origin/main -- src/` is empty: **this
+branch's `src/` is byte-identical to `main`'s.**
+
+**What main's rewrite had silently dropped: this lane's two keybind oracles.** `check('Digit5 is Bandage: one
+press consumes exactly one healing charge')` and `check('the auto-attack toggle flips OFF and back ON while
+the GCD is running (GAME-KEY1)')` were absent from main's file — i.e. **main shipped the GAME-KEY1 fix with
+no oracle guarding the regression**, the one thing that oracle was written the moment it shipped to catch.
+They came back through the merge (89 → 91 check call sites). Eleven main-only lines are deliberately
+superseded by my copy, all strictly-stricter-driver edits with assertions untouched: main's single
+`press('Tab')` (mine re-taps ≤ 3, because one keypress into a 9-12 fps loop can land outside the target
+radius) and main's `if (!q || !q.inFront)` gates (mine is `settledPos()`: aim + two-sample settle + viewport
+bounds). Same class of loss as B36 one layer up: a rewrite that re-derives a file discards the coverage
+encoded in the old one.
+
+### GAME-ACC1 — `main`'s new admissible tally books unbucketed rows as PASSes (found in main's own JSON)
+
+Not inferred — read out of `playtests/dev/3b_smoke.json` that main's own run wrote:
+
+```
+pass=83  fail=4  unmeasurable=1  total=88  admissible=87
+rows with ok === true: 81
+rows printed "UNMEASURABLE" in the console but counted in NO bucket:
+  zone label reads Elwynn forest   ok=false fail=false unmeasurable=false
+  zone label follows the player    ok=false fail=false unmeasurable=false
+```
+
+Three lines of the tri-state do not agree with each other:
+
+```js
+const state = ok === true ? 'PASS' : ok === false ? 'FAIL' : 'UNMEASURABLE';   // any non-boolean → UNMEASURABLE
+results.push({ ..., unmeasurable: ok === null, ... });                          // but only null is counted that way
+pass: admissible - fails.length                                                 // so every unbucketed row is a PASS
+```
+
+`check('zone label reads Elwynn forest', await page.evaluate(() => (...).textContent))` passes a **string**:
+`state` prints `UNMEASURABLE`, `unmeasurable` is `false`, `fail` is `false`, and `admissible − fails` books it
+as a pass. So the headline overstates by exactly the number of such rows — **2 here** — and the log and the
+tally disagree in the same file, in the same run. This is the mirror of the hazard the Director named
+(`!null` counting a third state as FAIL): the positive side is `truthy-non-boolean` counting as PASS. The
+quoted baseline **85/85 admissible** contains those same two phantom passes; the honest form is
+**83 adjudicated passes + 2 mislabelled + 1 UNMEASURABLE**. Fix is one line plus two call sites:
+`pass: results.filter(r => r.ok === true).length` with `admissible = pass + fail`, and make `check()` shout
+when `typeof ok` is neither `boolean` nor `null`; the two zone-label calls should compare (`=== 'Elwynn
+Forest'`) so they are oracles again rather than truthiness probes. Filed as **GAME-ACC1**, proposed not
+applied — it is main's copy of the file.
+
+### The corpse trio on `main`: not my stale fork, and my block is not the fix
+
+Both arms, same box, same bundle (`src/` identical to main), minutes apart, **n = 1 each** — which by the
+Director's own new rule means they may only raise a question:
+
+| arm | result | corpse trio |
+|---|---|---|
+| pristine `main` harness (`main_harness_pristine.cjs`, `BUILD_CLASS=main-pristine-harness`) | **79/85 admissible**, 1 UNMEASURABLE | **FAIL**, `NOTE projection not settled (drift 13px)` |
+| merged branch copy (main's block + my 2 oracles + 3 gates) | 83/87 admissible, 1 UNMEASURABLE | **FAIL**, `drift 9px`, `WARN projection-contract: 1` off-window projection |
+| candidate: my `settledPos` aim+settle block restored | 80/87 admissible | **FAIL**, and it added two more reds (`tooltip ×2`, GAME-KEY1/B14 pair) |
+
+So the residual is reproducible **in main's own file against main's own build** — this lane's fork is not
+the variable, and neither is my aim/settle block, which I therefore **reverted rather than shipped**: an
+unproven diff against a file the coordinator just rewrote is exactly the move the standing rule forbids.
+Re-measured on this build with the lane's own instruments: the height gap persists (`gap = 312 px` between
+`screenPos(x,0.35,z)` and `enemyScreenPos(id)`), and **neither** pixel opens the window while `E` on the same
+corpse does. That is consistent with the fleet's 14-pick-confirmed evidence (4 opened, 6 legitimate `Empty.`,
+4 dropped) and with the Director's re-opening of B38: the seam fix was real, and it is not the mechanism.
+
+**One silent drop path, found by reading, ranked against that evidence** (`Combat.ts:243-250`):
+
+```js
+const clicks = this.ownClicks;
+this.ownClicks = [];                                            // queue drained FIRST
+for (const click of clicks) {
+  if (RT.phase !== 'play' || this.playerDead) continue;          // then every click destroyed, no trace
+```
+
+A click that lands on a frame where the player is dead or the phase is not `play` is **destroyed after the
+drain** — no chat, no sfx, no sentinel, nothing in the log. The fleet's own failure cluster was described as
+"a mid-suite player-death run", so this is a live candidate for their 4 dropped clicks; it is also the only
+one of the three corpse branches that leaves **no** observable, since `Loot.openLoot`'s refusal prints
+`Empty.` and `corpseAt` requires `!vanished`. **Not** a cause, checked and dismissed: `isCleanClick`
+deliberately allows synthetic clicks (`if (!d) return true`), and `find()` searches all mobs, corpses
+included. And in my own probe the player was demonstrably alive, because `E` opened the window moments later
+— so the dead-frame gate does not explain *my* failure, and I am not claiming it does. The remaining
+hypotheses (what the ray actually returns at that NDC) cannot be separated without **HOOK-PICK**, which the
+fleet's data now wants for the same reason.
+
 ## 12. Open, outside this lane
 
 Two rows in this table were **my own mis-specifications**, corrected here rather than left for

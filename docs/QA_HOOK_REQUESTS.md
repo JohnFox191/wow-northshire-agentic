@@ -288,6 +288,18 @@ disc paints on the first counted frames instead of trusting a fixed sleep; the o
 
 ---
 
+
+### C8 · GAME-ACC1 — the smoke suite's own tally books unbucketed rows as passes (P1, found in main's JSON)
+
+`tools/gameplay_smoke.cjs` on `main` prints `UNMEASURABLE` for any `ok` that is not exactly `true` or
+`false`, counts only `ok === null` as unmeasurable, and computes `pass: admissible - fails.length`. Any
+third-state row therefore **lands in no bucket and is counted as a pass**. Measured from the run main
+itself wrote (`playtests/dev/3b_smoke.json`): `pass=83` while 81 rows have `ok === true`; the two
+`zone label` rows are `ok=false fail=false unmeasurable=false`. Proposed one-line fix
+(`pass: results.filter(r => r.ok === true).length`, `admissible = pass + fail`) plus a `check()` warning
+when `typeof ok` is neither `boolean` nor `null`, and the two call sites changed from truthiness probes to
+real comparisons. Not applied here: this lane's merged copy defers to main's version of the file by design.
+
 ## Part D — scenario → hook map (what is vacuous until each lands)
 
 | Fleet scenario | Today it actually proves | Needs |
