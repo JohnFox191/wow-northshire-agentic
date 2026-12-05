@@ -164,9 +164,16 @@ def assert_dist(dist: Path) -> dict:
 
 
 def bundle_name_of(html: str) -> str | None:
+    """Bundle filename as it will compare on BOTH sides. Vite writes
+    `src="./assets/index-<hash>.js"` into dist/index.html but the served page
+    (and any relative-URL normalization in the browser) says `/assets/...`, so the
+    comparison key drops every leading './' and '/'. Without this the very first
+    row would have aborted on a self-inflicted './' mismatch."""
     for m in _BUNDLE_RE.finditer(html):
         p = m.group(1)
         if "assets/" in p or p.endswith(".js"):
+            while p.startswith("./"):
+                p = p[2:]
             return p.lstrip("/")
     return None
 
@@ -269,6 +276,8 @@ class QaFleetPipeline(fleet.FleetPipeline):
                 "if [ \"$ok\" != \"1\" ]; then echo SERVE_FAIL code=$code; tail -30 /app/http.log; exit 7; fi"
             )
             log("[preview] " + self.run(poll, step_timeout=120).strip()[:120])
+            served_bytes = int(self.run(f"curl -s http://127.0.0.1:{port}/index.html "
+                                        "| wc -c", step_timeout=60).strip())
             served_html = self.run(f"curl -s http://127.0.0.1:{port}/index.html", step_timeout=60)
             served_bundle = bundle_name_of(served_html)
             own = self.own_dist
@@ -281,6 +290,8 @@ class QaFleetPipeline(fleet.FleetPipeline):
                 "served_html_sha256": html_sha,
                 "own_html_sha256": own["html_sha256"],
                 "remote_idx_sha256": idx_sha,
+                "served_bytes": served_bytes,
+                "own_bytes": (self.dist_host / "index.html").stat().st_size,
                 "bundle_match": served_bundle == own["bundle"],
                 "html_match": html_sha == idx_sha == own["html_sha256"],
                 "match": bool(served_bundle == own["bundle"] and html_sha == own["html_sha256"]),
@@ -288,10 +299,13 @@ class QaFleetPipeline(fleet.FleetPipeline):
             }
             log(f"[preview] served={served_bundle} own={own['bundle']} match={self.served_assert['match']}")
             if not self.served_assert["match"]:
+                sa = self.served_assert
                 raise RuntimeError(
-                    f"SERVED-ARTIFACT MISMATCH: page serves {served_bundle} ({html_sha}) but this "
-                    f"row's own dist is {own['bundle']} ({own['html_sha256']}). Refusing to measure "
-                    f"a build the reviewer did not package.")
+                    f"SERVED-ARTIFACT MISMATCH: page serves {sa['served_bundle']} "
+                    f"(html {sa['served_html_sha256']}, {sa['served_bytes']}B) but this row's own dist is "
+                    f"{sa['own_bundle']} (html {sa['own_html_sha256']}, {sa['own_bytes']}B); "
+                    f"the file in /app/dist hashes to {sa['remote_idx_sha256']}. Refusing to "
+                    f"measure a build the reviewer did not package.")
 
     def teardown(self):
         super().teardown()
