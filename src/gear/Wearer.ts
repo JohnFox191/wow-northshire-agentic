@@ -8,8 +8,10 @@
  * toggled `visible` (the hero's built-in war hammer steps aside while a main-hand weapon is worn).
  *
  * Draw-call budget: five meshes maximum (weapon / shield / plate / helm / cloak), each a single
- * merged geometry on the ONE gear material. A cloak costs zero when the rig already owns one —
- * the hero's cape is merely re-tinted, which is also the cheapest way to own a `back` item at all.
+ * merged geometry on the ONE gear material. The cloak is one of them on purpose: the hero's own
+ * cape is a flat double-sided plane, and the slab it draws across his back is a real part of the
+ * round-3 "stiff box" complaint — the shaped cloak stands in FRONT of that plane and re-tints it
+ * to match, so nothing is left fighting the silhouette.
  *
  * The sockets resolve one frame after the avatar exists, so `wear()` before that only records the
  * intent (`dirty`); `update()` attaches as soon as the rig shows up. `update()` allocates nothing.
@@ -163,8 +165,6 @@ export class Wearer {
     clearAnchor(anchor);
     this.built.set(group, sig);
     if (!def || !visual) return;
-    // a cloak on a hero who already owns a cape is a COLOUR, not a sixth mesh
-    if (group === 'cloak' && this.heroCapeMat) return;
 
     const mesh = buildWearable(visual, def, this.armourTier());
     if (!mesh) return;
@@ -232,9 +232,6 @@ export class Wearer {
     const cloak = this.worn.get('back');
     if (cloak) {
       if (!this.capeTinted) { this.capeBase.copy(mat.color); this.capeTinted = true; }
-      // the cape won: anything the procedural stand-in had put up comes down (no doubled cloak)
-      const anchor = this.anchors.get('cloak');
-      if (anchor && anchor.children.length) { clearAnchor(anchor); this.built.set('cloak', ''); }
       mat.color.setHex(CLOAK_TINT[cloak.id] ?? (cloak.quality >= 2 ? PAL.stormwindBlue : PAL.stoneMid));
     } else if (this.capeTinted) {
       mat.color.copy(this.capeBase);

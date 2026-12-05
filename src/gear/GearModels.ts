@@ -137,21 +137,22 @@ function buildStaff(quality: number): THREE.Mesh {
   return meshOf(m);
 }
 
-/** Stormwind shield: kite plate, gold rim, boss + the lion device as three chamfered blocks. */
+/** Stormwind shield: kite plate, gold rim, boss + the house device. Sized and hung so it breaks the
+ *  torso silhouette from BEHIND as much as it shows its face from the front (QA §4). */
 function buildShield(quality: number): THREE.Mesh {
   const t = trimFor(quality);
   const m = new GeoMerge();
-  m.add(prim.taper(0.42, 0.075, 0.3, 0.055, 0.46, 0.07), { y: 0.06, z: -0.01, color: BLUE });         // upper plate
-  m.add(prim.taper(0.3, 0.055, 0.12, 0.045, 0.26, 0.05), { y: -0.28, z: -0.01, color: BLUE, shade: 0.92 }); // point
-  m.add(prim.box(0.44, 0.05, 0.06), { y: 0.29, z: 0.01, color: t.color });                             // top rim
-  m.add(prim.box(0.05, 0.5, 0.05), { x: 0.19, y: 0.02, z: 0.005, color: t.color, shade: 0.96 });
-  m.add(prim.box(0.05, 0.5, 0.05), { x: -0.19, y: 0.02, z: 0.005, color: t.color, shade: 0.96 });
-  m.add(prim.sphere(0.075, 7, 5), { y: 0.06, z: 0.05, color: STEEL, shade: 1.1 });                     // boss
-  m.add(prim.box(0.055, 0.055, 0.03), { y: 0.06, z: 0.11, rz: Math.PI / 4, color: t.hi, shade: t.emit > 1 ? EMIT : 1.1 });
-  m.add(prim.box(0.15, 0.045, 0.03), { y: -0.06, z: 0.1, color: t.hi, shade: 1.08 });                  // device bar
-  m.add(prim.box(0.045, 0.14, 0.03), { y: 0.16, z: 0.1, color: t.hi, shade: 1.08 });                   // device upright
-  m.add(prim.box(0.2, 0.07, 0.05), { y: 0.02, z: -0.08, color: LEATHER });                             // grip strap
-  m.add(prim.box(0.06, 0.26, 0.05), { y: 0.02, z: -0.09, color: LEATHER_DK });                         // arm strap
+  m.add(prim.taper(0.48, 0.085, 0.34, 0.06, 0.5, 0.075), { y: 0.08, z: -0.01, color: BLUE });          // upper plate
+  m.add(prim.taper(0.34, 0.06, 0.13, 0.05, 0.3, 0.055), { y: -0.32, z: -0.01, color: BLUE, shade: 0.92 }); // point
+  m.add(prim.box(0.5, 0.055, 0.065), { y: 0.34, z: 0.012, color: t.color });                             // top rim
+  m.add(prim.box(0.055, 0.56, 0.055), { x: 0.215, y: 0.03, z: 0.005, color: t.color, shade: 0.96 });
+  m.add(prim.box(0.055, 0.56, 0.055), { x: -0.215, y: 0.03, z: 0.005, color: t.color, shade: 0.96 });
+  m.add(prim.sphere(0.08, 7, 5), { y: 0.08, z: 0.055, color: STEEL, shade: 1.1 });                        // boss
+  m.add(prim.box(0.06, 0.06, 0.03), { y: 0.08, z: 0.115, rz: Math.PI / 4, color: t.hi, shade: t.emit > 1 ? EMIT : 1.1 });
+  m.add(prim.box(0.17, 0.05, 0.03), { y: -0.05, z: 0.105, color: t.hi, shade: 1.08 });                    // device bar
+  m.add(prim.box(0.05, 0.17, 0.03), { y: 0.19, z: 0.105, color: t.hi, shade: 1.08 });                     // device upright
+  m.add(prim.box(0.22, 0.075, 0.05), { y: 0.02, z: -0.085, color: LEATHER });                             // grip strap
+  m.add(prim.box(0.06, 0.3, 0.05), { y: 0.02, z: -0.095, color: LEATHER_DK });                            // arm strap
   return meshOf(m);
 }
 
@@ -204,12 +205,22 @@ function buildHelm(quality: number): THREE.Mesh {
   return meshOf(m);
 }
 
-/** Only used when the hero rig publishes no tintable cloak (see GearVisuals.findHeroCape). */
+/**
+ * A cloak with a shape: gold clasp, a hem that flaps wider than the shoulders, four scallops. It is longer and
+ * wider than the hero's own flat plane so it HIDES that plane instead of competing with it — the
+ * slab on his back is a big part of why QA round 3 said "stiff box from behind". The plane is still
+ * re-tinted to match, so no colour seam shows at the hem.
+ */
 function buildCloak(quality: number): THREE.Mesh {
   const m = new GeoMerge();
-  m.add(prim.box(0.5, 0.09, 0.05), { y: 0.0, z: -0.02, color: trimFor(quality).color, shade: 0.98 });  // clasp
-  m.add(prim.taper(0.46, 0.05, 0.56, 0.06, 0.86, 0.05), { y: -0.46, z: -0.05, color: BLUE_DK, shade: 0.96 });
-  for (const tx of [-0.16, 0, 0.16]) m.add(prim.cone(0.08, 0.12, 3), { x: tx, y: -0.93, z: -0.05, rx: Math.PI, color: BLUE_DK, shade: 0.88 });
+  const t = trimFor(quality);
+  m.add(prim.box(0.5, 0.1, 0.055), { y: 0.0, z: -0.02, color: t.color, shade: 0.98 });                 // clasp band
+  m.add(prim.sphere(0.05, 6, 4), { y: 0.0, z: 0.02, color: t.hi, shade: 1.1 });                        // clasp boss
+  m.add(prim.taper(0.52, 0.06, 0.68, 0.075, 1.06, 0.06), { y: -0.58, z: -0.06, color: BLUE_DK, shade: 0.99 });
+  m.add(prim.box(0.62, 0.05, 0.02), { y: -1.06, z: -0.05, color: t.color, shade: 0.9 });               // hem trim
+  for (const tx of [-0.22, -0.075, 0.075, 0.22]) {
+    m.add(prim.cone(0.075, 0.14, 3), { x: tx, y: -1.15, z: -0.05, rx: Math.PI, color: BLUE_DK, shade: 0.88 });
+  }
   return meshOf(m);
 }
 
@@ -252,9 +263,15 @@ export function buildWearable(visual: WearableVisual, def: ItemDef, tier: number
 /** Authored pose per wearable, in its socket's own space (position = where the socket's offset sits). */
 export function poseWearable(visual: WearableVisual, mesh: THREE.Mesh): void {
   mesh.rotation.set(0, 0, 0);
-  if (visual === 'shield') { mesh.rotation.set(0.16, -0.55, 0.12); mesh.position.set(0, 0.02, 0.05); }
-  else if (visual === 'cloak') { mesh.rotation.set(0.05, 0, 0); mesh.position.set(0, 0, 0); }
-  else if (visual === 'plate') mesh.position.set(0, 0, 0);
+  if (visual === 'shield') {
+    // hung at belt height, out off the left arm and canted ~25° so the face reads from the front and
+    // the rim reads from behind — flat-forward, it disappears behind the torso at gameplay distance
+    mesh.rotation.set(0.14, -0.44, 0.16);
+    mesh.position.set(-0.05, 0.16, 0.1);
+  } else if (visual === 'cloak') {
+    mesh.rotation.set(0.06, 0, 0);                    // a hair of lean-away-from-the-spine
+    mesh.position.set(0, 0.04, 0);
+  } else if (visual === 'plate') mesh.position.set(0, 0, 0);
   else if (visual === 'helm') mesh.position.set(0, 0.06, 0);
   else mesh.position.set(0, 0, 0);                   // weapons run +Y out of the fist, like the hero's hammer
   mesh.castShadow = false; mesh.receiveShadow = false;
