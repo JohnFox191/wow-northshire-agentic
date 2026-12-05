@@ -159,7 +159,22 @@ locked-floor mode had measured **0.40 at 1.0/1.1 % with STEADY 0/0 four independ
 
 **AFTER v4 — `5f4f807` (minimal lands at 0.40), fleet2e, governor LIVE, 2 samples:**
 
-<!-- PACING_AFTER_V4 -->
+| sample | p95 | % >250ms | stalls BOOT/SETTLE/**STEADY** | steady-window %>250 | settle |
+|---|---|---|---|---|---|
+| A | 283 | **6.9** | 3 / 2 / **11** | **1.9 %** | full@0 → low@6.6s → **minimal@8.7s** |
+| B | 217 | **4.0 ✓** | 5 / 1 / **4** | **0.9 %** | full@0 → low@4.5s → **minimal@6.5s** |
+
+Steady-state after settle is now decisively inside the gate on both samples (1.9 % / 0.9 %) and the
+locked 0.40 floor measures 1.0–1.1 % — five independent runs. But the FULL 45 s window still failed
+1 of 2 samples (6.9 %), and the two rows show exactly why: sample A's descent took 8.7 s because its
+first probe window was poisoned by load stutter (the 8 s healthy-gate held, as designed) and all the
+excess sits in BOOT + descent-window frames. The last variable with a name on it was the boot default
+itself — so the policy stopped starting at a tier nobody chose:
+
+**AFTER v5 — boot measured at `263db29` (tree = `6843c32`; label is the pre-message-amend SHA —
+identical content, verified by `git diff`), fleet2f, 2 samples:**
+
+<!-- PACING_AFTER_V5 -->
 
 ---
 
