@@ -157,6 +157,20 @@ export class Game implements GameContract {
       this.setTier(tierParam as QualityTier);
       this.tierLock = true;
     }
+    // B41v5 (Director-prescribed boot policy — "the expensive tier is a reward, not a
+    // default"): an UNLOCKED boot starts at `low`, not `full`. All four measured floors
+    // (fleet2c/2d/2e) started the descent from a full tier nobody chose, burning 2-7 s of
+    // 2-3 fps frames before the probe could even decide — and every pacing miss left after
+    // B41v2 lived in that window. `low` halves it; `full` is now earned: the hysteresis path
+    // climbs low->full once the 30-sample average clears RISE_TO_FULL (40 fps) after the 8 s
+    // grace + dwell — on this SwiftShader box ~t=10-14 s on fast hardware, and never at the
+    // abbey. Bench semantics untouched: ?tier=/?scale=/?quality=/?perf paths above and the
+    // tier lock all still win. The notice is suppressed for this deliberate start (it is a
+    // default, not a reactive downgrade); 'restored to full quality' still fires when earned.
+    if (!this.tierLock && !this.perf && !qParam && this.forceScale <= 0) {
+      this.noticeShown.add('low');                 // policy start, not an auto-quality event
+      this.setTier('low');
+    }
     // ?scale=<0..1> — force the internal buffer scale and freeze the governor (explicit bench
     // intent). Applied AFTER the tier params so ?tier still sets dressing/far-plane while the
     // pixel budget follows ?scale. tierLock stops sampleFps→setTier from clobbering it later.
