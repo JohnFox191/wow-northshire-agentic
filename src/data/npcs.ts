@@ -11,8 +11,11 @@ const ANETTA_POST: Vec2 = { x: 7.5, z: 3 };
 const ASHLEY_POST: Vec2 = { x: 24, z: -12 };
 
 /**
- * IN-VALLEY NPC ROSTER — lore §4 (Classic 1.12), positions converted from the wiki's
- * Elwynn map percentages through data/layout.ts (the coordinate bible).
+ * IN-VALLEY NPC ROSTER — lore §4 (Classic 1.12). Positions are hand-authored metres in the
+ * valley's play space, only *approximately* derived from the wiki's Elwynn map percentages
+ * through data/layout.ts (GV-LORE FIX-13: the previous comment claimed a conversion precision
+ * the data does not have — abbey-interior/trainer posts in particular were placed for gameplay
+ * flow and sightlines, and land up to ~10 m off a literal percentage projection).
  *
  * Gossip strings tagged [V] are verbatim from the lore cache (§4); [A] is authored flavor
  * in the same register for NPCs the bible lists without a quote.
@@ -64,7 +67,9 @@ export const NPCS: NpcDef[] = [
     turnIns: ['milly_osworth', 'millys_harvest'],
     gossip: [
       // [V]
-      'Oh, Deputy Willem told you to speak with me? He\'s a brave man and always willing to help, but his duties keep him stuck at Northshire Abbey and I\'m afraid the problem I have today is beyond him.',
+      // [V] canonical Milly line — kept byte-identical to quests.ts milly_osworth.completionText
+      // so her greeting and the quest completion cannot drift apart.
+      'Oh, Deputy Willem told you to speak with me? He\'s a brave man and always willing to help, but his duties keep him stuck at Northshire Abbey and I\'m afraid the problem I have today is beyond him. Perhaps you can help me?',
     ],
     model: 'human_f',
   },
