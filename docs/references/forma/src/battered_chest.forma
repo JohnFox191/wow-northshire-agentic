@@ -1,0 +1,89 @@
+# FORMASPEC — Battered Chest (Garrick Padfoot's loot chest / mine loot prop)
+# Ref: docs/references/mine/battered_chest.jpg — domed plank lid, blue-grey iron straps with
+# rivets, corner brackets, big hasp plate with keyhole on the front (+X face).
+# Datum: origin at bottom centre, +X = front (hasp), +Z up in forma (exports Y-up).
+# Scale: 1.30 wide x 0.88 deep x 1.02 tall (metres).
+def ring(n, r, z=0, off=0) = [(r * cos(off + 2 * pi * i / n), r * sin(off + 2 * pi * i / n), z) for i in range(n)]
+
+WOOD = (0.478, 0.353, 0.200)     # PAL.woodOak
+WOOD_D = (0.353, 0.204, 0.043)   # PAL.woodDark
+IRON = (0.325, 0.365, 0.420)     # PAL.stoneShadow tinted blue (ref strap colour)
+IRON_D = (0.19, 0.21, 0.25)
+DARK = (0.07, 0.06, 0.06)
+
+# ---------------------------------------------------------------- carcass (plank box, slightly battered)
+chest_body = box(1.30, 0.88, 0.58, at=(0, 0, 0.29))
+  | cut(box(0.3, 0.3, 0.3, at=(0.62, 0.4, 0.06), rot=(9, 7, 14)))   # battered bottom-front corner
+  | cut(box(0.5, 0.1, 0.12, at=(-0.25, 0.45, 0.44), rot=(18, 8, 4)))   # axe scratch in the front plank
+  | mat("chest_wood", color=WOOD, roughness=0.85)
+chest_planks = box(1.34, 0.92, 0.07, at=(0, 0, 0.15))
+  | add(box(1.34, 0.92, 0.07, at=(0, 0, 0.44)))
+  | mat("chest_wood_dark", color=WOOD_D, roughness=0.9)
+chest_base = box(1.36, 0.94, 0.12, at=(0, 0, 0.06))
+  | add(box(0.16, 0.96, 0.5, at=(-0.6, 0, 0.3)))
+  | add(box(0.16, 0.96, 0.5, at=(0.6, 0, 0.3)))
+  | mat("chest_iron", color=IRON, metallic=0.65, roughness=0.5)
+
+# ---------------------------------------------------------------- domed lid (barrel plank top)
+_lidc = cyl(0.46, 1.26, segs=14, axis=x, at=(0, 0, 0.58))
+_lid = _lidc | intersect(box(1.4, 1.0, 0.46, at=(0, 0, 0.81)))
+chest_lid = _lid
+  | cut(box(0.26, 0.26, 0.22, at=(-0.34, 0.28, 0.9), rot=(11, -13, 6)))  # smashed-in dome dent
+  | mat("chest_wood", color=WOOD, roughness=0.85)
+chest_lid_rim = box(1.34, 0.92, 0.09, at=(0, 0, 0.6))
+  | mat("chest_wood_dark", color=WOOD_D, roughness=0.9)
+
+# three iron straps hooped over the dome (+ the two lid-end plates)
+def hoop(px) = cyl(0.51, 0.14, segs=14, axis=x, at=(px, 0, 0.58))
+  | intersect(box(0.14, 1.02, 0.5, at=(px, 0, 0.83)))
+_sA = hoop(-0.46)
+_sB = hoop(0.0)
+_sC = hoop(0.46)
+chest_straps = box(0.11, 0.95, 0.62, at=(0, 0, 0.32))     # middle hoop: down both sides
+  | add(box(0.11, 0.13, 0.66, at=(-0.46, 0.44, 0.32)))
+  | add(box(0.11, 0.13, 0.66, at=(-0.46, -0.44, 0.32)))
+  | add(box(0.11, 0.13, 0.66, at=(0.46, 0.44, 0.32)))
+  | add(box(0.11, 0.13, 0.66, at=(0.46, -0.44, 0.32)))
+  | add(_sA)
+  | add(_sB)
+  | add(_sC)
+  | mat("chest_iron", color=IRON, metallic=0.65, roughness=0.5)
+chest_strap_boss = box(0.17, 0.26, 0.16, at=(-0.46, 0, 1.03))
+  | add(box(0.17, 0.26, 0.16, at=(0.46, 0, 1.03)))
+  | add(box(0.2, 0.34, 0.18, at=(0.0, 0, 1.0)))
+  | add(box(0.3, 0.34, 0.14, at=(0.0, 0, 0.62)))
+  | mat("chest_iron_dark", color=IRON_D, metallic=0.7, roughness=0.45)
+
+# ---------------------------------------------------------------- hasp plate + keyhole on the front
+chest_hasp = box(0.36, 0.42, 0.06, at=(0.66, 0, 0.5), rot=(0, 90, 0))
+  | add(box(0.1, 0.46, 0.1, at=(0.66, 0, 0.62), rot=(0, 90, 0)))
+  | mat("chest_iron", color=IRON, metallic=0.65, roughness=0.5)
+chest_keyhole = cyl(0.075, 0.07, segs=8, axis=x, at=(0.70, 0, 0.46))
+  | add(box(0.07, 0.07, 0.16, at=(0.70, 0, 0.36)))
+  | mat("chest_dark", color=DARK, roughness=0.95)
+chest_strike = box(0.05, 0.2, 0.1, at=(0.69, 0, 0.3))
+  | mat("chest_iron_dark", color=IRON_D, metallic=0.7, roughness=0.45)
+
+# ---------------------------------------------------------------- corner brackets (battered: one cocked)
+chest_corners = box(0.13, 0.13, 0.62, at=(-0.61, 0.4, 0.31), rot=(0, 0, 3))
+  | add(box(0.13, 0.13, 0.62, at=(-0.61, -0.4, 0.31)))
+  | add(box(0.13, 0.13, 0.62, at=(0.61, 0.4, 0.31), rot=(0, 0, -4)))
+  | add(box(0.13, 0.13, 0.62, at=(0.61, -0.4, 0.31)))
+  | add(box(1.36, 0.13, 0.13, at=(0, 0.4, 0.065), rot=(0, 0, 2)))
+  | add(box(1.36, 0.13, 0.13, at=(0, -0.4, 0.065)))
+  | mat("chest_iron", color=IRON, metallic=0.65, roughness=0.5)
+
+# ---------------------------------------------------------------- rivets (shared proto, hidden in the carcass)
+rivet_x = cyl(0.032, 0.05, segs=6, axis=x)
+  | mat("chest_iron_dark", color=IRON_D, metallic=0.8, roughness=0.4)
+rivet_z = cyl(0.032, 0.05, segs=6, axis=z)
+  | mat("chest_iron_dark", color=IRON_D, metallic=0.8, roughness=0.4)
+rivet_y = cyl(0.032, 0.05, segs=6, axis=y)
+  | mat("chest_iron_dark", color=IRON_D, metallic=0.8, roughness=0.4)
+rivets_front = inst(rivet_x, at=[(0.69, -0.46, 0.2), (0.69, 0.0, 0.2), (0.69, 0.46, 0.2),
+                                 (0.69, -0.46, 0.46), (0.69, 0.0, 0.46), (0.69, 0.46, 0.46),
+                                 (0.67, -0.3, 0.66), (0.67, 0.3, 0.66)], group="chest/rivets-front")
+rivets_lid = inst(rivet_z, at=[(-0.46, -0.24, 0.96), (-0.46, 0.24, 0.96), (0.0, -0.24, 0.96),
+                              (0.0, 0.24, 0.96), (0.46, -0.24, 0.96), (0.46, 0.24, 0.96)], group="chest/rivets-lid")
+rivets_side = inst(rivet_y, at=[(-0.5, 0.49, 0.06), (-0.17, 0.49, 0.06), (0.17, 0.49, 0.06), (0.5, 0.49, 0.06),
+                                (-0.5, 0.49, 0.4), (-0.17, 0.49, 0.4), (0.17, 0.49, 0.4), (0.5, 0.49, 0.4)], group="chest/rivets-side")
