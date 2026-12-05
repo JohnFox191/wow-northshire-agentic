@@ -18,6 +18,9 @@ const { chromium } = require('playwright-core');
 
 // label,             player x,  z,     face x, face z, pitch, dist, hour(null = shipped pose)
 const VIEWS = [
+  // The SHIPPED boot pose is the fixed golden keyframe: setTimeOfDay(0.22) is a snapshot of
+  // the construction lights (World.ts), i.e. hour 5.28 reproduces what a player sees on boot.
+  ['00_valley_boot_pose', -12, 52, 0, 0, 0.28, 8.2, 5.28],
   ['01_valley_midday_abbey', -12, 52, 0, 0, 0.28, 8.2, 12.0],
   ['02_farm_path_midday', -44, 34, -72, 42, 0.30, 8.2, 12.0],
   ['03_east_road_midday', 24, 2, 60, -4, 0.28, 8.2, 12.0],

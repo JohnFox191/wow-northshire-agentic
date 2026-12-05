@@ -49,8 +49,8 @@ const NAV_N = Math.ceil(VALLEY.extent / NAV_STEP) + 2;
 // not by tuning. noon/night are hand-authored and only apply away from golden hour.
 interface LightPose { sunP: THREE.Vector3; sunT: THREE.Vector3; sunC: number; sunI: number;
   hemiSky: number; hemiGround: number; hemiI: number; ambC: number; ambI: number; fogC: number; }
-const NOON_POSE: LightPose = { sunP: new THREE.Vector3(24, 210, -70), sunT: new THREE.Vector3(0, 0, 0),
-  sunC: 0xfff1cd, sunI: 1.86, hemiSky: 0x9fc4e8, hemiGround: 0x8a7638, hemiI: 0.95, ambC: 0xf3e7cb, ambI: 0.6, fogC: PAL.fog };
+const NOON_POSE: LightPose = { sunP: new THREE.Vector3(40, 205, 62), sunT: new THREE.Vector3(0, 0, 0),
+  sunC: 0xfff1cd, sunI: 1.98, hemiSky: 0xa9c6dc, hemiGround: 0x8a7638, hemiI: 0.70, ambC: 0xf5e9cf, ambI: 0.46, fogC: PAL.fog };
 const NIGHT_POSE: LightPose = { sunP: new THREE.Vector3(-70, -140, -118), sunT: new THREE.Vector3(0, 0, 0),
   sunC: 0x2a3350, sunI: 0.12, hemiSky: 0x1e2740, hemiGround: 0x241a10, hemiI: 0.28, ambC: 0x2a3350, ambI: 0.2, fogC: 0x2a3040 };
 export const GOLDEN_T = 0.22;
@@ -120,14 +120,14 @@ export class World implements System {
     // ground bounce goes from olive to dry warm earth (that bounce is what lights every
     // sun-averted leaf), and the ambient is warm at a slightly higher level. Fog is thinner
     // so the far ridges keep their colour instead of dissolving into milky grey.
-    const sun = new THREE.DirectionalLight(0xffd9a2, 1.58);
-    sun.position.set(-88, 74, -80);
+    const sun = new THREE.DirectionalLight(0xffd9a2, 1.78);
+    sun.position.set(-84, 99, 70);
     sun.target.position.set(6, 0, 4);
     game.scene.add(sun, sun.target);
     this.sun = sun;
-    this.hemi = new THREE.HemisphereLight(0x9fc4e8, 0x8a7638, 0.9);
+    this.hemi = new THREE.HemisphereLight(0xa9c6dc, 0x8a7638, 0.70);
     game.scene.add(this.hemi);
-    this.amb = new THREE.AmbientLight(0xf3e7cb, 0.66);
+    this.amb = new THREE.AmbientLight(0xf5e9cf, 0.56);
     game.scene.add(this.amb);
     // B20: snapshot the shipped (B4 golden-hour) scene-light state. setTimeOfDay(GOLDEN_T)
     // reproduces these EXACT values, so calling it at golden hour is a pixel-equivalent no-op
@@ -292,7 +292,7 @@ export class World implements System {
     const dir = _dp.copy(this.sun.position).sub(this.sun.target.position).normalize();
     // W1: campfire pools ramp with the sun. dir.y ≈ 0.96 at noon, 0.55 at the shipped golden
     // pose, ≈0.20 at the 19:36 dusk a playtest shoots, < 0 at night.
-    if (this.campGlow) this.campGlow.setNight(Math.max(0, Math.min(1, (0.5 - dir.y) / 0.5)));
+    if (this.campGlow) this.campGlow.setNight(Math.max(0, Math.min(1, (0.78 - dir.y) / 0.62)));
     return {
       sunDir: [dir.x, dir.y, dir.z],
       sunColour: this.sun.color.getHex(), sunIntensity: this.sun.intensity,

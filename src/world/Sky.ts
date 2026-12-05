@@ -77,8 +77,8 @@ export function buildSky(mats: Mats): Sky {
   dome.name = 'skyDome';
   g.add(dome);
 
-  // sun haze low in the southwest (matches the directional light direction)
-  const sunDir = new THREE.Vector3(-0.62, 0.26, -0.55).normalize();
+  // sun haze in the south-west, matching the directional light (World.ts construction sun)
+  const sunDir = new THREE.Vector3(-0.60, 0.40, 0.44).normalize();
   const sun = new THREE.Sprite(new THREE.SpriteMaterial({
     map: mats.sun.map ?? null, color: 0xfff0cf, transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending, fog: false, opacity: 0.9,
@@ -158,7 +158,7 @@ export function buildSky(mats: Mats): Sky {
     domeTint: 0xffffff, cloudC: cloudMat.color.getHex(),
   };
   const noon = {
-    sunP: new THREE.Vector3(24, 216, -72), sunC: 0xfff6e2, sunO: 1.0, bloomP: new THREE.Vector3(20, 205, -60), bloomC: 0xffeccf, bloomO: 0.3,
+    sunP: new THREE.Vector3(40, 216, 64), sunC: 0xfff6e2, sunO: 1.0, bloomP: new THREE.Vector3(36, 205, 58), bloomC: 0xffeccf, bloomO: 0.3,
     domeTint: 0xe3f0ff, cloudC: 0xffffff,
   };
   const night = {

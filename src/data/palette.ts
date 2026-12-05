@@ -23,7 +23,7 @@ export const PAL = {
   woodOak: 0x7a5a33,
   woodDark: 0x5a340b,
   cobble: 0x9a968c,
-  dirt: 0xa1854e,
+  dirt: 0x93794b,
   soil: 0x584322,
   water: 0x4a7fa8,
   waterDeep: 0x2f5d80,

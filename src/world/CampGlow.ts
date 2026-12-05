@@ -37,7 +37,7 @@ const vin = LANDMARKS.vineyard, sh = LANDMARKS.garrickShack;
 
 const POOLS: readonly Pool[] = [
   // kobold camp at the mine: the campfire (Mine.ts: e + (1.5, 8.5)) + its two lantern posts
-  { x: mc.x + 1.5, z: mc.z + 8.5, r: 4.6, day: 0.30, night: 0.95, ph: 0.0, halo: true },
+  { x: mc.x + 1.5, z: mc.z + 8.5, r: 4.6, day: 0.42, night: 0.95, ph: 0.0, halo: true },
   { x: mc.x - 3.4, z: mc.z - 1.5, r: 2.3, day: 0.16, night: 0.55, ph: 2.1, halo: true },
   { x: mc.x + 3.6, z: mc.z + 2.2, r: 2.3, day: 0.16, night: 0.55, ph: 4.4, halo: true },
   // the two vermin/worker camp packs on the mine road get a small hearth glow of their own
