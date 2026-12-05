@@ -8,23 +8,36 @@ import { LANDMARKS } from './layout';
  * `hostile` and attack on sight at 12 m (lore §6: "Defias Thug ... hostile (−1) in Classic").
  */
 export const SPAWNS: SpawnDef[] = [
+  // GAME-SPAWN1 (docs/GAMEPLAY_AUDIT.md §2): the counted populations below are an acceptance
+  // constraint, not decoration. `kobold_camp_cleanup` needs 8 kills and only 7 vermin existed, so
+  // the objective was measurably unfinishable (killAll → killed:7, objective frozen at 7/8);
+  // Investigate Echo Ridge wanted 10 from 4 workers and Skirmish wanted 8 from 6 laborers. The
+  // kill-counted kinds are therefore sized so ONE wave satisfies the objective, and the two
+  // loot-counted kinds (wolf meat, bandanas) are sized to two waves at most now that a mob's
+  // respawn cycle is max(CORPSE_SECONDS, respawn) instead of the two added together.
   // Kobold Vermin — the woods north of the abbey (lore: ~50/36-38 on the zone map)
-  { kind: 'kobold_vermin', count: 5, center: { x: 2, z: -52 }, radius: 26, respawn: 15 },
-  { kind: 'kobold_vermin', count: 2, center: LANDMARKS.koboldCampA, radius: 9, respawn: 15 },
+  { kind: 'kobold_vermin', count: 6, center: { x: 2, z: -52 }, radius: 26, respawn: 15 },
+  { kind: 'kobold_vermin', count: 4, center: LANDMARKS.koboldCampA, radius: 9, respawn: 15 },
   // Kobold Workers — camps ringing Echo Ridge Mine
-  { kind: 'kobold_worker', count: 2, center: LANDMARKS.koboldCampA, radius: 10, respawn: 20 },
-  { kind: 'kobold_worker', count: 2, center: LANDMARKS.koboldCampB, radius: 10, respawn: 20 },
+  { kind: 'kobold_worker', count: 5, center: LANDMARKS.koboldCampA, radius: 10, respawn: 20 },
+  { kind: 'kobold_worker', count: 5, center: LANDMARKS.koboldCampB, radius: 10, respawn: 20 },
   // Kobold Laborers — inside the mine tunnel (falls back to the rock-cut if 3A's interior is missing)
-  { kind: 'kobold_laborer', count: 6, center: LANDMARKS.mineInterior, radius: 13, respawn: 22 },
-  // Wolf packs — linked assist per packId (lore §6 "attacking one aggroes the partner")
+  { kind: 'kobold_laborer', count: 8, center: LANDMARKS.mineInterior, radius: 13, respawn: 22 },
+  // Wolf packs — linked assist per packId (lore §6 "attacking one aggroes the partner"). Packs
+  // stay pairs: a 4-strong linked pack is a death sentence for a level-1 volunteer, so the third
+  // pack is a new pair rather than a bigger one.
   { kind: 'timber_wolf', count: 1, center: LANDMARKS.wolfSpot1, radius: 22, packId: 'wolfA', respawn: 25 },
   { kind: 'young_wolf', count: 1, center: { x: LANDMARKS.wolfSpot1.x + 5, z: LANDMARKS.wolfSpot1.z + 4 }, radius: 20, packId: 'wolfA', respawn: 25 },
   { kind: 'timber_wolf', count: 1, center: LANDMARKS.wolfSpot2, radius: 20, packId: 'wolfB', respawn: 25 },
   { kind: 'young_wolf', count: 1, center: { x: LANDMARKS.wolfSpot2.x - 4, z: LANDMARKS.wolfSpot2.z + 5 }, radius: 18, packId: 'wolfB', respawn: 25 },
-  // Defias Thugs — the vineyards across the river (hostile)
-  { kind: 'defias_thug', count: 3, center: LANDMARKS.vineyard, radius: 15, respawn: 30 },
+  { kind: 'timber_wolf', count: 1, center: { x: LANDMARKS.wolfSpot1.x - 12, z: LANDMARKS.wolfSpot1.z + 10 }, radius: 16, packId: 'wolfC', respawn: 25 },
+  { kind: 'young_wolf', count: 1, center: { x: LANDMARKS.wolfSpot2.x + 10, z: LANDMARKS.wolfSpot2.z - 8 }, radius: 16, packId: 'wolfD', respawn: 25 },
+  // Defias Thugs — the vineyards across the river (hostile). Six here plus Garrick's companion:
+  // 8 bandanas with 4 thugs was two 55 s waits, and nothing links them, so a denser camp is
+  // pullable one at a time rather than a wipe.
+  { kind: 'defias_thug', count: 5, center: LANDMARKS.vineyard, radius: 15, respawn: 30 },
   // Garrick Padfoot + one thug companion at the shack east of the vineyards
-  { kind: 'garrick_padfoot', count: 1, center: LANDMARKS.garrickShack, radius: 7, packId: 'garrick', respawn: 45, elite: true },
+  { kind: 'garrick_padfoot', count: 1, center: LANDMARKS.garrickShack, radius: 7, packId: 'garrick', respawn: 45 },
   { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.garrickShack.x - 7, z: LANDMARKS.garrickShack.z + 3 }, radius: 6, packId: 'garrick', respawn: 30 },
 ];
 
@@ -105,7 +118,7 @@ export const MOB_STATS: Record<MobKind, MobStats> = {
   },
   defias_thug: {
     name: 'Defias Thug', level: 4, hp: 120, dmg: [8, 11], swingTime: 2, xp: 90,
-    wanderSpeed: 1.2, chaseSpeed: 4.6, fleeSpeed: 4.6, aggro: 12, assistRadius: 0, leash: 45,
+    wanderSpeed: 1.2, chaseSpeed: 4.6, fleeSpeed: 4.6, aggro: 9, assistRadius: 0, leash: 45,
     aggression: 'hostile', copper: [25, 48],
     drops: [
       { item: 'red_burlap_bandana', chance: 1, count: 1 },
@@ -116,7 +129,7 @@ export const MOB_STATS: Record<MobKind, MobStats> = {
   },
   garrick_padfoot: {
     name: 'Garrick Padfoot', level: 5, hp: 190, dmg: [10, 14], swingTime: 2.1, xp: 165,
-    wanderSpeed: 0.9, chaseSpeed: 4.7, fleeSpeed: 4.7, aggro: 12, assistRadius: 0, leash: 45,
+    wanderSpeed: 0.9, chaseSpeed: 4.7, fleeSpeed: 4.7, aggro: 9, assistRadius: 0, leash: 45,
     aggression: 'hostile', copper: [90, 145],
     drops: [
       { item: 'garricks_head', chance: 1, count: 1 },

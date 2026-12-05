@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Game, System } from '../state/types';
-import type { Mob } from '../entities/Enemy';
+import type { Mob, MobDropStack } from '../entities/Enemy';
 import { ITEMS, item as itemDef } from '../data/items';
 import { LANDMARKS } from '../data/layout';
 import { buildCrate, buildBarrel } from '../entities/builders/Wolf';
@@ -15,7 +15,21 @@ export interface Crate {
   respawnT: number;
 }
 
-const BAG_SLOTS = 6;
+/**
+ * THE bag capacity. B25: three modules carried their own number for this — Loot enforced 6,
+ * `src/ui/Hud.ts:162` drew six hardcoded cells, and `src/state/save.ts` caps restored entries at
+ * `MAX_BAG_ENTRIES = 64` without validating against what the live bag can actually hold, so a
+ * restore can hand the game a bag the loot system refuses to carry. Everyone should read this
+ * number instead: `setBag` must clamp to it and the HUD should build this many cells. Quest items
+ * are exempt, because grant() treats them as Classic's separate quest bag.
+ */
+export const BAG_SLOTS = 6;
+/**
+ * Name the ui-vfx-contract lane consumes (`Hud` renders this many cells, `save.ts` clamps a
+ * restore against it and warns `clamped/dropped`). Kept as an explicit alias rather than a rename
+ * so this file's internal arithmetic and their import both read naturally.
+ */
+export const BAG_CAPACITY = BAG_SLOTS;
 
 /**
  * LootSystem — corpse loot windows, quest-item routing, money, the bag (B),
@@ -195,32 +209,63 @@ export class LootSystem implements System {
   /** unlooted corpses never take quest items with them (plan §12: no dead objectives) */
   autoCollectQuestItems(m: Mob): void {
     let any = false;
+    const stranded: MobDropStack[] = [];
     for (const d of m.drops) {
       const def = ITEMS[d.item];
-      if (def?.questItem) { this.grant(d.item, d.count); any = true; }
+      if (!def?.questItem) continue;
+      // grant() now reports the truth, so anything that genuinely could not be carried stays on
+      // the corpse for a re-loot instead of being deleted from existence (GAME-1)
+      if (this.grant(d.item, d.count) >= d.count) any = true;
+      else stranded.push(d);
     }
-    m.drops = m.drops.filter((d) => !ITEMS[d.item]?.questItem);
+    if (any || stranded.length) {
+      m.drops = m.drops.filter((d) => !ITEMS[d.item]?.questItem || stranded.includes(d));
+    }
     if (any) this.game.bus.emit('chat', { channel: 'loot', text: 'Your quest items are secured from the corpse.' });
   }
 
   // ---------------------------------------------------------------- bag / money
 
-  grant(itemId: string, count: number): void {
+  /**
+   * Put items in the bag. Returns how many actually arrived (GAME-1, docs/GAMEPLAY_AUDIT.md §3):
+   * callers that strip drops off a corpse must not do it for items that never landed.
+   *
+   * Two rules the old version got wrong. (1) A `questItem` can never be refused — Classic keeps
+   * quest items in their own bag, and a refused Tough Wolf Meat or Red Burlap Bandana silently
+   * un-completes a counted objective. (2) A stack overflow spills into the next free slot instead
+   * of being truncated, and `loot.acquired` carries the count actually received, so a quest
+   * counter can never advance on items the player never got.
+   */
+  grant(itemId: string, count: number): number {
     const def = itemDef(itemId);
-    const slot = this.bag.find((b) => b.item === itemId);
-    const stackMax = def.stack ?? 1;
-    if (slot) {
-      slot.count = Math.min(stackMax, slot.count + count);
-    } else {
-      if (this.bag.length >= BAG_SLOTS) {
-        this.game.bus.emit('chat', { channel: 'system', text: 'Your bags are full.' });
-        return;
+    // Math.max(1, …) is load-bearing: the loop below advances by `min(stackMax, left)` per turn,
+    // so a stack size of 0 in the data would spin forever instead of granting nothing.
+    const stackMax = Math.max(1, def.stack ?? 1);
+    let left = Math.max(0, Math.round(count));
+    while (left > 0) {
+      const room = this.bag.find((b) => b.item === itemId && b.count < stackMax);
+      if (room) {
+        const take = Math.min(stackMax - room.count, left);
+        room.count += take;
+        left -= take;
+        continue;
       }
-      this.bag.push({ item: itemId, count: Math.min(stackMax, count) });
+      if (this.bag.length >= BAG_SLOTS && !def.questItem) break;   // quest bags are not full
+      const take = Math.min(stackMax, left);
+      this.bag.push({ item: itemId, count: take });
+      left -= take;
     }
-    this.game.bus.emit('loot.acquired', { item: def, count });
-    this.game.bus.emit('chat', { channel: 'loot', text: `You receive loot: ${def.name}.` });
-    this.refreshBag();
+    const granted = Math.round(count) - left;
+    if (granted > 0) {
+      this.game.bus.emit('loot.acquired', { item: def, count: granted });
+      this.game.bus.emit('chat', { channel: 'loot', text: `You receive loot: ${def.name}.` });
+    }
+    if (left > 0) {
+      // the loss is announced, never silent
+      this.game.bus.emit('chat', { channel: 'system', text: `Your bags are full. ${left} × ${def.name} could not be carried.` });
+    }
+    if (granted > 0 || left > 0) this.refreshBag();
+    return granted;
   }
 
   toggleBag(): void {
@@ -245,7 +290,12 @@ export class LootSystem implements System {
     const grid = byId('bag-grid');
     if (!grid) return;
     grid.innerHTML = '';
-    for (let i = 0; i < BAG_SLOTS; i++) {
+    // The pane is ours, so it shows everything the player really is carrying: quest items are
+    // exempt from BAG_SLOTS (see grant) and a pane that hid them would be a second lie on top of
+    // the first. The bottom bag BAR with its fixed six cells belongs to src/ui/Hud.ts — that one
+    // is hook request H-4 in docs/QA_HOOK_REQUESTS.md.
+    const cells = Math.max(BAG_SLOTS, this.bag.length);
+    for (let i = 0; i < cells; i++) {
       const slot = this.bag[i];
       const cell = el('div', slot ? 'bag-cell filled' : 'bag-cell', grid);
       if (!slot) continue;

@@ -7,6 +7,9 @@ export const ITEMS: Record<string, ItemDef> = {
   garricks_head: { id: 'garricks_head', name: "Garrick's Head", icon: 'head', quality: 2, questItem: true, desc: 'The bounty is yours to claim.' },
   small_wooden_hammer: { id: 'small_wooden_hammer', name: 'Small Wooden Hammer', icon: 'hammer', quality: 1, stack: 5, value: 30, desc: 'A kobold tool. Still has some use.' },
   millys_harvest: { id: 'millys_harvest', name: "Crate of Milly's Harvest", icon: 'crate', quality: 1, stack: 20, questItem: true, desc: 'A crate of Northshire grapes.' },
+  // GV-LORE FIX-11: the grape_manifest quest counter is `deliver:grape_manifest`, but no item was
+  // ever registered, so the objective/reward row rendered an unnamed `generic` tile in the log.
+  grape_manifest: { id: 'grape_manifest', name: 'Grape Manifest', icon: 'scroll', quality: 1, stack: 1, questItem: true, desc: 'Milly\'s tithe of the vintage, for Brother Neals.' },
   kobold_scalp: { id: 'kobold_scalp', name: 'Candle-Singed Pelt', icon: 'pelt', quality: 1, stack: 10, value: 8, desc: 'Proof of kobold cleansing.' },
 
   outfitters_belt: { id: 'outfitters_belt', name: "Outfitter's Belt", icon: 'belt', quality: 2, equip: { slot: 'waist', stats: '+2 Stamina' } },
@@ -27,8 +30,11 @@ export const ITEMS: Record<string, ItemDef> = {
   pikeman_shield: { id: 'pikeman_shield', name: 'Pikeman Shield', icon: 'shield', quality: 2, equip: { slot: 'offhand', stats: '+40 Armor' } },
   pikeman_trousers: { id: 'pikeman_trousers', name: 'Pikeman Trousers', icon: 'pants', quality: 2, equip: { slot: 'legs', stats: '+1 Stamina' } },
   goldshire_jacket: { id: 'goldshire_jacket', name: 'Goldshire Heavy Jacket', icon: 'tunic', quality: 2, equip: { slot: 'chest', stats: '+2 Agility' } },
-  deputies_chainmail: { id: 'deputies_chainmail', name: "Deputy's Chainmail", icon: 'tunic', quality: 3, equip: { slot: 'chest', stats: '+4 Armor' } },
-  innkeepers_longstockings: { id: 'innkeepers_longstockings', name: "Innkeeper's Longstockings", icon: 'boots', quality: 2, equip: { slot: 'feet', stats: '+2 Spirit' } },
+  // GV-LORE FIX-8/FIX-9: longstockings are leg wear (icon+slot were Feet), and the Report-choice
+  // armours in Classic are Uncommon, not Rare — the blue border made it read as a tier above the
+  // other four picks in the same dialogue row.
+  deputies_chainmail: { id: 'deputies_chainmail', name: "Deputy's Chainmail", icon: 'tunic', quality: 2, equip: { slot: 'chest', stats: '+4 Armor' } },
+  innkeepers_longstockings: { id: 'innkeepers_longstockings', name: "Innkeeper's Longstockings", icon: 'pants', quality: 2, equip: { slot: 'legs', stats: '+2 Spirit' } },
   northshire_barrel: { id: 'northshire_barrel', name: 'Northshire Barrel', icon: 'barrel', quality: 1, value: 100, desc: 'A tiny keg of Northshire brew. A souvenir.' },
 };
 

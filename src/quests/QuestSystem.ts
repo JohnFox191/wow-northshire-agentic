@@ -165,6 +165,46 @@ export class QuestSystem implements System {
     this.recompute();
   }
 
+  // ---------------------------------------------------------------- save/restore hydration
+  /**
+   * Plant a quest status (done → unlocks the next chain gate through recompute).
+   *
+   * Added for the B13 save system (docs/SAVE_WIRING_REQUEST.md §5.2, ui-vfx-contract lane):
+   * `src/state/save.ts` duck-types `host.forceStatus ?? host.setStatus`, so the method name and
+   * the QuestStatus argument are load-bearing, not style. Restoring a session used to leave the
+   * book reporting `available` again while the HUD still claimed the quests were done.
+   */
+  forceStatus(internal: string, status: QuestStatus): boolean {
+    const q = QUEST_BY_ID[internal];
+    if (!q) return false;
+    if (status === 'active' || status === 'completable') {
+      this.states.set(internal, status);
+      if (!this.progress.has(internal)) this.progress.set(internal, {});
+    } else if (status === 'done') {
+      this.states.set(internal, 'done');
+    } else { // 'available'
+      this.states.set(internal, 'available');
+      this.progress.set(internal, {});
+    }
+    this.recompute();
+    return true;
+  }
+
+  /** Seed objective counters for an ACTIVE quest (tracker shows 6/8, not 0/8).
+   *  Deliberately does NOT run checkCompletions: a save whose objectives were already
+   *  met is restored as 'completable' by the SaveSystem, so nothing auto-completes here. */
+  seedProgress(internal: string, progress: Record<string, number>): boolean {
+    const q = QUEST_BY_ID[internal];
+    if (!q) return false;
+    const p = { ...(this.progress.get(internal) ?? {}) };
+    for (const o of q.objectives) {
+      const v = progress[o.counter];
+      if (typeof v === 'number' && Number.isFinite(v)) p[o.counter] = Math.min(o.need, Math.max(0, Math.round(v)));
+    }
+    this.progress.set(internal, p);
+    return true;
+  }
+
   /** Completes a quest at its turn-in NPC (reward choice already validated by the Dialogue UI). */
   turnIn(internal: string, choiceItem?: string): boolean {
     const q = QUEST_BY_ID[internal];

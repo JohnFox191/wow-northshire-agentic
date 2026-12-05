@@ -17,14 +17,25 @@ export interface AbilityDef {
   maxCharges?: number;
 }
 
-/** Plan §4 hotbar, bottom row left→right. Warrior of the Northshire militia. */
+/**
+ * Plan §4 hotbar, bottom row left→right. Warrior of the Northshire militia.
+ *
+ * B14 (docs/GAMEPLAY_AUDIT.md §1): this array's order *is* the number-row binding — `useAbility`
+ * keys are scanned from it and `Hud.ts` labels slot n positionally — so when row 1 was the
+ * auto-attack toggle, the most natural keypress in a fight switched the player's own damage OFF
+ * (auto-attack ships ON), and the toggle's 1 s cooldown swallowed the corrective re-press.
+ * Measured: 3 swings in 62 s, target frozen at 30/65 hp. Charge now leads the bar the way a
+ * Classic warrior's does and the toggle is parked on 6. Six rows are kept because the HUD and
+ * tools/gameplay_smoke.cjs:241 both assert a six-slot bar; the ui lane may later move the toggle
+ * to the general bar (QA_HOOK_REQUESTS H-1/H-2), which frees slot 6.
+ */
 export const ABILITIES: AbilityDef[] = [
-  { key: '1', code: 'Digit1', id: 'auto_attack', name: 'Auto-Attack', icon: 'autoattack', rage: 0, cd: 1, desc: 'Toggle auto-attack on your current target.' },
-  { key: '2', code: 'Digit2', id: 'charge', name: 'Charge', icon: 'charge', rage: 20, cd: 10, desc: 'Leap to an enemy up to 18 yards away and stun it for 1.5 sec. Requires 20 Rage.' },
-  { key: '3', code: 'Digit3', id: 'heroic_strike', name: 'Heroic Strike', icon: 'heroic', rage: 10, cd: 0.8, desc: 'Next melee attack causes an additional 6 damage.' },
-  { key: '4', code: 'Digit4', id: 'intimidating_shout', name: 'Intimidating Shout', icon: 'shout', rage: 30, cd: 30, desc: 'Cry out, frightening all enemies within 8 yards for 3 sec.' },
-  { key: '5', code: 'Digit5', id: 'rend', name: 'Rend', icon: 'rend', rage: 8, cd: 6, desc: 'Wound the target, causing 3 damage every 1 sec for 5 sec.' },
-  { key: '6', code: 'Digit6', id: 'healing_aid', name: 'Bandage', icon: 'aid', rage: 0, cd: 12, desc: 'Bandage your wounds for 30 health. Two uses before you must resupply.', maxCharges: 2 },
+  { key: '1', code: 'Digit1', id: 'charge', name: 'Charge', icon: 'charge', rage: 20, cd: 10, desc: 'Leap to an enemy up to 18 yards away and stun it for 1.5 sec. Requires 20 Rage.' },
+  { key: '2', code: 'Digit2', id: 'heroic_strike', name: 'Heroic Strike', icon: 'heroic', rage: 10, cd: 0.8, desc: 'Next melee attack causes an additional 6 damage.' },
+  { key: '3', code: 'Digit3', id: 'intimidating_shout', name: 'Intimidating Shout', icon: 'shout', rage: 30, cd: 30, desc: 'Cry out, frightening all enemies within 8 yards for 3 sec.' },
+  { key: '4', code: 'Digit4', id: 'rend', name: 'Rend', icon: 'rend', rage: 8, cd: 6, desc: 'Wound the target, causing 3 damage every 1 sec for 5 sec.' },
+  { key: '5', code: 'Digit5', id: 'healing_aid', name: 'Bandage', icon: 'aid', rage: 0, cd: 12, desc: 'Bandage your wounds for 30 health. Two uses before you must resupply.', maxCharges: 2 },
+  { key: '6', code: 'Digit6', id: 'auto_attack', name: 'Auto-Attack', icon: 'autoattack', rage: 0, cd: 0, desc: 'Toggle auto-attack on your current target.' },
 ];
 
 export interface AbilityState {
@@ -393,7 +404,15 @@ export class CombatSystem implements System {
         const dx = t.pos.x - p.position.x, dz = t.pos.z - p.position.z;
         const d = Math.hypot(dx, dz);
         if (d <= 30 && d > AUTO_RANGE * 0.86) {
-          const speed = d > 9 ? 6 : 3.2;
+          // C-02 / B12 (docs/GAMEPLAY_AUDIT.md §1): this is the last stretch of the chase, and
+          // 3.2 m/s lost every race it ever ran — it is slower than the player's own walk speed
+          // (PlayerAvatar WALK_SPEED 5.2) and slower than every fleeSpeed in the bestiary
+          // (4.6-5.6), so the tail of every kobold fight (flee at <=22 % HP) was a chase that
+          // could not close: measured 15.2 s of a 32.1 s fight, and 14.1 vs 8.1 game-s for the
+          // same kobold with and without the chase. If the runner reaches `leash` it evades and
+          // heals to FULL, refunding every swing landed. Classic's AutoInteractFollow runs;
+          // it does not tiptoe. 5.8 is above the fastest fleeSpeed in data/spawns.ts.
+          const speed = d > 9 ? 6.5 : 5.8;
           const step = Math.min(speed * dt, d - AUTO_RANGE * 0.7);
           if (step > 0) {
             const w = this.game.world;
@@ -444,6 +463,14 @@ export class CombatSystem implements System {
     let dmg = this.swingDamage();                          // 9-13 at L1, grows with level
     if (this.heroicReady) { dmg += 6 + this.level; this.heroicReady = false; }
     if (crit) { dmg *= 2; this.stats.crits++; }
+    // T-D3 / T-F8 (ui-vfx hud-panels lane, CROSS_FILE_DIFFS.md §2): the swing number belongs in
+    // the chat log as well as the world floater — Classic's combat log narrates every hit, and
+    // Chat.ts already bolds any line containing "crit". Emitting from the player-damage path is
+    // the only place that knows source, target and crit together.
+    this.game.bus.emit('chat', {
+      channel: 'combat',
+      text: crit ? `You crit ${t.name} for ${Math.round(dmg)}.` : `You hit ${t.name} for ${Math.round(dmg)}.`,
+    });
     (p as unknown as { playAttackAnim?: () => void }).playAttackAnim?.();
     this.game.bus.emit('combat.swing', { source: 'player', hit: true, crit });
     this.emitSfx(crit ? 'swing_crit' : 'swing');
@@ -565,7 +592,8 @@ export class CombatSystem implements System {
       case 'auto_attack': {
         this.autoAttack = !this.autoAttack;
         this.game.bus.emit('chat', { channel: 'combat', text: this.autoAttack ? 'Auto-attack on.' : 'Auto-attack off.' });
-        this.cds[id] = 1;
+        // B14: no cooldown on a toggle. The old `cds[id] = 1` swallowed the corrective re-press,
+        // which is how a QA run ends up with zero damage for the rest of a fight.
         break;
       }
       case 'charge': {
