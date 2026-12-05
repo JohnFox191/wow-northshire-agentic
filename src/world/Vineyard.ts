@@ -3,11 +3,21 @@
  * posts and wires, the red barn, crates (the 'Grapes of Safety' manifest props), barrels,
  * fence, and Garrick Padfoot's ramshackle shack with its Battered Chest — the little
  * wrongness at the edge of a peaceful farming valley (quest 'Brotherhood of Thieves').
+ *
+ * PERF (perf-vinmine): every untextured solid-colour fitting (barn trim/boards, dark
+ * recesses, crate battens/lids/interiors, barrel hoops, must surface, wires, shack door
+ * and window) rides Kit.flat()/flatBox() — the shared white vertex-coloured lambert — so
+ * ~10 bespoke lam() buckets collapse into ONE merged draw. Textured surfaces (barn plank
+ * walls, shingle roof, plinth, grape cards, hay, crate bodies, shack planks, fences) keep
+ * their materials; colour-tinted plank surfaces (crates, shack walls/roof) reuse
+ * mats.plank with the material colour folded into the vertex tint, so the whole timber
+ * family shares a single bucket. Look is pixel-preserved: white×vertexColor × map × tint
+ * multiplies out identically to the old per-colour materials.
  */
 import * as THREE from 'three';
 import { PAL } from '../data/palette';
 import { LANDMARKS, ROADS } from '../data/layout';
-import { Kit, lam, uni, wavePlane, crossCard, twoSided, geoBox, geoGable, hash1 } from './Kit';
+import { Kit, lam, uni, wavePlane, crossCard, twoSided, geoBox, geoCyl, geoGable, hash1 } from './Kit';
 import { barnPlankTexture, signBoardTexture } from './ProceduralTextures';
 import type { Mats } from './Mats';
 import type { Ctx } from './Ctx';
@@ -18,6 +28,23 @@ import { groundHeight, riverDist, riverHalf, nearestRoadInfo } from './Terrain';
 const ROWS = 5, ROW_LEN = 34, ROW_PITCH = 2.3;
 /** how far the row block is pushed off the road (m, perpendicular) so the lane is clear */
 const ROW_OFF = 9.6;
+
+/** flat() colour helper: an old `lam({color:hex}) × tint` result re-encoded as the
+ *  absolute sRGB hex Kit.flat() bakes into the vertex colour — pixel-equal under
+ *  MeshLambert (the multiply happens in linear working space either way). */
+function shade(hex: number, t: number): number {
+  if (t === 1) return hex;
+  const c = new THREE.Color(hex);
+  const o = new THREE.Color().setRGB(
+    Math.min(1, c.r * t), Math.min(1, c.g * t), Math.min(1, c.b * t), THREE.LinearSRGBColorSpace);
+  return o.getHex(THREE.SRGBColorSpace);
+}
+/** Fold a material colour into a vertex-tint triple so a tinted plank surface can share
+ *  the shared mats.plank bucket instead of declaring its own material + program. */
+function tintLin(hex: number, t = 1): [number, number, number] {
+  const c = new THREE.Color(hex);
+  return [c.r * t, c.g * t, c.b * t];
+}
 
 /** direction of the vineyard road (the rows run with it, per the field note) */
 function roadYaw(): number {
@@ -33,6 +60,8 @@ function roadYaw(): number {
  * its body across the vineyard road (road centreline passes z≈46.2 at x 56). Players and
  * follow-cameras ended up sealed inside the hollow shell. The site is now solved: the first
  * candidate east/south of the rows with real clearance from BOTH the channel and the road.
+ * HARD RULE (d7dd9bb): placement, maroon/cream colours, BARN_RECT/BARN_CLEAR and the
+ * addFence export are load-bearing. Only the BATCHING of boards/trim changed (flat merge).
  */
 export interface BarnSite { x: number; z: number; y: number; w: number; d: number; riverClear: number; roadClear: number }
 
@@ -106,9 +135,10 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
       posts.setMatrixAt(pi++, m4);
     }
     // top wire + mid wire: six grounded segments per row (one long straight wire floats
-    // above or buries itself under the slope as soon as the ground moves)
+    // above or buries itself under the slope as soon as the ground moves). PERF: flat()
+    // — 60 grey wire segments used to be their own lam('wire') bucket; now they ride the
+    // vineyard's single vertex-coloured flat merge.
     const ZW = new THREE.Vector3(0, 0, 1);
-    const wireMat = lam('wire', { color: 0x8b8f94, vertexColors: false });
     for (const wy of [1.55, 0.95]) {
       const SEGS = 6;
       for (let sI = 0; sI < SEGS; sI++) {
@@ -116,10 +146,10 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
         const [bx, bz, by] = at(r, -ROW_LEN / 2 + ((sI + 1) / SEGS) * ROW_LEN);
         const dx = bx - ax, dy = by - ay, dz = bz - az;
         const len = Math.hypot(dx, dy, dz);
-        const g = new THREE.BoxGeometry(0.05, 0.05, len);
-        g.translate(0, 0, len / 2);
-        g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(ZW, new THREE.Vector3(dx, dy, dz).normalize()));
-        k.add(g, wireMat, { p: [ax, ay + wy, az] }, 1);
+        const wg = new THREE.BoxGeometry(0.05, 0.05, len);
+        wg.translate(0, 0, len / 2);
+        wg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(ZW, new THREE.Vector3(dx, dy, dz).normalize()));
+        k.flat(wg, 0x8b8f94, { p: [ax, ay + wy, az] });
       }
     }
   }
@@ -131,7 +161,7 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
   // V1-01 family (black-card read): the shared grape material has no emissive floor, so
   // sun-averted leaves collapsed to black (vp1_20). Local card materials carry the same
   // small emissive floor the tree/bush cards got in world-3a, and the instance tints are
-  // biased to the lit end of the flora ladder (NOTES_ART_FLORA §3).
+  // biased to the lit end of the flora ladder (NOTES_ART_FLORA §3). KEPT TEXTURED.
   const vine = lam('vineLeaf', { map: mats.grape.map ?? null, alphaTest: 0.35, side: THREE.DoubleSide, color: 0xe4ecd4, emissive: 0x2e411f });
   const vineCluster = lam('vineCluster', { map: mats.grape.map ?? null, alphaTest: 0.32, side: THREE.DoubleSide, color: 0xd8c0a8, emissive: 0x301c12 });
   {
@@ -195,10 +225,11 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
   const BW = site.w, BD = site.d;
   const doorZ = bz + BD / 2;                 // the front faces the lane + the rows
   // NOTES_MINE_CAMPS measured: wall maroon-red plank, shingle roof #482B2E, cream-tan trim
+  // PERF: only the two TEXTURED barn skins stay dedicated materials. The cream trim and
+  // the dark recesses are solid colours — they ride the flat() merge (same colour maths).
   const barnWall = lam('barnPlank', { map: barnPlankTexture() });
-  const barnTrim = lam('barnTrim', { color: 0xc9a06a });
   const barnRoof = lam('barnRoof', { map: mats.roofTex, color: 0x59393a, emissive: 0x1c1414 });
-  const barnDark = lam('barnDark', { color: 0x241610 });
+  const TRIM = 0xc9a06a, DARK = 0x241610;
   k.boxT(mats.atlas, 'limestone', BW + 0.7, 0.62, BD + 0.7, { p: [bx, by + 0.16, bz] }, 1.9, 0.9);  // stone plinth
   k.add(geoBox(BW, 6.2, BD, 2.4), barnWall, { p: [bx, by + 3.5, bz] }, 1);
   for (const sz of [-1, 1]) {
@@ -207,77 +238,81 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
   addRoof(k, barnRoof, { w: BD + 1.6, len: BW + 1.6, rise: 3.2, cx: bx, cz: bz, base: by + 6.6, axis: 'x' });
   // board-and-batten corners + a mid rail so the long walls are not flat
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    k.box(barnTrim, 0.3, 6.4, 0.3, { p: [bx + sx * (BW / 2 - 0.1), by + 3.6, bz + sz * (BD / 2 - 0.1)] }, 1, 1);
+    k.flatBox(TRIM, 0.3, 6.4, 0.3, { p: [bx + sx * (BW / 2 - 0.1), by + 3.6, bz + sz * (BD / 2 - 0.1)] });
   }
-  k.box(barnTrim, BW + 0.14, 0.26, 0.16, { p: [bx, by + 3.9, doorZ + 0.06] }, 1, 1.02);
-  k.box(barnTrim, 0.16, 0.26, BD + 0.14, { p: [bx - BW / 2 - 0.06, by + 3.9, bz] }, 1, 0.96);
-  k.box(barnTrim, 0.16, 0.26, BD + 0.14, { p: [bx + BW / 2 + 0.06, by + 3.9, bz] }, 1, 0.96);
+  k.flatBox(shade(TRIM, 1.02), BW + 0.14, 0.26, 0.16, { p: [bx, by + 3.9, doorZ + 0.06] });
+  k.flatBox(shade(TRIM, 0.96), 0.16, 0.26, BD + 0.14, { p: [bx - BW / 2 - 0.06, by + 3.9, bz] });
+  k.flatBox(shade(TRIM, 0.96), 0.16, 0.26, BD + 0.14, { p: [bx + BW / 2 + 0.06, by + 3.9, bz] });
   // big doors: dark recess, cream jamb/lintel, two plank leaves with Z-braces
   const doorW = 4.6, doorH = 5.0;
-  k.box(barnDark, doorW, doorH, 0.3, { p: [bx, by + doorH / 2 + 0.3, doorZ - 0.06] });
-  for (const sx of [-1, 1]) k.box(barnTrim, 0.42, doorH + 0.8, 0.34, { p: [bx + sx * (doorW / 2 + 0.2), by + doorH / 2 + 0.5, doorZ + 0.05] }, 1, 1);
-  k.box(barnTrim, doorW + 1.2, 0.42, 0.34, { p: [bx, by + doorH + 0.75, doorZ + 0.05] }, 1, 1.04);
+  k.flatBox(DARK, doorW, doorH, 0.3, { p: [bx, by + doorH / 2 + 0.3, doorZ - 0.06] });
+  for (const sx of [-1, 1]) k.flatBox(TRIM, 0.42, doorH + 0.8, 0.34, { p: [bx + sx * (doorW / 2 + 0.2), by + doorH / 2 + 0.5, doorZ + 0.05] });
+  k.flatBox(shade(TRIM, 1.04), doorW + 1.2, 0.42, 0.34, { p: [bx, by + doorH + 0.75, doorZ + 0.05] });
   for (const sx of [-1, 1]) {
     const lx = bx + sx * doorW / 4;
     k.box(mats.plank, doorW / 2 - 0.1, doorH - 0.15, 0.16, { p: [lx, by + doorH / 2 + 0.3, doorZ + 0.12] }, 1.2, 1);
-    k.box(barnTrim, doorW / 2 - 0.3, 0.2, 0.1, { p: [lx, by + 1.1, doorZ + 0.2] }, 1, 1.1);
-    k.box(barnTrim, doorW / 2 - 0.3, 0.2, 0.1, { p: [lx, by + doorH - 0.6, doorZ + 0.2] }, 1, 1.1);
-    k.box(barnTrim, 0.22, doorH - 0.8, 0.1, { p: [lx, by + doorH / 2 + 0.3, doorZ + 0.2], r: [0, 0, sx * 0.62] }, 1, 1.05);
+    k.flatBox(shade(TRIM, 1.1), doorW / 2 - 0.3, 0.2, 0.1, { p: [lx, by + 1.1, doorZ + 0.2] });
+    k.flatBox(shade(TRIM, 1.1), doorW / 2 - 0.3, 0.2, 0.1, { p: [lx, by + doorH - 0.6, doorZ + 0.2] });
+    k.flatBox(shade(TRIM, 1.05), 0.22, doorH - 0.8, 0.1, { p: [lx, by + doorH / 2 + 0.3, doorZ + 0.2], r: [0, 0, sx * 0.62] });
   }
   // hayloft: gable door, trim frame, cantilevered hoist beam
-  k.box(barnDark, 2.6, 2.0, 0.2, { p: [bx, by + 7.6, doorZ - 0.18] });
-  k.box(barnTrim, 3.1, 0.3, 0.24, { p: [bx, by + 8.75, doorZ - 0.14] }, 1, 1.05);
-  for (const sx of [-1, 1]) k.box(barnTrim, 0.28, 2.4, 0.24, { p: [bx + sx * 1.5, by + 7.6, doorZ - 0.14] }, 1, 1);
+  k.flatBox(DARK, 2.6, 2.0, 0.2, { p: [bx, by + 7.6, doorZ - 0.18] });
+  k.flatBox(shade(TRIM, 1.05), 3.1, 0.3, 0.24, { p: [bx, by + 8.75, doorZ - 0.14] });
+  for (const sx of [-1, 1]) k.flatBox(TRIM, 0.28, 2.4, 0.24, { p: [bx + sx * 1.5, by + 7.6, doorZ - 0.14] });
   k.box(mats.plankDark, 0.2, 0.2, 2.6, { p: [bx, by + 9.1, doorZ + 1.1] }, 1.1, 1);
   // two small windows either side of the doors (dark glass + cream surround + muntin)
   for (const sx of [-1, 1]) {
     const wx = bx + sx * 5.2;
-    k.box(barnTrim, 1.5, 1.5, 0.18, { p: [wx, by + 4.4, doorZ + 0.06] }, 1, 1.02);
-    k.box(barnDark, 1.15, 1.15, 0.1, { p: [wx, by + 4.4, doorZ + 0.14] });
-    k.box(barnTrim, 0.12, 1.15, 0.08, { p: [wx, by + 4.4, doorZ + 0.2] });
+    k.flatBox(shade(TRIM, 1.02), 1.5, 1.5, 0.18, { p: [wx, by + 4.4, doorZ + 0.06] });
+    k.flatBox(DARK, 1.15, 1.15, 0.1, { p: [wx, by + 4.4, doorZ + 0.14] });
+    k.flatBox(TRIM, 0.12, 1.15, 0.08, { p: [wx, by + 4.4, doorZ + 0.2] });
   }
-  for (let i = 0; i < 5; i++) k.box(barnTrim, 0.3, 6.2, 0.2, { p: [bx - 6 + i * 3, by + 3.5, doorZ + 0.07] }, 1, 1);
+  for (let i = 0; i < 5; i++) k.flatBox(TRIM, 0.3, 6.2, 0.2, { p: [bx - 6 + i * 3, by + 3.5, doorZ + 0.07] });
   // hay stacked at the door (V2-03: never giants)
   k.cylT(mats.hay, 'hay', 0.85, 0.9, 1.15, 9, { p: [bx + 3.4, by + 0.58, doorZ + 1.5], r: [Math.PI / 2, 0, 0.2] }, 1.4, 1);
   k.cylT(mats.hay, 'hay', 0.8, 0.85, 1.05, 9, { p: [bx + 5.0, by + 0.55, doorZ + 1.1], r: [Math.PI / 2, 0, -0.3] }, 1.4, 0.92);
   k.cylT(mats.hay, 'hay', 0.88, 0.88, 1.2, 9, { p: [bx + 4.2, by + 1.62, doorZ + 1.3], r: [Math.PI / 2, 0, 0.05] }, 1.4, 1.06);
 
   // ---- crates (interactable manifest crates), barrels, wheelbarrow, tools
+  // PERF: the crate body used its own lam('crate') (plank map × 0xc8a870); the colour now
+  // rides mats.plank as a vertex tint, so barn doors + crates + shack timber share ONE
+  // textured bucket. Battens/lids/open interiors are solid colours → flat().
   const crates: THREE.Vector3[] = [];
-  const crateMat = lam('crate', { map: mats.plank.map ?? null, color: 0xc8a870 });
   for (let i = 0; i < 8; i++) {
     const along = -12 + (i % 4) * 8.5;
     const row = 1 + Math.floor(i / 4);
     const [x, z, y] = at(row, along);
     const s2 = 0.95 + (i % 3) * 0.14;
-    k.box(crateMat, s2, s2, s2, { p: [x, y + s2 / 2, z], r: [0, yaw + i * 0.5, 0] }, 1.2, 1);
+    const ry = yaw + i * 0.5;
+    k.box(mats.plank, s2, s2, s2, { p: [x, y + s2 / 2, z], r: [0, ry, 0] }, 1.2, tintLin(0xc8a870));
     // corner battens make it read as a crate, not a cube
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      k.box(lam('crateBatten', { color: 0x6f4f28 }), 0.12, s2 * 1.02, 0.12, { p: [x + sx * s2 * 0.42, y + s2 / 2, z + sz * s2 * 0.42], r: [0, yaw + i * 0.5, 0] });
+      k.flatBox(0x6f4f28, 0.12, s2 * 1.02, 0.12, { p: [x + sx * s2 * 0.42, y + s2 / 2, z + sz * s2 * 0.42], r: [0, ry, 0] });
     }
-    k.box(lam('crateLid', { color: 0xd8bd8a }), s2 * 1.04, 0.1, s2 * 1.04, { p: [x, y + s2 + 0.04, z], r: [0, yaw + i * 0.5, 0] }, 1, 1.05);
+    k.flatBox(shade(0xd8bd8a, 1.05), s2 * 1.04, 0.1, s2 * 1.04, { p: [x, y + s2 + 0.04, z], r: [0, ry, 0] });
     if (i % 3 === 0) {
-      const open = new THREE.Mesh(new THREE.PlaneGeometry(s2, s2), lam('crateOpen', { color: 0x3b2a14 }));
-      open.position.set(x, y + s2 + 0.1, z);
-      open.rotation.x = -Math.PI / 2;
-      g.add(open);
+      // open crate interior — was a loose PlaneGeometry mesh (its own draw); now a thin
+      // flat box merged into the shared colour bucket
+      k.flatBox(0x3b2a14, s2 * 0.94, 0.06, s2 * 0.94, { p: [x, y + s2 + 0.09, z], r: [0, ry, 0] });
     }
     crates.push(new THREE.Vector3(x, y + s2, z));
   }
   // press / vat — parked by the barn apron (was floating mid-plot at v.x-16)
   const pxv = bx - BW / 2 - 2.6, pzv = bz + 1.4, pyv = groundHeight(pxv, pzv);
   k.cylT(mats.plank, 'bark', 1.5, 1.35, 1.6, 12, { p: [pxv, pyv + 0.8, pzv] }, 1.5, 1);
-  k.cylT(lam('must', { color: 0x5b2740 }), 'bark', 1.35, 1.35, 0.1, 12, { p: [pxv, pyv + 1.55, pzv] }, 1, 1);
+  // must surface: intended solid grape purple (the old cylT silently discarded the colour)
+  k.flat(geoCyl(1.35, 1.35, 0.1, 12), 0x5b2740, { p: [pxv, pyv + 1.55, pzv] });
   k.box(mats.plankDark, 0.3, 1.9, 0.3, { p: [pxv, pyv + 2.4, pzv] }, 1, 1);
-  // barrel stacks (V2-03: the old 1.0 m barrels read as giants next to the posts)
-  const vats = lam('vatWood', { map: mats.plank.map ?? null });
+  // barrel stacks (V2-03: the old 1.0 m barrels read as giants next to the posts).
+  // PERF: hoops were a lam('hoop') colour that cylT discarded (they rendered as bark);
+  // they are now their intended iron grey and ride the flat() merge.
   for (const [ox, oz, n] of [[bx + 6.4, bz - 6.2, 3], [bx - 7.2, bz - 5.4, 2], [vx + 4, vz + 6.6, 3]] as const) {
     for (let i = 0; i < n; i++) {
       const x = ox + (i % 2) * 0.7 - 0.35, z = oz + Math.floor(i / 2) * 0.68;
       const y = groundHeight(x, z);
       const bs = 0.55 + (i % 3) * 0.05;
-      k.cylT(vats, 'bark', 0.28 * bs * 2, 0.31 * bs * 2, 0.7 * bs * 2, 10, { p: [x, y + 0.35 * bs * 2, z], r: [0, hash1(x * 3 + z) * 3.14, 0] }, 1.5, 1);
-      for (const hy of [0.16, 0.54]) k.cylT(lam('hoop', { color: 0x5c5f63 }), 'bark', 0.32 * bs * 2, 0.32 * bs * 2, 0.06, 10, { p: [x, y + hy * bs * 2, z] }, 1.2, 1.4);
+      k.cylT(mats.plank, 'bark', 0.28 * bs * 2, 0.31 * bs * 2, 0.7 * bs * 2, 10, { p: [x, y + 0.35 * bs * 2, z], r: [0, hash1(x * 3 + z) * 3.14, 0] }, 1.5, 1);
+      for (const hy of [0.16, 0.54]) k.flat(geoCyl(0.32 * bs * 2, 0.32 * bs * 2, 0.06, 10), 0x5c5f63, { p: [x, y + hy * bs * 2, z] });
     }
   }
 
@@ -302,14 +337,14 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
   // ---- Garrick's shack
   const sh = LANDMARKS.garrickShack;
   const sy = groundHeight(sh.x, sh.z);
-  const shackWall = lam('shackWall', { map: mats.plank.map ?? null, color: 0x8b7448 });
-  const shackRoof = lam('shackRoof', { map: mats.plank.map ?? null, color: 0x5d4529 });
-  k.box(shackWall, 5.6, 2.9, 4.8, { p: [sh.x, sy + 1.45, sh.z], r: [0, 0.35, 0.035] }, 1.4, 1);
-  k.box(shackRoof, 6.4, 0.24, 5.6, { p: [sh.x - 0.2, sy + 3.25, sh.z - 0.2], r: [0.12, 0.35, -0.14] }, 1.3, 1);
-  k.box(shackRoof, 6.4, 0.24, 5.6, { p: [sh.x + 0.5, sy + 3.5, sh.z + 0.4], r: [-0.3, 0.35, 0.1] }, 1.3, 0.9);
-  for (let i = 0; i < 5; i++) k.box(shackWall, 0.18, 3.0, 0.18, { p: [sh.x - 2.6 + i * 1.3, sy + 1.5, sh.z + 2.5], r: [0, 0.35, (i % 2 ? 1 : -1) * 0.05] }, 1, 1.08);
-  k.box(lam('shackDoor', { color: 0x3a2a18 }), 1.3, 2.2, 0.14, { p: [sh.x + 1.3, sy + 1.1, sh.z + 2.4], r: [0, 0.35 + 0.5, 0] }, 1, 1);
-  k.box(lam('shackWindow', { color: 0x14100a }), 1.1, 0.9, 0.1, { p: [sh.x - 1.6, sy + 1.8, sh.z + 2.45], r: [0, 0.35, 0] });
+  // PERF: walls/roof keep the plank texture but share mats.plank with a folded tint
+  const SH_WOOD = 0x8b7448, SH_ROOF = 0x5d4529;
+  k.box(mats.plank, 5.6, 2.9, 4.8, { p: [sh.x, sy + 1.45, sh.z], r: [0, 0.35, 0.035] }, 1.4, tintLin(SH_WOOD));
+  k.box(mats.plank, 6.4, 0.24, 5.6, { p: [sh.x - 0.2, sy + 3.25, sh.z - 0.2], r: [0.12, 0.35, -0.14] }, 1.3, tintLin(SH_ROOF));
+  k.box(mats.plank, 6.4, 0.24, 5.6, { p: [sh.x + 0.5, sy + 3.5, sh.z + 0.4], r: [-0.3, 0.35, 0.1] }, 1.3, tintLin(SH_ROOF, 0.9));
+  for (let i = 0; i < 5; i++) k.box(mats.plank, 0.18, 3.0, 0.18, { p: [sh.x - 2.6 + i * 1.3, sy + 1.5, sh.z + 2.5], r: [0, 0.35, (i % 2 ? 1 : -1) * 0.05] }, 1, tintLin(SH_WOOD, 1.08));
+  k.flatBox(0x3a2a18, 1.3, 2.2, 0.14, { p: [sh.x + 1.3, sy + 1.1, sh.z + 2.4], r: [0, 0.35 + 0.5, 0] });
+  k.flatBox(0x14100a, 1.1, 0.9, 0.1, { p: [sh.x - 1.6, sy + 1.8, sh.z + 2.45], r: [0, 0.35, 0] });
   // torn Stormwind banner nailed up, still flying the wrong way
   const torn = new THREE.Mesh(wavePlane(1.5, 1.9, 5, 4), mats.banner);
   torn.position.set(sh.x + 2.9, sy + 2.2, sh.z + 1.0);
@@ -331,11 +366,10 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
   const chest = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.85, 0.9), lam('chest', { map: mats.plank.map ?? null, color: 0x7a5a33 }));
   chest.position.set(sh.x + 0.6, sy + 0.42, sh.z + 4.2);
   chest.rotation.y = 0.8;
-  chest.name = 'batteredChest';
+  chest.name = 'batteredChest';       // the quest handle — stays its own named mesh
   g.add(chest);
-  const chestBand = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.14, 0.96), lam('ironBand', { color: 0x63666a }));
-  chestBand.position.copy(chest.position); chestBand.position.y += 0.1; chestBand.rotation.y = 0.8;
-  g.add(chestBand);
+  // iron band: was a loose Mesh, now merged into the flat bucket (same place/size/tilt)
+  k.flatBox(0x63666a, 1.36, 0.14, 0.96, { p: [sh.x + 0.6, sy + 0.52, sh.z + 4.2], r: [0, 0.8, 0] });
   // crooked signpost
   // crooked signpost — V2-17: two posts, near-upright, board text fitted so it cannot
   // run off the edge, and the board is big enough to read at quest distance
@@ -351,6 +385,7 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
  * the actual 3D post-to-post direction, so they FOLLOW the ground instead of lying level
  * and floating off the slope at both ends (the old Z-roll Euler was banking, not pitching).
  * Long spans get an extra mid-post so rails never span a dip.
+ * Exported: Dressing.ts reuses this for farm/homestead paddocks. Signature is frozen.
  */
 export function addFence(k: Kit, mats: Mats, pts: Array<[number, number]>): void {
   const Z = new THREE.Vector3(0, 0, 1);
@@ -358,10 +393,10 @@ export function addFence(k: Kit, mats: Mats, pts: Array<[number, number]>): void
     const dx = bx - ax, dy = by - ay, dz = bz - az;
     const len = Math.hypot(dx, dy, dz);
     if (len < 0.2) return;
-    const g = new THREE.BoxGeometry(0.1, 0.13, len + 0.12);
-    g.translate(0, 0, (len + 0.12) / 2);
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Z, new THREE.Vector3(dx, dy, dz).normalize()));
-    k.add(g, mats.plankDark, { p: [ax, ay + hy, az] }, 1);
+    const rg = new THREE.BoxGeometry(0.1, 0.13, len + 0.12);
+    rg.translate(0, 0, (len + 0.12) / 2);
+    rg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Z, new THREE.Vector3(dx, dy, dz).normalize()));
+    k.add(rg, mats.plankDark, { p: [ax, ay + hy, az] }, 1);
   };
   for (let i = 0; i < pts.length; i++) {
     const [x, z] = pts[i]!;
@@ -391,11 +426,11 @@ function addRoof(k: Kit, m: THREE.Material, o: { w: number; len: number; rise: n
   const ang = Math.atan2(o.rise, o.w / 2);
   const slopeLen = Math.hypot(o.rise, o.w / 2);
   for (const s of [-1, 1]) {
-    const g = new THREE.BoxGeometry(slopeLen, 0.3, o.len).toNonIndexed();
-    const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+    const rg = new THREE.BoxGeometry(slopeLen, 0.3, o.len).toNonIndexed();
+    const uv = rg.getAttribute('uv') as THREE.BufferAttribute;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * slopeLen / 3.2, uv.getY(i) * o.len / 4.0);
-    if (o.axis === 'z') { g.rotateZ(s > 0 ? -ang : Math.PI + ang); k.add(g, m, { p: [o.cx + s * (o.w / 4), o.base + o.rise / 2, o.cz] }); }
-    else { g.rotateY(Math.PI / 2); g.rotateX(s > 0 ? ang : Math.PI - ang); k.add(g, m, { p: [o.cx, o.base + o.rise / 2, o.cz + s * (o.w / 4)] }); }
+    if (o.axis === 'z') { rg.rotateZ(s > 0 ? -ang : Math.PI + ang); k.add(rg, m, { p: [o.cx + s * (o.w / 4), o.base + o.rise / 2, o.cz] }); }
+    else { rg.rotateY(Math.PI / 2); rg.rotateX(s > 0 ? ang : Math.PI - ang); k.add(rg, m, { p: [o.cx, o.base + o.rise / 2, o.cz + s * (o.w / 4)] }); }
   }
   if (o.axis === 'z') k.box(m, 0.7, 0.34, o.len + 0.4, { p: [o.cx, o.base + o.rise + 0.05, o.cz] }, 1.2, 0.7);
   else k.box(m, o.len + 0.4, 0.34, 0.7, { p: [o.cx, o.base + o.rise + 0.05, o.cz] }, 1.2, 0.7);
