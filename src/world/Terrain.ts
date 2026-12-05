@@ -283,8 +283,10 @@ export function bakeGroundMap(hf: HeightField): readonly [THREE.CanvasTexture, T
       // meadow tint modulation from height + slope + noise (the base wash is painted below)
       const n1 = cnoise(x * 0.055, z * 0.055, 400, 3);
       const n2 = cnoise(x * 0.017, z * 0.017, 400, 7);
-      const sunn = Math.min(1, Math.max(0, n1 * 0.95 + n2 * 0.62 - 0.18 + (y / 26) * 0.14));
-      let col = mixHex(mixHex(PAL.grassShadow, PAL.grassBase, 0.55), PAL.grassSun, sunn);
+      // W1: less negative bias and more base weight — the meadow floor was mixing 45 %
+      // grassShadow, which is what made open grassland read as overcast.
+      const sunn = Math.min(1, Math.max(0, n1 * 0.95 + n2 * 0.62 - 0.10 + (y / 26) * 0.14));
+      let col = mixHex(mixHex(PAL.grassShadow, PAL.grassBase, 0.62), PAL.grassSun, sunn);
       if (slope > 0.5) col = mixHex(col, PAL.oliveDeep, Math.min(0.5, (slope - 0.5) * 0.9));
       let paved = 0;
 
@@ -329,27 +331,37 @@ export function bakeGroundMap(hf: HeightField): readonly [THREE.CanvasTexture, T
         }
       }
       // --- roads
+      // W1 (round 3: "clearer dirt paths"). The old band was 2.4 m wide at 50 % soil, which
+      // put the path in the same value range as the dry grass beside it — at playtest
+      // distances the farm and mine roads simply vanished. Dirt roads now carry a wider,
+      // fully-saturated warm-earth core with a sunlit crown, and only the cobbles stay grey.
       const road = nearestRoadInfo(x, z);
       const half = road.width * 0.5;
-      if (road.dist < half + 2.4) {
-        const m = Math.min(1, (half + 2.4 - road.dist) / 2.4);
+      const shoulder = road.cobble ? 2.4 : 3.4;
+      if (road.dist < half + shoulder) {
+        const m = Math.min(1, (half + shoulder - road.dist) / (shoulder * 0.62));
         const n = 0.55 + 0.45 * cnoise(x * 0.4, z * 0.4, 997, 2);
-        const rc = road.cobble ? mixHex(PAL.cobble, PAL.stoneLight, n * 0.45) : mixHex(PAL.dirt, PAL.soil, n * 0.5);
+        const rc = road.cobble
+          ? mixHex(PAL.cobble, PAL.stoneLight, n * 0.45)
+          : mixHex(mixHex(PAL.dirt, PAL.soil, n * 0.34), 0xc0a163, (1 - n) * 0.5);
         col = mixHex(col, rc, m);
-        paved = Math.max(paved, m * (road.cobble ? 1 : 0.8));
+        // The paving DETAIL layer is a stone lattice. Feeding a dirt road's full mask into it
+        // is what made every dirt track in the valley look like grey cobble (visible down the
+        // mine road). Dirt keeps a grit hint only: mask stays under the shader's 0.5 branch.
+        paved = Math.max(paved, m * (road.cobble ? 1 : 0.22));
       }
       // --- farm plots (tilled rows)
       if (Math.abs(x - LANDMARKS.farmPlots.x) < 21 && z > 29 && z < 59) {
         const rows = Math.sin((z - 29) * 2.0) * 0.5 + 0.5;
         col = mixHex(col, mixHex(PAL.soil, PAL.mapBrown, rows), 0.74);
-        paved = Math.max(paved, 0.55);
+        paved = Math.max(paved, 0.3);   // W1: tilled earth, not a stone floor
       }
       // --- vineyard rows
       const dvx = x - LANDMARKS.vineyard.x, dvz = z - LANDMARKS.vineyard.z;
       if (Math.abs(dvx) < 27 && Math.abs(dvz) < 23) {
         if (Math.sin((dvx * 0.94 + dvz * 0.34)) > 0.15) {
           col = mixHex(col, mixHex(PAL.soil, PAL.mapBrown, 0.25), 0.7);
-          paved = Math.max(paved, 0.66);
+          paved = Math.max(paved, 0.34);   // W1: gravel between the rows, not paving
         }
       }
       // --- trampled earth
@@ -358,7 +370,7 @@ export function bakeGroundMap(hf: HeightField): readonly [THREE.CanvasTexture, T
         if (dd < s[2]) {
           const m = (1 - dd / s[2]) * s[3];
           col = mixHex(col, s[4], m);
-          paved = Math.max(paved, m * 0.8);
+          paved = Math.max(paved, m * 0.3);   // W1: trampled earth stays earth
         }
       }
       d[i] = (col >> 16) & 255; d[i + 1] = (col >> 8) & 255; d[i + 2] = col & 255;

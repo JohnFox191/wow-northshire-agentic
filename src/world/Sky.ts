@@ -60,12 +60,12 @@ export function buildSky(mats: Mats): Sky {
   const k = makeCanvas(32, 256);
   const c = k.c;
   const grad = c.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0.0, css(PAL.stormwindBlue));
+  grad.addColorStop(0.0, css(mix(PAL.stormwindBlue, PAL.skyZenith, 0.45)));
   grad.addColorStop(0.18, css(PAL.skyZenith));
-  grad.addColorStop(0.45, css(mix(PAL.skyZenith, PAL.skyHorizon, 0.7)));
+  grad.addColorStop(0.45, css(mix(PAL.skyZenith, PAL.skyHorizon, 0.72)));
   grad.addColorStop(0.72, css(PAL.skyHorizon));
-  grad.addColorStop(0.86, css(mix(PAL.skyHorizon, PAL.sunTint, 0.55)));
-  grad.addColorStop(1.0, css(mix(PAL.skyHorizon, PAL.stoneShadow, 0.35)));
+  grad.addColorStop(0.86, css(mix(PAL.skyHorizon, PAL.sunTint, 0.62)));
+  grad.addColorStop(1.0, css(mix(PAL.skyHorizon, PAL.stoneShadow, 0.22)));
   c.fillStyle = grad;
   c.fillRect(0, 0, 32, 256);
   const tex = toTex(k.canvas);
@@ -115,7 +115,10 @@ export function buildSky(mats: Mats): Sky {
   cc.globalCompositeOperation = 'source-over';
   const ct = toTex(cloudTex.canvas);
   ct.wrapS = ct.wrapT = THREE.ClampToEdgeWrapping;
-  const cloudMat = uni('cloudCard', { map: ct, color: 0xf7fbff, transparent: true, opacity: 0.55, depthWrite: false, fog: false });
+  // W1: the overcast read. 20 near-white cards at α 0.55 over the whole sky ring were
+  // flattening the dome into one pale sheet; α 0.44 with a warm tint leaves puffs that read
+  // as fair-weather cloud against a blue sky instead of a ceiling.
+  const cloudMat = uni('cloudCard', { map: ct, color: 0xfffaf0, transparent: true, opacity: 0.44, depthWrite: false, fog: false });
 
   // every card keeps the transform it had as its own Mesh (position on a ring, a stretched
   // quad tilted almost flat, yawed outward) — only the container changes.
