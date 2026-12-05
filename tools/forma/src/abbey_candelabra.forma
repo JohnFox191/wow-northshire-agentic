@@ -1,0 +1,32 @@
+# ABBEY_CANDELABRA — floor-standing 5-branch wrought-iron candle stand (abbey great hall)
+# Datum: z=0 = floor, base touches z=0; footprint centred. One branch straight along game +Z = forma -Y.
+# H<=2.4 (flame tip z=2.20), arm span <=1.3 (0.60 radius + cup), tris target <=750.
+IRON = (0.227, 0.239, 0.259)   # abbey_iron #3a3d42
+WAX = (0.910, 0.875, 0.753)    # abbey_wax #E8DFC0
+
+# ---- weighted turned base + wrought stem with two knops
+cand_base = revolve([(0, 0), (0.225, 0), (0.225, 0.05), (0.13, 0.15), (0.07, 0.21), (0.055, 0.26), (0, 0.26)], segs=6)
+  | add(cyl(0.04, 1.60, segs=6, at=(0, 0, 1.03)))                       # stem z 0.23..1.83
+  | add(cyl(0.065, 0.05, segs=6, at=(0, 0, 0.80)))                      # lower knop
+  | add(cyl(0.055, 0.045, segs=6, at=(0, 0, 1.35)))                     # upper knop
+  | mat("abbey_iron", color=IRON)
+
+# ---- five branch tubes: straight front branch (game +Z = forma -Y), swept rear + higher S side pair
+cand_arms = tube([(0, -0.05, 1.32), (0, -0.52, 1.48)], r=0.05)
+  | add(tube([(0, 0.04, 1.30), (0, 0.30, 1.34), (0, 0.52, 1.46)], r=0.05))
+  | add(tube([(0.02, 0, 1.45), (0.30, 0.04, 1.45), (0.50, 0.02, 1.55), (0.50, 0, 1.68)], r=0.05))
+  | add(tube([(-0.02, 0, 1.45), (-0.30, -0.04, 1.45), (-0.50, -0.02, 1.55), (-0.50, 0, 1.68)], r=0.05))
+  | mat("abbey_iron", color=IRON)
+
+# ---- central socket + five cups (flare up) at branch tips
+cand_cups = cone(0.045, 0.085, 0.10, segs=6, at=(0, 0, 1.87))
+  | add(cone(0.04, 0.085, 0.09, segs=6, at=[(0, -0.52, 1.505), (0, 0.52, 1.505), (0.50, 0, 1.725), (-0.50, 0, 1.725)]))
+  | mat("abbey_iron", color=IRON)
+
+# ---- wax candles (pricket-held, overlapping cup tops)
+cand_wax = cyl(0.045, 0.20, segs=6, at=[(0, 0, 2.01), (0, -0.52, 1.62), (0, 0.52, 1.62), (0.50, 0, 1.84), (-0.50, 0, 1.84)])
+  | mat("abbey_wax", color=WAX)
+
+# ---- emissive flame tips (r>=0.06 for 512px legibility)
+cand_flame = cone(0.06, 0.012, 0.12, segs=6, at=[(0, 0, 2.15), (0, -0.52, 1.76), (0, 0.52, 1.76), (0.50, 0, 1.98), (-0.50, 0, 1.98)])
+  | mat("abbey_flame", color=(1.0, 0.8, 0.4), emissive=(1.0, 0.75, 0.35), emissive_strength=2.0)
