@@ -1,73 +1,214 @@
+/**
+ * World — owns terrain, water, the abbey, the mine, the vineyards, all dressing and the sky,
+ * and answers the frozen spatial queries (heightAt / isWalkable / distToRiver / nearestRoad).
+ *
+ * Budget rules that shaped it: one Lambert-class material set shared by every surface,
+ * merged geometry (a whole building is a handful of draw calls), instancing for anything
+ * that repeats, no shadow maps at all — sun-shape comes from baked terrain shading and
+ * unlit glow quads, which is exactly how Classic sold it at 60 fps anyway.
+ */
 import * as THREE from 'three';
 import type { Game, System, Vec2 } from '../state/types';
 import { PAL } from '../data/palette';
-import { VALLEY, RIVER_PATH, RIVER_WIDTH } from '../data/layout';
+import { VALLEY, RIVER_PATH, ROADS, LANDMARKS } from '../data/layout';
+import { buildMats, type Mats } from './Mats';
+import { Ctx } from './Ctx';
+import { HeightField, buildTerrain, bakeGroundMap, groundHeight, riverDist, riverHalf, nearestRoadInfo } from './Terrain';
+import { buildRiver, waterY } from './River';
+import { buildAbbey } from './Abbey';
+import { buildMine, tunnelFloor } from './Mine';
+import { buildVineyard } from './Vineyard';
+import { buildDressing, type Dressing } from './Dressing';
+import { buildSky, type Sky } from './Sky';
 
-/**
- * STUB (implementer 3a replaces internals, keeps public API):
- * World owns terrain, water, roads, sky, dressing + spatial queries.
- */
+/** solid wall bands: buildings are solid, their interiors are not, doorways are gaps */
+const WALLS: Array<[number, number, number, number]> = [
+  // nave
+  [-8.1, 8.1, -15.1, -13.9],
+  [-8.1, -2.3, 17.9, 19.1], [2.3, 8.1, 17.9, 19.1],
+  [-8.1, -6.9, -15.1, -7.7], [-8.1, -6.9, 1.7, 8.3], [-8.1, -6.9, 11.7, 19.1],
+  [6.9, 8.1, -15.1, -7.7], [6.9, 8.1, 1.7, 19.1],
+  // west transept
+  [-16.6, -15.4, -7.9, -1.6], [-16.6, -15.4, 1.6, 1.9],
+  [-16.6, 7, -7.9, -6.8], [-16.6, 7, 0.8, 1.9],
+  // east transept
+  [15.4, 16.6, -7.9, -1.6], [15.4, 16.6, 1.6, 1.9],
+  [-7, 16.6, -7.9, -6.8], [-7, 16.6, 0.8, 1.9],
+  // crossing piers
+  [-4.5, -2.7, -6.3, -4.5], [2.7, 4.5, -6.3, -4.5], [-4.5, -2.7, 0.5, 2.3], [2.7, 4.5, 0.5, 2.3],
+  // mine portal cheeks (walk in through the middle)
+  [5.2, 7.0, -97.0, -95.4], [9.0, 10.8, -97.0, -95.4],
+];
+
+const NAV_STEP = 2;
+const NAV_N = Math.ceil(VALLEY.extent / NAV_STEP) + 2;
+
 export class World implements System {
   name = 'world';
   game!: Game;
   scene = new THREE.Group();
   terrain!: THREE.Mesh;
 
-  private heightMap: Float32Array | null = null; // 3a: baked heightfield samples
-  private readonly resolution = 4; // metres per height sample
+  ctx = new Ctx();
+  mats!: Mats;
+  hf!: HeightField;
+  sky!: Sky;
+  dressing!: Dressing;
+  waterLevelY = waterY(RIVER_PATH[4]![0], RIVER_PATH[4]![1]);
 
+  private nav!: Uint8Array;
+  private riverTex: THREE.Texture | null = null;
+  private foamMesh: THREE.Object3D | null = null;
+  private qualityCheck = 0;
+  private buildMs = 0;
+
+  // ---------------------------------------------------------------- lifecycle
   init(game: Game): void {
     this.game = game;
+    const t0 = performance.now();
+    this.mats = buildMats();
+    this.ctx.init(this.mats);
+    this.hf = this.ctx.hf;
     game.scene.add(this.scene);
-    game.scene.fog = new THREE.FogExp2(PAL.fog, 0.0055);
+    game.scene.fog = new THREE.FogExp2(PAL.fog, 0.0052);
 
-    // placeholder flat ground (3a replaces with splatted heightfield)
-    const g = new THREE.PlaneGeometry(VALLEY.extent, VALLEY.extent, 1, 1);
-    g.rotateX(-Math.PI / 2);
-    this.terrain = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: PAL.grassBase }));
+    // ---- lights: warm low sun from the SW, cool sky fill, no shadow maps
+    const sun = new THREE.DirectionalLight(PAL.sunTint, 2.05);
+    sun.position.set(-95, 62, -84);
+    sun.target.position.set(6, 0, 4);
+    game.scene.add(sun, sun.target);
+    game.scene.add(new THREE.HemisphereLight(PAL.skyZenith, PAL.grassShadow, 0.62));
+    game.scene.add(new THREE.AmbientLight(0xbfd4e6, 0.42));
+
+    // ---- terrain
+    const [ground, paved] = bakeGroundMap(this.hf);
+    this.terrain = buildTerrain(ground, paved);
     this.scene.add(this.terrain);
 
-    const sun = new THREE.DirectionalLight(PAL.sunTint, 1.6);
-    sun.position.set(-80, 90, -40);
-    game.scene.add(sun);
-    game.scene.add(new THREE.HemisphereLight(PAL.skyZenith, PAL.grassShadow, 0.75));
+    // ---- features
+    const river = buildRiver(this.ctx, this.mats);
+    this.scene.add(river.group);
+    this.riverTex = river.waterTex;
+    river.group.traverse((o) => { if (o.name === 'riverWater') this.waterLevelY = o.position.y; });
+    river.group.children.forEach((c) => { if ((c as THREE.Mesh).material === this.mats.foam) this.foamMesh = c; });
 
-    const skyGeo = new THREE.SphereGeometry(320, 12, 8);
-    const sky = new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ color: PAL.skyHorizon, side: THREE.BackSide, fog: false }));
-    game.scene.add(sky);
+    this.scene.add(buildAbbey(this.ctx, this.mats));
+    this.scene.add(buildMine(this.ctx, this.mats));
+    const vin = buildVineyard(this.ctx, this.mats);
+    this.scene.add(vin.group);
+    this.dressing = buildDressing(this.ctx, this.mats);
+    this.scene.add(this.dressing.group);
+    this.sky = buildSky(this.mats);
+    this.scene.add(this.sky.group);
+    this.scene.add(this.ctx.clouds);
+
+    this.buildNav();
+    this.buildMs = performance.now() - t0;
+    // eslint-disable-next-line no-console
+    console.log(`[world] built in ${this.buildMs.toFixed(0)} ms · ${(this.game.renderer.info.render.triangles / 1000).toFixed(0)}k tris`);
   }
 
-  update(_dt: number, _now: number): void { /* 3a: water scroll, wind, flags */ }
+  update(dt: number, now: number): void {
+    // river scroll + sparkle
+    if (this.riverTex) {
+      this.riverTex.offset.y -= dt * 0.085;
+      this.riverTex.offset.x = Math.sin(now * 0.25) * 0.012;
+    }
+    if (this.mats.foam.map) {
+      this.mats.foam.map.offset.y -= dt * 0.55;
+      this.mats.foam.map.offset.x = Math.sin(now * 1.7) * 0.03;
+    }
+    this.sky.drift(dt);
+    this.ctx.animate(dt, now);
+    this.dressing.windU.value = now;   // one uniform drives sway on every card material
 
-  // ---- spatial query API (frozen) ----
+    // foam only shows near the falls
+    const p = this.game.player?.position;
+    if (this.foamMesh && p) this.foamMesh.visible = Math.hypot(p.x - 31, p.z + 128) < 60;
+
+    // auto-quality governor: honour game.quality.grass (checked every 2 s)
+    this.qualityCheck -= dt;
+    if (this.qualityCheck <= 0) {
+      this.qualityCheck = 2;
+      const on = this.game.quality.grass;
+      if (this.dressing.grass.visible !== on) this.dressing.grass.visible = on;
+      this.mats.mist.visible = !this.game.quality.lowFx;
+    }
+  }
+
+  // ---------------------------------------------------------------- queries (frozen API)
   heightAt(x: number, z: number): number {
-    if (!this.heightMap) return 0;
-    const s = this.resolution;
-    const half = VALLEY.extent / 2;
-    const ix = THREE.MathUtils.clamp(Math.round((x + half) / s), 0, Math.floor(VALLEY.extent / s));
-    const iz = THREE.MathUtils.clamp(Math.round((z + half) / s), 0, Math.floor(VALLEY.extent / s));
-    const w = Math.floor(VALLEY.extent / s) + 1;
-    return this.heightMap[iz * w + ix] ?? 0;
+    const t = tunnelFloor(x, z);
+    if (t !== null) return t;
+    return this.hf ? this.hf.at(x, z) : groundHeight(x, z);
   }
 
   isWalkable(x: number, z: number): boolean {
     const b = VALLEY.bounds;
     if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) return false;
-    return this.distToRiver(x, z) > RIVER_WIDTH * 0.55; // no swimming in v1; use bridges
+    const i = Math.floor((x + VALLEY.extent / 2 + NAV_STEP) / NAV_STEP);
+    const j = Math.floor((z + VALLEY.extent / 2 + NAV_STEP) / NAV_STEP);
+    if (i < 0 || j < 0 || i >= NAV_N || j >= NAV_N) return false;
+    return this.nav[j * NAV_N + i] === 1;
   }
 
-  distToRiver(x: number, z: number): number {
-    let best = Infinity;
-    for (let i = 0; i < RIVER_PATH.length - 1; i++) {
-      const [ax, az] = RIVER_PATH[i];
-      const [bx, bz] = RIVER_PATH[i + 1];
-      best = Math.min(best, distPointSeg(x, z, ax, az, bx, bz));
-    }
-    return best;
-  }
+  distToRiver(x: number, z: number): number { return riverDist(x, z); }
 
   nearestRoad(x: number, z: number): { name: string; dist: number } | null {
-    void x; void z; return null; // 3a
+    const r = nearestRoadInfo(x, z);
+    if (r.idx < 0) return null;
+    return { name: ROADS[r.idx]!.name, dist: Math.max(0, r.dist - r.width * 0.5) };
+  }
+
+  /** helpers a playtest harness / 3B can lean on */
+  isOnRoad(x: number, z: number): boolean { const r = nearestRoadInfo(x, z); return r.dist < r.width * 0.5; }
+  isIndoors(x: number, z: number): boolean { return tunnelFloor(x, z) !== null; }
+  spawnPoint(): { pos: Vec2; yaw: number } { return { pos: LANDMARKS.spawn.pos, yaw: LANDMARKS.spawn.yaw }; }
+  get stats(): { buildMs: number; drawCalls: number; triangles: number } {
+    const inf = this.game?.renderer.info;
+    return { buildMs: this.buildMs, drawCalls: inf?.render.calls ?? 0, triangles: inf?.render.triangles ?? 0 };
+  }
+
+  // ---------------------------------------------------------------- nav grid
+  private buildNav(): void {
+    this.nav = new Uint8Array(NAV_N * NAV_N);
+    const bridges: Array<[number, number, number, number]> = [
+      [LANDMARKS.riverBridgeE.x - 8, LANDMARKS.riverBridgeE.x + 8, LANDMARKS.riverBridgeE.z - 6, LANDMARKS.riverBridgeE.z + 6],
+      [LANDMARKS.sRoadSouthBridge.x - 8, LANDMARKS.sRoadSouthBridge.x + 8, LANDMARKS.sRoadSouthBridge.z - 7, LANDMARKS.sRoadSouthBridge.z + 7],
+    ];
+    for (let j = 0; j < NAV_N; j++) {
+      const z = -VALLEY.extent / 2 - NAV_STEP + j * NAV_STEP;
+      for (let i = 0; i < NAV_N; i++) {
+        const x = -VALLEY.extent / 2 - NAV_STEP + i * NAV_STEP;
+        this.nav[j * NAV_N + i] = this.cellWalkable(x, z, bridges) ? 1 : 0;
+      }
+    }
+  }
+
+  private cellWalkable(x: number, z: number, bridges: Array<[number, number, number, number]>): boolean {
+    const b = VALLEY.bounds;
+    if (x < b.minX + 1 || x > b.maxX - 1 || z < b.minZ + 1 || z > b.maxZ - 1) return false;
+    // rim walls
+    const out = Math.max(VALLEY.rim.n - z, x - VALLEY.rim.e, VALLEY.rim.w - x, z - VALLEY.rim.s);
+    if (out > 34) return false;
+    // tunnel and chamber are always walkable (interior)
+    if (tunnelFloor(x, z) !== null) return true;
+    // river blocks unless a bridge crosses here
+    const rd = riverDist(x, z);
+    if (rd < riverHalf(z) + 0.9) {
+      let onBridge = false;
+      for (const [x0, x1, z0, z1] of bridges) if (x > x0 && x < x1 && z > z0 && z < z1) onBridge = true;
+      if (!onBridge) return false;
+    }
+    // solid walls
+    for (const [x0, x1, z0, z1] of WALLS) if (x > x0 && x < x1 && z > z0 && z < z1) return false;
+    // cliffs
+    const e = 1.2;
+    const sx = this.hf.at(x + e, z) - this.hf.at(x - e, z);
+    const sz = this.hf.at(x, z + e) - this.hf.at(x, z - e);
+    if (Math.hypot(sx, sz) / (2 * e) > 0.95) return false;
+    // abbey terrace: the platform is 42 × 46 at y 1.45 — walkable, but its drop-off is a step
+    return true;
   }
 }
 
@@ -75,7 +216,7 @@ export function distPointSeg(px: number, pz: number, ax: number, az: number, bx:
   const dx = bx - ax, dz = bz - az;
   const len2 = dx * dx + dz * dz || 1;
   let t = ((px - ax) * dx + (pz - az) * dz) / len2;
-  t = Math.max(0, Math.min(1, t));
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
   const cx = ax + t * dx, cz = az + t * dz;
   return Math.hypot(px - cx, pz - cz);
 }
