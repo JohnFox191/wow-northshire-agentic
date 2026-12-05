@@ -3,8 +3,22 @@
  * frame, ore cart on rails, kobold tents and a campfire — plus a bent 30 m tunnel that
  * reaches a small chamber where the Laborers squat (the 'A Threat Within' cellar route).
  * The interior is a corridor of box segments with a 2.6 m ceiling, so you can walk in.
+ *
+ * PERF (perf-vinmine): the tunnel now merges into the SAME Kit as the yard, so pit props,
+ * sleepers and supports share one timber bucket instead of two. The 12 dig decals used to
+ * be 12 loose transparent meshes (12 draw calls); they merge into one. The campfire +
+ * lantern + portal glow quads merge into one additive mesh. Rails + portal timber ride the
+ * shared vertex-coloured flat() merge. ~27 draws → ~11.
+ *
+ * B3 (Director baseline): the portal read near-BLACK (std 0.075) — plankDark timber in the
+ * cut's shade with a Lambert-dead interior. The portal timber is now flat mid-oak tones in
+ * a top-lit AO ramp (lintel brightest, braces deepest), the mouth carries a warm emissive
+ * recess (portalMouth) + an additive lantern glow, and the first two corridor segments get
+ * a vertex-colour light ramp that dies into the moody dark by the bend. Still a moody
+ * mine — just a readable one.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LANDMARKS } from '../data/layout';
 import { Kit, lam } from './Kit';
 import type { Mats } from './Mats';
@@ -19,6 +33,26 @@ const TUN_PATH: Array<[number, number]> = (() => {
 const TUN_HW = 2.1;
 const TUN_DESCENT = 1.25;
 const TUN_LEN = (() => { let L = 0; for (let i = 0; i < TUN_PATH.length - 1; i++) L += Math.hypot(TUN_PATH[i + 1]![0] - TUN_PATH[i]![0], TUN_PATH[i + 1]![1] - TUN_PATH[i]![1]); return L; })();
+
+/** flat() colour helper: a `colour × tint` pair re-encoded as the absolute sRGB hex
+ *  Kit.flat() bakes into vertex colours (linear-space multiply, pixel-equal result). */
+function shade(hex: number, t: number): number {
+  if (t === 1) return hex;
+  const c = new THREE.Color(hex);
+  const o = new THREE.Color().setRGB(
+    Math.min(1, c.r * t), Math.min(1, c.g * t), Math.min(1, c.b * t), THREE.LinearSRGBColorSpace);
+  return o.getHex(THREE.SRGBColorSpace);
+}
+
+/** bake a world-placed plane into its own geometry (for merging loose quads) */
+function bakeQuad(w: number, h: number, p: [number, number, number], r: [number, number, number] = [0, 0, 0]): THREE.BufferGeometry {
+  const q = new THREE.PlaneGeometry(w, h);
+  q.applyMatrix4(new THREE.Matrix4().compose(
+    new THREE.Vector3(p[0], p[1], p[2]),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0], r[1], r[2])),
+    new THREE.Vector3(1, 1, 1)));
+  return q;
+}
 
 /** If (x,z) is inside the mine interior, the walkable floor height there; else null. */
 export function tunnelFloor(x: number, z: number): number | null {
@@ -51,6 +85,7 @@ export function buildMine(ctx: Ctx, mats: Mats): THREE.Group {
   const e = LANDMARKS.mineEntrance;
   const inn = LANDMARKS.mineInterior;
   const ey = groundHeight(e.x, e.z);
+  const glowGeos: THREE.BufferGeometry[] = [];   // loose glow quads merged at the end
 
   // ---- rock cut: three displaced boulder masses the hill was opened into
   const cuts: Array<[number, number, number, number, number]> = [
@@ -70,27 +105,39 @@ export function buildMine(ctx: Ctx, mats: Mats): THREE.Group {
   }
 
   // ---- timbered portal frame (the classic mine mouth)
+  // B3: mid-oak flat timber in an AO ramp (sunlit lintel → shaded braces) replaces the
+  // near-black plankDark skin that only ever faced away from the sun here.
+  const W_POST = 0x7d5f3c, W_BRACE = 0x68492b, W_LL = 0x8d6d47, W_SHED = 0x715434;
   const portalX = e.x, portalZ = e.z - 1.2;
   const py = groundHeight(portalX, portalZ);
   const postH = 3.4, opening = 3.6;
   for (const s of [-1, 1]) {
-    k.box(mats.plankDark, 0.62, postH, 0.62, { p: [portalX + s * opening / 2, py + postH / 2 - 0.2, portalZ] }, 1.2, 1);
+    k.flatBox(W_POST, 0.62, postH, 0.62, { p: [portalX + s * opening / 2, py + postH / 2 - 0.2, portalZ] });
     // knee braces
-    k.box(mats.plankDark, 0.34, 1.5, 0.34, { p: [portalX + s * (opening / 2 + 0.62), py + 0.9, portalZ], r: [0, 0, s * 0.7] }, 1.1, 0.95);
-    k.box(mats.plankDark, 0.3, 1.4, 0.3, { p: [portalX + s * (opening / 2 + 0.3), py + postH - 0.5, portalZ + 0.5], r: [0.5, 0, s * 0.35] }, 1.1, 0.95);
+    k.flatBox(shade(W_BRACE, 0.95), 0.34, 1.5, 0.34, { p: [portalX + s * (opening / 2 + 0.62), py + 0.9, portalZ], r: [0, 0, s * 0.7] });
+    k.flatBox(shade(W_BRACE, 0.95), 0.3, 1.4, 0.3, { p: [portalX + s * (opening / 2 + 0.3), py + postH - 0.5, portalZ + 0.5], r: [0.5, 0, s * 0.35] });
   }
-  k.box(mats.plankDark, opening + 1.9, 0.66, 0.8, { p: [portalX, py + postH - 0.1, portalZ] }, 1.3, 1.02);
-  k.box(mats.plankDark, opening + 0.6, 0.42, 0.5, { p: [portalX, py + postH + 0.42, portalZ - 0.1] }, 1.2, 0.92);
+  k.flatBox(shade(W_LL, 1.02), opening + 1.9, 0.66, 0.8, { p: [portalX, py + postH - 0.1, portalZ] });
+  k.flatBox(shade(W_LL, 0.92), opening + 0.6, 0.42, 0.5, { p: [portalX, py + postH + 0.42, portalZ - 0.1] });
   // plank roof shedding water off the cut
-  for (const s of [-1, 1]) k.box(mats.plankDark, 2.4, 0.2, 5.6, { p: [portalX + s * 1.9, py + postH + 0.7, portalZ - 2.4], r: [0.34, 0, s * 0.12] }, 1.1, 0.9);
+  for (const s of [-1, 1]) k.flatBox(shade(W_SHED, 0.9), 2.4, 0.2, 5.6, { p: [portalX + s * 1.9, py + postH + 0.7, portalZ - 2.4], r: [0.34, 0, s * 0.12] });
+  // B3: the mouth lining + back wall — warm emissive mid-tone so the black hole reads as
+  // a tunnel (Lambert has no bounce, so the recess needs its own light floor).
+  const mouth = lam('portalMouth', { color: 0x6a5138, emissive: 0x46290f });
+  k.box(mouth, 4.2, 3.0, 0.4, { p: [portalX, py + 1.2, portalZ - 2.9] }, 1.6, 1);
+  for (const s of [-1, 1]) k.box(mouth, 0.3, 3.0, 2.9, { p: [portalX + s * 1.95, py + 1.2, portalZ - 1.5] }, 1.6, 0.9);
+  k.box(mouth, 3.9, 0.12, 3.2, { p: [portalX, py - 0.4, portalZ - 1.5] }, 1.6, 0.85);
+  // lantern light from the first drift (additive, merged into the shared glow mesh)
+  glowGeos.push(bakeQuad(3.2, 2.8, [portalX, py + 1.35, portalZ - 2.6]));
 
   // ---- rails + ore cart + pit props down the yard
+  // PERF: the rails were a lam('iron') bucket; they ride the flat merge now.
   for (const s of [-1, 1]) {
     for (let i = 0; i < 9; i++) {
       const zz = e.z - 0.5 - i * 2.4;
       const xx = portalX + s * 0.62;
       const yy = groundHeight(xx, zz) + 0.06;
-      k.box(lam('iron', { color: 0x6b6f74, vertexColors: false }), 0.14, 0.12, 2.4, { p: [xx, yy, zz] });
+      k.flatBox(0x6b6f74, 0.14, 0.12, 2.4, { p: [xx, yy, zz] });
       if (i % 2 === 0) k.box(mats.plankDark, 1.6, 0.1, 0.34, { p: [portalX, yy - 0.05, zz] }, 1, 0.9);
     }
   }
@@ -121,49 +168,45 @@ export function buildMine(ctx: Ctx, mats: Mats): THREE.Group {
     const a = (i / 5) * Math.PI * 2;
     k.cylT(mats.plankDark, 'bark', 0.09, 0.11, 1.5, 5, { p: [fx + Math.cos(a) * 0.4, fy + 0.55, fz + Math.sin(a) * 0.4], r: [0.5 * Math.cos(a), 0, 0.5 * Math.sin(a)] }, 1.1, 1);
   }
-  const fire = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), mats.glowWarm);
-  fire.position.set(fx, fy + 0.75, fz);
-  fire.rotation.x = -Math.PI / 2.6;
   ctx.registerFlicker(mats.glowWarm, 0.85, 0.25, 6.5);
-  g.add(fire);
+  glowGeos.push(bakeQuad(2.6, 2.6, [fx, fy + 0.75, fz], [-Math.PI / 2.6, 0, 0]));
   // lanterns on posts (unlit glow quads: keeps the point-light budget at zero)
   for (const [lx, lz] of [[e.x - 3.4, e.z - 1.5], [e.x + 3.6, e.z + 2.2]] as const) {
     const ly = groundHeight(lx, lz);
     k.cylT(mats.plankDark, 'bark', 0.09, 0.11, 2.6, 5, { p: [lx, ly + 1.3, lz] }, 1.1, 1);
     k.box(mats.plankDark, 0.3, 0.36, 0.3, { p: [lx, ly + 2.5, lz] }, 1, 1.2);
-    const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), mats.glowWarm);
-    gl.position.set(lx, ly + 2.5, lz);
     ctx.registerFlicker(mats.glowWarm, 0.85, 0.25, 6.5);
-    g.add(gl);
+    glowGeos.push(bakeQuad(1.7, 1.7, [lx, ly + 2.5, lz]));
   }
-  // dig scratches + disturbed earth decals around the cut
+  // dig scratches + disturbed earth decals around the cut. PERF: twelve loose transparent
+  // planes (twelve draws) merge into ONE decal mesh — same material, same look.
   const decalMat = lam('digDecal', { map: mats.decal.map, transparent: true, depthWrite: false, opacity: 0.85 });
+  const decalGeos: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 12; i++) {
     const a = Math.random() * Math.PI * 2, rr = 3 + Math.random() * 15;
     const x = e.x + Math.cos(a) * rr, z = e.z - 2 + Math.sin(a) * rr;
-    const d = new THREE.Mesh(new THREE.PlaneGeometry(3 + Math.random() * 4, 3 + Math.random() * 4), decalMat);
-    d.rotation.x = -Math.PI / 2;
-    d.rotation.z = Math.random() * 3;
-    d.position.set(x, groundHeight(x, z) + 0.04, z);
-    g.add(d);
+    const sz = 3 + Math.random() * 4;
+    decalGeos.push(bakeQuad(sz, sz, [x, groundHeight(x, z) + 0.04, z], [-Math.PI / 2, 0, Math.random() * 3]));
   }
+  const decalMerged = mergeGeometries(decalGeos, false);
+  if (decalMerged) g.add(new THREE.Mesh(decalMerged, decalMat));
 
-  // ---- interior: bent corridor from the portal to the chamber
-  const interior = buildTunnel(ctx, mats, portalX, portalZ, py, inn.x, inn.z);
-  g.add(interior);
+  // ---- interior: bent corridor from the portal to the chamber (same Kit → shared buckets)
+  buildTunnel(ctx, mats, k, glowGeos, portalX, portalZ, py, inn.x, inn.z);
+
+  // one merged additive glow mesh for every flicker quad in the yard + tunnel
+  const glowMerged = mergeGeometries(glowGeos, false);
+  if (glowMerged) g.add(new THREE.Mesh(glowMerged, mats.glowWarm));
 
   g.add(k.build('mine'));
   return g;
 }
 
-/** Corridor of box segments + a chamber; returns a group of merged meshes. */
-function buildTunnel(ctx: Ctx, mats: Mats, x0: number, z0: number, _y0: number, x1: number, z1: number): THREE.Group {
-  const g = new THREE.Group();
-  const k = new Kit();
+/** Corridor of box segments + a chamber; parts merge into the caller's Kit. */
+function buildTunnel(ctx: Ctx, mats: Mats, k: Kit, glowGeos: THREE.BufferGeometry[], x0: number, z0: number, _y0: number, x1: number, z1: number): void {
+  void ctx; void x0; void z0;
   const rockDark = lam('tunnelRock', { map: mats.atlasTex, color: 0x7a7f86 });
-  const midZ = z0 - 12, midX = x0 - 2.5; // the bend
   const path = TUN_PATH;
-  void midZ; void midX; void x0; void z0;
   const ceil = 2.65;
   for (let i = 0; i < path.length - 1; i++) {
     const [ax, az] = path[i]!, [bx, bz] = path[i + 1]!;
@@ -171,12 +214,16 @@ function buildTunnel(ctx: Ctx, mats: Mats, x0: number, z0: number, _y0: number, 
     const mx = (ax + bx) / 2, mz = (az + bz) / 2;
     const ang = Math.atan2(bx - ax, bz - az);
     const fy = (tunnelFloor(mx, mz) ?? groundHeight(mx, mz) - 0.4) + 0.1;
+    // B3: entrance light ramp — the mouth segments get a lifted vertex-colour tint (as if
+    // the daylight reached a few metres in) and it dies out by the bend, keeping the deep
+    // corridor moody. No shadow map, no extra draw: just baked AO the other way.
+    const w = Math.max(0, 1 - i / 2);
     // floor, ceiling, two walls
-    k.box(rockDark, 4.0, 0.3, len + 0.6, { p: [mx, fy - 0.15, mz], r: [0, ang, 0] }, 2.4, 0.8);
-    k.box(rockDark, 4.2, 0.35, len + 0.6, { p: [mx, fy + ceil, mz], r: [0, ang, 0] }, 2.4, 0.62);
+    k.box(rockDark, 4.0, 0.3, len + 0.6, { p: [mx, fy - 0.15, mz], r: [0, ang, 0] }, 2.4, 0.8 + 0.38 * w);
+    k.box(rockDark, 4.2, 0.35, len + 0.6, { p: [mx, fy + ceil, mz], r: [0, ang, 0] }, 2.4, 0.62 + 0.42 * w);
     const nx = Math.cos(ang), nz = -Math.sin(ang);
     for (const s of [-1, 1]) {
-      k.box(rockDark, 0.45, ceil + 0.5, len + 0.6, { p: [mx + nx * s * 2.0, fy + ceil / 2, mz + nz * s * 2.0], r: [0, ang, 0] }, 2.4, 0.7 + s * 0.04);
+      k.box(rockDark, 0.45, ceil + 0.5, len + 0.6, { p: [mx + nx * s * 2.0, fy + ceil / 2, mz + nz * s * 2.0], r: [0, ang, 0] }, 2.4, 0.7 + s * 0.04 + 0.35 * w);
     }
     // pit props every 3 m
     const posts = Math.max(1, Math.round(len / 3));
@@ -208,11 +255,6 @@ function buildTunnel(ctx: Ctx, mats: Mats, x0: number, z0: number, _y0: number, 
     for (const s of [-1, 1]) k.box(mats.plankDark, 0.24, ceil + 1.6, 0.24, { p: [x1 + s * 3.2, cy + (ceil + 1.6) / 2, z1 - 2 + i * 3.4] }, 1.1, 1);
     k.box(mats.plankDark, 6.6, 0.24, 0.28, { p: [x1, cy + ceil + 1.4, z1 - 2 + i * 3.4] }, 1.1, 0.95);
   }
-  const gl = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), mats.glowWarm);
-  gl.position.set(x1 - 1.5, cy + 2.2, z1 - 4.6);
   ctx.registerFlicker(mats.glowWarm, 0.85, 0.25, 6.5);
-  g.add(gl);
-  void ctx;
-  g.add(k.build('tunnel'));
-  return g;
+  glowGeos.push(bakeQuad(3.2, 3.2, [x1 - 1.5, cy + 2.2, z1 - 4.6]));
 }
