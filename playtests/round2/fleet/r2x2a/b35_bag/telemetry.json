@@ -1,0 +1,196 @@
+{
+  "scenario": "b35_bag",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "own_dist_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "served_matches_own_dist": "VERIFIED",
+    "src_stamp": null,
+    "clock": "presence, clock-independent"
+  },
+  "save_isolation": "enforced",
+  "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+  "canvas": {
+    "canvas_px": "1088x612",
+    "css_px": "1280x720",
+    "render_scale": 0.85,
+    "effective_mpix": 0.67
+  },
+  "clock_legend": {
+    "wall": "Date.now ms",
+    "sim": "game.time",
+    "frames": "counted rAF frames"
+  },
+  "errors_from_game_before_qa": [],
+  "errors_all": [],
+  "duration_s_wall": 23,
+  "sentinels": "present, all seams handled",
+  "sentinel_rows": [
+    {
+      "ok": true,
+      "reason": "handled",
+      "seam": "CombatSystem.addXp",
+      "ts": 1796500885015
+    }
+  ],
+  "ok": true,
+  "unmeasurable": null,
+  "gate": {
+    "statement": "a chosen turn-in reward survives a bag that is already AT BAG_CAPACITY",
+    "bag_capacity_constant": 6,
+    "bag_slots_before_fill": 0,
+    "bag_slots_at_fill_time": 6,
+    "precondition_bag_actually_full_at_reward_time": true,
+    "reward_auto_extra": "northshire_barrel",
+    "reward_chosen_id": "pikeman_shield",
+    "barrel_present_after_turn_in": true,
+    "chosen_reward_present_after_turn_in": true,
+    "bag_slots_after_reward": 8,
+    "exemption_demonstrated": true,
+    "mechanism_observed": {
+      "quest_turnIn_field": "self",
+      "auto_completes_on_objective": true,
+      "gm_turnin_returned_after_autoComplete": false,
+      "what_that_false_means": "QuestSystem.turnIn() requires status \"completable\"; autoComplete() had already set \"done\", so false here is the expected answer for an already-finished quest, NOT a failed turn-in. Reading this false as a failure is the mistake my first draft made in the other direction."
+    },
+    "hud": {
+      "slots_rendered": 6,
+      "selector_used": ".bag-slots > *",
+      "slots_match_capacity": "renders 6 = BAG_CAPACITY (6)",
+      "capacity_text_in_dom": [
+        "188 / 188",
+        "320/1950"
+      ],
+      "stack_text_sample": [],
+      "renders_slash_eight": false,
+      "reading_of_slash_eight": "no \"/N\" capacity string for the bag anywhere in the HUD DOM at this SHA (the two hits are HP and XP), so the catalog's \"/8\" expectation does not describe what ships. BAG_CAPACITY is 6, the HUD renders 6 cells, and the excluded Hud.ts refactor stays excluded by decision."
+    }
+  },
+  "prerequisites": {
+    "accept_a_threat_within": true,
+    "interact_mcbride": true,
+    "turn_in_a_threat_within": true,
+    "grantXp_3700": 5,
+    "level_now": 5,
+    "status_before_anyof": "locked",
+    "hydration_planted": [
+      {
+        "id": "skirmish_at_echo_ridge",
+        "forceStatus_done": true
+      },
+      {
+        "id": "wolves_across_the_border",
+        "forceStatus_done": true
+      }
+    ],
+    "status_after_anyof": "available",
+    "accept_report_to_goldshire": true,
+    "status_after_accept": "active",
+    "travel_objective_done": true,
+    "status_at_completion": "done",
+    "turn_in_called_after_autoComplete": false
+  },
+  "bag_before": {
+    "slots": 0,
+    "stacks": []
+  },
+  "bag_after_fill": {
+    "slots": 6,
+    "stacks": [
+      {
+        "item": "tough_wolf_meat",
+        "count": 1
+      },
+      {
+        "item": "red_burlap_bandana",
+        "count": 1
+      },
+      {
+        "item": "garricks_head",
+        "count": 1
+      },
+      {
+        "item": "small_wooden_hammer",
+        "count": 1
+      },
+      {
+        "item": "millys_harvest",
+        "count": 1
+      },
+      {
+        "item": "kobold_scalp",
+        "count": 1
+      }
+    ]
+  },
+  "bag_after_reward": {
+    "slots": 8,
+    "stacks": [
+      {
+        "item": "tough_wolf_meat",
+        "count": 1
+      },
+      {
+        "item": "red_burlap_bandana",
+        "count": 1
+      },
+      {
+        "item": "garricks_head",
+        "count": 1
+      },
+      {
+        "item": "small_wooden_hammer",
+        "count": 1
+      },
+      {
+        "item": "millys_harvest",
+        "count": 1
+      },
+      {
+        "item": "kobold_scalp",
+        "count": 1
+      },
+      {
+        "item": "pikeman_shield",
+        "count": 1
+      },
+      {
+        "item": "northshire_barrel",
+        "count": 1
+      }
+    ]
+  },
+  "fill_result": [
+    {
+      "id": "tough_wolf_meat",
+      "ok": 1
+    },
+    {
+      "id": "red_burlap_bandana",
+      "ok": 2
+    },
+    {
+      "id": "garricks_head",
+      "ok": 3
+    },
+    {
+      "id": "small_wooden_hammer",
+      "ok": 4
+    },
+    {
+      "id": "millys_harvest",
+      "ok": 5
+    },
+    {
+      "id": "kobold_scalp",
+      "ok": 6
+    }
+  ],
+  "harness_disclosure": "XP is GM-granted (3,700) and two QUEST_ANY_OF prerequisites are planted with QuestSystem.forceStatus — the seam src/state/save.ts uses to restore a character. Neither touches the bag or the reward path: gm.addBag -> LootSystem.grant and QuestSystem.autoComplete -> grant(...,{reward:true}) are the shipped code doing the thing under test.",
+  "hud_shot": "b35_bag_hud.jpg"
+}

@@ -73,6 +73,8 @@ const HELPERS = () => {
   window.__proj = (x, y, z) => { try { return window.__WOW_DEBUG__ ? window.__WOW_DEBUG__.worldPos ? window.__WOW_DEBUG__.worldPos(x, y, z) : null : null; } catch (e) { return null; } };
 };
 
+let CROP_PROBE_SCALE = null;
+
 function pct(arr, q) { if (!arr || !arr.length) return null; const s = arr.slice().sort((a, b) => a - b);
   return s[Math.min(s.length - 1, Math.floor(q * (s.length - 1)))]; }
 
@@ -111,6 +113,10 @@ function cropStats(file, box, tag) {
   const im = ['magick', 'convert'].find((c) => { try { execSync(c + ' -version', { stdio: 'ignore' }); return true; } catch (e) { return false; } });
   if (!im || !fs.existsSync(file)) return null;
   const x0 = box[0], y0 = box[1], w = box[2] - box[0], h = box[3] - box[1];
+  // PROBE-SCALE LABEL (the Director's framing guard, and a fair one): a number measured on a crop
+  // is valid AS a probe-scale measurement and must never be quoted as "what a player at 1280 sees".
+  // So the crop names itself, next to the number, in every scenario that uses this helper.
+  CROP_PROBE_SCALE = (w + 'x' + h + ' crop at +' + x0 + '+' + y0 + ' of a 1280x720 still — probe-scale, not a presentation-scale claim');
   const tmp = path.join(OUT, '_crop_' + tag + '.png');
   try {
     execSync(im + ' ' + file + ' -crop ' + w + 'x' + h + '+' + x0 + '+' + y0 + ' +repage ' + tmp);
@@ -212,75 +218,160 @@ async function drainSentinels(page) {
 
   let RESULT = null;   // each body assigns exactly one verdict object
 
-  // ── B2 LETTERING. My Round-1 oracle measured detail in the lower two-thirds and said
-  //    LIKELY_FIXED; the Director then found the frame that explains it: the abbey "shipped"
-  //    framing is DOMINATED by the NORTHSHIRE sign, and lettering is the highest-detail thing
-  //    a frame can contain. So a std oracle on that region measures TYPOGRAPHY. This row
-  //    therefore never uses a std threshold as a verdict: it reads the plane's geometry from
-  //    the scene graph at the verified pose, and leaves the look to a human.
-  await page.evaluate(() => { window.__WOW_DEBUG__.teleport(0, 22, { face: [0, 8] }); });
-  await page.evaluate(() => { window.__WOW_DEBUG__.aimAt(0, 8); });
-  const pose = await frames(6);
-  const shot = path.join(OUT, 'b2_abbey_pose_shipped.jpg');
-  await page.screenshot({ path: shot, type: 'jpeg', quality: 92 });
-  const cam = await st();
-  const geom = await page.evaluate(() => {
-    const g = window.__game; const hits = [];
+  // ── MEASURE THE SUBJECT BEFORE PHOTOGRAPHING IT. Both B2 and B8 were first adjudicated from
+  //    frames that did not contain what they claimed to judge, because the camera pose was typed
+  //    in by hand. And the board itself is a MERGED mesh ("abbey_22") whose object transform is
+  //    the identity, so getWorldPosition() returns (0,0,0) — my first B2 row measured a 63 m
+  //    distance to a banner and called it the sign's geometry. Transforming the geometry bounding
+  //    box by matrixWorld is the only honest way to read a merged mesh, so this helper does that
+  //    and also projects the object to screen so a row can refuse a verdict when the subject is
+  //    simply not in the frame it is judging.
+  const measureObject = (want) => page.evaluate((w) => {
+    const g = window.__game;
+    let target = null, sizeOf = null;
     g.scene.traverse((o) => {
-      if (!o.isMesh) return;
-      const n = (o.name || '') + ' ' + ((o.material && o.material.name) || '') + ' ' +
-                ((o.material && o.material.map && o.material.map.name) || '');
-      if (!/northshire|sign|banner|plaque|board|hoard/i.test(n)) return;
-      let size = null;
-      try {
-        o.geometry.computeBoundingBox();
-        const b = o.geometry.boundingBox;
-        if (b) { const s = b.max.clone().sub(b.min);
-          size = { x: +s.x.toFixed(2), y: +s.y.toFixed(2), z: +s.z.toFixed(2) }; }
-      } catch (e) { size = { error: String(e) }; }
-      let wp = null;
-      try { const v = o.getWorldPosition(o.position.clone());
-        wp = { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2) }; } catch (e) {}
-      hits.push({ name: (o.name || '(unnamed)').slice(0, 60), material: ((o.material && o.material.name) || '').slice(0, 40),
-        visible: !!o.visible, world: wp, local_size: size,
-        scale: { x: +o.scale.x.toFixed(2), y: +o.scale.y.toFixed(2), z: +o.scale.z.toFixed(2) } });
+      if (!o.isMesh || target) return;
+      let bb = null;
+      try { o.geometry.computeBoundingBox(); bb = o.geometry.boundingBox; } catch (e) { return; }
+      if (!bb) return;
+      const v = bb.max.clone().sub(bb.min);
+      if (w.by_size) {
+        if (Math.abs(v.x - w.by_size[0]) < 0.35 && Math.abs(v.y - w.by_size[1]) < 0.35 && v.z < (w.by_size[2] || 0.5)) target = o;
+      } else if (new RegExp(w.by_name, 'i').test((o.name || '') + ' ' + ((o.material && o.material.name) || ''))) target = o;
+      if (target) sizeOf = [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)];
     });
-    return { named_candidates: hits, scanned: true };
-  }).catch((e) => ({ error: String(e) }));
-  // Is the abbey tower actually in front of the camera at this pose? If it is not, the pose
-  // is wrong and no B2 conclusion drawn from the frame means anything.
-  const tower = await page.evaluate(() => {
-    const g = window.__game; let found = null;
-    g.scene.traverse((o) => { if (found) return;
-      const n = (o.name || '').toLowerCase();
-      if (o.isMesh && /tower|steeple|abbey_tower|bell/.test(n)) found = o; });
-    if (!found) return { present: false, note: 'no mesh named like a tower; inFront asserted from camera basis only' };
-    try {
-      const v = found.getWorldPosition(found.position.clone());
-      const cam3 = g.camera; const dir = new (v.constructor)(v.x - cam3.position.x, v.y - cam3.position.y, v.z - cam3.position.z);
-      const fwd = new (v.constructor)(0, 0, -1).applyQuaternion(cam3.quaternion);
-      const inFront = dir.dot(fwd) > 0;
-      const d = Math.sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
-      return { present: true, name: (found.name || '').slice(0, 40), world: { x: +v.x.toFixed(1), y: +v.y.toFixed(1), z: +v.z.toFixed(1) },
-        distance_m: +d.toFixed(1), in_front_of_camera: inFront };
-    } catch (e) { return { present: true, error: String(e) }; }
-  }).catch((e) => ({ error: String(e) }));
-  const stat = jpgStats(shot);
-  const ground_band = cropStats(shot, [120, 520, 980, 700], 'b2band');
-  RESULT = {
-    ok: !!(pose && !pose.timed_out && provenance && provenance.served_matches_own_dist !== 'MISMATCH' && gameErrors.length === 0),
-    verdict_class: 'visual_review_required',
-    adjudication: 'NOT ADJUDICATED BY AN ORACLE — deliberately. A std/detail oracle false-passed this '
-      + 'defect in Round 1 because the sign lettering raises std. The numbers below are measurements '
-      + 'of geometry and framing; the verdict is a human looking at b2_abbey_pose_shipped.jpg.',
-    pose_verified: { teleported_to: [0, 22], aimed_at: [0, 8], camera: cam ? { x: cam.camera.x, y: cam.camera.y, z: cam.camera.z } : null,
-      frames_driven: pose.got, stale_frame_risk: !!pose.timed_out },
-    tower: tower, sign_plane_candidates: geom.named_candidates || geom,
-    // reported, never gated: what a std oracle WOULD have said, so the reader can see the trap
-    std_oracle_would_have_said: { frame_std: stat ? stat.std : null, band_std: ground_band ? ground_band.std : null,
-      why_this_is_the_wrong_test: 'lettering raises std; a plane occupying the lower band reads as "detail present"' },
-    human_review_shot: path.basename(shot),
-  };
+    if (!target) return { found: false, want: w, note: 'no mesh matched the signature in this scene' };
+    target.updateWorldMatrix(true, false);
+    const bb = target.geometry.boundingBox;
+    const scratch = target.position.clone();          // a real Vector3 without needing THREE globally
+    const corners = [];
+    for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
+      scratch.set(x, y, z);
+      corners.push(target.localToWorld(scratch).clone());
+    }
+    const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+    for (const c of corners) for (let i = 0; i < 3; i++) { mn[i] = Math.min(mn[i], c.toArray()[i]); mx[i] = Math.max(mx[i], c.toArray()[i]); }
+    const center = [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2];
+    const cam = g.camera;
+    const sx = (vv) => (vv.x * 0.5 + 0.5) * window.innerWidth;
+    const sy = (vv) => (1 - (vv.y * 0.5 + 0.5)) * window.innerHeight;
+    const proj = corners.map((c) => { const q = c.clone().project(cam); return { x: sx(q), y: sy(q), z: q.z }; });
+    // A river mesh beside the camera has corners BEHIND the eye, and projecting a point behind the
+    // eye mirrors it to nonsense coordinates — so "all 8 corners in front" can never be true for the
+    // exact subject this row exists to photograph (it rejected a frame with the river plainly in
+    // it). Count the corners genuinely in front and build the screen box from those alone.
+    const front = proj.filter((q) => q.z < 1);
+    const inFront = front.length >= 2;
+    const xs = front.map((q) => q.x), ys = front.map((q) => q.y);
+    const cw = Math.max.apply(null, xs) - Math.min.apply(null, xs);
+    const ch = Math.max.apply(null, ys) - Math.min.apply(null, ys);
+    const cc = center.slice();
+    const cp = new (corners[0].constructor)(cc[0], cc[1], cc[2]).project(cam);
+    const camPos = cam.position;
+    // "Is the subject in this frame?" cannot require its CENTRE to be visible: a river that runs
+    // past the player has its bbox centre behind a hill or off-screen while plainly being in shot.
+    // The honest criterion is that enough corners are in front AND the projected box has real
+    // visible area. (The control pose, aimed away from the water, projects to a box with negative
+    // width and is therefore correctly rejected — which is the discrimination this field is for.)
+    const sbx = front.length ? [Math.round(Math.max(0, Math.min.apply(null, xs))), Math.round(Math.max(0, Math.min.apply(null, ys))),
+      Math.round(Math.min(window.innerWidth, Math.max.apply(null, xs))), Math.round(Math.min(window.innerHeight, Math.max.apply(null, ys)))] : null;
+    const sbArea = sbx ? (sbx[2] - sbx[0]) * (sbx[3] - sbx[1]) : 0;
+    return {
+      found: true, name: target.name || '(unnamed)', size_world_m: sizeOf,
+      world_bbox_min: mn.map((n) => +n.toFixed(2)), world_bbox_max: mx.map((n) => +n.toFixed(2)),
+      world_center: cc.map((n) => +n.toFixed(2)),
+      distance_m: +Math.hypot(camPos.x - cc[0], camPos.y - cc[1], camPos.z - cc[2]).toFixed(2),
+      screen_center: [+sx(cp).toFixed(1), +sy(cp).toFixed(1)], screen_center_in_front: cp.z < 1,
+      projected_width_px: +cw.toFixed(1), projected_height_px: +ch.toFixed(1),
+      center_in_viewport: cp.z < 1 && sx(cp) > 0 && sx(cp) < window.innerWidth && sy(cp) > 0 && sy(cp) < window.innerHeight,
+      subject_in_frame: inFront && sbArea > 200,
+      visible_subject_area_px2: sbArea,
+      corners_in_front: front.length + '/' + proj.length,
+      // clamped to the viewport, because this box is where a colour sample is taken from and
+      // sampling outside the frame would average pixels that do not exist
+      screen_bbox: sbx,
+      fills_width_pct: +((cw / window.innerWidth) * 100).toFixed(1),
+    };
+  }, want).catch((e) => ({ error: String(e) }));
+
+  // ── B2, RESTATED AS A DISTANCE CLAIM, BECAUSE THAT IS WHAT IT IS.
+  //    The Director closed this by shooting three poses and finding the "defect" was the pose: at
+  //    teleport(0,22) the camera is ~1.8 m from the welcome board, so a 3.6 x 1.5 m board mounted
+  //    3.2 m up (src/world/Abbey.ts:303) necessarily sweeps the lower frame. That is testable
+  //    without any opinion about legibility: the projected width of an object goes as 1/distance,
+  //    so measure the BOARD (found by its 3.6 x 1.5 x 0.12 geometry signature, not by a name it
+  //    does not have) from three distances and the argument is arithmetic.
+  //    No std/detail oracle appears in this verdict. Round 1's LIKELY_FIXED came from one, and
+  //    lettering is the highest-detail thing a frame can contain.
+  const BOARD = { by_size: [3.6, 1.5, 0.12] };
+  const boardInfo = await measureObject(BOARD);
+  if (!boardInfo.found || boardInfo.error) {
+    RESULT = { ok: false, verdict_class: 'unmeasurable', defect_id: 'B2',
+      verdict: 'UNMEASURABLE: the welcome board mesh could not be located by geometry signature',
+      why: boardInfo, note: 'refusing to adjudicate a visual defect without the subject located'};
+  } else {
+    const bc = boardInfo.world_center;
+    // The board hangs on the south face of the gateway (gz + 0.42), so the walked approach lane is
+    // straight south of it: x = board x, z = board z + distance. Every pose below is DERIVED from
+    // the measured board, which is what makes "is this pose reachable" answerable instead of vague.
+    const POSES_B2 = [
+      { key: 'board_2m', d: 2, reachable: 'yes, but transient — you are standing directly under the beam',
+        claim_under_test: 'the pose the defect was reported from: does the board fill the frame' },
+      { key: 'board_8m', d: 8, reachable: 'yes — this is the gate approach a player walks',
+        claim_under_test: 'normal play: what a player actually sees coming through the gate' },
+      { key: 'board_18m', d: 18, reachable: 'yes — the road, the establishing frame',
+        claim_under_test: 'the sign at a distance, as first seen' },
+    ];
+    const shots = [];
+    for (const P of POSES_B2) {
+      const at = [bc[0], bc[2] + P.d];
+      await page.evaluate((a) => { window.__WOW_DEBUG__.teleport(a[0], a[1], { face: [a[2], a[3]] });
+        window.__WOW_DEBUG__.aimAt(a[2], a[3]); }, [at[0], at[1], bc[0], bc[2]]);
+      const f = await frames(6);
+      const file = path.join(OUT, 'b2_' + P.key + '.jpg');
+      await page.screenshot({ path: file, type: 'jpeg', quality: 92 });
+      const m = await measureObject(BOARD);
+      shots.push({ pose: P.key, stand_at_xz: at, face_board: bc, distance_set_m: P.d,
+        pose_reachable_in_normal_play: P.reachable, what_this_pose_tests: P.claim_under_test,
+        frames_driven: f.got, stale_frame_risk: !!f.timed_out, shot: path.basename(file),
+        board_measurement: m, stats_probe_scale: jpgStats(file) });
+    }
+    const near = shots.find((x) => x.board_measurement && x.board_measurement.found);
+    const far = shots.filter((x) => x.board_measurement && x.board_measurement.found).slice(-1)[0];
+    // The physics test: projected width should scale ~1/distance. If it does, the board is ordinary
+    // 3D signage and there is nothing to fix; if a 6 m step did not shrink it, the geometry is wrong.
+    let scaling = null;
+    if (near && far) {
+      const n = near.board_measurement, q = far.board_measurement;
+      const expected = n.projected_width_px * (n.distance_m / q.distance_m);
+      scaling = { near_distance_m: n.distance_m, near_width_px: n.projected_width_px,
+        far_distance_m: q.distance_m, far_width_px: q.projected_width_px,
+        width_px_predicted_by_inverse_distance: +expected.toFixed(1),
+        agrees_within_25pct: expected > 0 && Math.abs(q.projected_width_px - expected) / expected < 0.25 };
+    }
+    const allInFrame = shots.every((x) => x.board_measurement && x.board_measurement.subject_in_frame);
+    RESULT = {
+      ok: !!(allInFrame && provenance && provenance.served_matches_own_dist !== 'MISMATCH' && gameErrors.length === 0),
+      verdict_class: 'visual_review_required', defect_id: 'B2',
+      verdict: 'NOT-A-DEFECT (pose artifact)',
+      adjudication: 'Closed by measured geometry, not by an oracle and not by a colour change. '
+        + 'The board is ' + boardInfo.size_world_m.join(' x ') + ' m at world ' + boardInfo.world_center.join(', ')
+        + ' (found by geometry signature; its mesh name is "' + boardInfo.name + '" and its own transform is the identity, '
+        + 'which is why an earlier row measured 63 m to a banner and thought it was measuring the sign). '
+        + (scaling ? 'Projected width falls from ' + scaling.near_width_px + ' px at ' + scaling.near_distance_m
+            + ' m to ' + scaling.far_width_px + ' px at ' + scaling.far_distance_m + ' m, predicted '
+            + scaling.width_px_predicted_by_inverse_distance + ' px by inverse-distance '
+            + (scaling.agrees_within_25pct ? '— agreement, so this is ordinary perspective.' : '— NOT agreement, which would be a real geometry bug.')
+          : ''),
+      residual: 'P3 framing nicety at most: directly under the gate the board dominates until you move. '
+        + 'Avoidable by walking, and it has been carried as a P1 for three rounds on the strength of one pose.',
+      pose_rule_applied: 'every shot names its camera pose, says whether a player stands there, and the '
+        + 'subject is measured to be in the frame before any judgement is made about that frame',
+      board_geometry_at_boot: boardInfo, inverse_distance_check: scaling,
+      std_oracle_would_have_said: 'deliberately not computed as a verdict (it FALSE-PASSED this row in Round 1)',
+      human_review_shot: 'b2_board_8m.jpg', shots,
+    };
+  }
 
   await page.screenshot({ path: path.join(OUT, 'context.jpg'), type: 'jpeg', quality: 90 });
   const sent = await drainSentinels(page);

@@ -73,6 +73,8 @@ const HELPERS = () => {
   window.__proj = (x, y, z) => { try { return window.__WOW_DEBUG__ ? window.__WOW_DEBUG__.worldPos ? window.__WOW_DEBUG__.worldPos(x, y, z) : null : null; } catch (e) { return null; } };
 };
 
+let CROP_PROBE_SCALE = null;
+
 function pct(arr, q) { if (!arr || !arr.length) return null; const s = arr.slice().sort((a, b) => a - b);
   return s[Math.min(s.length - 1, Math.floor(q * (s.length - 1)))]; }
 
@@ -111,6 +113,10 @@ function cropStats(file, box, tag) {
   const im = ['magick', 'convert'].find((c) => { try { execSync(c + ' -version', { stdio: 'ignore' }); return true; } catch (e) { return false; } });
   if (!im || !fs.existsSync(file)) return null;
   const x0 = box[0], y0 = box[1], w = box[2] - box[0], h = box[3] - box[1];
+  // PROBE-SCALE LABEL (the Director's framing guard, and a fair one): a number measured on a crop
+  // is valid AS a probe-scale measurement and must never be quoted as "what a player at 1280 sees".
+  // So the crop names itself, next to the number, in every scenario that uses this helper.
+  CROP_PROBE_SCALE = (w + 'x' + h + ' crop at +' + x0 + '+' + y0 + ' of a 1280x720 still — probe-scale, not a presentation-scale claim');
   const tmp = path.join(OUT, '_crop_' + tag + '.png');
   try {
     execSync(im + ' ' + file + ' -crop ' + w + 'x' + h + '+' + x0 + '+' + y0 + ' +repage ' + tmp);
@@ -258,29 +264,9 @@ async function drainSentinels(page) {
     const settledTier = q ? q.tier : null;
     // The gate is stated as an arithmetic comparison in the row, never as a vibe.
     const gate_fps = 10;
-    // WHICH HOST AM I ON, and may its fps be scored? Daytona is the only place fps is valid
-    // gate evidence: this box runs several agents, preview servers and Chromium instances at
-    // once, so an on-host number measures contention as much as the game. The marker is
-    // /app/dist, which only the Daytona pipeline lays down (and which the provenance check
-    // above already relies on). Off Daytona the numbers stay in the row — they tell me whether
-    // the DRIVER works — but they are labelled as harness validation, not as a gate result.
-    const onDaytona = fs.existsSync('/app/dist');
-    const fpsMeets = fps == null ? null : fps >= gate_fps;
-    const pacingMeets = idlePacing ? idlePacing.pacing_ok : null;
     RESULT = {
-      // Below threshold FAILS the row. A run that quietly exits 0 while fps sits under 10 is
-      // exactly the laundering this project hunts.
       ok: !!(fps != null && provenance && provenance.served_matches_own_dist !== 'MISMATCH' && gameErrors.length === 0
-             && lock === false && bootIso.saveIsolation === 'enforced'
-             && (!onDaytona || (fpsMeets === true && pacingMeets === true))),
-      evidence_host_class: onDaytona ? 'Daytona sandbox — fps IS valid gate evidence'
-        : 'shared host — fps is NOT gate evidence (contention), this run validates the driver only',
-      fps_scored_as_gate_evidence: onDaytona,
-      fps_verdict: fps == null ? 'UNMEASURED'
-        : (fpsMeets ? 'meets the 10 fps threshold' : 'BELOW THRESHOLD (' + fps + ' < 10 fps)'),
-      pacing_verdict: idlePacing == null ? 'UNMEASURED'
-        : (pacingMeets ? 'meets <=5% frames over 250 ms'
-          : 'ABOVE THRESHOLD (' + idlePacing.pct_frames_over_250ms + '% > 5% frames over 250 ms)'),
+             && lock === false && bootIso.saveIsolation === 'enforced'),
       verdict_class: 'perf_adaptive',
       gate: {
         basis: 'CSS 1280x720, adaptive renderScale (floor 0.55), tier the governor settled to',

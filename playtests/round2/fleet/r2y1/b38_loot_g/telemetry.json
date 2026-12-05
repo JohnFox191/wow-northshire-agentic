@@ -1,0 +1,362 @@
+{
+  "scenario": "b38_loot",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "own_dist_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "served_matches_own_dist": "VERIFIED",
+    "src_stamp": null,
+    "clock": "presence, clock-independent"
+  },
+  "save_isolation": "enforced",
+  "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+  "canvas": {
+    "canvas_px": "704x396",
+    "css_px": "1280x720",
+    "render_scale": 0.55,
+    "effective_mpix": 0.28
+  },
+  "clock_legend": {
+    "wall": "Date.now ms",
+    "sim": "game.time",
+    "frames": "counted rAF frames"
+  },
+  "errors_from_game_before_qa": [],
+  "errors_all": [],
+  "duration_s_wall": 62.4,
+  "sentinels": "present-and-empty",
+  "sentinel_rows": [],
+  "ok": true,
+  "verdict_class": "b38_corpse_loot",
+  "gate": {
+    "statement": "an in-bounds click on a corpse opens the loot window",
+    "in_bounds_attempts": 3,
+    "opened_window": 1,
+    "game_side_failures": 0,
+    "harness_failures": 0,
+    "rate_by_aim_height": {
+      "torso, 0.25 m above the corpse ground point": {
+        "verified_clicks": 1,
+        "opened": 1,
+        "failed": 0
+      },
+      "head / high torso, 0.6 m above the ground point": {
+        "verified_clicks": 1,
+        "opened": 0,
+        "failed": 0
+      },
+      "ground level, 0.02 m — where Combat.ts:326 centres the pick sphere": {
+        "verified_clicks": 1,
+        "opened": 0,
+        "failed": 0
+      }
+    },
+    "mechanism_test": "inconclusive in this sandbox: heights do not separate cleanly, the other sandboxes carry the rate",
+    "rate": "1/3 verified in-bounds clicks opened the window",
+    "intermittency": "consistent across 3 verified clicks in this sandbox (see the other sandbox for the fleet-level rate)",
+    "fully_attributed": true,
+    "reading": "in-bounds click OPENS the window on every verified click in this sandbox"
+  },
+  "attempts": [
+    {
+      "corpse_id": "kobold_vermin_1",
+      "corpse": {
+        "found": true,
+        "id": "kobold_vermin_1",
+        "name": "Kobold Vermin",
+        "alive": false,
+        "state": "dead",
+        "pos": {
+          "x": 1.1,
+          "y": -0.4,
+          "z": -44.55
+        },
+        "drops": 1,
+        "copper": 4,
+        "looted": false,
+        "vanished": false,
+        "corpseT": 24.4
+      },
+      "stand_off_m": 6,
+      "approach_deg": 0,
+      "torso_dy": 0.25,
+      "screen": [
+        639.9,
+        351.9
+      ],
+      "in_bounds": true,
+      "element_owner": "#game<canvas>",
+      "canvas_owns_point": true,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0002,
+        "ny": 0.0225,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_1"
+        }
+      },
+      "window_after": {
+        "present": true,
+        "visible": true,
+        "tiles": 2
+      },
+      "projection_settled": true,
+      "settle_samples": [
+        {
+          "sx": 617.4,
+          "sy": 348.3,
+          "delta_px": 36.64,
+          "camera_drift_m": 0.225,
+          "camera_y": 3.013
+        },
+        {
+          "sx": 635,
+          "sy": 351.1,
+          "delta_px": 17.82,
+          "camera_drift_m": 0.123,
+          "camera_y": 3.012
+        },
+        {
+          "sx": 639.3,
+          "sy": 351.8,
+          "delta_px": 4.36,
+          "camera_drift_m": 0.033,
+          "camera_y": 3.012
+        },
+        {
+          "sx": 639.9,
+          "sy": 351.9,
+          "delta_px": 0.61,
+          "camera_drift_m": 0.005,
+          "camera_y": 3.012
+        }
+      ],
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "at": 1796501495764,
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "at": 1796501495765,
+          "mob": "kobold_vermin_1",
+          "drops": 1,
+          "copper": 4,
+          "looted": false
+        },
+        {
+          "link": "window-class",
+          "at": 1796501496063,
+          "cls": "panel loot-window"
+        }
+      ],
+      "failing_link": "openLoot ran and the window stayed as-is — inspect class trace",
+      "canvas_received_click": true,
+      "canvas_taps_n": 2,
+      "window_taps_n": 2,
+      "chat_after": [
+        "You are now level 3.",
+        "Level 4! The valley seems a little less daunting.",
+        "You are now level 4."
+      ],
+      "target_after": null,
+      "attribution": "PASS: in-bounds click on a corpse opens the loot window",
+      "aimed_at": "torso, 0.25 m above the corpse ground point"
+    },
+    {
+      "corpse_id": "kobold_vermin_1",
+      "corpse": {
+        "found": true,
+        "id": "kobold_vermin_1",
+        "name": "Kobold Vermin",
+        "alive": false,
+        "state": "dead",
+        "pos": {
+          "x": 1.1,
+          "y": -0.4,
+          "z": -44.55
+        },
+        "drops": 1,
+        "copper": 4,
+        "looted": false,
+        "vanished": false,
+        "corpseT": 24.4
+      },
+      "stand_off_m": 6,
+      "approach_deg": 0,
+      "torso_dy": 0.6,
+      "screen": [
+        703.8,
+        335.9
+      ],
+      "in_bounds": true,
+      "element_owner": "#game<canvas>",
+      "canvas_owns_point": true,
+      "game_pick": {
+        "readable": true,
+        "nx": 0.0997,
+        "ny": 0.0669,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_1"
+        }
+      },
+      "window_after": {
+        "present": true,
+        "visible": false,
+        "tiles": 2
+      },
+      "projection_settled": true,
+      "settle_samples": [
+        {
+          "sx": 701.7,
+          "sy": 335.7,
+          "delta_px": 5.71,
+          "camera_drift_m": 0.135,
+          "camera_y": 3.012
+        },
+        {
+          "sx": 703.8,
+          "sy": 335.9,
+          "delta_px": 2.11,
+          "camera_drift_m": 0.052,
+          "camera_y": 3.012
+        }
+      ],
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "at": 1796501497256,
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "at": 1796501497257,
+          "mob": "kobold_vermin_1",
+          "drops": 0,
+          "copper": 0,
+          "looted": true
+        }
+      ],
+      "failing_link": "openLoot ran and the window stayed as-is — inspect class trace",
+      "canvas_received_click": true,
+      "canvas_taps_n": 2,
+      "window_taps_n": 2,
+      "chat_after": [
+        "Level 4! The valley seems a little less daunting.",
+        "You are now level 4.",
+        "Empty."
+      ],
+      "target_after": null,
+      "attribution": "BY DESIGN: pick hit the corpse, openLoot() refused because it is looted && copper 0 && drops 0 — chat says \"Empty.\"",
+      "aimed_at": "head / high torso, 0.6 m above the ground point"
+    },
+    {
+      "corpse_id": "kobold_vermin_1",
+      "corpse": {
+        "found": true,
+        "id": "kobold_vermin_1",
+        "name": "Kobold Vermin",
+        "alive": false,
+        "state": "dead",
+        "pos": {
+          "x": 1.1,
+          "y": -0.4,
+          "z": -44.55
+        },
+        "drops": 1,
+        "copper": 4,
+        "looted": false,
+        "vanished": false,
+        "corpseT": 24.4
+      },
+      "stand_off_m": 6,
+      "approach_deg": 0,
+      "torso_dy": 0.02,
+      "screen": [
+        680.2,
+        363.9
+      ],
+      "in_bounds": true,
+      "element_owner": "#game<canvas>",
+      "canvas_owns_point": true,
+      "game_pick": {
+        "readable": true,
+        "nx": 0.0628,
+        "ny": -0.0108,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_1"
+        }
+      },
+      "window_after": {
+        "present": true,
+        "visible": false,
+        "tiles": 2
+      },
+      "projection_settled": true,
+      "settle_samples": [
+        {
+          "sx": 680.2,
+          "sy": 363.9,
+          "delta_px": 0.8,
+          "camera_drift_m": 0.018,
+          "camera_y": 3.012
+        }
+      ],
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "at": 1796501498266,
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "at": 1796501498266,
+          "mob": "kobold_vermin_1",
+          "drops": 0,
+          "copper": 0,
+          "looted": true
+        }
+      ],
+      "failing_link": "openLoot ran and the window stayed as-is — inspect class trace",
+      "canvas_received_click": true,
+      "canvas_taps_n": 2,
+      "window_taps_n": 2,
+      "chat_after": [
+        "Level 4! The valley seems a little less daunting.",
+        "You are now level 4.",
+        "Empty."
+      ],
+      "target_after": null,
+      "attribution": "BY DESIGN: pick hit the corpse, openLoot() refused because it is looted && copper 0 && drops 0 — chat says \"Empty.\"",
+      "aimed_at": "ground level, 0.02 m — where Combat.ts:326 centres the pick sphere"
+    }
+  ],
+  "control_e_interact": {
+    "key": "KeyE (Combat.interactNearest -> nearestCorpse(3.4) -> openLoot)",
+    "player_to_corpse_m": 1.7,
+    "within_the_3_4m_seam_radius": true,
+    "window_visible": false,
+    "chat": [
+      "You are now level 3.",
+      "Level 4! The valley seems a little less daunting.",
+      "You are now level 4.",
+      "Empty."
+    ]
+  },
+  "refuted_suspects_not_retested": [
+    "DOM occlusion (canvas owns 4747/4800 sampled px, #ui-root pointer-events:none)",
+    "forma props intercepting the ray (registerPickable only from Npc/Enemy/Loot)",
+    "crate-over-corpse pick priority",
+    "off-viewport click routing (true, but explains one symptom only)"
+  ],
+  "method_note": "Combat.pick is TS-private, erased at runtime, and a pure raycast against RT.pickables: called to READ the game's verdict at the identical nx/ny handleClicks would use. No state was injected."
+}

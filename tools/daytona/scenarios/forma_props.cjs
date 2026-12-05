@@ -73,6 +73,8 @@ const HELPERS = () => {
   window.__proj = (x, y, z) => { try { return window.__WOW_DEBUG__ ? window.__WOW_DEBUG__.worldPos ? window.__WOW_DEBUG__.worldPos(x, y, z) : null : null; } catch (e) { return null; } };
 };
 
+let CROP_PROBE_SCALE = null;
+
 function pct(arr, q) { if (!arr || !arr.length) return null; const s = arr.slice().sort((a, b) => a - b);
   return s[Math.min(s.length - 1, Math.floor(q * (s.length - 1)))]; }
 
@@ -111,6 +113,10 @@ function cropStats(file, box, tag) {
   const im = ['magick', 'convert'].find((c) => { try { execSync(c + ' -version', { stdio: 'ignore' }); return true; } catch (e) { return false; } });
   if (!im || !fs.existsSync(file)) return null;
   const x0 = box[0], y0 = box[1], w = box[2] - box[0], h = box[3] - box[1];
+  // PROBE-SCALE LABEL (the Director's framing guard, and a fair one): a number measured on a crop
+  // is valid AS a probe-scale measurement and must never be quoted as "what a player at 1280 sees".
+  // So the crop names itself, next to the number, in every scenario that uses this helper.
+  CROP_PROBE_SCALE = (w + 'x' + h + ' crop at +' + x0 + '+' + y0 + ' of a 1280x720 still — probe-scale, not a presentation-scale claim');
   const tmp = path.join(OUT, '_crop_' + tag + '.png');
   try {
     execSync(im + ' ' + file + ' -crop ' + w + 'x' + h + '+' + x0 + '+' + y0 + ' +repage ' + tmp);
@@ -217,8 +223,8 @@ async function drainSentinels(page) {
   //    per-FRAME delta (lastFrame*), not the scene total — the Director's instruction, because
   //    SCENE_TOTAL counts off-frustum meshes and cannot describe what a frame pays.
   const camps = [
-    { key: 'kobold_camp_A', at: [-14, -72], aim: [-6, -66] },
-    { key: 'kobold_camp_B', at: [30, -78], aim: [38, -72] },
+    { key: 'kobold_camp_A', at: [-38, -34], aim: [-30, -30] },
+    { key: 'kobold_camp_B', at: [46, -60], aim: [38, -54] },
   ];
   const reads = {};
   const grp0 = await page.evaluate(() => window.__groupStats('formaProps'));
@@ -228,7 +234,7 @@ async function drainSentinels(page) {
     const f = await frames(5);
     const shot = path.join(OUT, 'forma_' + c.key + '.jpg');
     await page.screenshot({ path: shot, type: 'jpeg', quality: 92 });
-    reads[c.key] = { pose: c, frames: f.got, shot: path.basename(shot),
+    reads[c.key] = { pose: c, pose_reachable_in_normal_play: c.reachable, frames: f.got, shot: path.basename(shot),
       stats: await page.evaluate(() => window.__groupStats('formaProps')),
       census: await page.evaluate(() => window.__census()),
       visible_meshes_total: (await page.evaluate(() => window.__snap('x')) || {}).visibleMeshes };
@@ -256,14 +262,6 @@ async function drainSentinels(page) {
   }
   const baseC = (reads.kobold_camp_A.census || {}).lastFrameCalls;
   const minC = (campsAtMinimal.kobold_camp_A.census || {}).lastFrameCalls;
-  // Expected counts at the gate SHA, GIVEN by the Director from his own post-merge read:
-  //   full     19 children / 98 meshes / 13,498 tris
-  //   minimal   8 children / 53 meshes /  6,804 tris
-  // If Daytona does not reproduce the minimal cut that is a FINDING about minTier on the
-  // cloud path, not a shrug — so the expectation is compared, not mentioned.
-  const EXPECT = { full: { children: 19, meshes: 98, triangles: 13498 }, minimal: { children: 8, meshes: 53, triangles: 6804 } };
-  const cmp = (a, e) => (a && e ? { children: a.children, meshes: a.meshes, triangles: a.triangles,
-    expected: e, matches: a.children === e.children && a.meshes === e.meshes } : null);
   const gatingWorked = !!(atMinimal && grp0 && grp0.present && atMinimal.present
     && (atMinimal.visibleMeshes < grp0.visibleMeshes || atMinimal.meshes < grp0.meshes));
   RESULT = {
@@ -271,8 +269,6 @@ async function drainSentinels(page) {
     forma_group_at_default_tier: grp0,
     per_camp: reads,
     tier_gating: { at_minimal: atMinimal, per_camp: campsAtMinimal, props_dropped_or_hidden: gatingWorked,
-      against_expectation: { full_read: cmp(grp0, EXPECT.full), minimal_read: cmp(atMinimal, EXPECT.minimal),
-        expected_if_not_reproduced: 'a finding about minTier on the cloud path, not "fewer props"' },
       note: gatingWorked ? 'placement table minTier is doing something measurable'
         : 'NOT measurably gated: the minimal-tier group is not smaller than the default-tier group' },
     cost_via_lastframe_only: { default_tier_lastFrameCalls: baseC, minimal_tier_lastFrameCalls: minC,

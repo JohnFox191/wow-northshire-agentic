@@ -1,0 +1,7 @@
+[
+  { "name": "qa-day-x-b2",     "scenario": "b2_lettering",     "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "b2_lettering",     "budget": "16m", "scenario_timeout": 480 },
+  { "name": "qa-day-x-forma",  "scenario": "forma_props",      "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "forma_props",      "budget": "16m", "scenario_timeout": 600 },
+  { "name": "qa-day-x-stills", "scenario": "regression_stills", "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "regression_stills", "budget": "22m", "scenario_timeout": 820 },
+  { "name": "qa-day-x-b35",    "scenario": "b35_bag",          "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "b35_bag",          "budget": "16m", "scenario_timeout": 480 },
+  { "name": "qa-day-x-lockb",  "scenario": "perf_locked",      "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "perf_locked_b",    "budget": "22m", "scenario_timeout": 820 }
+]

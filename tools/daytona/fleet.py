@@ -479,8 +479,74 @@ def run_one(sc: dict, tarball: Path, keep: bool, fleet_deadline: float | None) -
         summary["build_class"] = {"sha_label": sc.get("sha") or None, "src": str(sc["src"]),
                                   "tarball": str(tarball), "tarball_sha256": None,
                                   "attestation_error": str(e)}
-    log(f"{name}: done ok={summary.get('ok')} dur={summary.get('duration_s')}s")
+    # Round-2 rule: a row must be readable without asking the author. verdict / sha / build
+    # class / clock / attribution, derived from telemetry (see verdict_for).
+    vd, at = verdict_for(summary)
+    summary["verdict"] = vd
+    summary["attribution"] = at
+    summary["build_sha"] = sc.get("sha") or "UNLABELLED (matrix row carried no sha)"
+    summary["clock"] = clock_of(summary)
+    bc = summary.get("build_class") or {}
+    summary["build_class_kind"] = bc.get("build_class_kind") or "unknown"
+    summary["tarball_sha256"] = bc.get("tarball_sha256")
+    log(f"{name}: done ok={summary.get('ok')} verdict={vd} dur={summary.get('duration_s')}s")
     return summary
+
+
+
+def verdict_for(row: dict) -> tuple[str, str]:
+    """Derive (verdict, attribution) from what the scenario actually reported.
+
+    The Director's rule: an absent field is loud and a verdict is not optional. So this is
+    derived from telemetry, never typed by hand, and the four verdicts mean distinct things:
+      PASS          every gate in the row is true and the build it measured is its own build
+      FAIL          a gate is false on evidence the harness itself is clean about (game-side)
+      UNMEASURABLE  the harness could not produce a valid measurement (attribution=harness)
+      INCONCLUSIVE  measured fine, but the judgement needs a human eye (or a P0 row is UNMEASURED)
+    """
+    if row.get("error"):
+        return "UNMEASURABLE", "harness: scenario crashed: " + str(row.get("error"))[:120]
+    tele = row.get("scenario_summary") or row
+    prov = tele.get("provenance") or {}
+    if isinstance(prov, dict) and prov.get("served_matches_own_dist") == "MISMATCH":
+        # FLEET-7: measuring another SHA's bundle invalidates every claim in the row.
+        return "UNMEASURABLE", "harness: bundle provenance MISMATCH (row label != bytes executed)"
+    if tele.get("save_isolation") == "NOT-ENFORCEABLE":
+        return "UNMEASURABLE", "harness: save isolation not enforceable at this SHA"
+    if tele.get("unmeasurable"):
+        return "UNMEASURABLE", "harness: " + str(tele.get("unmeasurable"))[:160]
+    if str(tele.get("verdict", "")).upper() in ("UNMEASURED", "UNMEASURABLE"):
+        return "UNMEASURABLE", "harness: scenario reported " + str(tele.get("verdict")) + ": " + str(tele.get("reason", ""))[:120]
+    if tele.get("verdict_class") == "visual_review_required":
+        return "INCONCLUSIVE", "awaiting human visual review (no oracle is trusted for this defect)"
+    gates = tele.get("gates") or {}
+    gate_fails = {k: v for k, v in gates.items() if v is False}
+    g = (tele.get("gate") or {}) if isinstance(tele.get("gate"), dict) else {}
+    # A published threshold comparison that came back false is a FAIL even when `ok` is true:
+    # reporting fps below threshold as below threshold is a standing rule.
+    below = {k: v for k, v in g.items() if (k.endswith("meets_threshold") and v is False)
+             or (k.startswith("fps_") and isinstance(v, str) and "BELOW THRESHOLD" in v)}
+    if tele.get("ok") is True and not gate_fails and not below:
+        return "PASS", None
+    if below:
+        return "FAIL", "game: published threshold not met: " + ", ".join(sorted(below))[:160]
+    if gate_fails and tele.get("ok") is not True:
+        return "FAIL", "game: gate(s) false: " + ", ".join(sorted(gate_fails))[:160]
+    if tele.get("ok") is False:
+        return "FAIL", "game: scenario ok=false (see defects/failure fields)"
+    # ok true but some gate reported false: say INCONCLUSIVE rather than pretend either way
+    return "INCONCLUSIVE", "gates reported false while ok=true: " + ", ".join(sorted(gate_fails))[:160]
+
+
+def clock_of(row: dict) -> str:
+    """Name the clock of every timing field in the row, or say that the scenario didn't."""
+    tele = row.get("scenario_summary") or row
+    for k in ("clock_legend", "clock_note", "clock"):
+        v = tele.get(k)
+        if v:
+            return v if isinstance(v, str) else json.dumps(v)
+    return "ABSENT from telemetry — timings in this row are wall-clock unless the artifact says otherwise"
+
 
 
 def sweep_teardown(keep: bool) -> int:

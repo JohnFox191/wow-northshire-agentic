@@ -1,0 +1,282 @@
+{
+  "scenario": "regression_stills",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "own_dist_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "served_matches_own_dist": "VERIFIED",
+    "src_stamp": null,
+    "clock": "presence, clock-independent"
+  },
+  "save_isolation": "enforced",
+  "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+  "canvas": {
+    "canvas_px": "704x396",
+    "css_px": "1280x720",
+    "render_scale": 0.55,
+    "effective_mpix": 0.28
+  },
+  "clock_legend": {
+    "wall": "Date.now ms",
+    "sim": "game.time",
+    "frames": "counted rAF frames"
+  },
+  "errors_from_game_before_qa": [],
+  "errors_all": [],
+  "duration_s_wall": 123.7,
+  "sentinels": "present-and-empty",
+  "sentinel_rows": [],
+  "ok": true,
+  "evidence_scale_rule": "stills are full 1280x720 presentation-scale; every band/crop number carries probe_scale below and is a measurement of a crop, not of what a player sees",
+  "probe_scale_of_last_crop": "860x180 crop at +120+520 of a 1280x720 still — probe-scale, not a presentation-scale claim",
+  "stills": {
+    "b8_bridge_river": {
+      "pose": "B8: water should read BLUE (b-g > 0)",
+      "pose_reachable_in_normal_play": "yes — the east bridge is a walked route",
+      "frames": 5,
+      "stale": false,
+      "camera_y": 0.5,
+      "file": "still_b8_bridge_river.jpg",
+      "gray": {
+        "std": 0.111319,
+        "mean": 0.246531,
+        "min": 0,
+        "max": 1
+      },
+      "bands": {
+        "top": {
+          "box": "380,430,1150,500",
+          "r": 0.1652,
+          "g": 0.2619,
+          "b": 0.0713,
+          "blue_minus_green": -0.1906,
+          "std": 0.0265
+        },
+        "middle": {
+          "box": "380,510,1150,580",
+          "r": 0.1617,
+          "g": 0.2567,
+          "b": 0.0677,
+          "blue_minus_green": -0.189,
+          "std": 0.0283
+        },
+        "bottom": {
+          "box": "380,590,1150,660",
+          "r": 0.173,
+          "g": 0.2565,
+          "b": 0.0755,
+          "blue_minus_green": -0.181,
+          "std": 0.0576
+        }
+      },
+      "b8": {
+        "blue_minus_green_values": [
+          -0.1906,
+          -0.189,
+          -0.181
+        ],
+        "any_blue_dominant": false,
+        "reading": "every band green-dominant: crossing still reads as land (B8 OPEN)"
+      }
+    },
+    "b33_abbey_floor": {
+      "pose": "B33: polka-dot lattice on the Abbey plaza floor",
+      "pose_reachable_in_normal_play": "yes — the plaza in front of the Abbey",
+      "frames": 5,
+      "stale": false,
+      "camera_y": 4.8,
+      "file": "still_b33_abbey_floor.jpg",
+      "gray": {
+        "std": 0.135574,
+        "mean": 0.245996,
+        "min": 0,
+        "max": 1
+      },
+      "b33_note": "periodicity is measured OFFLINE by tools/qa/dot_pattern.py (self-tested against planted lattices) from this still; this row ships the pixels, not a guessed threshold.",
+      "ground_band": {
+        "box": "120,520,980,700",
+        "r": 0.3292,
+        "g": 0.2774,
+        "b": 0.1775,
+        "blue_minus_green": -0.0999,
+        "std": 0.155
+      }
+    },
+    "b33_mine_floor": {
+      "pose": "B33: the mine-yard paving floor",
+      "pose_reachable_in_normal_play": "yes — the mine yard is a quest area",
+      "frames": 7,
+      "stale": false,
+      "camera_y": 3.3,
+      "file": "still_b33_mine_floor.jpg",
+      "gray": {
+        "std": 0.104458,
+        "mean": 0.194118,
+        "min": 0,
+        "max": 1
+      },
+      "b33_note": "periodicity is measured OFFLINE by tools/qa/dot_pattern.py (self-tested against planted lattices) from this still; this row ships the pixels, not a guessed threshold.",
+      "ground_band": {
+        "box": "120,520,980,700",
+        "r": 0.2178,
+        "g": 0.1945,
+        "b": 0.1115,
+        "blue_minus_green": -0.083,
+        "std": 0.1241
+      }
+    },
+    "b34_sky": {
+      "pose": "B34: cloud cards must not show rectangles",
+      "pose_reachable_in_normal_play": "partly — a player can look up, but nobody walks aiming at the sky; treat as a probe pose",
+      "frames": 5,
+      "stale": false,
+      "camera_y": 3.3,
+      "file": "still_b34_sky.jpg",
+      "gray": {
+        "std": 0.11552,
+        "mean": 0.239657,
+        "min": 0,
+        "max": 1
+      },
+      "b34_note": "rectangle-vs-billow is a shape judgement; still only, human review."
+    },
+    "b30_mine_chamber": {
+      "pose": "B30/B31: raw-terrain checkerboard, black void cube",
+      "pose_reachable_in_normal_play": "NO — the mine chamber is interior geometry a player reaches by walking in; the pose is inside the room, the framing is synthetic",
+      "frames": 5,
+      "stale": false,
+      "camera_y": -1,
+      "file": "still_b30_mine_chamber.jpg",
+      "gray": {
+        "std": 0.0711644,
+        "mean": 0.0978734,
+        "min": 0,
+        "max": 1
+      },
+      "b31_void_cube_check": {
+        "black_material_meshes": 0,
+        "total_meshes": 605,
+        "sample_names": []
+      },
+      "b30_note": "checkerboard is a TEXTURE/SAMPLING artefact; this row contributes a still plus a near-black-material count for B31. No luminance threshold is asserted as a verdict."
+    },
+    "b32_indoor_marker": {
+      "marker_element_present": false,
+      "marker_visible": false,
+      "rect": null
+    },
+    "b28_game_time_seed": {
+      "game_time_at_play": 0.7166999999999998,
+      "phase": "play",
+      "clock": "sim (game.time)",
+      "reading": "non-negative at play (B28 fixed)"
+    },
+    "b17_b24_governor": {
+      "tier_steps_observed": 3,
+      "timeline_wall_s": [
+        {
+          "at_wall_s": 0,
+          "tier": "full",
+          "governor_fps": 12
+        },
+        {
+          "at_wall_s": 8,
+          "tier": "low",
+          "governor_fps": 6
+        },
+        {
+          "at_wall_s": 18,
+          "tier": "minimal",
+          "governor_fps": 5
+        }
+      ],
+      "notices": {
+        "chat_lines": 5,
+        "quality_notices": [
+          {
+            "text": "Auto-quality: reduced (render 85%, far 260, dressing reduced)",
+            "color": "rgb(255, 91, 74)"
+          },
+          {
+            "text": "Auto-quality: minimal (render 55%, far 160, dressing thinned)",
+            "color": "rgb(255, 91, 74)"
+          }
+        ],
+        "error_red_notices": 2
+      },
+      "note": "governor stepping is time-based; at ~4 fps here it should step DOWN fast. Zero steps in 80 wall-s is itself a finding."
+    },
+    "b39_nameplates_over_windows": {
+      "quest_log": {
+        "case": "quest log open (KeyL)",
+        "dom": {
+          "window_present": true,
+          "window_visible": true,
+          "window_rect": {
+            "x": 310,
+            "y": 129,
+            "w": 660,
+            "h": 462
+          },
+          "nameplates_present": true,
+          "plates_visible": 40,
+          "z_index": {
+            "nameplates": "auto",
+            "window": "auto"
+          },
+          "overlap": {
+            "at": [
+              583,
+              336
+            ],
+            "overlap_px": [
+              118,
+              19
+            ],
+            "plate_text": "3Kobold Worker"
+          },
+          "element_winning_the_overlap": "qd-text inside #quest-log"
+        },
+        "reading": "the window wins this overlap: qd-text inside #quest-log",
+        "shot": "b39_quest_log.jpg",
+        "note": "known defect B39 (P2), owner fixing post-gate — recorded deliberately as the before-state"
+      },
+      "dialogue": {
+        "case": "NPC dialogue open (gm.interactNpc willem)",
+        "dom": {
+          "window_present": true,
+          "window_visible": false,
+          "window_rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "nameplates_present": true,
+          "plates_visible": 40,
+          "z_index": {
+            "nameplates": "auto",
+            "window": "auto"
+          },
+          "overlap": null,
+          "element_winning_the_overlap": null
+        },
+        "reading": "UNMEASURED: the window did not open, so there is no overlap to read",
+        "shot": "b39_dialogue.jpg",
+        "note": "known defect B39 (P2), owner fixing post-gate — recorded deliberately as the before-state"
+      }
+    }
+  },
+  "oracle_gaps_reported": [
+    "B5 ground material/lighting (no oracle)",
+    "B7 abbey proportions (no oracle)",
+    "B30 checkerboard (still only)",
+    "B34 cloud silhouette (still only)",
+    "B33 periodicity measured offline, not here"
+  ]
+}

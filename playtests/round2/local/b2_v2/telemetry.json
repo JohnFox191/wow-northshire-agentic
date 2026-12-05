@@ -1,0 +1,259 @@
+{
+  "scenario": "b2_lettering",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-DnPmVAes.js"
+    ],
+    "own_dist_bundle": [],
+    "served_matches_own_dist": "unknown (no /app/dist here)",
+    "src_stamp": null,
+    "clock": "presence, clock-independent"
+  },
+  "save_isolation": "enforced",
+  "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+  "canvas": {
+    "canvas_px": "1024x576",
+    "css_px": "1280x720",
+    "render_scale": 0.8,
+    "effective_mpix": 0.59
+  },
+  "clock_legend": {
+    "wall": "Date.now ms",
+    "sim": "game.time",
+    "frames": "counted rAF frames"
+  },
+  "errors_from_game_before_qa": [],
+  "errors_all": [],
+  "duration_s_wall": 17.1,
+  "sentinels": "ABSENT (no __WOW_DEBUG__.sentinels at this SHA)",
+  "sentinel_rows": [],
+  "ok": true,
+  "verdict_class": "visual_review_required",
+  "defect_id": "B2",
+  "verdict": "NOT-A-DEFECT (pose artifact)",
+  "adjudication": "Closed by measured geometry, not by an oracle and not by a colour change. The board is 3.6 x 1.5 x 0.12 m at world 0, 3.97, 28.42 (found by geometry signature; its mesh name is \"abbey_22\" and its own transform is the identity, which is why an earlier row measured 63 m to a banner and thought it was measuring the sign). Projected width falls from 284.9 px at 9.29 m to 103.7 px at 25.26 m, predicted 104.8 px by inverse-distance — agreement, so this is ordinary perspective.",
+  "residual": "P3 framing nicety at most: directly under the gate the board dominates until you move. Avoidable by walking, and it has been carried as a P1 for three rounds on the strength of one pose.",
+  "pose_rule_applied": "every shot names its camera pose, says whether a player stands there, and the subject is measured to be in the frame before any judgement is made about that frame",
+  "board_geometry_at_boot": {
+    "found": true,
+    "name": "abbey_22",
+    "size_world_m": [
+      3.6,
+      1.5,
+      0.12
+    ],
+    "world_bbox_min": [
+      -1.8,
+      3.22,
+      28.36
+    ],
+    "world_bbox_max": [
+      1.8,
+      4.72,
+      28.48
+    ],
+    "world_center": [
+      0,
+      3.97,
+      28.42
+    ],
+    "distance_m": 33.1,
+    "screen_center": [
+      919.6,
+      164.4
+    ],
+    "screen_center_in_front": true,
+    "projected_width_px": 88.4,
+    "projected_height_px": 36.4,
+    "subject_in_frame": true,
+    "fills_width_pct": 6.9
+  },
+  "inverse_distance_check": {
+    "near_distance_m": 9.29,
+    "near_width_px": 284.9,
+    "far_distance_m": 25.26,
+    "far_width_px": 103.7,
+    "width_px_predicted_by_inverse_distance": 104.8,
+    "agrees_within_25pct": true
+  },
+  "std_oracle_would_have_said": "deliberately not computed as a verdict (it FALSE-PASSED this row in Round 1)",
+  "human_review_shot": "b2_board_8m.jpg",
+  "shots": [
+    {
+      "pose": "board_2m",
+      "stand_at_xz": [
+        0,
+        30.42
+      ],
+      "face_board": [
+        0,
+        3.97,
+        28.42
+      ],
+      "distance_set_m": 2,
+      "pose_reachable_in_normal_play": "yes, but transient — you are standing directly under the beam",
+      "what_this_pose_tests": "the pose the defect was reported from: does the board fill the frame",
+      "frames_driven": 6,
+      "stale_frame_risk": false,
+      "shot": "b2_board_2m.jpg",
+      "board_measurement": {
+        "found": true,
+        "name": "abbey_22",
+        "size_world_m": [
+          3.6,
+          1.5,
+          0.12
+        ],
+        "world_bbox_min": [
+          -1.8,
+          3.22,
+          28.36
+        ],
+        "world_bbox_max": [
+          1.8,
+          4.72,
+          28.48
+        ],
+        "world_center": [
+          0,
+          3.97,
+          28.42
+        ],
+        "distance_m": 9.29,
+        "screen_center": [
+          640.7,
+          177.3
+        ],
+        "screen_center_in_front": true,
+        "projected_width_px": 284.9,
+        "projected_height_px": 120.4,
+        "subject_in_frame": true,
+        "fills_width_pct": 22.3
+      },
+      "stats_probe_scale": {
+        "std": 0.153737,
+        "mean": 0.245119,
+        "min": 0,
+        "max": 1
+      }
+    },
+    {
+      "pose": "board_8m",
+      "stand_at_xz": [
+        0,
+        36.42
+      ],
+      "face_board": [
+        0,
+        3.97,
+        28.42
+      ],
+      "distance_set_m": 8,
+      "pose_reachable_in_normal_play": "yes — this is the gate approach a player walks",
+      "what_this_pose_tests": "normal play: what a player actually sees coming through the gate",
+      "frames_driven": 6,
+      "stale_frame_risk": false,
+      "shot": "b2_board_8m.jpg",
+      "board_measurement": {
+        "found": true,
+        "name": "abbey_22",
+        "size_world_m": [
+          3.6,
+          1.5,
+          0.12
+        ],
+        "world_bbox_min": [
+          -1.8,
+          3.22,
+          28.36
+        ],
+        "world_bbox_max": [
+          1.8,
+          4.72,
+          28.48
+        ],
+        "world_center": [
+          0,
+          3.97,
+          28.42
+        ],
+        "distance_m": 15.24,
+        "screen_center": [
+          640,
+          165.1
+        ],
+        "screen_center_in_front": true,
+        "projected_width_px": 172.5,
+        "projected_height_px": 73.7,
+        "subject_in_frame": true,
+        "fills_width_pct": 13.5
+      },
+      "stats_probe_scale": {
+        "std": 0.163042,
+        "mean": 0.228799,
+        "min": 0,
+        "max": 1
+      }
+    },
+    {
+      "pose": "board_18m",
+      "stand_at_xz": [
+        0,
+        46.42
+      ],
+      "face_board": [
+        0,
+        3.97,
+        28.42
+      ],
+      "distance_set_m": 18,
+      "pose_reachable_in_normal_play": "yes — the road, the establishing frame",
+      "what_this_pose_tests": "the sign at a distance, as first seen",
+      "frames_driven": 8,
+      "stale_frame_risk": false,
+      "shot": "b2_board_18m.jpg",
+      "board_measurement": {
+        "found": true,
+        "name": "abbey_22",
+        "size_world_m": [
+          3.6,
+          1.5,
+          0.12
+        ],
+        "world_bbox_min": [
+          -1.8,
+          3.22,
+          28.36
+        ],
+        "world_bbox_max": [
+          1.8,
+          4.72,
+          28.48
+        ],
+        "world_center": [
+          0,
+          3.97,
+          28.42
+        ],
+        "distance_m": 25.26,
+        "screen_center": [
+          640,
+          158.4
+        ],
+        "screen_center_in_front": true,
+        "projected_width_px": 103.7,
+        "projected_height_px": 44.7,
+        "subject_in_frame": true,
+        "fills_width_pct": 8.1
+      },
+      "stats_probe_scale": {
+        "std": 0.167271,
+        "mean": 0.228715,
+        "min": 0,
+        "max": 1
+      }
+    }
+  ]
+}

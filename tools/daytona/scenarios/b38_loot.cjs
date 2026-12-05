@@ -73,6 +73,8 @@ const HELPERS = () => {
   window.__proj = (x, y, z) => { try { return window.__WOW_DEBUG__ ? window.__WOW_DEBUG__.worldPos ? window.__WOW_DEBUG__.worldPos(x, y, z) : null : null; } catch (e) { return null; } };
 };
 
+let CROP_PROBE_SCALE = null;
+
 function pct(arr, q) { if (!arr || !arr.length) return null; const s = arr.slice().sort((a, b) => a - b);
   return s[Math.min(s.length - 1, Math.floor(q * (s.length - 1)))]; }
 
@@ -111,6 +113,10 @@ function cropStats(file, box, tag) {
   const im = ['magick', 'convert'].find((c) => { try { execSync(c + ' -version', { stdio: 'ignore' }); return true; } catch (e) { return false; } });
   if (!im || !fs.existsSync(file)) return null;
   const x0 = box[0], y0 = box[1], w = box[2] - box[0], h = box[3] - box[1];
+  // PROBE-SCALE LABEL (the Director's framing guard, and a fair one): a number measured on a crop
+  // is valid AS a probe-scale measurement and must never be quoted as "what a player at 1280 sees".
+  // So the crop names itself, next to the number, in every scenario that uses this helper.
+  CROP_PROBE_SCALE = (w + 'x' + h + ' crop at +' + x0 + '+' + y0 + ' of a 1280x720 still — probe-scale, not a presentation-scale claim');
   const tmp = path.join(OUT, '_crop_' + tag + '.png');
   try {
     execSync(im + ' ' + file + ' -crop ' + w + 'x' + h + '+' + x0 + '+' + y0 + ' +repage ' + tmp);
@@ -240,6 +246,47 @@ async function drainSentinels(page) {
     if (cvEl) { cvEl.addEventListener('pointerdown', rec('canvas'), true); cvEl.addEventListener('click', rec('canvas'), true); }
   });
 
+  // ── MECHANISM, not just symptom. `corpseAt(id)` has NO distance filter (it only requires
+  //    !alive && !vanished), so "the corpse was too far" is refuted by the source and I am not
+  //    going to recycle "stale projection" either — this row clicks a point that has demonstrably
+  //    stopped moving. What is left is the chain itself: does the click reach Combat's queue,
+  //    does handleClicks reach openLoot, does the window open and then get closed? So each link
+  //    is wrapped to RECORD and then calls straight through — behaviour unchanged, observability
+  //    added, and disclosed here because a wrapped method is a probe on the game's internals.
+  const traceInstalled = await page.evaluate(() => {
+    window.__trace = [];
+    const g = window.__game, out = { loot: false, clicks: false, dom: false };
+    try {
+      const L = g.loot;
+      if (L) {
+        const o = L.openLoot.bind(L), c = L.closeLoot ? L.closeLoot.bind(L) : null;
+        L.openLoot = (m) => { window.__trace.push({ link: 'openLoot', at: Date.now(), mob: m && m.id,
+          drops: m && (m.drops || []).length, copper: m && m.copper, looted: m && m.looted }); return o(m); };
+        if (c) L.closeLoot = () => { window.__trace.push({ link: 'closeLoot', at: Date.now() }); return c(); };
+        out.loot = true;
+      }
+    } catch (e) { out.loot_error = String(e); }
+    try {
+      const C = g.combat;
+      if (C && typeof C.handleClicks === 'function') {
+        const h = C.handleClicks.bind(C);
+        C.handleClicks = () => { const n = (C.ownClicks || []).length;
+          if (n) window.__trace.push({ link: 'handleClicks', at: Date.now(), queued_clicks: n });
+          return h(); };
+        out.clicks = true;
+      }
+    } catch (e) { out.clicks_error = String(e); }
+    try {
+      const w = document.querySelector('#loot-window');
+      if (w && window.MutationObserver) {
+        new MutationObserver(() => window.__trace.push({ link: 'window-class', at: Date.now(), cls: w.className }))
+          .observe(w, { attributes: true, attributeFilter: ['class'] });
+        out.dom = true;
+      }
+    } catch (e) { out.dom_error = String(e); }
+    return out;
+  }).catch((e) => ({ error: String(e) }));
+
   // A corpse is needed. Real combat first (honest kill), GM kill as a DISCLOSED fallback:
   // this row is about click -> pick -> loot window, not about the kill, but the reader has to
   // know which produced the corpse, so it is recorded per attempt.
@@ -298,14 +345,19 @@ async function drainSentinels(page) {
     const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
     const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
     const el = document.elementFromPoint(Math.round(sx), Math.round(sy));
-    const inb = sx >= MARGIN && sx <= window.innerWidth - MARGIN && sy >= MARGIN && sy <= window.innerHeight - MARGIN;
+    // MARGIN is passed IN, not closed over: page.evaluate serialises the function source, so a
+    // host-side const is undefined inside the page and every projection came back null. My first
+    // pose-search run "found no in-bounds pose" for exactly this reason — a harness bug dressed
+    // up as a finding about the corpse.
+    const M = (a && a.margin != null) ? a.margin : 40;
+    const inb = sx >= M && sx <= window.innerWidth - M && sy >= M && sy <= window.innerHeight - M;
     const cp = g.camera.position;   // B38: if the follow camera is still lerping, THIS is why
     return { sx: +sx.toFixed(1), sy: +sy.toFixed(1), viewport: window.innerWidth + 'x' + window.innerHeight,
       in_bounds: inb, ndc_y: +v.y.toFixed(3),
       camera: { x: +cp.x.toFixed(3), y: +cp.y.toFixed(3), z: +cp.z.toFixed(3) },
       element_owner: el ? ((el.id ? '#' + el.id : '') + '<' + el.tagName.toLowerCase() + '>') : null,
       owns_is_canvas: !!(el && el.id === 'game') };
-  }, { x: pos.x, y: pos.y, z: pos.z, dy }).catch((e) => ({ error: String(e) }));
+  }, { x: pos.x, y: pos.y, z: pos.z, dy, margin: MARGIN }).catch((e) => ({ error: String(e) }));
 
   // B38 MECHANISM (gameplay-data, and my own first pose confirmed it from the other side):
   //   a projection reads the LIVE camera, but after a teleport the follow camera is still
@@ -354,19 +406,41 @@ async function drainSentinels(page) {
           { px, pz, tx: info.pos.x, tz: info.pos.z });
         await frames(2);
         const pr = await project(info.pos, 0.25);
-        posesTried.push({ stand_off_m: d, approach_deg: ang, screen: [pr.sx, pr.sy], in_bounds: !!pr.in_bounds });
+        posesTried.push({ stand_off_m: d, approach_deg: ang, screen: [pr.sx, pr.sy], in_bounds: !!pr.in_bounds,
+          error: pr.error || (pr.sx == null ? 'projection returned no coordinates' : null) });
         if (pr.in_bounds) { placed = { stand_off_m: d, approach_deg: ang, proj: pr }; break; }
       }
       if (placed) break;
     }
     if (!placed) {
-      attempts.push({ corpse_id: c.id, corpse: info, attribution: 'NO IN-BOUNDS POSE EXISTS from 4.5-12 m (recorded, not clicked): '
-        + 'this corpse never projects into the viewport, so a click cannot be verified in-bounds',
+      attempts.push({ corpse_id: c.id, corpse: info, attribution: (posesTried.some((x) => x.error)
+          ? 'HARNESS: the projection itself failed (' + (posesTried.find((x) => x.error) || {}).error + '), so bounds are unknown'
+          : 'NO IN-BOUNDS POSE EXISTS from 4.5-12 m (recorded, not clicked): '
+        + 'this corpse never projects into the viewport, so a click cannot be verified in-bounds'),
         poses_tried: posesTried });
       continue;
     }
 
-    for (const torso of [0.25, 0.6]) {
+    // REPEATS, because this row has now produced BOTH answers on the same build from the same
+    // driver: one run failed to open the window on a verified in-bounds click, the next opened it.
+    // That makes B38 intermittent, and an intermittent defect has to be reported as a RATE, not as
+    // whichever run I happened to quote. So each corpse gets several independent clicks, each with
+    // its own settle, bounds check, pick read and chain trace.
+    // DESIGNED EXPERIMENT, not just a rate. The Director's code read: Combat.ts:326 builds the
+    // pick sphere at m.pos.y, and Enemy.ts:206 pins that to terrain height — i.e. the corpse's
+    // pick sphere is centred at the FEET with a 0.35 m radius, while my row was aiming at the
+    // torso. That predicts something falsifiable: a click aimed at ground height should hit the
+    // sphere and open the window far more reliably than one aimed 0.6 m above it. So the three
+    // clicks per corpse are deliberately at three heights, and the rate is published PER HEIGHT.
+    // If the near-ground height succeeds and the torso height fails, the defect is the sphere's
+    // centre, the fix is one line, and "intermittent, cause unknown" becomes a located bug.
+    const DY_HEIGHTS = [
+      { dy: 0.25, label: 'torso, 0.25 m above the corpse ground point' },
+      { dy: 0.6,  label: 'head / high torso, 0.6 m above the ground point' },
+      { dy: 0.02, label: 'ground level, 0.02 m — where Combat.ts:326 centres the pick sphere' },
+    ];
+    for (const T of DY_HEIGHTS) {
+      const torso = T.dy;
       const raw = torso === 0.25 ? placed.proj : await project(info.pos, torso);
       const settledRes = await settledProject(info.pos, torso, 3, 10);
       const proj = settledRes.proj || raw;
@@ -390,7 +464,7 @@ async function drainSentinels(page) {
         catch (e) { return { readable: false, note: 'threw: ' + String(e) }; }
       }, proj).catch((e) => ({ readable: false, note: String(e) }));
 
-      await page.evaluate(() => { window.__tap.window.length = 0; window.__tap.canvas.length = 0; });
+      await page.evaluate(() => { window.__tap.window.length = 0; window.__tap.canvas.length = 0; window.__trace.length = 0; });
       const chatBefore = await page.evaluate(() => (document.querySelector('#chat-log') || {}).childElementCount || 0);
       await page.mouse.click(Math.round(proj.sx), Math.round(proj.sy));
       await frames(4);                                   // clicks are QUEUED and drained next frame
@@ -405,6 +479,21 @@ async function drainSentinels(page) {
           chat_lines_after: lines, chat_grew: ((document.querySelector('#chat-log') || {}).childElementCount || 0) > cb,
           target: s && s.target ? { id: s.target.id, kind: s.target.kind } : null };
       }, chatBefore).catch((e) => ({ error: String(e) }));
+
+      const tr = await page.evaluate(() => (window.__trace || []).slice(-14)).catch(() => []);
+      await page.evaluate(() => { const w = document.querySelector('#loot-window'); if (w && !w.classList.contains('hidden')) { try { window.__game.loot.closeLoot(); } catch (e) { w.classList.add('hidden'); } } });
+      // The chain, link by link. Exactly one link is the first one that fails, and the row names
+      // it instead of calling the whole thing "loot is broken".
+      const sawQueue = tr.some((x) => x.link === 'handleClicks');
+      const sawOpen = tr.find((x) => x.link === 'openLoot');
+      const sawClose = tr.find((x) => x.link === 'closeLoot');
+      const classFlips = tr.filter((x) => x.link === 'window-class');
+      let mechanism;
+      if (!traceInstalled || (!traceInstalled.clicks && !traceInstalled.loot)) mechanism = 'trace not installable at this SHA — chain unobserved (' + JSON.stringify(traceInstalled) + ')';
+      else if (!sawQueue) mechanism = 'LINK 1 FAILS: the canvas received the event but Combat.handleClicks never saw a queued click (isCleanClick / queue boundary)';
+      else if (!sawOpen) mechanism = 'LINK 2 FAILS: the click was queued and pick returned the corpse, but openLoot was never called';
+      else if (sawClose || classFlips.some((x) => /hidden/.test(x.cls || ''))) mechanism = 'LINK 3 FAILS: openLoot ran and something closed/hid the window again (' + JSON.stringify(classFlips.slice(-2)) + ')';
+      else mechanism = 'openLoot ran and the window stayed as-is — inspect class trace';
 
       // attribution — exactly one branch may fire, and the evidence for each is in this row
       let attribution;
@@ -422,10 +511,14 @@ async function drainSentinels(page) {
         canvas_owns_point: proj.owns_is_canvas, game_pick: gamePick,
         window_after: { present: after.loot_window_present, visible: after.loot_window_visible, tiles: after.loot_window_rows },
         projection_settled: settledRes.settled, settle_samples: settledRes.samples.slice(-4),
+        chain_trace: tr, failing_link: mechanism,
         canvas_received_click: gotCanvasTap, canvas_taps_n: (after.taps_canvas || []).length,
         window_taps_n: (after.taps_window || []).length, chat_after: (after.chat_lines_after || []).slice(-3),
         target_after: after.target, attribution });
-      break;   // one fully instrumented attempt per corpse; the corpse loop supplies the repeats
+      attempts[attempts.length - 1].aimed_at = T.label;
+      // deliberately NO break here: the first run of this row answered PASS and the run before it
+      // answered GAME DEFECT on the same build, so a rate is the only honest output and a rate
+      // needs every click, not the first one that agrees with me.
     }
     await frames(2);
   }
@@ -461,6 +554,21 @@ async function drainSentinels(page) {
     if (!cp) control = { unmeasurable: 'corpse position unreadable, so the E control has no pose' };
   }
 
+  // The headline sentence is derived from the counts by one function, so it cannot drift out of
+  // agreement with them (an earlier draft of this block was a nested ternary I could not balance).
+  const firstFailure = (kind) => (attempts.find((x) => String(x.attribution).indexOf(kind) === 0) || {});
+  function readingOf(evid, passN, defectN, harnessN) {
+    const link = firstFailure('GAME DEFECT').failing_link || firstFailure('GAME').failing_link || 'unnamed';
+    if (passN > 0 && defectN > 0) return 'INTERMITTENT DEFECT CONFIRMED: ' + defectN + ' failure(s) and '
+      + passN + ' success(es) on clicks that are all in-bounds, canvas-owned, settled and pick-confirmed. '
+      + 'Reported as a rate. Failing link on the failures: ' + link;
+    if (defectN > 0) return 'LIVE DEFECT reproduced on a verified in-bounds, canvas-owned, pick-confirmed point; failing link: ' + link;
+    if (passN > 0) return 'in-bounds click OPENS the window on every verified click in this sandbox';
+    if (harnessN > 0) return 'UNMEASURABLE, attribution=harness';
+    if (evid.length === 0) return 'PARTIALLY MEASURED — no verified in-bounds click obtained, see per-attempt fields';
+    return 'PARTIALLY MEASURED — see per-attribution fields';
+  }
+
   const evid = attempts.filter((a) => a.in_bounds && a.attribution);
   const passN = evid.filter((a) => /^PASS/.test(a.attribution)).length;
   const defectN = evid.filter((a) => /^GAME/.test(a.attribution)).length;
@@ -471,13 +579,36 @@ async function drainSentinels(page) {
     gate: {
       statement: 'an in-bounds click on a corpse opens the loot window',
       in_bounds_attempts: evid.length, opened_window: passN, game_side_failures: defectN, harness_failures: harnessN,
+      rate_by_aim_height: (function () {
+        const by = {};
+        for (const a of evid) {
+          const k = a.aimed_at || 'unlabelled';
+          by[k] = by[k] || { verified_clicks: 0, opened: 0, failed: 0 };
+          by[k].verified_clicks++;
+          if (/^PASS/.test(String(a.attribution))) by[k].opened++;
+          else if (/^GAME/.test(String(a.attribution))) by[k].failed++;
+        }
+        return by;
+      })(),
+      mechanism_test: (function () {
+        const okAt = (dy) => evid.some((a) => a.torso_dy === dy && /^PASS/.test(String(a.attribution)));
+        const badAt = (dy) => evid.some((a) => a.torso_dy === dy && /^GAME/.test(String(a.attribution)));
+        if (okAt(0.02) && badAt(0.6)) return 'CONFIRMED: the ground-level aim (where the pick sphere is centred) opens the window while a torso/head aim fails — the sphere centre is the defect, and the fix is to centre it on the corpse or widen it, not to keep clicking lower.';
+        if (badAt(0.02) && okAt(0.6)) return 'REFUTED, and inverted: ground level fails where torso succeeds.';
+        if (badAt(0.02) && badAt(0.6) && !okAt(0.25)) return 'fails at every height for this corpse — not a sphere-height effect';
+        return 'inconclusive in this sandbox: heights do not separate cleanly, the other sandboxes carry the rate';
+      })(),
+      rate: evid.length ? (passN + '/' + evid.length + ' verified in-bounds clicks opened the window') : 'no verified in-bounds click obtained',
+      intermittency: (passN > 0 && defectN > 0)
+        ? 'INTERMITTENT: the same verified click both opened and failed to open the window on the same build. '
+          + 'Reported as a rate; a single run of either sign is not a verdict.'
+        : (evid.length >= 2 ? 'consistent across ' + evid.length + ' verified clicks in this sandbox (see the other sandbox for the fleet-level rate)' : 'single sample'),
       // The Director's own instruction: not PASS while the trio still fails, not a game FAIL
       // without a click verified inside the viewport. So the row says "partially measured"
       // whenever the three attributions are not all present.
       fully_attributed: evid.length > 0 && evid.every((a) => a.element_owner && a.canvas_received_click && a.game_pick && a.game_pick.readable),
-      reading: defectN > 0 ? 'LIVE DEFECT reproduced on a verified in-bounds, canvas-owned, pick-confirmed point'
-        : (passN > 0 ? 'in-bounds click OPENS the window (B38 not reproduced on this path)'
-          : (harnessN > 0 ? 'UNMEASURABLE, attribution=harness' : 'PARTIALLY MEASURED — see per-attribution fields')),
+      reading: readingOf(evid, passN, defectN, harnessN),
+
     },
     attempts, control_e_interact: control,
     refuted_suspects_not_retested: ['DOM occlusion (canvas owns 4747/4800 sampled px, #ui-root pointer-events:none)',

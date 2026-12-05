@@ -73,6 +73,8 @@ const HELPERS = () => {
   window.__proj = (x, y, z) => { try { return window.__WOW_DEBUG__ ? window.__WOW_DEBUG__.worldPos ? window.__WOW_DEBUG__.worldPos(x, y, z) : null : null; } catch (e) { return null; } };
 };
 
+let CROP_PROBE_SCALE = null;
+
 function pct(arr, q) { if (!arr || !arr.length) return null; const s = arr.slice().sort((a, b) => a - b);
   return s[Math.min(s.length - 1, Math.floor(q * (s.length - 1)))]; }
 
@@ -111,6 +113,10 @@ function cropStats(file, box, tag) {
   const im = ['magick', 'convert'].find((c) => { try { execSync(c + ' -version', { stdio: 'ignore' }); return true; } catch (e) { return false; } });
   if (!im || !fs.existsSync(file)) return null;
   const x0 = box[0], y0 = box[1], w = box[2] - box[0], h = box[3] - box[1];
+  // PROBE-SCALE LABEL (the Director's framing guard, and a fair one): a number measured on a crop
+  // is valid AS a probe-scale measurement and must never be quoted as "what a player at 1280 sees".
+  // So the crop names itself, next to the number, in every scenario that uses this helper.
+  CROP_PROBE_SCALE = (w + 'x' + h + ' crop at +' + x0 + '+' + y0 + ' of a 1280x720 still — probe-scale, not a presentation-scale claim');
   const tmp = path.join(OUT, '_crop_' + tag + '.png');
   try {
     execSync(im + ' ' + file + ' -crop ' + w + 'x' + h + '+' + x0 + '+' + y0 + ' +repage ' + tmp);

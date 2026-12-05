@@ -1,0 +1,90 @@
+{
+ "tiles": [
+  {
+   "caption": "B2 board at 2 m: the reported \"defect\", ordinary perspective\n[b2_lettering | Daytona fleet | bundle index-BYv0Ovga.js]",
+   "file": "b2_board_2m.jpg"
+  },
+  {
+   "caption": "B2 board at 8 m: what a player walking in sees\n[b2_lettering | Daytona fleet | bundle index-BYv0Ovga.js]",
+   "file": "b2_board_8m.jpg"
+  },
+  {
+   "caption": "B2 board 8 m, local gate-build run (geometry signature)\n[b2_v2 | local gate-build run | bundle index-DnPmVAes.js]",
+   "file": "b2_board_8m.jpg"
+  },
+  {
+   "caption": "B2 board at 18 m: the establishing frame\n[b2_lettering | Daytona fleet | bundle index-BYv0Ovga.js]",
+   "file": "b2_board_18m.jpg"
+  },
+  {
+   "caption": "Forma props, kobold camp A\n[forma_props | Daytona fleet | bundle index-BYv0Ovga.js]",
+   "file": "forma_kobold_camp_A.jpg"
+  },
+  {
+   "caption": "same camp at tier=minimal (gating)\n[forma_props | Daytona fleet | bundle index-BYv0Ovga.js]",
+   "file": "forma_kobold_camp_A_minimal.jpg"
+  },
+  {
+   "caption": "B8 river, pose derived from the water mesh\n[regression_stills | Daytona fleet | bundle index-BYv0Ovga.js]",
+   "file": "still_b8_bridge_river.jpg"
+  },
+  {
+   "caption": "B8 river at the gate build, alive, water-rect sample\n[stills_v9 | local gate-build run | bundle index-DnPmVAes.js]",
+   "file": "still_b8_bridge_river.jpg"
+  },
+  {
+   "caption": "B8 control: the old pose (correctly refused)\n[stills_v9 | local gate-build run | bundle index-DnPmVAes.js]",
+   "file": "still_b8_first_pose_invalid.jpg"
+  },
+  {
+   "caption": "B3 mine entrance, shot ALIVE (HARNESS-15)\n[stills_v9 | local gate-build run | bundle index-DnPmVAes.js]",
+   "file": "still_b3_mine_entrance.jpg"
+  },
+  {
+   "caption": "B32 indoors with quest active: pointer, not beacon\n[stills_v9 | local gate-build run | bundle index-DnPmVAes.js]",
+   "file": "still_b32_indoor.jpg"
+  },
+  {
+   "caption": "B33 Abbey plaza floor\n[regression_stills | Daytona fleet | bundle index-BYv0Ovga.js]",
+   "file": "still_b33_abbey_floor.jpg"
+  },
+  {
+   "caption": "B33 mine-yard paving\n[regression_stills | Daytona fleet | bundle index-BYv0Ovga.js]",
+   "file": "still_b33_mine_floor.jpg"
+  },
+  {
+   "caption": "B34 sky / cloud cards\n[regression_stills | Daytona fleet | bundle index-BYv0Ovga.js]",
+   "file": "still_b34_sky.jpg"
+  },
+  {
+   "caption": "B30/B31 mine chamber (synthetic pose)\n[regression_stills | Daytona fleet | bundle index-BYv0Ovga.js]",
+   "file": "still_b30_mine_chamber.jpg"
+  },
+  {
+   "caption": "B39 nameplates vs open quest log (before)\n[regression_stills | Daytona fleet | bundle index-BYv0Ovga.js]",
+   "file": "b39_quest_log.jpg"
+  },
+  {
+   "caption": "B39 nameplates vs dialogue (before)\n[regression_stills | Daytona fleet | bundle index-BYv0Ovga.js]",
+   "file": "b39_dialogue.jpg"
+  },
+  {
+   "caption": "B35: NOT the bag HUD - this is the DEMO END CARD (caption corrected after looking at the artifact; the bag claim is a state/DOM measurement, not a pixel one)\n[b35_bag | Daytona fleet | bundle index-BYv0Ovga.js]",
+   "file": "b35_bag_hud.jpg"
+  },
+  {
+   "caption": "B38 corpse-loot pose (see chain trace)\n[b38_loot | local gate-build run | bundle index-BYv0Ovga.js]",
+   "file": "context.jpg"
+  },
+  {
+   "caption": "boot / first frame at the gate SHA (Daytona)\n[boot | Daytona fleet | bundle ?]",
+   "file": "boot.jpg"
+  },
+  {
+   "caption": "adaptive perf settled tier (sample A)\n[perf_adaptive_a | Daytona fleet | bundle index-BYv0Ovga.js]",
+   "file": "context.jpg"
+  }
+ ],
+ "missing": [],
+ "sha_label": "a391123"
+}

@@ -1,0 +1,323 @@
+{
+  "scenario": "core_loop",
+  "url": "http://127.0.0.1:4700/?nosave=1",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "own_dist_bundle": [],
+    "served_matches_own_dist": "unknown (no /app/dist here)",
+    "src_stamp": null,
+    "clock": "presence, clock-independent"
+  },
+  "save_isolation": "enforced",
+  "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+  "canvas": {
+    "canvas_px": "1088x612",
+    "css_px": "1280x720",
+    "render_scale": 0.85,
+    "effective_mpix": 0.67
+  },
+  "clock_legend": {
+    "wall": "Date.now ms",
+    "sim": "game.time",
+    "frames": "counted rAF frames"
+  },
+  "errors_from_game_before_qa": [],
+  "errors_all": [],
+  "duration_s_wall": 357.4,
+  "sentinels": "present-and-empty",
+  "sentinel_rows": [],
+  "ok": false,
+  "verdict_class": "core_loop",
+  "gate": {
+    "statement": "quest accept -> Level 2, XP earned through shipped paths only",
+    "clock": "sim = window.__game.time (clamped dt); wall = Date.now",
+    "level_start": 1,
+    "level_end": 1,
+    "sim_seconds_accept_to_level2": "UNMEASURED (level 2 not reached)",
+    "wall_seconds_combat_phase": 346.2,
+    "kills_required_for_level2": 4,
+    "grantXp_used": false,
+    "xp_route_honesty": "quest turn-in (a_threat_within) + real mob kills. No gm.grantXp anywhere. Locomotion is teleport-assisted when a target is >5 m away, which changes the wall time a player would spend walking and changes no damage, XP or death.",
+    "reading": "UNMEASURED at this frame rate: level 1 after 4 kills; see xp_arithmetic for whether that is game pacing or headless speed"
+  },
+  "xp_arithmetic": {
+    "xp_needed_to_leave_level1": 400,
+    "xp_from_quests_earned": 40,
+    "xp_per_kill_observed": [
+      35,
+      35,
+      35,
+      35
+    ],
+    "kills_to_level1_2_estimate": 11,
+    "note": "publishes the arithmetic so \"not reached in the sandbox\" can be read as a frame-rate limit or a pacing problem by anyone, not only by whoever ran it"
+  },
+  "quest_1": {
+    "accept": true,
+    "talk": true,
+    "turn_in": true,
+    "quests_done": 1
+  },
+  "kills": [
+    {
+      "target": "kobold_vermin_2",
+      "name": "Kobold Vermin",
+      "died": true,
+      "fled": true,
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 0,
+      "ttk_sim_s": 8.1,
+      "ttk_wall_s": 17.3,
+      "xp_before": 40,
+      "xp_after": 75,
+      "xp_from_this_kill": 35,
+      "last_seen": {
+        "present": true,
+        "alive": false,
+        "hp": 0,
+        "state": "dead",
+        "x": -1.2,
+        "z": -45.2,
+        "dist": 4.24
+      },
+      "click_projection": {
+        "settled": false,
+        "samples": 8,
+        "screen": [
+          657,
+          333
+        ]
+      }
+    },
+    {
+      "target": "kobold_vermin_3",
+      "name": "Kobold Vermin",
+      "died": false,
+      "fled": false,
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 10,
+      "ttk_sim_s": 63.36,
+      "ttk_wall_s": 91.7,
+      "xp_before": 75,
+      "xp_after": 75,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 65,
+        "state": "wander",
+        "x": -4.1,
+        "z": -39.1,
+        "dist": 0.95
+      },
+      "click_projection": {
+        "settled": false,
+        "samples": 8,
+        "screen": [
+          823,
+          356
+        ]
+      }
+    },
+    {
+      "target": "kobold_vermin_2",
+      "name": "Kobold Vermin",
+      "died": true,
+      "fled": false,
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 0,
+      "ttk_sim_s": 6.2,
+      "ttk_wall_s": 101.3,
+      "xp_before": 75,
+      "xp_after": 110,
+      "xp_from_this_kill": 35,
+      "last_seen": {
+        "present": true,
+        "alive": false,
+        "hp": 0,
+        "state": "dead",
+        "x": 4,
+        "z": -35.9,
+        "dist": 1.8
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 3,
+        "screen": [
+          669,
+          379
+        ]
+      }
+    },
+    {
+      "target": "kobold_vermin_3",
+      "name": "Kobold Vermin",
+      "died": false,
+      "fled": false,
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 16,
+      "ttk_sim_s": 54.23,
+      "ttk_wall_s": 175.3,
+      "xp_before": 110,
+      "xp_after": 110,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 65,
+        "state": "wander",
+        "x": 7.3,
+        "z": -46.8,
+        "dist": 1.8
+      },
+      "click_projection": {
+        "settled": false,
+        "samples": 8,
+        "screen": [
+          791,
+          347
+        ]
+      }
+    },
+    {
+      "target": "kobold_vermin_2",
+      "name": "Kobold Vermin",
+      "died": true,
+      "fled": false,
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 1,
+      "ttk_sim_s": 6.4,
+      "ttk_wall_s": 186.5,
+      "xp_before": 110,
+      "xp_after": 145,
+      "xp_from_this_kill": 35,
+      "last_seen": {
+        "present": true,
+        "alive": false,
+        "hp": 0,
+        "state": "dead",
+        "x": 5.5,
+        "z": -37.8,
+        "dist": 2.05
+      },
+      "click_projection": {
+        "settled": false,
+        "samples": 8,
+        "screen": [
+          664,
+          314
+        ]
+      }
+    },
+    {
+      "target": "kobold_vermin_1",
+      "name": "Kobold Vermin",
+      "died": true,
+      "fled": true,
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 0,
+      "ttk_sim_s": 8.13,
+      "ttk_wall_s": 198.7,
+      "xp_before": 145,
+      "xp_after": 180,
+      "xp_from_this_kill": 35,
+      "last_seen": {
+        "present": true,
+        "alive": false,
+        "hp": 0,
+        "state": "dead",
+        "x": 15.7,
+        "z": -51.2,
+        "dist": 4.05
+      },
+      "click_projection": {
+        "settled": false,
+        "samples": 8,
+        "screen": [
+          900,
+          414
+        ]
+      }
+    },
+    {
+      "target": "kobold_vermin_3",
+      "name": "Kobold Vermin",
+      "died": false,
+      "fled": false,
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 11,
+      "ttk_sim_s": 48.12,
+      "ttk_wall_s": 272.7,
+      "xp_before": 180,
+      "xp_after": 180,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 65,
+        "state": "wander",
+        "x": -5.9,
+        "z": -45.3,
+        "dist": 4.22
+      },
+      "click_projection": {
+        "settled": false,
+        "samples": 8,
+        "screen": [
+          557,
+          322
+        ]
+      }
+    },
+    {
+      "target": "kobold_vermin_2",
+      "name": "Kobold Vermin",
+      "died": false,
+      "fled": false,
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 16,
+      "ttk_sim_s": 60.11,
+      "ttk_wall_s": 346.1,
+      "xp_before": 180,
+      "xp_after": 180,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 65,
+        "state": "wander",
+        "x": 5.4,
+        "z": -40.6,
+        "dist": 1.33
+      },
+      "click_projection": {
+        "settled": false,
+        "samples": 8,
+        "screen": [
+          610,
+          420
+        ]
+      }
+    }
+  ],
+  "auto_attack_note": "B36: auto-attack ships ON and Digit1 is Charge, so it is ASSERTED before and after targeting and never \"recovered\" by a keypress. A press there fires an ability and can toggle AA off, which is how a zero-swing player gets manufactured."
+}

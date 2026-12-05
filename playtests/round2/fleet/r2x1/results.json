@@ -1,0 +1,2224 @@
+{
+  "ok": false,
+  "wall_s": 173.9,
+  "fleet_budget": "25m",
+  "warm_snapshot": "wow-pt-warm-08007833a9",
+  "n_scenarios": 7,
+  "n_ok": 5,
+  "n_failed": 2,
+  "swept_deleted": 0,
+  "teardown": {
+    "verified": true,
+    "polled_s": 5.3,
+    "attempts": 2,
+    "total_alive": 0,
+    "ours_alive": [],
+    "ours_settling": [],
+    "other_alive": []
+  },
+  "interrupted": false,
+  "root": "/tmp/opencode/qa-fleet-interim/fleet/r2x1",
+  "results": [
+    {
+      "ok": false,
+      "sandbox": "qa-day-x-adapt-a",
+      "sandbox_id": "f3584b4a-dc88-4c42-84f5-a30b07b5ccbc",
+      "duration_s": 93.2,
+      "phases": {
+        "create": 2.5,
+        "priv": 0.4,
+        "upload": 1.3,
+        "apt": 0.0,
+        "install": 2.6,
+        "build": 1.8,
+        "preview": 2.1,
+        "scenario": 81.4,
+        "download": 0.2
+      },
+      "artifacts": [
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/perf_adaptive_a/artifacts/context.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/perf_adaptive_a/artifacts/telemetry.json"
+      ],
+      "boot_json": {
+        "scenario": "perf_adaptive",
+        "url": "http://127.0.0.1:4173/?nosave=1",
+        "phase": "play",
+        "provenance": {
+          "served_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "own_dist_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "served_matches_own_dist": "VERIFIED",
+          "src_stamp": null,
+          "clock": "presence, clock-independent"
+        },
+        "save_isolation": "enforced",
+        "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+        "canvas": {
+          "canvas_px": "704x396",
+          "css_px": "1280x720",
+          "render_scale": 0.55,
+          "effective_mpix": 0.28
+        },
+        "clock_legend": {
+          "wall": "Date.now ms",
+          "sim": "game.time",
+          "frames": "counted rAF frames"
+        },
+        "errors_from_game_before_qa": [],
+        "errors_all": [],
+        "duration_s_wall": 80.7,
+        "sentinels": "present-and-empty",
+        "sentinel_rows": [],
+        "ok": false,
+        "evidence_host_class": "Daytona sandbox \u2014 fps IS valid gate evidence",
+        "fps_scored_as_gate_evidence": true,
+        "fps_verdict": "BELOW THRESHOLD (4.3 < 10 fps)",
+        "pacing_verdict": "ABOVE THRESHOLD (27.1% > 5% frames over 250 ms)",
+        "verdict_class": "perf_adaptive",
+        "gate": {
+          "basis": "CSS 1280x720, adaptive renderScale (floor 0.55), tier the governor settled to",
+          "fps_threshold": 10,
+          "measured_idle_fps": 4.3,
+          "fps_meets_threshold": false,
+          "pacing_threshold_pct_over_250ms": 5,
+          "measured_pct_over_250ms": 27.1,
+          "pacing_meets_threshold": false
+        },
+        "settled_tier": "minimal",
+        "settle_wall_s": 4.6,
+        "tier_timeline_wall_s": [
+          {
+            "at_wall_s": 0,
+            "tier": "full",
+            "governor_fps": 60
+          },
+          {
+            "at_wall_s": 1.5,
+            "tier": "full",
+            "governor_fps": 13
+          },
+          {
+            "at_wall_s": 3.1,
+            "tier": "full",
+            "governor_fps": 10
+          },
+          {
+            "at_wall_s": 4.6,
+            "tier": "full",
+            "governor_fps": 9
+          }
+        ],
+        "governor_lock_leak": null,
+        "idle": {
+          "fps": 4.3,
+          "wall_s_measured": 45,
+          "frames": 193,
+          "pacing": {
+            "frames_sampled": 214,
+            "p50_ms": 200,
+            "p95_ms": 500,
+            "worst_ms": 1883,
+            "over_250ms": 58,
+            "pct_frames_over_250ms": 27.1,
+            "pacing_gate_max_pct": 5,
+            "pacing_ok": false
+          }
+        },
+        "walk": {
+          "fps": 4.7,
+          "wall_s_measured": 22.6,
+          "frames": 106,
+          "pacing": {
+            "frames_sampled": 320,
+            "p50_ms": 200,
+            "p95_ms": 483,
+            "worst_ms": 1883,
+            "over_250ms": 74,
+            "pct_frames_over_250ms": 23.1,
+            "pacing_gate_max_pct": 5,
+            "pacing_ok": false
+          }
+        },
+        "quality": {
+          "tier": "minimal",
+          "fps": 5,
+          "grass": false,
+          "lowFx": true
+        },
+        "render": {
+          "canvas_px": "704x396",
+          "css_px": "1280x720",
+          "render_scale": 0.55,
+          "effective_mpix": 0.28
+        },
+        "render_scale_floor_ok": true,
+        "samples_rule": "this is ONE sample; Round-2 scoring requires two per tier before a verdict (my own smoke wave proved one cannot resolve a 5% draw change)",
+        "exit_code": 1,
+        "boot_url": "http://127.0.0.1:4173/?nosave=1"
+      },
+      "error": null,
+      "scenario": "perf_adaptive",
+      "script": "/root/orca/workspaces/wow-northshire-agentic/qa-fleet-interim/tools/daytona/scenarios/perf_adaptive.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "a391123",
+        "src": "/tmp/opencode/qa-fleet-interim/src_a391123",
+        "tarball": "/tmp/daytona_fleet_r8o35duz/src__a391123.tar.gz",
+        "tarball_sha256": "4bc2969500571ad7cc8e1be694b688d28a9326c6be4c87d68a0b135e496800af",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "FAIL",
+      "attribution": "game: scenario ok=false (see defects/failure fields)",
+      "build_sha": "a391123",
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "4bc2969500571ad7cc8e1be694b688d28a9326c6be4c87d68a0b135e496800af"
+    },
+    {
+      "ok": false,
+      "sandbox": "qa-day-x-adapt-b",
+      "sandbox_id": "f6be156a-1f2d-4b33-990c-30ee26d3c061",
+      "duration_s": 97.7,
+      "phases": {
+        "create": 2.4,
+        "priv": 0.4,
+        "upload": 1.3,
+        "apt": 0.0,
+        "install": 2.3,
+        "build": 1.6,
+        "preview": 2.1,
+        "scenario": 86.4,
+        "download": 0.2
+      },
+      "artifacts": [
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/perf_adaptive_b/artifacts/context.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/perf_adaptive_b/artifacts/telemetry.json"
+      ],
+      "boot_json": {
+        "scenario": "perf_adaptive",
+        "url": "http://127.0.0.1:4173/?nosave=1",
+        "phase": "play",
+        "provenance": {
+          "served_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "own_dist_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "served_matches_own_dist": "VERIFIED",
+          "src_stamp": null,
+          "clock": "presence, clock-independent"
+        },
+        "save_isolation": "enforced",
+        "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+        "canvas": {
+          "canvas_px": "704x396",
+          "css_px": "1280x720",
+          "render_scale": 0.55,
+          "effective_mpix": 0.28
+        },
+        "clock_legend": {
+          "wall": "Date.now ms",
+          "sim": "game.time",
+          "frames": "counted rAF frames"
+        },
+        "errors_from_game_before_qa": [],
+        "errors_all": [],
+        "duration_s_wall": 81,
+        "sentinels": "present-and-empty",
+        "sentinel_rows": [],
+        "ok": false,
+        "evidence_host_class": "Daytona sandbox \u2014 fps IS valid gate evidence",
+        "fps_scored_as_gate_evidence": true,
+        "fps_verdict": "BELOW THRESHOLD (4.6 < 10 fps)",
+        "pacing_verdict": "ABOVE THRESHOLD (23.8% > 5% frames over 250 ms)",
+        "verdict_class": "perf_adaptive",
+        "gate": {
+          "basis": "CSS 1280x720, adaptive renderScale (floor 0.55), tier the governor settled to",
+          "fps_threshold": 10,
+          "measured_idle_fps": 4.6,
+          "fps_meets_threshold": false,
+          "pacing_threshold_pct_over_250ms": 5,
+          "measured_pct_over_250ms": 23.8,
+          "pacing_meets_threshold": false
+        },
+        "settled_tier": "minimal",
+        "settle_wall_s": 4.5,
+        "tier_timeline_wall_s": [
+          {
+            "at_wall_s": 0,
+            "tier": "full",
+            "governor_fps": 60
+          },
+          {
+            "at_wall_s": 1.5,
+            "tier": "full",
+            "governor_fps": 12
+          },
+          {
+            "at_wall_s": 3,
+            "tier": "full",
+            "governor_fps": 9
+          },
+          {
+            "at_wall_s": 4.5,
+            "tier": "full",
+            "governor_fps": 8
+          }
+        ],
+        "governor_lock_leak": null,
+        "idle": {
+          "fps": 4.6,
+          "wall_s_measured": 45,
+          "frames": 209,
+          "pacing": {
+            "frames_sampled": 231,
+            "p50_ms": 200,
+            "p95_ms": 483,
+            "worst_ms": 1850,
+            "over_250ms": 55,
+            "pct_frames_over_250ms": 23.8,
+            "pacing_gate_max_pct": 5,
+            "pacing_ok": false
+          }
+        },
+        "walk": {
+          "fps": 5.1,
+          "wall_s_measured": 22.5,
+          "frames": 114,
+          "pacing": {
+            "frames_sampled": 345,
+            "p50_ms": 200,
+            "p95_ms": 483,
+            "worst_ms": 1850,
+            "over_250ms": 61,
+            "pct_frames_over_250ms": 17.7,
+            "pacing_gate_max_pct": 5,
+            "pacing_ok": false
+          }
+        },
+        "quality": {
+          "tier": "minimal",
+          "fps": 6,
+          "grass": false,
+          "lowFx": true
+        },
+        "render": {
+          "canvas_px": "704x396",
+          "css_px": "1280x720",
+          "render_scale": 0.55,
+          "effective_mpix": 0.28
+        },
+        "render_scale_floor_ok": true,
+        "samples_rule": "this is ONE sample; Round-2 scoring requires two per tier before a verdict (my own smoke wave proved one cannot resolve a 5% draw change)",
+        "exit_code": 1,
+        "boot_url": "http://127.0.0.1:4173/?nosave=1"
+      },
+      "error": null,
+      "scenario": "perf_adaptive",
+      "script": "/root/orca/workspaces/wow-northshire-agentic/qa-fleet-interim/tools/daytona/scenarios/perf_adaptive.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "a391123",
+        "src": "/tmp/opencode/qa-fleet-interim/src_a391123",
+        "tarball": "/tmp/daytona_fleet_r8o35duz/src__a391123.tar.gz",
+        "tarball_sha256": "4bc2969500571ad7cc8e1be694b688d28a9326c6be4c87d68a0b135e496800af",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "FAIL",
+      "attribution": "game: scenario ok=false (see defects/failure fields)",
+      "build_sha": "a391123",
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "4bc2969500571ad7cc8e1be694b688d28a9326c6be4c87d68a0b135e496800af"
+    },
+    {
+      "ok": true,
+      "sandbox": "qa-day-x-boot",
+      "sandbox_id": "28bc54c4-1fde-4606-a5f4-978658295d94",
+      "duration_s": 26.5,
+      "phases": {
+        "create": 2.3,
+        "priv": 0.4,
+        "upload": 1.4,
+        "apt": 0.0,
+        "install": 2.4,
+        "build": 1.6,
+        "preview": 2.1,
+        "scenario": 15.2,
+        "download": 0.2
+      },
+      "artifacts": [
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/boot/artifacts/boot.png",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/boot/artifacts/boot.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/boot/artifacts/telemetry.json"
+      ],
+      "boot_json": {
+        "scenario": "boot",
+        "ok": true,
+        "gates": {
+          "game_present": true,
+          "zero_console_errors": true,
+          "zero_page_errors": true,
+          "formaProps_group_with_meshes": true,
+          "webgl2": true,
+          "rendered_real_pixels": true,
+          "bundle_provenance": true
+        },
+        "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "formaProps": {
+          "present": true,
+          "meshes": 98,
+          "visibleMeshes": 98,
+          "children": 19,
+          "tags": [
+            "abbey nave monks\u2019 stalls (E run)",
+            "abbey nave monks\u2019 stalls (E run N)",
+            "abbey nave monks\u2019 stalls (W run)",
+            "harvest hay bail at the west farm plots",
+            "second hay bail stacked by the yard",
+            "abbey standing candle stand by the north nave wall",
+            "processional candelabra on the terrace by ABBEY.northDoor (0",
+            "abbey altar, chancel end of the liturgy axis",
+            "farmstead village well beside the plots (-72,42)",
+            "livestock water trough beside the farm yard",
+            "felled logs beside the Eastvale road \u2014 `eastBlockade` (118,-",
+            "timber pile by the east river crossing (riverBridgeE 40,-6)",
+            "spoil/timber debris from the mine mouth",
+            "Defias camp in the vineyards (quest defias 70,46 / vineyard ",
+            "Defias lookout pack by Garrick\u2019s shack (112,60)",
+            "winding/lift frame beside the mine portal (mineEntrance 8,-9",
+            "kobold vermin camp A on the mine road (-14,-72)",
+            "kobold labourer camp B (30,-78)",
+            "waygate straddling the Goldshire road at (12,91) \u2014 rotY snap"
+          ]
+        },
+        "save_isolation": "enforced",
+        "boot_isolation_reason": "nosave=1 honoured; no #save-prompt",
+        "sentinels": "present-and-empty",
+        "sentinel_rows": [],
+        "served_matches_own_dist": "VERIFIED",
+        "pixels": {
+          "std": 0.141785,
+          "min": 0,
+          "max": 1,
+          "mean": 0.246738,
+          "spread": 1
+        },
+        "inspect": {
+          "game_present": true,
+          "bus_present": true,
+          "debug_present": true,
+          "phase": "play",
+          "version": "0.1.0-ci1",
+          "debug_keys": [
+            "state",
+            "sentinels",
+            "player",
+            "quests",
+            "mobs",
+            "npcs",
+            "teleport",
+            "frame",
+            "aimAt",
+            "screenPos",
+            "gm",
+            "enemyScreenPos",
+            "npcScreenPos",
+            "audio",
+            "nearestList",
+            "save",
+            "saveIgnored"
+          ],
+          "level": 1,
+          "bag": 0,
+          "quality_tier_runtime": "full",
+          "game_time_sim_s": 0.9167
+        },
+        "console_errors": [],
+        "page_errors": [],
+        "boot_url": "http://127.0.0.1:4173/?nosave=1",
+        "duration_s": 13.3,
+        "exit_code": 0
+      },
+      "error": null,
+      "scenario": "boot_check",
+      "script": "/root/orca/workspaces/wow-northshire-agentic/qa-fleet-interim/tools/daytona/scenarios/boot_check.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "a391123",
+        "src": "/tmp/opencode/qa-fleet-interim/src_a391123",
+        "tarball": "/tmp/daytona_fleet_r8o35duz/src__a391123.tar.gz",
+        "tarball_sha256": "4bc2969500571ad7cc8e1be694b688d28a9326c6be4c87d68a0b135e496800af",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "PASS",
+      "attribution": null,
+      "build_sha": "a391123",
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "4bc2969500571ad7cc8e1be694b688d28a9326c6be4c87d68a0b135e496800af"
+    },
+    {
+      "ok": true,
+      "sandbox": "qa-day-x-lighting",
+      "sandbox_id": "c803f6f5-92b4-4e02-8fb3-f5ab321c5b45",
+      "duration_s": 78.3,
+      "phases": {
+        "create": 2.5,
+        "priv": 0.4,
+        "upload": 1.3,
+        "apt": 0.0,
+        "install": 2.5,
+        "build": 1.9,
+        "preview": 2.1,
+        "scenario": 66.2,
+        "download": 0.3
+      },
+      "artifacts": [
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/lighting/artifacts/lighting_default.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/lighting/artifacts/lighting_golden_reapply.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/lighting/artifacts/lighting_noon.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/lighting/artifacts/lighting_night.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/lighting/artifacts/lighting_golden_return.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/lighting/artifacts/lighting_gm_hours12.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/lighting/artifacts/lighting_golden_restored.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/lighting/artifacts/telemetry.json"
+      ],
+      "boot_json": {
+        "scenario": "lighting_daynight",
+        "ok": true,
+        "ok_strict": true,
+        "gates": {
+          "lever_callable": true,
+          "required_screenshots": true,
+          "poses_visibly_differ": true,
+          "golden_reapply_is_exact_noop": true,
+          "determinism_exact": true,
+          "light_values_read_back": true,
+          "keyframes_match_published_table": true,
+          "no_page_errors_before_qa_injection": true,
+          "save_isolation_enforced": true,
+          "bundle_provenance_verified": true,
+          "gm_hours_contract_applicable": true,
+          "gm_hours_contract_honoured": true
+        },
+        "url": "http://127.0.0.1:4173/?nosave=1",
+        "viewport": "1280x720",
+        "phase": "play",
+        "imagemagick": "convert",
+        "sky_crop_css_px": 140,
+        "b20_adjudication": {
+          "hint": "B20_LEVER_PROVEN",
+          "reason": "t01 lever poses the scene; golden re-apply is a byte-exact no-op on light VALUES and the 0.22->0.5->0.22 round trip returns identically; noon-minus-night sky mean +0.306"
+        },
+        "lever": {
+          "game": true,
+          "world": true,
+          "gm": true
+        },
+        "time_control": {
+          "available": true,
+          "drive_surface": "world.setTimeOfDay(t01 in [0,1])",
+          "gm_surface": "__WOW_DEBUG__.gm.setTimeOfDay(hour in [0,24]) \u2014 DIFFERENT UNIT, see unit_test"
+        },
+        "control_candidates_probed": [
+          "setTime",
+          "setDayNight",
+          "setTimeOfDay",
+          "setTimeOfDayHours",
+          "setHour",
+          "setHours",
+          "setSunAngle",
+          "setSun",
+          "setLighting",
+          "setDay",
+          "setNight",
+          "timeOfDay",
+          "dayNight"
+        ],
+        "probe": {
+          "hits": [
+            {
+              "where": "__WOW_DEBUG__.gm",
+              "key": "setTimeOfDay"
+            },
+            {
+              "where": "__game.world.sky",
+              "key": "setTimeOfDay"
+            }
+          ],
+          "surfaces": [
+            {
+              "label": "__WOW_DEBUG__",
+              "present": true,
+              "keys": [
+                "state",
+                "sentinels",
+                "player",
+                "quests",
+                "mobs",
+                "npcs",
+                "teleport",
+                "frame",
+                "aimAt",
+                "screenPos",
+                "gm",
+                "enemyScreenPos",
+                "npcScreenPos",
+                "audio",
+                "nearestList",
+                "save",
+                "saveIgnored"
+              ],
+              "time_like_keys": []
+            },
+            {
+              "label": "__WOW_DEBUG__.gm",
+              "present": true,
+              "keys": [
+                "accept",
+                "turnIn",
+                "interactNpc",
+                "setHp",
+                "damagePlayer",
+                "addBag",
+                "killAll",
+                "aggroAll",
+                "grantXp",
+                "setTimeOfDay"
+              ],
+              "time_like_keys": [
+                "setTimeOfDay"
+              ]
+            },
+            {
+              "label": "__game",
+              "present": true,
+              "keys": [
+                "bus",
+                "input",
+                "renderer",
+                "scene",
+                "camera",
+                "world",
+                "player",
+                "npcs",
+                "enemies",
+                "combat",
+                "loot",
+                "quests",
+                "floaters",
+                "quality",
+                "aa",
+                "headless",
+                "perf",
+                "tierLock",
+                "time",
+                "systems",
+                "running",
+                "fpsSamples",
+                "lastTierChange",
+                "renderScale",
+                "dressLevel",
+                "sway",
+                "startedAt"
+              ],
+              "time_like_keys": [
+                "time"
+              ]
+            },
+            {
+              "label": "__game.world",
+              "present": true,
+              "keys": [
+                "name",
+                "game",
+                "scene",
+                "terrain",
+                "ctx",
+                "mats",
+                "hf",
+                "sky",
+                "dressing",
+                "waterLevelY",
+                "nav",
+                "riverTex",
+                "veilTex",
+                "foamMeshes",
+                "qualityCheck",
+                "buildMs",
+                "dressLevel",
+                "sun",
+                "hemi",
+                "amb",
+                "goldenPose"
+              ],
+              "time_like_keys": [
+                "sky",
+                "sun"
+              ]
+            },
+            {
+              "label": "__game.world.sky",
+              "present": true,
+              "keys": [
+                "group",
+                "setTimeOfDay",
+                "drift"
+              ],
+              "time_like_keys": [
+                "setTimeOfDay"
+              ]
+            }
+          ]
+        },
+        "keyframe_table_oracle": {
+          "golden": {
+            "measured": true,
+            "matches_published": true,
+            "off": []
+          },
+          "noon": {
+            "measured": true,
+            "matches_published": true,
+            "off": []
+          },
+          "night": {
+            "measured": true,
+            "matches_published": true,
+            "off": []
+          }
+        },
+        "sun_dir_at_golden": {
+          "measured": [
+            -0.684,
+            0.42,
+            -0.596
+          ],
+          "published": [
+            -0.684,
+            0.42,
+            -0.596
+          ],
+          "max_dev": 0,
+          "within_0_01": true
+        },
+        "sky_mean_by_pose": {
+          "default": 0.436,
+          "golden_reapply": 0.434,
+          "noon": 0.451,
+          "night": 0.145,
+          "golden_return": 0.438,
+          "golden_restored": 0.47
+        },
+        "noon_minus_night_sky_mean": 0.306,
+        "noon_over_night_ratio": 3.11,
+        "golden_vs_boot_value_diffs": [],
+        "determinism_value_diffs": [],
+        "daystate_roundtrip_diffs": [],
+        "boot_light_read": {
+          "ok": true,
+          "lights": [
+            "DirectionalLight",
+            "HemisphereLight",
+            "AmbientLight",
+            "PointLight",
+            "PointLight",
+            "PointLight"
+          ],
+          "fog": {
+            "colour": 14208438,
+            "density": 0.005
+          },
+          "time": 1.917,
+          "tier": "full",
+          "day_state_like": {
+            "sunColour": 16769714,
+            "sunIntensity": 1.42,
+            "ambientColour": 15327442,
+            "ambientIntensity": 0.6,
+            "hemiSky": 13224399,
+            "hemiGround": 7041338,
+            "hemiIntensity": 0.82,
+            "fogColour": 14208438
+          },
+          "point_lights": 3
+        },
+        "golden_light_read": {
+          "sunColour": 16769714,
+          "sunIntensity": 1.42,
+          "ambientColour": 15327442,
+          "ambientIntensity": 0.6,
+          "hemiSky": 13224399,
+          "hemiGround": 7041338,
+          "hemiIntensity": 0.82,
+          "fogColour": 14208438
+        },
+        "provenance": {
+          "served_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "own_dist_bundle": [
+            "index-BYv0Ovga.js"
+          ],
+          "served_matches_own_dist": "VERIFIED",
+          "src_stamp": null,
+          "page_read_error": null,
+          "clock": "presence, clock-independent"
+        },
+        "unit_test": {
+          "call": "gm.setTimeOfDay(12)",
+          "gm_returned": 12,
+          "gm_error": null,
+          "veil_present": true,
+          "veil_opacity": "0",
+          "shot": "lighting_gm_hours12.jpg",
+          "equals_noon_keyframe": true,
+          "noon_diffs": [],
+          "equals_night_keyframe": false,
+          "night_diffs": [
+            "sunColour: 16774364 vs 2765648",
+            "sunIntensity: 1.72 vs 0.12",
+            "ambientColour: 15789279 vs 2765648",
+            "ambientIntensity: 0.66 vs 0.2",
+            "hemiSky: 12375791 vs 1976128",
+            "hemiGround: 7304760 vs 2365968",
+            "hemiIntensity: 0.95 vs 0.28",
+            "fogColour: 15196108 vs 2764864"
+          ],
+          "measured": {
+            "sunColour": 16774364,
+            "sunIntensity": 1.72,
+            "ambientColour": 15789279,
+            "ambientIntensity": 0.66,
+            "hemiSky": 12375791,
+            "hemiGround": 7304760,
+            "hemiIntensity": 0.95,
+            "fogColour": 15196108
+          },
+          "noon_keyframe": {
+            "sunColour": 16774364,
+            "sunIntensity": 1.72,
+            "ambientColour": 15789279,
+            "ambientIntensity": 0.66,
+            "hemiSky": 12375791,
+            "hemiGround": 7304760,
+            "hemiIntensity": 0.95,
+            "fogColour": 15196108
+          },
+          "night_keyframe": {
+            "sunColour": 2765648,
+            "sunIntensity": 0.12,
+            "ambientColour": 2765648,
+            "ambientIntensity": 0.2,
+            "hemiSky": 1976128,
+            "hemiGround": 2365968,
+            "hemiIntensity": 0.28,
+            "fogColour": 2764864
+          },
+          "verdict": "HOURS_HONOURED"
+        },
+        "hours_sweep": {
+          "contract": "gm.setTimeOfDay(h) is documented as HOUR OF DAY; Runtime.ts clamps h to [0,24], then converts once at the boundary: t01 = ((h%24)+24)%24 / 24, forwarded to the engine driver which takes [0,1]. Verified by EXACT VALUE EQUALITY against the canonical lever at the converted value, field by field, for every hour tested.",
+          "rows": [
+            {
+              "gm_hour": 0,
+              "in_domain": true,
+              "expected_t01": 0,
+              "gm_returned": 0,
+              "gm_error": null,
+              "ref_via": "world.setTimeOfDay",
+              "ref_threw": null,
+              "gm_values": {
+                "sunColour": 2765648,
+                "sunIntensity": 0.12,
+                "ambientColour": 2765648,
+                "ambientIntensity": 0.2,
+                "hemiSky": 1976128,
+                "hemiGround": 2365968,
+                "hemiIntensity": 0.28,
+                "fogColour": 2764864
+              },
+              "reference_values": {
+                "sunColour": 2765648,
+                "sunIntensity": 0.12,
+                "ambientColour": 2765648,
+                "ambientIntensity": 0.2,
+                "hemiSky": 1976128,
+                "hemiGround": 2365968,
+                "hemiIntensity": 0.28,
+                "fogColour": 2764864
+              },
+              "exact_equal": true,
+              "diffs": []
+            },
+            {
+              "gm_hour": 3,
+              "in_domain": true,
+              "expected_t01": 0.125,
+              "gm_returned": 3,
+              "gm_error": null,
+              "ref_via": "world.setTimeOfDay",
+              "ref_threw": null,
+              "gm_values": {
+                "sunColour": 10720904,
+                "sunIntensity": 0.859,
+                "ambientColour": 9934234,
+                "ambientIntensity": 0.427,
+                "hemiSky": 8356753,
+                "hemiGround": 4999976,
+                "hemiIntensity": 0.587,
+                "fogColour": 9275779
+              },
+              "reference_values": {
+                "sunColour": 10720904,
+                "sunIntensity": 0.859,
+                "ambientColour": 9934234,
+                "ambientIntensity": 0.427,
+                "hemiSky": 8356753,
+                "hemiGround": 4999976,
+                "hemiIntensity": 0.587,
+                "fogColour": 9275779
+              },
+              "exact_equal": true,
+              "diffs": []
+            },
+            {
+              "gm_hour": 6,
+              "in_domain": true,
+              "expected_t01": 0.25,
+              "gm_returned": 6,
+              "gm_error": null,
+              "ref_via": "world.setTimeOfDay",
+              "ref_threw": null,
+              "gm_values": {
+                "sunColour": 16770231,
+                "sunIntensity": 1.452,
+                "ambientColour": 15393235,
+                "ambientIntensity": 0.606,
+                "hemiSky": 13159122,
+                "hemiGround": 7041594,
+                "hemiIntensity": 0.834,
+                "fogColour": 14340024
+              },
+              "reference_values": {
+                "sunColour": 16770231,
+                "sunIntensity": 1.452,
+                "ambientColour": 15393235,
+                "ambientIntensity": 0.606,
+                "hemiSky": 13159122,
+                "hemiGround": 7041594,
+                "hemiIntensity": 0.834,
+                "fogColour": 14340024
+              },
+              "exact_equal": true,
+              "diffs": []
+            },
+            {
+              "gm_hour": 9,
+              "in_domain": true,
+              "expected_t01": 0.375,
+              "gm_returned": 9,
+              "gm_error": null,
+              "ref_via": "world.setTimeOfDay",
+              "ref_threw": null,
+              "gm_values": {
+                "sunColour": 16772297,
+                "sunIntensity": 1.586,
+                "ambientColour": 15591385,
+                "ambientIntensity": 0.633,
+                "hemiSky": 12767457,
+                "hemiGround": 7173177,
+                "hemiIntensity": 0.892,
+                "fogColour": 14735298
+              },
+              "reference_values": {
+                "sunColour": 16772297,
+                "sunIntensity": 1.586,
+                "ambientColour": 15591385,
+                "ambientIntensity": 0.633,
+                "hemiSky": 12767457,
+                "hemiGround": 7173177,
+                "hemiIntensity": 0.892,
+                "fogColour": 14735298
+              },
+              "exact_equal": true,
+              "diffs": []
+            },
+            {
+              "gm_hour": 12,
+              "in_domain": true,
+              "expected_t01": 0.5,
+              "gm_returned": 12,
+              "gm_error": null,
+              "ref_via": "world.setTimeOfDay",
+              "ref_threw": null,
+              "gm_values": {
+                "sunColour": 16774364,
+                "sunIntensity": 1.72,
+                "ambientColour": 15789279,
+                "ambientIntensity": 0.66,
+                "hemiSky": 12375791,
+                "hemiGround": 7304760,
+                "hemiIntensity": 0.95,
+                "fogColour": 15196108
+              },
+              "reference_values": {
+                "sunColour": 16774364,
+                "sunIntensity": 1.72,
+                "ambientColour": 15789279,
+                "ambientIntensity": 0.66,
+                "hemiSky": 12375791,
+                "hemiGround": 7304760,
+                "hemiIntensity": 0.95,
+                "fogColour": 15196108
+              },
+              "exact_equal": true,
+              "diffs": []
+            },
+            {
+              "gm_hour": 15,
+              "in_domain": true,
+              "expected_t01": 0.625,
+              "gm_returned": 15,
+              "gm_error": null,
+              "ref_via": "world.setTimeOfDay",
+              "ref_threw": null,
+              "gm_values": {
+                "sunColour": 16772297,
+                "sunIntensity": 1.586,
+                "ambientColour": 15591385,
+                "ambientIntensity": 0.633,
+                "hemiSky": 12767457,
+                "hemiGround": 7173177,
+                "hemiIntensity": 0.892,
+                "fogColour": 14735298
+              },
+              "reference_values": {
+                "sunColour": 16772297,
+                "sunIntensity": 1.586,
+                "ambientColour": 15591385,
+                "ambientIntensity": 0.633,
+                "hemiSky": 12767457,
+                "hemiGround": 7173177,
+                "hemiIntensity": 0.892,
+                "fogColour": 14735298
+              },
+              "exact_equal": true,
+              "diffs": []
+            },
+            {
+              "gm_hour": 18,
+              "in_domain": true,
+              "expected_t01": 0.75,
+              "gm_returned": 18,
+              "gm_error": null,
+              "ref_via": "world.setTimeOfDay",
+              "ref_threw": null,
+              "gm_values": {
+                "sunColour": 16770231,
+                "sunIntensity": 1.452,
+                "ambientColour": 15393235,
+                "ambientIntensity": 0.606,
+                "hemiSky": 13159122,
+                "hemiGround": 7041594,
+                "hemiIntensity": 0.834,
+                "fogColour": 14340024
+              },
+              "reference_values": {
+                "sunColour": 16770231,
+                "sunIntensity": 1.452,
+                "ambientColour": 15393235,
+                "ambientIntensity": 0.606,
+                "hemiSky": 13159122,
+                "hemiGround": 7041594,
+                "hemiIntensity": 0.834,
+                "fogColour": 14340024
+              },
+              "exact_equal": true,
+              "diffs": []
+            },
+            {
+              "gm_hour": 21,
+              "in_domain": true,
+              "expected_t01": 0.875,
+              "gm_returned": 21,
+              "gm_error": null,
+              "ref_via": "world.setTimeOfDay",
+              "ref_threw": null,
+              "gm_values": {
+                "sunColour": 10720904,
+                "sunIntensity": 0.859,
+                "ambientColour": 9934234,
+                "ambientIntensity": 0.427,
+                "hemiSky": 8356753,
+                "hemiGround": 4999976,
+                "hemiIntensity": 0.587,
+                "fogColour": 9275779
+              },
+              "reference_values": {
+                "sunColour": 10720904,
+                "sunIntensity": 0.859,
+                "ambientColour": 9934234,
+                "ambientIntensity": 0.427,
+                "hemiSky": 8356753,
+                "hemiGround": 4999976,
+                "hemiIntensity": 0.587,
+                "fogColour": 9275779
+              },
+              "exact_equal": true,
+              "diffs": []
+            },
+            {
+              "gm_hour": 24,
+              "in_domain": true,
+              "expected_t01": 0,
+              "gm_returned": 24,
+              "gm_error": null,
+              "ref_via": "world.setTimeOfDay",
+              "ref_threw": null,
+              "gm_values": {
+                "sunColour": 2765648,
+                "sunIntensity": 0.12,
+                "ambientColour": 2765648,
+                "ambientIntensity": 0.2,
+                "hemiSky": 1976128,
+                "hemiGround": 2365968,
+                "hemiIntensity": 0.28,
+                "fogColour": 2764864
+              },
+              "reference_values": {
+                "sunColour": 2765648,
+                "sunIntensity": 0.12,
+                "ambientColour": 2765648,
+                "ambientIntensity": 0.2,
+                "hemiSky": 1976128,
+                "hemiGround": 2365968,
+                "hemiIntensity": 0.28,
+                "fogColour": 2764864
+              },
+              "exact_equal": true,
+              "diffs": []
+            },
+            {
+              "gm_hour": 30,
+              "in_domain": false,
+              "expected_t01": 0,
+              "gm_returned": 24,
+              "gm_error": null,
+              "ref_via": "world.setTimeOfDay",
+              "ref_threw": null,
+              "gm_values": {
+                "sunColour": 2765648,
+                "sunIntensity": 0.12,
+                "ambientColour": 2765648,
+                "ambientIntensity": 0.2,
+                "hemiSky": 1976128,
+                "hemiGround": 2365968,
+                "hemiIntensity": 0.28,
+                "fogColour": 2764864
+              },
+              "reference_values": {
+                "sunColour": 2765648,
+                "sunIntensity": 0.12,
+                "ambientColour": 2765648,
+                "ambientIntensity": 0.2,
+                "hemiSky": 1976128,
+                "hemiGround": 2365968,
+                "hemiIntensity": 0.28,
+                "fogColour": 2764864
+              },
+              "exact_equal": true,
+              "diffs": []
+            },
+            {
+              "gm_hour": -6,
+              "in_domain": false,
+              "expected_t01": 0,
+              "gm_returned": 0,
+              "gm_error": null,
+              "ref_via": "world.setTimeOfDay",
+              "ref_threw": null,
+              "gm_values": {
+                "sunColour": 2765648,
+                "sunIntensity": 0.12,
+                "ambientColour": 2765648,
+                "ambientIntensity": 0.2,
+                "hemiSky": 1976128,
+                "hemiGround": 2365968,
+                "hemiIntensity": 0.28,
+                "fogColour": 2764864
+              },
+              "reference_values": {
+                "sunColour": 2765648,
+                "sunIntensity": 0.12,
+                "ambientColour": 2765648,
+                "ambientIntensity": 0.2,
+                "hemiSky": 1976128,
+                "hemiGround": 2365968,
+                "hemiIntensity": 0.28,
+                "fogColour": 2764864
+              },
+              "exact_equal": true,
+              "diffs": []
+            },
+            {
+              "gm_hour": 100,
+              "in_domain": false,
+              "expected_t01": 0,
+              "gm_returned": 24,
+              "gm_error": null,
+              "ref_via": "world.setTimeOfDay",
+              "ref_threw": null,
+              "gm_values": {
+                "sunColour": 2765648,
+                "sunIntensity": 0.12,
+                "ambientColour": 2765648,
+                "ambientIntensity": 0.2,
+                "hemiSky": 1976128,
+                "hemiGround": 2365968,
+                "hemiIntensity": 0.28,
+                "fogColour": 2764864
+              },
+              "reference_values": {
+                "sunColour": 2765648,
+                "sunIntensity": 0.12,
+                "ambientColour": 2765648,
+                "ambientIntensity": 0.2,
+                "hemiSky": 1976128,
+                "hemiGround": 2365968,
+                "hemiIntensity": 0.28,
+                "fogColour": 2764864
+              },
+              "exact_equal": true,
+              "diffs": []
+            },
+            {
+              "gm_hour": 24.5,
+              "in_domain": false,
+              "expected_t01": 0,
+              "gm_returned": 24,
+              "gm_error": null,
+              "ref_via": "world.setTimeOfDay",
+              "ref_threw": null,
+              "gm_values": {
+                "sunColour": 2765648,
+                "sunIntensity": 0.12,
+                "ambientColour": 2765648,
+                "ambientIntensity": 0.2,
+                "hemiSky": 1976128,
+                "hemiGround": 2365968,
+                "hemiIntensity": 0.28,
+                "fogColour": 2764864
+              },
+              "reference_values": {
+                "sunColour": 2765648,
+                "sunIntensity": 0.12,
+                "ambientColour": 2765648,
+                "ambientIntensity": 0.2,
+                "hemiSky": 1976128,
+                "hemiGround": 2365968,
+                "hemiIntensity": 0.28,
+                "fogColour": 2764864
+              },
+              "exact_equal": true,
+              "diffs": []
+            }
+          ],
+          "in_domain_hours_tested": [
+            0,
+            3,
+            6,
+            9,
+            12,
+            15,
+            18,
+            21,
+            24
+          ],
+          "in_domain_all_exact": true,
+          "in_domain_failures": [],
+          "noon_distinct_from_midnight": true,
+          "equals_noon_keyframe": true,
+          "equals_night_keyframe": false,
+          "out_of_domain": {
+            "hours": [
+              30,
+              -6,
+              100,
+              24.5
+            ],
+            "all_exact_under_clamp_contract": true,
+            "behaviour": "clamps to the [0,24] endpoints before converting, so EVERY out-of-range hour lands on an endpoint, and both endpoints are MIDNIGHT. gm(30), gm(-6), gm(100) and gm(24.5) are therefore indistinguishable from gm(0) and gm(24).",
+            "rows": [
+              {
+                "gm_hour": 30,
+                "expected_t01": 0,
+                "gm_returned": 24,
+                "exact_equal": true
+              },
+              {
+                "gm_hour": -6,
+                "expected_t01": 0,
+                "gm_returned": 0,
+                "exact_equal": true
+              },
+              {
+                "gm_hour": 100,
+                "expected_t01": 0,
+                "gm_returned": 24,
+                "exact_equal": true
+              },
+              {
+                "gm_hour": 24.5,
+                "expected_t01": 0,
+                "gm_returned": 24,
+                "exact_equal": true
+              }
+            ],
+            "note": "reported as a design observation, NOT as a failed gate: the documented contract is [0,24], so out-of-range input is outside the contract. It is outside it in the least useful direction, though: the failure mode is a silent night pose."
+          },
+          "verdict": "CONVERSION_CORRECT"
+        },
+        "defects": [
+          {
+            "id": "CANDIDATE-doc-vs-impl-Game.setTimeOfDay-return",
+            "severity": "P3",
+            "area": "docs/PERF_DAYNIGHT.md contract vs src/core/Game.ts",
+            "finding": "docs/PERF_DAYNIGHT.md says \"World.setTimeOfDay(t01) / Game.setTimeOfDay(t01) \u2026 Both RETURN the DayState they applied\"; Game.ts declares `setTimeOfDay(t01: number): void` and the built bundle returns undefined from it (World does return the DayState). A caller that follows the doc and reads the DayState off Game gets undefined \u2014 the same class of contract gap as B27.",
+            "evidence_values": {
+              "game_lever_return_type": "undefined",
+              "world_lever_return_keys": [
+                "sunDir",
+                "sunColour",
+                "sunIntensity",
+                "ambientColour",
+                "ambientIntensity",
+                "hemiSky",
+                "hemiGround",
+                "hemiIntensity",
+                "fogColour"
+              ]
+            },
+            "clock": "n/a"
+          }
+        ],
+        "game_lever_surface": {
+          "callable": true,
+          "error": null,
+          "type": "undefined",
+          "keys": null
+        },
+        "game_lever_identity_diffs": [],
+        "render_cadence_ms_per_shot": {
+          "default": {
+            "waited_ms": 1787,
+            "new_frames": 4
+          },
+          "golden_reapply": {
+            "waited_ms": 2187,
+            "new_frames": 4
+          },
+          "noon": {
+            "waited_ms": 1138,
+            "new_frames": 4
+          },
+          "night": {
+            "waited_ms": 1198,
+            "new_frames": 4
+          },
+          "golden_return": {
+            "waited_ms": 1166,
+            "new_frames": 4
+          },
+          "golden_restored": {
+            "waited_ms": 897,
+            "new_frames": 5
+          },
+          "gm_hours12": null
+        },
+        "stale_frame_risk": [],
+        "cross_check": {
+          "default_vs_noon": {
+            "canvas_mean_delta": 0.015,
+            "jpeg_full_mean_delta": 0.05,
+            "stale_screenshot_suspected": false
+          },
+          "noon_vs_night": {
+            "canvas_mean_delta": -0.306,
+            "jpeg_full_mean_delta": -0.236,
+            "stale_screenshot_suspected": false
+          },
+          "default_vs_golden_reapply": {
+            "canvas_mean_delta": -0.002,
+            "jpeg_full_mean_delta": 0,
+            "stale_screenshot_suspected": false
+          }
+        },
+        "save_isolation": "enforced",
+        "save_isolation_reason": "nosave=1 honoured: ignored===true, no #save-prompt node",
+        "save_isolation_detail": {
+          "peek": {
+            "reads": 0,
+            "writes": 0,
+            "warnings": 0
+          },
+          "storage_key_present": false,
+          "save_prompt_node": false
+        },
+        "boot_isolation_ok": true,
+        "sentinels": "harvested: all seams handled",
+        "sentinel_rows": [
+          {
+            "seam": "game.setTimeOfDay",
+            "ok": true,
+            "reason": "handled",
+            "fellBackTo": null
+          },
+          {
+            "seam": "game.setTimeOfDay",
+            "ok": true,
+            "reason": "handled",
+            "fellBackTo": null
+          },
+          {
+            "seam": "game.setTimeOfDay",
+            "ok": true,
+            "reason": "handled",
+            "fellBackTo": null
+          },
+          {
+            "seam": "game.setTimeOfDay",
+            "ok": true,
+            "reason": "handled",
+            "fellBackTo": null
+          },
+          {
+            "seam": "game.setTimeOfDay",
+            "ok": true,
+            "reason": "handled",
+            "fellBackTo": null
+          },
+          {
+            "seam": "game.setTimeOfDay",
+            "ok": true,
+            "reason": "handled",
+            "fellBackTo": null
+          },
+          {
+            "seam": "game.setTimeOfDay",
+            "ok": true,
+            "reason": "handled",
+            "fellBackTo": null
+          },
+          {
+            "seam": "game.setTimeOfDay",
+            "ok": true,
+            "reason": "handled",
+            "fellBackTo": null
+          },
+          {
+            "seam": "game.setTimeOfDay",
+            "ok": true,
+            "reason": "handled",
+            "fellBackTo": null
+          },
+          {
+            "seam": "game.setTimeOfDay",
+            "ok": true,
+            "reason": "handled",
+            "fellBackTo": null
+          },
+          {
+            "seam": "game.setTimeOfDay",
+            "ok": true,
+            "reason": "handled",
+            "fellBackTo": null
+          },
+          {
+            "seam": "game.setTimeOfDay",
+            "ok": true,
+            "reason": "handled",
+            "fellBackTo": null
+          },
+          {
+            "seam": "game.setTimeOfDay",
+            "ok": true,
+            "reason": "handled",
+            "fellBackTo": null
+          },
+          {
+            "seam": "game.setTimeOfDay",
+            "ok": true,
+            "reason": "handled",
+            "fellBackTo": null
+          }
+        ],
+        "sentinel_gaps": [],
+        "errors": [],
+        "errors_from_game": [],
+        "errors_from_qa_injection": [],
+        "duration_s": 60.7,
+        "exit_code": 0,
+        "boot_url": "http://127.0.0.1:4173/?nosave=1"
+      },
+      "error": null,
+      "scenario": "lighting_daynight",
+      "script": "/root/orca/workspaces/wow-northshire-agentic/qa-fleet-interim/tools/daytona/scenarios/lighting_daynight.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "a391123",
+        "src": "/tmp/opencode/qa-fleet-interim/src_a391123",
+        "tarball": "/tmp/daytona_fleet_r8o35duz/src__a391123.tar.gz",
+        "tarball_sha256": "4bc2969500571ad7cc8e1be694b688d28a9326c6be4c87d68a0b135e496800af",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "PASS",
+      "attribution": null,
+      "build_sha": "a391123",
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "4bc2969500571ad7cc8e1be694b688d28a9326c6be4c87d68a0b135e496800af"
+    },
+    {
+      "ok": true,
+      "sandbox": "qa-day-x-locked-a",
+      "sandbox_id": "64931314-5e27-4ef3-9246-283da975d350",
+      "duration_s": 107.8,
+      "phases": {
+        "create": 2.2,
+        "priv": 0.5,
+        "upload": 1.4,
+        "apt": 0.0,
+        "install": 2.4,
+        "build": 1.6,
+        "preview": 2.1,
+        "scenario": 96.5,
+        "download": 0.2
+      },
+      "artifacts": [
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/perf_locked_a/artifacts/locked_full.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/perf_locked_a/artifacts/telemetry.json",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/perf_locked_a/artifacts/locked_low.jpg",
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/perf_locked_a/artifacts/locked_minimal.jpg"
+      ],
+      "boot_json": {
+        "scenario": "perf_locked",
+        "ok": true,
+        "gates": {
+          "all_tiers_produce_frames": true,
+          "all_tiers_stayed_locked": true,
+          "no_page_errors": true,
+          "pacing_measured": true,
+          "pacing_within_5pct_over_250ms_locked_basis": false,
+          "pacing_criterion_scope": "measured on the LOCKED basis (governor frozen by ?tier). The 5% criterion is stated for the adaptive/shipped basis; the scored pacing row is perf_adaptive/perf_auto. Published here, unchanged, as cost attribution.",
+          "fps_scored_as_gate_evidence": true,
+          "evidence_host_class": "Daytona sandbox \u2014 fps IS valid gate evidence",
+          "pacing_within_5pct_over_250ms": false
+        },
+        "url": "http://127.0.0.1:4173/?nosave=1",
+        "viewport": "1280x720",
+        "scene": "abbey_plaza(0,22)->tower",
+        "cost_matrix": [
+          {
+            "tier": "full",
+            "effective_mpix": 0.92,
+            "render_scale": 1,
+            "idle_fps": 1.7,
+            "idle_fps_per_mpix": 1.8,
+            "walk_fps": 1.7,
+            "idle_pct_frames_over_250ms": 100,
+            "tier_stayed_locked": true
+          },
+          {
+            "tier": "low",
+            "effective_mpix": 0.67,
+            "render_scale": 0.85,
+            "idle_fps": 2.4,
+            "idle_fps_per_mpix": 3.6,
+            "walk_fps": 2.5,
+            "idle_pct_frames_over_250ms": 100,
+            "tier_stayed_locked": true
+          },
+          {
+            "tier": "minimal",
+            "effective_mpix": 0.28,
+            "render_scale": 0.55,
+            "idle_fps": 4.3,
+            "idle_fps_per_mpix": 15.4,
+            "walk_fps": 4.2,
+            "idle_pct_frames_over_250ms": 31.7,
+            "tier_stayed_locked": true
+          }
+        ],
+        "save_isolation": "enforced",
+        "sentinels": "present-and-empty",
+        "sentinel_rows": [],
+        "sentinel_gaps": [],
+        "boot_isolation_reason": "nosave=1 honoured; no #save-prompt",
+        "tiers": {
+          "full": {
+            "tier_requested": "full",
+            "url": "http://127.0.0.1:4173/?nosave=1&tier=full",
+            "tier_at_boot": "full",
+            "tier_after": "full",
+            "tier_stayed_locked": true,
+            "tier_leaked_through_lock": false,
+            "render_scale": 1,
+            "render_scale_declared": 1,
+            "tier_lock_flag": true,
+            "build_version": "0.1.0-ci1",
+            "contract_tier": "full",
+            "contract_fps": 60,
+            "runtime_fps": 60,
+            "css_px": "1280x720",
+            "canvas_px": "1280x720",
+            "effective_mpix": 0.92,
+            "idle_fps": 1.7,
+            "idle_fps_per_mpix": 1.8,
+            "walk_fps": 1.7,
+            "frames_idle": 24,
+            "frames_walk": 14,
+            "idle_pacing": {
+              "frames_in_window": 24,
+              "p50_ms": 583,
+              "p95_ms": 600,
+              "worst_ms": 600,
+              "over_250ms": 24,
+              "pct_frames_over_250ms": 100,
+              "pacing_ok": false
+            },
+            "walk_pacing": {
+              "frames_in_window": 14,
+              "p50_ms": 600,
+              "p95_ms": 600,
+              "worst_ms": 617,
+              "over_250ms": 14,
+              "pct_frames_over_250ms": 100,
+              "pacing_ok": false
+            },
+            "errors": []
+          },
+          "low": {
+            "tier_requested": "low",
+            "url": "http://127.0.0.1:4173/?nosave=1&tier=low",
+            "tier_at_boot": "low",
+            "tier_after": "low",
+            "tier_stayed_locked": true,
+            "tier_leaked_through_lock": false,
+            "render_scale": 0.85,
+            "render_scale_declared": 0.85,
+            "tier_lock_flag": true,
+            "build_version": "0.1.0-ci1",
+            "contract_tier": "low",
+            "contract_fps": 60,
+            "runtime_fps": 60,
+            "css_px": "1280x720",
+            "canvas_px": "1088x612",
+            "effective_mpix": 0.67,
+            "idle_fps": 2.4,
+            "idle_fps_per_mpix": 3.6,
+            "walk_fps": 2.5,
+            "frames_idle": 34,
+            "frames_walk": 20,
+            "idle_pacing": {
+              "frames_in_window": 34,
+              "p50_ms": 400,
+              "p95_ms": 467,
+              "worst_ms": 483,
+              "over_250ms": 34,
+              "pct_frames_over_250ms": 100,
+              "pacing_ok": false
+            },
+            "walk_pacing": {
+              "frames_in_window": 20,
+              "p50_ms": 400,
+              "p95_ms": 417,
+              "worst_ms": 417,
+              "over_250ms": 20,
+              "pct_frames_over_250ms": 100,
+              "pacing_ok": false
+            },
+            "errors": []
+          },
+          "minimal": {
+            "tier_requested": "minimal",
+            "url": "http://127.0.0.1:4173/?nosave=1&tier=minimal",
+            "tier_at_boot": "minimal",
+            "tier_after": "minimal",
+            "tier_stayed_locked": true,
+            "tier_leaked_through_lock": false,
+            "render_scale": 0.55,
+            "render_scale_declared": 0.55,
+            "tier_lock_flag": true,
+            "build_version": "0.1.0-ci1",
+            "contract_tier": "minimal",
+            "contract_fps": 60,
+            "runtime_fps": 60,
+            "css_px": "1280x720",
+            "canvas_px": "704x396",
+            "effective_mpix": 0.28,
+            "idle_fps": 4.3,
+            "idle_fps_per_mpix": 15.4,
+            "walk_fps": 4.2,
+            "frames_idle": 60,
+            "frames_walk": 34,
+            "idle_pacing": {
+              "frames_in_window": 60,
+              "p50_ms": 217,
+              "p95_ms": 283,
+              "worst_ms": 300,
+              "over_250ms": 19,
+              "pct_frames_over_250ms": 31.7,
+              "pacing_ok": false
+            },
+            "walk_pacing": {
+              "frames_in_window": 34,
+              "p50_ms": 217,
+              "p95_ms": 300,
+              "worst_ms": 300,
+              "over_250ms": 12,
+              "pct_frames_over_250ms": 35.3,
+              "pacing_ok": false
+            },
+            "errors": []
+          }
+        },
+        "duration_s": 93.1,
+        "contract_gap": {
+          "field": "quality.tier + quality.fps",
+          "declared_in": "src/state/types.ts DebugSnapshot",
+          "runtime_snapshot_returns": "full",
+          "authoritative_source_used": "window.__game.quality.tier"
+        },
+        "exit_code": 0,
+        "boot_url": "http://127.0.0.1:4173/?nosave=1"
+      },
+      "error": null,
+      "scenario": "perf_locked",
+      "script": "/root/orca/workspaces/wow-northshire-agentic/qa-fleet-interim/tools/daytona/scenarios/perf_locked.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "a391123",
+        "src": "/tmp/opencode/qa-fleet-interim/src_a391123",
+        "tarball": "/tmp/daytona_fleet_r8o35duz/src__a391123.tar.gz",
+        "tarball_sha256": "4bc2969500571ad7cc8e1be694b688d28a9326c6be4c87d68a0b135e496800af",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "PASS",
+      "attribution": null,
+      "build_sha": "a391123",
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "4bc2969500571ad7cc8e1be694b688d28a9326c6be4c87d68a0b135e496800af"
+    },
+    {
+      "ok": true,
+      "sandbox": "qa-day-x-native-a",
+      "sandbox_id": "959a6301-4343-4041-bf23-591bef0f0061",
+      "duration_s": 153.7,
+      "phases": {
+        "create": 2.4,
+        "priv": 0.4,
+        "upload": 1.3,
+        "apt": 0.0,
+        "install": 2.4,
+        "build": 1.9,
+        "preview": 2.1,
+        "scenario": 142.1,
+        "download": 0.1
+      },
+      "artifacts": [
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/perf_native_a/artifacts/telemetry.json"
+      ],
+      "boot_json": {
+        "scenario": "perf_native",
+        "ok": true,
+        "evidence_host_class": "Daytona sandbox \u2014 fps IS valid gate evidence",
+        "fps_scored_as_gate_evidence": true,
+        "basis": "renderScale FORCED to 1.0 (native backing store) with the tier ART frozen via ?tier lock; every tier fills the SAME ~0.92 Mpx so deltas hold Mpx comparable",
+        "url": "http://127.0.0.1:4173/?nosave=1",
+        "viewport": "1280x720",
+        "samples_per_tier": 2,
+        "native_row": [
+          {
+            "tier": "full",
+            "median_idle_fps": 1.6,
+            "native_scale_held": true,
+            "samples": [
+              {
+                "idle_fps": 1.6,
+                "mpix": 0.92,
+                "pct_over_250ms": 100
+              },
+              {
+                "idle_fps": 1.6,
+                "mpix": 0.92,
+                "pct_over_250ms": 100
+              }
+            ]
+          },
+          {
+            "tier": "low",
+            "median_idle_fps": 2.1,
+            "native_scale_held": true,
+            "samples": [
+              {
+                "idle_fps": 2,
+                "mpix": 0.92,
+                "pct_over_250ms": 96.4
+              },
+              {
+                "idle_fps": 2.1,
+                "mpix": 0.92,
+                "pct_over_250ms": 100
+              }
+            ]
+          },
+          {
+            "tier": "minimal",
+            "median_idle_fps": 2.1,
+            "native_scale_held": true,
+            "samples": [
+              {
+                "idle_fps": 2.1,
+                "mpix": 0.92,
+                "pct_over_250ms": 100
+              },
+              {
+                "idle_fps": 2.1,
+                "mpix": 0.92,
+                "pct_over_250ms": 100
+              }
+            ]
+          }
+        ],
+        "note": "Compare against Round 1 published native matrix: full 0.92Mpx 1.6fps / low 0.67 2.4 / minimal 0.28 4.0 (those were at the TIER scale, NOT forced-native). If fps did not move at held Mpx, say so plainly.",
+        "native": {
+          "full": {
+            "samples": [
+              {
+                "tier_requested": "full",
+                "url": "http://127.0.0.1:4173/?nosave=1&tier=full",
+                "tier_after_native_override": "full",
+                "canvas_px": "1280x720",
+                "render_scale_after": 1,
+                "effective_mpix": 0.92,
+                "native_expected_mpix": 0.92,
+                "idle_fps": 1.6,
+                "frames": 23,
+                "pacing": {
+                  "frames_in_window": 23,
+                  "p50_ms": 600,
+                  "p95_ms": 617,
+                  "worst_ms": 683,
+                  "over_250ms": 23,
+                  "pct_frames_over_250ms": 100,
+                  "pacing_ok": false
+                },
+                "errors": []
+              },
+              {
+                "tier_requested": "full",
+                "url": "http://127.0.0.1:4173/?nosave=1&tier=full",
+                "tier_after_native_override": "full",
+                "canvas_px": "1280x720",
+                "render_scale_after": 1,
+                "effective_mpix": 0.92,
+                "native_expected_mpix": 0.92,
+                "idle_fps": 1.6,
+                "frames": 22,
+                "pacing": {
+                  "frames_in_window": 22,
+                  "p50_ms": 600,
+                  "p95_ms": 667,
+                  "worst_ms": 683,
+                  "over_250ms": 22,
+                  "pct_frames_over_250ms": 100,
+                  "pacing_ok": false
+                },
+                "errors": []
+              }
+            ],
+            "median_idle_fps": 1.6,
+            "all_native_scale": true
+          },
+          "low": {
+            "samples": [
+              {
+                "tier_requested": "low",
+                "url": "http://127.0.0.1:4173/?nosave=1&tier=low",
+                "tier_after_native_override": "low",
+                "canvas_px": "1280x720",
+                "render_scale_after": 1,
+                "effective_mpix": 0.92,
+                "native_expected_mpix": 0.92,
+                "idle_fps": 2,
+                "frames": 28,
+                "pacing": {
+                  "frames_in_window": 28,
+                  "p50_ms": 500,
+                  "p95_ms": 583,
+                  "worst_ms": 933,
+                  "over_250ms": 27,
+                  "pct_frames_over_250ms": 96.4,
+                  "pacing_ok": false
+                },
+                "errors": []
+              },
+              {
+                "tier_requested": "low",
+                "url": "http://127.0.0.1:4173/?nosave=1&tier=low",
+                "tier_after_native_override": "low",
+                "canvas_px": "1280x720",
+                "render_scale_after": 1,
+                "effective_mpix": 0.92,
+                "native_expected_mpix": 0.92,
+                "idle_fps": 2.1,
+                "frames": 29,
+                "pacing": {
+                  "frames_in_window": 29,
+                  "p50_ms": 500,
+                  "p95_ms": 567,
+                  "worst_ms": 567,
+                  "over_250ms": 29,
+                  "pct_frames_over_250ms": 100,
+                  "pacing_ok": false
+                },
+                "errors": []
+              }
+            ],
+            "median_idle_fps": 2.1,
+            "all_native_scale": true
+          },
+          "minimal": {
+            "samples": [
+              {
+                "tier_requested": "minimal",
+                "url": "http://127.0.0.1:4173/?nosave=1&tier=minimal",
+                "tier_after_native_override": "minimal",
+                "canvas_px": "1280x720",
+                "render_scale_after": 1,
+                "effective_mpix": 0.92,
+                "native_expected_mpix": 0.92,
+                "idle_fps": 2.1,
+                "frames": 30,
+                "pacing": {
+                  "frames_in_window": 30,
+                  "p50_ms": 483,
+                  "p95_ms": 500,
+                  "worst_ms": 517,
+                  "over_250ms": 30,
+                  "pct_frames_over_250ms": 100,
+                  "pacing_ok": false
+                },
+                "errors": []
+              },
+              {
+                "tier_requested": "minimal",
+                "url": "http://127.0.0.1:4173/?nosave=1&tier=minimal",
+                "tier_after_native_override": "minimal",
+                "canvas_px": "1280x720",
+                "render_scale_after": 1,
+                "effective_mpix": 0.92,
+                "native_expected_mpix": 0.92,
+                "idle_fps": 2.1,
+                "frames": 29,
+                "pacing": {
+                  "frames_in_window": 29,
+                  "p50_ms": 483,
+                  "p95_ms": 500,
+                  "worst_ms": 500,
+                  "over_250ms": 29,
+                  "pct_frames_over_250ms": 100,
+                  "pacing_ok": false
+                },
+                "errors": []
+              }
+            ],
+            "median_idle_fps": 2.1,
+            "all_native_scale": true
+          }
+        },
+        "duration_s": 136.7,
+        "exit_code": 0,
+        "boot_url": "http://127.0.0.1:4173/?nosave=1",
+        "save_isolation": "not-recorded (scenario did not call assertFreshBoot)",
+        "sentinels": "not-harvested (scenario did not drain __WOW_DEBUG__.sentinels)"
+      },
+      "error": null,
+      "scenario": "perf_native",
+      "script": "/root/orca/workspaces/wow-northshire-agentic/qa-fleet-interim/tools/daytona/scenarios/perf_native.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "a391123",
+        "src": "/tmp/opencode/qa-fleet-interim/src_a391123",
+        "tarball": "/tmp/daytona_fleet_r8o35duz/src__a391123.tar.gz",
+        "tarball_sha256": "4bc2969500571ad7cc8e1be694b688d28a9326c6be4c87d68a0b135e496800af",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "PASS",
+      "attribution": null,
+      "build_sha": "a391123",
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "4bc2969500571ad7cc8e1be694b688d28a9326c6be4c87d68a0b135e496800af"
+    },
+    {
+      "ok": true,
+      "sandbox": "qa-day-x-native-b",
+      "sandbox_id": "0cd62381-c592-489e-a1e2-adf56bce8d52",
+      "duration_s": 168.5,
+      "phases": {
+        "create": 17.2,
+        "priv": 0.4,
+        "upload": 1.2,
+        "apt": 0.0,
+        "install": 2.7,
+        "build": 1.8,
+        "preview": 2.1,
+        "scenario": 142.1,
+        "download": 0.1
+      },
+      "artifacts": [
+        "/tmp/opencode/qa-fleet-interim/fleet/r2x1/perf_native_b/artifacts/telemetry.json"
+      ],
+      "boot_json": {
+        "scenario": "perf_native",
+        "ok": true,
+        "evidence_host_class": "Daytona sandbox \u2014 fps IS valid gate evidence",
+        "fps_scored_as_gate_evidence": true,
+        "basis": "renderScale FORCED to 1.0 (native backing store) with the tier ART frozen via ?tier lock; every tier fills the SAME ~0.92 Mpx so deltas hold Mpx comparable",
+        "url": "http://127.0.0.1:4173/?nosave=1",
+        "viewport": "1280x720",
+        "samples_per_tier": 2,
+        "native_row": [
+          {
+            "tier": "full",
+            "median_idle_fps": 1.7,
+            "native_scale_held": true,
+            "samples": [
+              {
+                "idle_fps": 1.5,
+                "mpix": 0.92,
+                "pct_over_250ms": 100
+              },
+              {
+                "idle_fps": 1.7,
+                "mpix": 0.92,
+                "pct_over_250ms": 100
+              }
+            ]
+          },
+          {
+            "tier": "low",
+            "median_idle_fps": 2,
+            "native_scale_held": true,
+            "samples": [
+              {
+                "idle_fps": 2,
+                "mpix": 0.92,
+                "pct_over_250ms": 100
+              },
+              {
+                "idle_fps": 2,
+                "mpix": 0.92,
+                "pct_over_250ms": 100
+              }
+            ]
+          },
+          {
+            "tier": "minimal",
+            "median_idle_fps": 2.2,
+            "native_scale_held": true,
+            "samples": [
+              {
+                "idle_fps": 2.2,
+                "mpix": 0.92,
+                "pct_over_250ms": 100
+              },
+              {
+                "idle_fps": 2.1,
+                "mpix": 0.92,
+                "pct_over_250ms": 100
+              }
+            ]
+          }
+        ],
+        "note": "Compare against Round 1 published native matrix: full 0.92Mpx 1.6fps / low 0.67 2.4 / minimal 0.28 4.0 (those were at the TIER scale, NOT forced-native). If fps did not move at held Mpx, say so plainly.",
+        "native": {
+          "full": {
+            "samples": [
+              {
+                "tier_requested": "full",
+                "url": "http://127.0.0.1:4173/?nosave=1&tier=full",
+                "tier_after_native_override": "full",
+                "canvas_px": "1280x720",
+                "render_scale_after": 1,
+                "effective_mpix": 0.92,
+                "native_expected_mpix": 0.92,
+                "idle_fps": 1.5,
+                "frames": 21,
+                "pacing": {
+                  "frames_in_window": 21,
+                  "p50_ms": 683,
+                  "p95_ms": 700,
+                  "worst_ms": 717,
+                  "over_250ms": 21,
+                  "pct_frames_over_250ms": 100,
+                  "pacing_ok": false
+                },
+                "errors": []
+              },
+              {
+                "tier_requested": "full",
+                "url": "http://127.0.0.1:4173/?nosave=1&tier=full",
+                "tier_after_native_override": "full",
+                "canvas_px": "1280x720",
+                "render_scale_after": 1,
+                "effective_mpix": 0.92,
+                "native_expected_mpix": 0.92,
+                "idle_fps": 1.7,
+                "frames": 24,
+                "pacing": {
+                  "frames_in_window": 24,
+                  "p50_ms": 600,
+                  "p95_ms": 600,
+                  "worst_ms": 600,
+                  "over_250ms": 24,
+                  "pct_frames_over_250ms": 100,
+                  "pacing_ok": false
+                },
+                "errors": []
+              }
+            ],
+            "median_idle_fps": 1.7,
+            "all_native_scale": true
+          },
+          "low": {
+            "samples": [
+              {
+                "tier_requested": "low",
+                "url": "http://127.0.0.1:4173/?nosave=1&tier=low",
+                "tier_after_native_override": "low",
+                "canvas_px": "1280x720",
+                "render_scale_after": 1,
+                "effective_mpix": 0.92,
+                "native_expected_mpix": 0.92,
+                "idle_fps": 2,
+                "frames": 28,
+                "pacing": {
+                  "frames_in_window": 28,
+                  "p50_ms": 500,
+                  "p95_ms": 500,
+                  "worst_ms": 517,
+                  "over_250ms": 28,
+                  "pct_frames_over_250ms": 100,
+                  "pacing_ok": false
+                },
+                "errors": []
+              },
+              {
+                "tier_requested": "low",
+                "url": "http://127.0.0.1:4173/?nosave=1&tier=low",
+                "tier_after_native_override": "low",
+                "canvas_px": "1280x720",
+                "render_scale_after": 1,
+                "effective_mpix": 0.92,
+                "native_expected_mpix": 0.92,
+                "idle_fps": 2,
+                "frames": 28,
+                "pacing": {
+                  "frames_in_window": 28,
+                  "p50_ms": 500,
+                  "p95_ms": 517,
+                  "worst_ms": 567,
+                  "over_250ms": 28,
+                  "pct_frames_over_250ms": 100,
+                  "pacing_ok": false
+                },
+                "errors": []
+              }
+            ],
+            "median_idle_fps": 2,
+            "all_native_scale": true
+          },
+          "minimal": {
+            "samples": [
+              {
+                "tier_requested": "minimal",
+                "url": "http://127.0.0.1:4173/?nosave=1&tier=minimal",
+                "tier_after_native_override": "minimal",
+                "canvas_px": "1280x720",
+                "render_scale_after": 1,
+                "effective_mpix": 0.92,
+                "native_expected_mpix": 0.92,
+                "idle_fps": 2.2,
+                "frames": 31,
+                "pacing": {
+                  "frames_in_window": 31,
+                  "p50_ms": 483,
+                  "p95_ms": 500,
+                  "worst_ms": 500,
+                  "over_250ms": 31,
+                  "pct_frames_over_250ms": 100,
+                  "pacing_ok": false
+                },
+                "errors": []
+              },
+              {
+                "tier_requested": "minimal",
+                "url": "http://127.0.0.1:4173/?nosave=1&tier=minimal",
+                "tier_after_native_override": "minimal",
+                "canvas_px": "1280x720",
+                "render_scale_after": 1,
+                "effective_mpix": 0.92,
+                "native_expected_mpix": 0.92,
+                "idle_fps": 2.1,
+                "frames": 30,
+                "pacing": {
+                  "frames_in_window": 30,
+                  "p50_ms": 483,
+                  "p95_ms": 500,
+                  "worst_ms": 500,
+                  "over_250ms": 30,
+                  "pct_frames_over_250ms": 100,
+                  "pacing_ok": false
+                },
+                "errors": []
+              }
+            ],
+            "median_idle_fps": 2.2,
+            "all_native_scale": true
+          }
+        },
+        "duration_s": 136.7,
+        "exit_code": 0,
+        "boot_url": "http://127.0.0.1:4173/?nosave=1",
+        "save_isolation": "not-recorded (scenario did not call assertFreshBoot)",
+        "sentinels": "not-harvested (scenario did not drain __WOW_DEBUG__.sentinels)"
+      },
+      "error": null,
+      "scenario": "perf_native",
+      "script": "/root/orca/workspaces/wow-northshire-agentic/qa-fleet-interim/tools/daytona/scenarios/perf_native.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "a391123",
+        "src": "/tmp/opencode/qa-fleet-interim/src_a391123",
+        "tarball": "/tmp/daytona_fleet_r8o35duz/src__a391123.tar.gz",
+        "tarball_sha256": "4bc2969500571ad7cc8e1be694b688d28a9326c6be4c87d68a0b135e496800af",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "PASS",
+      "attribution": null,
+      "build_sha": "a391123",
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "4bc2969500571ad7cc8e1be694b688d28a9326c6be4c87d68a0b135e496800af"
+    }
+  ]
+}

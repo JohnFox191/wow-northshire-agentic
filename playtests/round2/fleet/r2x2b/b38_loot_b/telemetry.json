@@ -1,0 +1,154 @@
+{
+  "scenario": "b38_loot",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "own_dist_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "served_matches_own_dist": "VERIFIED",
+    "src_stamp": null,
+    "clock": "presence, clock-independent"
+  },
+  "save_isolation": "enforced",
+  "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+  "canvas": {
+    "canvas_px": "704x396",
+    "css_px": "1280x720",
+    "render_scale": 0.55,
+    "effective_mpix": 0.28
+  },
+  "clock_legend": {
+    "wall": "Date.now ms",
+    "sim": "game.time",
+    "frames": "counted rAF frames"
+  },
+  "errors_from_game_before_qa": [],
+  "errors_all": [],
+  "duration_s_wall": 59.6,
+  "sentinels": "present-and-empty",
+  "sentinel_rows": [],
+  "ok": true,
+  "verdict_class": "b38_corpse_loot",
+  "gate": {
+    "statement": "an in-bounds click on a corpse opens the loot window",
+    "in_bounds_attempts": 1,
+    "opened_window": 0,
+    "game_side_failures": 1,
+    "harness_failures": 0,
+    "rate": "0/1 verified in-bounds clicks opened the window",
+    "intermittency": "single sample",
+    "fully_attributed": true,
+    "reading": "LIVE DEFECT reproduced on a verified in-bounds, canvas-owned, pick-confirmed point; failing link: LINK 2 FAILS: the click was queued and pick returned the corpse, but openLoot was never called"
+  },
+  "attempts": [
+    {
+      "corpse_id": "kobold_vermin_1",
+      "corpse": {
+        "found": true,
+        "id": "kobold_vermin_1",
+        "name": "Kobold Vermin",
+        "alive": false,
+        "state": "dead",
+        "pos": {
+          "x": 12.46,
+          "y": -0.36,
+          "z": -56.71
+        },
+        "drops": 1,
+        "copper": 5,
+        "looted": false,
+        "vanished": false,
+        "corpseT": 24.7
+      },
+      "stand_off_m": 6,
+      "approach_deg": 0,
+      "torso_dy": 0.25,
+      "screen": [
+        639.7,
+        352.8
+      ],
+      "in_bounds": true,
+      "element_owner": "#game<canvas>",
+      "canvas_owns_point": true,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0005,
+        "ny": 0.02,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_1"
+        }
+      },
+      "window_after": {
+        "present": true,
+        "visible": false,
+        "tiles": 0
+      },
+      "projection_settled": true,
+      "settle_samples": [
+        {
+          "sx": 642.6,
+          "sy": 354,
+          "delta_px": 42.48,
+          "camera_drift_m": 3.718,
+          "camera_y": 3.067
+        },
+        {
+          "sx": 639.2,
+          "sy": 352.8,
+          "delta_px": 3.61,
+          "camera_drift_m": 1.087,
+          "camera_y": 3.069
+        },
+        {
+          "sx": 639.7,
+          "sy": 352.8,
+          "delta_px": 0.5,
+          "camera_drift_m": 0.262,
+          "camera_y": 3.07
+        }
+      ],
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "at": 1796501125252,
+          "queued_clicks": 1
+        }
+      ],
+      "failing_link": "LINK 2 FAILS: the click was queued and pick returned the corpse, but openLoot was never called",
+      "canvas_received_click": true,
+      "canvas_taps_n": 2,
+      "window_taps_n": 2,
+      "chat_after": [
+        "You are now level 3.",
+        "Level 4! The valley seems a little less daunting.",
+        "You are now level 4."
+      ],
+      "target_after": null,
+      "attribution": "GAME DEFECT: pick hit the corpse, canvas got the click, window did not open and no \"Empty.\" was said"
+    }
+  ],
+  "control_e_interact": {
+    "key": "KeyE (Combat.interactNearest -> nearestCorpse(3.4) -> openLoot)",
+    "player_to_corpse_m": 1.7,
+    "within_the_3_4m_seam_radius": true,
+    "window_visible": true,
+    "chat": [
+      "Level 3! The valley seems a little less daunting.",
+      "You are now level 3.",
+      "Level 4! The valley seems a little less daunting.",
+      "You are now level 4."
+    ]
+  },
+  "refuted_suspects_not_retested": [
+    "DOM occlusion (canvas owns 4747/4800 sampled px, #ui-root pointer-events:none)",
+    "forma props intercepting the ray (registerPickable only from Npc/Enemy/Loot)",
+    "crate-over-corpse pick priority",
+    "off-viewport click routing (true, but explains one symptom only)"
+  ],
+  "method_note": "Combat.pick is TS-private, erased at runtime, and a pure raycast against RT.pickables: called to READ the game's verdict at the identical nx/ny handleClicks would use. No state was injected."
+}
