@@ -342,9 +342,16 @@ function setGmTimeOfDay(hourRaw: number): number {
   // aside so the genuine relight is what a playtest sees.
   const g = RT.game as (Game & { setTimeOfDay?: (x: number) => void }) | null;
   const w = g?.world as ({ setTimeOfDay?: (x: number) => void } | null | undefined);
+  // SMOKE-REGRESSION FIX (Director): B20's engine driver takes a NORMALISED t01 in [0,1]
+  // (0/1 = night, 0.22/0.78 = golden hour, 0.5 = noon), while this GM wrapper's public contract is
+  // an HOUR OF DAY in [0,24] — the UI veil's nightFactor() also works in hours. Forwarding the raw
+  // hour meant World.setTimeOfDay clamped Math.min(1, u), so every hour >= 2 posed MIDNIGHT.
+  // Convert once, here, at the unit boundary; the veil keeps taking hours.
+  const hourNorm = ((h % 24) + 24) % 24;
+  const t01 = hourNorm / 24;
   let seam: string | null = null;
-  if (g && typeof g.setTimeOfDay === 'function') { g.setTimeOfDay(h); seam = 'game.setTimeOfDay'; }
-  else if (w && typeof w.setTimeOfDay === 'function') { w.setTimeOfDay(h); seam = 'world.setTimeOfDay'; }
+  if (g && typeof g.setTimeOfDay === 'function') { g.setTimeOfDay(t01); seam = 'game.setTimeOfDay'; }
+  else if (w && typeof w.setTimeOfDay === 'function') { w.setTimeOfDay(t01); seam = 'world.setTimeOfDay'; }
   const veil = ensureNightVeil();
   if (seam) sentinel({ ok: true, reason: 'handled', seam });
   else {
