@@ -1,3 +1,4 @@
+import './hud2.css'; // side panels & windows skin (split from ui.css; loaded after it)
 import type { Game, System, BusEvents } from '../state/types';
 import { PLAYER_NAME, RT, byId, el } from './Runtime';
 

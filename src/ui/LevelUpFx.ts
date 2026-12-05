@@ -1,3 +1,4 @@
+import './vfx.css'; // feedback-layer skin (split from ui.css; loaded after hud2.css)
 import type { Game, System } from '../state/types';
 import { RT, byId, el } from './Runtime';
 
