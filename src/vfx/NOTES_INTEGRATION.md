@@ -81,12 +81,12 @@ vfxClear: () => vfx.clearTransient(), // between reviewer teleport resets
 
 | bus event | payload used | effect |
 |---|---|---|
-| `combat.hit` | `target.pos`, `crit`, `overkill` | 6-12 gold/blood sparks (60-slot sub-budget) + white hit-flash billboard + 0.05-0.14 shake; `overkill` +2 sparks + extra shake |
-| `combat.swing` | `source === 'player'`, `crit` | 150 ms horizontal arc trail swept in front of the chest (`player.yaw`), ×1.25 size/speed on crit |
+| `combat.hit` | `target.pos`, `crit`, `overkill` (+ optional defensive `school`/`damageType`/`type` string) | 6-12 gold/blood sparks (60-slot sub-budget) + white hit-flash billboard + 0.05-0.14 shake; `overkill` +2 sparks + extra shake; a damage school (fire/frost/holy/shadow/nature) tints sparks + flash, melee stays gold |
+| `combat.swing` | `source === 'player'`, `crit` | ~160 ms tapered crescent trail swept through a DIAGONAL slash plane in front of the chest (`player.yaw`), white-hot head + warm amber tail; ×1.28 size / ×1.35 life on crit |
 | `combat.playerHit` | `amount` | red-tinted puff + flash on the player's chest, shake scaled by damage (×0.6 on lowFx) |
 | `mob.died` | `pos`, `handle` | 8-puff dust cloud at the ground + a 22 s blood/soil ground decal (8-slot round-robin) |
-| `mob.flee` | `kind`, last-seen position | kobolds only: a 1.6 m 6-puff dust trail laid along the away-from-player heading |
-| `levelup` | — | golden pillar (19 m, 300 ms pop / 2 s fade) + expanding sunburst shockwave band + 40 rising sparkles + 1.7 s gold point light + 0.1 shake, at `player.position` |
+| `mob.flee` | `kind`, runtime `pos` when present (else last-seen / ahead of player) | kobolds only: a 1.8 m 6-puff STREAK laid dense at the fleeing feet, drifting away as the dust lags |
+| `levelup` | — | golden pillar (19 m, 300 ms pop / 2 s fade, white-hot feet core) + expanding sunburst shockwave band + gold chest bloom (flash batch) + 40 rising sparkles + 1.7 s gold point light + 0.1 shake, at `player.position` |
 | `quest.accepted` | — | 2 s golden sparkle spiral rising off the player's chest (~40 sprites, one every 50 ms) |
 | `fx.shake` *(contract patch)* | `{ magnitude }` | screen-shake impulse, clamped to 0.4 m |
 
@@ -160,12 +160,21 @@ every material in the game.
 
 ---
 
-## 5. Quality governor
+## 5. Quality governor + frame-rate-adaptive lives
 
 `game.quality.lowFx` is re-read on every emit (never cached), so the fps governor's flip lands
 immediately: spark/dust/decal counts halve, ambient pollen drops 6 → 3, the flash and arc shrink,
 and the level burst emits 20 instead of 40 sparkles. Batch capacities (flash, decal) are fixed at
 init from the same flag.
+
+**Frame-rate-adaptive life scale (lane E).** A 160 ms arc is invisible to a client presenting one
+frame per 500 ms — it is born and dies between two frames. Every GL transient's life (arc, flash,
+spark, dust) is multiplied by `lifeScale` = EMA(real dt) / (1/60), clamped to **[1, 3.5]**: at
+≥60 fps it is exactly 1 (shipping cadence unchanged), at ≤17 fps it saturates so at least one
+presented frame always carries the effect. Particle COUNTS and all budgets/caps are untouched —
+only seconds-of-life stretches. Settle/grade screenshots must therefore be timed in FRAMES (or on
+bus events), never on wall-clock life. The DOM layer (CSS animations) is wall-clock by design:
+vignette 160 ms, screen-flash 50 ms in / 160 ms out — both ≤ 200 ms past peak, per brief.
 
 ---
 
@@ -216,3 +225,7 @@ peak particles 106/220 in the scripted worst case (213/220 under the selftest's 
    `player.position` + `player.yaw`, which is all the frozen `PlayerAvatar` API exposes.
 4. `Game` exposes no anchor registry, so set-dressing flames are placed by world position (§1)
    until `World` exposes named prop anchors.
+5. `combat.hit` carries no damage school, so the spark/flash tint is a **defensive read** of
+   `school` / `damageType` / `type` string fields (`readSchool()`): today Combat emits none and
+   every hit keeps the gold/blood melee palette; a future fire/frost/holy payload tints bursts
+   and flashes with no change here. Adding `school?: string` to the event would close it.

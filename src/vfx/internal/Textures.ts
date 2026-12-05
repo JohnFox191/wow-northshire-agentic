@@ -163,11 +163,13 @@ export function pillarGradientTexture(): THREE.Texture {
   const grd = g.createLinearGradient(0, 128, 0, 0); // bottom -> top
   // Stay in saturated gold/amber: additive blending stacks the pillar's two faces, so a
   // near-white base clips straight to a colourless blast-pipe instead of a golden column.
-  grd.addColorStop(0.0, 'rgba(255,226,120,0.92)');
-  grd.addColorStop(0.12, 'rgba(255,206,72,0.86)');
-  grd.addColorStop(0.4, 'rgba(255,188,44,0.54)');
-  grd.addColorStop(0.72, 'rgba(255,170,32,0.2)');
-  grd.addColorStop(1.0, 'rgba(255,158,24,0)');
+  // The feet core is hot but still GOLD (a whiter core read as a white pipe in shots).
+  grd.addColorStop(0.0, 'rgba(255,231,140,0.96)');
+  grd.addColorStop(0.06, 'rgba(255,214,92,0.9)');
+  grd.addColorStop(0.14, 'rgba(255,198,58,0.82)');
+  grd.addColorStop(0.4, 'rgba(255,182,40,0.5)');
+  grd.addColorStop(0.72, 'rgba(252,164,28,0.18)');
+  grd.addColorStop(1.0, 'rgba(248,152,20,0)');
   g.fillStyle = grd;
   g.fillRect(0, 0, 8, 128);
   // faint horizontal energy striations
@@ -198,11 +200,12 @@ export function shockRingTexture(): THREE.Texture {
   // feathered to nothing at the quad edge. (r0 must stay < r1 — canvas gradients with an
   // inverted radius fill the disc instead of the ring.)
   const grd = g.createRadialGradient(cx, cy, 0, cx, cy, S * 0.5);
-  grd.addColorStop(0.0, 'rgba(255,214,80,0)');
-  grd.addColorStop(0.52, 'rgba(255,214,80,0.06)');
-  grd.addColorStop(0.68, 'rgba(255,232,140,0.5)');
-  grd.addColorStop(0.8, 'rgba(255,246,196,1)');
-  grd.addColorStop(0.9, 'rgba(255,210,70,0.42)');
+  grd.addColorStop(0.0, 'rgba(255,222,96,0.20)');  // base flare: the ground under the caster glows
+  grd.addColorStop(0.3, 'rgba(255,214,80,0.14)');
+  grd.addColorStop(0.52, 'rgba(255,214,80,0.1)');
+  grd.addColorStop(0.68, 'rgba(255,232,140,0.56)');
+  grd.addColorStop(0.8, 'rgba(255,248,204,1)');
+  grd.addColorStop(0.9, 'rgba(255,210,70,0.46)');
   grd.addColorStop(1.0, 'rgba(255,190,50,0)');
   g.fillStyle = grd;
   g.beginPath();
@@ -266,26 +269,28 @@ function flameFrame(g: C2D, cx: number, baseY: number, w: number, h: number, wob
 }
 
 /**
- * Torch/lantern flame flipbook: 2 frames side-by-side in one 64x64 canvas.
- * Frame A occupies u 0..0.5, frame B u 0.5..1 (the material sets repeat.x = 0.5).
+ * Torch/lantern flame flipbook: 3 frames side-by-side in one 96x64 canvas (still one
+ * tiny texture — SwiftShader barely notices). Frame i occupies u [i/3, (i+1)/3); the
+ * FlameField shader picks the slot per-instance so adjacent torches animate out of sync.
  */
 export function flameTexture(): THREE.Texture {
-  const k = ctx2d(64, 64);
+  const k = ctx2d(96, 64);
   if (!k) return fallback('flame');
   const { c, g } = k;
-  g.clearRect(0, 0, 64, 64);
+  g.clearRect(0, 0, 96, 64);
   g.globalCompositeOperation = 'lighter';
-  g.save();
-  g.beginPath();
-  g.rect(0, 0, 32, 64);
-  g.clip();
-  flameFrame(g, 16, 58, 19, 50, 2.4); // frame A: leaning right
-  g.restore();
-  g.save();
-  g.beginPath();
-  g.rect(32, 0, 32, 64);
-  g.clip();
-  flameFrame(g, 47, 58, 17, 44, -3.2); // frame B: leaning left, shorter -> visible flicker
-  g.restore();
+  const frames = [
+    { cx: 16, w: 19, h: 50, wob: 2.4 },  // A: tall, leaning right
+    { cx: 48, w: 17, h: 44, wob: -3.2 }, // B: shorter, leaning left -> visible flicker
+    { cx: 80, w: 18.5, h: 47, wob: 1.2 },// C: mid, near-vertical cusp
+  ];
+  for (const [i, f] of frames.entries()) {
+    g.save();
+    g.beginPath();
+    g.rect(i * 32, 0, 32, 64);
+    g.clip();
+    flameFrame(g, f.cx, 58, f.w, f.h, f.wob);
+    g.restore();
+  }
   return finish(c, 'flame');
 }

@@ -17,10 +17,10 @@ import { pillarGradientTexture, shockRingTexture } from './Textures';
 
 const GROW = 0.3; // seconds: scale-up
 const FADE = 2.0; // seconds: fade-out
-const RING = 0.9; // seconds: shockwave
+const RING = 0.85; // seconds: shockwave
 const LIGHT = 1.7; // seconds: golden light pulse
 const HEIGHT = 19; // metres at full growth
-const RING_MAX = 5.4; // metres to the bright band at full expansion
+const RING_MAX = 5.6; // metres to the bright band at full expansion
 const BAND_U = 0.8; // where the canvas band crest sits, as a fraction of the quad's half-extent
 const PILLAR_MAX = GROW + FADE;
 const TOTAL = Math.max(PILLAR_MAX, RING, LIGHT);
@@ -170,17 +170,17 @@ export class LevelUpFx {
     this.pillar.rotation.y = now * 0.9;
     const fade = t < GROW ? 1 : Math.max(0, 1 - (t - GROW) / FADE);
     // peak 0.62: both cylinder faces add, so 1.0 clips the column to white
-    this.pillarMat.uniforms.uAlpha.value = fade * fade * (0.3 + 0.55 * g);
+    this.pillarMat.uniforms.uAlpha.value = fade * fade * (0.34 + 0.52 * g);
     this.pillar.visible = fade > 0.001;
 
     // shockwave ring: a flat, canvas-textured gold band expanding outward (2 triangles)
     const rk = Math.min(1, t / RING);
     if (rk < 1) {
-      const r = 0.5 + (RING_MAX - 0.5) * easeOutCubic(rk); // metres out to the bright band
+      const r = 0.38 + (RING_MAX - 0.38) * easeOutCubic(rk); // metres out to the bright band
       const half = r / BAND_U; // the canvas band sits at 0.82 of the quad's half-extent
       this.ring.position.set(this.base.x, this.base.y + 0.055, this.base.z);
       this.ring.scale.set(half, 1, half);
-      this.ringMat.opacity = Math.pow(1 - rk, 1.5) * 0.9;
+      this.ringMat.opacity = Math.pow(1 - rk, 1.4) * 1.0;
       this.ring.visible = true;
     } else {
       this.ring.visible = false;

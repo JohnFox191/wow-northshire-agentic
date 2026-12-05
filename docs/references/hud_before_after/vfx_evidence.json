@@ -1,0 +1,38 @@
+{
+  "lane": "E (vfx contract)",
+  "generated_wall": "2026-12-05T20:1x:00Z local, host wall clock",
+  "head_at_generation": "cdbb1b3",
+  "class_legend": {
+    "branch-build+lane-tree": "live game served by vite dev-server on 127.0.0.1:4372 from this worktree (branch HEAD cdbb1b3 lineage) WITH lane E uncommitted working-tree changes; VfxSystem injected at runtime per vfx_main_ts_patch_proposal.md (main.ts is unwired on this branch)",
+    "lane-bundle": "bundled harness (esbuild of src/vfx __probe/__selftest) — proves the modules themselves, NOT the branch build",
+    "baseline-pre-lane": "captured before any lane E edit, branch HEAD 3512aba (pre base-merge)"
+  },
+  "clock_legend": "wall = compositor/DOM capture cadence; sim = effect life is in sim-seconds and canvas-buffer captures sample rendered (not presented) frames",
+  "artifacts": [
+    { "file": "vfx_swing_before.png",    "sha": "3512aba", "class": "baseline-pre-lane",    "clock": "wall" },
+    { "file": "vfx_impact_before.png",   "sha": "3512aba", "class": "baseline-pre-lane",    "clock": "wall" },
+    { "file": "vfx_crit_before.png",     "sha": "3512aba", "class": "baseline-pre-lane",    "clock": "wall" },
+    { "file": "vfx_flash_before.png",    "sha": "3512aba", "class": "baseline-pre-lane",    "clock": "wall" },
+    { "file": "vfx_levelup_before.png",  "sha": "3512aba", "class": "baseline-pre-lane",    "clock": "wall" },
+    { "file": "vfx_flames_before.png",   "sha": "3512aba", "class": "baseline-pre-lane",    "clock": "wall" },
+    { "file": "vfx_flames_after.png",    "sha": "cdbb1b3", "class": "branch-build+lane-tree", "clock": "wall", "oracle": "warmPx=1208 in 340x280 torch box" },
+    { "file": "vfx_swing_after.png",     "sha": "cdbb1b3", "class": "branch-build+lane-tree", "clock": "sim (canvas-buffer capture, preserveDrawingBuffer), wall cadence", "oracle": "chest goldPx=127 strict-gold; live combat swing event observed" },
+    { "file": "vfx_impact_after.png",    "sha": "cdbb1b3", "class": "branch-build+lane-tree", "clock": "wall", "oracle": "warmPx=857 chest box" },
+    { "file": "vfx_crit_after.png",      "sha": "cdbb1b3", "class": "branch-build+lane-tree", "clock": "wall", "oracle": "warmPx=853 chest box; burst shape better seen in vfx_probe_crit.png" },
+    { "file": "vfx_flash_after.png",     "sha": "cdbb1b3", "class": "branch-build+lane-tree", "clock": "wall", "oracle": "warmPx=3433 full frame" },
+    { "file": "vfx_flashheld_after.png", "sha": "cdbb1b3", "class": "branch-build+lane-tree", "clock": "wall", "note": "held-peak STATE evidence (#screen-flash.on + vignette pinned at peak) — the real .16s wall-clock flash is uncapturable at this host's presentation rate" },
+    { "file": "vfx_levelup_after.png",   "sha": "cdbb1b3", "class": "branch-build+lane-tree", "clock": "sim (canvas-buffer), wall cadence", "oracle": "T-B8 gold px in 320x400 player box = 72090 (gate >=200)" },
+    { "file": "vfx_levelup_toast_after.png", "sha": "cdbb1b3", "class": "branch-build+lane-tree", "clock": "wall" },
+    { "file": "vfx_flee_after.png",      "sha": "cdbb1b3", "class": "branch-build+lane-tree", "clock": "sim (canvas-buffer)", "note": "real kobold rout (mob.flee event); brightened dust; visible but subtle" },
+    { "file": "vfx_flee_ref_after.png",  "sha": "cdbb1b3", "class": "branch-build+lane-tree", "clock": "wall", "note": "pre-rout reference frame for the flee shot" },
+    { "file": "vfx_probe_arc.png",       "sha": "cdbb1b3", "class": "lane-bundle", "clock": "sim" },
+    { "file": "vfx_probe_crit.png",      "sha": "cdbb1b3", "class": "lane-bundle", "clock": "sim" },
+    { "file": "vfx_probe_pillar.png",    "sha": "cdbb1b3", "class": "lane-bundle", "clock": "sim", "note": "FINAL gold-core pillar texture" },
+    { "file": "vfx_probe_torches.png",   "sha": "cdbb1b3", "class": "lane-bundle", "clock": "sim" }
+  ],
+  "notes": [
+    "vfx_flee_before.png intentionally absent: no kobold was fleeing at baseline time — the after-run is the first flee evidence ever recorded.",
+    "Per Director policy no fps/frame-rate claim is made in this manifest; all cadence facts are wall- or sim-clock.",
+    "B2 lesson applied: where a pixel oracle and vision disagree (crit live crop reads clean while probe shows a full burst; flee oracle 31px reads as 'visible but subtle' by eye), the vision verdict governs this manifest."
+  ]
+}

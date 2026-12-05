@@ -42,9 +42,21 @@ const MOTE_MAX = 6;
 
 const FLASH_LIFE = 0.1; // white hit flash, per brief
 const SPARK_LIFE = 0.4; // 400 ms spark burst, per brief
-const ARC_LIFE = 0.15; // 150 ms arc trail, per brief
+const ARC_LIFE = 0.16; // ~160 ms arc trail, per brief (60 fps reference)
 const DECAL_LIFE = 22; // kill stain lingers, then fades
 const SPIRAL_LIFE = 2.0; // quest-accept shimmer duration
+
+/**
+ * Frame-rate-adaptive life scale. A 150 ms arc is invisible when the client renders one
+ * frame every 500 ms (headless SwiftShader, potato GPUs): the effect is born and dies
+ * between two presented frames. Every GL transient's life is multiplied by this scale,
+ * an EMA of the real dt vs the 60 fps reference, clamped to [1, 3.5] — at 60 fps it is
+ * exactly 1 (shipping behaviour unchanged), at ≤ ~17 fps it saturates at 3.5 so at least
+ * one rendered frame always carries the effect. Particle counts are unchanged (the pool
+ * and the spark sub-budget still cap everything); only seconds-of-life stretches.
+ */
+const DT_REF = 1 / 60;
+const LIFE_SCALE_MAX = 3.5;
 
 // ---------------------------------------------------------------- shaders (effect bodies)
 
@@ -62,15 +74,25 @@ void main() {
 
 const ARC_FRAG = /* glsl */ `
 void main() {
-  // uv.x sweeps along the swing, uv.y is radial depth. The head travels handle -> tip.
-  float s = vK * 1.4 - 0.2;
-  float bend = (vUv.y - 0.5) * 0.5;              // slight arc, so it reads as a swipe
-  float du = (vUv.x - s - bend) * 5.2;
-  float head = exp(-du * du);
-  float edge = sin(clamp(vUv.y, 0.0, 1.0) * 3.14159);
-  float a = head * edge * vAlpha * 1.35;
+  // vUv.x sweeps along the swing (head travels handle -> tip as vK goes 0 -> 1),
+  // vUv.y is radial depth through the band. Tapered crescent: the band sags toward the
+  // tail, thins as it goes, and fades out before any quad edge — it must read as a
+  // curved blade trail in the swing plane, never as a sliding rectangle.
+  float th = (vUv.x - 0.5) * 2.0;                    // -1 .. 1 along the sweep
+  float head = vK * 2.5 - 0.72;                      // head position in th-space
+  float behind = clamp(head - th, -1.6, 1.6);        // > 0: inside the tail
+  float headHot = exp(-pow((th - head) * 5.5, 2.0)); // white-hot leading edge
+  float tail = behind > 0.0 ? exp(-behind * 3.1) : 0.0; // soft warm exhaust trail
+  float bn = min(behind, 1.4);
+  float rc = 0.60 - 0.21 * bn;                       // crescent: tail arcs downward
+  float bandT = exp(-pow((vUv.y - rc) * (2.5 + 2.3 * bn), 2.0)); // thins with age
+  float edgeY = sin(clamp(vUv.y, 0.0, 1.0) * 3.14159);
+  float tipFade = 1.0 - smoothstep(0.72, 1.0, abs(th));
+  float a = (headHot * 1.2 + tail * 0.8) * bandT * edgeY * tipFade * vAlpha * (0.82 + 0.22 * vParam2);
   if (a <= 0.004) discard;
-  gl_FragColor = vec4(vColor * (0.8 + 1.5 * head), a);
+  vec3 warm = vColor * vec3(1.0, 0.74, 0.38);        // gold -> amber down the tail
+  vec3 col = mix(vColor * (0.9 + 1.3 * headHot), warm * 1.25, clamp(tail, 0.0, 1.0));
+  gl_FragColor = vec4(col, a);
   #include <colorspace_fragment>
 }
 `;
@@ -120,6 +142,10 @@ export interface PuffOptions {
   /** unit heading the trail is laid along (world XZ), e.g. the direction the mob fled away in */
   trailX?: number;
   trailZ?: number;
+  /** m/s lag velocity added along -trail (dust settling back as the runner pulls away) */
+  drift?: number;
+  /** spacing exponent along the trail (>1 packs puffs dense at the origin end) */
+  bias?: number;
 }
 
 export interface VfxDebug {
@@ -164,6 +190,21 @@ function readMagnitude(p: unknown): number {
   return 0;
 }
 
+/**
+ * Reads a damage school out of a `combat.hit` payload that (currently) carries none. Accepts
+ * `school`, `damageType` or `type` string fields if a future combat revision adds them;
+ * anything else returns '' and the effect keeps its neutral melee tint.
+ */
+function readSchool(p: unknown): string {
+  if (p && typeof p === 'object') {
+    const o = p as { school?: unknown; damageType?: unknown; type?: unknown };
+    for (const v of [o.school, o.damageType, o.type]) {
+      if (typeof v === 'string' && v) return v.toLowerCase();
+    }
+  }
+  return '';
+}
+
 // ---------------------------------------------------------------- the system
 
 export class VfxSystem implements System {
@@ -192,6 +233,8 @@ export class VfxSystem implements System {
   private cBlood = new THREE.Color(PAL.bloodBandana);
   private cCrit = new THREE.Color(0xfff3c8);
   private cDust = new THREE.Color(PAL.dirt);
+  /** lighter, sunnier dust so the kobold flee streak reads against grass */
+  private cDustLight = new THREE.Color(PAL.dirt).lerp(new THREE.Color(0xe8d9b0), 0.45);
   private cStain = new THREE.Color(PAL.soil).lerp(new THREE.Color(PAL.stoneShadow), 0.5);
   private cPollen = new THREE.Color(PAL.sunTint).lerp(new THREE.Color(PAL.grassSun), 0.4);
   private cHitSelf = new THREE.Color(0xff5a3c);
@@ -199,6 +242,13 @@ export class VfxSystem implements System {
   // screen shake state (the orchestrator decides how/where it is applied)
   private shakeAmp = 0;
   private shakeOff = new THREE.Vector3();
+
+  /** EMA of real frame time (seconds) — drives the frame-rate-adaptive `lifeScale` above. */
+  private dtEma = DT_REF;
+  get lifeScale(): number {
+    const s = this.dtEma / DT_REF;
+    return s < 1 ? 1 : s > LIFE_SCALE_MAX ? LIFE_SCALE_MAX : s;
+  }
 
   // quest-accept spiral emitter (tiny state machine, no allocations)
   private spiral = { on: false, t: 0, acc: 0, rate: 0.05, phase: 0 };
@@ -218,6 +268,9 @@ export class VfxSystem implements System {
   };
   private _m = new THREE.Matrix4();
   private _q = new THREE.Quaternion();
+  /** swing-plane roll (the crescent lies in a diagonal slash plane, see onSwing) */
+  private _qTilt = new THREE.Quaternion();
+  private _xAxis = new THREE.Vector3(1, 0, 0);
   private _s = new THREE.Vector3();
   private _p = new THREE.Vector3();
   private _p2 = new THREE.Vector3();
@@ -260,7 +313,7 @@ export class VfxSystem implements System {
     this.arc = new Batch({
       name: 'vfx.arc',
       capacity: 3,
-      geometry: flatQuad(1.95, 0.72),
+      geometry: flatQuad(2.0, 0.82),
       fragment: ARC_FRAG,
       renderOrder: 9,
     });
@@ -317,6 +370,7 @@ export class VfxSystem implements System {
   update(dt: number, now: number): void {
     this.now = now;
     const game = this.game;
+    if (dt > 0 && dt < 2) this.dtEma += (dt - this.dtEma) * 0.08; // EMA ~30 frames
 
     // ---- screen shake (decays here; application is the orchestrator's call)
     if (this.shakeAmp > 1e-4) {
@@ -434,19 +488,22 @@ export class VfxSystem implements System {
     const trail = opts?.trail ?? 0;
     const tx = opts?.trailX ?? 0;
     const tz = opts?.trailZ ?? 0;
+    const drift = opts?.drift ?? 0;
+    const biasExp = opts?.bias ?? 1;
     const gy = this.groundY(px, pz, py - 0.4);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
-      const along = trail > 0 ? (i / Math.max(1, n - 1)) * trail : 0;
+      const along = trail > 0 ? Math.pow(i / Math.max(1, n - 1), biasExp) * trail : 0;
       const sc = trail > 0 ? 0.35 : 1;
       const x = px + Math.cos(a) * r * sc - tx * along;
       const z = pz + Math.sin(a) * r * sc - tz * along;
+      const dw = drift > 0 ? drift * (1 - 0.6 * (along / Math.max(trail, 0.001))) : 0;
       this.emit(PK.Dust,
         x, gy + 0.08 + Math.random() * 0.22, z,
-        Math.cos(a) * 0.5, (0.55 + Math.random() * 0.9) * rise, Math.sin(a) * 0.5,
+        Math.cos(a) * 0.5 - tx * dw, (0.55 + Math.random() * 0.9) * rise, Math.sin(a) * 0.5 - tz * dw,
         col, 0.5 + Math.random() * 0.35,
         size * (0.7 + Math.random() * 0.6), size * 3.1,
-        life * (0.7 + Math.random() * 0.6),
+        life * (0.7 + Math.random() * 0.6) * this.lifeScale,
         -1.1, 2.4, 0.12, gy - 0.02);
     }
   }
@@ -461,6 +518,8 @@ export class VfxSystem implements System {
   levelBurst(pos: THREE.Vector3): void {
     const x = pos.x, y = pos.y, z = pos.z;
     this.level?.trigger(this._p.set(x, y, z), this.now);
+    // instant white-gold bloom at the chest so the first presented frame already pops
+    this.flashAt(x, y + 1.15, z, true, 1.6);
     const low = this.game.quality.lowFx;
     let n = low ? 20 : 40;
     const pool = this.pool;
@@ -559,11 +618,33 @@ export class VfxSystem implements System {
     let n = p.crit ? 10 : 7; // brief: 6-10 sprites per hit
     if (low) n = Math.max(3, Math.round(n * 0.5));
     if (p.overkill) n += 2;
-    this.sparks(x, y, z, n, p.crit);
-    this.flashAt(x, y, z, p.crit);
+    // damage-type tint: the frozen BusEvents carries no school yet, so read one
+    // defensively — melee stays gold/blood, a future fire/frost/holy payload tints
+    // the burst and the flash without any change here (see NOTES §7 gap 5).
+    const school = readSchool(p);
+    const tint = school ? this.schoolTint(school) : undefined;
+    this.sparks(x, y, z, n, p.crit, tint);
+    this.flashAt(x, y, z, p.crit, 1, tint);
     this.shake(p.crit ? 0.1 : 0.05);
     if (p.overkill) this.shake(0.04);
   };
+
+  /** Pre-resolved Classic-friendly tints for optional damage schools (no rainbow). */
+  private cFire = new THREE.Color(0xff8a3a);
+  private cFrost = new THREE.Color(0x9fd8ff);
+  private cHoly = new THREE.Color(0xffeec0);
+  private cShadow = new THREE.Color(0x8f7bb8);
+  private cNature = new THREE.Color(0xbcd46a);
+  private schoolTint(s: string): THREE.Color | undefined {
+    switch (s) {
+      case 'fire': return this.cFire;
+      case 'frost': return this.cFrost;
+      case 'holy': return this.cHoly;
+      case 'shadow': return this.cShadow;
+      case 'nature': return this.cNature;
+      default: return undefined; // 'physical'/melee/unknown => the gold/blood default
+    }
+  }
 
   private onPlayerHit = (p: BusEvents['combat.playerHit']): void => {
     if (!this.wantPlayerFx) return;
@@ -584,17 +665,23 @@ export class VfxSystem implements System {
     const pl = this.game.player;
     if (!batch || !pl) return;
     const yaw = pl.yaw;
-    // quad lies flat in front of the chest; uv.x sweeps left -> right across the swing
+    // The crescent lies in a DIAGONAL slash plane (like a one-handed chop), not flat:
+    // yaw the sweep so uv.x runs left -> right across the swing, then roll ~32° about the
+    // long axis so the trail enters high-behind and finishes low-in-front.
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
-    const x = pl.position.x + fx * 0.92;
-    const z = pl.position.z + fz * 0.92;
-    const y = pl.position.y + 1.12;
+    const x = pl.position.x + fx * 1.0;
+    const z = pl.position.z + fz * 1.0;
+    const y = pl.position.y + 1.06;
     this._q.setFromAxisAngle(this._up, yaw);
+    this._qTilt.setFromAxisAngle(this._xAxis, p.crit ? 0.5 : 0.56);
+    this._q.multiply(this._qTilt);
     this._p.set(x, y, z);
-    this._s.set(1, 1, 1);
+    const grow = p.crit ? 1.28 : 1;
+    this._s.set(grow, grow, 1);
     this._m.compose(this._p, this._q, this._s);
     this._col.copy(p.crit ? this.cCrit : this.cGold).lerp(this.cWhite, p.crit ? 0.4 : 0.22);
-    batch.spawn(this._m, this._col, this.now, ARC_LIFE * (p.crit ? 1.25 : 1), p.crit ? 1.25 : 1, 0);
+    batch.spawn(this._m, this._col, this.now, ARC_LIFE * (p.crit ? 1.35 : 1) * this.lifeScale,
+      (p.crit ? 1.22 : 1.02) * (this.game.quality.lowFx ? 0.85 : 1), p.crit ? 1 : 0);
   };
 
   private onMobDied = (p: BusEvents['mob.died']): void => {
@@ -615,9 +702,12 @@ export class VfxSystem implements System {
 
   private onMobFlee = (p: BusEvents['mob.flee']): void => {
     if (p.kind.indexOf('kobold') !== 0) return; // brief: kobold-only dust trail
-    const pos = this.guessMobPos(p.kind);
-    if (!pos) return;
     const low = this.game.quality.lowFx;
+    // Runtime payloads from EnemySystem's low-HP rout carry `pos` even though the frozen
+    // contract type omits it — prefer the real position, fall back to last-seen / ahead.
+    const rp = (p as { pos?: { x: number; y: number; z: number } }).pos;
+    const pos = rp ? (this._p2.set(rp.x, rp.y, rp.z), this._p2) : this.guessMobPos(p.kind);
+    if (!pos) return;
     // lay the trail behind the fleeing tail, along the away-from-player heading
     const pl = this.game.player;
     let tx = 0, tz = 1;
@@ -627,7 +717,13 @@ export class VfxSystem implements System {
       const l = Math.hypot(dx, dz);
       if (l > 0.001) { tx = dx / l; tz = dz / l; }
     }
-    this.dustPuff(pos, { count: low ? 3 : 6, radius: 0.22, rise: 0.7, life: 0.6, size: 0.13, trail: 1.6, trailX: tx, trailZ: tz });
+    // A quick STREAK, not a confetti cannon: puffs packed dense at the fleeing feet,
+    // thinning behind, drifting a touch further away as the dust lags the sprint.
+    // Lighter dust + a slightly bigger birth size so the trail reads on green grass.
+    this.dustPuff(pos, {
+      count: low ? 3 : 6, radius: 0.16, rise: 0.5, life: 0.55, size: 0.16, color: this.cDustLight,
+      trail: 1.8, trailX: tx, trailZ: tz, drift: 0.5, bias: 1.6,
+    });
   };
 
   private onLevelUp = (p: BusEvents['levelup']): void => {
@@ -644,7 +740,7 @@ export class VfxSystem implements System {
 
   // ------------------------------------------------------------ emitters
 
-  /** Gold/red spark burst. Direction is biased away from the player so hits read as impacts. */
+  /** Gold/red hit spark burst. Direction is biased away from the player so hits read as impacts. */
   private sparks(x: number, y: number, z: number, n: number, crit: boolean, tint?: THREE.Color, bright = 1): void {
     const pool = this.pool;
     if (!pool) return;
@@ -669,14 +765,14 @@ export class VfxSystem implements System {
         const mix = Math.random();
         if (mix < 0.42) this._col2.copy(this.cBlood).lerp(this.cGold, Math.random());
         else this._col2.copy(this.cGold).lerp(this.cGoldDeep, Math.random() * 0.7);
-        if (crit) this._col2.lerp(this.cCrit, 0.45);
-      }
+        if (crit) this._col2.lerp(this.cCrit, 0.55);
+      } else if (crit) this._col2.lerp(this.cCrit, 0.4);
       this.emit(PK.Spark,
-        x + (Math.random() - 0.5) * 0.22, y + (Math.random() - 0.5) * 0.3, z + (Math.random() - 0.5) * 0.22,
+        x + (Math.random() - 0.5) * 0.2, y + (Math.random() - 0.5) * 0.28, z + (Math.random() - 0.5) * 0.2,
         Math.cos(a) * sp, 1.1 + Math.random() * (crit ? 3.4 : 2.1), Math.sin(a) * sp,
         this._col2, bright * (0.85 + Math.random() * 0.6),
-        0.09 + Math.random() * (crit ? 0.11 : 0.07), 0.018,
-        SPARK_LIFE * (0.72 + Math.random() * 0.6),
+        (crit ? 0.105 : 0.09) + Math.random() * (crit ? 0.13 : 0.07), 0.018,
+        SPARK_LIFE * (0.72 + Math.random() * 0.6) * this.lifeScale,
         -9.4, 1.15, 0.03, gy + 0.02);
     }
   }
@@ -689,13 +785,14 @@ export class VfxSystem implements System {
     const yaw = cam ? Math.atan2(cam.position.x - x, cam.position.z - z) : 0;
     this._q.setFromAxisAngle(this._up, yaw);
     this._p.set(x, y, z);
-    // sized to a struck humanoid torso, not a blob: 1.05 m normal, 1.55 m crit
-    const s = (crit ? 1.55 : 1.05) * sizeMul;
+    // compact torso-sized pop (0.98 m normal); crits bloom larger (1.7 m) and read GOLD,
+    // so a crit lands as "gold flash + bigger burst", a plain hit stays a quick white tick.
+    const s = (crit ? 1.7 : 0.98) * sizeMul;
     this._s.set(s, s, 1);
     this._m.compose(this._p, this._q, this._s);
     this._col.copy(tint ?? this.cWhite);
-    if (!tint && crit) this._col.setRGB(1, 0.92, 0.7);
-    batch.spawn(this._m, this._col, this.now, FLASH_LIFE, crit ? 0.9 : 0.62, 0);
+    if (!tint && crit) this._col.setRGB(1, 0.87, 0.5);
+    batch.spawn(this._m, this._col, this.now, FLASH_LIFE * (crit ? 1.3 : 1) * this.lifeScale, crit ? 0.92 : 0.62, 0);
   }
 
   private tickSpiral(dt: number): void {
