@@ -93,8 +93,12 @@ function meadow(x: number, z: number): number {
   // abbey terrace: site sits ~0.9 m above the plaza approach
   const dAbbey = Math.hypot(x - ABBEY.center.x, z - ABBEY.center.z);
   h += 0.95 * Math.max(0, 1 - dAbbey / 46);
-  // east road embankment where it crosses the flood plain
-  if (z > -22 && z < 12 && x > 44 && x < 130) h += 0.8 * Math.max(0, 1 - Math.abs(z + 6) / 16);
+  // east road embankment where it crosses the flood plain. B8: fade it out inside the
+  // river channel (max(0,(d-hw)/4)) so it never raises the bed under the water sheet.
+  if (z > -22 && z < 12 && x > 44 && x < 130) {
+    const dd = riverDist(x, z), hw2 = riverHalf(z);
+    h += 0.8 * Math.max(0, 1 - Math.abs(z + 6) / 16) * Math.max(0, Math.min(1, (dd - hw2) / 4));
+  }
   return h;
 }
 
@@ -103,10 +107,12 @@ function riverCut(x: number, z: number): number {
   const d = riverDist(x, z);
   const hw = riverHalf(z);
   if (d > hw + 12) return 0;
-  const t = Math.min(1, Math.max(0, (d - hw * 0.75) / 12));
+  // B8: flat bed out to 0.9·hw then a steeper, deeper wall (-4.3) so the waterline sits a
+  // clear ~2 m below the flood plain and the channel actually reads at the crossings.
+  const t = Math.min(1, Math.max(0, (d - hw * 0.9) / 12));
   const bank = 1 - t * t * (3 - 2 * t);
   // the falls at the source sit on a lip: raise ground just upstream of WATERFALL
-  return -3.1 * bank;
+  return -4.3 * bank;
 }
 
 /** spurs and ridges that close the valley in: Echo Ridge (N, the mine hill), the
