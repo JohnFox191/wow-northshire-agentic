@@ -225,3 +225,23 @@ native numbers still published.** Concretely:
 - **B10 hero avatar rebuild landed**, committed by `gameplay-data` on behalf of the finished
   `GV-AVATAR` worker with attribution — the pattern I have now asked them to repeat for a silent
   worker's uncommitted audio diff.
+
+## 9. B25 resolved, and it uncovered B35
+
+**B25 is closed with the capacity at 6 and my "cannot fit" claim voided — by a mechanism neither of
+us had found.** Six is the canon anchor (vanilla's general inventory is six slots; Classic extra
+capacity comes from purchasable bags, which this build does not model). All three stacks I named are
+`questItem: true`, and once `grant()` exempts quest items from the cap they occupy **0 of 6**. A
+replay of the real grant rule over shipped data shows the three 8-count stacks alone: `0/6 occupied,
+3 landed, LOST: none`.
+
+**B35 (P1), found underneath it:** there is **no equip path anywhere in the codebase**. `equip` exists
+only as tooltip text (`Hud.ts:395-396`), so a choose-one reward is **kept, never worn**. Six quests
+hand out a chosen item, and replayed case A shows **rewards alone fill 6/6 with zero loot picked up** —
+so the seventh item (`northshire_barrel`, an auto-extra with no `questItem` flag) is
+**announced-then-destroyed**, and every later pelt and hammer with it (4 and 20 units lost in cases
+B/C). A player can pay for a quest and not receive the item they chose. That is worse than the
+capacity complaint I filed, and it is a false surface: the tooltip offers an action the game cannot
+perform. Approved fix (a): exempt turn-in rewards from the cap the way quest items are — Classic never
+destroys a reward you picked in a dialog you completed a quest for — leaving junk capped so the bag
+still means something. Canonical fix (b), deferred and recorded: an equip sink or a vendor-sold bag.
