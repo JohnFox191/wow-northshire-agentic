@@ -449,14 +449,15 @@ carried an explicit `"ok": true` **and** at least one downloaded image artifact 
 
 ### D10 — Summary of what to change
 
-| # | file:line | defect | one-line fix |
-|---|---|---|---|
-| D1 | `fleet.py:177-180` | unknown scenario → boot_check, silent | raise |
-| D2 | `run_playtest.py:370-371` | `boot_json is None` / missing `ok` key / any artifact = PASS | require `boot_json["ok"] is True` + a real image |
-| D3 | `boot_check.cjs:105` | pixels only; ignores ready/canvas/debug | `&& ready && hasCanvas && debug` |
-| D4 | `fleet.py:318-320` | timeout → PASS? | **no, already fails** |
-| D5 | `run_playtest.py:281-282` | exit code never captured | capture + force `ok=False` |
-| D6 | `fleet.py:169` | missing `scenario:` → boot | raise |
-| D7 | `fleet.py:322-334` | verdict reverse-scanned from a truncated tail | sentinel line + require `ok` |
-| D8 | `fleet.py:531` | dry-run blind to D1 | fixed by D1 |
-| D9 | `fleet.py:584-586` | aggregate trusts vacuous `ok` | require evidence per row |
+Rendered as a list, not a table: several markdown renderers in this project turn lines that
+begin with a pipe into stray table rows, and this summary was the only such block in the file.
+
+* **D1 — `fleet.py:177-180`** — unknown scenario name silently runs `boot_check.cjs`. Fix: raise.
+* **D2 — `run_playtest.py:370-371`** — `boot_json is None`, a missing `ok` key, or any single artifact file all yield PASS. Fix: require `boot_json["ok"] is True` plus one non-trivial image.
+* **D3 — `boot_check.cjs:105`** — pixels + no-errors only; ignores the `ready` / `hasCanvas` / `debug` it already scrapes. Fix: `&& ready && hasCanvas && debug`.
+* **D4 — `fleet.py:318-320`** — a scenario timeout. Checked: it already fails (`SCENARIO_TIMEOUT` → `run_one` `except` at `:438-440`). No patch.
+* **D5 — `run_playtest.py:281-282`** — the exit code is never captured. Fix: capture it and force `ok=False`, as `fleet.py:290/:346-348` does.
+* **D6 — `fleet.py:169`** — a row with no `scenario:` key defaults to boot. Fix: raise.
+* **D7 — `fleet.py:322-334`** — the verdict is reverse-scanned out of a 6 KB tail, so a multi-KB summary line is truncated and an `ok`-less JSON object reaches D2's default. Fix: sentinel-prefixed result line, and never treat a verdict-less object as a verdict.
+* **D8 — `fleet.py:531`** — `--dry-run` cannot see D1 because the substituted path always exists. Fixed automatically by D1.
+* **D9 — `fleet.py:584-586`** — the aggregate counts vacuous `ok`s. Fix: require an explicit `boot_json["ok"]` and a real artifact per green row.
