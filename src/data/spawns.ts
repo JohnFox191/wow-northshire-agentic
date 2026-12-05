@@ -37,7 +37,7 @@ export const SPAWNS: SpawnDef[] = [
   // pullable one at a time rather than a wipe.
   { kind: 'defias_thug', count: 5, center: LANDMARKS.vineyard, radius: 15, respawn: 30 },
   // Garrick Padfoot + one thug companion at the shack east of the vineyards
-  { kind: 'garrick_padfoot', count: 1, center: LANDMARKS.garrickShack, radius: 7, packId: 'garrick', respawn: 45, elite: true },
+  { kind: 'garrick_padfoot', count: 1, center: LANDMARKS.garrickShack, radius: 7, packId: 'garrick', respawn: 45 },
   { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.garrickShack.x - 7, z: LANDMARKS.garrickShack.z + 3 }, radius: 6, packId: 'garrick', respawn: 30 },
 ];
 

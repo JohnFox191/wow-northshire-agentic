@@ -5,6 +5,34 @@ workers (GV-LORE, GV-LORE-2, GV-COMBAT, GV-AUDIO, GV-HOOKS).
 Branch base `origin/main` `38cf04b` (rebased twice during the audit); earlier baseline for the
 `B*` rows is `b7da793`.
 
+## 0. Evidence provenance — every artifact names its SHA and build class
+
+Per the container-wide evidence policy adopted mid-round: no artifact is quoted below without the
+commit it was produced on and whether it came from a lane working tree, a branch build, or a merged
+SHA. Where the class is weak, the row says so.
+
+| Artifact (the claim it carries) | Path | SHA | Build class |
+|---|---|---|---|
+| TTK **before** = mean 14.1 `sim`-s | `/tmp/opencode/gameplay-data/b12_before2.txt` | working tree at `ebdec65` | **lane working tree, `vite dev` on `:4347` — the weakest artifact here.** Live modules mean HMR could have applied in-flight edits mid-run. The numbers match three earlier runs taken before any code was touched, so contamination is unlikely but not provable; treated as a cross-check, never the primary |
+| TTK **before**, primary | session record | `b7da793` + `CP1 5120ae5` only | lane working tree, pre-edit (14.8 / 14.7 `sim`-s kills) |
+| TTK **after** = 6.0 / 8.1 `sim`-s, mean **7.0** | `b12_after.txt` | `7c0e521` | **branch build** — `vite preview` of the committed production bundle, so nothing could move the target mid-fight |
+| harness run B 74 PASS/8 FAIL · run C 73 PASS/9 FAIL | `smoke_after2.txt`, `smoke_final.txt` | `7c0e521` · `d15c518` | **branch build** (`vite preview`) |
+| harness **control** 63 PASS/9 FAIL | `smoke_ctl.txt` | `origin/main` @ `75d63fd` | **merged SHA** — detached worktree, its own `tsc` + `npm run build`, its own preview |
+| GAME-2 corpse-click probe | in-session output | `d15c518` | branch build — and **confounded**, which is why §11b reports the cause as unattributed |
+| quest-tracker probe | in-session output | `d15c518` | branch build |
+| accept → Level 2 = 224 → **170** `sim`-s | `pacing_model.cjs`, `pacing_model_after.js` | data at `ebdec65` → `7c0e521` | **not a browser artifact**: arithmetic over shipped `src/data` + the measured kill times above. The 170 is a consequence of measured primitives, not a stopwatch run |
+| counted starvation 90 s → **0** | `spawn_math.cjs` | `ebdec65` → `7c0e521` | node model over `src/data/spawns.ts`, no browser |
+| `tsc --noEmit` + `npm run build` green | this session | `8c007ea` | branch build (795.36 kB js / gzip 225.75 kB) |
+| audio fix probe (0 contexts before gesture) | `reports/audiofix_probe.json` | their tree, **uncommitted when written** | **lane bundle** — the SHA has to be stamped when it lands; until then it is evidence about their edits, not about a build |
+| lore cross-checks | `reports/{lore,lore2}_report.md` | n/a | **web research**, not build evidence: they justify the data edits, which were then verified by `tsc`/`build` at `ebdec65` |
+
+Two corollaries of the same policy bind this file. **Eyes beat oracles**: the control run contradicted
+my own oracle's implication that the quest tracker was broken (§11a), so the oracle's verdict was
+withdrawn and the feature's was not. **A default-context boot is a write**: at the SHAs above that is
+moot — no save system exists on this 38-commit-old base — but `tools/gameplay_smoke.cjs` now appends
+`?nosave=1` to every boot, which `origin/main` honours and this base ignores, so the harness is
+already correct across the rebase (verified: boots to `phase=play`, 41 mobs, 0 errors with the flag).
+
 ## Method and what it deliberately does not claim
 
 * **No framerate claim appears in this document, and every duration names its clock** (Director's
@@ -220,6 +248,17 @@ why these were applied without waiting for a third opinion:
 | `grape_manifest` registered in `items.ts` | an unnamed generic placeholder tile for a counted objective |
 | Innkeeper's Longstockings feet → **legs**; Deputy's Chainmail Rare → **Uncommon** | a leg item drawn as boots; one of five equal reward picks wearing a blue border |
 | `xpCurve.ts` / `npcs.ts` header claims corrected | comments asserting "Authentic Classic" numbers and a wiki-coordinate provenance the data does not have |
+| `elite: true` deleted from the `garrick_padfoot` spawn row (follow-on, this wave) | nothing reads the flag — its only other mention is the optional field at `state/types.ts:116` — and Garrick is a plain level-5 humanoid in 1.12, as our own §5 chain map has him ("Kill Garrick (L5 warrior + 1 thug)"). Leaving it in plants a gold elite nameplate for the first UI that ever honours it |
+
+**Adjudicating the B10 avatar worker's tooltip ask against this lane's data (it came to me because
+the file it wants changed is `src/data/`):** they report the tooltip "invents `Level 4 Humanoid`"
+instead of `Level 4 Kobold`. Against Classic that is backwards — a mob tooltip prints the creature
+*type* (`Young Wolf / Level 2 Beast`, `Kobold Vermin / Level 1 Humanoid`), which is exactly what
+`Hud.ts:382` + `mobClassLabel()` produce today for both families we ship. So there is no defect to
+fix and I am not adding a `creatureType` field to paper over a non-problem. What the review did
+surface is a real latent one: `mobClassLabel` (`Hud.ts:464-466`) is a `kind`-string heuristic whose
+`default` branch returns `'Humanoid'`, so any mob kind added later silently becomes a Humanoid. That
+belongs to whoever adds the next kind, and it is written here so it is not rediscovered as a bug.
 
 ## 7. GAME-XP1 — the XP curve is compressed, and the level-1 ramp is the real grind
 

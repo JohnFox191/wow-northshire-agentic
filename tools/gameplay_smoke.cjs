@@ -13,7 +13,14 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('/usr/local/lib/node_modules/playwright-core');
 
-const URL = process.argv[2] || 'http://127.0.0.1:4183/';
+const RAW_URL = process.argv[2] || 'http://127.0.0.1:4183/';
+// Boot-class hygiene (container-wide evidence policy): a default-context boot is a WRITE, because
+// the autosave cadence starts at game.start(). A playtest that is not testing persistence must not
+// leave state behind, and consecutive runs must not inherit each other's state. The nosave=1 query
+// flag is honoured on builds that carry the save system (src/main.ts on origin/main) and is merely
+// an unknown query param on builds that do not, so passing it unconditionally is safe on both.
+const URL = /nosave=1/.test(RAW_URL) ? RAW_URL
+  : RAW_URL + (RAW_URL.includes('?') ? '&' : '?') + 'nosave=1';
 const OUT = path.join(__dirname, '..', 'playtests', 'dev');
 const results = [];
 const errors = [];
