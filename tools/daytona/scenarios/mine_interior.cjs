@@ -364,6 +364,9 @@ function finish(summary) {
         outdoor_surface_22m_east: Math.round(outdoor * 10) / 10,
         height_at_player: Math.round(atFeet * 10) / 10,
         delta_vs_outdoor: Math.round((atFeet - outdoor) * 10) / 10,
+        // the ridge rises behind the portal, so "lower than the flat control point"
+        // is NOT the test — isIndoors() is. This says what the numbers actually mean.
+        below_outdoor_surface: (atFeet - outdoor) < 0,
         indoors_at_player: g.world.isIndoors ? !!g.world.isIndoors(p.x, p.z) : null,
         entrance_height: Math.round(g.world.heightAt(entry[0], entry[1] - 1.2) * 10) / 10,
       };
