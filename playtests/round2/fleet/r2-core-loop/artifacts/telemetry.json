@@ -1,0 +1,5 @@
+{
+  "scenario": "core_loop",
+  "ok": false,
+  "error": "ReferenceError: accept is not defined\n    at /app/scenario.cjs:138:21"
+}

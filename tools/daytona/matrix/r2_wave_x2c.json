@@ -1,0 +1,4 @@
+[
+  { "name": "qa-day-x-b38-c", "scenario": "b38_loot", "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "b38_loot_c", "budget": "20m", "scenario_timeout": 780 },
+  { "name": "qa-day-x-b38-e", "scenario": "b38_loot", "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "b38_loot_e", "budget": "20m", "scenario_timeout": 780 }
+]

@@ -1,0 +1,224 @@
+{
+ "commit_under_test": "df5088e",
+ "baseline_commit": "ffd78fc",
+ "warm_snapshot": "wow-pt-warm-08007833a9",
+ "clocks": "all *_s fields are wall-clock; fps is wall-counted rAF frames",
+ "perf_locked_df5088e_run1": [
+  {
+   "tier": "full",
+   "effective_mpix": 0.92,
+   "render_scale": 1,
+   "idle_fps": 1.6,
+   "idle_fps_per_mpix": 1.7,
+   "walk_fps": 1.5,
+   "tier_stayed_locked": true
+  },
+  {
+   "tier": "low",
+   "effective_mpix": 0.67,
+   "render_scale": 0.85,
+   "idle_fps": 2.1,
+   "idle_fps_per_mpix": 3.1,
+   "walk_fps": 2.2,
+   "tier_stayed_locked": true
+  },
+  {
+   "tier": "minimal",
+   "effective_mpix": 0.28,
+   "render_scale": 0.55,
+   "idle_fps": 3.7,
+   "idle_fps_per_mpix": 13.2,
+   "walk_fps": 3.9,
+   "tier_stayed_locked": true
+  }
+ ],
+ "perf_locked_df5088e_run2": [
+  {
+   "tier": "full",
+   "effective_mpix": 0.92,
+   "render_scale": 1,
+   "idle_fps": 1.6,
+   "idle_fps_per_mpix": 1.7,
+   "walk_fps": 1.6,
+   "tier_stayed_locked": true
+  },
+  {
+   "tier": "low",
+   "effective_mpix": 0.67,
+   "render_scale": 0.85,
+   "idle_fps": 2.4,
+   "idle_fps_per_mpix": 3.6,
+   "walk_fps": 2.5,
+   "tier_stayed_locked": true
+  },
+  {
+   "tier": "minimal",
+   "effective_mpix": 0.28,
+   "render_scale": 0.55,
+   "idle_fps": 4.1,
+   "idle_fps_per_mpix": 14.6,
+   "walk_fps": 4.4,
+   "tier_stayed_locked": true
+  }
+ ],
+ "fps_delta_verdict": "flat within +-0.4 fps; run-to-run noise at this SHA is 0.3-0.4 fps, so a 4-5% draw-call change is below the resolvable floor",
+ "draw_census": [
+  {
+   "pose": "spawn_vista",
+   "ffd78fc_calls": 391,
+   "ffd78fc_call_range": [
+    391,
+    391
+   ],
+   "df5088e_calls": 374,
+   "df5088e_call_range": [
+    374,
+    374
+   ],
+   "delta_calls": -17,
+   "delta_pct": -4.3,
+   "ffd78fc_triangles": 147286,
+   "df5088e_triangles": 147444,
+   "rep_spread_calls": 0,
+   "camera_y_at_df5088e": 3,
+   "canvas_px": "1280x720",
+   "effective_mpix": 0.92,
+   "perf_census_present": "ABSENT at this SHA"
+  },
+  {
+   "pose": "abbey_plaza",
+   "ffd78fc_calls": 382,
+   "ffd78fc_call_range": [
+    382,
+    382
+   ],
+   "df5088e_calls": 363,
+   "df5088e_call_range": [
+    363,
+    363
+   ],
+   "delta_calls": -19,
+   "delta_pct": -5.0,
+   "ffd78fc_triangles": 146466,
+   "df5088e_triangles": 146284,
+   "rep_spread_calls": 0,
+   "camera_y_at_df5088e": 4.8,
+   "canvas_px": "1280x720",
+   "effective_mpix": 0.92,
+   "perf_census_present": "ABSENT at this SHA"
+  },
+  {
+   "pose": "mine_road",
+   "ffd78fc_calls": 146,
+   "ffd78fc_call_range": [
+    146,
+    146
+   ],
+   "df5088e_calls": 142,
+   "df5088e_call_range": [
+    142,
+    142
+   ],
+   "delta_calls": -4,
+   "delta_pct": -2.7,
+   "ffd78fc_triangles": 112158,
+   "df5088e_triangles": 112160,
+   "rep_spread_calls": 0,
+   "camera_y_at_df5088e": 3.2,
+   "canvas_px": "1280x720",
+   "effective_mpix": 0.92,
+   "perf_census_present": "ABSENT at this SHA"
+  },
+  {
+   "pose": "mine_yard",
+   "ffd78fc_calls": 120,
+   "ffd78fc_call_range": [
+    120,
+    120
+   ],
+   "df5088e_calls": 111,
+   "df5088e_call_range": [
+    111,
+    111
+   ],
+   "delta_calls": -9,
+   "delta_pct": -7.5,
+   "ffd78fc_triangles": 110160,
+   "df5088e_triangles": 110152,
+   "rep_spread_calls": 0,
+   "camera_y_at_df5088e": 3.3,
+   "canvas_px": "1280x720",
+   "effective_mpix": 0.92,
+   "perf_census_present": "ABSENT at this SHA"
+  },
+  {
+   "pose": "mine_chamber",
+   "ffd78fc_calls": 75,
+   "ffd78fc_call_range": [
+    75,
+    75
+   ],
+   "df5088e_calls": 76,
+   "df5088e_call_range": [
+    76,
+    76
+   ],
+   "delta_calls": 1,
+   "delta_pct": 1.3,
+   "ffd78fc_triangles": 97890,
+   "df5088e_triangles": 98476,
+   "rep_spread_calls": 0,
+   "camera_y_at_df5088e": -0.9,
+   "canvas_px": "1280x720",
+   "effective_mpix": 0.92,
+   "perf_census_present": "ABSENT at this SHA"
+  }
+ ],
+ "draw_census_noise": "rep-to-rep spread inside ONE run of ONE sha reaches 0 draw calls; only the poses whose delta exceeds that spread are claimed (spawn, abbey)",
+ "save_isolation_run1": {
+  "abbey_plaza": "not-recorded (scenario did not call assertFreshBoot)",
+  "boot": "not-recorded (scenario did not call assertFreshBoot)",
+  "bridge_shot": "not-recorded (scenario did not call assertFreshBoot)",
+  "defias_vineyard": "not-recorded (scenario did not call assertFreshBoot)",
+  "kobold_candle_flee": "not-recorded (scenario did not call assertFreshBoot)",
+  "lighting_daynight": "enforced",
+  "mine_interior": "not-recorded (scenario did not call assertFreshBoot)",
+  "perf_locked": "enforced"
+ },
+ "save_isolation_run2": {
+  "abbey_plaza": "enforced",
+  "boot": "not-recorded (scenario did not call assertFreshBoot)",
+  "bridge_shot": "enforced",
+  "perf_locked": "enforced"
+ },
+ "teardown": {
+  "run1": {
+   "verified": true,
+   "polled_s": 5.7,
+   "attempts": 2,
+   "total_alive": 0,
+   "ours_alive": [],
+   "ours_settling": [],
+   "other_alive": []
+  },
+  "run2": {
+   "verified": true,
+   "polled_s": 5.3,
+   "attempts": 2,
+   "total_alive": 0,
+   "ours_alive": [],
+   "ours_settling": [],
+   "other_alive": []
+  }
+ },
+ "new_regression": {
+  "id_candidate": "gm.setTimeOfDay unit mismatch",
+  "severity": "P1",
+  "attribution": "game",
+  "evidence": "lighting_daynight/telemetry.json unit_test: gm(12) returned 12, night_diffs [] (identical to night on all 8 fields), noon field_diffs 8/8, veil opacity 0"
+ },
+ "b27": "FIXED \u2014 contract_tier/contract_fps present in state().quality at df5088e",
+ "b33": "static AND temporal periodicity oracles both negative at the four poses tested; Director visual finding stands, oracle cannot clear it",
+ "baseline_matrix_source": "docs/QA_FLEET_INTERIM.md + playtests/round1_interim/wave_summary.json (ffd78fc idle fps 1.6 / 2.4 / 4.0 at 0.92 / 0.67 / 0.28 Mpx)",
+ "perf_census_availability": "ABSENT at both ffd78fc and df5088e (field recorded per pose); window.__PERF_CENSUS__ first appears at 81d41e6"
+}

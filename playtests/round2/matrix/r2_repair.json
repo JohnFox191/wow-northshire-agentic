@@ -1,0 +1,4 @@
+[
+  { "name": "r2b-core-loop", "scenario": "core_loop", "budget": "22m", "scenario_timeout": 500, "env": { "CL_KILL_BUDGET": "150" } },
+  { "name": "r2b-b35", "scenario": "b35_bag", "budget": "16m", "scenario_timeout": 260 }
+]

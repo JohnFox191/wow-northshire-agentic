@@ -1,0 +1,1130 @@
+{
+  "scenario": "core_loop",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "own_dist_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "served_matches_own_dist": "VERIFIED",
+    "src_stamp": null,
+    "clock": "presence, clock-independent"
+  },
+  "save_isolation": "enforced",
+  "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+  "canvas": {
+    "canvas_px": "704x396",
+    "css_px": "1280x720",
+    "render_scale": 0.55,
+    "effective_mpix": 0.28
+  },
+  "clock_legend": {
+    "wall": "Date.now ms",
+    "sim": "game.time",
+    "frames": "counted rAF frames"
+  },
+  "errors_from_game_before_qa": [],
+  "errors_all": [],
+  "duration_s_wall": 355,
+  "sentinels": "present-and-empty",
+  "sentinel_rows": [],
+  "unmeasurable": "harness: no mob died at all, see per-kill records (auto-attack asserted, so not a zero-swing artifact)",
+  "ok": false,
+  "verdict_class": "core_loop",
+  "gate": {
+    "statement": "quest accept -> Level 2, XP earned through shipped paths only",
+    "clock": "sim = window.__game.time (clamped dt); wall = Date.now",
+    "level_start": 1,
+    "level_end": 1,
+    "sim_seconds_accept_to_level2": "UNMEASURED (level 2 not reached)",
+    "wall_seconds_combat_phase": 342.9,
+    "kills_required_for_level2": 0,
+    "grantXp_used": false,
+    "xp_route_honesty": "quest turn-in (a_threat_within) + real mob kills. No gm.grantXp anywhere. Locomotion is teleport-assisted when a target is >5 m away, which changes the wall time a player would spend walking and changes no damage, XP or death.",
+    "reading": "UNMEASURED: no mobs to fight (pose/spawn problem)"
+  },
+  "xp_arithmetic": {
+    "xp_needed_to_leave_level1": 400,
+    "xp_from_quests_earned": 40,
+    "xp_per_kill_observed": [],
+    "kills_to_level1_2_estimate": null,
+    "note": "publishes the arithmetic so \"not reached in the sandbox\" can be read as a frame-rate limit or a pacing problem by anyone, not only by whoever ran it"
+  },
+  "quest_1": {
+    "accept": true,
+    "talk": true,
+    "turn_in": true,
+    "quests_done": 1
+  },
+  "kills": [
+    {
+      "target": "defias_thug_39",
+      "name": "Defias Thug",
+      "died": false,
+      "fled": false,
+      "abandoned": null,
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 0,
+      "ttk_sim_s": 21,
+      "ttk_wall_s": 78.5,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 55,
+        "state": "attack",
+        "x": 73.4,
+        "z": 56,
+        "dist": 1.84
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 7,
+        "screen": [
+          653,
+          350
+        ]
+      }
+    },
+    {
+      "target": "defias_thug_38",
+      "name": "Defias Thug",
+      "died": false,
+      "fled": false,
+      "abandoned": null,
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 0,
+      "ttk_sim_s": 22.7,
+      "ttk_wall_s": 152.6,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 120,
+        "state": "attack",
+        "x": 76.4,
+        "z": 58.5,
+        "dist": 2.08
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 5,
+        "screen": [
+          681,
+          456
+        ]
+      }
+    },
+    {
+      "target": "defias_thug_37",
+      "engaged": false,
+      "click": {
+        "clicked": false,
+        "settled": false,
+        "samples": 8,
+        "reason": "projected point out of bounds",
+        "screen": [
+          1657,
+          403
+        ]
+      }
+    },
+    {
+      "target": "defias_thug_35",
+      "name": "Defias Thug",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 161.6,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 120,
+        "state": "idle",
+        "x": 75.9,
+        "z": 47.3,
+        "dist": 10.07
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 4,
+        "screen": [
+          1040,
+          294
+        ]
+      }
+    },
+    {
+      "target": "defias_thug_36",
+      "engaged": false,
+      "click": {
+        "clicked": false,
+        "settled": true,
+        "samples": 5,
+        "reason": "projected point out of bounds",
+        "screen": [
+          1362,
+          305
+        ]
+      }
+    },
+    {
+      "target": "defias_thug_41",
+      "engaged": false,
+      "click": {
+        "clicked": false,
+        "settled": true,
+        "samples": 3,
+        "reason": "no in-front projection"
+      }
+    },
+    {
+      "target": "garrick_padfoot_40",
+      "engaged": false,
+      "click": {
+        "clicked": false,
+        "settled": true,
+        "samples": 5,
+        "reason": "no in-front projection"
+      }
+    },
+    {
+      "target": "timber_wolf_31",
+      "name": "Timber Wolf",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 174,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 72,
+        "state": "wander",
+        "x": 38.4,
+        "z": -38.2,
+        "dist": 102.17
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 2,
+        "screen": [
+          981,
+          230
+        ]
+      }
+    },
+    {
+      "target": "young_wolf_32",
+      "name": "Young Wolf",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 180.1,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 52,
+        "state": "wander",
+        "x": 28,
+        "z": -35.3,
+        "dist": 103.71
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 7,
+        "screen": [
+          856,
+          211
+        ]
+      }
+    },
+    {
+      "target": "young_wolf_34",
+      "name": "Young Wolf",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 186.3,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 52,
+        "state": "wander",
+        "x": 45.3,
+        "z": -44.5,
+        "dist": 105.96
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 8,
+        "screen": [
+          1007,
+          237
+        ]
+      }
+    },
+    {
+      "target": "kobold_worker_19",
+      "name": "Kobold Worker",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 192.3,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 110,
+        "state": "wander",
+        "x": 30.3,
+        "z": -71,
+        "dist": 135.77
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 6,
+        "screen": [
+          963,
+          223
+        ]
+      }
+    },
+    {
+      "target": "kobold_vermin_3",
+      "name": "Kobold Vermin",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.7,
+      "ttk_wall_s": 198.9,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 65,
+        "state": "wander",
+        "x": -10,
+        "z": -33.8,
+        "dist": 124.39
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 7,
+        "screen": [
+          660,
+          200
+        ]
+      }
+    },
+    {
+      "target": "kobold_vermin_2",
+      "name": "Kobold Vermin",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 204.6,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 65,
+        "state": "idle",
+        "x": 5.1,
+        "z": -49.7,
+        "dist": 127.64
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 6,
+        "screen": [
+          784,
+          200
+        ]
+      }
+    },
+    {
+      "target": "kobold_vermin_6",
+      "name": "Kobold Vermin",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 209.9,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 65,
+        "state": "wander",
+        "x": 12.1,
+        "z": -58.4,
+        "dist": 131.55
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 5,
+        "screen": [
+          837,
+          199
+        ]
+      }
+    },
+    {
+      "target": "kobold_vermin_1",
+      "name": "Kobold Vermin",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 215.1,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 65,
+        "state": "wander",
+        "x": -6.8,
+        "z": -49,
+        "dist": 133.95
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 5,
+        "screen": [
+          736,
+          198
+        ]
+      }
+    },
+    {
+      "target": "kobold_vermin_4",
+      "name": "Kobold Vermin",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 220.9,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 65,
+        "state": "wander",
+        "x": -12.4,
+        "z": -53.1,
+        "dist": 140.62
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 6,
+        "screen": [
+          727,
+          199
+        ]
+      }
+    },
+    {
+      "target": "kobold_vermin_5",
+      "name": "Kobold Vermin",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 227,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 65,
+        "state": "wander",
+        "x": -6.9,
+        "z": -59.2,
+        "dist": 142.24
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 7,
+        "screen": [
+          767,
+          199
+        ]
+      }
+    },
+    {
+      "target": "kobold_worker_13",
+      "name": "Kobold Worker",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 232.2,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 110,
+        "state": "wander",
+        "x": -13.1,
+        "z": -66.7,
+        "dist": 151.94
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 5,
+        "screen": [
+          763,
+          196
+        ]
+      }
+    },
+    {
+      "target": "kobold_vermin_9",
+      "name": "Kobold Vermin",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 237.7,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 65,
+        "state": "wander",
+        "x": -9.7,
+        "z": -70.8,
+        "dist": 153.4
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 6,
+        "screen": [
+          786,
+          198
+        ]
+      }
+    },
+    {
+      "target": "kobold_worker_12",
+      "name": "Kobold Worker",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 243.3,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 110,
+        "state": "idle",
+        "x": -10.7,
+        "z": -74.2,
+        "dist": 156.8
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 6,
+        "screen": [
+          786,
+          197
+        ]
+      }
+    },
+    {
+      "target": "kobold_vermin_8",
+      "name": "Kobold Vermin",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 249,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 65,
+        "state": "idle",
+        "x": -7.8,
+        "z": -74.7,
+        "dist": 155.66
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 6,
+        "screen": [
+          799,
+          197
+        ]
+      }
+    },
+    {
+      "target": "kobold_worker_11",
+      "name": "Kobold Worker",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 254.9,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 110,
+        "state": "idle",
+        "x": -13.3,
+        "z": -77.2,
+        "dist": 160.73
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 6,
+        "screen": [
+          784,
+          197
+        ]
+      }
+    },
+    {
+      "target": "kobold_worker_20",
+      "name": "Kobold Worker",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 261.3,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 110,
+        "state": "wander",
+        "x": 24.3,
+        "z": -70.6,
+        "dist": 137.47
+      },
+      "click_projection": {
+        "settled": false,
+        "samples": 8,
+        "screen": [
+          939,
+          209
+        ]
+      }
+    },
+    {
+      "target": "kobold_worker_18",
+      "name": "Kobold Worker",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 267.2,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 110,
+        "state": "wander",
+        "x": 31.9,
+        "z": -76.8,
+        "dist": 140.76
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 7,
+        "screen": [
+          981,
+          224
+        ]
+      }
+    },
+    {
+      "target": "kobold_worker_16",
+      "name": "Kobold Worker",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 273.4,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 110,
+        "state": "wander",
+        "x": 27.7,
+        "z": -80.5,
+        "dist": 145.59
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 7,
+        "screen": [
+          977,
+          222
+        ]
+      }
+    },
+    {
+      "target": "kobold_worker_17",
+      "name": "Kobold Worker",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 279.6,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 110,
+        "state": "idle",
+        "x": 26.8,
+        "z": -82.3,
+        "dist": 147.59
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 7,
+        "screen": [
+          966,
+          216
+        ]
+      }
+    },
+    {
+      "target": "kobold_worker_14",
+      "name": "Kobold Worker",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 285.1,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 110,
+        "state": "idle",
+        "x": -16.6,
+        "z": -64.1,
+        "dist": 151.9
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 6,
+        "screen": [
+          739,
+          196
+        ]
+      }
+    },
+    {
+      "target": "kobold_vermin_10",
+      "name": "Kobold Vermin",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 290.8,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 65,
+        "state": "wander",
+        "x": -18.2,
+        "z": -65.9,
+        "dist": 154.3
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 6,
+        "screen": [
+          732,
+          197
+        ]
+      }
+    },
+    {
+      "target": "kobold_vermin_7",
+      "name": "Kobold Vermin",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 296.4,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 65,
+        "state": "wander",
+        "x": -18.8,
+        "z": -71.6,
+        "dist": 159.24
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 6,
+        "screen": [
+          744,
+          197
+        ]
+      }
+    },
+    {
+      "target": "kobold_worker_15",
+      "name": "Kobold Worker",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.7,
+      "ttk_wall_s": 302.4,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 110,
+        "state": "idle",
+        "x": -18.2,
+        "z": -72.3,
+        "dist": 159.46
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 6,
+        "screen": [
+          753,
+          197
+        ]
+      }
+    },
+    {
+      "target": "timber_wolf_29",
+      "engaged": false,
+      "click": {
+        "clicked": false,
+        "settled": true,
+        "samples": 5,
+        "reason": "no in-front projection"
+      }
+    },
+    {
+      "target": "young_wolf_30",
+      "name": "Young Wolf",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 309.5,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 52,
+        "state": "idle",
+        "x": -30.8,
+        "z": -44.4,
+        "dist": 146.54
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 2,
+        "screen": [
+          615,
+          176
+        ]
+      }
+    },
+    {
+      "target": "timber_wolf_33",
+      "engaged": false,
+      "click": {
+        "clicked": false,
+        "settled": true,
+        "samples": 6,
+        "reason": "no in-front projection"
+      }
+    },
+    {
+      "target": "kobold_laborer_22",
+      "engaged": false,
+      "click": {
+        "clicked": false,
+        "settled": true,
+        "samples": 8,
+        "reason": "no in-front projection"
+      }
+    },
+    {
+      "target": "kobold_laborer_28",
+      "engaged": false,
+      "click": {
+        "clicked": false,
+        "settled": true,
+        "samples": 7,
+        "reason": "no in-front projection"
+      }
+    },
+    {
+      "target": "kobold_laborer_24",
+      "engaged": false,
+      "click": {
+        "clicked": false,
+        "settled": true,
+        "samples": 8,
+        "reason": "no in-front projection"
+      }
+    },
+    {
+      "target": "kobold_laborer_23",
+      "engaged": false,
+      "click": {
+        "clicked": false,
+        "settled": false,
+        "samples": 8,
+        "reason": "no in-front projection"
+      }
+    },
+    {
+      "target": "kobold_laborer_21",
+      "name": "Kobold Laborer",
+      "died": false,
+      "fled": false,
+      "abandoned": "walked out of reach after 2 teleport closes — abandoned rather than spend the budget chasing (the id is blacklisted, never retried)",
+      "auto_attack_before": true,
+      "auto_attack_after": true,
+      "attack_restored_by_driver": false,
+      "closed_by_teleport": 3,
+      "ttk_sim_s": 0.6,
+      "ttk_wall_s": 333.3,
+      "xp_before": 40,
+      "xp_after": 40,
+      "xp_from_this_kill": 0,
+      "last_seen": {
+        "present": true,
+        "alive": true,
+        "hp": 135,
+        "state": "wander",
+        "x": 8.5,
+        "z": -124.1,
+        "dist": 193.1
+      },
+      "click_projection": {
+        "settled": true,
+        "samples": 2,
+        "screen": [
+          1031,
+          185
+        ]
+      }
+    },
+    {
+      "target": "kobold_laborer_26",
+      "engaged": false,
+      "click": {
+        "clicked": false,
+        "settled": true,
+        "samples": 7,
+        "reason": "no in-front projection"
+      }
+    },
+    {
+      "target": "kobold_laborer_25",
+      "engaged": false,
+      "click": {
+        "clicked": false,
+        "settled": true,
+        "samples": 2,
+        "reason": "no in-front projection"
+      }
+    },
+    {
+      "target": "kobold_laborer_27",
+      "engaged": false,
+      "click": {
+        "clicked": false,
+        "settled": true,
+        "samples": 8,
+        "reason": "no in-front projection"
+      }
+    },
+    {
+      "no_target": "no living mob in the snapshot"
+    }
+  ],
+  "auto_attack_note": "B36: auto-attack ships ON and Digit1 is Charge, so it is ASSERTED before and after targeting and never \"recovered\" by a keypress. A press there fires an ability and can toggle AA off, which is how a zero-swing player gets manufactured."
+}

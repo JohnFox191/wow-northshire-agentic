@@ -1,0 +1,185 @@
+{
+ "rest_camera": {
+  "pitch_deg": -14.09,
+  "yaw_deg": -180,
+  "forward": [
+   0,
+   -0.24,
+   -0.97
+  ],
+  "cam_pos": [
+   -12,
+   3.04,
+   59.3
+  ],
+  "rotation_x": -0.2459,
+  "rotation_y": 0,
+  "type": "PerspectiveCamera"
+ },
+ "aim_sweep": [
+  {
+   "command": {
+    "commanded_face": [
+     18,
+     52
+    ],
+    "commanded_up": 0,
+    "teleport_returned": "undefined"
+   },
+   "after_12_frames": {
+    "pitch_deg": -14.1,
+    "yaw_deg": 90.1,
+    "forward": [
+     0.97,
+     -0.24,
+     0
+    ],
+    "cam_pos": [
+     -19.2,
+     3.04,
+     52
+    ],
+    "rotation_x": -1.5669,
+    "rotation_y": -1.3247,
+    "type": "PerspectiveCamera"
+   }
+  },
+  {
+   "command": {
+    "commanded_face": [
+     18,
+     52
+    ],
+    "commanded_up": 15,
+    "teleport_returned": "undefined"
+   },
+   "after_12_frames": {
+    "pitch_deg": -14.09,
+    "yaw_deg": 90,
+    "forward": [
+     0.97,
+     -0.24,
+     0
+    ],
+    "cam_pos": [
+     -19.3,
+     3.04,
+     52
+    ],
+    "rotation_x": -1.5708,
+    "rotation_y": -1.3249,
+    "type": "PerspectiveCamera"
+   }
+  },
+  {
+   "command": {
+    "commanded_face": [
+     18,
+     52
+    ],
+    "commanded_up": 45,
+    "teleport_returned": "undefined"
+   },
+   "after_12_frames": {
+    "pitch_deg": -14.09,
+    "yaw_deg": 90,
+    "forward": [
+     0.97,
+     -0.24,
+     0
+    ],
+    "cam_pos": [
+     -19.3,
+     3.04,
+     52
+    ],
+    "rotation_x": -1.5708,
+    "rotation_y": -1.3249,
+    "type": "PerspectiveCamera"
+   }
+  },
+  {
+   "command": {
+    "commanded_face": [
+     18,
+     52
+    ],
+    "commanded_up": 70,
+    "teleport_returned": "undefined"
+   },
+   "after_12_frames": {
+    "pitch_deg": -14.09,
+    "yaw_deg": 90,
+    "forward": [
+     0.97,
+     -0.24,
+     0
+    ],
+    "cam_pos": [
+     -19.3,
+     3.04,
+     52
+    ],
+    "rotation_x": -1.5708,
+    "rotation_y": -1.3249,
+    "type": "PerspectiveCamera"
+   }
+  },
+  {
+   "command": {
+    "commanded_face": [
+     -12,
+     82
+    ],
+    "commanded_up": 0,
+    "teleport_returned": "undefined"
+   },
+   "after_12_frames": {
+    "pitch_deg": -14.1,
+    "yaw_deg": 0,
+    "forward": [
+     0,
+     -0.24,
+     0.97
+    ],
+    "cam_pos": [
+     -12,
+     3.04,
+     44.8
+    ],
+    "rotation_x": -2.8955,
+    "rotation_y": -0.0007,
+    "type": "PerspectiveCamera"
+   }
+  },
+  {
+   "command": {
+    "commanded_face": [
+     18,
+     82
+    ],
+    "commanded_up": 45,
+    "teleport_returned": "undefined"
+   },
+   "after_12_frames": {
+    "pitch_deg": -14.09,
+    "yaw_deg": 45,
+    "forward": [
+     0.69,
+     -0.24,
+     0.69
+    ],
+    "cam_pos": [
+     -17.1,
+     3.04,
+     46.9
+    ],
+    "rotation_x": -2.8006,
+    "rotation_y": -0.7555,
+    "type": "PerspectiveCamera"
+   }
+  }
+ ],
+ "errors": [],
+ "how_to_read": "pitch_deg is the camera world forward (local -Z) elevation after 12 settled frames; negative looks down. If pitch_deg is identical for every command, the rig fixes the pitch and no aim call available to a driver can raise it — which decides whether sky-side geometry is observable in normal play at all."
+}

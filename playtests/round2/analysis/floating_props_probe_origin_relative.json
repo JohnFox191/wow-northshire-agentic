@@ -1,0 +1,518 @@
+{
+ "out": {
+  "threshold_m": 1,
+  "named_groups_scanned": 206,
+  "player": {
+   "x": -12,
+   "y": -0.33,
+   "z": 52
+  },
+  "floating_above_threshold": [
+   {
+    "path": "scene/props_11",
+    "meshes": 1,
+    "minY": 34.19,
+    "maxY": 38.19,
+    "colors": [
+     "#6f8ea8"
+    ],
+    "centre_xz": [
+     -193,
+     null
+    ],
+    "size": [
+     22,
+     4,
+     null
+    ]
+   },
+   {
+    "path": "scene/waterfall",
+    "meshes": 17,
+    "minY": 18.33,
+    "maxY": 40.42,
+    "colors": [
+     "#b4a591",
+     "#a89b88",
+     "#bfb09a",
+     "#b7a994"
+    ],
+    "centre_xz": [
+     31.8,
+     null
+    ],
+    "size": [
+     38.9,
+     22.1,
+     null
+    ]
+   },
+   {
+    "path": "scene/abbey_5",
+    "meshes": 1,
+    "minY": 9.5,
+    "maxY": 15.89,
+    "colors": [
+     "#ffffff"
+    ],
+    "centre_xz": [
+     0,
+     null
+    ],
+    "size": [
+     32.5,
+     6.4,
+     null
+    ]
+   },
+   {
+    "path": "scene/abbey_9",
+    "meshes": 1,
+    "minY": 8.23,
+    "maxY": 11.96,
+    "colors": [
+     "#e8d8b4"
+    ],
+    "centre_xz": [
+     0,
+     null
+    ],
+    "size": [
+     9.1,
+     3.7,
+     null
+    ]
+   },
+   {
+    "path": "scene/merged:mine_roofTile",
+    "meshes": 1,
+    "minY": 7.45,
+    "maxY": 7.98,
+    "colors": [
+     "#7d3826"
+    ],
+    "centre_xz": [
+     15,
+     null
+    ],
+    "size": [
+     1.9,
+     0.5,
+     null
+    ]
+   },
+   {
+    "path": "scene/mine_6",
+    "meshes": 1,
+    "minY": 6.48,
+    "maxY": 9.98,
+    "colors": [
+     "#ffffff"
+    ],
+    "centre_xz": [
+     8,
+     null
+    ],
+    "size": [
+     9.4,
+     3.5,
+     null
+    ]
+   },
+   {
+    "path": "scene/vineyard_3",
+    "meshes": 1,
+    "minY": 6.32,
+    "maxY": 9.87,
+    "colors": [
+     "#59393a"
+    ],
+    "centre_xz": [
+     84,
+     null
+    ],
+    "size": [
+     17,
+     3.5,
+     null
+    ]
+   },
+   {
+    "path": "scene/abbey_8",
+    "meshes": 1,
+    "minY": 5.77,
+    "maxY": 7.27,
+    "colors": [
+     "#2f4e9c"
+    ],
+    "centre_xz": [
+     0,
+     null
+    ],
+    "size": [
+     12.5,
+     1.5,
+     null
+    ]
+   },
+   {
+    "path": "scene/blockade_1",
+    "meshes": 1,
+    "minY": 5.66,
+    "maxY": 6.96,
+    "colors": [
+     "#cbb48a"
+    ],
+    "centre_xz": [
+     118,
+     null
+    ],
+    "size": [
+     3,
+     1.3,
+     null
+    ]
+   },
+   {
+    "path": "scene/merged:mine_timber_wx",
+    "meshes": 1,
+    "minY": 4.78,
+    "maxY": 6.42,
+    "colors": [
+     "#5f4221"
+    ],
+    "centre_xz": [
+     -5.9,
+     null
+    ],
+    "size": [
+     2,
+     1.6,
+     null
+    ]
+   },
+   {
+    "path": "scene/merged:mine_ore",
+    "meshes": 1,
+    "minY": 4.58,
+    "maxY": 4.81,
+    "colors": [
+     "#cfd6da"
+    ],
+    "centre_xz": [
+     -4.7,
+     null
+    ],
+    "size": [
+     1.2,
+     0.2,
+     null
+    ]
+   },
+   {
+    "path": "scene/spoil/timber debris from the mine mouth",
+    "meshes": 7,
+    "minY": 4.57,
+    "maxY": 6.9,
+    "colors": [
+     "#8a5a2b",
+     "#5f4221",
+     "#0b0908",
+     "#cfd6da"
+    ],
+    "centre_xz": [
+     -5.6,
+     null
+    ],
+    "size": [
+     4.8,
+     2.3,
+     null
+    ]
+   },
+   {
+    "path": "scene/merged:mine_timber",
+    "meshes": 1,
+    "minY": 4.57,
+    "maxY": 6.9,
+    "colors": [
+     "#8a5a2b"
+    ],
+    "centre_xz": [
+     -5.7,
+     null
+    ],
+    "size": [
+     4.3,
+     2.3,
+     null
+    ]
+   },
+   {
+    "path": "scene/merged:mine_dark",
+    "meshes": 1,
+    "minY": 4.57,
+    "maxY": 6.31,
+    "colors": [
+     "#0b0908"
+    ],
+    "centre_xz": [
+     -6.1,
+     null
+    ],
+    "size": [
+     1.7,
+     1.7,
+     null
+    ]
+   },
+   {
+    "path": "scene/merged:mine_iron",
+    "meshes": 1,
+    "minY": 4.57,
+    "maxY": 5.84,
+    "colors": [
+     "#6b6f74"
+    ],
+    "centre_xz": [
+     -6,
+     null
+    ],
+    "size": [
+     1.5,
+     1.3,
+     null
+    ]
+   },
+   {
+    "path": "scene/merged:mine_rock",
+    "meshes": 1,
+    "minY": 4.57,
+    "maxY": 5.58,
+    "colors": [
+     "#8a929a"
+    ],
+    "centre_xz": [
+     -5.4,
+     null
+    ],
+    "size": [
+     4.2,
+     1,
+     null
+    ]
+   },
+   {
+    "path": "scene/merged:mine_spoil",
+    "meshes": 1,
+    "minY": 4.57,
+    "maxY": 5.7,
+    "colors": [
+     "#6b6353"
+    ],
+    "centre_xz": [
+     -5.6,
+     null
+    ],
+    "size": [
+     4.8,
+     1.1,
+     null
+    ]
+   },
+   {
+    "path": "scene/blockade",
+    "meshes": 2,
+    "minY": 4.36,
+    "maxY": 7.22,
+    "colors": [
+     "#ffffff",
+     "#cbb48a"
+    ],
+    "centre_xz": [
+     118.3,
+     null
+    ],
+    "size": [
+     8.7,
+     2.9,
+     null
+    ]
+   },
+   {
+    "path": "scene/blockade_0",
+    "meshes": 1,
+    "minY": 4.36,
+    "maxY": 7.22,
+    "colors": [
+     "#ffffff"
+    ],
+    "centre_xz": [
+     118.3,
+     null
+    ],
+    "size": [
+     8.7,
+     2.9,
+     null
+    ]
+   },
+   {
+    "path": "scene/merged:abbey_flame",
+    "meshes": 1,
+    "minY": 3.36,
+    "maxY": 3.47,
+    "colors": [
+     "#ffcc66"
+    ],
+    "centre_xz": [
+     10.2,
+     null
+    ],
+    "size": [
+     0.1,
+     0.1,
+     null
+    ]
+   },
+   {
+    "path": "scene/merged:abbey_flame",
+    "meshes": 1,
+    "minY": 3.27,
+    "maxY": 3.78,
+    "colors": [
+     "#ffcc66"
+    ],
+    "centre_xz": [
+     5.9,
+     null
+    ],
+    "size": [
+     1.1,
+     0.5,
+     null
+    ]
+   },
+   {
+    "path": "scene/abbey_13",
+    "meshes": 1,
+    "minY": 3.22,
+    "maxY": 4.72,
+    "colors": [
+     "#cbb48a"
+    ],
+    "centre_xz": [
+     0,
+     null
+    ],
+    "size": [
+     3.6,
+     1.5,
+     null
+    ]
+   },
+   {
+    "path": "scene/merged:abbey_wax",
+    "meshes": 1,
+    "minY": 3.2,
+    "maxY": 3.38,
+    "colors": [
+     "#e8dfc0"
+    ],
+    "centre_xz": [
+     10.2,
+     null
+    ],
+    "size": [
+     0.1,
+     0.2,
+     null
+    ]
+   },
+   {
+    "path": "scene/merged:abbey_flame",
+    "meshes": 1,
+    "minY": 3.15,
+    "maxY": 3.66,
+    "colors": [
+     "#ffcc66"
+    ],
+    "centre_xz": [
+     1.6,
+     null
+    ],
+    "size": [
+     1.1,
+     0.5,
+     null
+    ]
+   },
+   {
+    "path": "scene/merged:abbey_wax",
+    "meshes": 1,
+    "minY": 3.09,
+    "maxY": 3.68,
+    "colors": [
+     "#e8dfc0"
+    ],
+    "centre_xz": [
+     5.9,
+     null
+    ],
+    "size": [
+     1.1,
+     0.6,
+     null
+    ]
+   }
+  ],
+  "highest_sitting_on_ground": 126,
+  "scene_root_children": [
+   {
+    "name": "Group",
+    "kids": 8
+   },
+   {
+    "name": "DirectionalLight",
+    "kids": 0
+   },
+   {
+    "name": "Object3D",
+    "kids": 0
+   },
+   {
+    "name": "HemisphereLight",
+    "kids": 0
+   },
+   {
+    "name": "AmbientLight",
+    "kids": 0
+   },
+   {
+    "name": "player",
+    "kids": 1
+   },
+   {
+    "name": "Group",
+    "kids": 28
+   },
+   {
+    "name": "Group",
+    "kids": 11
+   },
+   {
+    "name": "Group",
+    "kids": 41
+   },
+   {
+    "name": "Group",
+    "kids": 11
+   },
+   {
+    "name": "formaProps",
+    "kids": 19
+   }
+  ]
+ },
+ "errors": []
+}

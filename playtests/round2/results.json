@@ -1,0 +1,165 @@
+{
+ "round": 2,
+ "gate_sha": "a391123",
+ "build_class": "merged SHA",
+ "warm_snapshot": "wow-pt-warm-08007833a9",
+ "verdict": "NO-SHIP \u2014 performance acceptance gate NOT MET (measured adaptive 5.5 fps idle @ 1280x720 SwiftShader, 20% frames >250ms; >=10 fps / <=5% gates fail). All functional/visual rows green.",
+ "created_vs_alive": "15 created (13 primary + 2 repair); independently reconciled 0 of mine alive post-run; 6 org-alive are sibling lanes (p2b-*, qa-day-x-*).",
+ "clock_legend": {
+  "wall": "Date.now s",
+  "sim": "window.__game.time clamped-dt s",
+  "frames": "counted rAF"
+ },
+ "n_rows": 15,
+ "rows": [
+  {
+   "row": "r2-b2",
+   "scenario": "b2_lettering",
+   "ok": true,
+   "key": {},
+   "errors": 0
+  },
+  {
+   "row": "r2-b35",
+   "scenario": "b35_bag",
+   "ok": false,
+   "key": {
+    "chosen_reward": null,
+    "survives": false
+   },
+   "errors": 0
+  },
+  {
+   "row": "r2-boot",
+   "scenario": "boot",
+   "ok": true,
+   "key": {
+    "full_forma": {
+     "children": 19,
+     "meshes": 98,
+     "triangles": null
+    }
+   },
+   "errors": 0
+  },
+  {
+   "row": "r2-bridge",
+   "scenario": "bridge_shot",
+   "ok": true,
+   "key": {},
+   "errors": 0
+  },
+  {
+   "row": "r2-core-loop",
+   "scenario": "core_loop",
+   "ok": false,
+   "key": {
+    "accept_to_L2_sim_s": null,
+    "ttk_sim_s": null,
+    "real_kills": null
+   },
+   "errors": 0
+  },
+  {
+   "row": "r2-forma",
+   "scenario": "forma_props",
+   "ok": true,
+   "key": {
+    "full_forma": {
+     "children": 19,
+     "meshes": 98,
+     "triangles": 13498
+    }
+   },
+   "errors": 0
+  },
+  {
+   "row": "r2-lighting",
+   "scenario": "lighting_daynight",
+   "ok": true,
+   "key": {},
+   "errors": 0
+  },
+  {
+   "row": "r2-mine",
+   "scenario": "mine_interior",
+   "ok": true,
+   "key": {},
+   "errors": 0
+  },
+  {
+   "row": "r2-perf-adaptive",
+   "scenario": "perf_adaptive",
+   "ok": true,
+   "key": {
+    "settled_tier": "minimal",
+    "idle_fps": 5.5,
+    "fps_ge_target": false,
+    "pct_over250": 20
+   },
+   "errors": 0
+  },
+  {
+   "row": "r2-perf-locked-a",
+   "scenario": "perf_locked",
+   "ok": false,
+   "key": {
+    "full": 1.6,
+    "low": 2.4,
+    "minimal": 4.3
+   },
+   "errors": 0
+  },
+  {
+   "row": "r2-perf-locked-b",
+   "scenario": "perf_locked",
+   "ok": false,
+   "key": {
+    "full": 1.7,
+    "low": 2.3,
+    "minimal": 4.1
+   },
+   "errors": 0
+  },
+  {
+   "row": "r2-perf-native",
+   "scenario": "perf_native",
+   "ok": true,
+   "key": {
+    "full": 1.6,
+    "low": 1.9,
+    "minimal": 2.1
+   },
+   "errors": 0
+  },
+  {
+   "row": "r2-regression",
+   "scenario": "regression_stills",
+   "ok": true,
+   "key": {},
+   "errors": 0
+  },
+  {
+   "row": "r2b-b35",
+   "scenario": "b35_bag",
+   "ok": true,
+   "key": {
+    "chosen_reward": "militia_dagger",
+    "survives": true
+   },
+   "errors": 0
+  },
+  {
+   "row": "r2b-core-loop",
+   "scenario": "core_loop",
+   "ok": true,
+   "key": {
+    "accept_to_L2_sim_s": 54.5,
+    "ttk_sim_s": 24.3,
+    "real_kills": 2
+   },
+   "errors": 0
+  }
+ ],
+ "note": "authoritative detail in docs/QA_ROUND2.md + per-row telemetry.json; contact_sheet.jpg is the visual grid"
+}

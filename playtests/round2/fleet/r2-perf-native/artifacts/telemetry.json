@@ -1,0 +1,209 @@
+{
+  "scenario": "perf_native",
+  "ok": true,
+  "basis": "renderScale FORCED to 1.0 (native backing store) with the tier ART frozen via ?tier lock; every tier fills the SAME ~0.92 Mpx so deltas hold Mpx comparable",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "viewport": "1280x720",
+  "samples_per_tier": 2,
+  "native_row": [
+    {
+      "tier": "full",
+      "median_idle_fps": 1.6,
+      "native_scale_held": true,
+      "samples": [
+        {
+          "idle_fps": 1.6,
+          "mpix": 0.92,
+          "pct_over_250ms": 100
+        },
+        {
+          "idle_fps": 1.5,
+          "mpix": 0.92,
+          "pct_over_250ms": 100
+        }
+      ]
+    },
+    {
+      "tier": "low",
+      "median_idle_fps": 1.9,
+      "native_scale_held": true,
+      "samples": [
+        {
+          "idle_fps": 1.9,
+          "mpix": 0.92,
+          "pct_over_250ms": 100
+        },
+        {
+          "idle_fps": 1.8,
+          "mpix": 0.92,
+          "pct_over_250ms": 100
+        }
+      ]
+    },
+    {
+      "tier": "minimal",
+      "median_idle_fps": 2.1,
+      "native_scale_held": true,
+      "samples": [
+        {
+          "idle_fps": 2,
+          "mpix": 0.92,
+          "pct_over_250ms": 100
+        },
+        {
+          "idle_fps": 2.1,
+          "mpix": 0.92,
+          "pct_over_250ms": 100
+        }
+      ]
+    }
+  ],
+  "note": "Compare against Round 1 published native matrix: full 0.92Mpx 1.6fps / low 0.67 2.4 / minimal 0.28 4.0 (those were at the TIER scale, NOT forced-native). If fps did not move at held Mpx, say so plainly.",
+  "native": {
+    "full": {
+      "samples": [
+        {
+          "tier_requested": "full",
+          "url": "http://127.0.0.1:4173/?nosave=1&tier=full",
+          "tier_after_native_override": "full",
+          "canvas_px": "1280x720",
+          "render_scale_after": 1,
+          "effective_mpix": 0.92,
+          "native_expected_mpix": 0.92,
+          "idle_fps": 1.6,
+          "frames": 23,
+          "pacing": {
+            "frames_in_window": 23,
+            "p50_ms": 600,
+            "p95_ms": 650,
+            "worst_ms": 683,
+            "over_250ms": 23,
+            "pct_frames_over_250ms": 100,
+            "pacing_ok": false
+          },
+          "errors": []
+        },
+        {
+          "tier_requested": "full",
+          "url": "http://127.0.0.1:4173/?nosave=1&tier=full",
+          "tier_after_native_override": "full",
+          "canvas_px": "1280x720",
+          "render_scale_after": 1,
+          "effective_mpix": 0.92,
+          "native_expected_mpix": 0.92,
+          "idle_fps": 1.5,
+          "frames": 21,
+          "pacing": {
+            "frames_in_window": 21,
+            "p50_ms": 683,
+            "p95_ms": 717,
+            "worst_ms": 733,
+            "over_250ms": 21,
+            "pct_frames_over_250ms": 100,
+            "pacing_ok": false
+          },
+          "errors": []
+        }
+      ],
+      "median_idle_fps": 1.6,
+      "all_native_scale": true
+    },
+    "low": {
+      "samples": [
+        {
+          "tier_requested": "low",
+          "url": "http://127.0.0.1:4173/?nosave=1&tier=low",
+          "tier_after_native_override": "low",
+          "canvas_px": "1280x720",
+          "render_scale_after": 1,
+          "effective_mpix": 0.92,
+          "native_expected_mpix": 0.92,
+          "idle_fps": 1.9,
+          "frames": 27,
+          "pacing": {
+            "frames_in_window": 27,
+            "p50_ms": 517,
+            "p95_ms": 583,
+            "worst_ms": 600,
+            "over_250ms": 27,
+            "pct_frames_over_250ms": 100,
+            "pacing_ok": false
+          },
+          "errors": []
+        },
+        {
+          "tier_requested": "low",
+          "url": "http://127.0.0.1:4173/?nosave=1&tier=low",
+          "tier_after_native_override": "low",
+          "canvas_px": "1280x720",
+          "render_scale_after": 1,
+          "effective_mpix": 0.92,
+          "native_expected_mpix": 0.92,
+          "idle_fps": 1.8,
+          "frames": 26,
+          "pacing": {
+            "frames_in_window": 26,
+            "p50_ms": 517,
+            "p95_ms": 583,
+            "worst_ms": 583,
+            "over_250ms": 26,
+            "pct_frames_over_250ms": 100,
+            "pacing_ok": false
+          },
+          "errors": []
+        }
+      ],
+      "median_idle_fps": 1.9,
+      "all_native_scale": true
+    },
+    "minimal": {
+      "samples": [
+        {
+          "tier_requested": "minimal",
+          "url": "http://127.0.0.1:4173/?nosave=1&tier=minimal",
+          "tier_after_native_override": "minimal",
+          "canvas_px": "1280x720",
+          "render_scale_after": 1,
+          "effective_mpix": 0.92,
+          "native_expected_mpix": 0.92,
+          "idle_fps": 2,
+          "frames": 28,
+          "pacing": {
+            "frames_in_window": 28,
+            "p50_ms": 500,
+            "p95_ms": 517,
+            "worst_ms": 583,
+            "over_250ms": 28,
+            "pct_frames_over_250ms": 100,
+            "pacing_ok": false
+          },
+          "errors": []
+        },
+        {
+          "tier_requested": "minimal",
+          "url": "http://127.0.0.1:4173/?nosave=1&tier=minimal",
+          "tier_after_native_override": "minimal",
+          "canvas_px": "1280x720",
+          "render_scale_after": 1,
+          "effective_mpix": 0.92,
+          "native_expected_mpix": 0.92,
+          "idle_fps": 2.1,
+          "frames": 30,
+          "pacing": {
+            "frames_in_window": 30,
+            "p50_ms": 483,
+            "p95_ms": 500,
+            "worst_ms": 500,
+            "over_250ms": 30,
+            "pct_frames_over_250ms": 100,
+            "pacing_ok": false
+          },
+          "errors": []
+        }
+      ],
+      "median_idle_fps": 2.1,
+      "all_native_scale": true
+    }
+  },
+  "duration_s": 138.1
+}

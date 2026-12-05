@@ -1,0 +1,299 @@
+{
+  "scenario": "abbey_plaza",
+  "ok": true,
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "viewport": "1280x720",
+  "landmarks": {
+    "plaza": [
+      0,
+      22
+    ],
+    "tower": [
+      0,
+      -2
+    ]
+  },
+  "b2_adjudication": {
+    "hint": "LIKELY_FIXED",
+    "reason": "lower ⅔ carries detail (std 0.159) and frame detail 0.154 > 0.075 — not a flat near-camera plane",
+    "shot_to_look_at": "abbey_plaza_shipped.jpg",
+    "baseline_shot": "playtests/director_baseline/02_abbey_plaza.jpg",
+    "thresholds": {
+      "bottom_mean": 0.62,
+      "low_std": 0.075
+    },
+    "bands_shipped": {
+      "full": {
+        "mean": 0.279,
+        "std": 0.154,
+        "min": 0,
+        "max": 1,
+        "spread": 1
+      },
+      "top": {
+        "mean": 0.146,
+        "std": 0.124,
+        "min": 0,
+        "max": 0.999,
+        "spread": 0.999
+      },
+      "middle": {
+        "mean": 0.363,
+        "std": 0.056,
+        "min": 0.018,
+        "max": 0.964,
+        "spread": 0.946
+      },
+      "bottom": {
+        "mean": 0.328,
+        "std": 0.159,
+        "min": 0,
+        "max": 1,
+        "spread": 1
+      },
+      "lower_two_thirds": {
+        "mean": 0.363,
+        "std": 0.056,
+        "min": 0.018,
+        "max": 0.964,
+        "spread": 0.946
+      }
+    }
+  },
+  "boot_isolation_reason": "save-isolation: NOT-ENFORCEABLE (pre-B13 build)",
+  "save_isolation": "NOT-ENFORCEABLE",
+  "checks": {
+    "shipped_screenshot": true,
+    "hero_screenshot": true,
+    "zero_page_errors": true,
+    "zero_console_errors": true
+  },
+  "drive": [
+    {
+      "what": "boot_to_play",
+      "ok": true,
+      "info": {
+        "phase": "play"
+      }
+    },
+    {
+      "what": "webgl2",
+      "ok": true,
+      "info": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    {
+      "what": "camera_at_plaza",
+      "ok": true,
+      "info": {
+        "requested": [
+          0,
+          22
+        ],
+        "read_back": {
+          "x": 0,
+          "y": 1.5,
+          "z": 22,
+          "anim": "idle"
+        }
+      }
+    },
+    {
+      "what": "abbey_in_front",
+      "ok": true,
+      "info": {
+        "x": 639,
+        "y": 163,
+        "inFront": true
+      }
+    },
+    {
+      "what": "golden_hour",
+      "ok": true,
+      "info": [
+        "sun -> low amber",
+        "hemi sky -> warm",
+        "ambient -> warm",
+        "fog -> amber haze"
+      ]
+    },
+    {
+      "what": "b2_heuristic",
+      "ok": true,
+      "info": {
+        "hint": "LIKELY_FIXED",
+        "reason": "lower ⅔ carries detail (std 0.159) and frame detail 0.154 > 0.075 — not a flat near-camera plane"
+      }
+    }
+  ],
+  "screenshots": [
+    {
+      "at": "abbey_plaza_shipped",
+      "camera": {
+        "player": {
+          "x": 0,
+          "y": 1.5,
+          "z": 22,
+          "anim": "idle"
+        },
+        "tower_screen": {
+          "x": 639,
+          "y": 163,
+          "inFront": true
+        },
+        "version": "0.1.0-gameplay-3b",
+        "phase": "play",
+        "fps": 6
+      },
+      "file": "abbey_plaza_shipped.jpg",
+      "exists": true,
+      "bytes": 110721,
+      "bands": {
+        "full": {
+          "mean": 0.279,
+          "std": 0.154,
+          "min": 0,
+          "max": 1,
+          "spread": 1
+        },
+        "top": {
+          "mean": 0.146,
+          "std": 0.124,
+          "min": 0,
+          "max": 0.999,
+          "spread": 0.999
+        },
+        "middle": {
+          "mean": 0.363,
+          "std": 0.056,
+          "min": 0.018,
+          "max": 0.964,
+          "spread": 0.946
+        },
+        "bottom": {
+          "mean": 0.328,
+          "std": 0.159,
+          "min": 0,
+          "max": 1,
+          "spread": 1
+        },
+        "lower_two_thirds": {
+          "mean": 0.363,
+          "std": 0.056,
+          "min": 0.018,
+          "max": 0.964,
+          "spread": 0.946
+        }
+      }
+    },
+    {
+      "at": "abbey_plaza_wide",
+      "file": "abbey_plaza_wide.jpg",
+      "exists": true,
+      "bytes": 197534,
+      "bands": {
+        "full": {
+          "mean": 0.236,
+          "std": 0.145,
+          "min": 0,
+          "max": 1,
+          "spread": 1
+        },
+        "top": {
+          "mean": 0.31,
+          "std": 0.141,
+          "min": 0,
+          "max": 1,
+          "spread": 1
+        },
+        "middle": {
+          "mean": 0.216,
+          "std": 0.138,
+          "min": 0.004,
+          "max": 0.975,
+          "spread": 0.971
+        },
+        "bottom": {
+          "mean": 0.182,
+          "std": 0.124,
+          "min": 0,
+          "max": 1,
+          "spread": 1
+        },
+        "lower_two_thirds": {
+          "mean": 0.216,
+          "std": 0.138,
+          "min": 0.004,
+          "max": 0.975,
+          "spread": 0.971
+        }
+      }
+    },
+    {
+      "at": "abbey_plaza_hero_golden",
+      "golden": true,
+      "file": "abbey_plaza_hero.jpg",
+      "exists": true,
+      "bytes": 205071,
+      "bands": {
+        "full": {
+          "mean": 0.243,
+          "std": 0.149,
+          "min": 0,
+          "max": 1,
+          "spread": 1
+        },
+        "top": {
+          "mean": 0.328,
+          "std": 0.148,
+          "min": 0,
+          "max": 1,
+          "spread": 1
+        },
+        "middle": {
+          "mean": 0.219,
+          "std": 0.135,
+          "min": 0.008,
+          "max": 0.967,
+          "spread": 0.959
+        },
+        "bottom": {
+          "mean": 0.181,
+          "std": 0.122,
+          "min": 0,
+          "max": 0.999,
+          "spread": 0.999
+        },
+        "lower_two_thirds": {
+          "mean": 0.219,
+          "std": 0.135,
+          "min": 0.008,
+          "max": 0.967,
+          "spread": 0.959
+        }
+      }
+    }
+  ],
+  "camera": {
+    "player": {
+      "x": 0,
+      "y": 1.5,
+      "z": 22,
+      "anim": "idle"
+    },
+    "tower_screen": {
+      "x": 639,
+      "y": 163,
+      "inFront": true
+    },
+    "version": "0.1.0-gameplay-3b",
+    "phase": "play",
+    "fps": 6
+  },
+  "webgl_renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "version": "0.1.0-gameplay-3b",
+  "page_errors": [],
+  "page_error_count": 0,
+  "console_errors": [],
+  "console_error_count": 0,
+  "total_s": 24.5
+}

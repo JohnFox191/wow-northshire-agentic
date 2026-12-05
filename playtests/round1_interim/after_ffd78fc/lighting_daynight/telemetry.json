@@ -1,0 +1,503 @@
+{
+  "scenario": "lighting_daynight",
+  "ok": true,
+  "gates": {
+    "required_screenshots": true,
+    "sky_luminance_measured": true,
+    "no_page_errors_before_qa_injection": true
+  },
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "viewport": "1280x720",
+  "ready": {
+    "phase": "play",
+    "ready_ms": 2.3
+  },
+  "imagemagick": "convert",
+  "sky_crop_css_px": 140,
+  "render_cadence_ms_per_shot": {
+    "default": {
+      "waited_ms": 2022,
+      "new_frames": 5
+    },
+    "synthetic_night": {
+      "waited_ms": 1194,
+      "new_frames": 5
+    },
+    "synthetic_day": {
+      "waited_ms": 1698,
+      "new_frames": 5
+    }
+  },
+  "stale_frame_risk": [],
+  "time_control": {
+    "available": false,
+    "note": "no setTime/setDayNight/setTimeOfDay/setSunAngle/setLighting on __WOW_DEBUG__, __game, __game.world, __game.world.sky or any registered system"
+  },
+  "control_candidates_probed": [
+    "setTime",
+    "setDayNight",
+    "setTimeOfDay",
+    "setTimeOfDayHours",
+    "setHour",
+    "setHours",
+    "setSunAngle",
+    "setSun",
+    "setLighting",
+    "setDay",
+    "setNight",
+    "timeOfDay",
+    "dayNight"
+  ],
+  "control_calls_tried": [],
+  "probe": {
+    "hits": [],
+    "surfaces": [
+      {
+        "label": "__WOW_DEBUG__",
+        "present": true,
+        "keys": [
+          "state",
+          "player",
+          "quests",
+          "mobs",
+          "npcs",
+          "teleport",
+          "aimAt",
+          "screenPos",
+          "gm",
+          "enemyScreenPos",
+          "npcScreenPos",
+          "audio",
+          "nearestList"
+        ],
+        "time_like_keys": []
+      },
+      {
+        "label": "__WOW_DEBUG__.gm",
+        "present": true,
+        "keys": [
+          "accept",
+          "turnIn",
+          "interactNpc",
+          "setHp",
+          "damagePlayer",
+          "addBag",
+          "killAll",
+          "aggroAll"
+        ],
+        "time_like_keys": []
+      },
+      {
+        "label": "__game",
+        "present": true,
+        "keys": [
+          "bus",
+          "input",
+          "renderer",
+          "scene",
+          "camera",
+          "world",
+          "player",
+          "npcs",
+          "enemies",
+          "combat",
+          "loot",
+          "quests",
+          "floaters",
+          "quality",
+          "aa",
+          "headless",
+          "perf",
+          "time",
+          "systems",
+          "running",
+          "fpsSamples",
+          "renderScale",
+          "startedAt"
+        ],
+        "time_like_keys": [
+          "time"
+        ]
+      },
+      {
+        "label": "__game.world",
+        "present": true,
+        "keys": [
+          "name",
+          "game",
+          "scene",
+          "terrain",
+          "ctx",
+          "mats",
+          "hf",
+          "sky",
+          "dressing",
+          "waterLevelY",
+          "nav",
+          "riverTex",
+          "veilTex",
+          "foamMeshes",
+          "qualityCheck",
+          "buildMs"
+        ],
+        "time_like_keys": [
+          "sky"
+        ]
+      },
+      {
+        "label": "__game.world.sky",
+        "present": true,
+        "keys": [
+          "group",
+          "drift"
+        ],
+        "time_like_keys": []
+      }
+    ],
+    "systems": [
+      {
+        "name": "world",
+        "time_like_methods": []
+      },
+      {
+        "name": "player",
+        "time_like_methods": []
+      },
+      {
+        "name": "npcs",
+        "time_like_methods": []
+      },
+      {
+        "name": "enemies",
+        "time_like_methods": []
+      },
+      {
+        "name": "combat",
+        "time_like_methods": []
+      },
+      {
+        "name": "loot",
+        "time_like_methods": []
+      },
+      {
+        "name": "floaters",
+        "time_like_methods": []
+      },
+      {
+        "name": "quests",
+        "time_like_methods": []
+      },
+      {
+        "name": "hud",
+        "time_like_methods": []
+      },
+      {
+        "name": "minimap",
+        "time_like_methods": []
+      },
+      {
+        "name": "nameplates",
+        "time_like_methods": []
+      },
+      {
+        "name": "questlog",
+        "time_like_methods": []
+      },
+      {
+        "name": "dialogue",
+        "time_like_methods": []
+      },
+      {
+        "name": "chat",
+        "time_like_methods": []
+      },
+      {
+        "name": "bigmap",
+        "time_like_methods": []
+      },
+      {
+        "name": "levelupfx",
+        "time_like_methods": []
+      },
+      {
+        "name": "bootcard",
+        "time_like_methods": []
+      },
+      {
+        "name": "audio",
+        "time_like_methods": []
+      }
+    ]
+  },
+  "samples": {
+    "default": {
+      "file": "lighting_default.jpg",
+      "exists": true,
+      "sky": {
+        "exists": true,
+        "cw": 1280,
+        "ch": 720,
+        "css_w": 1280,
+        "css_h": 720,
+        "crop_px": "980x140",
+        "sky_mean": 0.434,
+        "sky_std": 0.217,
+        "sky_min": 0.055,
+        "sky_max": 1,
+        "sky_rgb_mean": [
+          104,
+          114,
+          98
+        ]
+      },
+      "settled_on": {
+        "waited_ms": 2022,
+        "new_frames": 5
+      },
+      "im_stats": {
+        "full": {
+          "mean": 0.235,
+          "std": 0.147,
+          "min": 0,
+          "max": 1
+        },
+        "sky_band": {
+          "mean": 0.414,
+          "std": 0.201,
+          "min": 0,
+          "max": 1
+        },
+        "sky_band_no_minimap": {
+          "mean": 0.388,
+          "std": 0.2,
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    "synthetic_night": {
+      "file": "lighting_synthetic_night.jpg",
+      "exists": true,
+      "sky": {
+        "exists": true,
+        "cw": 1280,
+        "ch": 720,
+        "css_w": 1280,
+        "css_h": 720,
+        "crop_px": "980x140",
+        "sky_mean": 0.107,
+        "sky_std": 0.093,
+        "sky_min": 0.005,
+        "sky_max": 0.857,
+        "sky_rgb_mean": [
+          22,
+          29,
+          29
+        ]
+      },
+      "settled_on": {
+        "waited_ms": 1194,
+        "new_frames": 5
+      },
+      "im_stats": {
+        "full": {
+          "mean": 0.073,
+          "std": 0.096,
+          "min": 0,
+          "max": 1
+        },
+        "sky_band": {
+          "mean": 0.146,
+          "std": 0.147,
+          "min": 0,
+          "max": 1
+        },
+        "sky_band_no_minimap": {
+          "mean": 0.119,
+          "std": 0.114,
+          "min": 0,
+          "max": 0.925
+        }
+      }
+    },
+    "synthetic_day": {
+      "file": "lighting_synthetic_day.jpg",
+      "exists": true,
+      "sky": {
+        "exists": true,
+        "cw": 1280,
+        "ch": 720,
+        "css_w": 1280,
+        "css_h": 720,
+        "crop_px": "980x140",
+        "sky_mean": 0.434,
+        "sky_std": 0.217,
+        "sky_min": 0.055,
+        "sky_max": 1,
+        "sky_rgb_mean": [
+          104,
+          114,
+          98
+        ]
+      },
+      "settled_on": {
+        "waited_ms": 1698,
+        "new_frames": 5
+      },
+      "im_stats": {
+        "full": {
+          "mean": 0.235,
+          "std": 0.147,
+          "min": 0,
+          "max": 1
+        },
+        "sky_band": {
+          "mean": 0.413,
+          "std": 0.201,
+          "min": 0,
+          "max": 1
+        },
+        "sky_band_no_minimap": {
+          "mean": 0.387,
+          "std": 0.2,
+          "min": 0,
+          "max": 1
+        }
+      }
+    }
+  },
+  "cross_check": {
+    "default_vs_night": {
+      "canvas_mean_delta": null,
+      "jpeg_full_mean_delta": null,
+      "stale_screenshot_suspected": false
+    },
+    "default_vs_synthetic_night": {
+      "canvas_mean_delta": -0.327,
+      "jpeg_full_mean_delta": -0.162,
+      "stale_screenshot_suspected": false
+    },
+    "synthetic_night_vs_synthetic_day": {
+      "canvas_mean_delta": 0.327,
+      "jpeg_full_mean_delta": 0.162,
+      "stale_screenshot_suspected": false
+    }
+  },
+  "stale_screenshot_shots": [],
+  "night_minus_default_sky_mean": null,
+  "day_minus_night_sky_mean": null,
+  "synthetic": {
+    "note": "NOT a shipped day/night cycle — QA forced the scene lights/sky colour at runtime to measure the renderer's response and the luminance headroom a real night preset would need.",
+    "night": {
+      "ok": true,
+      "mode": "night",
+      "log": [
+        "DirectionalLight intensity 1.35 -> 0.162",
+        "HemisphereLight intensity 0.8 -> 0.096",
+        "AmbientLight intensity 0.62 -> 0.0744",
+        "PointLight intensity 2.8983625826425046 -> 0.3478035099171005",
+        "PointLight intensity 2.221392324553586 -> 0.26656707894643034",
+        "PointLight intensity 1.8487207374434564 -> 0.22184648849321476",
+        "sky skyDome colour -> #1b2340",
+        "sky Sprite colour -> #1b2340",
+        "sky Sprite colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340"
+      ],
+      "file": "lighting_synthetic_night.jpg",
+      "exists": true,
+      "sky": {
+        "exists": true,
+        "cw": 1280,
+        "ch": 720,
+        "css_w": 1280,
+        "css_h": 720,
+        "crop_px": "980x140",
+        "sky_mean": 0.107,
+        "sky_std": 0.093,
+        "sky_min": 0.005,
+        "sky_max": 0.857,
+        "sky_rgb_mean": [
+          22,
+          29,
+          29
+        ]
+      },
+      "settled_on": {
+        "waited_ms": 1194,
+        "new_frames": 5
+      }
+    },
+    "day": {
+      "ok": true,
+      "mode": "day",
+      "log": [
+        "DirectionalLight intensity 1.35 -> 1.35",
+        "HemisphereLight intensity 0.8 -> 0.8",
+        "AmbientLight intensity 0.62 -> 0.62",
+        "PointLight intensity 2.8983625826425046 -> 2.8983625826425046",
+        "PointLight intensity 2.221392324553586 -> 2.221392324553586",
+        "PointLight intensity 1.8487207374434564 -> 1.8487207374434564",
+        "sky skyDome colour -> #ffffff",
+        "sky Sprite colour -> #fff0cf",
+        "sky Sprite colour -> #ffd9a8",
+        "sky Mesh colour -> #f7fbff",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340",
+        "sky Mesh colour -> #1b2340"
+      ],
+      "file": "lighting_synthetic_day.jpg",
+      "exists": true,
+      "sky": {
+        "exists": true,
+        "cw": 1280,
+        "ch": 720,
+        "css_w": 1280,
+        "css_h": 720,
+        "crop_px": "980x140",
+        "sky_mean": 0.434,
+        "sky_std": 0.217,
+        "sky_min": 0.055,
+        "sky_max": 1,
+        "sky_rgb_mean": [
+          104,
+          114,
+          98
+        ]
+      },
+      "settled_on": {
+        "waited_ms": 1698,
+        "new_frames": 5
+      }
+    },
+    "sky_mean_drop": 0.327
+  },
+  "errors": [],
+  "errors_from_game": [],
+  "errors_from_qa_injection": [],
+  "duration_s": 22.2
+}

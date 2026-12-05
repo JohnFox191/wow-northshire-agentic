@@ -1,0 +1,35 @@
+{
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "ok": true,
+  "ready": true,
+  "rendered": true,
+  "std": 0.141,
+  "spread": 1,
+  "mean": 0.247,
+  "inspect": {
+    "ready": true,
+    "debug": true,
+    "hasCanvas": true,
+    "title": "Northshire Valley — WoW Classic Recreation",
+    "version": "0.1.0-ci1",
+    "debug_version": "0.1.0-gameplay-3b",
+    "phase": "play",
+    "fps": 11,
+    "fps_note": "state().fps is the game 60-frame average and Game.ts clamps dt at 0.1s, so it can never read below 10 — trust fps_bench rAF counts",
+    "pos": {
+      "x": -12,
+      "z": 52,
+      "anim": "idle",
+      "moving": false
+    },
+    "hp": 100,
+    "level": 1,
+    "quests": [
+      "a_threat_within:available"
+    ],
+    "npcs": 25,
+    "mobs": 26
+  },
+  "errors": [],
+  "duration_s": 10.5
+}

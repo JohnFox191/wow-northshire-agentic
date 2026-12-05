@@ -1,0 +1,5 @@
+[
+  { "name": "qa-day-i-boot",    "scenario": "boot",              "out": "boot",    "budget": "12m", "scenario_timeout": 240 },
+  { "name": "qa-day-i-kobold",  "scenario": "kobold_candle_flee","out": "kobold",  "budget": "16m", "scenario_timeout": 520 },
+  { "name": "qa-day-i-defias",  "scenario": "defias_vineyard",   "out": "defias",  "budget": "16m", "scenario_timeout": 460 }
+]

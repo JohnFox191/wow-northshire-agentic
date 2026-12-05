@@ -1,0 +1,45 @@
+{
+  "scenario": "core_loop",
+  "ok": true,
+  "gates": {
+    "loop_completable_accept_to_level2": true,
+    "time_to_kill_measured": true
+  },
+  "clock_note": "sim = window.__game.time (elapsed-session s, clamped dt); wall = Date.now; both named per value",
+  "quest_path": {
+    "accept": {
+      "threat": true
+    },
+    "interact_mcbride": true,
+    "turn_in": true,
+    "accept_kobold_camp_cleanup": true
+  },
+  "accept_sim_s": 0.43330000000000024,
+  "level2_sim_s": 54.983100000000526,
+  "accept_to_level2_sim_s": 54.5,
+  "accept_to_level2_wall_s": 117.4,
+  "xp_route": "real-combat + grantXp(top-up, same CombatSystem.addXp path)",
+  "xp_to_next_level1": 400,
+  "level_after": 2,
+  "kills": 2,
+  "real_kills": 2,
+  "time_to_kill_sim_s_median": 24.3,
+  "fights": [
+    {
+      "engaged": true,
+      "killed": true,
+      "ttk_sim_s": 20.9,
+      "ttk_wall_s": 37.3,
+      "target": "kobold_vermin_2"
+    },
+    {
+      "engaged": true,
+      "killed": true,
+      "ttk_sim_s": 24.3,
+      "ttk_wall_s": 39.3,
+      "target": "kobold_vermin_1"
+    }
+  ],
+  "errors": [],
+  "duration_s": 117.4
+}

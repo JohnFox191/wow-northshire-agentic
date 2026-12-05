@@ -18,6 +18,11 @@
 // source recorded) and flee line seen? (matched against Yiieeeee|me run) — plus
 // the swing cadence (median inter-swing ms), damage samples and a rAF fps
 // (combat_fps) measured only over non-screenshot segments.
+// B36 REMAP (driver-side only, gate SHA untouched): the shipped map is
+// Digit1=Charge, Digit2=Heroic Strike, Digit3=Intimidating Shout, Digit4=Rend,
+// Digit5=Bandage, Digit6=Auto-Attack. Pressing Digit1 as an 'auto-attack recovery' fires
+// Charge (20 rage + a target, cannot restore a toggle) and pressing Digit6 for Bandage
+// toggles auto-attack OFF -- both manufacture the B12 zero-swing player.
 //
 // Contract: node kobold_candle_flee.cjs <URL> <OUT_DIR> → ONE JSON line, exit 0/1.
 // Tunables: FLEE_TIMEOUT_SECONDS (35) · FPS_MIN_SECONDS (10) · WARMUP (2500)
@@ -240,11 +245,11 @@ async function ensureAutoAttack(page) {
   const before = await read();
   let presses = 0;
   const autoBefore = before && before.combat ? before.combat.autoAttack : null;
-  if (autoBefore !== true) { await page.keyboard.press('Digit1'); presses++; }
+  if (autoBefore !== true) { /* B36: Digit1 auto-attack recovery removed — Digit1 is Charge now, it cannot restore a toggle */ }
   await page.waitForTimeout(220);
   let after = await read();
   if (after && after.combat && after.combat.autoAttack === false) {
-    await page.keyboard.press('Digit1'); presses++; await page.waitForTimeout(220); after = await read();
+    /* B36: Digit1 auto-attack recovery removed — Digit1 is Charge now, it cannot restore a toggle */ await page.waitForTimeout(220); after = await read();
   }
   return {
     digit1_presses: presses,
@@ -483,12 +488,12 @@ async function runBody(browser, page, errors, attempt) {
       // The warrior's own rotation, gated on the game's rage readout, so a 65 hp
       // kobold actually reaches its 22 % break inside the wall-clock budget:
       // Heroic Strike (10 rage) + an early Rend (8 rage). NEVER Digit1 (it toggles
-      // auto-attack OFF) and NEVER Digit4 (Intimidating Shout frights mobs — that
+      // auto-attack; it fires Charge) and NEVER Digit3 (Intimidating Shout frights mobs — that
       // would manufacture the very break we are trying to observe).
       const rage = typeof st.player.rage === 'number' ? st.player.rage : 0;
       if (st.target && !st.player.dead) {
-        if (rage >= 10) { await page.keyboard.press('Digit3'); casts.heroic++; }
-        else if (rage >= 8 && casts.rend < 2 && Date.now() - startedAt > 2500) { await page.keyboard.press('Digit5'); casts.rend++; }
+        if (rage >= 10) { await page.keyboard.press('Digit2'); casts.heroic++; }
+        else if (rage >= 8 && casts.rend < 2 && Date.now() - startedAt > 2500) { await page.keyboard.press('Digit4'); casts.rend++; }
       }
     }
     const cnt = await busCounts(page);
@@ -565,7 +570,7 @@ async function runBody(browser, page, errors, attempt) {
     flee_event_without_line: !!(finalLines && finalLines.flee_event_no_line),
     flee_other_lines: (finalLines && finalLines.flee_other_lines) || [],
     // Proves the break was the 22 % HP rule and not a Fear: the scenario never
-    // presses Digit4 (Intimidating Shout) and never uses the mine candles.
+    // presses Digit3 (Intimidating Shout, post-B36 map) and never uses the mine candles.
     flee_mob_hp_at_shot: fleeShot.mob_hp_at_shot !== undefined ? fleeShot.mob_hp_at_shot : null,
     flee_mob_state_at_shot: fleeShot.mob_state_at_shot !== undefined ? fleeShot.mob_state_at_shot : null,
     flee_hp_fraction_of_first_observed: (fleeShot.mob_hp_at_shot != null && hpStart)

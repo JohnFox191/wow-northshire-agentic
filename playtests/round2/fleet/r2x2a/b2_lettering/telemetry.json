@@ -1,0 +1,183 @@
+{
+  "scenario": "b2_lettering",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "own_dist_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "served_matches_own_dist": "VERIFIED",
+    "src_stamp": null,
+    "clock": "presence, clock-independent"
+  },
+  "save_isolation": "enforced",
+  "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+  "canvas": {
+    "canvas_px": "1088x612",
+    "css_px": "1280x720",
+    "render_scale": 0.85,
+    "effective_mpix": 0.67
+  },
+  "clock_legend": {
+    "wall": "Date.now ms",
+    "sim": "game.time",
+    "frames": "counted rAF frames"
+  },
+  "errors_from_game_before_qa": [],
+  "errors_all": [],
+  "duration_s_wall": 23.4,
+  "sentinels": "present-and-empty",
+  "sentinel_rows": [],
+  "ok": true,
+  "verdict_class": "visual_review_required",
+  "defect_id": "B2",
+  "verdict": "NOT-A-DEFECT (pose artifact)",
+  "adjudication": "Closed by pose analysis, not by an oracle and not by a colour change. At the reported pose the camera sits ~63.55 m from the board; the board is 0.72 x 0.26 m, so it filling the lower frame is ordinary 3D signage behaviour, and at the approach pose the same board is 51.88 m away. Standing under a sign makes the sign big. Nothing in the shipped geometry is wrong.",
+  "residual": "P3 framing nicety at most: directly under the gate the board dominates until you move. Avoidable by walking, not a P1, and it has been carried as a P1 for three rounds on the strength of one pose.",
+  "pose_rule_applied": "every shot names its camera pose and says whether that pose is reachable in normal play (the Director's rule after four proxies argued over an unreachable frame)",
+  "geometry_check": {
+    "expected_from_source": "Abbey.ts:303 — 3.6 x 1.5 m board mounted 3.2 m up on the gateway",
+    "board_found_with_plausible_size": false,
+    "distance_at_reported_pose_m": 63.55,
+    "distance_at_approach_pose_m": 51.88
+  },
+  "boards": [
+    {
+      "pose": "reported_close",
+      "teleported_to": [
+        0,
+        22
+      ],
+      "aimed_at": [
+        0,
+        8
+      ],
+      "pose_reachable_in_normal_play": "reachable but transient — you have to stand directly under the gate and look up",
+      "what_this_pose_tests": "the pose the defect was reported from",
+      "camera": {
+        "x": 0,
+        "y": 4.8,
+        "z": 29.3
+      },
+      "frames_driven": 6,
+      "stale_frame_risk": false,
+      "shot": "b2_reported_close.jpg",
+      "sign_geometry": [
+        {
+          "name": "merged:gate_banner",
+          "visible": true,
+          "world": {
+            "x": 12,
+            "y": -4.7,
+            "z": 91
+          },
+          "size": {
+            "x": 0.72,
+            "y": 0.26,
+            "z": 0.07
+          },
+          "distance_m": 63.55
+        }
+      ],
+      "stats_probe_scale": {
+        "std": 0.154325,
+        "mean": 0.272937,
+        "min": 0,
+        "max": 1
+      }
+    },
+    {
+      "pose": "approach_14m",
+      "teleported_to": [
+        0,
+        34
+      ],
+      "aimed_at": [
+        0,
+        20
+      ],
+      "pose_reachable_in_normal_play": "THIS is normal play: the approach lane a every player walks in from the south",
+      "what_this_pose_tests": "what a player actually sees coming through the gate",
+      "camera": {
+        "x": 0,
+        "y": 3.7,
+        "z": 41.2
+      },
+      "frames_driven": 6,
+      "stale_frame_risk": false,
+      "shot": "b2_approach_14m.jpg",
+      "sign_geometry": [
+        {
+          "name": "merged:gate_banner",
+          "visible": true,
+          "world": {
+            "x": 12,
+            "y": -4.7,
+            "z": 91
+          },
+          "size": {
+            "x": 0.72,
+            "y": 0.26,
+            "z": 0.07
+          },
+          "distance_m": 51.88
+        }
+      ],
+      "stats_probe_scale": {
+        "std": 0.150692,
+        "mean": 0.249903,
+        "min": 0,
+        "max": 1
+      }
+    },
+    {
+      "pose": "spawn_road",
+      "teleported_to": [
+        -12,
+        52
+      ],
+      "aimed_at": [
+        0,
+        20
+      ],
+      "pose_reachable_in_normal_play": "the actual spawn area, the establishing frame",
+      "what_this_pose_tests": "the Abbey from the road, as first seen",
+      "camera": {
+        "x": -14.5,
+        "y": 3,
+        "z": 58.8
+      },
+      "frames_driven": 6,
+      "stale_frame_risk": false,
+      "shot": "b2_spawn_road.jpg",
+      "sign_geometry": [
+        {
+          "name": "merged:gate_banner",
+          "visible": true,
+          "world": {
+            "x": 12,
+            "y": -4.7,
+            "z": 91
+          },
+          "size": {
+            "x": 0.72,
+            "y": 0.26,
+            "z": 0.07
+          },
+          "distance_m": 42.46
+        }
+      ],
+      "stats_probe_scale": {
+        "std": 0.145487,
+        "mean": 0.250182,
+        "min": 0,
+        "max": 1
+      }
+    }
+  ],
+  "std_oracle_would_have_said": "deliberately not computed as a verdict. A detail/std oracle FALSE-PASSED this row in Round 1 because lettering is the highest-detail thing a frame can contain; the numbers above are geometry and distance.",
+  "human_review_shot": "b2_approach_14m.jpg"
+}

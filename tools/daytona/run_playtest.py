@@ -81,32 +81,70 @@ class Budget:
 
 
 # ---------------------------------------------------------------------------
-def build_tarball(src: Path, tmp: Path) -> Path:
-    """Archive the src checkout as .tar.gz EXCLUDING node_modules/.git/dist.
-    Prefers `git archive HEAD` (tracked files only, deterministic); falls back
-    to `tar --exclude` for non-git dirs."""
-    out = tmp / "src.tar.gz"
-    head = subprocess.run(["git", "-C", str(src), "rev-parse", "HEAD"],
-                          capture_output=True, text=True)
-    if head.returncode == 0:
-        arc = subprocess.run(f"git -C {shlex.quote(str(src))} archive HEAD | gzip > {shlex.quote(str(out))}",
-                             shell=True, capture_output=True, text=True)
-        if arc.returncode == 0 and out.exists() and out.stat().st_size > 0:
-            log(f"[tar] git archive HEAD -> {out.name} ({out.stat().st_size/1e6:.1f} MB)")
-            return out
-        log(f"[tar] git archive failed ({arc.stderr.strip()}); falling back to tar")
-    out2 = tmp / "src.tar.gz"
-    tar = subprocess.run(
-        ["tar", "--exclude=node_modules", "--exclude=.git", "--exclude=dist",
-         "--exclude=playtests", "-czf", str(out2), "-C", str(src), "."],
-        capture_output=True, text=True)
-    if tar.returncode != 0:
-        raise RuntimeError(f"tar failed: {tar.stderr.strip()}")
-    log(f"[tar] tar fallback -> {out2.name} ({out2.stat().st_size/1e6:.1f} MB)")
-    return out2
+# Single source of truth for "the warm snapshot is genuinely complete".
+# A warm boot SKIPS apt, so if the snapshot is missing anything the SCENARIOS
+# measure with, the pixel/ffprobe oracles run blind. Check every binary a
+# scenario touches: chromium (render), ffmpeg+ffprobe (video encode + verify),
+# and ImageMagick — `magick` (IM7) provides convert+montage as subcommands, so
+# accept magick alone, else require both convert and montage.
+WARM_PROBE_CMD = (
+    "command -v chromium >/dev/null && test -x /usr/bin/chromium "
+    "&& command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null "
+    "&& ( command -v magick >/dev/null || "
+    "( command -v convert >/dev/null && command -v montage >/dev/null ) ) "
+    "&& echo WARM_OK"
+)
 
 
 # ---------------------------------------------------------------------------
+def build_tarball(src: Path, tmp: Path, name: str = "") -> Path:
+    """Archive the src checkout as .tar.gz EXCLUDING node_modules/.git/dist.
+
+    FLEET-7 (found verifying the gm setTimeOfDay fix, 2026-12-05). This function used to
+    write a FIXED name, `tmp/"src.tar.gz"`, and fleet.py called it once per unique src into
+    ONE shared temp dir while caching the results in a dict. Every entry of that dict was
+    therefore the same path, holding whichever tree was built LAST, so a wave mixing two
+    SHAs uploaded the SAME code to every sandbox and still labelled each row with its own
+    SHA. Both halves of a before/after pair measured one build, and no phase failed, because
+    nothing ever asked the sandbox which bytes it had actually received. Two changes here:
+
+      1. the output name is UNIQUE per src (caller passes `name`), so distinct trees cannot
+         overwrite each other;
+      2. `git archive HEAD` is only used when `src` IS the repository root. Used to be gated
+         on "is anywhere inside a git repo", which would have uploaded some unrelated repo's
+         HEAD instead of the tree we were asked to measure.
+    """
+    safe = "".join(c if c.isalnum() or c in "-._" else "_" for c in (name or str(src)))[:80]
+    out = tmp / f"src__{safe}.tar.gz"
+    top = subprocess.run(["git", "-C", str(src), "rev-parse", "--show-toplevel"],
+                         capture_output=True, text=True)
+    if top.returncode == 0 and Path(top.stdout.strip()).resolve() == Path(src).resolve():
+        arc = subprocess.run(f"git -C {shlex.quote(str(src))} archive HEAD | gzip > {shlex.quote(str(out))}",
+                             shell=True, capture_output=True, text=True)
+        if arc.returncode == 0 and out.exists() and out.stat().st_size > 0:
+            log(f"[tar] git archive (repo root) -> {out.name} ({out.stat().st_size/1e6:.1f} MB)")
+            return out
+        log(f"[tar] git archive failed ({arc.stderr.strip()}); falling back to tar")
+    tar = subprocess.run(
+        ["tar", "--exclude=node_modules", "--exclude=.git", "--exclude=dist",
+         "--exclude=playtests", "-czf", str(out), "-C", str(src), "."],
+        capture_output=True, text=True)
+    if tar.returncode != 0:
+        raise RuntimeError(f"tar failed: {tar.stderr.strip()}")
+    log(f"[tar] tar fallback -> {out.name} ({out.stat().st_size/1e6:.1f} MB)")
+    return out
+
+
+def tarball_sha256(path: Path) -> str:
+    """Hash of the exact bytes we intend to upload — the anchor of the provenance chain."""
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, 'rb') as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 class Pipeline:
     def __init__(self, a):
         self.a = a
@@ -151,6 +189,54 @@ class Pipeline:
         return out
 
     # --- pipeline steps -----------------------------------------------------
+    def _create_resolving_name_conflict(self, client, params):
+        """FLEET-3 (measured 2026-12-05): Daytona sandbox names are unique AND
+        delete() is ASYNC, so re-running the same matrix — which is exactly what a
+        retry after the npm flake is — dies with
+            DaytonaConflictError: Sandbox with name qa-day-i-defias already exists
+        while its own predecessor is still being reaped. Group A's otherwise-clean
+        re-run lost defias_vineyard to exactly that (boot + kobold both passed, so
+        this was the only failure). Fix: on a name conflict, delete the stale
+        sandbox by name, poll until the reap actually lands, then retry. Bounded,
+        and loud rather than silent if a sandbox refuses to die."""
+        last = None
+        for attempt in range(1, 4):
+            try:
+                return client.v0.create(params, timeout=min(300, self.budget.remaining() or 300))
+            except Exception as e:  # noqa: BLE001 - classified below
+                msg = str(e)
+                last = e
+                if "already exist" not in msg and "conflict" not in msg.lower():
+                    raise
+                log(f"[create] name conflict on '{self.a.name}' (attempt {attempt}/3) — reaping stale sandbox")
+                stale = []
+                try:
+                    stale = [s for s in list(client.v0.list())
+                             if str(getattr(s, "name", "")) == self.a.name]
+                except Exception as e2:  # noqa: BLE001
+                    log(f"[create] could not list sandboxes: {e2}")
+                for s in stale:
+                    try:
+                        client.v0.delete(s)
+                        log(f"[create] deleted stale {getattr(s, 'id', '?')} ({self.a.name})")
+                    except Exception as e2:  # noqa: BLE001
+                        log(f"[create] stale delete failed: {e2}")
+                # the name is only reusable once the async reap lands, so poll it
+                for _ in range(20):
+                    time.sleep(3)
+                    try:
+                        still = [s for s in list(client.v0.list())
+                                 if str(getattr(s, "name", "")) == self.a.name]
+                    except Exception:  # noqa: BLE001
+                        still = []
+                    if not still:
+                        break
+                else:
+                    raise RuntimeError(
+                        f"sandbox name '{self.a.name}' still held after 60s of reaping "
+                        f"— reporting explicitly instead of proceeding silently") from last
+        raise last  # retries exhausted
+
     def connect(self):
         from daytona import Daytona, DaytonaConfig
         from daytona.v0 import CreateSandboxFromImageParams, CreateSandboxFromSnapshotParams, Resources
@@ -168,7 +254,7 @@ class Pipeline:
                     resources=Resources(cpu=self.a.cpu, memory=self.a.mem, disk=self.a.disk),
                     auto_stop_interval=self.a.autostop,
                 )
-                self.sb = client.v0.create(params, timeout=min(300, self.budget.remaining() or 300))
+                self.sb = self._create_resolving_name_conflict(client, params)
                 self.sandbox_id = self.sb.id
                 log(f"[create] WARM sandbox {self.a.name} id={self.sandbox_id} snapshot={warm}")
             else:
@@ -178,7 +264,7 @@ class Pipeline:
                     resources=Resources(cpu=self.a.cpu, memory=self.a.mem, disk=self.a.disk),
                     auto_stop_interval=self.a.autostop,
                 )
-                self.sb = client.v0.create(params, timeout=min(300, self.budget.remaining() or 300))
+                self.sb = self._create_resolving_name_conflict(client, params)
                 self.sandbox_id = self.sb.id
                 log(f"[create] sandbox {self.a.name} id={self.sandbox_id} state={self.sb.state}")
 
@@ -208,11 +294,16 @@ class Pipeline:
     def apt(self):
         if getattr(self.a, 'warm_snapshot', None):
             with self.phase("apt"):
-                r = self.sb.process.exec("command -v chromium >/dev/null && test -x /usr/bin/chromium && echo WARM_OK", timeout=60)
+                # B23/fleet-ops: a warm snapshot that has chromium but is MISSING
+                # ffmpeg/ffprobe/imagemagick would silently make every pixel oracle
+                # meaningless — boot_check's `rendered` gate measures std through
+                # `convert`, and the video scenarios encode through ffmpeg+montage.
+                # So WARM_OK must mean ALL of them, or we fall back to the real apt.
+                r = self.sb.process.exec(WARM_PROBE_CMD, timeout=60)
                 if "WARM_OK" in (r.result or ""):
-                    log(f"[apt] skipped (warm snapshot has chromium)")
+                    log(f"[apt] skipped (warm snapshot has chromium+ffmpeg+imagemagick)")
                     return
-                log(f"[apt] warm snapshot missing chromium — falling back to apt")
+                log(f"[apt] warm snapshot incomplete (chromium/ffmpeg/imagemagick not all present) — falling back to apt")
         with self.phase("apt"):
             p = self.priv
             self.run(f"{p}env DEBIAN_FRONTEND=noninteractive apt-get update -qq", step_timeout=300)
@@ -232,35 +323,85 @@ class Pipeline:
 
     def install(self):
         with self.phase("install"):
-            # Robust install: npm occasionally exits "Exit handler never called"
-            # on warm node:22 images; retry once with a clean node_modules.
-            install_cmd = "npm install --no-audit --no-fund --no-progress --prefer-offline"
-            r = self.sb.process.exec(install_cmd, cwd="/app", timeout=self.budget.cap(420) and int(self.budget.cap(420)))
-            out = (r.result or "")
-            ok = self.sb.process.exec("test -f /app/node_modules/.bin/vite && echo VITE_OK", cwd="/app", timeout=30)
-            has_vite = "VITE_OK" in ((ok.result or ""))
-            if r.exit_code not in (0, None) and not has_vite:
-                log(f"[install] first npm install failed (exit {r.exit_code}), retrying clean")
-                self.run("rm -rf /app/node_modules /root/.npm/_cacache/tmp || true", step_timeout=60, check=False)
-                r2 = self.sb.process.exec("npm install --no-audit --no-fund --no-progress", cwd="/app", timeout=self.budget.cap(420) and int(self.budget.cap(420)))
-                ok2 = self.sb.process.exec("test -f /app/node_modules/.bin/vite && echo VITE_OK", cwd="/app", timeout=30)
-                if r2.exit_code not in (0, None) and "VITE_OK" not in ((ok2.result or "")):
-                    raise RuntimeError(f"npm install failed (exit {r2.exit_code}): {(r2.result or out)[-2000:]}")
-                log("[install] retry produced usable node_modules despite npm exit")
-            elif r.exit_code not in (0, None) and has_vite:
-                log(f"[install] npm exited {r.exit_code} but node_modules present; continuing")
-            elif "Exit handler never called" in out and not has_vite:
-                log("[install] npm exit-handler bug and no vite; retrying clean")
-                self.run("rm -rf /app/node_modules /root/.npm/_cacache/tmp || true", step_timeout=60, check=False)
-                self.run("npm install --no-audit --no-fund --no-progress", cwd="/app", step_timeout=420)
-            # ensure playwright
-            pw = self.sb.process.exec(f"npm install --no-save --no-audit --no-fund --no-progress playwright-core@{self.a.playwright}", cwd="/app", timeout=self.budget.cap(240) and int(self.budget.cap(240)))
-            if pw.exit_code not in (0, None):
-                # sometimes same npm bug; verify package exists
-                chk = self.sb.process.exec("test -d /app/node_modules/playwright-core && echo PW_OK", cwd="/app", timeout=30)
-                if "PW_OK" not in ((chk.result or "")):
-                    raise RuntimeError(f"playwright-core install failed: {(pw.result or '')[-1000:]}")
-                log("[install] playwright-core install had npm exit issue but package exists")
+            # 8-wide fleet bug (measured 2026-12-05): `npm install` intermittently
+            # dies with "Exit handler never called!" (npm/cli#4064) and under a
+            # concurrent fleet it now hit 8/10 sandboxes. npm's EXIT CODE is a
+            # terrible oracle here — the crash can leave a COMPLETE tree (exit is a
+            # cosmetic post-install handler miss) OR a partial one. So gate ONLY on
+            # the binary we actually need (node_modules/.bin/vite), retry up to 4x,
+            # and `npm cache clean` between attempts (the crash can poison the
+            # cache, which is why a plain rm-rf-node_modules retry kept re-crashing).
+            # --prefer-offline dropped: the warm snapshot caches APT, not this
+            # project's npm deps, so it never hits and only added a failure mode.
+            #
+            # CORRECTION (same day, own control run): I used to call this crash
+            # "partly contention-driven". A sequential `--parallel 1` re-run on the
+            # PRE-FIX tooling still failed 4/4 attempts at 380.6 s, so contention is
+            # NOT the cause — the 8-wide burst EXPOSED a property of the warm
+            # snapshot's npm state. Consequence: the staggered sleep below is a
+            # registry courtesy, not a fix, and the thing that actually works is
+            # accept-on-vite-presence + cache clean between attempts.
+            #
+            # FLEET-2 is only PARTIALLY fixed and the failure mode is still expensive:
+            # two sandboxes logged attempts 1/4..4/4 with exit=1 vite=no and burned
+            # 791.0 s and 726.0 s of install wall before raising. Accept-on-vite cannot
+            # synthesise a tree npm never wrote. So: a hard INSTALL_DEADLINE_S budget
+            # (default 420 s) makes a poisoned replica fail EARLY, which is what the
+            # fleet wants anyway — the correct response to a poisoned sandbox is to
+            # re-queue that scenario under a FRESH NAME (per-name/replica state, proven
+            # in wave 3), not to keep grinding the same one.
+            install_cap = float(os.environ.get("INSTALL_DEADLINE_S", "420"))
+            install_t0 = time.time()
+
+            def _present(check: str, flag: str) -> bool:
+                return flag in (self.sb.process.exec(check, cwd="/app", timeout=30).result or "")
+
+            def _npm(cmd: str, cap: float) -> int:
+                to = int(self.budget.cap(cap) or cap)
+                r = self.sb.process.exec(cmd, cwd="/app", timeout=to)
+                return r.exit_code
+
+            vite_present = ("test -f /app/node_modules/.bin/vite && echo VITE_OK", "VITE_OK")
+            have = _present(*vite_present)
+            last_exit = None
+            attempts_used = 0
+            for attempt in range(1, 5):
+                if have:
+                    break
+                spent = time.time() - install_t0
+                if attempt > 1 and spent > install_cap:
+                    raise RuntimeError(
+                        f"npm install abandoned after {attempt - 1} attempt(s) at {spent:.1f} s wall "
+                        f"(INSTALL_DEADLINE_S={install_cap:.0f}): last npm exit {last_exit}, vite absent. "
+                        f"FLEET-2: treat as a poisoned sandbox replica — re-queue this scenario under a "
+                        f"FRESH SANDBOX NAME rather than retrying this one.")
+                if attempt > 1:  # clean the poisoned cache + partial tree, then desync
+                    self.run("npm cache clean --force >/dev/null 2>&1 || true; "
+                             "rm -rf /app/node_modules", step_timeout=120, check=False)
+                    # courtesy backoff so a fleet doesn't hammer the registry on the
+                    # same retry tick — NOT the fix (see the correction above)
+                    self.run(f"sleep {attempt * 2}", step_timeout=30, check=False)
+                attempts_used = attempt
+                last_exit = _npm("npm install --no-audit --no-fund --no-progress --no-optional", 300)
+                have = _present(*vite_present)
+                log(f"[install] npm attempt {attempt}/4: exit={last_exit} vite={'yes' if have else 'no'} "
+                    f"elapsed={time.time() - install_t0:.1f}s")
+            if not have:
+                raise RuntimeError(f"npm install never produced node_modules/.bin/vite after {attempts_used} "
+                                   f"attempts ({time.time() - install_t0:.1f} s wall, last npm exit {last_exit})")
+
+            # playwright-core (no-save) — same accept-on-presence + retry pattern.
+            pw_present = ("test -d /app/node_modules/playwright-core && echo PW_OK", "PW_OK")
+            have_pw = _present(*pw_present)
+            for attempt in range(1, 4):
+                if have_pw:
+                    break
+                _npm(f"npm install --no-save --no-audit --no-fund --no-progress "
+                     f"playwright-core@{self.a.playwright}", 240)
+                have_pw = _present(*pw_present)
+                log(f"[install] playwright attempt {attempt}/3: present={'yes' if have_pw else 'no'}")
+            if not have_pw:
+                raise RuntimeError("playwright-core never installed after 3 attempts")
             log("[install] node " + self.run("node -v", cwd="/app", step_timeout=30).strip())
 
     def build(self):
@@ -290,6 +431,17 @@ class Pipeline:
     def scenario(self):
         with self.phase("scenario"):
             url = f"http://127.0.0.1:{self.a.port}/"
+            # Fleet-wide boot rule (Director, effective when B13 save lands): every
+            # NON-save scenario navigates with ?nosave=1 so a leftover localStorage
+            # save from one scenario can never become the next one's initial state —
+            # that contamination is what makes "fresh boot: spawn, lvl 1, 0 copper"
+            # unreproducible. Injected HERE (not per .cjs) so it is uniform for every
+            # scenario. The save/self-test scenario opts out with QASAVE=1 and asserts
+            # the positive case itself. On a pre-B13 build (ffd78fc) the game ignores
+            # the unknown param and every sandbox uses a fresh browser context, so it
+            # is a harmless no-op there while still recording the boot intent.
+            if os.environ.get("QASAVE") != "1":
+                url += ("&" if "?" in url else "?") + "nosave=1"
             out = self.run(f"node /app/scenario.cjs {url} /app/artifacts",
                            cwd="/app", step_timeout=240, check=False)
             log("[scenario] stdout tail:\n" + out[-1200:])
@@ -308,6 +460,15 @@ class Pipeline:
                 tele = self.sb.fs.download_file("/app/artifacts/telemetry.json") \
                     if self._remote_exists("/app/artifacts/telemetry.json") else b""
                 self.boot_json = json.loads(tele) if tele else {"raw": out[-500:]}
+            # Boot-isolation audit trail (Director): the field must be PRESENT and
+            # honest on every row. A scenario that calls assertFreshBoot reports
+            # 'enforced' | 'NOT-ENFORCEABLE' | 'violated'; one that does not must say
+            # so explicitly instead of leaving the reader to assume isolation passed.
+            if isinstance(self.boot_json, dict):
+                self.boot_json.setdefault("boot_url", url)
+                self.boot_json.setdefault(
+                    "save_isolation",
+                    "not-recorded (scenario did not call assertFreshBoot)")
 
     def _remote_exists(self, path: str) -> bool:
         r = self.sb.process.exec(f"test -f {path} && echo Y", timeout=30)

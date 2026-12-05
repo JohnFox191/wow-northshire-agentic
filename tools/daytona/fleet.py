@@ -55,7 +55,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import run_playtest as rp  # single-sandbox pipeline (imported, not shelled)
-from run_playtest import Pipeline, build_tarball, parse_budget  # reuse primitives
+from run_playtest import Pipeline, build_tarball, parse_budget, WARM_PROBE_CMD  # reuse primitives
 
 _REG_LOCK = threading.Lock()
 
@@ -185,6 +185,8 @@ def normalize(entry: dict, fleet_root: Path, default_src: str | None,
         "scenario": scenario,
         "script": str(script_path),
         "artifacts": entry.get("artifacts") or [],
+        # FLEET-7 / Director rule: every artifact names its SHA and build class.
+        "sha": entry.get("sha") or "",
         "budget": entry.get("budget"),
         "env": entry.get("env") or {},
         # Per-scenario scenario-phase cap. fps_bench with idle+walk x default+perf
@@ -244,12 +246,11 @@ class FleetPipeline(Pipeline):
     def apt(self):
         if not getattr(self.a, "warm_snapshot", None):
             return super().apt()
-        # The warm snapshot already baked chromium/ffmpeg/imagemagick — verify,
-        # and only fall back to the real apt if something is unexpectedly missing.
+        # Verify the warm snapshot has EVERYTHING a scenario measures with, not
+        # just chromium — see WARM_PROBE_CMD. A partial warm image would make the
+        # pixel/ffprobe oracles silently meaningless, so fall back to real apt.
         with self.phase("apt"):
-            r = self.sb.process.exec(
-                "command -v chromium >/dev/null && test -x /usr/bin/chromium && echo WARM_OK",
-                timeout=60)
+            r = self.sb.process.exec(WARM_PROBE_CMD, timeout=60)
             if "WARM_OK" in (r.result or ""):
                 log(f"{self.a.name}: apt SKIPPED (warm image)")
                 return
@@ -284,6 +285,16 @@ class FleetPipeline(Pipeline):
     def scenario(self):
         with self.phase("scenario"):
             url = f"http://127.0.0.1:{self.a.port}/"
+            # Fleet-wide boot rule (Director): every NON-save scenario navigates
+            # ?nosave=1 so a leftover localStorage save can never become the next
+            # scenario's initial state. fleet.py has its OWN detached scenario path
+            # (it does not call run_playtest.scenario()), so the injection has to be
+            # duplicated here — the first version of this change only patched
+            # run_playtest and the live wave-2 launch proved it: the URL that actually
+            # reached node had no nosave=1. Save/self-test scenarios opt out QASAVE=1.
+            if os.environ.get("QASAVE") != "1":
+                url += ("&" if "?" in url else "?") + "nosave=1"
+            self.boot_url = url
             env = getattr(self.a, "scenario_env", None) or {}
             to = float(getattr(self.a, "scenario_timeout", None) or 300)
             exports = "".join(f"export {k}={shlex.quote(str(v))}; " for k, v in env.items())
@@ -343,6 +354,19 @@ class FleetPipeline(Pipeline):
             if self.boot_json is None:
                 self.boot_json = {"raw": log_out[-500:]}
             self.boot_json.setdefault("exit_code", exit_code)
+            # Boot-isolation audit trail must be PRESENT and honest on every row
+            # (Director's "silence must not read as a pass"). Scenarios that call
+            # assertFreshBoot already carry a three-valued save_isolation; these
+            # defaults make the absence explicit instead of invisible.
+            self.boot_json.setdefault("boot_url", getattr(self, "boot_url", None))
+            self.boot_json.setdefault(
+                "save_isolation", "not-recorded (scenario did not call assertFreshBoot)")
+            # Same rule for the gm-seam sentinel ring: the field is not optional, and
+            # 'no ring at this SHA' must be distinguishable from 'ring present and
+            # empty'. A missing seam is a CONTRACT GAP, never a scenario failure, so
+            # this never touches `ok`.
+            self.boot_json.setdefault(
+                "sentinels", "not-harvested (scenario did not drain __WOW_DEBUG__.sentinels)")
             if exit_code != 0:
                 log(f"[scenario] scenario exited {exit_code} — keeping its telemetry, marking not-ok")
                 self.boot_json["ok"] = False
@@ -368,7 +392,6 @@ def _teardown_verified(keep: bool, wait_s: float = 150.0) -> dict:
     later (a false alarm that would have wasted an operator's investigation).
     So: poll up to `wait_s`, treat DESTROYING/STOPPED as settling (reported but
     not a failure), and only STARTED/STARTING counts as a real leak.
-
     Margin, measured 2026-12-05 (single warm-snapshot create -> delete -> poll
     every 4 s): the sandbox was absent from list() within ONE poll of delete()
     returning (< 4 s). The Director independently observed a deleted sandbox
@@ -451,8 +474,88 @@ def run_one(sc: dict, tarball: Path, keep: bool, fleet_deadline: float | None) -
     summary.setdefault("scenario", sc["scenario"])
     summary.setdefault("script", sc["script"])
     summary["warm_snapshot"] = sc["warm_snapshot"]
-    log(f"{name}: done ok={summary.get('ok')} dur={summary.get('duration_s')}s")
+    # FLEET-7. The row used to carry only a label typed into a matrix. It now carries the
+    # hash of the exact tarball we uploaded, so "this row measured SHA X" is checkable
+    # against bytes instead of against my own bookkeeping.
+    try:
+        from run_playtest import tarball_sha256
+        summary["build_class"] = {
+            "sha_label": sc.get("sha") or None, "src": str(sc["src"]),
+            "tarball": str(tarball), "tarball_sha256": tarball_sha256(Path(tarball)),
+            "build_class_kind": "merged SHA" if (sc.get("sha")) else "tree (unlabelled)",
+        }
+    except Exception as e:
+        summary["build_class"] = {"sha_label": sc.get("sha") or None, "src": str(sc["src"]),
+                                  "tarball": str(tarball), "tarball_sha256": None,
+                                  "attestation_error": str(e)}
+    # Round-2 rule: a row must be readable without asking the author. verdict / sha / build
+    # class / clock / attribution, derived from telemetry (see verdict_for).
+    vd, at = verdict_for(summary)
+    summary["verdict"] = vd
+    summary["attribution"] = at
+    summary["build_sha"] = sc.get("sha") or "UNLABELLED (matrix row carried no sha)"
+    summary["clock"] = clock_of(summary)
+    bc = summary.get("build_class") or {}
+    summary["build_class_kind"] = bc.get("build_class_kind") or "unknown"
+    summary["tarball_sha256"] = bc.get("tarball_sha256")
+    log(f"{name}: done ok={summary.get('ok')} verdict={vd} dur={summary.get('duration_s')}s")
     return summary
+
+
+
+def verdict_for(row: dict) -> tuple[str, str]:
+    """Derive (verdict, attribution) from what the scenario actually reported.
+
+    The Director's rule: an absent field is loud and a verdict is not optional. So this is
+    derived from telemetry, never typed by hand, and the four verdicts mean distinct things:
+      PASS          every gate in the row is true and the build it measured is its own build
+      FAIL          a gate is false on evidence the harness itself is clean about (game-side)
+      UNMEASURABLE  the harness could not produce a valid measurement (attribution=harness)
+      INCONCLUSIVE  measured fine, but the judgement needs a human eye (or a P0 row is UNMEASURED)
+    """
+    if row.get("error"):
+        return "UNMEASURABLE", "harness: scenario crashed: " + str(row.get("error"))[:120]
+    tele = row.get("scenario_summary") or row
+    prov = tele.get("provenance") or {}
+    if isinstance(prov, dict) and prov.get("served_matches_own_dist") == "MISMATCH":
+        # FLEET-7: measuring another SHA's bundle invalidates every claim in the row.
+        return "UNMEASURABLE", "harness: bundle provenance MISMATCH (row label != bytes executed)"
+    if tele.get("save_isolation") == "NOT-ENFORCEABLE":
+        return "UNMEASURABLE", "harness: save isolation not enforceable at this SHA"
+    if tele.get("unmeasurable"):
+        return "UNMEASURABLE", "harness: " + str(tele.get("unmeasurable"))[:160]
+    if str(tele.get("verdict", "")).upper() in ("UNMEASURED", "UNMEASURABLE"):
+        return "UNMEASURABLE", "harness: scenario reported " + str(tele.get("verdict")) + ": " + str(tele.get("reason", ""))[:120]
+    if tele.get("verdict_class") == "visual_review_required":
+        return "INCONCLUSIVE", "awaiting human visual review (no oracle is trusted for this defect)"
+    gates = tele.get("gates") or {}
+    gate_fails = {k: v for k, v in gates.items() if v is False}
+    g = (tele.get("gate") or {}) if isinstance(tele.get("gate"), dict) else {}
+    # A published threshold comparison that came back false is a FAIL even when `ok` is true:
+    # reporting fps below threshold as below threshold is a standing rule.
+    below = {k: v for k, v in g.items() if (k.endswith("meets_threshold") and v is False)
+             or (k.startswith("fps_") and isinstance(v, str) and "BELOW THRESHOLD" in v)}
+    if tele.get("ok") is True and not gate_fails and not below:
+        return "PASS", None
+    if below:
+        return "FAIL", "game: published threshold not met: " + ", ".join(sorted(below))[:160]
+    if gate_fails and tele.get("ok") is not True:
+        return "FAIL", "game: gate(s) false: " + ", ".join(sorted(gate_fails))[:160]
+    if tele.get("ok") is False:
+        return "FAIL", "game: scenario ok=false (see defects/failure fields)"
+    # ok true but some gate reported false: say INCONCLUSIVE rather than pretend either way
+    return "INCONCLUSIVE", "gates reported false while ok=true: " + ", ".join(sorted(gate_fails))[:160]
+
+
+def clock_of(row: dict) -> str:
+    """Name the clock of every timing field in the row, or say that the scenario didn't."""
+    tele = row.get("scenario_summary") or row
+    for k in ("clock_legend", "clock_note", "clock"):
+        v = tele.get(k)
+        if v:
+            return v if isinstance(v, str) else json.dumps(v)
+    return "ABSENT from telemetry — timings in this row are wall-clock unless the artifact says otherwise"
+
 
 
 def sweep_teardown(keep: bool) -> int:
@@ -548,6 +651,7 @@ def main() -> int:
 
     # Build one tarball per UNIQUE src up front (cheap, avoids duplicate work / races).
     tars: dict[str, Path] = {}
+    tar_meta: dict[str, dict] = {}
     import tempfile
     tmp_root = Path(tempfile.mkdtemp(prefix="daytona_fleet_"))
     for s in scenarios:
@@ -558,7 +662,19 @@ def main() -> int:
                 log(f"FATAL: src not a dir for {s['name']}: {src}")
                 print(json.dumps({"ok": False, "error": f"src not a dir: {src}"}))
                 return 2
-            tars[key] = build_tarball(src, tmp_root)
+            # FLEET-7: a UNIQUE output name per src. build_tarball used to write a fixed
+            # 'src.tar.gz' into this one shared dir, so every key in `tars` pointed at the same
+            # file (the last tree built) and mixed-SHA waves measured one build everywhere.
+            tars[key] = build_tarball(src, tmp_root, name=str(s.get('sha') or src.name))
+            # Build class recorded up front so every harvested artifact can name the exact
+            # bytes it measured, not just a label someone typed into a matrix.
+            try:
+                from run_playtest import tarball_sha256
+                tar_meta[key] = {'src': str(src), 'tarball': str(tars[key]),
+                                 'tarball_sha256': tarball_sha256(tars[key])}
+            except Exception as e:  # never fail a wave over bookkeeping
+                tar_meta[key] = {'src': str(src), 'tarball': str(tars[key]), 'tarball_sha256': None,
+                                 'error': str(e)}
 
     log(f"launching {len(scenarios)} scenario(s), max {max_workers} concurrent, budget {a.budget}")
     t0 = time.time()

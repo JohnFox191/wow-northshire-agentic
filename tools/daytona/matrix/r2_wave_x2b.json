@@ -1,0 +1,6 @@
+[
+  { "name": "qa-day-x-coreloop", "scenario": "core_loop", "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "core_loop", "budget": "26m", "scenario_timeout": 1020,
+    "env": { "CORE_KILLS": "16", "CORE_BUDGET_S": "700" } },
+  { "name": "qa-day-x-b38-a",    "scenario": "b38_loot",  "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "b38_loot_a", "budget": "20m", "scenario_timeout": 780 },
+  { "name": "qa-day-x-b38-b",    "scenario": "b38_loot",  "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "b38_loot_b", "budget": "20m", "scenario_timeout": 780 }
+]

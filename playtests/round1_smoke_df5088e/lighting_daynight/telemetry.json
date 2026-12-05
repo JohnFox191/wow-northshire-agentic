@@ -1,0 +1,464 @@
+{
+  "scenario": "lighting_daynight",
+  "ok": true,
+  "ok_strict": true,
+  "gates": {
+    "lever_callable": true,
+    "required_screenshots": true,
+    "poses_visibly_differ": true,
+    "golden_reapply_is_exact_noop": true,
+    "determinism_exact": true,
+    "light_values_read_back": true,
+    "keyframes_match_published_table": true,
+    "no_page_errors_before_qa_injection": true,
+    "save_isolation_enforced": true
+  },
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "viewport": "1280x720",
+  "phase": "play",
+  "imagemagick": "convert",
+  "sky_crop_css_px": 140,
+  "b20_adjudication": {
+    "hint": "B20_LEVER_PROVEN",
+    "reason": "t01 lever poses the scene; golden re-apply is a byte-exact no-op on light VALUES and the 0.22->0.5->0.22 round trip returns identically; noon-minus-night sky mean +0.306"
+  },
+  "lever": {
+    "game": true,
+    "world": true,
+    "gm": true
+  },
+  "time_control": {
+    "available": true,
+    "drive_surface": "world.setTimeOfDay(t01 in [0,1])",
+    "gm_surface": "__WOW_DEBUG__.gm.setTimeOfDay(hour in [0,24]) — DIFFERENT UNIT, see unit_test"
+  },
+  "control_candidates_probed": [
+    "setTime",
+    "setDayNight",
+    "setTimeOfDay",
+    "setTimeOfDayHours",
+    "setHour",
+    "setHours",
+    "setSunAngle",
+    "setSun",
+    "setLighting",
+    "setDay",
+    "setNight",
+    "timeOfDay",
+    "dayNight"
+  ],
+  "probe": {
+    "hits": [
+      {
+        "where": "__WOW_DEBUG__.gm",
+        "key": "setTimeOfDay"
+      },
+      {
+        "where": "__game.world.sky",
+        "key": "setTimeOfDay"
+      }
+    ],
+    "surfaces": [
+      {
+        "label": "__WOW_DEBUG__",
+        "present": true,
+        "keys": [
+          "state",
+          "sentinels",
+          "player",
+          "quests",
+          "mobs",
+          "npcs",
+          "teleport",
+          "frame",
+          "aimAt",
+          "screenPos",
+          "gm",
+          "enemyScreenPos",
+          "npcScreenPos",
+          "audio",
+          "nearestList",
+          "save",
+          "saveIgnored"
+        ],
+        "time_like_keys": []
+      },
+      {
+        "label": "__WOW_DEBUG__.gm",
+        "present": true,
+        "keys": [
+          "accept",
+          "turnIn",
+          "interactNpc",
+          "setHp",
+          "damagePlayer",
+          "addBag",
+          "killAll",
+          "aggroAll",
+          "grantXp",
+          "setTimeOfDay"
+        ],
+        "time_like_keys": [
+          "setTimeOfDay"
+        ]
+      },
+      {
+        "label": "__game",
+        "present": true,
+        "keys": [
+          "bus",
+          "input",
+          "renderer",
+          "scene",
+          "camera",
+          "world",
+          "player",
+          "npcs",
+          "enemies",
+          "combat",
+          "loot",
+          "quests",
+          "floaters",
+          "quality",
+          "aa",
+          "headless",
+          "perf",
+          "tierLock",
+          "time",
+          "systems",
+          "running",
+          "fpsSamples",
+          "lastTierChange",
+          "renderScale",
+          "dressLevel",
+          "sway",
+          "startedAt"
+        ],
+        "time_like_keys": [
+          "time"
+        ]
+      },
+      {
+        "label": "__game.world",
+        "present": true,
+        "keys": [
+          "name",
+          "game",
+          "scene",
+          "terrain",
+          "ctx",
+          "mats",
+          "hf",
+          "sky",
+          "dressing",
+          "waterLevelY",
+          "nav",
+          "riverTex",
+          "veilTex",
+          "foamMeshes",
+          "qualityCheck",
+          "buildMs",
+          "dressLevel",
+          "sun",
+          "hemi",
+          "amb",
+          "goldenPose"
+        ],
+        "time_like_keys": [
+          "sky",
+          "sun"
+        ]
+      },
+      {
+        "label": "__game.world.sky",
+        "present": true,
+        "keys": [
+          "group",
+          "setTimeOfDay",
+          "drift"
+        ],
+        "time_like_keys": [
+          "setTimeOfDay"
+        ]
+      }
+    ]
+  },
+  "keyframe_table_oracle": {
+    "golden": {
+      "measured": true,
+      "matches_published": true,
+      "off": []
+    },
+    "noon": {
+      "measured": true,
+      "matches_published": true,
+      "off": []
+    },
+    "night": {
+      "measured": true,
+      "matches_published": true,
+      "off": []
+    }
+  },
+  "sun_dir_at_golden": {
+    "measured": [
+      -0.684,
+      0.42,
+      -0.596
+    ],
+    "published": [
+      -0.684,
+      0.42,
+      -0.596
+    ],
+    "max_dev": 0,
+    "within_0_01": true
+  },
+  "sky_mean_by_pose": {
+    "default": 0.436,
+    "golden_reapply": 0.434,
+    "noon": 0.451,
+    "night": 0.145,
+    "golden_return": 0.438,
+    "golden_restored": 0.438
+  },
+  "noon_minus_night_sky_mean": 0.306,
+  "noon_over_night_ratio": 3.11,
+  "golden_vs_boot_value_diffs": [],
+  "determinism_value_diffs": [],
+  "daystate_roundtrip_diffs": [],
+  "boot_light_read": {
+    "ok": true,
+    "lights": [
+      "DirectionalLight",
+      "HemisphereLight",
+      "AmbientLight",
+      "PointLight",
+      "PointLight",
+      "PointLight"
+    ],
+    "fog": {
+      "colour": 14208438,
+      "density": 0.005
+    },
+    "time": 2.017,
+    "tier": "full",
+    "day_state_like": {
+      "sunColour": 16769714,
+      "sunIntensity": 1.42,
+      "ambientColour": 15327442,
+      "ambientIntensity": 0.6,
+      "hemiSky": 13224399,
+      "hemiGround": 7041338,
+      "hemiIntensity": 0.82,
+      "fogColour": 14208438
+    },
+    "point_lights": 3
+  },
+  "golden_light_read": {
+    "sunColour": 16769714,
+    "sunIntensity": 1.42,
+    "ambientColour": 15327442,
+    "ambientIntensity": 0.6,
+    "hemiSky": 13224399,
+    "hemiGround": 7041338,
+    "hemiIntensity": 0.82,
+    "fogColour": 14208438
+  },
+  "unit_test": {
+    "call": "gm.setTimeOfDay(12)",
+    "gm_returned": 12,
+    "gm_error": null,
+    "veil_present": true,
+    "veil_opacity": "0",
+    "shot": "lighting_gm_hours12.jpg",
+    "equals_noon_keyframe": false,
+    "noon_diffs": [
+      "sunColour: 2765648 vs 16774364",
+      "sunIntensity: 0.12 vs 1.72",
+      "ambientColour: 2765648 vs 15789279",
+      "ambientIntensity: 0.2 vs 0.66",
+      "hemiSky: 1976128 vs 12375791",
+      "hemiGround: 2365968 vs 7304760",
+      "hemiIntensity: 0.28 vs 0.95",
+      "fogColour: 2764864 vs 15196108"
+    ],
+    "equals_night_keyframe": true,
+    "night_diffs": [],
+    "measured": {
+      "sunColour": 2765648,
+      "sunIntensity": 0.12,
+      "ambientColour": 2765648,
+      "ambientIntensity": 0.2,
+      "hemiSky": 1976128,
+      "hemiGround": 2365968,
+      "hemiIntensity": 0.28,
+      "fogColour": 2764864
+    },
+    "noon_keyframe": {
+      "sunColour": 16774364,
+      "sunIntensity": 1.72,
+      "ambientColour": 15789279,
+      "ambientIntensity": 0.66,
+      "hemiSky": 12375791,
+      "hemiGround": 7304760,
+      "hemiIntensity": 0.95,
+      "fogColour": 15196108
+    },
+    "night_keyframe": {
+      "sunColour": 2765648,
+      "sunIntensity": 0.12,
+      "ambientColour": 2765648,
+      "ambientIntensity": 0.2,
+      "hemiSky": 1976128,
+      "hemiGround": 2365968,
+      "hemiIntensity": 0.28,
+      "fogColour": 2764864
+    },
+    "verdict": "HOURS_FORWARDED_AS_t01 (12 landed on the t01===1 night keyframe)"
+  },
+  "defects": [
+    {
+      "id": "CANDIDATE-gm-setTimeOfDay-unit-mismatch",
+      "severity": "P1",
+      "area": "ui-vfx Runtime.ts gm wrapper vs World.setTimeOfDay",
+      "finding": "gm.setTimeOfDay(12) returned 12 but the scene landed on the t01 keyframe for MIDNIGHT (t01===1), not noon",
+      "evidence_values": {
+        "measured": {
+          "sunColour": 2765648,
+          "sunIntensity": 0.12,
+          "ambientColour": 2765648,
+          "ambientIntensity": 0.2,
+          "hemiSky": 1976128,
+          "hemiGround": 2365968,
+          "hemiIntensity": 0.28,
+          "fogColour": 2764864
+        },
+        "noon_keyframe": {
+          "sunColour": 16774364,
+          "sunIntensity": 1.72,
+          "ambientColour": 15789279,
+          "ambientIntensity": 0.66,
+          "hemiSky": 12375791,
+          "hemiGround": 7304760,
+          "hemiIntensity": 0.95,
+          "fogColour": 15196108
+        },
+        "night_keyframe": {
+          "sunColour": 2765648,
+          "sunIntensity": 0.12,
+          "ambientColour": 2765648,
+          "ambientIntensity": 0.2,
+          "hemiSky": 1976128,
+          "hemiGround": 2365968,
+          "hemiIntensity": 0.28,
+          "fogColour": 2764864
+        },
+        "equals_noon_keyframe": false,
+        "equals_night_keyframe": true
+      },
+      "mechanism": "Runtime.ts setGmTimeOfDay clamps hour to [0,24] and forwards it straight into the t01∈[0,1] parameter (`g.setTimeOfDay(h)`), and World clamps with Math.min(1,u). Because the seam IS found, the code also sets the UI night veil to opacity 0, so every GM hour >= 2 leaves the playtest sitting in a genuine midnight pose while reporting the hour it was given.",
+      "blast_radius": "any playtest or lane that drives the day/night clock through __WOW_DEBUG__.gm (the only GM surface advertised in Runtime.ts's own type), including B17/B20 perf proofs that ask for noon. The canonical World/Game lever is unaffected.",
+      "clock": "values, clock-independent"
+    },
+    {
+      "id": "CANDIDATE-doc-vs-impl-Game.setTimeOfDay-return",
+      "severity": "P3",
+      "area": "docs/PERF_DAYNIGHT.md contract vs src/core/Game.ts",
+      "finding": "docs/PERF_DAYNIGHT.md says \"World.setTimeOfDay(t01) / Game.setTimeOfDay(t01) … Both RETURN the DayState they applied\"; Game.ts declares `setTimeOfDay(t01: number): void` and the built bundle returns undefined from it (World does return the DayState). A caller that follows the doc and reads the DayState off Game gets undefined — the same class of contract gap as B27.",
+      "evidence_values": {
+        "game_lever_return_type": "undefined",
+        "world_lever_return_keys": [
+          "sunDir",
+          "sunColour",
+          "sunIntensity",
+          "ambientColour",
+          "ambientIntensity",
+          "hemiSky",
+          "hemiGround",
+          "hemiIntensity",
+          "fogColour"
+        ]
+      },
+      "clock": "n/a"
+    }
+  ],
+  "game_lever_surface": {
+    "callable": true,
+    "error": null,
+    "type": "undefined",
+    "keys": null
+  },
+  "game_lever_identity_diffs": [],
+  "render_cadence_ms_per_shot": {
+    "default": {
+      "waited_ms": 1651,
+      "new_frames": 4
+    },
+    "golden_reapply": {
+      "waited_ms": 2046,
+      "new_frames": 4
+    },
+    "noon": {
+      "waited_ms": 870,
+      "new_frames": 4
+    },
+    "night": {
+      "waited_ms": 887,
+      "new_frames": 4
+    },
+    "golden_return": {
+      "waited_ms": 888,
+      "new_frames": 4
+    },
+    "golden_restored": {
+      "waited_ms": 1194,
+      "new_frames": 4
+    },
+    "gm_hours12": null
+  },
+  "stale_frame_risk": [],
+  "cross_check": {
+    "default_vs_noon": {
+      "canvas_mean_delta": 0.015,
+      "jpeg_full_mean_delta": 0.05,
+      "stale_screenshot_suspected": false
+    },
+    "noon_vs_night": {
+      "canvas_mean_delta": -0.306,
+      "jpeg_full_mean_delta": -0.235,
+      "stale_screenshot_suspected": false
+    },
+    "default_vs_golden_reapply": {
+      "canvas_mean_delta": -0.002,
+      "jpeg_full_mean_delta": 0.001,
+      "stale_screenshot_suspected": false
+    }
+  },
+  "save_isolation": "enforced",
+  "save_isolation_reason": "nosave=1 honoured: ignored===true, no #save-prompt node",
+  "save_isolation_detail": {
+    "peek": {
+      "reads": 0,
+      "writes": 0,
+      "warnings": 0
+    },
+    "storage_key_present": false,
+    "save_prompt_node": false
+  },
+  "boot_isolation_ok": true,
+  "sentinels": "harvested: all seams handled",
+  "sentinel_rows": [
+    {
+      "seam": "game.setTimeOfDay",
+      "ok": true,
+      "reason": "handled",
+      "fellBackTo": null
+    }
+  ],
+  "sentinel_gaps": [],
+  "errors": [],
+  "errors_from_game": [],
+  "errors_from_qa_injection": [],
+  "duration_s": 35
+}

@@ -1,0 +1,91 @@
+{
+  "scenario": "b2_lettering",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "own_dist_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "served_matches_own_dist": "VERIFIED",
+    "src_stamp": {
+      "gate_sha": "a391123",
+      "build_class": "merged SHA",
+      "src_ref": "origin/main game code",
+      "harness": "qa-fleet-interim working tree"
+    },
+    "clock": "presence, clock-independent"
+  },
+  "save_isolation": "enforced",
+  "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+  "canvas": {
+    "canvas_px": "1280x720",
+    "css_px": "1280x720",
+    "render_scale": 1,
+    "effective_mpix": 0.92
+  },
+  "clock_legend": {
+    "wall": "Date.now ms",
+    "sim": "game.time",
+    "frames": "counted rAF frames"
+  },
+  "errors_from_game_before_qa": [],
+  "errors_all": [],
+  "duration_s_wall": 15.7,
+  "sentinels": "present-and-empty",
+  "sentinel_rows": [],
+  "ok": true,
+  "verdict_class": "visual_review_required",
+  "adjudication": "NOT ADJUDICATED BY AN ORACLE — deliberately. A std/detail oracle false-passed this defect in Round 1 because the sign lettering raises std. The numbers below are measurements of geometry and framing; the verdict is a human looking at b2_abbey_pose_shipped.jpg.",
+  "pose_verified": {
+    "teleported_to": [
+      0,
+      22
+    ],
+    "aimed_at": [
+      0,
+      8
+    ],
+    "camera": {
+      "x": 0,
+      "y": 4.8,
+      "z": 29.3
+    },
+    "frames_driven": 6,
+    "stale_frame_risk": false
+  },
+  "tower": {
+    "present": false,
+    "note": "no mesh named like a tower; inFront asserted from camera basis only"
+  },
+  "sign_plane_candidates": [
+    {
+      "name": "merged:gate_banner",
+      "material": "gate_banner",
+      "visible": true,
+      "world": {
+        "x": 12,
+        "y": -4.7,
+        "z": 91
+      },
+      "local_size": {
+        "x": 0.72,
+        "y": 0.26,
+        "z": 0.07
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      }
+    }
+  ],
+  "std_oracle_would_have_said": {
+    "frame_std": 0.154323,
+    "band_std": 0.1782,
+    "why_this_is_the_wrong_test": "lettering raises std; a plane occupying the lower band reads as \"detail present\""
+  },
+  "human_review_shot": "b2_abbey_pose_shipped.jpg"
+}

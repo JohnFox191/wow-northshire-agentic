@@ -1,0 +1,379 @@
+{
+  "scenario": "forma_props",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "own_dist_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "served_matches_own_dist": "VERIFIED",
+    "src_stamp": {
+      "gate_sha": "a391123",
+      "build_class": "merged SHA",
+      "src_ref": "origin/main game code",
+      "harness": "qa-fleet-interim working tree"
+    },
+    "clock": "presence, clock-independent"
+  },
+  "save_isolation": "enforced",
+  "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+  "canvas": {
+    "canvas_px": "704x396",
+    "css_px": "1280x720",
+    "render_scale": 0.55,
+    "effective_mpix": 0.28
+  },
+  "clock_legend": {
+    "wall": "Date.now ms",
+    "sim": "game.time",
+    "frames": "counted rAF frames"
+  },
+  "errors_from_game_before_qa": [],
+  "errors_all": [],
+  "duration_s_wall": 26.6,
+  "sentinels": "present-and-empty",
+  "sentinel_rows": [],
+  "ok": true,
+  "forma_group_at_default_tier": {
+    "present": true,
+    "children": 19,
+    "meshes": 98,
+    "visibleMeshes": 98,
+    "triangles": 13498
+  },
+  "per_camp": {
+    "kobold_camp_A": {
+      "pose": {
+        "key": "kobold_camp_A",
+        "at": [
+          -38,
+          -34
+        ],
+        "aim": [
+          -30,
+          -30
+        ]
+      },
+      "frames": 6,
+      "shot": "forma_kobold_camp_A.jpg",
+      "stats": {
+        "present": true,
+        "children": 19,
+        "meshes": 98,
+        "visibleMeshes": 98,
+        "triangles": 13498
+      },
+      "census": {
+        "SCENE_TOTAL": {
+          "draws": 601,
+          "tris": 184354,
+          "objects": 771,
+          "byTopLevel": [
+            {
+              "child": "Group",
+              "draws": 194,
+              "tris": 126424,
+              "objects": 222,
+              "instances": 4364
+            },
+            {
+              "child": "Group",
+              "draws": 181,
+              "tris": 26780,
+              "objects": 254,
+              "instances": 181
+            },
+            {
+              "child": "formaProps",
+              "draws": 98,
+              "tris": 13498,
+              "objects": 118,
+              "instances": 98
+            },
+            {
+              "child": "Group",
+              "draws": 90,
+              "tris": 14100,
+              "objects": 119,
+              "instances": 90
+            },
+            {
+              "child": "Group",
+              "draws": 19,
+              "tris": 1312,
+              "objects": 28,
+              "instances": 19
+            },
+            {
+              "child": "Group",
+              "draws": 11,
+              "tris": 1672,
+              "objects": 12,
+              "instances": 11
+            },
+            {
+              "child": "player",
+              "draws": 8,
+              "tris": 568,
+              "objects": 18,
+              "instances": 8
+            }
+          ]
+        },
+        "lastFrameCalls": 339,
+        "lastFrameTris": 147422,
+        "note": "SCENE_TOTAL draws include off-frustum meshes; lastFrameCalls is the per-frame cost."
+      },
+      "visible_meshes_total": 601
+    },
+    "kobold_camp_B": {
+      "pose": {
+        "key": "kobold_camp_B",
+        "at": [
+          46,
+          -60
+        ],
+        "aim": [
+          38,
+          -54
+        ]
+      },
+      "frames": 7,
+      "shot": "forma_kobold_camp_B.jpg",
+      "stats": {
+        "present": true,
+        "children": 19,
+        "meshes": 98,
+        "visibleMeshes": 98,
+        "triangles": 13498
+      },
+      "census": {
+        "SCENE_TOTAL": {
+          "draws": 601,
+          "tris": 184354,
+          "objects": 771,
+          "byTopLevel": [
+            {
+              "child": "Group",
+              "draws": 194,
+              "tris": 126424,
+              "objects": 222,
+              "instances": 4364
+            },
+            {
+              "child": "Group",
+              "draws": 181,
+              "tris": 26780,
+              "objects": 254,
+              "instances": 181
+            },
+            {
+              "child": "formaProps",
+              "draws": 98,
+              "tris": 13498,
+              "objects": 118,
+              "instances": 98
+            },
+            {
+              "child": "Group",
+              "draws": 90,
+              "tris": 14100,
+              "objects": 119,
+              "instances": 90
+            },
+            {
+              "child": "Group",
+              "draws": 19,
+              "tris": 1312,
+              "objects": 28,
+              "instances": 19
+            },
+            {
+              "child": "Group",
+              "draws": 11,
+              "tris": 1672,
+              "objects": 12,
+              "instances": 11
+            },
+            {
+              "child": "player",
+              "draws": 8,
+              "tris": 568,
+              "objects": 18,
+              "instances": 8
+            }
+          ]
+        },
+        "lastFrameCalls": 323,
+        "lastFrameTris": 144774,
+        "note": "SCENE_TOTAL draws include off-frustum meshes; lastFrameCalls is the per-frame cost."
+      },
+      "visible_meshes_total": 601
+    }
+  },
+  "tier_gating": {
+    "at_minimal": {
+      "present": true,
+      "children": 8,
+      "meshes": 53,
+      "visibleMeshes": 53,
+      "triangles": 6804
+    },
+    "per_camp": {
+      "kobold_camp_A": {
+        "stats": {
+          "present": true,
+          "children": 8,
+          "meshes": 53,
+          "visibleMeshes": 53,
+          "triangles": 6804
+        },
+        "census": {
+          "SCENE_TOTAL": {
+            "draws": 555,
+            "tris": 145734,
+            "objects": 715,
+            "byTopLevel": [
+              {
+                "child": "Group",
+                "draws": 193,
+                "tris": 94498,
+                "objects": 222,
+                "instances": 1792
+              },
+              {
+                "child": "Group",
+                "draws": 181,
+                "tris": 26780,
+                "objects": 254,
+                "instances": 181
+              },
+              {
+                "child": "Group",
+                "draws": 90,
+                "tris": 14100,
+                "objects": 119,
+                "instances": 90
+              },
+              {
+                "child": "formaProps",
+                "draws": 53,
+                "tris": 6804,
+                "objects": 62,
+                "instances": 53
+              },
+              {
+                "child": "Group",
+                "draws": 19,
+                "tris": 1312,
+                "objects": 28,
+                "instances": 19
+              },
+              {
+                "child": "Group",
+                "draws": 11,
+                "tris": 1672,
+                "objects": 12,
+                "instances": 11
+              },
+              {
+                "child": "player",
+                "draws": 8,
+                "tris": 568,
+                "objects": 18,
+                "instances": 8
+              }
+            ]
+          },
+          "lastFrameCalls": 294,
+          "lastFrameTris": 109372,
+          "note": "SCENE_TOTAL draws include off-frustum meshes; lastFrameCalls is the per-frame cost."
+        },
+        "shot": "forma_kobold_camp_A_minimal.jpg"
+      },
+      "kobold_camp_B": {
+        "stats": {
+          "present": true,
+          "children": 8,
+          "meshes": 53,
+          "visibleMeshes": 53,
+          "triangles": 6804
+        },
+        "census": {
+          "SCENE_TOTAL": {
+            "draws": 555,
+            "tris": 145734,
+            "objects": 715,
+            "byTopLevel": [
+              {
+                "child": "Group",
+                "draws": 193,
+                "tris": 94498,
+                "objects": 222,
+                "instances": 1792
+              },
+              {
+                "child": "Group",
+                "draws": 181,
+                "tris": 26780,
+                "objects": 254,
+                "instances": 181
+              },
+              {
+                "child": "Group",
+                "draws": 90,
+                "tris": 14100,
+                "objects": 119,
+                "instances": 90
+              },
+              {
+                "child": "formaProps",
+                "draws": 53,
+                "tris": 6804,
+                "objects": 62,
+                "instances": 53
+              },
+              {
+                "child": "Group",
+                "draws": 19,
+                "tris": 1312,
+                "objects": 28,
+                "instances": 19
+              },
+              {
+                "child": "Group",
+                "draws": 11,
+                "tris": 1672,
+                "objects": 12,
+                "instances": 11
+              },
+              {
+                "child": "player",
+                "draws": 8,
+                "tris": 568,
+                "objects": 18,
+                "instances": 8
+              }
+            ]
+          },
+          "lastFrameCalls": 291,
+          "lastFrameTris": 107916,
+          "note": "SCENE_TOTAL draws include off-frustum meshes; lastFrameCalls is the per-frame cost."
+        },
+        "shot": "forma_kobold_camp_B_minimal.jpg"
+      }
+    },
+    "props_dropped_or_hidden": true,
+    "note": "placement table minTier is doing something measurable"
+  },
+  "cost_via_lastframe_only": {
+    "default_tier_lastFrameCalls": 339,
+    "minimal_tier_lastFrameCalls": 294,
+    "props_added_draws": 45,
+    "note": "lastFrame* per the Director; SCENE_TOTAL is a structural bound and is reported but not used for the cost claim"
+  },
+  "census_present": "YES"
+}

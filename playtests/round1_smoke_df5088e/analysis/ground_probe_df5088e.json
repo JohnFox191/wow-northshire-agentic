@@ -1,0 +1,107 @@
+{
+  "scenario": "ground_probe",
+  "label": "df5088e",
+  "url": "http://127.0.0.1:4700/?nosave=1",
+  "phase": "play",
+  "shots": [
+    {
+      "pose": "abbey_courtyard",
+      "at": [
+        0,
+        22
+      ],
+      "aim": [
+        0,
+        8
+      ],
+      "pitch_requested": -0.62,
+      "pitch_state": {
+        "ok": true,
+        "applied": -0.62
+      },
+      "file": "ground_df5088e_abbey_courtyard.png",
+      "written": true,
+      "canvas_px": "1280x720",
+      "camera": {
+        "x": -0.5,
+        "y": 2,
+        "z": 26.6
+      }
+    },
+    {
+      "pose": "abbey_courtyard_far",
+      "at": [
+        0,
+        26
+      ],
+      "aim": [
+        0,
+        10
+      ],
+      "pitch_requested": -0.34,
+      "pitch_state": {
+        "ok": true,
+        "applied": -0.34
+      },
+      "file": "ground_df5088e_abbey_courtyard_far.png",
+      "written": true,
+      "canvas_px": "1280x720",
+      "camera": {
+        "x": 0,
+        "y": 0.9,
+        "z": 32.7
+      }
+    },
+    {
+      "pose": "mine_yard",
+      "at": [
+        8,
+        -91
+      ],
+      "aim": [
+        8,
+        -103
+      ],
+      "pitch_requested": -0.62,
+      "pitch_state": {
+        "ok": true,
+        "applied": -0.62
+      },
+      "file": "ground_df5088e_mine_yard.png",
+      "written": true,
+      "canvas_px": "1280x720",
+      "camera": {
+        "x": 8,
+        "y": 0.1,
+        "z": -87.5
+      }
+    },
+    {
+      "pose": "spawn_road",
+      "at": [
+        -12,
+        56
+      ],
+      "aim": [
+        -12,
+        42
+      ],
+      "pitch_requested": -0.62,
+      "pitch_state": {
+        "ok": true,
+        "applied": -0.62
+      },
+      "file": "ground_df5088e_spawn_road.png",
+      "written": true,
+      "canvas_px": "1088x612",
+      "camera": {
+        "x": -11.9,
+        "y": 0.2,
+        "z": 57.3
+      }
+    }
+  ],
+  "errors": [],
+  "note": "canvas-only PNGs: HUD/chat/card are DOM and cannot appear in them, so a periodicity signal here cannot be lettering.",
+  "duration_s": 13.7
+}

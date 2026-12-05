@@ -1,0 +1,65 @@
+{
+  "scenario": "b35_bag",
+  "variant": "drivable-brotherhood-chain",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "phase": "play",
+  "provenance": {
+    "canvas_px": "1280x720",
+    "render_scale": 1,
+    "tier": "full"
+  },
+  "save_isolation": "enforced by fleet (?nosave=1)",
+  "ok": true,
+  "gates": {
+    "junk_stays_capped_at_6": true,
+    "chosen_turnin_reward_survives_full_bag": true,
+    "barrels_never_exceeded_6": true,
+    "hud_slot_count_equals_bag_capacity_6": true
+  },
+  "bag_capacity": 6,
+  "hud": {
+    "hudSlots": 6,
+    "barLabel": null
+  },
+  "chosen_reward": "militia_dagger",
+  "brotherhood_status_before_turnin": "completable",
+  "level_after_grantXp": 6,
+  "junk_count_after": 6,
+  "bags_full_chat": "AllGeneralCombatLootNorthshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menuA Threat Within — speak with Deputy Willem at the gate.Level 2! The valley seems a little less daunting.You are now level 2.Level 3! The valley seems a little less daunting.You are now level 3.Level 4! The valley seems a little less daunting.You are now level 4.Level 5! The valley seems a little less daunting.You are now level 5.Level 6! The valley seems a little less daunting.You are now level 6.A Threat Within accepted.Speak with Marshal McBride completed.A Threat Within: ready for turn-in.Auto-quality: reduced (render 85%, far 260, dressing reduced)You receive 40 experience.A Threat Within completed.New quests available!Auto-quality: minimal (render 55%, far 160, dressing thinned)Brotherhood of Thieves accepted.You receive loot: Northshire Barrel.Your bags are full. 1 × Northshire Barrel could not be carried.Red Burlap Bandana: 8/8 completed.Brotherhood of Thieves: ready for turn-in.You receive loot: Red Burlap Bandana.You receive 360 experience.You receive loot: Militia Dagger.Brotherhood of Thieves completed.New quests available!Say:",
+  "chain_note": "turnIn has no range check (only needs completable); interactNpc bumps interact:mcbride; bandana is questItem=>exempt, militia_dagger reward is exempt via opts.reward NOT questItem",
+  "transcript": [
+    {
+      "step": "a_threat_within",
+      "level": 6,
+      "accept": true,
+      "interact_mcbride": true,
+      "status": "completable",
+      "turnIn": true
+    },
+    {
+      "step": "accept brotherhood_of_thieves",
+      "accept": true
+    },
+    {
+      "step": "junk cap",
+      "atCap_junk": 6,
+      "overCap_junk": 6,
+      "overCap_entries": 6,
+      "junkCapped": true
+    },
+    {
+      "step": "add bandanas",
+      "status": "completable"
+    },
+    {
+      "step": "turnIn -> chosen reward",
+      "turnIn": true,
+      "before_entries": 7,
+      "after_entries": 8,
+      "chosenReward": "militia_dagger",
+      "rewardSurvives": true
+    }
+  ],
+  "errors": [],
+  "duration_s": 53.8
+}

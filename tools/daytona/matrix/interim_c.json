@@ -1,0 +1,5 @@
+[
+  { "name": "qa-day-i-vista",     "scenario": "video_spawn_vista", "out": "video_spawn",   "budget": "20m", "scenario_timeout": 620 },
+  { "name": "qa-day-i-hud",       "scenario": "hud_suite",         "out": "hud",           "budget": "13m", "scenario_timeout": 420 },
+  { "name": "qa-day-i-lighting",  "scenario": "lighting_daynight", "out": "lighting",      "budget": "13m", "scenario_timeout": 400 }
+]

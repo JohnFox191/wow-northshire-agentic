@@ -1,0 +1,8 @@
+[
+  { "name": "qa-day-ix-adapt2",   "scenario": "perf_adaptive",    "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "perf_adaptive_2", "budget": "22m", "scenario_timeout": 820 },
+  { "name": "qa-day-ix-native2",  "scenario": "perf_native",      "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "perf_native_2",   "budget": "20m", "scenario_timeout": 760 },
+  { "name": "qa-day-ix-locked2",  "scenario": "perf_locked",      "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "perf_locked_2",   "budget": "22m", "scenario_timeout": 820 },
+  { "name": "qa-day-ix-b35",      "scenario": "b35_bag",          "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "b35_bag",         "budget": "14m", "scenario_timeout": 420 },
+  { "name": "qa-day-ix-stills",   "scenario": "regression_stills","src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "regression_stills","budget": "20m", "scenario_timeout": 760 },
+  { "name": "qa-day-ix-b38",      "scenario": "b38_loot",         "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "b38_loot",        "budget": "18m", "scenario_timeout": 640 }
+]

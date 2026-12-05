@@ -1,0 +1,9 @@
+[
+  { "name": "qa-day-x-boot",      "scenario": "boot_check",        "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "boot",              "budget": "14m", "scenario_timeout": 420 },
+  { "name": "qa-day-x-adapt-a",   "scenario": "perf_adaptive",     "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "perf_adaptive_a",   "budget": "22m", "scenario_timeout": 820 },
+  { "name": "qa-day-x-adapt-b",   "scenario": "perf_adaptive",     "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "perf_adaptive_b",   "budget": "22m", "scenario_timeout": 820 },
+  { "name": "qa-day-x-native-a",  "scenario": "perf_native",       "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "perf_native_a",     "budget": "20m", "scenario_timeout": 760 },
+  { "name": "qa-day-x-native-b",  "scenario": "perf_native",       "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "perf_native_b",     "budget": "20m", "scenario_timeout": 760 },
+  { "name": "qa-day-x-locked-a",  "scenario": "perf_locked",       "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "perf_locked_a",     "budget": "22m", "scenario_timeout": 820 },
+  { "name": "qa-day-x-lighting",  "scenario": "lighting_daynight",  "src": "/tmp/opencode/qa-fleet-interim/src_a391123", "sha": "a391123", "out": "lighting",          "budget": "18m", "scenario_timeout": 700 }
+]
