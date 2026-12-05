@@ -155,7 +155,7 @@ export class World implements System {
     // DRAW BUDGET: the heightfield is ONE 400 × 400 m mesh with frustumCulled = false, so all
     // 28.8k of its triangles were submitted at every pose — including the part of the valley
     // behind the camera. Chunked into 55 m cells, three.js culls whole cells of it.
-    this.terrain = chunkMesh(this.drawBudget, terrainMesh, { cell: 80 });
+    this.terrain = chunkMesh(this.drawBudget, terrainMesh, { cell: 100 });
 
     // ---- features
     const river = buildRiver(this.ctx, this.mats);

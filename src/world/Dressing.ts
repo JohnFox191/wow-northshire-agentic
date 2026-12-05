@@ -86,7 +86,7 @@ export interface Dressing {
 const CELL = 90;
 /** trees get a tighter grid: they are the one category whose cull is worth the extra calls,
  *  a copse cell is 60-300 leaf cards and the hero views are all tree-framed */
-const TREE_CELL = 55;
+const TREE_CELL = 75;
 /** oak limbs are stubby and live INSIDE the leaf mass: past this they are sub-pixel noise */
 const LIMB_FAR = 48;
 /** 1 m grass cards: gone from the frame at this range long before they leave the frustum */
@@ -355,7 +355,7 @@ export function buildDressing(ctx: Ctx, mats: Mats, budget: DrawBudget): Dressin
   // grass is the single largest card count in the valley (1 700 crosses = 4 tris + 4 card
   // faces each). Two cheap wins: chunked cells are frustum-culled, and a 1 m card is NOT a
   // readable object past ~46 m, so its cells stop drawing at all past that range.
-  const grassCards = chunkInstanced(budget, grass, { cell: 40, cullDist: GRASS_FAR, fracs: [1, 0.6], thinByDistance: true });
+  const grassCards = chunkInstanced(budget, grass, { cell: 60, cullDist: GRASS_FAR, fracs: [1, 0.6], thinByDistance: true });
 
   // ---------------------------------------------------------------- bushes + rocks
   const k = new Kit();
