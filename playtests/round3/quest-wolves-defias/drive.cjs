@@ -761,7 +761,11 @@ const EV = {
       const kills = [];
       let have = 0;
       const vineyardOnly = (t) => t.kind === 'defias_thug' && Math.hypot(t.x - 112, t.z - 60) > 22;
-      while (left() > 120 && hardLeft() > 150 && kills.length < KILLS_WANTED) {
+      // one thug costs ~30 s of wall; the guard keeps enough runway for the turn-in (30 s) and
+      // the video encode + telemetry write (30 s) before HARD_S. (The first version of this guard
+      // read `hardLeft() > 150`, which is never true, so the b4 run did zero real kills — the
+      // budget has to be checked against what is LEFT, not against the whole deadline.)
+      while (left() > 60 && hardLeft() > 75 && kills.length < KILLS_WANTED) {
         const me = await brief();
         // vineyard thugs only: Garrick and his camp stay untouched for the bounty phase below
         let list = (await page.evaluate(EV.thugsNear, { x: me.x, z: me.z })).filter((t) => vineyardOnly(t) && t.d < 60);
@@ -779,7 +783,7 @@ const EV = {
         }
         const t = list[0];
         if (t.d > 24) { await page.evaluate(EV.tp, { x: t.x + 5, z: t.z + 5, face: [t.x, t.z] }); await waitFrames(6, 6000); }
-        const f = await fight(t.id, { maxWallMs: 34000, reserveS: 140 });
+        const f = await fight(t.id, { maxWallMs: 34000, reserveS: 60 });
         await page.evaluate(EV.tp, { x: t.x + 1.2, z: t.z + 1.2, face: [t.x, t.z] });
         await waitFrames(4, 5000);
         const taken = await lootNearest();

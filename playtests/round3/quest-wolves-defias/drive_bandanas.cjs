@@ -8,8 +8,8 @@
 process.env.CHAIN = 'defias';
 process.env.PHASE = 'brotherhood';
 process.env.VIDEO = '1';
-process.env.BUDGET_S = '140';
-process.env.HARD_S = '150';           // self-imposed deadline: write time before the 240 s kill
+process.env.BUDGET_S = '165';
+process.env.HARD_S = '175';           // self-imposed deadline: write time before the 240 s kill
 process.env.KILL_TARGET = '2';
 process.env.EXPECT_WOLVES = '12';
 process.env.EXPECT_THUGS = '8';

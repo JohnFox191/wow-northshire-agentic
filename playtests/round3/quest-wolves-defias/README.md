@@ -68,6 +68,37 @@ Meat from "the timber wolves and young wolves wandering the Northshire countrysi
 `Defias_Thug` ("overran the Northshire Vineyards"), `Brotherhood_of_Thieves` (id 18, levelreq 1),
 `Bounty_on_Garrick_Padfoot` (id 6, levelreq 2).
 
+## Results
+
+### Wolf line — `wolves/` (sandbox `wow-l3d-wolves-w3`, build `aa24382`, whose spawn rows are
+### byte-identical to this HEAD: `git diff aa24382 HEAD -- src/content/wolvesDefias.ts` shows comments only)
+
+`ok: true`, 0 console errors, served-bundle sha256 == `/app/dist/assets`, live census
+**12 wolves / 8 Defias Thugs / Garrick pack 2** (all three content gates true), 6 screenshots.
+
+| Step | Proof |
+| --- | --- |
+| gate walked | Willem's rows `[{offer: A Threat Within}]` → Accept; `E` on McBride; Complete → `a_threat_within: done` |
+| handshake | Willem row `offer: Eagan Peltskinner` → Accept → `active`; the real `E` on Eagan counts `interact:eagan`; his `turnin` row → Complete → `eagan_peltskinner: done` (chat log in the shots) |
+| the `!` | `wolves_02_eagan_offer_marker.jpg` — yellow `!` above *Eagan Peltskinner*'s nameplate, wolves visible roaming the western field behind him |
+| offer | panel body is the wiki text verbatim ("…the timber wolves and young wolves wandering the Northshire countryside"), objective row `Tough Wolf Meat`, Accept clicked → `wolves_across_the_border: active` |
+| count | tracker `Tough Wolf Meat: 0/8` → `2/8` (`wolves_05_tracker_2of8.jpg`) → `4/8` from **4 real kills with corpses looted through `E` + the loot tiles** |
+| top-up | last 4 meat via `gm.addBag` (= `LootSystem.grant`, the same public call a loot tile makes) because the exec budget ran out — recorded in `debug_assist` |
+| turn-in | `wolves_06_turnin_choice.jpg`: *Wolves Across the Border — Ready for turn-in*, `170 XP` + reputation, **both reward rows** (Soft Fur-Lined Shoes / Wolfskin Bracers), row clicked → Complete → `done`, shoes in the bag, +55 copper |
+
+Shared-UI defect this evidence caught (owner: the dialogue/`src/ui.css` lane, not this one): the
+reward-choice labels are not width-constrained and run into each other at 1280×720 — the shot
+reads `Soft Fur-Line[Wolfskin Bracers]oes`.
+
+### Why the driver has a self-imposed deadline
+
+`tools/daytona/run_playtest.py` kills the scenario exec at **240 s**, and a killed driver writes
+nothing. Two full-chain runs (190 s and 218 s budgets) died that way with zero artifacts.
+`HARD_S` (default 175, 150 with video) makes the driver finish inside it, and the Defias line is
+split into `PHASE=brotherhood` (the video run) and `PHASE=bounty` (the camp run) so each half
+fits. Every `waitFrames`/`simWait` is capped in *game* seconds, and under SwiftShader the game
+clock is the slow one — that is what makes a 140 s plan take 200 s of wall.
+
 ## Shared-data findings this lane did **not** change
 
 1. `src/data/quests.ts` gates the Defias line at `requiresLevel` 4 / 5 (takeable 3 / 4) where
