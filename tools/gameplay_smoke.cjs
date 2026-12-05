@@ -158,6 +158,8 @@ async function killOne(page, tag) {
     ],
   });
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  page.setDefaultTimeout(20000);
+  page.setDefaultNavigationTimeout(60000);
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message + ' | ' + (e.stack || '').split('\n')[1]));
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 220));
@@ -202,6 +204,9 @@ async function killOne(page, tag) {
     return sum > 1000;
   }));
   check('zone label reads Elwynn forest', await page.evaluate(() => (document.getElementById('zone-label') || {}).textContent));
+  await wait(page, 2500);
+  const audio = await page.evaluate(() => window.__WOW_DEBUG__.audio());
+  check('procedural audio graph is live', !!audio && audio.ctx === 'running' && audio.bars > 0 && audio.beds, audio);
   await shot(page, '3b_2_world.jpg');
 
   // ---------------------------------------------------------------- dialogue + quest accept
@@ -440,8 +445,10 @@ async function killOne(page, tag) {
   await wait(page, 250);
   check('M closes the big map', await page.evaluate(() => document.getElementById('bigmap').classList.contains('hidden')));
 
-  // minimap zoom buttons
-  await page.click('#minimap-zoom-in');
+  // minimap zoom buttons (evaluate-click: under SwiftShader load Playwright's
+  // "stable box" pre-flight can time out on a 3 fps page; we assert the effect instead)
+  const clickId = (id) => page.evaluate((i) => { const e = document.getElementById(i); if (e) e.click(); }, id);
+  await clickId('minimap-zoom-in');
   await wait(page, 250);
   check('minimap zoom-in redraws', await page.evaluate(() => {
     const d = document.getElementById('minimap').getContext('2d').getImageData(60, 60, 30, 30).data;
@@ -449,7 +456,7 @@ async function killOne(page, tag) {
     for (let i = 0; i < d.length; i += 4) sum += d[i];
     return sum > 200;
   }));
-  await page.click('#minimap-zoom-out');
+  await clickId('minimap-zoom-out');
   await wait(page, 200);
 
   // ---------------------------------------------------------------- chat box
@@ -465,12 +472,12 @@ async function killOne(page, tag) {
   check('slash command answers', await page.evaluate(() =>
     Array.from(document.querySelectorAll('#chat-log .chat-line')).some((e) => /played for/.test(e.textContent))));
   check('chat tabs filter the log', await (async () => {
-    await page.click('.chat-tab:nth-child(3)');       // Combat tab
+    await page.evaluate(() => document.querySelectorAll('.chat-tab')[2].click());   // Combat tab
     await wait(page, 250);
     return page.evaluate(() => document.querySelectorAll('#chat-log .chat-body .chat-line').length >= 0
       && document.querySelector('.chat-tab:nth-child(3)').classList.contains('active'));
   })());
-  await page.click('.chat-tab:nth-child(1)');
+  await page.evaluate(() => document.querySelectorAll('.chat-tab')[0].click());
   check('typing did not leak into movement', Math.hypot(midType.x - before.x, midType.z - before.z) < 0.6);
 
   // ---------------------------------------------------------------- Esc menu + hide UI
