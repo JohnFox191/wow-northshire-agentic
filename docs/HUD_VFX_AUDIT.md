@@ -85,6 +85,19 @@ draws, so 7→5–6 draws buys ~1–4% of a non-gating number. VFX wiring merges
 with boot-proof on the shipped bundle (forma + vfx groups present, 0 console errors), flame
 block after `game.start()` with the ordering comment, and smoke on the real wiring.
 
+### 2.1 L4 rework pass — CLOSED at `956fbc9` (lead eyes-verified)
+
+All four REWORK items fixed in `src/vfx/**`: flames NormalBlending amber/gold-tip flipbook
+(additive-over-sky clipping was the white-grain root cause) + 1.05 m min height — lead read:
+distinct orange teardrops at 1280; pillar NormalBlending gold column — hero shot now WITH
+full HUD via real `gm.grantXp` (badge/toast/XP agree), no white-out; impact non-crit sparks
+1.9×; crit finally live-cropped at 1280 + FRAMES-clock burst triple (gold 46/148/15).
+**Defect 5 caught by the flame census:** planned bell-tower brazier at (1.6,−1.2) is a
+phantom landmark (Abbey cloister, no bowl) → relocated to real `riverBridgeE` (40,−6),
+captured lit. Gates: selftest 50/50, GL probe 0 shader errors, smoke 81/82 (sole FAIL =
+`UNMEASURABLE (host)` fps). Post-gate package preconditions met; real-wiring verification
+remains the post-gate step with the Director.
+
 ## 2a. Clock discipline (Director measurement rule, applied in this doc)
 
 **Smoke-tool fps row on this host = `UNMEASURABLE (host)`, never FAIL and never PASS**
@@ -208,12 +221,12 @@ HUD" was true and still missed this.
 | B save | `4f0b840`+`ba54b75` → merged upstream `0c32478` | B13 closed on main; selftest 88/88; Director's shipped-build proof + B25 fold-in + named save sentinels |
 | C frames | `e2c9a92` | B9 legibility + B16 de-overlap measured (collisions 5→0) + B25 BAG_CAPACITY closed + UI-1 gone; smoke 81/82 @record-time |
 | D panels | `ba24d10` | chat 13px outline (T-F8 oracle hit), zone plate above disc + painted terrain, tracker/questlog polish; B19 verify-only closed |
-| E vfx | `f3c01f4` | 7/7 effects graded+improved, peakDrawCalls ≤7 flat by construction, UI-4 orphan-module finding → B37 deferral package agreed |
+| E vfx | `f3c01f4` + rework `956fbc9` | 7/7 effects graded+improved, peakDrawCalls ≤7 flat by construction, UI-4 orphan-module finding → B37 deferral package agreed; L4 rework closed (flame blend fix, no white-out pillar, live crit crop, phantom brazier → riverBridgeE) |
 | F runtime | `842fd93` (+`b9f1d0d` B27, B27-R sentinels) | debug surface gm.* + CharacterPanel (KeyC), 14/14 headless; B19/B2 verify-only resolved |
 
 ## 8. Sign-off status
 
-- [x] every P1 row has an after-PNG beating the baseline at 1280×720 — **with two reopen tickets from the L4 pass**: plate-over-window z-order (lane C re-engaged, fix + window-extended probe pending) and VFX presentation-size rework (lane E, gates the post-gate package offer)
+- [x] every P1 row has an after-PNG beating the baseline at 1280×720 — both L4 reopen tickets now CLOSED: z-ladder + rebuilt sheet lead-verified (`6779d8a`/`9ccdc0d`), VFX presentation-size rework lead-verified (`956fbc9`)
 - [x] functional smoke rows green on branch; sole variable rows are `UNMEASURABLE (host)` fps + load-flaky loot timing (control-proven, Daytona confirms)
 - [x] icon contact sheet judged by lead (+ L4 critic pass filed)
 - [x] save selftest green (88/88); SAVE_WIRING_REQUEST.md delivered; chain MERGED at `0c32478`
