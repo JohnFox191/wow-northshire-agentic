@@ -107,6 +107,8 @@
 .chat-body::-webkit-scrollbar-thumb { background: #4a3f2a; border-radius: 3px; }
 .chat-line { text-shadow: 1px 1px 0 #000, 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 0 3px rgba(0, 0, 0, .9); word-break: break-word; }
 .ch-system { color: #ff5b4a; }
+/* QA R3 §6: the quiet Info channel — machine/governor notices live here, out of the RP scroll */
+.ch-info { color: #9db6d8; }
 .ch-quest { color: #fff000; }            /* oracle T-F8: quest channel = rgb(255,240,0) */
 .ch-loot { color: #ffa040; }
 .ch-combat { color: #e6e0cd; }

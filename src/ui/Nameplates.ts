@@ -15,12 +15,16 @@ const LABEL_H = 18;
 /** B16 de-overlap geometry, in CSS px, measured against the REAL plate footprint
  *  (.np is 150 px wide, name row + hp bar ≈ 30 px tall). A plate whose box collides
  *  with one already claimed rides up a row; two heads within DUP_PX of each other are
- *  the same name twice and the farther one loses. */
+ *  the same name twice and the farther one loses.
+ *  QA R3 §6: a 4+ mob kobold pack still converged into mush, so the ladder got longer
+ *  and finer (9 × 27 px instead of 6 × 30) and the same-head cull is stricter (50 px).
+ *  The targeted plate claims a padded rect so neighbours keep a margin around it. */
 const NP_PLATE_W = 150;
 const NP_H = 30;
-const NP_LIFT = 30;
-const NP_LIFTS = 6;
-const DUP_PX = 44;
+const NP_LIFT = 27;
+const NP_LIFTS = 9;
+const DUP_PX = 50;
+const TARGET_PAD = 6;
 
 interface Node<T> { el: HTMLElement; owner: T | null; life: number }
 interface Rect { x: number; y: number; w: number; h: number }
@@ -101,9 +105,13 @@ export class Nameplates implements System {
       // up a row (so a converged pack reads as a ladder, not mush), and two heads within
       // DUP_PX of each other are the same name twice — the closer mob keeps it.
       if (nearPoint(this.pos.x, this.pos.y, plateHeads)) continue;
+      const isTarget = mob === target;
       let y = this.pos.y, placed = false;
       for (let lift = 0; lift <= NP_LIFTS; lift++) {
-        const rect = { x: this.pos.x - NP_PLATE_W / 2, y: y - NP_H, w: NP_PLATE_W, h: NP_H };
+        const rect = isTarget
+          // the targeted plate is drawn scaled-up (emphasis) — claim the bigger footprint
+          ? { x: this.pos.x - NP_PLATE_W / 2 - TARGET_PAD, y: y - NP_H - TARGET_PAD, w: NP_PLATE_W + 2 * TARGET_PAD, h: NP_H + TARGET_PAD }
+          : { x: this.pos.x - NP_PLATE_W / 2, y: y - NP_H, w: NP_PLATE_W, h: NP_H };
         if (!hits(rect, plateRects)) { plateRects.push(rect); placed = true; break; }
         y -= NP_LIFT;
       }
