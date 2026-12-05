@@ -1,0 +1,49 @@
+# FORMASPEC — hero_arm : warrior left arm (reused for BOTH sides), pauldron -> sleeve -> bracer -> fist
+# Idea: the arm is the other half of the "stiff box" complaint: it must STEP outward. Three
+#   concentric silhouette rings, each visibly wider than the limb below it:
+#     pauldron  -> 2 overlapping steel lames + a raised gold rim strip, overhanging to r=0.190
+#     sleeve    -> blue cloth, tapered 0.150 -> 0.120 with two elbow fold rings
+#     bracer    -> leather, gold stud row down the front and both sides
+#     fist      -> bare steel gauntlet block, 0.118 x 0.135 cross-section so a weapon hilt can be
+#                  gripped around the mount point at local (0, -0.060, -0.630).
+# Datum: origin = the SHOULDER JOINT; the limb hangs DOWNWARD (-Z). Forma Z-up -> glb Y-up:
+#   glTF_x=forma_x, glTF_y=forma_z, glTF_z=-forma_y, so the game weapon mount (0,-0.63,+0.06) is
+#   forma (0,-0.060,-0.630). LEFT-RIGHT SYMMETRIC about its own x=0 plane (every piece is centred
+#   on x=0 or a mirrored pair), so the same .glb serves L and R. FRONT = forma -Y.
+# Dims: reach z = +0.060 (pauldron crown) .. -0.680 (fist bottom). Max radius 0.194 (gold rim).
+TUNIC = (0.184, 0.306, 0.612)      # PAL.tunicBlue
+GOLDHI = (0.941, 0.784, 0.376)     # PAL.goldHi
+STEEL = (0.557, 0.584, 0.624)      # PAL.steel
+STEEL_L = (0.737, 0.761, 0.784)    # PAL.steelLight
+LEATHER = (0.420, 0.290, 0.165)    # PAL.leather
+LEATHER_D = (0.227, 0.165, 0.094)  # PAL.leatherDark
+
+# ---------------------------------------------------------------- layered pauldron: crown + 2 lames, overhang r=0.190
+hero_arm_pauldron = cone(0.122, 0.075, 0.045, segs = 10, z0 = 0.015)
+  | add(cone(0.168, 0.120, 0.078, segs = 10, z0 = -0.055))
+  | add(cone(0.190, 0.158, 0.072, segs = 10, z0 = -0.100))
+  | mat("arm_pauldron_steel", color = STEEL_L, metallic = 0.88, roughness = 0.34)
+
+# ---------------------------------------------------------------- gold rim strip on the lower lame + bracer studs
+hero_arm_gold = cyl(0.194, 0.026, segs = 10, z0 = -0.100)
+  | add(box(0.024, 0.024, 0.024, at = [(0, -0.068, -0.440), (0, -0.068, -0.478), (0, -0.068, -0.516),
+                                       (0.056, -0.036, -0.440), (-0.056, -0.036, -0.440),
+                                       (0.056, -0.036, -0.516), (-0.056, -0.036, -0.516)]))
+  | mat("arm_gold", color = GOLDHI, metallic = 0.85, roughness = 0.3)
+
+# ---------------------------------------------------------------- blue cloth sleeve, tapered + two elbow folds
+hero_arm_sleeve = cone(0.060, 0.075, 0.305, segs = 8, z0 = -0.402)
+  | add(cyl(0.079, 0.028, segs = 8, at = (0, 0, -0.205)))
+  | add(cyl(0.075, 0.026, segs = 8, at = (0, 0, -0.288)))
+  | mat("arm_sleeve_cloth", color = TUNIC, metallic = 0.05, roughness = 0.86)
+
+# ---------------------------------------------------------------- leather bracer
+hero_arm_bracer = cone(0.066, 0.073, 0.170, segs = 8, z0 = -0.565)
+  | add(cyl(0.078, 0.022, segs = 8, at = (0, 0, -0.548)))
+  | mat("arm_bracer_leather", color = LEATHER, metallic = 0.05, roughness = 0.88)
+
+# ---------------------------------------------------------------- gauntlet / fist around the weapon mount
+hero_arm_gauntlet = box(0.118, 0.135, 0.128, at = (0, -0.008, -0.616))
+  | add(box(0.112, 0.036, 0.058, at = (0, -0.070, -0.592)))
+  | add(box(0.124, 0.058, 0.040, at = (0, -0.010, -0.560)))
+  | mat("arm_gauntlet_steel", color = STEEL, metallic = 0.8, roughness = 0.42)

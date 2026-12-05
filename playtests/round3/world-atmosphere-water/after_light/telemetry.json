@@ -1,0 +1,68 @@
+{
+ "url": "http://127.0.0.1:4179/",
+ "servedJs": "assets/index-BW-Rj6xp.js",
+ "pageBuild": "13e6586",
+ "views": [
+  {
+   "label": "01_valley_midday_abbey",
+   "hour": 12,
+   "player": {
+    "x": -12,
+    "y": -0.33,
+    "z": 52
+   },
+   "camera": {
+    "x": -13.8,
+    "y": 3.8,
+    "z": 59.7
+   },
+   "fps": 12
+  },
+  {
+   "label": "02_farm_path_midday",
+   "hour": 12,
+   "player": {
+    "x": -44,
+    "y": -0.43,
+    "z": 34
+   },
+   "camera": {
+    "x": -36.5,
+    "y": 3.9,
+    "z": 31.8
+   },
+   "fps": 21
+  },
+  {
+   "label": "03_east_road_midday",
+   "hour": 12,
+   "player": {
+    "x": 24,
+    "y": 0.15,
+    "z": 2
+   },
+   "camera": {
+    "x": 16.2,
+    "y": 4.3,
+    "z": 3.3
+   },
+   "fps": 15
+  },
+  {
+   "label": "04_mine_road_midday",
+   "hour": 12,
+   "player": {
+    "x": 2,
+    "y": -0.34,
+    "z": -50
+   },
+   "camera": {
+    "x": 0.8,
+    "y": 3.8,
+    "z": -42.2
+   },
+   "fps": 17
+  }
+ ],
+ "errors": []
+}

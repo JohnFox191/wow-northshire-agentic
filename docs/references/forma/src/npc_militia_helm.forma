@@ -1,0 +1,42 @@
+# FORMASPEC — Stormwind militia pot/nasal helm (QA round 3 #4: read as a soldier, not a grey humanoid)
+# Idea: domed skull bowl that fits OVER the existing 0.30 m head sphere, generous open face at
+# forma -Y, steel-light nasal bar, riveted brow rim strip, outward-flaring neck shelf, and a red
+# crest blade on top (the lead re-colours the crest per NPC: red = Marshal McBride line).
+# Datum: origin = head CENTRE (game mounts at head centre; head top is 0.15 above origin).
+# Facing: FRONT = forma -Y. z -0.065 (cheek/neck rim) .. +0.21 (crest top).
+# Dims: bowl outer radius 0.19, face window 0.25 wide open from z -0.13 up to +0.105.
+STEEL  = (0.557, 0.584, 0.624)      # PAL.steel
+STEEL_L= (0.737, 0.761, 0.784)      # PAL.steelLight
+GOLD   = (0.788, 0.631, 0.235)      # PAL.gold
+RED    = (0.659, 0.196, 0.196)      # PAL.red
+
+# ---------------------------------------------------------------- lathe skull bowl (hollow: outer + inner wall)
+_bowl = revolve([
+    (0, 0.175), (0.08, 0.169), (0.135, 0.148), (0.172, 0.108), (0.188, 0.05), (0.19, -0.02), (0.19, -0.06),
+    (0.152, -0.06), (0.158, -0.01), (0.148, 0.06), (0.115, 0.125), (0, 0.142)
+  ], segs=10)
+_face_cut = box(0.25, 0.6, 0.26, at=(0, -0.355, -0.02))     # open face: |x|<0.125, y<-0.055, z<0.11
+helm_bowl = _bowl | cut(_face_cut)
+  | mat("helm_steel", color=STEEL, metallic=0.55, roughness=0.45)
+
+# ---------------------------------------------------------------- nasal bar + riveted brow rim
+helm_nasal = box(0.036, 0.05, 0.17, at=(0, -0.16, 0.055))
+  | add(box(0.02, 0.045, 0.035, at=(0, -0.158, -0.035)))
+  | mat("helm_nasal", color=STEEL_L, metallic=0.6, roughness=0.38)
+helm_brow = box(0.27, 0.05, 0.035, at=(0, -0.16, 0.125))
+  | mat("helm_steel", color=STEEL, metallic=0.55, roughness=0.45)
+helm_brow_studs = cyl(0.014, 0.03, segs=6, axis=y, at=(0.1, -0.178, 0.125))
+  | add(cyl(0.014, 0.03, segs=6, axis=y, at=(-0.1, -0.178, 0.125)))
+  | mat("helm_gold", color=GOLD, metallic=0.7, roughness=0.35)
+
+# ---------------------------------------------------------------- neck collar (mail-ring flaring out at the rim)
+helm_neck = pipe(0.235, 0.168, 0.055, segs=10, z0=-0.07)
+  | mat("helm_steel", color=STEEL, metallic=0.55, roughness=0.45)
+
+# ---------------------------------------------------------------- red crest blade (lead re-colours per NPC)
+helm_crest = box(0.028, 0.3, 0.076, at=(0, -0.005, 0.156))
+  | add(box(0.03, 0.2, 0.03, at=(0, -0.01, 0.195)))
+  | mat("helm_crest", color=RED, metallic=0.1, roughness=0.7)
+
+section(helm_bowl, 0.0)
+clearance(helm_nasal, helm_bowl)

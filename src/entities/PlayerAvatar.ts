@@ -46,7 +46,7 @@ export class PlayerAvatar implements System {
   private rig!: {
     root: THREE.Group; torso: THREE.Group; head: THREE.Group;
     armL: THREE.Group; armR: THREE.Group; legL: THREE.Group; legR: THREE.Group;
-    cape: THREE.Mesh; hammer: THREE.Group;
+    cape: THREE.Mesh; hammer: THREE.Group; shield: THREE.Object3D | null;
   };
   private parts: THREE.Mesh[] = [];
 
@@ -85,6 +85,7 @@ export class PlayerAvatar implements System {
     this.rig = {
       root: this.object3d, torso: r.torso, head: r.head,
       armL: r.armL, armR: r.armR, legL: r.legL, legR: r.legR, cape: r.cape, hammer: r.hammer,
+      shield: r.shield,
     };
   }
 
@@ -284,110 +285,138 @@ export class PlayerAvatar implements System {
   }
 
   // ---------------------------------------------------------------- pose machinery
+  /**
+   * QA round 3 #4: "improve idle/walk/swing animation to suit the new silhouette". The hero now
+   * carries a Stormwind shield on the left arm and a sword in the right hand, and both change
+   * what a credible pose is:
+   *  · IDLE — the shield arm stays UP (elbow in, shield forward over the chest) instead of
+   *    hanging and counter-swinging; the shield group counter-rotates against the shoulder so
+   *    the face stays upright instead of tipping with the arm. The sword arm holds the blade at
+   *    the ready, tip out and up, with a slow live pulse so the weapon is never dead weight.
+   *  · WALK/RUN — the legs take the stride, the torso counter-rotates and bobs, the shield rides
+   *    steady (±8 %, not ±30°) and only the sword arm swings a reduced arc: nobody sprints with a
+   *    shield arm flailing.
+   *  · ATTACK — a real sword cleave rather than the old hammer poke: coil back over the right
+   *    shoulder with the shield pulled across the chin, accelerate through a diagonal down-slash
+   *    with the torso unwinding and a step-lunge, then follow through back to the ready hold.
+   *  · DEATH — unchanged collapse, plus the shield arm goes slack.
+   */
   private animate(dt: number): void {
     const r = this.rig;
     if (!r) return;
     const t = this.t;
     const walking = this.animState === 'walk' || this.animState === 'run';
-    const runF = this.animState === 'run' ? 1.55 : 1;
+    const runF = this.animState === 'run' ? 1.5 : 1;
     const cyc = t * (this.animState === 'run' ? 9.4 : 6.4);
-    // 0.21 Hz chest breath + a slow weight shift: the idle is never a frozen statue
+    // 0.21 Hz chest breath: the idle is never a frozen statue
     const breath = Math.sin(t * 1.35);
 
     // ---------------- legs: scissor on the move, a relaxed stance when still
-    const legAmp = walking ? 0.62 * runF : 0.02;
+    const legAmp = walking ? 0.66 * runF : 0.03;
     const legS = Math.sin(cyc) * legAmp;
     r.legL.rotation.x = legS;
     r.legR.rotation.x = -legS;
     if (walking) {
-      r.legL.rotation.z = 0.04 * Math.sin(cyc);
-      r.legR.rotation.z = -0.04 * Math.sin(cyc);
+      r.legL.rotation.z = 0.05 * Math.sin(cyc);
+      r.legR.rotation.z = -0.05 * Math.sin(cyc);
     } else {
-      r.legL.rotation.z = 0.03;
-      r.legR.rotation.z = -0.03;
+      r.legL.rotation.z = 0.035;
+      r.legR.rotation.z = -0.035;
     }
 
     // ---------------- torso: bob / breath, lean into the run, unwind through a swing
-    const bob = walking ? Math.abs(Math.sin(cyc)) * 0.055 * runF : breath * 0.014;
+    const bob = walking ? Math.abs(Math.sin(cyc)) * 0.062 * runF : breath * 0.015;
     r.torso.position.y = HERO_HIP_Y + bob;
-    r.torso.rotation.x = walking ? 0.12 * runF : 0.02 + breath * 0.02;
-    r.torso.rotation.z = walking ? Math.sin(cyc) * 0.05 : breath * 0.012;
-    let torsoYaw = 0, lunge = 0, headYaw = 0, armLExtra = 0;
+    r.torso.rotation.x = walking ? 0.11 * runF : 0.02 + breath * 0.02;
+    r.torso.rotation.z = walking ? Math.sin(cyc) * 0.055 : breath * 0.013;
+    let torsoYaw = walking ? Math.sin(cyc) * 0.07 : 0, lunge = 0, headYaw = 0;
 
-    // ---------------- head: looks around when idle, sights the target when swinging
-    r.head.rotation.x = -0.06 - (walking ? 0.05 : 0) + Math.sin(t * 0.7) * 0.03 + breath * 0.012;
-    r.head.rotation.y = walking ? Math.sin(cyc * 0.5) * 0.06 : Math.sin(t * 0.45) * 0.18;
+    // ---------------- head: sights the target when swinging, looks around when idle
+    r.head.rotation.x = -0.05 - (walking ? 0.06 : 0) + Math.sin(t * 0.7) * 0.03 + breath * 0.012;
+    r.head.rotation.y = walking ? Math.sin(cyc * 0.5) * 0.05 : Math.sin(t * 0.45) * 0.16;
 
-    // ---------------- arms: left counter-swings, right keeps a live weapon-hold
-    r.armL.rotation.x = (walking ? -Math.sin(cyc) * 0.55 * runF : Math.sin(t * 1.4) * 0.04 - breath * 0.025) + armLExtra;
-    let armR = walking ? Math.sin(cyc) * 0.5 * runF : -0.2 - breath * 0.04;
-    let hammerRoll = 0;
-    // the hammer head tips gently while he holds it at the ready
-    let hammerPitch = -0.12 + Math.sin(t * 0.9) * 0.055;
-    r.armL.rotation.z = -0.12 - breath * 0.02;
-    r.armR.rotation.z = 0.12 + breath * 0.02;
+    // ---------------- SHIELD ARM (left): carried up front, not swinging
+    let armL = -0.66 + breath * 0.035 + (walking ? Math.sin(cyc) * 0.08 : 0);
+    let armLRoll = -0.34 - breath * 0.02;
+    // ---------------- SWORD ARM (right): live ready hold
+    let armR = -0.4 - breath * 0.05 + (walking ? Math.sin(cyc) * 0.2 * runF : 0);
+    let armRRoll = 0.26 + breath * 0.02;
+    let swordRoll = -0.34 + Math.sin(t * 0.9) * 0.06;
+    let swordPitch = -0.18 + Math.sin(t * 1.1) * 0.05;
 
     if (this.attackT >= 0) {
-      // Three beats inside the 0.5 s window: coil over the shoulder, accelerate through
-      // the strike, follow through. Eased so the impact frame is readable at 4 fps.
+      // Three beats inside the 0.5 s window: coil over the shoulder, accelerate through the
+      // cleave, follow through. Eased so the impact frame is readable even at 4 fps.
       const a = Math.min(1, this.attackT / 0.5);
-      const W = 0.36, S = 0.64;
+      const W = 0.36, S = 0.62;
       if (a < W) {
-        const u = a / W, e = 1 - (1 - u) * (1 - u);           // ease-out into the coil
-        armR = -0.2 - 2.5 * e;
-        hammerRoll = -0.95 * e;
-        hammerPitch = -0.12 - 0.5 * e;
-        torsoYaw = -0.44 * e;
-        r.torso.rotation.x = 0.02 - 0.12 * e;
-        lunge = -0.04 * e;
-        armLExtra = -0.55 * e;
-        headYaw = 0.16 * e;
-        r.armR.rotation.z = 0.12 + 0.3 * e;
+        const u = a / W, e = 1 - (1 - u) * (1 - u);             // ease-out into the coil
+        armR = -0.4 - 2.25 * e;                                 // blade back over the shoulder
+        armRRoll = 0.26 + 0.34 * e;
+        swordRoll = -0.34 + 1.3 * e;                            // tip laid back behind the head
+        swordPitch = -0.18 - 0.5 * e;
+        torsoYaw = -0.52 * e;
+        r.torso.rotation.x = 0.02 - 0.14 * e;
+        lunge = -0.05 * e;
+        armL = -0.66 - 0.5 * e;                                 // shield up to the chin
+        armLRoll = -0.34 - 0.26 * e;
+        headYaw = 0.18 * e;
       } else if (a < S) {
-        const u = (a - W) / (S - W), e = u * u;                // ease-in: it accelerates into the hit
-        armR = -2.7 + 3.85 * e;
-        hammerRoll = -0.95 + 1.75 * e;
-        hammerPitch = -0.62 + 0.95 * e;
-        torsoYaw = -0.44 + 0.74 * e;
-        r.torso.rotation.x = -0.1 + 0.46 * e;
-        lunge = -0.04 + 0.13 * e;
-        armLExtra = -0.55 + 0.4 * e;
-        headYaw = 0.16 - 0.28 * e;
-        r.armR.rotation.z = 0.42 - 0.4 * e;
+        const u = (a - W) / (S - W), e = u * u;                 // ease-in: it accelerates into the hit
+        armR = -2.65 + 3.95 * e;                                // overhead → past horizontal
+        armRRoll = 0.6 - 0.75 * e;
+        swordRoll = 0.96 - 1.5 * e;                             // diagonal cleave across the body
+        swordPitch = -0.68 + 1.15 * e;
+        torsoYaw = -0.52 + 0.88 * e;                            // the unwind is where the power is
+        r.torso.rotation.x = -0.12 + 0.5 * e;
+        lunge = -0.05 + 0.16 * e;
+        armL = -1.16 + 0.3 * e;
+        armLRoll = -0.6;
+        headYaw = 0.18 - 0.34 * e;
       } else {
-        const e = (a - S) / (1 - S);                            // follow-through settles back
-        armR = 1.15 - 0.85 * e;
-        hammerRoll = 0.8 - 0.72 * e;
-        hammerPitch = 0.33 - 0.45 * e;
-        torsoYaw = 0.3 - 0.3 * e;
-        r.torso.rotation.x = 0.36 - 0.34 * e;
-        lunge = 0.09 * (1 - e);
-        armLExtra = -0.15 * (1 - e);
-        headYaw = -0.12 * (1 - e);
+        const e = (a - S) / (1 - S);                             // follow-through settles to the ready
+        armR = 1.3 - 1.7 * e;
+        armRRoll = -0.15 + 0.41 * e;
+        swordRoll = -0.54 + 0.2 * e;
+        swordPitch = 0.47 - 0.65 * e;
+        torsoYaw = 0.36 - 0.36 * e;
+        r.torso.rotation.x = 0.38 - 0.36 * e;
+        lunge = 0.11 * (1 - e);
+        armL = -0.86 + 0.2 * e;
+        armLRoll = -0.6 + 0.26 * e;
+        headYaw = -0.16 * (1 - e);
       }
-      r.armL.rotation.x += armLExtra;
       r.head.rotation.y = headYaw;
-      r.torso.rotation.y = torsoYaw;
       r.torso.position.z = lunge;
       this.attackT += dt;
-      if (this.attackT > 0.5) { this.attackT = -1; r.torso.rotation.y = 0; r.torso.position.z = 0; }
+      if (this.attackT > 0.5) { this.attackT = -1; r.torso.position.z = 0; }
     } else {
-      r.torso.rotation.y *= 1 - Math.min(1, dt * 8);
       r.torso.position.z *= 1 - Math.min(1, dt * 8);
     }
+    r.torso.rotation.y = torsoYaw;
+    r.armL.rotation.x = armL;
+    r.armL.rotation.z = armLRoll;
     r.armR.rotation.x = armR;
-    r.hammer.rotation.z = hammerRoll;
-    r.hammer.rotation.x = hammerPitch;
+    r.armR.rotation.z = armRRoll;
+    r.hammer.rotation.z = swordRoll;
+    r.hammer.rotation.x = swordPitch;
+    // the shield face stays close to upright instead of tipping with the shoulder it rides on
+    if (r.shield) r.shield.rotation.x = -armL * 0.85 + 0.1;
 
-    // ---------------- cloak streams with speed, settles when still
+    // ---------------- cloak: streams off the bow it was built with (userData.baseZ)
     const cap = r.cape.geometry.getAttribute('position') as THREE.BufferAttribute;
-    const flow = this.moving ? (this.animState === 'run' ? 0.36 : 0.2) : 0.06;
+    const base = (r.cape.geometry.userData.baseZ as Float32Array | undefined)
+      ?? new Float32Array(cap.count);
+    const flow = this.moving ? (this.animState === 'run' ? 0.4 : 0.22) : 0.07;
+    const swing = this.attackT >= 0 ? -0.16 * Math.sin(Math.min(1, this.attackT / 0.5) * Math.PI) : 0;
     for (let i = 0; i < cap.count; i++) {
       const y = cap.getY(i);
-      const down = (0.56 - y) / 0.92;                 // 0 at the shoulders, 1 at the hem
-      cap.setZ(i, -down * flow - Math.sin(t * 6 + y * 5 + cap.getX(i) * 3) * 0.03 * down * (this.moving ? 1.6 : 0.5));
+      const down = Math.max(0, (0.52 - y) / 1.07);        // 0 at the shoulders, 1 at the hem
+      const ripple = Math.sin(t * 6 + y * 5 + cap.getX(i) * 3) * 0.032 * down * (this.moving ? 1.6 : 0.5);
+      cap.setZ(i, base[i] - down * flow + ripple + swing * down * down);
     }
     cap.needsUpdate = true;
+    r.cape.geometry.computeBoundingSphere();
 
     // death: fold to the ground and fade out
     if (this.animState === 'dead') {
