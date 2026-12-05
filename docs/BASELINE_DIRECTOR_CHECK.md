@@ -2148,3 +2148,40 @@ its-own-vintage pattern we have kept on purpose three times now.
 
 **Standing rule added: a verification tool's own metadata is the least-verified number in the project.** Ask what would
 catch it. If the answer is "the tool itself," the number has to move out of prose or into a third instrument.
+
+
+## A false superlative in my own handoff flag, caught by my own sweep caption disagreeing with the artifact
+
+I ran a sweep line labelled *"src/ moved post-gate by: only B41v6"* and piped it at
+`git diff --name-only a391123 HEAD -- src/`. The command printed **21 files**. The label printed "only B41v6". They
+disagreed, so I went to the real thing: **22 post-gate commits touched `src/`** — the B41 governor series, VFX wiring,
+GAME-KEY1, UI-2, the B39 z-ladder, the icon kit.
+
+And the same false belief was sitting in `/workspace/orchestrator_done.flag`, in the block that lists what landed after
+the gate: *"B41v6 lazy prop promotion (5ec60ad — **the one post-gate merge that moved `src/`**, so the pacing verdict was
+re-measured, not inherited)"*. It was not the one, and the contradiction was **two lines above it in the same paragraph**,
+which proudly listed the B41 governor merge that certainly moved `src/`. Fixed with the count, the merge/commit pair
+(`5ec60ad` / `8c928fd`), and the re-measurement scope actually attached (six adaptive samples, two harnesses, none above
+3.1 %) instead of a superlative doing the work of evidence.
+
+Three things worth writing down.
+
+**1. A caption is a claim, and my sweep outputs are full of them.** The bug in the flag did not arrive there from
+nothing; it is the same belief my label expressed ten minutes later. When a caption and its artifact disagree, the
+caption loses — but only if someone puts them side by side, which is the whole value of printing the raw command output
+next to the summary rather than instead of it.
+
+**2. Superlatives are the highest-risk words in a handoff document.** "The one", "the only", "never", "every" — they are
+unfalsifiable as written unless the scope is stated, which is exactly the `harness-hardening` finding I adopted as a rule
+an hour earlier and which caught me inside the hour, in the most consequential file I own.
+
+**3. The handoff flag is the artifact least likely to ever be checked.** Nobody re-derives a handoff claim; they believe
+it because that is its function. So every superlative in it has to be replaceable by a command, and where I can't supply
+the command I have to write the scope instead. `final_main`, the gate ancestry, the sandbox count, the guard counts — all
+of those are re-derivable by running something. "The one post-gate merge" was not, and it was wrong.
+
+Swept the flag for its other superlatives after this: the verdict table's own scope clause ("re-measured after every
+`src/` merge that could have inherited it") is the *scoped* form of the same claim and remains what the six samples
+support; the remaining absolutes name their organ. The guard-count line now points at the tool that prints its own
+number, per rule 8d, and states today's values as a dated snapshot — vintage-labelled, which is the pattern I have now
+kept deliberately four times.
