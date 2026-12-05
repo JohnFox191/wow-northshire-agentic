@@ -1,0 +1,90 @@
+# FORMASPEC — mine_debris: shuttered adit + spoil rubble wedge + tipped ore cart (Echo Ridge)
+# Lore: docs/LORE_AND_REFERENCES.md — old/shuttered workings and spoil tipple beside the Echo Ridge
+#       tin-mine portal; Defias/kobold dig debris. Ref: docs/references/echo_ridge_mine.jpg.
+# Datum: forma Z-up (exports glTF +Y up). Origin = centre of footprint AT GRADE (all z >= 0).
+#        Front / presentation side = glTF +Z = forma -Y = the rubble toe facing the viewer.
+# bbox <= 4.2 (X) x 3.4 (glTF Z depth) x 2.4 (H).  Tri target <= 1200.
+# forma's sphere(segs=6) costs 132 tris, so the "irregular low-poly chunks" are bevelled +
+# QEM-decimated boxes (spec's "some decimated boxes" allowance) -> ~30 tris each.
+TIMBER   = (0.541, 0.353, 0.169)  # PAL.mine_timber      #8a5a2b
+TIMBER_W = (0.373, 0.259, 0.129)  # weathered dark timber (#5f4221)
+TIMBER_D = (0.290, 0.188, 0.094)  # PAL.bark             #4a3018
+ROCK     = (0.541, 0.573, 0.604)  # PAL.mine_rock        #8a929a
+SPOIL    = (0.420, 0.388, 0.325)  # PAL.mine_spoil       #6b6353
+IRON     = (0.420, 0.435, 0.455)  # PAL.iron             #6B6F74
+ORE      = (0.812, 0.839, 0.855)  # cassiterite          #cfd6da pale tin ore
+DARK     = (0.043, 0.035, 0.031)  # adit void
+
+def rock(x, y, sx, sy, sz, rx, ry, rz, w, q) = box(sx, sy, sz)
+  | bevel(all, w, segs=1) | decimate(ratio=q) | rot(rx, ry, rz)
+  | align(z, min, 0) | move(x, y, 0)
+
+# ---------------------------------------------------------------- shuttered adit timber frame
+adit_frame = box(0.26, 0.28, 1.88, at=(0.98, 1.05, 0.94))
+  | add(box(0.26, 0.28, 1.88, at=(-0.98, 1.05, 0.94)))
+  | add(box(2.34, 0.30, 0.26, at=(0, 1.05, 2.01)))
+  | add(box(2.06, 0.26, 0.20, at=(0.06, 1.05, 2.23)))
+  | add(box(0.40, 0.38, 0.15, at=(0.98, 1.05, 0.075)))
+  | add(box(0.40, 0.38, 0.15, at=(-0.98, 1.05, 0.075)))
+  | mat("mine_timber", color=TIMBER, roughness=0.94)
+# 4 ragged planks nailed across the mouth — the mine is closed
+adit_planks = box(2.02, 0.07, 0.24, at=(-0.04, 0.86, 0.40), rot=(3, 4, -7))
+  | add(box(1.94, 0.07, 0.22, at=(0.06, 0.85, 0.86), rot=(-2, -5, 5.5)))
+  | add(box(2.06, 0.07, 0.25, at=(-0.02, 0.84, 1.30), rot=(2, 3, -3.5)))
+  | add(box(1.90, 0.07, 0.21, at=(0.10, 0.85, 1.68), rot=(-3, -4, 8)))
+  | mat("mine_timber_wx", color=TIMBER_W, roughness=0.96)
+adit_void = box(1.78, 0.36, 1.74, at=(0, 1.30, 0.87))
+  | mat("mine_dark", color=DARK, roughness=1.0)
+
+# ---------------------------------------------------------------- rubble wedge widening toward the viewer
+debris_rock_a = rock(0.05, 0.60, 1.05, 0.90, 0.62, 6, 18, 12, 0.16, 0.36)
+  | add(rock(-0.78, 0.42, 0.95, 0.82, 0.55, -5, -26, 8, 0.15, 0.34))
+  | add(rock(0.86, 0.22, 1.10, 0.95, 0.66, 4, 32, -14, 0.17, 0.36))
+  | add(rock(-0.22, 0.05, 0.86, 0.78, 0.50, -7, 12, 24, 0.13, 0.32))
+  | add(rock(0.42, -0.22, 1.00, 0.88, 0.56, 5, -20, -8, 0.15, 0.34))
+  | add(rock(-1.02, -0.10, 1.02, 0.92, 0.60, -4, 26, 16, 0.16, 0.34))
+  | mat("mine_rock", color=ROCK, roughness=0.98)
+debris_rock_b = rock(-0.52, -0.55, 1.12, 0.98, 0.62, 6, -14, 30, 0.17, 0.34)
+  | add(rock(0.72, -0.62, 0.92, 0.84, 0.50, -6, 38, -20, 0.14, 0.32))
+  | add(rock(-1.32, -0.52, 0.96, 0.88, 0.54, 4, -30, 10, 0.15, 0.34))
+  | add(rock(1.32, 0.02, 0.84, 0.78, 0.46, -5, 20, 22, 0.12, 0.3))
+  | add(rock(-0.10, -0.88, 0.90, 0.84, 0.44, 7, -8, -26, 0.13, 0.3))
+  | mat("mine_spoil", color=SPOIL, roughness=0.98)
+# spoil bank flanking / burying the portal, plus cut-rock blocks against the frame
+debris_rock_c = rock(1.28, 1.02, 1.20, 1.02, 1.02, 3, 14, -10, 0.2, 0.34)
+  | add(rock(-1.26, 1.00, 1.16, 1.00, 0.92, -3, -18, 8, 0.19, 0.32))
+  | add(rock(-1.20, 0.44, 0.90, 0.82, 0.70, 5, 30, 18, 0.15, 0.3))
+  | add(rock(1.26, 0.54, 0.86, 0.78, 0.64, -6, -22, -12, 0.14, 0.3))
+  | mat("mine_spoil", color=SPOIL, roughness=0.98)
+debris_rock_d = rock(1.16, 0.88, 0.68, 0.62, 0.50, 8, -26, 34, 0.12, 0.28)
+  | add(rock(-1.06, -0.98, 0.64, 0.58, 0.38, -7, 16, -18, 0.11, 0.28))
+  | add(rock(-0.52, -1.12, 0.56, 0.52, 0.34, 6, -12, 28, 0.1, 0.26))
+  | add(rock(0.34, -1.22, 0.52, 0.50, 0.30, -5, 22, 12, 0.1, 0.26))
+  | mat("mine_rock", color=ROCK, roughness=0.98)
+
+# ---------------------------------------------------------------- tipped ore cart at the rubble toe
+# built upright (1.5 x 0.8 tub on four disc wheels), then rolled onto its side facing the viewer
+cart_tub = box(1.50, 0.80, 0.10, at=(0, 0, 0.62))
+  | add(box(1.50, 0.09, 0.52, at=(0, -0.355, 0.93)))
+  | add(box(1.50, 0.09, 0.52, at=(0, 0.355, 0.93)))
+  | add(box(0.09, 0.62, 0.52, at=(0.705, 0, 0.93)))
+  | add(box(0.09, 0.62, 0.52, at=(-0.705, 0, 0.93)))
+  | add(box(1.56, 0.12, 0.10, at=(0, -0.355, 1.22)))
+  | add(box(1.56, 0.12, 0.10, at=(0, 0.355, 1.22)))
+  | add(box(1.64, 0.11, 0.13, at=(0, -0.30, 0.49)))
+  | add(box(1.64, 0.11, 0.13, at=(0, 0.30, 0.49)))
+  | rot(97, 0, 24) | move(0.78, -0.30, 0.66)
+  | mat("mine_timber", color=TIMBER, roughness=0.93)
+cart_wheels = cyl(0.20, 0.11, segs=8, axis=x, at=(0.50, -0.44, 0.20))
+  | add(cyl(0.20, 0.11, segs=8, axis=x, at=(-0.50, -0.44, 0.20)))
+  | add(cyl(0.20, 0.11, segs=8, axis=x, at=(0.50, 0.44, 0.20)))
+  | add(cyl(0.20, 0.11, segs=8, axis=x, at=(-0.50, 0.44, 0.20)))
+  | rot(97, 0, 24) | move(0.78, -0.30, 0.66)
+  | mat("mine_iron", color=IRON, metallic=0.62, roughness=0.6)
+# spilled cassiterite lumps out of the tipped tub
+cart_ore = box(0.19, 0.16, 0.14, at=(-0.18, -0.86, 0.13), rot=(12, 18, 30))
+  | add(box(0.15, 0.13, 0.11, at=(-0.52, -1.02, 0.10), rot=(-9, 26, 8)))
+  | add(box(0.17, 0.15, 0.12, at=(-0.78, -0.72, 0.11), rot=(16, -12, -22)))
+  | add(box(0.13, 0.12, 0.10, at=(-0.40, -1.22, 0.09), rot=(-14, 8, 40)))
+  | add(box(0.11, 0.10, 0.09, at=(0.02, -1.06, 0.08), rot=(9, -20, 16)))
+  | mat("mine_ore", color=ORE, metallic=0.45, roughness=0.4)

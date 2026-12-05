@@ -1,0 +1,77 @@
+# FORMASPEC — eastvale_log_pile: stacked sawn logs + axe block (Eastvale Logging Camp flavour)
+# Lore: docs/LORE_AND_REFERENCES.md — East Road is felled/blocked toward Eastvale Logging Camp
+#       (LANDMARKS.eastBlockade = felled logs); sawn log stack + chopping block by the blockade.
+# Ref: docs/references/eastvale_camp.jpg
+# Datum: forma Z-up (exports glTF +Y up). Origin = centre of footprint AT GRADE (all z >= 0).
+#        Front / presentation side = glTF +Z = forma -Y.  Logs lie along local X (= glTF X).
+# bbox <= 3.2 (X) x 2.6 (glTF Z depth) x 1.4 (H).  Tri target <= 900 (drawn ~420).
+BARK   = (0.290, 0.188, 0.094)   # PAL.bark        #4a3018
+BARK_A = (0.369, 0.243, 0.125)   # bark sun-lit variant (#5e3e20) to band the stack
+SAWN   = (0.788, 0.627, 0.416)   # PAL.mine_wood   #c9a06a pale sawn end grain
+IRON   = (0.420, 0.435, 0.455)   # PAL.iron        #6B6F74 axe steel
+TIMBER = (0.541, 0.353, 0.169)   # PAL.mine_timber #8a5a2b axe haft
+
+R     = 0.22          # log radius
+SEG   = 8             # low-poly octagon logs
+PY    = 0.50          # pile pushed back so the axe block owns the front (+Z glTF)
+RY    = 0.455         # in-row log spacing
+RZ    = 0.373         # row rise: log of the row above nests in the valley (sqrt((2R)^2-(RY/2)^2))
+
+# ---------------------------------------------------------------- 6 sawn logs, 3 + 2 + 1 pyramid, along X
+log_pile_r1 = cyl(R, 2.60, segs=SEG, axis=x, at=(-0.02, PY - RY, R))
+  | mat("mine_bark", color=BARK, roughness=0.95)
+  | mat("mine_wood", color=SAWN, roughness=0.85, faces=top)
+  | mat("mine_wood", color=SAWN, roughness=0.85, faces=bottom)
+  | add(cyl(R, 2.44, segs=SEG, axis=x, at=(0.08, PY + 0.005, R + 0.01))
+    | mat("mine_bark", color=BARK_A, roughness=0.95)
+    | mat("mine_wood", color=SAWN, roughness=0.85, faces=top)
+    | mat("mine_wood", color=SAWN, roughness=0.85, faces=bottom))
+  | add(cyl(R, 2.52, segs=SEG, axis=x, at=(-0.05, PY + RY, R + 0.008))
+    | mat("mine_bark", color=BARK, roughness=0.95)
+    | mat("mine_wood", color=SAWN, roughness=0.85, faces=top)
+    | mat("mine_wood", color=SAWN, roughness=0.85, faces=bottom))
+log_pile_r2 = cyl(R, 2.42, segs=SEG, axis=x, at=(0.06, PY - RY / 2, R + RZ))
+  | mat("mine_bark", color=BARK_A, roughness=0.95)
+  | mat("mine_wood", color=SAWN, roughness=0.85, faces=top)
+  | mat("mine_wood", color=SAWN, roughness=0.85, faces=bottom)
+  | add(cyl(R, 2.26, segs=SEG, axis=x, at=(-0.07, PY + RY / 2, R + RZ - 0.012))
+    | mat("mine_bark", color=BARK, roughness=0.95)
+    | mat("mine_wood", color=SAWN, roughness=0.85, faces=top)
+    | mat("mine_wood", color=SAWN, roughness=0.85, faces=bottom))
+log_pile_r3 = cyl(R, 2.06, segs=SEG, axis=x, at=(0.01, PY + 0.01, R + 2 * RZ - 0.01))
+  | mat("mine_bark", color=BARK, roughness=0.95)
+  | mat("mine_wood", color=SAWN, roughness=0.85, faces=top)
+  | mat("mine_wood", color=SAWN, roughness=0.85, faces=bottom)
+
+# ---------------------------------------------------------------- AXE BLOCK (front-left, +Z glTF = forma -Y)
+axe_block = cyl(0.30, 0.70, segs=SEG + 2, axis=z, at=(-0.78, -0.72, 0.35))
+  | mat("mine_bark", color=BARK, roughness=0.95)
+  | mat("mine_wood", color=SAWN, roughness=0.85, faces=top)
+# buried axe: steel head sunk into the chopped top (built at origin, tipped, then placed);
+# rot(+a,0,0) tips +Z toward forma -Y = glTF +Z = the front.
+axe_head = box(0.055, 0.28, 0.36, at=(0, -0.06, -0.14))
+  | add(box(0.105, 0.15, 0.16, at=(0, 0.05, 0.06)))
+  | rot(45, 0, 0)
+  | move(-0.78, -0.72, 0.69)
+  | mat("mine_iron", color=IRON, metallic=0.85, roughness=0.42)
+axe_haft = cyl(0.043, 0.86, segs=6, at=(0, 0, 0.43))
+  | rot(45, 0, 0)
+  | move(-0.78, -0.72, 0.72)
+  | mat("mine_timber", color=TIMBER, roughness=0.9)
+
+# ---------------------------------------------------------------- loose rounds + chip wedges
+# rounds clustered tight at the front-right toe of the pile; chips fanning off the axe block,
+# so the FRONT silhouette reads as pile + stump + one small cluster, not a full-width band.
+log_rounds = cyl(0.22, 0.18, segs=SEG, at=(1.02, -0.80, 0.09))
+  | mat("mine_bark", color=BARK, roughness=0.95)
+  | mat("mine_wood", color=SAWN, roughness=0.85, faces=top)
+  | add(cyl(0.195, 0.15, segs=SEG, at=(1.24, -0.44, 0.075), rot=(0, 0, 21))
+    | mat("mine_bark", color=BARK_A, roughness=0.95)
+    | mat("mine_wood", color=SAWN, roughness=0.85, faces=top))
+  | add(cyl(0.18, 0.14, segs=SEG, at=(0.74, -1.06, 0.07), rot=(0, 0, 11))
+    | mat("mine_bark", color=BARK, roughness=0.95)
+    | mat("mine_wood", color=SAWN, roughness=0.85, faces=top))
+log_chips = box(0.26, 0.13, 0.075, at=(-0.36, -0.98, 0.079), rot=(-5, 10, 26))
+  | add(box(0.21, 0.11, 0.06, at=(-0.06, -1.16, 0.071), rot=(4, -16, -41)))
+  | add(box(0.17, 0.10, 0.055, at=(0.30, -0.80, 0.066), rot=(-3, 8, 63)))
+  | mat("mine_wood", color=SAWN, roughness=0.9)
