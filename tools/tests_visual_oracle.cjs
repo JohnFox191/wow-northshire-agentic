@@ -76,6 +76,13 @@ for (const c of CASES) {
   // noun pin (Director ruling): when T-V4's floor fired, the printed noun must match the BRANCH
   // that tripped — mean floor earns 'near-black', sigma-only on a bright frame must say
   // 'flat-contrast'. A synonym that lies about the frame is what this pin kills.
+  // EMISSION vocabulary pin: after the named rename, the shipped T-V1 floor may only print
+  // FLAT-CONTRAST or BLOWN-OUT (the OLD noun is dead prose now), and gray50 — a mean-legal,
+  // sigma-illegal frame — must specifically print FLAT-CONTRAST. This pins the evidence-index
+  // sentence claiming 'the floor prints FLAT-CONTRAST' instead of leaving it as prose.
+  let vocabOk = ex === null || ex === 'FLAT-CONTRAST' || ex === 'BLOWN-OUT';
+  if (c.expect === 'dirty' && c.noun === 'flat-contrast') vocabOk = vocabOk && ex === 'FLAT-CONTRAST';
+  if (!vocabOk) { failures++; console.log(`FAIL  [VOCAB ] ${c.label}: T-V1 printed '${ex}' — outside the post-rename emission vocabulary {FLAT-CONTRAST, BLOWN-OUT, null}`); }
   let nounOk = true;
   if (c.noun && c.checkTV4 && tv4.length) nounOk = tv4[0].startsWith(c.noun + ':');
   else if (c.noun && c.checkTV4 && fired && !tv4.length) nounOk = true; // tripped via T-V1 only; no T-V4 string to inspect
