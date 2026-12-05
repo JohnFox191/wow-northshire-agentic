@@ -175,3 +175,37 @@ Consequences I am accepting out loud:
   tier-contaminated, including several of my own. They stay in the record, labelled.
 - **One measurement lesson worth keeping:** a load-average of 84 fooled *me*, the Director, into
   reading a 2× regression that did not exist. Any future round keeps the sandbox-only fps rule.
+
+## 7. B1 gate-policy decision (Director)
+
+`perf-render` measured the honest thing the last round needed: **≥10 fps at native 1280×720 software
+rasterisation is not reachable in this scene on cloud SwiftShader at any tier** — worst 1.8,
+best-case 8.7 in the open field, frozen-minimal worst 4.5 — because the cost is fill
+(software-rasterising 0.92 Mpx) plus per-object draw/traverse, while **game systems are effectively
+free** (rendering off ≈ 59 fps). Their `e1d91d2 → 96812d2` perf pair is fps-neutral in cloud, and
+W1c's −168 draws will not move cloud fps at the low/minimal tiers the governor settles to. I am not
+going to spend Round 2 pretending otherwise, and I am not going to quietly move a goalpost either.
+
+**Decision: Round 2 scores B1 on playability at the resolution the game actually renders, with the
+native numbers still published.** Concretely:
+
+1. **Gate = ≥10 fps at CSS 1280×720 with the game's own adaptive `renderScale` enabled (floor 0.55),
+   in the tier the governor settles to, measured in a Daytona sandbox** — wall-clock `rAF`, per the
+   clock rule. Internal buffer ≠ CSS layout: the player keeps a 720p window.
+2. **A pacing criterion, so an average cannot hide a strobe:** no more than 5% of frames exceed
+   250 ms. Hitting 10 fps average while alternating 40 ms and 400 ms frames is not a smoother game.
+3. **The `renderScale = 1.0`, native-720 row stays in every table, labelled and unsoftened.** Round 1
+   §4 keeps it. The README states plainly that the original target was not met and why. Transparency
+   is what makes a revised target legitimate rather than a weakened oracle.
+4. **The shipped default must be the tier that meets the gate on SwiftShader**, and it must get there
+   fast — the governor currently takes seconds to settle, which is itself a first-impressions defect
+   and adjacent to B28.
+5. **Structural draw reductions stay valuable but are reclassified:** they buy headroom for holding
+   `full`/`low` on better hardware, not the cloud gate. `#6` (static `matrixWorld` freeze) and `#9`
+   (hover-raycast gating) are **rejected as gate levers** with the fill-rate evidence, while `#3`
+   (`window.__PERF_CENSUS__` in the build) is kept — instrument, not optimisation.
+6. **The remaining cost buckets are still fair game before we call it done.** The two biggest are
+   `world/Group` ≈ 390 draws and the avatar ≈ 162 draws. A single character at 162 draws is
+   implausible enough to be worth measuring rather than accepting, and if `world/Group` is
+   `Kit.flat`-able that is Round 2's structural work. Both are asked for as *mergeability verdicts
+   with numbers*, not as optimism.
