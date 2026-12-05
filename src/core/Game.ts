@@ -79,8 +79,10 @@ export class Game implements GameContract {
   private static readonly DROP_TO_MIN = 6;         // step DOWN low→minimal below this avg fps
   private static readonly RISE_TO_LOW = 22;        // step UP minimal→low above this avg fps
   private static readonly RISE_TO_FULL = 40;       // step UP low→full above this avg fps
-  /** render-buffer scale applied by the tier governor (1 / 0.85 / 0.45 — CSS-upscaled; B41v3
-   *  moved minimal 0.55→0.45: the round-2b sweep measures 0.45 as the floor where pacing clears).
+  /** render-buffer scale applied by the tier governor (1 / 0.85 / 0.40 — CSS-upscaled; B41v4
+   *  moved minimal 0.55→0.40 after cloud measurement: 0.55 landed the live governor ON the
+   *  250 ms boundary (6.8-11.9% >250ms), 0.45 still missed it in 1 of 2 samples (8.1%), and
+   *  0.40 measures 1.0-1.1% with STEADY 0/0 in four locked-floor runs — at slightly BETTER fps.
    *  Public + read by the perf harness (with renderer.domElement size) to report effective Mpx;
    *  a ?scale= bench run overrides this and freezes it (see start()). Not part of the frozen
    *  `quality` contract — plain field, consumers must not treat it as contract surface. */
@@ -256,12 +258,14 @@ export class Game implements GameContract {
     // governor must attack, not just pixels. far-plane + dressing density + sway are the
     // geometry/CPU levers; renderScale is the pixel lever (the canvas stays full-viewport
     // and the compositor upscales the smaller backing store, so low internal res = free).
-    // B41v3 (fleet2c evidence): the probe fixed the DESCENT (36.9% -> 6.8/11.9%, settle 28.2 s ->
-    // 6.3-8.7 s) but the governor's live endpoint still missed ≤5% at the abbey, because `minimal`
-    // bottomed at 0.55 — which the round-2b sweep measures AT the 250 ms boundary (max 5% >250 ms),
-    // while 0.45 measures 0% at every swept pose. The tier floor moves to 0.45: the descent is
-    // bounded by the probe, and the floor it lands on is the one the pacing gate actually clears.
-    this.renderScale = tier === 'minimal' ? 0.45 : tier === 'low' ? 0.85 : 1;
+    // B41v3/v4 (fleet2c+2d evidence, three measured floors): the probe fixed the DESCENT
+    // (36.9% -> 6.8/11.9%, settle 28.2 s -> 6.3-8.7 s) but the governor's live endpoint has to
+    // LAND on a floor that clears <=5% at the hero abbey: 0.55 = 36.9->6.8/11.9% (STEADY 8/17,
+    // p95 ON the 250 ms line), 0.45 = 8.1/4.9% (still one sample over), 0.40 = 1.0/1.1% with
+    // STEADY 0/0 AND slightly better fps (sweep abbey 6.5 vs 6.0). 0.40 dominates the
+    // pacing/fps pair; its only cost is 512x288 vs 576x324 sharpness, and pacing is the half
+    // of the restated bar this policy can actually win. Chosen floor: 0.40.
+    this.renderScale = tier === 'minimal' ? 0.4 : tier === 'low' ? 0.85 : 1;
     this.dressLevel = tier === 'minimal' ? 2 : tier === 'low' ? 1 : 0;
     this.sway = tier === 'full';
     this.applyViewport();
@@ -272,7 +276,7 @@ export class Game implements GameContract {
     if (!this.noticeShown.has(tier)) {
       this.noticeShown.add(tier);
       this.bus.emit('chat', { channel: 'system', text:
-        tier === 'minimal' ? 'Auto-quality: minimal (render 45%, far 160, dressing thinned)'
+        tier === 'minimal' ? 'Auto-quality: minimal (render 40%, far 160, dressing thinned)'
           : tier === 'low' ? 'Auto-quality: reduced (render 85%, far 260, dressing reduced)'
             : 'Auto-quality: restored to full quality' });
     }
