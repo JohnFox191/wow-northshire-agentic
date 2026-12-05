@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Game, QuestDef, QuestStatus, System } from '../state/types';
-import { QUESTS, QUEST_BY_ID, QUEST_ANY_OF } from '../data/quests';
+import { QUESTS, QUEST_BY_ID, QUEST_ANY_OF, QUEST_AUTO_EXTRA } from '../data/quests';
 import { NPCS } from '../data/npcs';
 import { LANDMARKS } from '../data/layout';
 import { RT, el, byId, dist2D, fmtSilver, tmpl } from '../ui/Runtime';
@@ -192,6 +192,8 @@ export class QuestSystem implements System {
       const chosen = q.rewardChoices.find((c) => c.id === choiceItem) ?? q.rewardChoices[0];
       RT.loot?.grant(chosen.id, 1);
     }
+    // automatic extras that ride with any choice (lore §5 Report row: + Northshire Barrel)
+    for (const id of QUEST_AUTO_EXTRA[q.internal] ?? []) RT.loot?.grant(id, 1);
   }
 
   // ---------------------------------------------------------------- objective counters
@@ -220,7 +222,8 @@ export class QuestSystem implements System {
         this.game.bus.emit('quest.progress', { quest: q.internal, counter: o.counter, have, need: o.need });
         this.game.bus.emit('chat', {
           channel: 'quest',
-          text: `${o.text}${o.need > 1 ? ` ${have}/${o.need}` : ''} completed.`,
+          // Classic joins objective + count with a colon: "Kobold Vermin slain: 8/8 completed."
+          text: `${o.text}${o.need > 1 ? `: ${have}/${o.need}` : ''} completed.`,
         });
         this.game.bus.emit('sfx', { name: 'objective_ting' });
       }

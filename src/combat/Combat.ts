@@ -24,7 +24,7 @@ export const ABILITIES: AbilityDef[] = [
   { key: '3', code: 'Digit3', id: 'heroic_strike', name: 'Heroic Strike', icon: 'heroic', rage: 10, cd: 0.8, desc: 'Next melee attack causes an additional 6 damage.' },
   { key: '4', code: 'Digit4', id: 'intimidating_shout', name: 'Intimidating Shout', icon: 'shout', rage: 30, cd: 30, desc: 'Cry out, frightening all enemies within 8 yards for 3 sec.' },
   { key: '5', code: 'Digit5', id: 'rend', name: 'Rend', icon: 'rend', rage: 8, cd: 6, desc: 'Wound the target, causing 3 damage every 1 sec for 5 sec.' },
-  { key: '6', code: 'Digit6', id: 'healing_aid', name: 'Healing Aid', icon: 'aid', rage: 0, cd: 12, desc: 'Bandage your wounds for 30 health. Two uses before you must resupply.', maxCharges: 2 },
+  { key: '6', code: 'Digit6', id: 'healing_aid', name: 'Bandage', icon: 'aid', rage: 0, cd: 12, desc: 'Bandage your wounds for 30 health. Two uses before you must resupply.', maxCharges: 2 },
 ];
 
 export interface AbilityState {
@@ -221,7 +221,7 @@ export class CombatSystem implements System {
         continue;
       }
       if (hit.type === 'self') {
-        // clicking your own body: drink a Healing Aid (the only self-cast we own)
+        // clicking your own body: apply a Bandage (the only self-cast we own)
         if (this.healingCharges > 0) this.useAbility('healing_aid');
         continue;
       }

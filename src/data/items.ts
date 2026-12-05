@@ -6,7 +6,7 @@ export const ITEMS: Record<string, ItemDef> = {
   red_burlap_bandana: { id: 'red_burlap_bandana', name: 'Red Burlap Bandana', icon: 'bandana', quality: 1, stack: 20, questItem: true, desc: 'The calling card of the Defias Brotherhood.' },
   garricks_head: { id: 'garricks_head', name: "Garrick's Head", icon: 'head', quality: 2, questItem: true, desc: 'The bounty is yours to claim.' },
   small_wooden_hammer: { id: 'small_wooden_hammer', name: 'Small Wooden Hammer', icon: 'hammer', quality: 1, stack: 5, value: 30, desc: 'A kobold tool. Still has some use.' },
-  millys_harvest: { id: 'millys_harvest', name: "Milly's Harvest", icon: 'crate', quality: 1, stack: 20, questItem: true, desc: 'A crate of Northshire grapes.' },
+  millys_harvest: { id: 'millys_harvest', name: "Crate of Milly's Harvest", icon: 'crate', quality: 1, stack: 20, questItem: true, desc: 'A crate of Northshire grapes.' },
   kobold_scalp: { id: 'kobold_scalp', name: 'Candle-Singed Pelt', icon: 'pelt', quality: 1, stack: 10, value: 8, desc: 'Proof of kobold cleansing.' },
 
   outfitters_belt: { id: 'outfitters_belt', name: "Outfitter's Belt", icon: 'belt', quality: 2, equip: { slot: 'waist', stats: '+2 Stamina' } },
