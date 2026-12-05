@@ -75,7 +75,52 @@ silent on `2733e37`, plus the empty and out-of-range messages actually appearing
 
 | Wave | Date | Builds measured (sha) | Sandboxes | Result | Artifacts |
 |---|---|---|---|---|---|
-| `fps wave_a..wave_g` | 2026-12-05/06 | `aa2bf95`, `0bb2929`, `16bbb15` + every Round-3 lane tip with commits at pin time (13 builds) | 23 (all `served_assert.match`, verified 1+9+5+1+2+2+3) | **0 of 16 scored adaptive rows clear ≥10 fps.** Best `perf-abbey-lod@ae30937` 6.6 fps / 0% >250 ms; worst `fix-loot-quests-mine@58cec99` 4.8 fps **and** 8.9% >250 ms (only row failing both); native `renderScale=1.0` 1.3–2.2 fps, ~100% >250 ms, published unsoftened | [`fps/TABLE.md`](fps/TABLE.md) (54 rows), [`fps/REPORT.md`](fps/REPORT.md), [`fps/ATTRIBUTION.md`](fps/ATTRIBUTION.md) |
+| `fps wave_a..wave_g` | 2026-12-05/06 | `aa2bf95`, `0bb2929`, `16bbb15` + every Round-3 lane tip with commits at pin time (13 builds) | 23 (all `served_assert.match`, verified 1+9+5+1+2+2+3) | **0 of 16 scored adaptive rows clear ≥10 fps — read with the instrument caveat below.** Best `perf-abbey-lod@ae30937` 6.6 fps / 0% >250 ms; worst `fix-loot-quests-mine@58cec99` 4.8 fps **and** 8.9% >250 ms (only row failing both); native `renderScale=1.0` 1.3–2.2 fps, ~100% >250 ms, published unsoftened | [`fps/TABLE.md`](fps/TABLE.md) (54 rows), [`fps/REPORT.md`](fps/REPORT.md), [`fps/ATTRIBUTION.md`](fps/ATTRIBUTION.md) |
+
+### Instrument caveat on the adaptive rows (open, `fps-instrument-check` dispatched)
+
+I merged the table, then could not vouch for the headline. Recomputed across all 17 adaptive rows: every
+one settles `tier=minimal, renderScale=0.40, 0.15 Mpix` and reports p50 of **exactly 183 ms or exactly
+200.0 ms** (p95 also 200.0 on most) across last-frame triangle counts from 92.2k to 177k. Inside one
+lane's own LOD ladder — 92.2k @ 183 ms vs 98.1k @ 183 ms — the coefficient is **0.00 ms per 1k triangles**
+where the brief's model says 1.13. 200.0 ms is exactly a 5 Hz rAF supply period, and the reported fps
+values are its reciprocals (5.0 = 1/0.200; 6.6 = a mix of 183/200). A metric that does not move when
+triangles move 2× may be measuring the frame supply, not the game. Telemetry retains only summary
+percentiles, no per-frame deltas, so the table itself cannot settle it — hence a dedicated 1–2 sandbox
+audit: rAF control on an empty page, three clocks on the real game in one window, and a
+`?nodress=formaProps` (`src/world/World.ts:190-204`) sensitivity arm, plus rAF-unthrottle flags.
+Until that verdict lands, quote the adaptive rows as *"do not resolve the game's cost on this rig"*, not
+as a settled product fact. The two live readings are **MIXED/ENVIRONMENT-BOUND** (rAF supply caps the
+adaptive column; only locked/native rows and census data carry game cost) and the Director's ruling below
+is written to survive either outcome. `locked` and `native` rows and the triangle census are unaffected by
+the caveat — they are cost attribution, not a pass/fail gate.
+
+### Director's ruling on the fleet (msg_d688da3810d9, 2026-12-06)
+
+My `ask` reached the coordinator, which stopped without answering (third time this round) — but the
+Director's ruling reached this dispatch mailbox directly, so both questions are settled by owner ruling,
+not by my choice, and are recorded as such:
+
+1. **The ≥10 fps bar stands** and will not be softened in any report; **the work is restated as a
+   renderer-level brief** (draw-call/overdraw/shader cost, not prop count), and every statement of it
+   must carry the **SwiftShader label**: these are CPU-rasterizer numbers, deliberately the hardest
+   reading of the bar. Follow-up phase 2 dispatched to `perf-abbey-lod`: draw-call census at the Abbey
+   pose then material batching until the *call* count is down; one pass converting worst transparent
+   overdraw to opaque/alpha-tested (the `1.84·mean_overdraw` term is the biggest live coefficient); the
+   LOD stays as necessary-not-sufficient — `ae30937` at 6.6 fps / 0% >250 ms is the best adaptive row
+   ever recorded here and is not underdelivery.
+2. **The taken/heal anchor gap is assigned, not held**: `combat-feel-abilities` (`ccaf-numbers` owns
+   `src/ui/combatText.ts`, where the fix lives). Acceptance test is the lane's own repro —
+   `gm.screenPos(headAnchor)` x=9669 `inFront:true` at the nearest-kobold corner; after: `taken` and
+   `+heal` visible there, asserted bundle, on/off arms, one smoke row. It is a main-side gap so it ships
+   on their branch and merges with their gates; **my swing row on their head with the corrected
+   instrument remains the (b) gate** (owner confirmed `pool_children=40`, `idle_class='f-slot'`,
+   `?text=off` → 0 visible).
+3. **`fix-loot-quests-mine@58cec99` is merge-held by me until a re-run on its current tip separates
+   host-load from content**: the B38 raycast guard should be fps-neutral; the discriminating test is the
+   lane's build *versus main in the same sandbox wave*, not against an absolute bar under host load 105+.
+   Ruled not-mergeable before that; the owner has been mailed with exactly that protocol, and told the
+   loot/B38 tallies stay my fleet's job so they do not re-run settled evidence.
 
 ## Videos
 
