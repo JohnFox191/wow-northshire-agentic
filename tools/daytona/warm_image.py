@@ -76,7 +76,7 @@ def warm_snapshot_name(base_image: str, extra: str = "") -> str:
 
 def client_from_env():
     from daytona import Daytona, DaytonaConfig
-    key = os.environ.get("DAYTONA_KEY")
+    key = (os.environ.get("DAYTONA_KEY") or os.environ.get("DAYTONA_API_KEY")) or os.environ.get("DAYTONA_API_KEY")
     if not key:
         raise RuntimeError("DAYTONA_KEY not set (source /root/.daytona_env)")
     return Daytona(DaytonaConfig(api_key=key))
@@ -169,7 +169,7 @@ def do_build_snapshot(client, name: str, base_image: str, *, cpu=4, mem=8, disk=
 # --- subcommands ------------------------------------------------------------
 def cmd_probe(a) -> int:
     from daytona import Daytona, DaytonaConfig
-    key = os.environ.get("DAYTONA_KEY")
+    key = (os.environ.get("DAYTONA_KEY") or os.environ.get("DAYTONA_API_KEY")) or os.environ.get("DAYTONA_API_KEY")
     print("# DAYTONA v0 snapshot / image API — PROBE")
     print(f"daytona pkg import: OK")
     try:

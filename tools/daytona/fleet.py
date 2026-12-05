@@ -226,7 +226,7 @@ class FleetPipeline(Pipeline):
         warm = getattr(self.a, "warm_snapshot", None)
         from daytona import Daytona, DaytonaConfig
         from daytona.v0 import CreateSandboxFromSnapshotParams, Resources
-        key = os.environ.get("DAYTONA_KEY")
+        key = (os.environ.get("DAYTONA_KEY") or os.environ.get("DAYTONA_API_KEY")) or os.environ.get("DAYTONA_API_KEY")
         if not key:
             raise RuntimeError("DAYTONA_KEY not set (source /root/.daytona_env)")
         client = Daytona(DaytonaConfig(api_key=key))
@@ -376,7 +376,7 @@ def _teardown_verified(keep: bool, wait_s: float = 150.0) -> dict:
     t0 = time.time()
     try:
         from daytona import Daytona, DaytonaConfig
-        client = Daytona(DaytonaConfig(api_key=os.environ.get("DAYTONA_KEY")))
+        client = Daytona(DaytonaConfig(api_key=(os.environ.get("DAYTONA_KEY") or os.environ.get("DAYTONA_API_KEY"))))
         with _REG_LOCK:
             ours = {sid for _, sid, _ in _CREATED if sid}
         while True:
@@ -463,7 +463,7 @@ def sweep_teardown(keep: bool) -> int:
         return 0
     try:
         from daytona import Daytona, DaytonaConfig
-        client = Daytona(DaytonaConfig(api_key=os.environ.get("DAYTONA_KEY")))
+        client = Daytona(DaytonaConfig(api_key=(os.environ.get("DAYTONA_KEY") or os.environ.get("DAYTONA_API_KEY"))))
         deleted = 0
         for sb in client.v0.list():
             if getattr(sb, "id", None) in our_ids:
