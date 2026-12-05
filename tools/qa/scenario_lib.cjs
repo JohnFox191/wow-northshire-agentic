@@ -441,10 +441,54 @@ function collectConsoleErrors(page, sink) {
   return errors;
 }
 
+/* ── Boot isolation (B13 save system) ─────────────────────────────────────────
+   assertFreshBoot is the verbatim helper authored by `ui-vfx-contract` and
+   relayed by the Director in docs/QA_BOOT_HELPER.md (spec: docs/SAVE_WIRING_REQUEST.md
+   §4). Kept here as the canonical shared copy for this lane; copied without edits so
+   the fleet and tools/lib can never drift on what "isolated boot" means.
+   saveIsolation is THREE-VALUED: 'enforced' | 'NOT-ENFORCEABLE' | 'violated'.
+   'violated' is a real failure; 'NOT-ENFORCEABLE' means the build predates B13 and
+   must never be rolled up as a pass. */
+async function assertFreshBoot(page, { saveScenario = false } = {}) {
+  const p = await page.evaluate(() => {
+    const dbg = window.__WOW_DEBUG__;
+    const has = !!(dbg && dbg.save && typeof dbg.save.peek === 'function');
+    if (!has) return { has: false };
+    let ignored = null, err = null;
+    try { ignored = dbg.save.peek().ignored; } catch (e) { err = String((e && e.message) || e); }
+    return { has: true, ignored, err, prompt: document.querySelector('#save-prompt') !== null };
+  });
+  if (!p.has) {
+    return saveScenario
+      ? { ok: false, reason: 'save scenario needs the save surface; __WOW_DEBUG__.save.peek missing (pre-B13 build)', saveIsolation: 'NOT-ENFORCEABLE' }
+      : { ok: true, reason: 'save-isolation: NOT-ENFORCEABLE (pre-B13 build)', saveIsolation: 'NOT-ENFORCEABLE' };
+  }
+  if (p.err) return { ok: false, reason: 'save.peek() threw: ' + p.err, saveIsolation: 'violated' };
+  if (typeof p.ignored !== 'boolean') return { ok: false, reason: 'peek().ignored not a strict boolean: ' + JSON.stringify(p.ignored), saveIsolation: 'violated' };
+  if (saveScenario) {
+    return p.ignored === false
+      ? { ok: true, reason: 'persistence armed; prompt ownership with SavePrompt', saveIsolation: 'enforced' }
+      : { ok: false, reason: 'save scenario booted but peek().ignored === true', saveIsolation: 'violated' };
+  }
+  const ok = p.ignored === true && !p.prompt;
+  return ok
+    ? { ok: true, reason: 'nosave=1 honoured: ignored===true, no #save-prompt node', saveIsolation: 'enforced' }
+    : { ok: false, reason: 'boot isolation broken: ignored=' + JSON.stringify(p.ignored) + ', #save-prompt present=' + p.prompt, saveIsolation: 'violated' };
+}
+
+/** Append boot params to a base URL without ever producing `?a=1?b=2`. */
+function withQuery(base, qs) {
+  if (!qs) return base;
+  return base + (base.includes('?') ? '&' : '?') + qs;
+}
+/** The non-save boot URL: fleet rule is that every scenario but the save one uses it. */
+const freshBootUrl = (base) => withQuery(base, 'nosave=1');
+
 module.exports = {
   URL_, OUT, ARGS, loadPlaywright, launch, waitReady, dismissCard, waitForPlay, busTap, readBus,
   busCounts, safeEval, isErr, stateOf, findMob, nearestList, stepUpTo, targetMob, ensureAutoAttack,
   fpsMark, fpsFromSegments, sampleFps, frameTarget, floaterCount, chatLines, pickIm, pixelStats,
   snap, finish, bail, writeTelemetry, collectConsoleErrors,
+  assertFreshBoot, withQuery, freshBootUrl,
   num, median, runWithRetry,
 };

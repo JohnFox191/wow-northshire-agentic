@@ -331,6 +331,17 @@ class Pipeline:
     def scenario(self):
         with self.phase("scenario"):
             url = f"http://127.0.0.1:{self.a.port}/"
+            # Fleet-wide boot rule (Director, effective when B13 save lands): every
+            # NON-save scenario navigates with ?nosave=1 so a leftover localStorage
+            # save from one scenario can never become the next one's initial state —
+            # that contamination is what makes "fresh boot: spawn, lvl 1, 0 copper"
+            # unreproducible. Injected HERE (not per .cjs) so it is uniform for every
+            # scenario. The save/self-test scenario opts out with QASAVE=1 and asserts
+            # the positive case itself. On a pre-B13 build (ffd78fc) the game ignores
+            # the unknown param and every sandbox uses a fresh browser context, so it
+            # is a harmless no-op there while still recording the boot intent.
+            if os.environ.get("QASAVE") != "1":
+                url += ("&" if "?" in url else "?") + "nosave=1"
             out = self.run(f"node /app/scenario.cjs {url} /app/artifacts",
                            cwd="/app", step_timeout=240, check=False)
             log("[scenario] stdout tail:\n" + out[-1200:])
@@ -349,6 +360,15 @@ class Pipeline:
                 tele = self.sb.fs.download_file("/app/artifacts/telemetry.json") \
                     if self._remote_exists("/app/artifacts/telemetry.json") else b""
                 self.boot_json = json.loads(tele) if tele else {"raw": out[-500:]}
+            # Boot-isolation audit trail (Director): the field must be PRESENT and
+            # honest on every row. A scenario that calls assertFreshBoot reports
+            # 'enforced' | 'NOT-ENFORCEABLE' | 'violated'; one that does not must say
+            # so explicitly instead of leaving the reader to assume isolation passed.
+            if isinstance(self.boot_json, dict):
+                self.boot_json.setdefault("boot_url", url)
+                self.boot_json.setdefault(
+                    "save_isolation",
+                    "not-recorded (scenario did not call assertFreshBoot)")
 
     def _remote_exists(self, path: str) -> bool:
         r = self.sb.process.exec(f"test -f {path} && echo Y", timeout=30)

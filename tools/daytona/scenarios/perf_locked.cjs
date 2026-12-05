@@ -42,22 +42,58 @@ const WALK_S = parseFloat(process.env.PL_WALK || '8') || 8;
 const WARMUP = parseInt(process.env.PL_WARMUP || '2500', 10) || 2500;
 const READY_MS = parseInt(process.env.PL_READY_MS || '45000', 10) || 45000;
 const r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
+// assertFreshBoot — verbatim from docs/QA_BOOT_HELPER.md (author ui-vfx-contract),
+// relayed by the Director. Inlined because fleet uploads exactly one .cjs per
+// sandbox. Three-valued saveIsolation; NOT-ENFORCEABLE (pre-B13) is not a failure.
+async function assertFreshBoot(page, opts) {
+  const o = opts || {};
+  const p = await page.evaluate(() => {
+    const dbg = window.__WOW_DEBUG__;
+    const has = !!(dbg && dbg.save && typeof dbg.save.peek === 'function');
+    if (!has) return { has: false };
+    let ignored = null, err = null;
+    try { ignored = dbg.save.peek().ignored; } catch (e) { err = String((e && e.message) || e); }
+    return { has: true, ignored, err, prompt: document.querySelector('#save-prompt') !== null };
+  });
+  if (!p.has) {
+    return o.saveScenario
+      ? { ok: false, reason: 'save scenario needs save surface; peek missing (pre-B13)', saveIsolation: 'NOT-ENFORCEABLE' }
+      : { ok: true, reason: 'save-isolation: NOT-ENFORCEABLE (pre-B13 build)', saveIsolation: 'NOT-ENFORCEABLE' };
+  }
+  if (p.err) return { ok: false, reason: 'save.peek() threw: ' + p.err, saveIsolation: 'violated' };
+  if (typeof p.ignored !== 'boolean') return { ok: false, reason: 'ignored not boolean: ' + JSON.stringify(p.ignored), saveIsolation: 'violated' };
+  if (o.saveScenario) return p.ignored === false ? { ok: true, reason: 'persistence armed', saveIsolation: 'enforced' } : { ok: false, reason: 'save booted but ignored===true', saveIsolation: 'violated' };
+  const ok = p.ignored === true && !p.prompt;
+  return ok ? { ok: true, reason: 'nosave=1 honoured; no #save-prompt', saveIsolation: 'enforced' } : { ok: false, reason: 'boot isolation broken: ignored=' + JSON.stringify(p.ignored) + ' prompt=' + p.prompt, saveIsolation: 'violated' };
+}
+let __bootIso = null;
+
 
 const withQuery = (base, qs) => (qs ? base + (base.includes('?') ? '&' : '?') + qs : base);
 const RAF = () => { window.__plF = 0; const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (cb) => raf((t) => { window.__plF++; cb(t); }); };
 const QPROBE = () => {
   const g = window.__game, d = window.__WOW_DEBUG__;
   let st = null; try { st = d && typeof d.state === 'function' ? d.state() : null; } catch (e) { /* */ }
-  // tier is read from the PUBLIC contract (DebugSnapshot.quality.tier) first, so a
-  // refactor of Game's internals can never silently null out this measurement.
-  const q = (st && st.quality) || (g && g.quality);
+  // TIER PROVENANCE (measured on-host 2026-12-05, QA-1): the DECLARED public contract
+  // src/state/types.ts DebugSnapshot.quality says {grass,fps,lowFx,tier}, but the
+  // shipped runtime snapshot actually returns only {grass,lowFx} — `tier` and `fps`
+  // are absent. Reading tier from the contract therefore yields undefined silently.
+  // So: read the AUTHORITATIVE runtime object (window.__game.quality.tier) first,
+  // and REPORT the contract gap as data instead of hiding the fallback.
+  const runtimeQ = g && g.quality ? g.quality : null;
+  const contractQ = st && st.quality ? st.quality : null;
+  const tier = runtimeQ ? runtimeQ.tier : (contractQ ? contractQ.tier : null);
   const c = document.querySelector('#game');
   // Derived scale from the real backing store vs the CSS box — this is the honest
   // denominator. Game.renderScale (TS-private, still present at runtime) is kept as
   // a cross-check that the two agree.
   const derived = c && window.innerWidth ? Math.round((c.width / window.innerWidth) * 100) / 100 : null;
   return {
-    tier: q ? q.tier : null, render_scale: derived,
+    tier,
+    contract_tier: contractQ ? (contractQ.tier === undefined ? 'ABSENT' : contractQ.tier) : 'NO_OBJECT',
+    contract_fps: contractQ ? (contractQ.fps === undefined ? 'ABSENT' : contractQ.fps) : 'NO_OBJECT',
+    runtime_fps: runtimeQ ? runtimeQ.fps : null,
+    render_scale: derived,
     render_scale_declared: g ? (g.renderScale != null ? g.renderScale : null) : null,
     phase: st ? st.phase : null, has_tierlock: g ? (g.tierLock != null ? g.tierLock : null) : null,
     build_version: (window.__northshire && window.__northshire.version) || null,
@@ -101,6 +137,7 @@ async function tierBody(ctx, url, tier) {
   await page.evaluate((p) => { try { window.__WOW_DEBUG__.aimAt(p[0], p[1]); } catch (e) { /* */ } }, [0, -2]).catch(() => {});
   await page.waitForTimeout(2200);
   const atBoot = await page.evaluate(QPROBE).catch(() => null);
+  if (!__bootIso) { try { __bootIso = await assertFreshBoot(page); } catch (e) { /* shows as not-probed */ } }
   await page.screenshot({ path: path.join(OUT, `locked_${tier}.jpg`), type: 'jpeg', quality: 88 });
   const idle = await measure(page, IDLE_S);
   await page.keyboard.down('KeyW'); await page.waitForTimeout(1200);
@@ -116,6 +153,9 @@ async function tierBody(ctx, url, tier) {
     render_scale_declared: atBoot ? atBoot.render_scale_declared : null,
     tier_lock_flag: atBoot ? atBoot.has_tierlock : null,
     build_version: atBoot ? atBoot.build_version : null,
+    contract_tier: atBoot ? atBoot.contract_tier : null,
+    contract_fps: atBoot ? atBoot.contract_fps : null,
+    runtime_fps: atBoot ? atBoot.runtime_fps : null,
     css_px: atBoot ? atBoot.css_px : null,
     canvas_px: atBoot ? atBoot.canvas_px : null, effective_mpix: mpix,
     idle_fps: idle.fps, idle_fps_per_mpix: idle.fps && mpix ? r1(idle.fps / mpix) : null,
@@ -148,7 +188,18 @@ let __browser = null;
     gates: { all_tiers_produce_frames: allFrames, all_tiers_stayed_locked: allLocked, no_page_errors: noErr },
     url: URL_, viewport: `${W}x${H}`, scene: 'abbey_plaza(0,22)->tower',
     cost_matrix: done.map((r) => ({ tier: r.tier_requested, effective_mpix: r.effective_mpix, render_scale: r.render_scale, idle_fps: r.idle_fps, idle_fps_per_mpix: r.idle_fps_per_mpix, walk_fps: r.walk_fps, tier_stayed_locked: r.tier_stayed_locked })),
+    save_isolation: __bootIso ? __bootIso.saveIsolation : 'not-probed',
+    boot_isolation_reason: __bootIso ? __bootIso.reason : null,
     tiers, duration_s: r1((Date.now() - t0) / 1000),
+    // QA-1 (candidate for the Director's table): the declared DebugSnapshot.quality
+    // contract advertises {grass,fps,lowFx,tier}; the shipped snapshot omits tier+fps.
+    // Measured here once so the finding is evidence, not an anecdote.
+    contract_gap: (() => {
+      const first = Object.values(tiers).find((r) => r && r.contract_tier !== undefined);
+      if (!first) return null;
+      return { field: 'quality.tier + quality.fps', declared_in: 'src/state/types.ts DebugSnapshot',
+        runtime_snapshot_returns: first.contract_tier, authoritative_source_used: 'window.__game.quality.tier' };
+    })(),
   };
   fs.writeFileSync(path.join(OUT, 'telemetry.json'), JSON.stringify(summary, null, 2));
   console.log(JSON.stringify(summary));

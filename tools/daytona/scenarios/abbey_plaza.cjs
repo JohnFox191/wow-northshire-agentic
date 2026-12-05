@@ -79,6 +79,31 @@ function statsOf(im, geomArgs, file) {
   } catch (e) { return { stats_error: String(e).slice(0, 140) }; }
 }
 const r3 = (v) => (v == null ? null : Math.round(v * 1000) / 1000);
+// assertFreshBoot — verbatim from docs/QA_BOOT_HELPER.md (author ui-vfx-contract),
+// relayed by the Director. Inlined because fleet uploads exactly one .cjs per
+// sandbox. Three-valued saveIsolation; NOT-ENFORCEABLE (pre-B13) is not a failure.
+async function assertFreshBoot(page, opts) {
+  const o = opts || {};
+  const p = await page.evaluate(() => {
+    const dbg = window.__WOW_DEBUG__;
+    const has = !!(dbg && dbg.save && typeof dbg.save.peek === 'function');
+    if (!has) return { has: false };
+    let ignored = null, err = null;
+    try { ignored = dbg.save.peek().ignored; } catch (e) { err = String((e && e.message) || e); }
+    return { has: true, ignored, err, prompt: document.querySelector('#save-prompt') !== null };
+  });
+  if (!p.has) {
+    return o.saveScenario
+      ? { ok: false, reason: 'save scenario needs save surface; peek missing (pre-B13)', saveIsolation: 'NOT-ENFORCEABLE' }
+      : { ok: true, reason: 'save-isolation: NOT-ENFORCEABLE (pre-B13 build)', saveIsolation: 'NOT-ENFORCEABLE' };
+  }
+  if (p.err) return { ok: false, reason: 'save.peek() threw: ' + p.err, saveIsolation: 'violated' };
+  if (typeof p.ignored !== 'boolean') return { ok: false, reason: 'ignored not boolean: ' + JSON.stringify(p.ignored), saveIsolation: 'violated' };
+  if (o.saveScenario) return p.ignored === false ? { ok: true, reason: 'persistence armed', saveIsolation: 'enforced' } : { ok: false, reason: 'save booted but ignored===true', saveIsolation: 'violated' };
+  const ok = p.ignored === true && !p.prompt;
+  return ok ? { ok: true, reason: 'nosave=1 honoured; no #save-prompt', saveIsolation: 'enforced' } : { ok: false, reason: 'boot isolation broken: ignored=' + JSON.stringify(p.ignored) + ' prompt=' + p.prompt, saveIsolation: 'violated' };
+}
+
 
 // Per-band stats: split the frame into horizontal thirds (objective B2 signal).
 function bandStats(im, file) {
@@ -174,6 +199,7 @@ const INIT_GOLDEN = () => {
     await page.waitForTimeout(1200);
     phase = await phaseOf();
     step('boot_to_play', phase === 'play', { phase });
+    const bootIso = await assertFreshBoot(page);   // fleet boot rule (?nosave=1)
 
     const gl = await page.evaluate(() => {
       const c = document.createElement('canvas'); const g2 = c.getContext('webgl2'); if (!g2) return null;
@@ -253,6 +279,8 @@ const INIT_GOLDEN = () => {
         thresholds: { bottom_mean: B2_BOTTOM_MEAN, low_std: B2_LOW_STD },
         bands_shipped: b,
       },
+      boot_isolation_reason: bootIso.reason,
+      save_isolation: bootIso.saveIsolation,
       checks, drive, screenshots: shots,
       camera: cam, webgl_renderer: gl,
       version: cam && cam.version,

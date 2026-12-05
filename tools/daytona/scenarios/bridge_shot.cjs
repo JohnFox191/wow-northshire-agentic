@@ -63,6 +63,31 @@ const BR = [parseFloat(process.env.BRIDGE_X || '40'), parseFloat(process.env.BRI
 const hasBin = (b) => { try { execSync(`command -v ${b} >/dev/null 2>&1`, { stdio: 'ignore' }); return true; } catch (e) { return false; } };
 function pickImBin() { for (const b of ['magick', 'convert']) if (hasBin(b)) return b; return null; }
 const r3 = (v) => (v == null ? null : Math.round(v * 1000) / 1000);
+// assertFreshBoot — verbatim from docs/QA_BOOT_HELPER.md (author ui-vfx-contract),
+// relayed by the Director. Inlined because fleet uploads exactly one .cjs per
+// sandbox. Three-valued saveIsolation; NOT-ENFORCEABLE (pre-B13) is not a failure.
+async function assertFreshBoot(page, opts) {
+  const o = opts || {};
+  const p = await page.evaluate(() => {
+    const dbg = window.__WOW_DEBUG__;
+    const has = !!(dbg && dbg.save && typeof dbg.save.peek === 'function');
+    if (!has) return { has: false };
+    let ignored = null, err = null;
+    try { ignored = dbg.save.peek().ignored; } catch (e) { err = String((e && e.message) || e); }
+    return { has: true, ignored, err, prompt: document.querySelector('#save-prompt') !== null };
+  });
+  if (!p.has) {
+    return o.saveScenario
+      ? { ok: false, reason: 'save scenario needs save surface; peek missing (pre-B13)', saveIsolation: 'NOT-ENFORCEABLE' }
+      : { ok: true, reason: 'save-isolation: NOT-ENFORCEABLE (pre-B13 build)', saveIsolation: 'NOT-ENFORCEABLE' };
+  }
+  if (p.err) return { ok: false, reason: 'save.peek() threw: ' + p.err, saveIsolation: 'violated' };
+  if (typeof p.ignored !== 'boolean') return { ok: false, reason: 'ignored not boolean: ' + JSON.stringify(p.ignored), saveIsolation: 'violated' };
+  if (o.saveScenario) return p.ignored === false ? { ok: true, reason: 'persistence armed', saveIsolation: 'enforced' } : { ok: false, reason: 'save booted but ignored===true', saveIsolation: 'violated' };
+  const ok = p.ignored === true && !p.prompt;
+  return ok ? { ok: true, reason: 'nosave=1 honoured; no #save-prompt', saveIsolation: 'enforced' } : { ok: false, reason: 'boot isolation broken: ignored=' + JSON.stringify(p.ignored) + ' prompt=' + p.prompt, saveIsolation: 'violated' };
+}
+
 
 // RGB band stats: a real waterline shows up as a blue-dominant (b>=g) band.
 function bandStats(im, file) {
@@ -131,6 +156,7 @@ function bandStats(im, file) {
     try { await page.waitForFunction(() => { const d = window.__WOW_DEBUG__; return !!(d && d.state && d.state().phase === 'play'); }, null, { timeout: READY_MS, polling: 400 }); } catch (e) { /* recorded */ }
     await page.waitForTimeout(1200);
     step('boot_to_play', (await phaseOf()) === 'play', { phase: await phaseOf() });
+    const bootIso = await assertFreshBoot(page);   // fleet boot rule (?nosave=1)
 
     const gl = await page.evaluate(() => {
       const c = document.createElement('canvas'); const g2 = c.getContext('webgl2'); if (!g2) return null;
@@ -183,6 +209,8 @@ function bandStats(im, file) {
       ok: checks.water_side_screenshot && checks.wide_screenshot && checks.zero_page_errors && checks.zero_console_errors,
       url: URL_, viewport: `${W}x${H}`, landmark: { riverBridgeE: BR, river_note: 'channel runs just west of x=42 at z=-6; RIVER_WIDTH 9' },
       b8_adjudication: { hint: b8_hint, reason: b8_reason, shot_to_look_at: 'bridge_water_side.jpg', baseline_shot: 'playtests/director_baseline/04_east_bridge.jpg', bands_water_side: b },
+      boot_isolation_reason: bootIso.reason,
+      save_isolation: bootIso.saveIsolation,
       checks, drive, screenshots: shots, webgl_renderer: gl,
       page_errors: errors.page.slice(0, 12), page_error_count: errors.page.length,
       console_errors: errors.console.slice(0, 12), console_error_count: errors.console.length,
