@@ -8,7 +8,7 @@ import { PAL } from '../data/palette';
 import { lam, uni } from './Kit';
 import { atlasTexture, cardTexture, roofTexture, bannerTexture, roseWindowTexture, lancetTexture,
   glowTexture, sunTexture, puffTexture, plankTexture, hayTexture, soilTexture, waterTexture,
-  foamTexture, bridgeStoneTexture, signTexture, grapeTexture, digDecalTexture } from './ProceduralTextures';
+  foamTexture, bridgePlankTexture, signTexture, grapeTexture, digDecalTexture } from './ProceduralTextures';
 
 export interface Mats {
   atlas: THREE.MeshLambertMaterial;
@@ -59,10 +59,13 @@ export function buildMats(): Mats {
     plankDark: lam('plankDark', { map: plankTexture(PAL.woodDark, 0x33210c, 13) }),
     hay: lam('hay', { map: hayTexture() }),
     soil: lam('soilT', { map: soilTexture() }),
-    bridge: lam('bridge', { map: bridgeStoneTexture() }),
-    water: lam('water', { map: waterTexture(), color: 0xcfeaff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }),
+    // D1: bridges are timber, not masonry — deck planks in the Elwynn trio
+    bridge: lam('bridge', { map: bridgePlankTexture() }),
+    // D3: the green-grey ladder lives in waterTexture itself; tint stays near-neutral sage
+    water: lam('water', { map: waterTexture(), color: 0xdbe8da, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }),
     foam: uni('foam', { map: foamTexture(), color: 0xf2fbff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }),
-    mist: uni('mist', { map: puffTexture(), color: 0xdfeef8, transparent: true, opacity: 0.5, depthWrite: false }),
+    // D4: waterfall mist is a thin veil — canon caps it at α ≤ 0.15
+    mist: uni('mist', { map: puffTexture(), color: 0xe8f2e6, transparent: true, opacity: 0.14, depthWrite: false }),
     glowWarm: uni('glowWarm', { map: glowTexture(), color: 0xffc069, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
     glowCold: uni('glowCold', { map: glowTexture(), color: 0x9ec8ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
     rose: uni('rose', { map: roseWindowTexture(), color: 0xffffff }),
