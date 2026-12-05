@@ -1,0 +1,53 @@
+# field_fence — 4 m two-rail Westfall field fence run (one post visibly leaning)
+# Classic FarmKit grammar: four squared posts with pyramidal tips, two through-running
+# rails, and the OUTBOARD END POST pulled 13 degrees out of the ground with its rail
+# segment sagging after it - the crooked-post charm of Elwynn's farm dressing. A rubble
+# stone pile buries the lifted base so the row never shows a gap under a leaning post.
+# Run axis = forma +X (game +X east at rotY = 0); the fence faces forma -Y (game -Z).
+# Datum: origin = footprint centre at GROUND level; every post base starts 0.10 m BELOW
+# datum so a few cm of ground relief along the run is swallowed by the buried stubs.
+# Height above datum 1.12 m (post tip), rails at 0.50 / 0.86.
+# Rebuild (repo root):
+#  /usr/local/bin/forma eval --strict --scene --out public/models/landmarks/road/field_fence.glb \
+#    --render docs/references/forma/renders/landmarks/road/field_fence-quad.png --view quad --size 512 \
+#    docs/references/forma/src/landmarks/road/field_fence.forma
+#  then --view iso for the second render.
+POST = (0.355, 0.245, 0.125)         # PAL.woodDark-ish
+RAIL = (0.475, 0.353, 0.200)         # PAL.woodOak lifted
+RUBBLE = (0.412, 0.435, 0.447)
+H = 1.02                             # post height above datum (before the tip)
+
+# ---------------------------------------------------------------- upright posts
+# -1.95 / -0.65 / 0.65 stand straight; 1.95 is the leaning one (built separately below).
+fence_posts = box(0.13, 0.11, 1.12, at=(-1.95, 0.0, 0.46), rot=(0, 0, 1.5))
+  | add(box(0.13, 0.11, 1.10, at=(-0.65, 0.02, 0.45), rot=(0, 0, -1.0)))
+  | add(box(0.13, 0.11, 1.08, at=(0.65, -0.02, 0.44), rot=(0, 0, 2.0)))
+  | add(cone(0.085, 0.0, 0.11, segs=4, at=(-1.95, 0.0, 1.07), rot=(0, 0, 1.5)))
+  | add(cone(0.085, 0.0, 0.11, segs=4, at=(-0.65, 0.02, 1.05)))
+  | add(cone(0.085, 0.0, 0.11, segs=4, at=(0.65, -0.02, 1.03), rot=(0, 0, 2.0)))
+  | mat("fence_post", color=POST, roughness=0.92)
+
+# ---------------------------------------------------------------- the leaning end post
+# Rotated 13 degrees about the run axis (forma X) THROUGH THE ORIGIN: the post's base
+# barely moves (0.02 m) while its tip swings 0.23 m outboard - exactly what a post pulled
+# by a root or a cart wheel does. No re-alignment needed, nothing floats.
+fence_leaning = box(0.13, 0.11, 1.06, at=(0.0, 0.0, 0.43), rot=(0, 0, -2.5))
+  | add(cone(0.085, 0.0, 0.11, segs=4, at=(0.0, 0.0, 1.01)))
+  | rot(13, 0, 0) | move(1.95, 0.0, 0.0)
+  | mat("fence_post", color=POST, roughness=0.92)
+# rubble piled against the lifted base (hides the stub off the ground line)
+fence_rubble = box(0.40, 0.34, 0.20, at=(1.86, 0.14, 0.06), rot=(0, 0, 12))
+  | add(box(0.30, 0.26, 0.15, at=(1.55, 0.22, 0.04), rot=(0, 0, -21)))
+  | add(box(0.26, 0.24, 0.13, at=(2.05, -0.10, 0.035), rot=(0, 0, 30)))
+  | mat("fence_rubble", color=RUBBLE, roughness=0.95)
+
+# ---------------------------------------------------------------- two rails
+# Left span runs straight between the three uprights; the right span hangs off the
+# leaning post, so it is pitched 6 degrees down toward +X (rot about forma Y) and dropped.
+fence_rails = box(2.70, 0.09, 0.15, at=(-0.65, -0.02, 0.86))
+  | add(box(2.70, 0.09, 0.15, at=(-0.65, -0.02, 0.50)))
+  | mat("fence_rail", color=RAIL, roughness=0.9)
+fence_rail_sag = box(1.42, 0.09, 0.14, at=(0.0, -0.02, 0.0))
+  | rot(0, 6, 0) | move(1.30, 0.03, 0.79)
+  | add(box(1.42, 0.09, 0.14, at=(0.0, -0.02, 0.0)) | rot(0, 6, 0) | move(1.30, 0.03, 0.44))
+  | mat("fence_rail", color=RAIL, roughness=0.9)
