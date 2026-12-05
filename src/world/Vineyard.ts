@@ -6,13 +6,68 @@
  */
 import * as THREE from 'three';
 import { PAL } from '../data/palette';
-import { LANDMARKS } from '../data/layout';
-import { Kit, lam, wavePlane, crossCard, twoSided } from './Kit';
+import { LANDMARKS, ROADS } from '../data/layout';
+import { Kit, lam, uni, wavePlane, crossCard, twoSided, geoBox, geoGable, hash1 } from './Kit';
+import { barnPlankTexture, signBoardTexture } from './ProceduralTextures';
 import type { Mats } from './Mats';
 import type { Ctx } from './Ctx';
-import { groundHeight } from './Terrain';
+import { groundHeight, riverDist, riverHalf, nearestRoadInfo } from './Terrain';
 
-const ROWS = 5, ROW_LEN = 34, ROW_GAP = 4.6;
+/** G-spec (NOTES_MINE_CAMPS §5 / VISUAL_MOTION_REFERENCES): 5 rows × 34 m, pitch 2.3 m,
+ *  posts every ~1.4 m, rows PARALLEL to the vineyard road spline, view corridor to barn. */
+const ROWS = 5, ROW_LEN = 34, ROW_PITCH = 2.3;
+/** how far the row block is pushed off the road (m, perpendicular) so the lane is clear */
+const ROW_OFF = 9.6;
+
+/** direction of the vineyard road (the rows run with it, per the field note) */
+function roadYaw(): number {
+  const r = ROADS.find((x) => x.name === 'vineyard') ?? ROADS[0]!;
+  const pts = r.pts;
+  const a = pts[Math.max(0, pts.length - 3)]!, b = pts[pts.length - 1]!;
+  return Math.atan2(b[1] - a[1], b[0] - a[0]);
+}
+
+/**
+ * V0-04 — the barn used to be hard-coded at (vineyard.x-22, vineyard.z-6) = (56,46), which
+ * put its west wall INSIDE the Northshire River channel (channel spans x 44–54 at z 46) and
+ * its body across the vineyard road (road centreline passes z≈46.2 at x 56). Players and
+ * follow-cameras ended up sealed inside the hollow shell. The site is now solved: the first
+ * candidate east/south of the rows with real clearance from BOTH the channel and the road.
+ */
+export interface BarnSite { x: number; z: number; y: number; w: number; d: number; riverClear: number; roadClear: number }
+
+function solveBarnSite(rowBlock: { x0: number; x1: number; z0: number; z1: number }): BarnSite {
+  const W = 15, D = 10;                       // barn footprint (metres), axis-aligned
+  let best: BarnSite | null = null;
+  const dTo = (s: { x: number; z: number }) => Math.hypot(s.x - (rowBlock.x0 + rowBlock.x1) / 2, s.z - (rowBlock.z0 + rowBlock.z1) / 2);
+  for (let x = 84; x <= 112; x += 1) {
+    for (let z = 26; z <= 48; z += 1) {
+      // clearance is measured from the FOOTPRINT EDGES, not the centre
+      let riverClear = Infinity, roadClear = Infinity;
+      for (let i = 0; i <= 6; i++) {
+        for (let j = 0; j <= 6; j++) {
+          const px = x - W / 2 + (i / 6) * W, pz = z - D / 2 + (j / 6) * D;
+          riverClear = Math.min(riverClear, riverDist(px, pz) - riverHalf(pz));
+          const r = nearestRoadInfo(px, pz);
+          roadClear = Math.min(roadClear, r.dist - r.width * 0.5);
+        }
+      }
+      if (riverClear < 8 || roadClear < 4.5) continue;
+      // must not overlap the trellis block (3 m margin) or crowd Garrick's shack
+      if (x + W / 2 + 3 > rowBlock.x0 && x - W / 2 - 3 < rowBlock.x1 &&
+          z + D / 2 + 3 > rowBlock.z0 && z - D / 2 - 3 < rowBlock.z1) continue;
+      if (Math.hypot(x - LANDMARKS.garrickShack.x, z - LANDMARKS.garrickShack.z) < 15) continue;
+      const cand: BarnSite = { x, z, y: groundHeight(x, z), w: W, d: D, riverClear: +riverClear.toFixed(1), roadClear: +roadClear.toFixed(1) };
+      if (!best || dTo(cand) < dTo(best)) best = cand;
+    }
+  }
+  return best ?? { x: 96, z: 38, y: groundHeight(96, 38), w: W, d: D, riverClear: 0, roadClear: 0 };
+}
+
+/** solid AABB of the barn — World.ts adds this to its WALLS so nobody can walk into the shell */
+export let BARN_RECT = { x0: 0, x1: 0, z0: 0, z1: 0 };
+/** debug readout for the playtest harness (clearances in metres) */
+export let BARN_CLEAR = { river: 0, road: 0 };
 
 export interface Vineyard { group: THREE.Group; crates: THREE.Vector3[] }
 
@@ -20,51 +75,69 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
   const g = new THREE.Group();
   g.name = 'vineyard';
   const v = LANDMARKS.vineyard;
-  const yaw = 0.52; // rows run with the slope, roughly east–south-east
+  const yaw = roadYaw();                 // rows parallel to the lane (was 0.52 rad = 30°)
   const c = Math.cos(yaw), s = Math.sin(yaw);
+  // perpendicular offset of the whole block, away from the road centreline
+  const vx = v.x - Math.sin(yaw) * ROW_OFF, vz = v.z + Math.cos(yaw) * ROW_OFF;
   const k = new Kit();
   const at = (row: number, along: number): [number, number, number] => {
-    const lx = along, lz = (row - (ROWS - 1) / 2) * ROW_GAP;
-    const x = v.x + lx * c - lz * s, z = v.z + lx * s + lz * c;
+    const lx = along, lz = (row - (ROWS - 1) / 2) * ROW_PITCH;
+    const x = vx + lx * c - lz * s, z = vz + lx * s + lz * c;
     return [x, z, groundHeight(x, z)];
   };
 
   // ---- trellis rows: posts (instanced), top wire, grape canopy cards
-  const postGeo = new THREE.BoxGeometry(0.16, 1.9, 0.16);
+  const NPOST = Math.round(ROW_LEN / 1.4) + 1;              // G-spec: posts every ~1.4 m
+  const postGeo = new THREE.BoxGeometry(0.11, 1.9, 0.11);   // G-spec: Ø10–12 cm
   const postMat = mats.plankDark;
-  const posts: THREE.InstancedMesh | null = new THREE.InstancedMesh(postGeo, postMat, ROWS * 18);
+  const posts: THREE.InstancedMesh | null = new THREE.InstancedMesh(postGeo, postMat, ROWS * NPOST);
   posts.frustumCulled = false;
   const m4 = new THREE.Matrix4();
   const qt = new THREE.Quaternion();
   const eu = new THREE.Euler();
   let pi = 0;
   for (let r = 0; r < ROWS; r++) {
-    for (let i = 0; i < 18; i++) {
-      const along = -ROW_LEN / 2 + (i / 17) * ROW_LEN;
+    for (let i = 0; i < NPOST; i++) {
+      const along = -ROW_LEN / 2 + (i / (NPOST - 1)) * ROW_LEN;
       const [x, z, y] = at(r, along);
       eu.set(0, yaw + (i % 3 - 1) * 0.04, 0);
       qt.setFromEuler(eu);
       m4.compose(new THREE.Vector3(x, y + 0.85, z), qt, new THREE.Vector3(1, 1, 1));
       posts.setMatrixAt(pi++, m4);
     }
-    // top wire + mid wire as thin long boxes
+    // top wire + mid wire: six grounded segments per row (one long straight wire floats
+    // above or buries itself under the slope as soon as the ground moves)
+    const ZW = new THREE.Vector3(0, 0, 1);
+    const wireMat = lam('wire', { color: 0x8b8f94, vertexColors: false });
     for (const wy of [1.55, 0.95]) {
-      const [ax, az, ay] = at(r, -ROW_LEN / 2);
-      const [bx, bz] = at(r, ROW_LEN / 2);
-      const len = Math.hypot(bx - ax, bz - az);
-      k.box(lam('wire', { color: 0x8b8f94, vertexColors: false }), len, 0.05, 0.05,
-        { p: [(ax + bx) / 2, ay + wy, (az + bz) / 2], r: [0, yaw, 0] });
+      const SEGS = 6;
+      for (let sI = 0; sI < SEGS; sI++) {
+        const [ax, az, ay] = at(r, -ROW_LEN / 2 + (sI / SEGS) * ROW_LEN);
+        const [bx, bz, by] = at(r, -ROW_LEN / 2 + ((sI + 1) / SEGS) * ROW_LEN);
+        const dx = bx - ax, dy = by - ay, dz = bz - az;
+        const len = Math.hypot(dx, dy, dz);
+        const g = new THREE.BoxGeometry(0.05, 0.05, len);
+        g.translate(0, 0, len / 2);
+        g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(ZW, new THREE.Vector3(dx, dy, dz).normalize()));
+        k.add(g, wireMat, { p: [ax, ay + wy, az] }, 1);
+      }
     }
   }
   posts.instanceMatrix.needsUpdate = true;
   posts.count = pi;
   g.add(posts);
 
-  // grape canopy + hanging clusters: two instanced draws for the whole vineyard
+  // grape canopy + hanging clusters: two instanced draws for the whole vineyard.
+  // V1-01 family (black-card read): the shared grape material has no emissive floor, so
+  // sun-averted leaves collapsed to black (vp1_20). Local card materials carry the same
+  // small emissive floor the tree/bush cards got in world-3a, and the instance tints are
+  // biased to the lit end of the flora ladder (NOTES_ART_FLORA §3).
+  const vine = lam('vineLeaf', { map: mats.grape.map ?? null, alphaTest: 0.35, side: THREE.DoubleSide, color: 0xe4ecd4, emissive: 0x2e411f });
+  const vineCluster = lam('vineCluster', { map: mats.grape.map ?? null, alphaTest: 0.32, side: THREE.DoubleSide, color: 0xd8c0a8, emissive: 0x301c12 });
   {
-    const cross = crossCard(1.55, 1.5);
+    const cross = crossCard(1.45, 1.32);
     const nCan = ROWS * 40;
-    const canopy = new THREE.InstancedMesh(cross, mats.grape, nCan);
+    const canopy = new THREE.InstancedMesh(cross, vine, nCan);
     canopy.frustumCulled = false;
     const mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), ee = new THREE.Euler(), vv = new THREE.Vector3();
     const col = new THREE.Color();
@@ -76,9 +149,9 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
         const sc = 0.85 + Math.sin(i * 1.7 + r) * 0.18;
         ee.set(-0.12, yaw + Math.sin(i * 0.7) * 0.1, 0);
         qq.setFromEuler(ee);
-        mm.compose(vv.set(x, y + 1.12, z), qq, new THREE.Vector3(sc, sc, sc));
+        mm.compose(vv.set(x, y + 0.99, z), qq, new THREE.Vector3(sc, sc, sc));
         canopy.setMatrixAt(ci, mm);
-        col.setHex(i % 7 === 0 ? PAL.canopySun : i % 3 === 0 ? PAL.oliveDeep : PAL.canopy);
+        col.setHex(i % 10 < 3 ? PAL.canopySun : i % 10 < 8 ? PAL.canopy : PAL.oliveDeep);
         canopy.setColorAt(ci, col);
         ci++;
       }
@@ -91,7 +164,7 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
     const clusterGeo = twoSided(new THREE.PlaneGeometry(0.72, 0.95));
     clusterGeo.translate(0, -0.45, 0);
     const nClus = ROWS * 12;
-    const clusters = new THREE.InstancedMesh(clusterGeo, mats.grape, nClus);
+    const clusters = new THREE.InstancedMesh(clusterGeo, vineCluster, nClus);
     clusters.frustumCulled = false;
     let qi = 0;
     for (let r = 0; r < ROWS; r++) for (let i = 0; i < 12; i++) {
@@ -105,26 +178,69 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
     g.add(clusters);
   }
 
-  // ---- red barn
-  const bx = v.x - 22, bz = v.z - 6;
-  const by = groundHeight(bx, bz);
-  // NOTES_MINE_CAMPS measured: wall maroon-red #8A3324, shingle roof #482B2E, cream-tan trim
-  const barnWall = lam('barnRed', { color: 0x8a3324 });
+  // ---- red barn — V0-04: solved clear of the channel AND the lane, plank skin, real door
+  // (the old fixed site (56,46) put the shell in the river and across the road).
+  const rowBlock = {
+    x0: Math.min(...[0, 1, 2, 3, 4].flatMap((r) => [-ROW_LEN / 2, ROW_LEN / 2].map((a) => at(r, a)[0]))),
+    x1: Math.max(...[0, 1, 2, 3, 4].flatMap((r) => [-ROW_LEN / 2, ROW_LEN / 2].map((a) => at(r, a)[0]))),
+    z0: Math.min(...[0, 1, 2, 3, 4].flatMap((r) => [-ROW_LEN / 2, ROW_LEN / 2].map((a) => at(r, a)[1]))),
+    z1: Math.max(...[0, 1, 2, 3, 4].flatMap((r) => [-ROW_LEN / 2, ROW_LEN / 2].map((a) => at(r, a)[1]))),
+  };
+  const site = solveBarnSite(rowBlock);
+  BARN_RECT = { x0: site.x - site.w / 2 - 0.25, x1: site.x + site.w / 2 + 0.25, z0: site.z - site.d / 2 - 0.25, z1: site.z + site.d / 2 + 0.25 };
+  BARN_CLEAR = { river: site.riverClear, road: site.roadClear };
+  // eslint-disable-next-line no-console
+  console.log(`[vineyard] rows ${ROWS}×${ROW_LEN} m pitch ${ROW_PITCH} yaw ${(yaw * 57.2958).toFixed(1)}° · barn @${site.x},${site.z} · clear: river ${site.riverClear} m, road ${site.roadClear} m`);
+  const bx = site.x, bz = site.z, by = site.y;
+  const BW = site.w, BD = site.d;
+  const doorZ = bz + BD / 2;                 // the front faces the lane + the rows
+  // NOTES_MINE_CAMPS measured: wall maroon-red plank, shingle roof #482B2E, cream-tan trim
+  const barnWall = lam('barnPlank', { map: barnPlankTexture() });
   const barnTrim = lam('barnTrim', { color: 0xc9a06a });
-  const barnRoof = lam('barnRoof', { map: mats.roofTex, color: 0x482b2e });
-  k.box(barnWall, 15, 6.2, 10, { p: [bx, by + 3.1, bz] }, 2, 1);
-  k.gableT(barnWall, 'limestone', 10, 3.1, 0.4, { p: [bx, by + 6.2, bz - 4.9], r: [0, Math.PI / 2, 0] }, 2, 1);
-  k.gableT(barnWall, 'limestone', 10, 3.1, 0.4, { p: [bx, by + 6.2, bz + 4.9], r: [0, Math.PI / 2, 0] }, 2, 1);
-  addRoof(k, barnRoof, { w: 11.6, len: 15.6, rise: 3.2, cx: bx, cz: bz, base: by + 6.2, axis: 'x' });
-  // big door + trim boards + hayloft
-  k.box(lam('barnDoor', { color: 0x5c3122 }), 4.6, 5.0, 0.3, { p: [bx, by + 2.5, bz + 5.1] }, 1.2, 1);
-  for (const sx of [-1, 1]) k.box(barnTrim, 0.42, 5.4, 0.34, { p: [bx + sx * 2.5, by + 2.7, bz + 5.15] }, 1, 1);
-  k.box(barnTrim, 5.4, 0.42, 0.34, { p: [bx, by + 5.2, bz + 5.15] }, 1, 1);
-  for (let i = 0; i < 5; i++) k.box(barnTrim, 0.3, 6.2, 0.2, { p: [bx - 6 + i * 3, by + 3.1, bz + 5.05] }, 1, 1);
-  k.box(lam('hayloftDark', { color: 0x2b1c14 }), 2.6, 2.0, 0.2, { p: [bx, by + 7.2, bz + 4.6] });
-  k.cylT(mats.hay, 'hay', 1.1, 1.1, 1.4, 9, { p: [bx + 3.4, by + 0.7, bz + 6.4], r: [Math.PI / 2, 0, 0.2] }, 1.4, 1);
-  k.cylT(mats.hay, 'hay', 1.1, 1.1, 1.4, 9, { p: [bx + 5.6, by + 0.7, bz + 6.0], r: [Math.PI / 2, 0, -0.3] }, 1.4, 0.92);
-  k.cylT(mats.hay, 'hay', 1.15, 1.15, 1.5, 9, { p: [bx + 4.5, by + 2.05, bz + 6.2], r: [Math.PI / 2, 0, 0.05] }, 1.4, 1.06);
+  const barnRoof = lam('barnRoof', { map: mats.roofTex, color: 0x59393a, emissive: 0x1c1414 });
+  const barnDark = lam('barnDark', { color: 0x241610 });
+  k.boxT(mats.atlas, 'limestone', BW + 0.7, 0.62, BD + 0.7, { p: [bx, by + 0.16, bz] }, 1.9, 0.9);  // stone plinth
+  k.add(geoBox(BW, 6.2, BD, 2.4), barnWall, { p: [bx, by + 3.5, bz] }, 1);
+  for (const sz of [-1, 1]) {
+    k.add(geoGable(BD, 3.1, 0.4, 2.4), barnWall, { p: [bx, by + 6.6, bz + sz * (BD / 2 - 0.2)], r: [0, Math.PI / 2, 0] }, sz < 0 ? 0.94 : 1);
+  }
+  addRoof(k, barnRoof, { w: BD + 1.6, len: BW + 1.6, rise: 3.2, cx: bx, cz: bz, base: by + 6.6, axis: 'x' });
+  // board-and-batten corners + a mid rail so the long walls are not flat
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    k.box(barnTrim, 0.3, 6.4, 0.3, { p: [bx + sx * (BW / 2 - 0.1), by + 3.6, bz + sz * (BD / 2 - 0.1)] }, 1, 1);
+  }
+  k.box(barnTrim, BW + 0.14, 0.26, 0.16, { p: [bx, by + 3.9, doorZ + 0.06] }, 1, 1.02);
+  k.box(barnTrim, 0.16, 0.26, BD + 0.14, { p: [bx - BW / 2 - 0.06, by + 3.9, bz] }, 1, 0.96);
+  k.box(barnTrim, 0.16, 0.26, BD + 0.14, { p: [bx + BW / 2 + 0.06, by + 3.9, bz] }, 1, 0.96);
+  // big doors: dark recess, cream jamb/lintel, two plank leaves with Z-braces
+  const doorW = 4.6, doorH = 5.0;
+  k.box(barnDark, doorW, doorH, 0.3, { p: [bx, by + doorH / 2 + 0.3, doorZ - 0.06] });
+  for (const sx of [-1, 1]) k.box(barnTrim, 0.42, doorH + 0.8, 0.34, { p: [bx + sx * (doorW / 2 + 0.2), by + doorH / 2 + 0.5, doorZ + 0.05] }, 1, 1);
+  k.box(barnTrim, doorW + 1.2, 0.42, 0.34, { p: [bx, by + doorH + 0.75, doorZ + 0.05] }, 1, 1.04);
+  for (const sx of [-1, 1]) {
+    const lx = bx + sx * doorW / 4;
+    k.box(mats.plank, doorW / 2 - 0.1, doorH - 0.15, 0.16, { p: [lx, by + doorH / 2 + 0.3, doorZ + 0.12] }, 1.2, 1);
+    k.box(barnTrim, doorW / 2 - 0.3, 0.2, 0.1, { p: [lx, by + 1.1, doorZ + 0.2] }, 1, 1.1);
+    k.box(barnTrim, doorW / 2 - 0.3, 0.2, 0.1, { p: [lx, by + doorH - 0.6, doorZ + 0.2] }, 1, 1.1);
+    k.box(barnTrim, 0.22, doorH - 0.8, 0.1, { p: [lx, by + doorH / 2 + 0.3, doorZ + 0.2], r: [0, 0, sx * 0.62] }, 1, 1.05);
+  }
+  // hayloft: gable door, trim frame, cantilevered hoist beam
+  k.box(barnDark, 2.6, 2.0, 0.2, { p: [bx, by + 7.6, doorZ - 0.18] });
+  k.box(barnTrim, 3.1, 0.3, 0.24, { p: [bx, by + 8.75, doorZ - 0.14] }, 1, 1.05);
+  for (const sx of [-1, 1]) k.box(barnTrim, 0.28, 2.4, 0.24, { p: [bx + sx * 1.5, by + 7.6, doorZ - 0.14] }, 1, 1);
+  k.box(mats.plankDark, 0.2, 0.2, 2.6, { p: [bx, by + 9.1, doorZ + 1.1] }, 1.1, 1);
+  // two small windows either side of the doors (dark glass + cream surround + muntin)
+  for (const sx of [-1, 1]) {
+    const wx = bx + sx * 5.2;
+    k.box(barnTrim, 1.5, 1.5, 0.18, { p: [wx, by + 4.4, doorZ + 0.06] }, 1, 1.02);
+    k.box(barnDark, 1.15, 1.15, 0.1, { p: [wx, by + 4.4, doorZ + 0.14] });
+    k.box(barnTrim, 0.12, 1.15, 0.08, { p: [wx, by + 4.4, doorZ + 0.2] });
+  }
+  for (let i = 0; i < 5; i++) k.box(barnTrim, 0.3, 6.2, 0.2, { p: [bx - 6 + i * 3, by + 3.5, doorZ + 0.07] }, 1, 1);
+  // hay stacked at the door (V2-03: never giants)
+  k.cylT(mats.hay, 'hay', 0.85, 0.9, 1.15, 9, { p: [bx + 3.4, by + 0.58, doorZ + 1.5], r: [Math.PI / 2, 0, 0.2] }, 1.4, 1);
+  k.cylT(mats.hay, 'hay', 0.8, 0.85, 1.05, 9, { p: [bx + 5.0, by + 0.55, doorZ + 1.1], r: [Math.PI / 2, 0, -0.3] }, 1.4, 0.92);
+  k.cylT(mats.hay, 'hay', 0.88, 0.88, 1.2, 9, { p: [bx + 4.2, by + 1.62, doorZ + 1.3], r: [Math.PI / 2, 0, 0.05] }, 1.4, 1.06);
 
   // ---- crates (interactable manifest crates), barrels, wheelbarrow, tools
   const crates: THREE.Vector3[] = [];
@@ -148,26 +264,40 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
     }
     crates.push(new THREE.Vector3(x, y + s2, z));
   }
-  for (const [ox, oz, n] of [[v.x + 8, v.z + 14, 3], [v.x - 14, v.z + 8, 2], [v.x + 2, v.z - 12, 3]] as const) {
+  // press / vat — parked by the barn apron (was floating mid-plot at v.x-16)
+  const pxv = bx - BW / 2 - 2.6, pzv = bz + 1.4, pyv = groundHeight(pxv, pzv);
+  k.cylT(mats.plank, 'bark', 1.5, 1.35, 1.6, 12, { p: [pxv, pyv + 0.8, pzv] }, 1.5, 1);
+  k.cylT(lam('must', { color: 0x5b2740 }), 'bark', 1.35, 1.35, 0.1, 12, { p: [pxv, pyv + 1.55, pzv] }, 1, 1);
+  k.box(mats.plankDark, 0.3, 1.9, 0.3, { p: [pxv, pyv + 2.4, pzv] }, 1, 1);
+  // barrel stacks (V2-03: the old 1.0 m barrels read as giants next to the posts)
+  const vats = lam('vatWood', { map: mats.plank.map ?? null });
+  for (const [ox, oz, n] of [[bx + 6.4, bz - 6.2, 3], [bx - 7.2, bz - 5.4, 2], [vx + 4, vz + 6.6, 3]] as const) {
     for (let i = 0; i < n; i++) {
-      const x = ox + (i % 2) * 1.2 - 0.6, z = oz + Math.floor(i / 2) * 1.1;
+      const x = ox + (i % 2) * 0.7 - 0.35, z = oz + Math.floor(i / 2) * 0.68;
       const y = groundHeight(x, z);
-      k.cylT(mats.plank, 'bark', 0.5, 0.55, 1.25, 10, { p: [x, y + 0.62, z], r: [0, Math.random(), 0] }, 1.5, 1);
-      for (const by2 of [0.28, 0.95]) k.cylT(lam('hoop', { color: 0x5c5f63 }), 'bark', 0.56, 0.56, 0.09, 10, { p: [x, y + by2, z] }, 1.2, 1.4);
+      const bs = 0.55 + (i % 3) * 0.05;
+      k.cylT(vats, 'bark', 0.28 * bs * 2, 0.31 * bs * 2, 0.7 * bs * 2, 10, { p: [x, y + 0.35 * bs * 2, z], r: [0, hash1(x * 3 + z) * 3.14, 0] }, 1.5, 1);
+      for (const hy of [0.16, 0.54]) k.cylT(lam('hoop', { color: 0x5c5f63 }), 'bark', 0.32 * bs * 2, 0.32 * bs * 2, 0.06, 10, { p: [x, y + hy * bs * 2, z] }, 1.2, 1.4);
     }
   }
-  // press / vat
-  k.cylT(mats.plank, 'bark', 1.5, 1.35, 1.6, 12, { p: [v.x - 16, groundHeight(v.x - 16, v.z + 4) + 0.8, v.z + 4] }, 1.5, 1);
-  k.cylT(lam('must', { color: 0x5b2740 }), 'bark', 1.35, 1.35, 0.1, 12, { p: [v.x - 16, groundHeight(v.x - 16, v.z + 4) + 1.55, v.z + 4] }, 1, 1);
-  k.box(mats.plankDark, 0.3, 1.9, 0.3, { p: [v.x - 16, groundHeight(v.x - 16, v.z + 4) + 2.4, v.z + 4] }, 1, 1);
 
-  // ---- fence around the vineyard (instanced posts + rails)
-  const fencePts: Array<[number, number]> = [];
-  for (let i = 0; i <= 26; i++) { const a = -ROW_LEN / 2 - 4 + (i / 26) * (ROW_LEN + 8); const [x, z] = at(-0.9, a); fencePts.push([x, z]); }
-  for (let i = 0; i <= 12; i++) { const [x, z] = at(ROWS - 0.1 + (i / 12) * 1.8, ROW_LEN / 2 + 4); fencePts.push([x, z]); }
-  for (let i = 26; i >= 0; i--) { const a = -ROW_LEN / 2 - 4 + (i / 26) * (ROW_LEN + 8); const [x, z] = at(ROWS - 1 + 0.9, a); fencePts.push([x, z]); }
-  for (let i = 12; i >= 0; i--) { const [x, z] = at(-0.9 - (i / 12) * 1.8, -ROW_LEN / 2 - 4); fencePts.push([x, z]); }
-  addFence(k, mats, fencePts);
+  // ---- fence around the vineyard (instanced posts + rails). V0-04 spec: a GATE GAP in the
+  // north line lines up with the lane, so the corridor down a row runs out to the barn.
+  // Each polyline is its own addFence call — one continuous list would bridge the gap.
+  const atp = (r: number, a: number): [number, number] => { const [x, z] = at(r, a); return [x, z]; };
+  const northA: Array<[number, number]> = [], northB: Array<[number, number]> = [];
+  for (let i = 0; i <= 26; i++) {
+    const a = -ROW_LEN / 2 - 4 + (i / 26) * (ROW_LEN + 8);
+    (i <= 6 ? northA : northB).push(atp(-0.9, a));
+  }
+  const eastEnd: Array<[number, number]> = [];
+  for (let i = 0; i <= 12; i++) eastEnd.push(atp(ROWS - 0.1 + (i / 12) * 1.8, ROW_LEN / 2 + 4));
+  const south: Array<[number, number]> = [];
+  for (let i = 26; i >= 0; i--) south.push(atp(ROWS - 1 + 0.9, -ROW_LEN / 2 - 4 + (i / 26) * (ROW_LEN + 8)));
+  const westEnd: Array<[number, number]> = [];
+  for (let i = 12; i >= 0; i--) westEnd.push(atp(-0.9 - (i / 12) * 1.8, -ROW_LEN / 2 - 4));
+  const fenceLines = [northA, northB, eastEnd, south, westEnd];
+  for (const line of fenceLines) addFence(k, mats, line);
 
   // ---- Garrick's shack
   const sh = LANDMARKS.garrickShack;
@@ -207,15 +337,32 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
   chestBand.position.copy(chest.position); chestBand.position.y += 0.1; chestBand.rotation.y = 0.8;
   g.add(chestBand);
   // crooked signpost
-  k.cylT(mats.plankDark, 'bark', 0.1, 0.12, 2.4, 5, { p: [sh.x - 5.4, sy + 1.2, sh.z + 5.6], r: [0.1, 0, -0.16] }, 1.1, 1);
-  k.box(mats.sign(['PELTSKINNER'], false), 2.1, 0.85, 0.1, { p: [sh.x - 5.6, sy + 2.1, sh.z + 5.65], r: [0, -0.16, -0.16] });
+  // crooked signpost — V2-17: two posts, near-upright, board text fitted so it cannot
+  // run off the edge, and the board is big enough to read at quest distance
+  for (const s of [-1, 1]) k.cylT(mats.plankDark, 'bark', 0.1, 0.12, 2.5, 5, { p: [sh.x - 5.4 + s * 1.0, sy + 1.25, sh.z + 5.6], r: [0.03, 0, s * 0.05] }, 1.1, 1);
+  k.box(uni('signPelt', { map: signBoardTexture(['PELTSKINNER'], false) }), 2.9, 1.15, 0.11, { p: [sh.x - 5.4, sy + 2.25, sh.z + 5.62], r: [0, -0.06, -0.04] });
 
   g.add(k.build('vineyard'));
   return { group: g, crates };
 }
 
-/** generic post-and-rail fence along a polyline (instanced posts + merged rails) */
+/**
+ * Post-and-rail fence along a polyline. The rails are aimed with a quaternion built from
+ * the actual 3D post-to-post direction, so they FOLLOW the ground instead of lying level
+ * and floating off the slope at both ends (the old Z-roll Euler was banking, not pitching).
+ * Long spans get an extra mid-post so rails never span a dip.
+ */
 export function addFence(k: Kit, mats: Mats, pts: Array<[number, number]>): void {
+  const Z = new THREE.Vector3(0, 0, 1);
+  const rail = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, hy: number): void => {
+    const dx = bx - ax, dy = by - ay, dz = bz - az;
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 0.2) return;
+    const g = new THREE.BoxGeometry(0.1, 0.13, len + 0.12);
+    g.translate(0, 0, (len + 0.12) / 2);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Z, new THREE.Vector3(dx, dy, dz).normalize()));
+    k.add(g, mats.plankDark, { p: [ax, ay + hy, az] }, 1);
+  };
   for (let i = 0; i < pts.length; i++) {
     const [x, z] = pts[i]!;
     const y = groundHeight(x, z);
@@ -223,11 +370,18 @@ export function addFence(k: Kit, mats: Mats, pts: Array<[number, number]>): void
     if (i === pts.length - 1) continue;
     const [bx, bz] = pts[i + 1]!;
     const by = groundHeight(bx, bz);
-    const len = Math.hypot(bx - x, bz - z);
-    const ang = Math.atan2(bx - x, bz - z);
+    const span = Math.hypot(bx - x, bz - z);
+    // mid-post on long spans (keeps the rail line tied to the ground on slopes)
+    let ex = bx, ey = by, ez = bz;
+    if (span > 2.6) {
+      const mx = (x + bx) / 2, mz = (z + bz) / 2, my = groundHeight(mx, mz);
+      k.box(mats.plankDark, 0.16, 1.3, 0.16, { p: [mx, my + 0.6, mz], r: [0, (i * 1.3) % 3, 0] }, 1.1, 0.97);
+      for (const hy of [0.95, 0.55]) rail(x, y, z, mx, my, mz, hy);
+      ex = mx; ey = my; ez = mz;
+    }
     for (const hy of [0.95, 0.55]) {
-      const dy = (y + by) / 2 + hy;
-      k.box(mats.plankDark, 0.1, 0.13, len, { p: [(x + bx) / 2, dy, (z + bz) / 2], r: [0, ang, Math.atan2(by - y, len) * (hy > 0.7 ? 1 : 1)] }, 1.1, 1);
+      if (span > 2.6) rail(ex, ey, ez, bx, by, bz, hy);
+      else rail(x, y, z, bx, by, bz, hy);
     }
   }
 }
