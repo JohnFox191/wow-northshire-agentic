@@ -322,6 +322,27 @@ class Harness {
     return res;
   }
 
+  // Spring convergence by MEASUREMENT, not by counting frames: poll until the camera's actual
+  // distance agrees with the player's wanted distance (uiState.springSettled), or the cap hits.
+  // The Director's spring-lag finding made the old frame-count settle a wait for luck, not for
+  // the pose; this gate measures the thing its name claims.
+  async springSettle(maxMs = 6000) {
+    if (!this.ctx || !this.ctx.page) return null;
+    const t0 = Date.now();
+    let prev = await probe.uiState(this.ctx).catch(() => null);
+    if (!prev || !prev.ok) return prev;
+    let st = prev;
+    for (;;) {
+      await U.sleep(350);
+      st = await probe.uiState(this.ctx).catch(() => null);
+      if (!st || !st.ok) return st;
+      const moved = Math.abs((st.camDist || 0) - (prev.camDist || 0)) + Math.abs((st.camPitchDeg || 0) - (prev.camPitchDeg || 0)) / 10;
+      if (moved < 0.06) { st.springSettled = true; return st; }
+      prev = st;
+      if (Date.now() - t0 > maxMs) { st.springSettled = false; this.log(`springSettle: camera still moving after ${Math.round((Date.now() - t0) / 1000)}s (camDist ${st.camDist}) — pose card says so honestly`); return st; }
+    }
+  }
+
   async shot(name, { phase = '', colors = [], quality = 90, settle = 2, afterFrame = null, gate = true } = {}) {
     if (!this.page) return null;
     const file = path.join(this.outDir, name);
@@ -337,7 +358,7 @@ class Harness {
       // lags a teleport (measured camDist 20.9 m mid-spring where the resting value is ~8) —
       // state recorded pre-settle would describe a transit, not the frame being graded.
       if (gate && gateRes && gateRes.uiState && !gateRes.deadState) {
-        const stAtShutter = await probe.uiState(this.ctx).catch(() => null);
+        const stAtShutter = await this.springSettle(6000);
         if (stAtShutter && stAtShutter.ok) gateRes.uiState = stAtShutter;
       }
       await B.shot(this.page, this.outDir, name, { quality, log: this.log });
@@ -347,7 +368,7 @@ class Harness {
       // The artifact names its own state (Director ask #1): every graded shot carries the UI
       // state it was captured in; dead frames are loud (deadState) not quiet (metrics still
       // record honest pixels, but T-V1 & friends must treat deadState frames as NO MEASUREMENT).
-      if (gateRes.uiState) rec2.uiState = { hp: gateRes.uiState.hp, dead: gateRes.uiState.dead, overlays: gateRes.uiState.overlays, camera: gateRes.uiState.camera, player: gateRes.uiState.player, camDist: gateRes.uiState.camDist, camPitchDeg: gateRes.uiState.camPitchDeg, gamePhase: gateRes.uiState.gamePhase };
+      if (gateRes.uiState) rec2.uiState = { hp: gateRes.uiState.hp, dead: gateRes.uiState.dead, overlays: gateRes.uiState.overlays, camera: gateRes.uiState.camera, player: gateRes.uiState.player, camDist: gateRes.uiState.camDist, camPitchDeg: gateRes.uiState.camPitchDeg, wantedCamDist: gateRes.uiState.wantedCamDist, springSettled: gateRes.uiState.springSettled, tier: gateRes.uiState.tier, urlTier: gateRes.uiState.urlTier, forma: gateRes.uiState.forma, gamePhase: gateRes.uiState.gamePhase };
       if (gateRes.deadState) rec2.deadState = true;
       if (gateRes.revived) rec2.revivedDuringCapture = true;
       // B23 assertion: when the caller tells us the frame the triggering state change happened on,
@@ -1014,6 +1035,10 @@ class Harness {
       url: this.url,
       bootUrl: this.bootUrl || this.url,
       sabotageTap: !!this.sabotageTap, sabotageDeath: !!this.sabotageDeath,
+      // What THIS artifact's frames actually contain (Director census: the governor places per-tier
+      // at boot and never reloads — a pre-governor branch build framed 98 prop meshes where shipped
+      // adaptive frames contain 80). A still must never be read as another tree's framing.
+      poseFacts: await probe.uiState(this.ctx).then((st) => st && st.ok ? { tier: st.tier, urlTier: st.urlTier, forma: st.forma } : null).catch(() => null),
       startedAt: telemetry.startedAt,
       finishedAt: telemetry.finishedAt,
       durationSec: telemetry.durationSec,

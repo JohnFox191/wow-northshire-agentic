@@ -282,9 +282,22 @@ Legend: ✅ PASS · ❌ FAIL (game finding) · ⚠️ UNMEASURED/INCONCLUSIVE (h
   but `uiState` now measures `camPitchDeg` (camera-above-player elevation — same monotonic story as
   the Director's look-pitch numbers, not the same definition) on every graded frame: a pose card that
   names 14.1°-resting framing and shows a seated elevation is caught by the artifact, not by luck.
-- **The camera spring lags a teleport, so pose cards must be read at the shutter.** Measured: a plain
+- **The camera spring lags a teleport, and a frame-count settle cannot see it.** Measured: a plain
   `walker.teleport` read 400 ms later showed `camDist 20.9 m / pitch 9.53°` — a transit, not a pose.
-  `shot()` now re-reads `uiState` AFTER settling, immediately before the shutter.
+  Agreement-with-`player.camDist` is fiction as a criterion (the eye offset adds a constant ~0.6 m at
+  rest: actual 7.99 vs wanted 7.4 forever), so `springSettle()` uses a **velocity** criterion — the
+  transit is over when the camera stops moving — and `shot()` settles on it immediately before the
+  shutter; a still-moving camera at the cap says so in the card (`springSettled:false`). Live-checked:
+  mid-transit 9.25 → converged 7.99 in ~1 s, and every graded shot's card carries `springSettled`.
+- **A graded still's content is a property of the build AND the resolved tier, so the card now names
+  both.** The governor merge (main `fa5c00c`) SKIPS instances above the resolved tier **at placement**
+  and never reloads (adaptive/low = 80 meshes / 11680 tris); a visibility-toggling or pre-governor
+  build PLACES everything (98) and hides the excess. Measured live on THIS branch
+  (`tier_check.cjs`): `tier:"low"` (adaptive resolved at runtime, `urlTier:null` — read, never
+  assumed), `forma:{placed:98, visible:80, trisPlaced:13498, trisVisible:11680}` — so the
+  `harness_b4` stills were **not** the "98-prop" framing feared: the frames' truth is
+  `visible:80 / tris 11680`, census-identical to shipped adaptive, and the placed/visible split in
+  every pose card (and `meta.poseFacts` in results.json) proves it instead of arguing about it.
 - Arbitrary pitch and camDist remain uncommandable ⇒ `HOOK-CAMPITCH` stands, justified by the
   seat-stickiness measurement, NOT by the withdrawn "nothing commands pitch" sentence.
 - **`?? ?? Kobold Laborer` in this lane's artifacts is a fossil, not a defect:** this branch predates

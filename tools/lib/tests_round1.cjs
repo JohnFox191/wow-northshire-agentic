@@ -1029,6 +1029,9 @@ const tests = {
         await h.walker.teleport(p.x, p.z, `T-V3 pose ${p.name} (Director-specified viewpoint)`);
         await h.walker.face(p.fx, p.fz);
         await h.settleFrames(3);
+        // Spring convergence before the geometry read: a transit pose would misproject every
+        // bbox corner (the spring lags warps by seconds — Director 2026-12-05).
+        if (h.springSettle) await h.springSettle(5000);
         const sp = await probe.signPlane(h.ctx, { towerWorld: { x: 0, y: 12, z: -2 } });
         if (sp && sp.ok) obs.push({ at: `oracle pose ${p.name}`, pose: `teleport(${p.x},${p.z})+face(${p.fx},${p.fz})`, sp });
       } catch (e) {

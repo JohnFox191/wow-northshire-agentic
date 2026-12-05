@@ -1188,7 +1188,49 @@ function probeLibrary() {
         // so a silently-seated session cannot masquerade as the resting framing it names.
         const horiz = Math.hypot(out.camera.x - out.player.x, out.camera.z - out.player.z);
         out.camPitchDeg = +((Math.atan2(out.camera.y - out.player.y, horiz) * 180) / Math.PI).toFixed(2);
+        // SPRING CONVERGENCE, measured: the camera chases player.camDist through a spring, so a
+        // read right after a warp describes a TRANSIT (measured 18-21 m vs resting ~8). The gate
+        // waits for the camera's ACTUAL distance to agree with the player's WANTED distance —
+        // a settle that measures what it names (Director 2026-12-05) instead of counting frames.
+        // NOTE (live-measured): actual camDist NEVER equals player.camDist at rest — the eye
+        // offset adds a constant (~0.6 m), so agreement-with-wanted is fiction as a settle
+        // criterion. Harness-side springSettle uses a VELOCITY criterion instead (transit is
+        // over when the camera stops moving), which is what the name actually claims.
+        const wanted = g && g.player && typeof g.player.camDist === 'number' ? g.player.camDist : null;
+        if (wanted != null) out.wantedCamDist = +wanted.toFixed(2);
       }
+      // BOOT/POSING FACTS (Director census 2026-12-05): the governor merge skips instances ABOVE
+      // the current tier AT PLACEMENT and never reloads — what a still contains is a property of
+      // the build+tier it was graded on (adaptive-default shipped = 80 meshes; a pre-governor
+      // branch build booted full = 98). Every graded card carries tier + live forma census so a
+      // frame can never be mistaken for a different tree's framing.
+      try {
+        out.urlTier = new URLSearchParams(window.location.search).get('tier') || null;
+        if (g && g.quality) out.tier = g.quality.tier || null;
+        if (g && g.scene) {
+          let root = null;
+          for (const c of g.scene.children) if (c && c.name === 'formaProps') { root = c; break; }
+          if (root) {
+            let meshes = 0, visible = 0, trisPlaced = 0, trisVisible = 0;
+            root.traverse((o) => {
+              if (!o.isMesh) return;
+              meshes++;
+              let v = o.visible, q = o.parent;
+              while (v && q) { v = q.visible; q = q.parent; }
+              const geo = o.geometry;
+              const n = geo ? (geo.index ? geo.index.count : (geo.attributes && geo.attributes.position ? geo.attributes.position.count : 0)) : 0;
+              const inst = o.isInstancedMesh ? o.count : 1;
+              const t = Math.floor(n / 3) * inst;
+              trisPlaced += t;
+              if (v) { visible++; trisVisible += t; }
+            });
+            // placed vs visible distinguishes the two build classes: a governor@placement build
+            // (main@fa5c00c+) has placed==visible per tier (adaptive/low = 80); a visibility-toggling
+            // or pre-governor build shows placed 98 > visible 80. The frame's truth is visible.
+            out.forma = { placed: meshes, visible, trisPlaced, trisVisible };
+          }
+        }
+      } catch (e) { /* facts are card sugar; never block the state read */ }
       if (g && typeof g.phase === 'string') out.gamePhase = g.phase;
       const d = debug();
       if (d && typeof d.snapshot === 'function') {
