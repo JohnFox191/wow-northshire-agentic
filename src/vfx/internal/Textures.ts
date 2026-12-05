@@ -1,0 +1,236 @@
+/**
+ * Procedural VFX textures — every pixel is painted on a tiny <canvas> at init, so the game
+ * has zero external asset links. Sizes are deliberately tiny (32-64 px) because these are
+ * additive glow masks; SwiftShader barely notices them.
+ *
+ * Owned by implementer 3c (src/vfx/**). Read-only for everyone else.
+ */
+import * as THREE from 'three';
+
+/** Deterministic PRNG so every run paints byte-identical textures (reviewers can diff frames). */
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+type C2D = CanvasRenderingContext2D;
+
+function ctx2d(w: number, h: number): { c: HTMLCanvasElement; g: C2D } | null {
+  if (typeof document === 'undefined') return null; // SSR / node safety: callers fall back
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  return { c, g };
+}
+
+function fallback(name: string): THREE.Texture {
+  const data = new Uint8Array([255, 255, 255, 255]);
+  const t = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
+  t.name = `vfxFallback_${name}`;
+  t.needsUpdate = true;
+  return t;
+}
+
+function finish(c: HTMLCanvasElement, name: string, srgb = true): THREE.CanvasTexture {
+  const t = new THREE.CanvasTexture(c);
+  t.name = `vfx_${name}`;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.generateMipmaps = false;
+  t.minFilter = THREE.LinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.wrapS = THREE.ClampToEdgeWrapping;
+  t.wrapT = THREE.ClampToEdgeWrapping;
+  t.needsUpdate = true;
+  return t;
+}
+
+/**
+ * Soft dot with a 4-point star cross — the single sprite for the whole particle pool
+ * (sparks, dust, pollen, quest spiral). Keeping ONE texture is what lets the pool be
+ * a single THREE.Points / single draw call.
+ */
+export function sparkTexture(): THREE.Texture {
+  const k = ctx2d(32, 32);
+  if (!k) return fallback('spark');
+  const { c, g } = k;
+  const S = 32;
+  g.clearRect(0, 0, S, S);
+  // round core
+  const grd = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  grd.addColorStop(0.0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.22, 'rgba(255,255,255,0.72)');
+  grd.addColorStop(0.55, 'rgba(255,255,255,0.16)');
+  grd.addColorStop(1.0, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, S, S);
+  // star cross (additive so it only brightens)
+  g.globalCompositeOperation = 'lighter';
+  g.lineCap = 'round';
+  for (let i = 0; i < 2; i++) {
+    g.save();
+    g.translate(S / 2, S / 2);
+    g.rotate(i === 0 ? 0 : Math.PI / 2);
+    const lg = g.createLinearGradient(0, 0, S / 2 - 1, 0);
+    lg.addColorStop(0, 'rgba(255,255,255,0.85)');
+    lg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.strokeStyle = lg;
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(S / 2 - 1, 0);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(-(S / 2 - 1), 0);
+    g.stroke();
+    g.restore();
+  }
+  return finish(c, 'spark');
+}
+
+/**
+ * Irregular gray splat used for the 'kill stain' ground decal. Only the alpha channel is
+ * used as coverage; the tint comes from the batch's per-instance colour.
+ */
+export function stainTexture(): THREE.Texture {
+  const k = ctx2d(64, 64);
+  if (!k) return fallback('stain');
+  const { c, g } = k;
+  const S = 64;
+  const rnd = mulberry32(0x5eed17);
+  g.clearRect(0, 0, S, S);
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 16; i++) {
+    const a = rnd() * Math.PI * 2;
+    const d = rnd() * 15;
+    const cx = S / 2 + Math.cos(a) * d;
+    const cy = S / 2 + Math.sin(a) * d;
+    const r = 9 + rnd() * 13;
+    const grd = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+    const al = 0.05 + rnd() * 0.09;
+    grd.addColorStop(0, `rgba(255,255,255,${al.toFixed(3)})`);
+    grd.addColorStop(0.65, `rgba(255,255,255,${(al * 0.55).toFixed(3)})`);
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    g.beginPath();
+    g.arc(cx, cy, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  // dark speckles: punch a few soft holes so the stain reads as soil, not a flat blob
+  g.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 10; i++) {
+    const a = rnd() * Math.PI * 2;
+    const d = rnd() * 16;
+    const cx = S / 2 + Math.cos(a) * d;
+    const cy = S / 2 + Math.sin(a) * d;
+    const r = 1.5 + rnd() * 3.5;
+    const grd = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+    grd.addColorStop(0, 'rgba(0,0,0,0.75)');
+    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd;
+    g.beginPath();
+    g.arc(cx, cy, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  // vignette so the rim never shows a hard square edge
+  g.globalCompositeOperation = 'destination-out';
+  const vg = g.createRadialGradient(S / 2, S / 2, S * 0.30, S / 2, S / 2, S * 0.5);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(0,0,0,1)');
+  g.fillStyle = vg;
+  g.fillRect(0, 0, S, S);
+  return finish(c, 'stain', false);
+}
+
+/**
+ * Vertical gold gradient for the level-up pillar (8 x 128): white-hot at the feet, gold in
+ * the middle, amber and transparent at the top. Only .a/.rgb along V are read; the shader
+ * scrolls a cheap sine band over it so the energy reads as rising.
+ */
+export function pillarGradientTexture(): THREE.Texture {
+  const k = ctx2d(8, 128);
+  if (!k) return fallback('pillar');
+  const { c, g } = k;
+  g.clearRect(0, 0, 8, 128);
+  const grd = g.createLinearGradient(0, 128, 0, 0); // bottom -> top
+  grd.addColorStop(0.0, 'rgba(255,248,208,1)');
+  grd.addColorStop(0.12, 'rgba(255,225,120,0.95)');
+  grd.addColorStop(0.4, 'rgba(255,205,60,0.62)');
+  grd.addColorStop(0.72, 'rgba(255,186,40,0.24)');
+  grd.addColorStop(1.0, 'rgba(255,170,30,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 8, 128);
+  // faint horizontal energy striations
+  g.globalCompositeOperation = 'lighter';
+  for (let y = 0; y < 128; y += 9) {
+    g.fillStyle = `rgba(255,236,170,${(0.05 + 0.05 * Math.sin(y * 0.7)).toFixed(3)})`;
+    g.fillRect(0, y, 8, 3);
+  }
+  return finish(c, 'pillar');
+}
+
+/** Draws one flame frame (teardrop) into g, bottom-anchored at (cx, baseY). */
+function flameFrame(g: C2D, cx: number, baseY: number, w: number, h: number, wob: number): void {
+  const layers: Array<{ s: number; top: string; mid: string; bot: string; a: number }> = [
+    { s: 1.0, top: 'rgba(255,96,16,0.0)', mid: 'rgba(255,128,28,0.42)', bot: 'rgba(255,170,40,0.62)', a: 1 },
+    { s: 0.66, top: 'rgba(255,170,40,0.0)', mid: 'rgba(255,196,70,0.72)', bot: 'rgba(255,214,120,0.9)', a: 1 },
+    { s: 0.34, top: 'rgba(255,240,190,0.0)', mid: 'rgba(255,248,214,0.85)', bot: 'rgba(255,255,240,1)', a: 1 },
+  ];
+  for (const L of layers) {
+    const lw = w * L.s;
+    const lh = h * (L.s * 0.65 + 0.35);
+    const grd = g.createLinearGradient(0, baseY, 0, baseY - lh);
+    grd.addColorStop(0, L.bot);
+    grd.addColorStop(0.55, L.mid);
+    grd.addColorStop(1, L.top);
+    g.fillStyle = grd;
+    g.beginPath();
+    g.moveTo(cx - lw * 0.5, baseY);
+    g.bezierCurveTo(
+      cx - lw * 0.66, baseY - lh * 0.42,
+      cx - lw * 0.26 + wob, baseY - lh * 0.74,
+      cx + wob * 0.7, baseY - lh,
+    );
+    g.bezierCurveTo(
+      cx + lw * 0.26 + wob, baseY - lh * 0.7,
+      cx + lw * 0.66, baseY - lh * 0.42,
+      cx + lw * 0.5, baseY,
+    );
+    g.quadraticCurveTo(cx, baseY + lw * 0.22, cx - lw * 0.5, baseY);
+    g.closePath();
+    g.fill();
+  }
+}
+
+/**
+ * Torch/lantern flame flipbook: 2 frames side-by-side in one 64x64 canvas.
+ * Frame A occupies u 0..0.5, frame B u 0.5..1 (the material sets repeat.x = 0.5).
+ */
+export function flameTexture(): THREE.Texture {
+  const k = ctx2d(64, 64);
+  if (!k) return fallback('flame');
+  const { c, g } = k;
+  g.clearRect(0, 0, 64, 64);
+  g.globalCompositeOperation = 'lighter';
+  g.save();
+  g.beginPath();
+  g.rect(0, 0, 32, 64);
+  g.clip();
+  flameFrame(g, 16, 58, 19, 50, 2.4); // frame A: leaning right
+  g.restore();
+  g.save();
+  g.beginPath();
+  g.rect(32, 0, 32, 64);
+  g.clip();
+  flameFrame(g, 47, 58, 17, 44, -3.2); // frame B: leaning left, shorter -> visible flicker
+  g.restore();
+  return finish(c, 'flame');
+}
