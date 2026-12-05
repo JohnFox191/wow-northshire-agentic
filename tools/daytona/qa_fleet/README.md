@@ -20,10 +20,13 @@ fixes stay with owners.
    (`fleet.py`'s sweep + `_teardown_verified` already do this); **never delete a sandbox
    this lane did not create** — attribution lives in `QA_LEDGER` (`ledger.jsonl`).
 5. Sandbox names start `qa3-<owner>-` so inventory can be attributed by name too.
+<<<<<<< HEAD
    The ledger is **fleet-wide, not lane-local**: other lanes import this library, so
    `preflight` counts every sandbox created through `qa_lib` by anyone — that is the correct
    denominator for a fleet-wide cap (the cap protects the Daytona account, not one lane) —
    and it reports `by_owner` so authorship is still readable.
+=======
+>>>>>>> qa3-fleet-fps
 
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 

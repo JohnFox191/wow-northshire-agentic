@@ -1,0 +1,12 @@
+[
+ {
+  "name": "qa3-fps-main",
+  "src": "/tmp/opencode/qa_fps/builds/main",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-abbey-fps/tools/daytona/qa_fleet/abbey_fps/abbey_fps.cjs",
+  "sha": "aa2bf952097a6dbac87b69762947b506d294ec08",
+  "scenario_timeout": 420,
+  "env": {
+   "AB_NOLAND": "1"
+  }
+ }
+]
