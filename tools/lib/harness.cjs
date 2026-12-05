@@ -921,7 +921,9 @@ class Harness {
       screencast: this.recorder ? { frames: this.recorder.frames.length, captureFps: +this.recorder.captureFps().toFixed(2), capped: this.recorder.capped, logFile: 'screencast.log' } : null,
       video,
       contactSheet: sheet,
-      shots: this.shots.map((s) => ({ name: s.name, bytes: s.bytes, phase: s.phase, atSec: s.atSec, metrics: s.metrics })),
+      // HARNESS-15: the projection must not DROP the state ledger — an artifact that silently
+      // loses deadState/uiState re-creates the very defect the gate was built for.
+      shots: this.shots.map((s) => ({ name: s.name, bytes: s.bytes, phase: s.phase, atSec: s.atSec, metrics: s.metrics, uiState: s.uiState, deadState: s.deadState, revivedDuringCapture: s.revivedDuringCapture, frameIndex: s.frameIndex })),
       errors,
       consoleWarnings: this.collectors ? this.collectors.consoleWarnings.slice(0, 40) : [],
       counters,
@@ -1004,6 +1006,7 @@ class Harness {
     const meta = {
       url: this.url,
       bootUrl: this.bootUrl || this.url,
+      sabotageTap: !!this.sabotageTap, sabotageDeath: !!this.sabotageDeath,
       startedAt: telemetry.startedAt,
       finishedAt: telemetry.finishedAt,
       durationSec: telemetry.durationSec,
