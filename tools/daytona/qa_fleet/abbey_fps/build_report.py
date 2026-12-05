@@ -123,6 +123,8 @@ def main() -> int:
             served_ok = bool(sa.get("match")) and not r.get("error")
             html_sha = (sa.get("own_html_sha256") or "")[:16] or "?"
             tele_path = wdir / name / "telemetry.json"
+            if not tele_path.is_file():
+                tele_path = wdir / name / "artifacts" / "telemetry.json"
             tele = {}
             if tele_path.is_file():
                 tele = json.loads(tele_path.read_text())
@@ -174,8 +176,11 @@ def main() -> int:
         for tag, b in (("best", best), ("worst", worst)):
             wave_name, row_name = measured[b][1].split("/", 1)
             jp = wave_dirs[wave_name] / row_name / "abbey_adaptive.jpg"
+            if not jp.is_file():
+                jp = wave_dirs[wave_name] / row_name / "artifacts" / "abbey_adaptive.jpg"
             if jp.is_file():
-                outp = dest / "stills" / f"{b}_adaptive_{fmt(measured[b][0])}fps.jpg"
+                safe = b.replace("/", "-")
+                outp = dest / "stills" / f"{safe}_adaptive_{fmt(measured[b][0])}fps.jpg"
                 shutil.copy(jp, outp)
                 stills[tag] = {"branch": b, "fps": measured[b][0], "file": str(outp.relative_to(dest))}
     print(json.dumps({"rows": len([l for l in lines if l.startswith('| ') and not l.startswith('| branch')]),
