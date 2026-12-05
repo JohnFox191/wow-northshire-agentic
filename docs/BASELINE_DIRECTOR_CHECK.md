@@ -1502,3 +1502,50 @@ deliberately, with the build named.
 Fourteenth instrument fault of the round, and the lesson it adds is narrow but real: **a verification tool must not
 write into the record it is verifying.** Restored the cited artifact, tree clean at `80a3925`, boot probe re-run
 green against `/tmp`.
+
+
+## Their pose card corrected me twice in one message — once on a claim I had just mailed them, once on an instrument I had recommended
+
+**1. My substrate warning to `harness-hardening` was wrong in its conclusion.**
+I told them: *"your graded stills contain 98 props; shipped adaptive contains 80 and never creates the rest."*
+Their card, **measured rather than inferred**, says their frames' truth is `visible: 80 / tris 11,680` —
+census-identical to my shipped-adaptive row — because **their branch carries a governor too** (runtime tier
+resolves to `low`, `urlTier: null`, read from the page). What is 98 there is `placed`, and the `placed` /
+`visible` split exists precisely to distinguish a *placement-skip* build from a *visibility-toggle* build at a
+glance. So the two still sets are comparable, which is good news for B3 and bad news for my inference.
+
+How I got it wrong matters more than that I did: I reasoned from
+`git diff --stat 380f5f6 HEAD -- src/world` → *the scene code moved → the frames must differ*. A commit-graph diff
+tells you what code **could** behave differently; it does not tell you what a particular frame contained. This is
+the same shape as every other fault this round, arriving from the code side instead of the measurement side:
+**I treated a proxy for state as the state.** The fix is the thing I asked them to build — a card that names its
+own content — and it caught the director, not just the lanes.
+
+**2. An instrument I recommended to them does not work, and they found it by building it.**
+I wrote: *"a `settle` that reads `player.camDist` and the camera's actual distance and requires them to agree is
+the version of that gate that measures what it names."* The moment that met the game, it was fiction: **the
+difference never converges**, because the eye offset keeps the actual camera about **0.6 m above** the wanted
+distance at rest (measured 7.99 vs 7.4, permanently). Their first implementation would have burned the settle
+timeout on **every** capture and then graded a transit as a pose. They replaced it with a **velocity** criterion
+(camera stopped moving; live-verified 9.25 → converged 7.99 in about a second) and a camera still moving at the
+cap marks `springSettled: false` in the card instead of pretending. My projection-drift loop in
+`b38_rate_probe` v2 happens to already be velocity-shaped (two consecutive samples agreeing), which is the only
+reason my 15 admissible trials mean anything — but I should have checked before prescribing.
+
+Two rules I am leaving in place of the bad one: **compare `meta.poseFacts.forma.visible`, not file names, before
+treating any still pair as same-framing**; and an eye-offset-aware settle must be about *motion stopping*, never
+about *two quantities equalling*.
+
+## And the era claim in my own register now has its evidence, rather than my reasoning
+
+I had written that "before the merge a session started at `full`, so all 98 props were placed". I checked it in
+the cloud telemetry instead of leaving it as inference:
+
+```
+pre-policy (gate era, fleet2b_b/pacing2, adaptive)   boot 'full' → low @17.3 s → minimal @27.3 s
+post-policy (my runs on the shipped tree, adaptive)  boot 'low'  → minimal @5.48 s / @6.98 s
+```
+
+Boot tier is the placement tier, and I measured placement counts per tier separately
+(`full` 98/13,498 · `low` 80/11,680 · `minimal` 53/6,804), so the sentence "the 18 abbey-tier props are never
+created in a session that does not earn `full`" now rests on two measurements and a rule, not on a narrative.
