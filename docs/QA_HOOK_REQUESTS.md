@@ -300,6 +300,31 @@ itself wrote (`playtests/dev/3b_smoke.json`): `pass=83` while 81 rows have `ok =
 when `typeof ok` is neither `boolean` nor `null`, and the two call sites changed from truthiness probes to
 real comparisons. Not applied here: this lane's merged copy defers to main's version of the file by design.
 
+
+### H-10 · GAME-BAND1 — Bandage says "must resupply" and the only resupply in the game is dying (P2, measured)
+
+`healingCharges = 2` at boot (`Combat.ts:92`) and the only other assignment in `src/` is `= 2` inside
+`release()` (`Combat.ts:524`), the spirit-resume: nothing refills on quest turn-in, level-up or rest, while the
+ability's own shipped copy says *"Two uses before you must resupply"* (`Combat.ts:37`). Measured consequence on
+the shipped path with no `grantXp` (`docs/GAMEPLAY_AUDIT.md` §11i): the Level-1 approach to Kobold Camp Cleanup
+costs **174–285** damage against `100 + 2 x 36 = 172` effective HP, and **5 of 5 runs died before reaching
+Level 2**; the survivors then carry wounded vermin into the camp (aggro clears only on leash-break or death,
+leash 45 m), which is where the camp's 121–172 damage tail comes from. Fought clean, the camp itself costs
+64–83 damage and 3/3 runs turned it in without a death, so the camp is not over-tuned — the approach is.
+Preferred fix, which honours the shipped text and changes no derived number: **refill Bandage charges on quest
+turn-in** (a hub resupply, one assignment inside this lane's fence). Alternatives with the arithmetic:
+`maxCharges: 2 -> 3` gives 208 effective (margin −77…+88); heal `30 + level*6 -> 40 + level*6` gives 192
+(−93…+72). Proposed, not applied: this moves pacing rows the fleet quotes, so the ruling is the Director's.
+
+### HOOK-SNAP · expose `maxHp` (and ideally `aggroed`) on `snapshot.mobs[]` (P3, one-line, additive)
+
+`Runtime.ts:596-600` gives every driver `hp` but not `maxHp`, so "has this mob already been damaged?" — the
+question that separates *leftover aggro from my own earlier attacks* from *a mob that engaged me unprompted* —
+cannot be answered in-page without hardcoding a statline number (I inlined 65 from `spawns.ts:77` in
+`chain_probe.cjs`, which is exactly the coupling a debug seam exists to prevent). `aggroed` would help the same
+way: it would let a driver state *why* a mob is chasing rather than infer it from `state`. Additive to an
+existing entry, no behaviour touched, and every AI/pacing probe in the fleet gets sharper for it.
+
 ## Part D — scenario → hook map (what is vacuous until each lands)
 
 | Fleet scenario | Today it actually proves | Needs |

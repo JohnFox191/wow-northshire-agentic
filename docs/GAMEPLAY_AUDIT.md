@@ -860,6 +860,135 @@ included. And in my own probe the player was demonstrably alive, because `E` ope
 hypotheses (what the ray actually returns at that NDC) cannot be separated without **HOOK-PICK**, which the
 fleet's data now wants for the same reason.
 
+## 11i. L2 SURVIVABILITY — the claim the Director retired to `UNMEASURED`, now measured
+
+His published "the camp is survivable but hot, 4/4 survived" was measured on runs that started and ended at
+level 1, so `kobold_camp_cleanup` (`minLevel: 2`, `requiresLevel: 2`) was never accepted and never ran. The
+row came to this lane. It is now answered, and the answer is not the one the question expected: **the camp is
+comfortably survivable; the Level-1 approach to it is not.**
+
+Instruments (all in `/tmp/opencode/gameplay-data/`, offered for adoption into `tools/`): `l2_v2.cjs` (the
+campaign driver, evidence streamed per pull to `l2_evidence.jsonl` / `l2_chain.jsonl`), `analyze_l2.cjs`
+(prints the tables from the artifact, so the report numbers are not my eyeballs), `chain_probe.cjs` (the
+mechanism test), `xp_probe.cjs` (live economy facts). Kit discipline held: **no `gm.grantXp`, no `addBag`, no
+`setHp`, no `damagePlayer`, no `forceStatus`**. Combat is the player's own — hotbar slots clicked **by ability
+id**, no keycodes; targeting through the game's Tab handler; camera through the shipped `aimAt`. The only
+non-player seams are `teleport` for travel (counted and reported per jump, so travel is visibly outside the
+combat numbers) and `gm.accept`, which turned out not to be needed: the camp is offered **through the real
+dialogue at Level 2** once `A Threat Within` has actually been turned in.
+
+Economy facts read from the shipped game, not assumed: `xpNext` = **400** at level 1 (live), player
+`hp/hpMax` 100/100 at boot, **`hpMax` 122 at level 2** (measured, not assumed), `kobold_vermin` hp 65 / dmg
+[4,6] / swingTime 2 / xp 35 / **aggro 0 / assistRadius 0 / leash 45** (`spawns.ts:76-83`), Bandage
+`id 'healing_aid'` heals `30 + level*6` with `maxCharges: 2` (`Combat.ts:37`), quest 7 = 8 kills for 170 XP.
+
+### The two phases, separated, n = 5 runs that reached the camp
+
+| phase | runs | kills | sim-s | damage taken | max one pull | HP low-water | deaths |
+|---|---|---|---|---|---|---|---|
+| **Level 1 → 2 approach** | 5 | 8–9 | 53.5–80.5 | **174 / 204 / 216 / 272 / 285** | 36–47 | — | **5 / 5 runs** |
+| **Kobold camp, clean** (batch B) | 3 | 8 each | 52.5–56.7 | **64 / 77 / 83** | 10–14 | 45 / 53 / 54 | **0 / 3** |
+| **Kobold camp, with pursuers** (batch C) | 2 | 8 each | 53–54.4 | **121 / 172** | 32 / 48 | 0 / 0 | **2 / 2** |
+
+Batch B turned the quest in **3/3** (`status: done`, XP 450–480). Batch C died mid-camp (one run at 7/8 and
+never completed). The difference between B and C is not the game's stats and not the host: it is **whether
+wounded vermin from the Level-1 approach are still following me when I reach the camp** — 0/24 camp pulls had
+any second attacker engaged in B, 10/16 in C.
+
+### The camp is not "chained by construction" — measured, not asserted
+
+Every damaging camp pull in batch C had `chainOthers >= 1` and the extra attackers were
+`kobold_vermin @ 1-2 m` — the camp's own `count: 4, radius: 9` cluster (`spawns.ts:20`). That *looks* like the
+7-mob camp wipe the code comment says was already fixed, so I tested it directly instead of filing it:
+`chain_probe.cjs` teleports into the tightest cluster, attacks **exactly one** vermin, and samples every live
+vermin's `(hp, state, dist)` every 250 ms.
+
+```
+acquired kobold_vermin_8 (targetKind kobold_vermin), 9 neighbours all at hp 65 at combat start
+41 samples, target killed, damage taken 15, player ended 85/100
+ENGAGED AT FULL HP (never touched): []      ENGAGED DAMAGED: []      engaged: [] at every sample
+```
+
+**0 of 9 untouched neighbours engaged**, which is what the code says must happen: aggro-on-sight needs
+`stats.aggro > 0` and vermin have `aggro: 0` (`Enemy.ts:175`), the pack/touch chain needs a shared `packId` or
+`dist < assistRadius` and vermin have neither (`Enemy.ts:336-341`), and Heroic Strike is a flag-setter with
+**no cleave or AOE anywhere in `Combat.ts`** — so the player cannot damage a non-target at all. The only route
+into `chase`/`attack` for a kobold is **having been damaged**. Therefore the camp's tail is *my own leftover
+aggro*: a vermin damaged during the approach stays aggroed (`evade()` fires only on leash-break or my death,
+leash is 45 m and my teleports stay inside it) and walks into the camp behind me. A clean camp pull costs
+**15 damage** and attracts nobody.
+
+### GAME-BAND1 — the actual defect: the only way to get a bandage back is to die
+
+```
+Combat.ts:92    healingCharges = 2;                    // boot
+Combat.ts:524   this.healingCharges = 2;               // inside release() — the spirit-resume
+                (grep of src/ finds no other assignment: not on quest turn-in, not on level-up, not on rest)
+Combat.ts:37    desc: 'Bandage your wounds for 30 health. Two uses before you must resupply.'
+```
+
+The shipped description **promises a resupply mechanic that does not exist** — the only resupply in the game is
+dying. The arithmetic of the approach follows: at level 1, effective HP is `100 + 2 x 36 = 172`, and the
+approach measured **174–285** incoming, i.e. margin −113 to +52. That is why **5 of 5 runs died before Level
+2** with 2 charges unused-but-unreachable, and why the survivors arrive at the camp already wounded, which is
+what turns a 15-damage-per-pull camp into a 121–172 one. The camp is not over-tuned; it is being entered at
+low HP by design.
+
+Smallest knobs, with the arithmetic, **proposed not applied** (balance is the Director's gate, and this is a
+gameplay-visible change to pacing rows the fleet quotes):
+
+| change | effective HP at L1 | margin vs 174–285 measured |
+|---|---|---|
+| shipped (`maxCharges: 2`, heal 36 at L1) | 172 | −113 … +52 |
+| `maxCharges: 2 → 3` (`Combat.ts:37`, one number) | 208 | −77 … +88 |
+| heal `30 + level*6 → 40 + level*6` (`Combat.ts:650`) | 100 + 2x46 = 192 | −93 … +72 |
+| **refill on quest turn-in** (honours the shipped copy: "must resupply") | 172 per segment + refill at each hub | approach and camp each start full |
+
+The last row is the one the game's own text asks for, it is inside this lane's fence (`src/combat/`), and it
+changes no number anyone has to re-derive. Filed as **H-10**.
+
+### What my instruments caught me doing, because that is the part that transfers
+
+Ten of the bugs in this row's tooling were mine, and every one was found by an instrument rather than by a
+reading — which is the only reason the row does not contain three phantom game defects:
+
+1. **`s0` was already the stats object**, so `s0.stats.damageTaken` threw on every pull (TypeError, in-page).
+2. **HP/`dead`/`level` live on `snapshot.player`, not `snapshot.combat`** — v1 reported `hp undefined` for 30 pulls.
+3. **`auto_attack` is a toggle that ships ON**; clicking it every 240 ms switched it off half the time, so
+   nothing generated rage and no pull ended. Fixed by reading `combat.autoAttack` and clicking only on mismatch.
+4. **Tab is camera-cone gated** (`EnemySystem.candidates()` rejects outside ~±45° unless aggroed): a driver
+   that teleports and taps Tab without `aimAt` acquires nothing.
+5. **My own patch deleted a call**, leaving `let r; if (!r) continue;` — an await-free infinite loop that ran
+   544,620 iterations at level 1 with full HP while I assumed the game was slow. The loop heartbeat found it.
+6. **The death overlay element always exists** (`class="death-overlay hidden"`), so a selector on the class
+   clicked a hidden button; it now requires the overlay to be shown.
+7. **`#dialogue .dq` must be SELECTED before `.stone-btn.complete` is offered** (the shipped harness's own
+   order, `gameplay_smoke.cjs:412-419`). My first turn-in reported `completeButtonFound: false` on runs that
+   had reached `Kobold Vermin slain (8/8)` / `status: completable` — a phantom defect about my driver, exactly
+   the Director's "a red row that tests a fiction is worse than a green one that tests nothing".
+8. **`quests[].objectives[]` are display strings** (`"Kobold Vermin slain (0/8)"`), not `{text,have,need}`:
+   reading `.have` gave `undefined`, so my completion gate was inert and the loop ended on my own pull count
+   instead of the game's counter.
+9. **`page.evaluate` ships only function source** — twice I referenced a Node-scope name inside the page
+   (`driveInPage`, `VERMIN_FULL_HP`) and got `ReferenceError`.
+10. **The snapshot's `mobs[]` has `hp` but no `maxHp`** (`Runtime.ts:596-600`), so an "is this mob damaged?"
+    test cannot be written honestly in-page without hardcoding 65 — requested as **HOOK-SNAP**.
+
+And two verdicts I withdrew because the instrument said the instrument had not run: `chain_probe.cjs`'s first
+two versions printed "NO NEIGHBOUR ENGAGED" while `acquired: false` — they had never attacked anything, so the
+conclusion was vacuous. The probe now accepts whatever Tab actually acquires and records its kind, and only
+reports a reading once it has fought.
+
+Data hygiene, stated plainly: **batch A's raw lines are gone** — I `rm`'d the evidence file before the next
+batch, so its numbers (camp dmg 140/114/134, max/pull 73/33/42, low HP 0/44/14) survive only as the table I
+had printed. Evidence files are rotated from now on, never deleted.
+
+**Row status: measured.** The camp is survivable with the shipped kit and the shipped path (3/3 turned in,
+0 deaths, 64–83 incoming against 206 effective at level 2). The Level-1 approach is not survivable-as-designed
+(5/5 deaths, 174–285 against 172 effective), the cause is the bandage economy (`GAME-BAND1`), and the camp's
+death tail is pursuers that economy creates. What is left is a balance ruling on H-10, which is the Director's
+to make, not mine.
+
 ## 12. Open, outside this lane
 
 Two rows in this table were **my own mis-specifications**, corrected here rather than left for
