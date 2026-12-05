@@ -301,7 +301,7 @@ when `typeof ok` is neither `boolean` nor `null`, and the two call sites changed
 real comparisons. Not applied here: this lane's merged copy defers to main's version of the file by design.
 
 
-### H-10 · GAME-BAND1 — Bandage says "must resupply" and the only resupply in the game is dying (P2, measured)
+### H-10 · GAME-BAND1 — Bandage says "must resupply" and the only resupply in the game is dying — **LANDED** (ruling: turn-in + level-up)
 
 `healingCharges = 2` at boot (`Combat.ts:92`) and the only other assignment in `src/` is `= 2` inside
 `release()` (`Combat.ts:524`), the spirit-resume: nothing refills on quest turn-in, level-up or rest, while the
@@ -316,7 +316,7 @@ turn-in** (a hub resupply, one assignment inside this lane's fence). Alternative
 `maxCharges: 2 -> 3` gives 208 effective (margin −77…+88); heal `30 + level*6 -> 40 + level*6` gives 192
 (−93…+72). Proposed, not applied: this moves pacing rows the fleet quotes, so the ruling is the Director's.
 
-### HOOK-SNAP · expose `maxHp` (and ideally `aggroed`) on `snapshot.mobs[]` (P3, one-line, additive)
+### HOOK-SNAP · (original request, **superseded** — see the LANDED entry further down for what actually shipped)
 
 `Runtime.ts:596-600` gives every driver `hp` but not `maxHp`, so "has this mob already been damaged?" — the
 question that separates *leftover aggro from my own earlier attacks* from *a mob that engaged me unprompted* —
@@ -324,6 +324,29 @@ cannot be answered in-page without hardcoding a statline number (I inlined 65 fr
 `chain_probe.cjs`, which is exactly the coupling a debug seam exists to prevent). `aggroed` would help the same
 way: it would let a driver state *why* a mob is chasing rather than infer it from `state`. Additive to an
 existing entry, no behaviour touched, and every AI/pacing probe in the fleet gets sharper for it.
+
+
+### H-10b · RESERVED, deliberately not landed — wounded approach-aggro follows the player into camp (P2)
+
+Deferred by the H-10 ruling until the combat-feel lane merges, because the Enemy aggro seam is shared with it.
+The signal is clean and already measured (`docs/GAMEPLAY_AUDIT.md` §11i): camp pulls with a second vermin
+engaged occurred in **10 of 16** runs that died (121–172 incoming, low-water HP 0) versus **0 of 24** in runs
+that turned the quest in, and `chain_probe.cjs` proves the camp does **not** chain by construction (one clean
+pull, 15 damage, 0 of 9 untouched neighbours engaged — `aggro: 0`, `assistRadius: 0`, no cleave in the player's
+swing path). So the tail is a kobold damaged during the Level-1 approach arriving with the player, and today
+aggro clears on exactly two conditions: leash break (45 m) or player death. A third clear condition (e.g.
+lose-chase-distance / out-of-combat timeout, matching what `evade()` already does for the leash) is the fix,
+and `tools/qa/chain_probe.cjs` already reports `engaged[]` per sample, so the before/after is one run each way.
+Do not land this before combat-feel merges; file against the post-merge tip.
+
+### HOOK-SNAP · `maxHp` + `aggroed` on `snapshot.mobs[]`, `chargesMax`, `stats.spawnNudged` — **LANDED** (as approved)
+
+Approved as specced and shipped additively in `src/ui/Runtime.ts`: every mob entry now carries `maxHp` and
+`aggroed`, `stats.spawnNudged` comes from `EnemySystem.spawnNudged` which is incremented *inside* the
+placement guard, so the counter is the world's own truth rather than a second estimate. **One field beyond the
+approved spec, flagged here rather than slipped in:** `combat.chargesMax`, because without it an oracle can
+assert "charges went up" but not "charges came back FULL", which is the whole claim H-10 makes. Same mapping
+line, same additive family, read from the ability table via `CombatSystem.chargesMax`.
 
 ## Part D — scenario → hook map (what is vacuous until each lands)
 

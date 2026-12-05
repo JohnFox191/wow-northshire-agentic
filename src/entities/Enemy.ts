@@ -60,6 +60,12 @@ export class EnemySystem implements System {
   constructor(game: Game) { this.game = game; }
 
   mobs: Mob[] = [];
+  /**
+   * HOOK-SNAP (approved): how many spawns this system had to slide onto legal ground at placement. Counted
+   * inside walkableNear() from the world's own predicate, so the number IS the truth the guard acted on
+   * rather than a second estimate kept somewhere else. Surfaced on the debug snapshot for every QA sweep.
+   */
+  spawnNudged = 0;
   private scene = new THREE.Group();
   private nextId = 1;
   /** up to 3 kobold candle lights (plan §1 light budget) */
@@ -121,7 +127,10 @@ export class EnemySystem implements System {
         const nx = x + Math.cos(a) * r, nz = z + Math.sin(a) * r;
         // inRiver too: isWalkable answers true for a bridge deck, and a mob slid onto the deck
         // or into the shallows would be stuck in exactly the way this guard exists to prevent
-        if (w.isWalkable(nx, nz) && !w.inRiver(nx, nz) && w.isIndoors(nx, nz) === indoors) return { x: nx, z: nz };
+        if (w.isWalkable(nx, nz) && !w.inRiver(nx, nz) && w.isIndoors(nx, nz) === indoors) {
+          this.spawnNudged++;
+          return { x: nx, z: nz };
+        }
       }
     }
     return { x, z };   // give up rather than move a mob 6+ m away from its designed camp

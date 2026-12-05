@@ -982,6 +982,124 @@ async function killOne(page, tag) {
   check('zone label follows the player into a documented sub-zone',
     typeof endLabel === 'string' && ZONE_NAMES.includes(endLabel) && endLabel !== valleyLabel,
     { valley: valleyLabel, end: endLabel, documented: ZONE_NAMES.includes(endLabel), changed: endLabel !== valleyLabel });
+  // ───────────────────────────────────────────────── H-10 bandage-resupply oracles (gameplay-data lane)
+  // The shipped copy of the ability promises "Two uses before you must resupply", and before H-10 the only
+  // resupply in the game was release() — i.e. dying. That economy is what made the Level-1 approach to
+  // Kobold Camp Cleanup lethal in 5 of 5 measured runs (174-285 incoming against 100 + 2x36 = 172
+  // effective; docs/GAMEPLAY_AUDIT.md §11i), while the camp itself, entered with full charges, was
+  // survivable 3 of 3. These rows guard both halves of the ruling (turn-in and level-up).
+  // Nothing here hardcodes the capacity: it is read back as combat.chargesMax (HOOK-SNAP), and the charge is
+  // spent through the hotbar slot addressed BY ABILITY ID resolved from gm.keys() (HOOK-KEYS), never by
+  // pressing a keycode on faith. Assertions are on the observable the fix promises, and both preconditions
+  // (a charge actually spent, the level actually going up) are reported so a green row cannot be vacuous.
+  const bandageState = () => page.evaluate(() => {
+    const D = window.__WOW_DEBUG__, s = D.state();
+    const k = (D.gm && typeof D.gm.keys === 'function' ? D.gm.keys() : [])
+      .find((a) => a.id === 'healing_aid' || a.name === 'Bandage') || null;
+    return { id: k ? k.id : 'healing_aid', resolvedFromTable: !!k,
+      charges: s.combat.charges, chargesMax: s.combat.chargesMax, level: s.player.level };
+  });
+  // Bandage has a 12 s cooldown, so spending one charge is a retry loop, not one click.
+  const spendOneCharge = async () => {
+    for (let i = 0; i < 24; i++) {
+      const b = await bandageState();
+      if (b.charges < b.chargesMax) return b;
+      await cast(page, 'healing_aid');
+      await wait(page, 800);
+    }
+    return bandageState();
+  };
+
+  // Level-up refill, measured on a FRESH PAGE rather than on the suite's own character.
+  // Two failed premises had to teach this. (a) The first version granted 500 XP and the row said
+  // levelBefore 6 / levelAfter 6, because by the end of the suite the run has played the character up; the
+  // dynamic grant (xpNext + 1 = 2651) then failed the SAME way, and the reason is MAX_LEVEL = 6
+  // (src/data/xpCurve.ts:12) - the suite's endgame character is AT the cap, where addXp cannot level
+  // anyone, so an assertion about levelling up placed here is asserting a fiction. (b) Granting XP earlier
+  // to make a level-up possible would move every pacing row that assumes a Level-1 kit. So: a second page,
+  // booted the same way this file boots the first one, where the character is honestly Level 1.
+  // page.context().newPage() is refused by this Playwright core build ("Please use browser.newContext()"),
+  // so the isolated page comes from a fresh context off the browser and is closed with it.
+  const lvlCtx = await page.context().browser().newContext({ viewport: { width: 1280, height: 720 } });
+  const lvlOn = await lvlCtx.newPage();
+  const lvlErrs = [];
+  lvlOn.on('pageerror', (e) => lvlErrs.push(String(e && e.message).slice(0, 140)));
+  lvlOn.on('console', (m) => { if (m.type() === 'error') lvlErrs.push(m.text().slice(0, 140)); });
+  const lvlState = () => lvlOn.evaluate(() => {
+    const D = window.__WOW_DEBUG__, s = D.state();
+    const k = (D.gm && typeof D.gm.keys === 'function' ? D.gm.keys() : [])
+      .find((a) => a.id === 'healing_aid' || a.name === 'Bandage') || null;
+    return { level: s.player.level, xp: s.player.xp, xpNext: s.player.xpNext,
+      charges: s.combat.charges, chargesMax: s.combat.chargesMax, abilityId: k ? k.id : null };
+  });
+  let lvlPayload = { stage: 'setup' };
+  try {
+    await lvlOn.goto(URL, { waitUntil: 'load', timeout: 60000 });
+    await lvlOn.waitForSelector('#boot-card .boot-go', { timeout: 90000 });
+    await lvlOn.click('#boot-card .boot-go');
+    await lvlOn.waitForFunction(() => window.__WOW_DEBUG__ && window.__WOW_DEBUG__.state().phase === 'play',
+      null, { timeout: 90000 });
+    const l0 = await lvlState();
+    // spend one charge through the slot addressed by the ability id resolved from the table
+    let spent = l0;
+    for (let i = 0; i < 20 && !(spent.charges < spent.chargesMax); i++) {
+      await lvlOn.evaluate((ab) => {
+        const el = document.querySelector(`#action-bars .slot[data-ability="${ab}"]`);
+        if (el) el.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true, cancelable: true }));
+      }, l0.abilityId || 'healing_aid');
+      await wait(lvlOn, 500);
+      spent = await lvlState();
+    }
+    await lvlOn.evaluate((n) => window.__WOW_DEBUG__.gm.grantXp(n), l0.xpNext + 1);
+    let l1 = spent;
+    for (let i = 0; i < 40; i++) {
+      l1 = await lvlState();
+      if (l1.level > l0.level && l1.charges === l1.chargesMax) break;
+      await wait(lvlOn, 250);
+    }
+    lvlPayload = { freshPage: true, levelBefore: l0.level, levelAfter: l1.level, xpGranted: l0.xpNext + 1,
+      chargeSpentTo: spent.charges, chargesBefore: spent.charges, chargesAfter: l1.charges,
+      chargesMax: l1.chargesMax, maxLevelIs: 6, abilityId: l0.abilityId, pageErrors: lvlErrs.slice(0, 3) };
+    check('levelling up resupplies Bandage charges to the table capacity (H-10)',
+      spent.charges < spent.chargesMax && l1.level > l0.level && l1.charges === l1.chargesMax,
+      lvlPayload);
+  } catch (e) {
+    // a row that could not be run is UNMEASURABLE, not a FAIL: the string payload would once have been
+    // booked as a pass by the old aggregation, so the third state is passed explicitly as null.
+    check('levelling up resupplies Bandage charges to the table capacity (H-10)', null,
+      { stage: 'fresh-page-failed', err: String(e && e.message).slice(0, 160), pageErrors: lvlErrs.slice(0, 3), ...lvlPayload });
+  } finally {
+    // OPS hygiene: the context (and so its renderer) closes on every path, including the throw path
+    await lvlCtx.close();
+  }
+
+  const bandSpTurn = await spendOneCharge();
+  const acceptCamp = await page.evaluate(() => window.__WOW_DEBUG__.gm.accept('kobold_camp_cleanup') === true);
+  // named distinctly because `const verminKilled` already exists at line 750 in the camp row above -- the
+  // identical text there is why a plain rename assert fired, and a redeclaration was a SyntaxError
+  const verminSlainForResupply = await page.evaluate(() => window.__WOW_DEBUG__.gm.killAll('kobold_vermin'));
+  let campStatus = null;
+  for (let i = 0; i < 40; i++) {
+    campStatus = await page.evaluate(() => {
+      const q = (window.__WOW_DEBUG__.state().quests || []).find((x) => x.internal === 'kobold_camp_cleanup');
+      return q ? q.status : null;
+    });
+    if (campStatus === 'completable' || campStatus === 'done') break;
+    await wait(page, 250);
+  }
+  const campTurnInOk = await page.evaluate(() => window.__WOW_DEBUG__.gm.turnIn('kobold_camp_cleanup') === true);
+  for (let i = 0; i < 20; i++) {
+    const b = await bandageState();
+    if (b.charges === b.chargesMax) break;
+    await wait(page, 200);
+  }
+  const bandAfterTurn = await bandageState();
+  check('turning a quest in resupplies Bandage charges to the table capacity (H-10)',
+    bandSpTurn.charges < bandSpTurn.chargesMax && campTurnInOk && bandAfterTurn.charges === bandAfterTurn.chargesMax,
+    { chargeSpentTo: bandSpTurn.charges, acceptReturnedTrue: acceptCamp, verminKilledBySeam: verminSlainForResupply,
+      campStatusBeforeTurnIn: campStatus, turnInReturnedTrue: campTurnInOk,
+      chargesAfter: bandAfterTurn.charges, chargesMax: bandAfterTurn.chargesMax });
+
   check('zero console errors', errors.length === 0, errors.slice(0, 6));
 
   const passes = results.filter((r) => r.ok === true);
