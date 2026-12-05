@@ -212,12 +212,19 @@ function writeWav(b64, sampleRate, file) {
   // 6 — the repo's own gameplay smoke, on a quiet box, same served artifact.
   // Its summary lines go to STDERR, not stdout (my first run captured stdout only and
   // printed an empty summary — an instrument gap that looked like a result). Merge both.
+  // The git archive carries no playtests/dev (nothing tracked lives there), and the smoke
+  // writes screenshots into it, so create it first or the smoke throws before its summary.
+  fs.mkdirSync('/app/playtests/dev', { recursive: true });
   const smk = spawnSync('node', ['tools/gameplay_smoke.cjs', URL0], {
     cwd: '/app', encoding: 'utf8', timeout: 12 * 60 * 1000, maxBuffer: 32 * 1024 * 1024,
   });
   const combined = String(smk.stdout || '') + '\n' + String(smk.stderr || '');
   const tail = combined.split('\n').filter((l) => /ADMISSIBLE|FAILED:|UNMEASURABLE/.test(l)).slice(-6);
-  out.gameplaySmoke = { exit: smk.status, summary: tail };
+  out.gameplaySmoke = {
+    exit: smk.status, signal: smk.signal, spawnError: smk.error ? String(smk.error.message || smk.error) : null,
+    summary: tail,
+    rawTail: tail.length ? undefined : combined.trim().split('\n').slice(-6).join(' | ').slice(0, 600),
+  };
 
   console.log(JSON.stringify(out));
   process.exit(out.bundleMatch && out.finalMp4 > 100000 && Object.keys(out.cues).length >= 12 ? 0 : 1);
