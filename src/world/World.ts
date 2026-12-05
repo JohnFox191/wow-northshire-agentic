@@ -17,7 +17,7 @@ import { HeightField, buildTerrain, bakeGroundMap, groundHeight, riverDist, rive
 import { buildRiver, waterY, bridgeDeckAt } from './River';
 import { buildAbbey, abbeyFloor, abbeyRoomAt, abbeyWallAt } from './Abbey';
 import { buildMine, tunnelFloor, mineRoomAt, mineCeilAt, mineHillAt } from './Mine';
-import { buildVineyard } from './Vineyard';
+import { buildVineyard, BARN_RECT, BARN_CLEAR } from './Vineyard';
 import { buildDressing, type Dressing } from './Dressing';
 import { buildSky, type Sky } from './Sky';
 
@@ -58,7 +58,8 @@ export class World implements System {
 
   private nav!: Uint8Array;
   private riverTex: THREE.Texture | null = null;
-  private foamMesh: THREE.Object3D | null = null;
+  private veilTex: THREE.Texture | null = null;
+  private foamMeshes: THREE.Object3D[] = [];
   private qualityCheck = 0;
   private buildMs = 0;
 
@@ -95,13 +96,17 @@ export class World implements System {
     const river = buildRiver(this.ctx, this.mats);
     this.scene.add(river.group);
     this.riverTex = river.waterTex;
+    this.veilTex = river.veilTex;
     river.group.traverse((o) => { if (o.name === 'riverWater') this.waterLevelY = o.position.y; });
-    river.group.children.forEach((c) => { if ((c as THREE.Mesh).material === this.mats.foam) this.foamMesh = c; });
+    river.group.traverse((o) => { if ((o as THREE.Mesh).material === this.mats.foam) this.foamMeshes.push(o); });
 
     this.scene.add(buildAbbey(this.ctx, this.mats));
     this.scene.add(buildMine(this.ctx, this.mats));
     const vin = buildVineyard(this.ctx, this.mats);
     this.scene.add(vin.group);
+    // V0-04: the barn is a sealed shell (no interior content) — block its footprint so the
+    // player and the follow-camera can never end up inside it, as they did in vp1_09.
+    WALLS.push([BARN_RECT.x0, BARN_RECT.x1, BARN_RECT.z0, BARN_RECT.z1]);
     this.dressing = buildDressing(this.ctx, this.mats);
     this.scene.add(this.dressing.group);
     this.sky = buildSky(this.mats);
@@ -124,7 +129,7 @@ export class World implements System {
 
     this.buildMs = performance.now() - t0;
     // eslint-disable-next-line no-console
-    console.log(`[world] built in ${this.buildMs.toFixed(0)} ms · ${(this.game.renderer.info.render.triangles / 1000).toFixed(0)}k tris`);
+    console.log(`[world] built in ${this.buildMs.toFixed(0)} ms · ${(this.game.renderer.info.render.triangles / 1000).toFixed(0)}k tris · vineyard barn clear of river by ${BARN_CLEAR.river} m / road by ${BARN_CLEAR.road} m`);
   }
 
   update(dt: number, now: number): void {
@@ -143,7 +148,9 @@ export class World implements System {
 
     // foam only shows near the falls
     const p = this.game.player?.position;
-    if (this.foamMesh && p) this.foamMesh.visible = Math.hypot(p.x - 31, p.z + 128) < 60;
+    const near = p ? Math.hypot(p.x - 31, p.z + 128) < 60 : false;
+    for (const f of this.foamMeshes) f.visible = near;
+    if (this.veilTex) this.veilTex.offset.y += dt * 0.9;   // the veils scroll DOWN-face
 
     // auto-quality governor: honour game.quality.grass (checked every 2 s)
     this.qualityCheck -= dt;

@@ -153,22 +153,34 @@ class Pipeline:
     # --- pipeline steps -----------------------------------------------------
     def connect(self):
         from daytona import Daytona, DaytonaConfig
-        from daytona.v0 import CreateSandboxFromImageParams, Resources
-        key = os.environ.get("DAYTONA_KEY")
+        from daytona.v0 import CreateSandboxFromImageParams, CreateSandboxFromSnapshotParams, Resources
+        key = (os.environ.get("DAYTONA_KEY") or os.environ.get("DAYTONA_API_KEY")) or os.environ.get("DAYTONA_API_KEY")
         if not key:
             raise RuntimeError("DAYTONA_KEY not set in environment (source /root/.daytona_env)")
         client = Daytona(DaytonaConfig(api_key=key))
         self.client = client
         with self.phase("create"):
-            params = CreateSandboxFromImageParams(
-                name=self.a.name,
-                image=self.a.image,
-                resources=Resources(cpu=self.a.cpu, memory=self.a.mem, disk=self.a.disk),
-                auto_stop_interval=self.a.autostop,
-            )
-            self.sb = client.v0.create(params, timeout=min(300, self.budget.remaining() or 300))
-            self.sandbox_id = self.sb.id
-            log(f"[create] sandbox {self.a.name} id={self.sandbox_id} state={self.sb.state}")
+            warm = getattr(self.a, 'warm_snapshot', None)
+            if warm:
+                params = CreateSandboxFromSnapshotParams(
+                    name=self.a.name,
+                    snapshot=warm,
+                    resources=Resources(cpu=self.a.cpu, memory=self.a.mem, disk=self.a.disk),
+                    auto_stop_interval=self.a.autostop,
+                )
+                self.sb = client.v0.create(params, timeout=min(300, self.budget.remaining() or 300))
+                self.sandbox_id = self.sb.id
+                log(f"[create] WARM sandbox {self.a.name} id={self.sandbox_id} snapshot={warm}")
+            else:
+                params = CreateSandboxFromImageParams(
+                    name=self.a.name,
+                    image=self.a.image,
+                    resources=Resources(cpu=self.a.cpu, memory=self.a.mem, disk=self.a.disk),
+                    auto_stop_interval=self.a.autostop,
+                )
+                self.sb = client.v0.create(params, timeout=min(300, self.budget.remaining() or 300))
+                self.sandbox_id = self.sb.id
+                log(f"[create] sandbox {self.a.name} id={self.sandbox_id} state={self.sb.state}")
 
     def detect_priv(self):
         with self.phase("priv"):
@@ -194,6 +206,13 @@ class Pipeline:
             log(f"[upload] extracted to /app:\n{files}")
 
     def apt(self):
+        if getattr(self.a, 'warm_snapshot', None):
+            with self.phase("apt"):
+                r = self.sb.process.exec("command -v chromium >/dev/null && test -x /usr/bin/chromium && echo WARM_OK", timeout=60)
+                if "WARM_OK" in (r.result or ""):
+                    log(f"[apt] skipped (warm snapshot has chromium)")
+                    return
+                log(f"[apt] warm snapshot missing chromium — falling back to apt")
         with self.phase("apt"):
             p = self.priv
             self.run(f"{p}env DEBIAN_FRONTEND=noninteractive apt-get update -qq", step_timeout=300)
@@ -213,10 +232,35 @@ class Pipeline:
 
     def install(self):
         with self.phase("install"):
-            self.run("npm install --no-audit --no-fund --prefer-offline",
-                     cwd="/app", step_timeout=420)
-            self.run(f"npm install --no-save --no-audit --no-fund "
-                     f"playwright-core@{self.a.playwright}", cwd="/app", step_timeout=180)
+            # Robust install: npm occasionally exits "Exit handler never called"
+            # on warm node:22 images; retry once with a clean node_modules.
+            install_cmd = "npm install --no-audit --no-fund --no-progress --prefer-offline"
+            r = self.sb.process.exec(install_cmd, cwd="/app", timeout=self.budget.cap(420) and int(self.budget.cap(420)))
+            out = (r.result or "")
+            ok = self.sb.process.exec("test -f /app/node_modules/.bin/vite && echo VITE_OK", cwd="/app", timeout=30)
+            has_vite = "VITE_OK" in ((ok.result or ""))
+            if r.exit_code not in (0, None) and not has_vite:
+                log(f"[install] first npm install failed (exit {r.exit_code}), retrying clean")
+                self.run("rm -rf /app/node_modules /root/.npm/_cacache/tmp || true", step_timeout=60, check=False)
+                r2 = self.sb.process.exec("npm install --no-audit --no-fund --no-progress", cwd="/app", timeout=self.budget.cap(420) and int(self.budget.cap(420)))
+                ok2 = self.sb.process.exec("test -f /app/node_modules/.bin/vite && echo VITE_OK", cwd="/app", timeout=30)
+                if r2.exit_code not in (0, None) and "VITE_OK" not in ((ok2.result or "")):
+                    raise RuntimeError(f"npm install failed (exit {r2.exit_code}): {(r2.result or out)[-2000:]}")
+                log("[install] retry produced usable node_modules despite npm exit")
+            elif r.exit_code not in (0, None) and has_vite:
+                log(f"[install] npm exited {r.exit_code} but node_modules present; continuing")
+            elif "Exit handler never called" in out and not has_vite:
+                log("[install] npm exit-handler bug and no vite; retrying clean")
+                self.run("rm -rf /app/node_modules /root/.npm/_cacache/tmp || true", step_timeout=60, check=False)
+                self.run("npm install --no-audit --no-fund --no-progress", cwd="/app", step_timeout=420)
+            # ensure playwright
+            pw = self.sb.process.exec(f"npm install --no-save --no-audit --no-fund --no-progress playwright-core@{self.a.playwright}", cwd="/app", timeout=self.budget.cap(240) and int(self.budget.cap(240)))
+            if pw.exit_code not in (0, None):
+                # sometimes same npm bug; verify package exists
+                chk = self.sb.process.exec("test -d /app/node_modules/playwright-core && echo PW_OK", cwd="/app", timeout=30)
+                if "PW_OK" not in ((chk.result or "")):
+                    raise RuntimeError(f"playwright-core install failed: {(pw.result or '')[-1000:]}")
+                log("[install] playwright-core install had npm exit issue but package exists")
             log("[install] node " + self.run("node -v", cwd="/app", step_timeout=30).strip())
 
     def build(self):
@@ -368,6 +412,8 @@ def main() -> int:
     ap.add_argument("--autostop", type=int, default=60, help="sandbox auto-stop interval (min)")
     ap.add_argument("--port", type=int, default=4173)
     ap.add_argument("--playwright", default="1.65.2", help="playwright-core version to pin")
+    ap.add_argument("--warm-snapshot", help="boot from this Daytona snapshot (skip apt)")
+    ap.add_argument("--scenario-env", action="append", default=[], help="KEY=VAL env for scenario (repeatable)")
     a = ap.parse_args()
 
     src = Path(a.src).resolve()

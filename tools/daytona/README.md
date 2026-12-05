@@ -123,6 +123,62 @@ Exit code: `0` on success, non-zero otherwise (always accompanied by the JSON).
   `walk_start/mid/end.png|jpg` and a snapshot of quests / NPC / mob counts. The
   cheapest scenario that catches "it renders but nothing happens".
 
+### Hero-video + coverage scenarios (`video_*`, `mine_interior`, `interact_loot_corpse`)
+
+Four scenarios that produce **shareable evidence**, not just numbers. Each is one
+uploaded file — they inline their helpers, because the pipeline ships exactly ONE
+`.cjs` to the sandbox — print one JSON line, and exit 0/1.
+
+- **`video_combat_kobold`** — teleports to `LANDMARKS.koboldCampA` (-14,-72), Tab-targets
+  the nearest kobold and films **25-35 s of continuous fighting** on a CDP screencast
+  (`frames/frame_%04d.jpg`), re-targeting as mobs die so the tape never goes static. A
+  page-side 250 ms sampler counts `#floaters .floater` nodes the whole time, so "damage
+  floaters were on screen" is *measured* rather than assumed, and the peak-floater frame
+  is copied out as `combat_floater_frame.jpg`. Three key stills (`combat_camp`,
+  `combat_mid`, `combat_kill`) plus in-sandbox ffmpeg → `combat_kobold.mp4` (crf 28,
+  yuv420p, ≤14 MB) and a 4×3 `contact_sheet.jpg`. `ok` demands the mp4 **and** the sheet
+  **and** ≥8 frames **and** real player swings **and** a `combat.hit` with `amount>0`
+  **and** a kill-or-hp-drop **and** a non-zero frame-to-frame **motion** score **and** a
+  clean console — a valid mp4 of a frozen canvas cannot pass.
+- **`video_quest_dialogue`** — the Deputy Willem beat on tape: the screencast starts
+  *before* the approach, so the clip contains the held-W walk, the world-click/E that
+  opens `#dialogue`, the offer row, the stone **Accept** click and a closing pan to the
+  Abbey (20-30 s). → `quest_dialogue.mp4` + contact sheet + `willem_approach`,
+  `willem_dialogue`, `quest_accepted` stills. `ok` also requires content: the panel
+  actually visible and the quest actually active, with `real_ui_path` (report-only)
+  separating "a mouse click accepted it" from "the debug surface did".
+- **`mine_interior`** — the Echo Ridge Mine, walked. Exterior from the road and from the
+  portal yard (`mine_exterior.jpg`, `mine_portal_close.jpg`), then **held W through the
+  five `TUN_PATH` waypoints** into the chamber (`mine_interior.jpg`,
+  `mine_interior_back.jpg`). Reachability is *reported*, never assumed:
+  `interior_reachable.on_foot / by_debug_teleport / why_the_walk_failed`, alongside the
+  game's own `world.isIndoors / isWalkable / heightAt` query table for portal, corridor,
+  chamber and an outdoor control point, and the `kobold_laborer` count inside. PASS per
+  the brief = both named screenshots with real pixels and no errors. Verified on the
+  v0.1 build: **in on foot, no teleport needed**, 6 laborers in the chamber.
+- **`interact_loot_corpse`** — does the kill actually pay? Fights a kobold (Digit6
+  Bandage keeps the recruit standing; `gm.killAll` only as a *logged* fallback in
+  `kill_method`), finds the corpse in `mobs()`, stands 2 m off it (`corpse_loot.jpg`),
+  presses **E** (fallback: a real click on the body — Combat's own corpse router),
+  scrapes `#loot-window` (`loot_window.jpg`), clicks its tiles with the mouse, then
+  presses **B** for `bag_after.jpg`. `ok` needs a real `money.gained` / `loot.acquired`
+  event **and** the purse delta to equal the summed `money.gained` payloads **and** both
+  stills **and** a clean console. Verified on the v0.1 build: `key_E` opened the window
+  and one click moved the purse 0 → 6 copper.
+
+`matrix/round1_full.yaml` already names `qa-day-r1-video-combat` and
+`qa-day-r1-video-quest`; the other two are one-liners:
+
+```jsonc
+[{"name":"r1-mine","scenario":"mine_interior","budget":"12m","scenario_timeout":300},
+ {"name":"r1-loot","scenario":"interact_loot_corpse","budget":"12m","scenario_timeout":300}]
+```
+
+Env tunables: `VID_REC_S` (clamped to 25-35 combat / 20-30 dialogue), `VID_EVERY_NTH`,
+`VID_JPEG_Q`, `VID_CRF`, `VID_MAX_MB`, `VID_NAME`, `VID_SHEET_TILE`, `FIGHT_SECONDS`,
+`KILL_FALLBACK_MS`, `WALK_SECONDS`, `CAMP_X`/`CAMP_Z`, `ENTRY_X`/`ENTRY_Z`, `NPC_ID`,
+`QUEST_ID`.
+
 ## Fleet: run a scenario matrix in parallel (`fleet.py`)
 
 `fleet.py` is `run_playtest` for **N scenarios at once**: it *imports* the pipeline

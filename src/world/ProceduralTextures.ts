@@ -1053,3 +1053,206 @@ export function signTexture(lines: string[], arrow = false): THREE.CanvasTexture
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   return t;
 }
+
+// ================================================================ W2 POLISH TEXTURES
+// Round-1 exterior polish (docs/VISUAL_DEFECTS_ROUND0.md V1-01, V1-03, V1-05, V1-09,
+// V0-04). These are NEW, W2-owned surfaces: the shared 14-tile splat atlas above is left
+// byte-identical so the interior atlas-UV work (W1) cannot conflict with it.
+
+/** Canon stone hexes (NOTES_MINE_CAMPS spoil + NOTES_ART_FLORA granite greys). */
+const SPOIL_GREY = 0x6e7b84;   // measured spoil
+const GRANITE_SUN = 0x928973;  // falls sheet-region rock, sunlit warm grey
+const GRANITE_MID = 0x8b9298;
+const GRANITE_SHADE = 0x5d666e;
+
+/**
+ * V1-01 — boulder surface for every loose rock prop. The old prop rock read jet-black
+ * because a dark atlas tile was multiplied by a dark instance tint. This tile is painted
+ * to a MEAN OF ~0.55 luminance (brightest sunlit caps, darkest warm-grey shade pockets,
+ * never below #4a5158), so any tint multiplier stays a mid grey.
+ */
+export function boulderTexture(seed = 7): THREE.CanvasTexture {
+  const k = makeCanvas(128); const { c, w, h } = k; const R = mulberry32(2200 + seed);
+  c.fillStyle = css(mixHex(GRANITE_MID, SPOIL_GREY, 0.35)); c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 16; i++) blobWrap(c, R() * w, R() * h, 12 + R() * 26, rgba(GRANITE_SUN, 0.4), w, h);
+  for (let i = 0; i < 12; i++) blobWrap(c, R() * w, R() * h, 10 + R() * 22, rgba(GRANITE_SHADE, 0.42), w, h);
+  // horizontal strata: the WoW rounded-granite idiom (banded, not scribbled)
+  for (let i = 0; i < 7; i++) {
+    const y0 = R() * h;
+    c.strokeStyle = rgba(GRANITE_SHADE, 0.3 + R() * 0.2);
+    c.lineWidth = 1.2 + R() * 2.4;
+    c.beginPath(); c.moveTo(0, y0);
+    for (let px = 0; px <= w; px += 18) c.lineTo(px, y0 + Math.sin(px * 0.06 + i * 2.1) * 5);
+    c.stroke();
+    c.strokeStyle = rgba(GRANITE_SUN, 0.3); c.lineWidth = 1.4;
+    c.beginPath(); c.moveTo(0, y0 + 3);
+    for (let px = 0; px <= w; px += 18) c.lineTo(px, y0 + 3 + Math.sin(px * 0.06 + i * 2.1) * 5);
+    c.stroke();
+  }
+  for (let i = 0; i < 26; i++) blobWrap(c, R() * w, R() * h, 2 + R() * 5, rgba(0xc9d2d8, 0.34), w, h); // quartz flecks
+  for (let i = 0; i < 14; i++) blobWrap(c, R() * w, R() * h, 3 + R() * 8, rgba(0x4a5158, 0.3), w, h);  // pits (mid, not black)
+  // moss / lichen wash — warm-green cap on the sunlit side
+  for (let i = 0; i < 6; i++) blobWrap(c, R() * w, R() * h, 8 + R() * 16, rgba(PAL.oliveDeep, 0.16), w, h);
+  return toTex(k.canvas);
+}
+
+/**
+ * V1-03 — paving detail multiplier, de-dotted. The shipped lattice was a regular 6×6 grid
+ * of high-contrast ellipses that read as a polka-dot bathroom mat at grazing angles. This
+ * version jitters the lattice hard, varies stone size/tone, draws CONNECTED mortar cracks
+ * instead of dots-in-mortar, adds directional cart-wear streaks, and lowers the highlight
+ * delta so the pattern survives as texture rather than as dots.
+ */
+export function paveDetailTexture(): THREE.CanvasTexture {
+  const N = 256;
+  const k = makeCanvas(N); const { c, w, h } = k; const R = mulberry32(4404);
+  c.fillStyle = 'rgb(126,124,118)'; c.fillRect(0, 0, w, h);   // mean ~1.0 multiplier
+  // irregular cobble field: jittered row bands, jittered x pitch, per-stone tone + size
+  let y = -6;
+  while (y < h + 6) {
+    const rh = 13 + R() * 9;
+    let x = -8 - R() * 22;
+    while (x < w + 8) {
+      const rw = 15 + R() * 17, rh2 = rh * (0.72 + R() * 0.3);
+      const cx2 = x + rw / 2, cy2 = y + rh / 2;
+      const t = R();
+      const tone = t < 0.34 ? 208 : t < 0.68 ? 176 : t < 0.88 ? 148 : 226;
+      c.fillStyle = `rgb(${tone},${tone - 3},${tone - 9})`;
+      c.beginPath(); c.ellipse(cx2, cy2, rw / 2 - 1.6, rh2 / 2 - 1.6, (R() - 0.5) * 0.7, 0, 7); c.fill();
+      // one soft sun bevel + one shallow settle shade (low contrast on purpose)
+      c.fillStyle = 'rgba(255,252,240,0.13)';
+      c.beginPath(); c.ellipse(cx2 - rw * 0.08, cy2 - rh2 * 0.2, rw * 0.3, rh2 * 0.14, 0, 0, 7); c.fill();
+      c.fillStyle = 'rgba(70,72,76,0.16)';
+      c.beginPath(); c.ellipse(cx2 + rw * 0.06, cy2 + rh2 * 0.3, rw * 0.34, rh2 * 0.13, 0, 0, 7); c.fill();
+      x += rw + 1 + R() * 4;
+    }
+    y += rh + R() * 3;
+  }
+  // grit + chippings in the joints
+  for (let i = 0; i < 260; i++) {
+    const g = 70 + R() * 70;
+    c.fillStyle = `rgba(${g | 0},${(g * 0.97) | 0},${(g * 0.88) | 0},0.42)`;
+    c.beginPath(); c.arc(R() * w, R() * h, 0.8 + R() * 2.2, 0, 7); c.fill();
+  }
+  // directional wear: cart-wear sweeps along the crown of the road
+  c.save(); c.globalAlpha = 0.5;
+  for (let i = 0; i < 46; i++) stroke(c, R() * w, R() * h, 24 + R() * 60, 0.06 + (R() - 0.5) * 0.22, 2 + R() * 5, R() < 0.5 ? 'rgba(238,232,214,0.5)' : 'rgba(84,86,90,0.5)');
+  c.restore();
+  // large-scale grime breaks the rhythm so no two patches repeat visually
+  for (let i = 0; i < 20; i++) blobWrap(c, R() * w, R() * h, 18 + R() * 40, R() < 0.5 ? 'rgba(246,240,222,0.24)' : 'rgba(66,70,66,0.22)', w, h);
+  const t = toTex(k.canvas);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/**
+ * V0-04 — barn siding: NOTES_MINE_CAMPS measured maroon #8A3324 plank wall with cream-tan
+ * trim. Vertical boards, sun fade at the top, board seams, knot whorls, a course of
+ * diagonal brace shadow. Flat matte red previously read as a painted box.
+ */
+export function barnPlankTexture(): THREE.CanvasTexture {
+  const MAROON = 0x8a3324, MAROON_DK = 0x5e2016, MAROON_LT = 0xa8462f;
+  const k = makeCanvas(128); const { c, w, h } = k; const R = mulberry32(5205);
+  c.fillStyle = css(MAROON); c.fillRect(0, 0, w, h);
+  const boards = 9, bw = w / boards;
+  for (let b = 0; b < boards; b++) {
+    const x0 = b * bw;
+    const tone = R() < 0.45 ? mixHex(MAROON_LT, MAROON, R()) : mixHex(MAROON, MAROON_DK, R() * 0.85);
+    c.fillStyle = css(tone);
+    c.fillRect(x0 + 1, 0, bw - 2, h);
+    c.fillStyle = rgba(0xffd9b4, 0.13); c.fillRect(x0 + 2, 0, 1.6, h);   // sun-catching edge
+    c.fillStyle = rgba(0x35120c, 0.55); c.fillRect(x0 + bw - 2.4, 0, 2.2, h); // seam shadow
+    for (let i = 0; i < 7; i++) {                                        // vertical grain
+      stroke(c, x0 + 3 + R() * (bw - 6), R() * h, 12 + R() * 30, Math.PI / 2, 1 + R() * 1.2, rgba(R() < 0.5 ? MAROON_DK : MAROON_LT, 0.4));
+    }
+    if (R() < 0.6) { const ky = R() * h; c.fillStyle = rgba(0x3a1a10, 0.5); c.beginPath(); c.ellipse(x0 + bw / 2, ky, 2.2, 3.4, 0, 0, 7); c.fill(); }
+  }
+  // two horizontal girts (cream trim bands the reference shows halfway up)
+  for (const gy of [h * 0.34, h * 0.72]) {
+    c.fillStyle = rgba(0xc9a06a, 0.5); c.fillRect(0, gy, w, 4);
+    c.fillStyle = rgba(0x3a1a10, 0.35); c.fillRect(0, gy + 4, w, 2);
+  }
+  for (let i = 0; i < 12; i++) blobWrap(c, R() * w, R() * h, 8 + R() * 20, rgba(0xd08a5c, 0.14), w, h); // weathered sun
+  return toTex(k.canvas);
+}
+
+/**
+ * V1-09 — sign board that cannot clip its own text: the lettering is measured and shrunk
+ * to fit inside a guaranteed margin, on a plank panel with a frame, shadowed edges and an
+ * optional arrow. Replaces the old signTexture for DRESSING signs (Mats.sign untouched).
+ */
+export function signBoardTexture(lines: string[], arrow = false): THREE.CanvasTexture {
+  const k = makeCanvas(256, 128); const { c, w, h } = k; const R = mulberry32(6406);
+  // weathered plank face
+  c.fillStyle = css(PAL.mapBrown); c.fillRect(0, 0, w, h);
+  for (let b = 0; b < 4; b++) {
+    c.fillStyle = css(mixHex(0x9a7440, 0x6d4a22, R()));
+    c.fillRect(2, 3 + b * 31, w - 4, 29);
+    for (let i = 0; i < 8; i++) stroke(c, 4 + R() * (w - 8), 5 + b * 31 + R() * 25, 20 + R() * 60, 0, 1.2, rgba(0x50330f, 0.35));
+  }
+  for (let i = 0; i < 10; i++) blobWrap(c, R() * w, R() * h, 6 + R() * 16, rgba(0xd8b878, 0.14), w, h);
+  c.strokeStyle = rgba(0x3b2408, 0.85); c.lineWidth = 5; c.strokeRect(3.5, 3.5, w - 7, h - 7);
+  // ---- fit the text: start at 34 px, shrink until every line clears the margin
+  const insetX = arrow ? 62 : 26, insetS = 26;
+  let fs = 34;
+  const availW = w - insetX - insetS;
+  const availH = h - 30;
+  const family = 'Georgia, serif';
+  const fit = () => {
+    c.font = `bold ${fs}px ${family}`;
+    let widest = 0;
+    for (const l of lines) widest = Math.max(widest, c.measureText(l).width);
+    return widest;
+  };
+  while (fs > 12 && (fit() > availW || lines.length * (fs * 1.28) > availH)) fs -= 1;
+  c.font = `bold ${fs}px ${family}`;
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  const cxp = (insetS + (w - insetX)) / 2;
+  lines.forEach((l, i) => {
+    const y = h / 2 + (i - (lines.length - 1) / 2) * fs * 1.3;
+    c.fillStyle = rgba(0x2a1a06, 0.9); c.fillText(l, cxp + 2.5, y + 2.5);
+    c.fillStyle = css(PAL.ivory); c.fillText(l, cxp, y);
+  });
+  if (arrow) {
+    const ay = h / 2, ax = w - 40;
+    c.fillStyle = css(PAL.ivory);
+    c.beginPath(); c.moveTo(ax + 16, ay); c.lineTo(ax - 10, ay - 17); c.lineTo(ax - 1, ay); c.lineTo(ax - 10, ay + 17); c.closePath(); c.fill();
+    c.fillStyle = rgba(0x2a1a06, 0.55); c.fillRect(ax - 22, ay - 3, 22, 6);
+  }
+  const t = toTex(k.canvas);
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  return t;
+}
+
+/**
+ * V1-05 — waterfall veil sheet. NOTES_WATER_BRIDGES §2: a semi-transparent TAN veil (p90
+ * #A38863, p97 #AB9877) with rock reading through it, segmented into ribbons, scrolling
+ * streaks — NOT a white column.
+ */
+export function fallsVeilTexture(): THREE.CanvasTexture {
+  const k = makeCanvas(128, 256); const { c, w, h } = k; const R = mulberry32(7507);
+  c.clearRect(0, 0, w, h);
+  // vertical water threads: alpha varies along the length, streaks run top→bottom
+  for (let i = 0; i < 90; i++) {
+    const x = R() * w;
+    const tone = R() < 0.35 ? 0xbaa789 : R() < 0.7 ? 0xab9877 : 0xa38863;
+    c.strokeStyle = rgba(tone, 0.25 + R() * 0.5);
+    c.lineWidth = 1.5 + R() * 6;
+    c.beginPath();
+    let y = -10 - R() * 30;
+    c.moveTo(x, y);
+    while (y < h + 20) { y += 20 + R() * 30; c.lineTo(x + (R() - 0.5) * 5, y); }
+    c.stroke();
+  }
+  for (let i = 0; i < 34; i++) blob(c, R() * w, R() * h, 6 + R() * 18, rgba(0xc4b697, 0.3)); // aerated patches
+  // thin transparent gaps at the ribbon edges so the sheet segments optically
+  const fade = c.createLinearGradient(0, 0, w, 0);
+  fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(0.16, 'rgba(0,0,0,0)');
+  fade.addColorStop(0.84, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
+  c.globalCompositeOperation = 'destination-out';
+  c.fillStyle = fade; c.fillRect(0, 0, w, h);
+  c.globalCompositeOperation = 'source-over';
+  const t = toTex(k.canvas);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
