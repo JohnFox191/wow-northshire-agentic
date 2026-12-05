@@ -55,14 +55,26 @@ no early-Z, so every layer is genuinely rasterised; bounding-sphere based, an up
 | open field | 8.1 / 8.2 | 223 | 96.6k | 322 | 1.47 | — |
 | **abbey exterior** | **5.3 / 5.4** | **415** | 126k | **125** | **13.71** | `bankDressing_0/1`, `abbey_0/1/2/12/16`, `props_2`, `skyDome` (9 at 1.0) |
 
-**Two levers, decomposed honestly:**
-- **mine vs open-field = DRAW CALLS are causal.** Mine has **4× fewer calls (56 vs 223) and *higher*
-  fps despite *higher* layers (2.25 vs 1.47).** So the interior's speed is frustum culling (514 objects
-  culled inside the enclosure), not cheaper pixels. **This means W1c's −168 draws not moving fps was
-  about the *wrong* 168, not that draws are free.**
-- **abbey vs everything = OVERDRAW.** 13.71 layers/px with nine objects at full-frame coverage. On a
-  no-early-Z rasteriser each is a full-screen pass. Whether that is *removable* dressing is the §6
-  kill-or-cure.
+**Two levers, decomposed — with the causal claim hedged to what the table supports:**
+- **mine vs open-field: pixels are NOT the whole story.** The mine runs **4× fewer calls (56 vs 223)
+  at HIGHER coverage (2.25 vs 1.47 layers/px) and higher fps.** So the interior's speed is not cheap
+  pixels — something about per-call CPU throughput or frustum-culled objects (514 culled) helps. But
+  the same table cuts against a pure call-count story: **4× the calls mine→open buys only a 1.12×
+  fps drop, while 1.8× more calls into the abbey costs 1.5×** — non-monotone, consistent with calls
+  mattering only above a threshold, or with calls proxying for screen-space fill.
+- **abbey vs everything = high calls AND high coverage — the ladder (§6) adjudicates which.**
+
+**Prediction (stated before measurement, build `0ddea52` extrapolation, pre-registered for perf-2c's
+per-category decomposition at abbey / scale 0.45):** R5's +2.8 fps tracks **call count removed**, not
+category identity — forma props (~26 calls) ≈ small; river + grass + dressing (few calls, many tris)
+≈ medium; any `abbey_*` chunk removal ≈ large per-call but is **attribution only, never a lever** (it
+deletes the hero).
+**Falsifier:** if a low-call / high-tri category (terrain, abbey chunks) moves fps materially more
+than its call count predicts, "calls are causal" gets the same public correction as
+`fps ≈ 0.98/Mpx + 0.53` got — and the real cost is per-pixel fill, which means mesh-merge/atlasing
+work is worth roughly nothing and only the resolution floor moves fps. Either way one consequence is
+named: if calls ARE causal, the abbey's ~410 calls/frame (of which effects = 2, Forma props ≈ 26,
+both measured) leave the abbey's own un-merged meshes as a real, un-pulled engineering lever.
 
 ---
 
@@ -138,10 +150,11 @@ invisible (free fps) or a real look regression.
 cluster) strip up to **4.0 of the 13.71 layers/px and buy +0.0–0.1 fps** — coverage reduction does not
 convert to frame rate at the abbey. The remaining cost is the hero `abbey_0/1/2/12/16` chunks +
 terrain fill themselves: irreducible without deleting the hero. Only R5 — deleting **visible** grass,
-trees, river and village props (78 draws) — gains +2.8 fps, and even that still misses 10 at 0.45 and
-is a look regression, not a free lunch. **Resolution is the only pixel lever that exists at the hero
-pose; B1's fps half ships documented NOT MET** unless the governor-policy win (§5) alone clears the
-restated pacing bar.
+trees, river and village props (78 draws, ~42.5k tris co-vary) — gains +2.8 fps, and even that still
+misses 10 at 0.45 and is a look regression, not a free lunch. **Resolution is the only pixel lever that
+exists at the hero pose; B1's fps half ships documented NOT MET** unless the governor-policy win (§5)
+alone clears the restated pacing bar. R5's co-variance of calls with triangles is exactly why the §2
+prediction is routed to perf-2c's per-category decomposition before "calls vs fill" is concluded.
 
 ---
 
@@ -183,14 +196,35 @@ This is a real cost to every player on every machine — which is why the sharpn
 
 ---
 
-## 9. Ship statement + UNMEASURED
+## 9. Ship statement
 
-<!-- SHIP_STATEMENT -->
+**Pacing sub-gate (≤5 % frames >250 ms): MET by policy, not by renderer.** A fixed floor of
+`renderScale 0.40` measures **1.1 %** with **zero STEADY stalls**, and the B41 governor startup-probe
+(§5) brings the live-adaptive path from **<!-- SHIP_PCT_AFTER -->** to the same regime, settling in
+**<!-- SHIP_SETTLE_AFTER -->** instead of 28.2 s. Verified in cloud, 2 samples, same clock
+(`fleet2c`, `621f61c`).
+
+**fps sub-gate (≥10 fps at CSS 1280×720): NOT MET at the hero abbey pose, with no cost-free fix
+available.** The floor sweep reaches 10.7/10.2 fps at 0.33 in ordinary terrain but plateaus at 6.7 at
+the abbey — monotone across the whole sweep — and the dressing ladder proves why: with the sky dome,
+river, ALL ground dressing and every Forma prop deleted (a look regression, −78 draws, −4.6 layers/px)
+the abbey still only reaches 7.0 @0.55 / 9.2 @0.45. The remaining cost is the hero building's own
+chunks and terrain fill; the only further lever is deleting the hero. Native `renderScale=1.0`
+(3.0–3.1 fps abbey / 4.6–5.0 open) stays published unsoftened above. **The bar is not moved: B1
+ships documented NOT MET on the fps half, and the sharpness pair (§7) shows what any future
+floor choice would cost every player.**
+
+Two honest footnotes: the working model `fps ≈ 0.98/Mpx + 0.53` is retracted (§1); and B42's
+"13.71 layers/px, occlusion cannot rescue them" framing was a false lead built on a true metric —
+the removal ladder (§6) shows the abbey's cost is NOT removable overdraw — whether the residue is
+per-call throughput or per-pixel fill is being adjudicated by perf-2c's per-category decomposition (§2).
 
 **UNMEASURED / not attempted (stated, not hidden):**
 - Entity/avatar/VFX draw merges (230 SOLID_LAM draws) — **off-limits** (B10/entities); patch request
-  stands. Would help the *structural* count, and per §2 calls ARE causal at outdoor density, so entity
-  culling/merge is the biggest *legitimate* untried fps lever — but it is not this lane's to land.
+  stands. Would help the *structural* count. Whether that is a real fps lever is exactly the
+  calls-vs-fill question §2 pre-registers for perf-2c to settle: if calls are causal, entity
+  culling/merge is the biggest *legitimate* untried lever (and it is not this lane's to land); if fill
+  is causal, a merge tool is worth roughly nothing and this bullet is the warning label.
 - The hero abbey `abbey_0/1/2/12/16` full-frame contributors are the building itself — not removable
   geometry (removing them removes the hero), so their share of the 13.71 layers is irreducible.
 - Real occlusion / depth-sorted early-out is unavailable on SwiftShader; §6 tests removing whole
