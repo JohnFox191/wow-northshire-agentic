@@ -88,10 +88,15 @@ const BEATS = String(process.env.REC_BEATS || 'sign,parapet,mine,water,interior,
 // differ because one build's governor happened to step down mid-take (?tier=low freezes
 // it: Game.ts sets tierLock and sampleFps returns early). §6 is the exception — it needs
 // the governor UNLOCKED, because its own downgrade is the trigger being filmed.
+//
+// `audio=1` is the audio lane's OWN automation hook (AudioEngine: "automated runs that
+// WANT the beds and music on (RMS capture, mix QA)"). It is appended on every leg because
+// a query parameter a build does not know is simply ignored: on main ≥ 16bbb15 it is what
+// makes the tapped master bus non-silent, on the older shas in these pairs it does nothing.
 const suffixFor = (name) => {
   const def = BEAT_DEFS[name];
-  if (!def || def.unlock) return '';
-  return (URL_.includes('?') ? '&' : '?') + 'tier=low';
+  const q = (k) => (URL_.includes('?') ? '&' : '?') + k;
+  return (def && def.unlock) ? q('audio=1') : q('tier=low') + '&audio=1';
 };
 
 const hasBin = (b) => { try { execSync(`command -v ${b} >/dev/null 2>&1`, { stdio: 'ignore' }); return true; } catch (e) { return false; } };
@@ -179,11 +184,24 @@ function encodeBeat(tag, rec, capInfo, fps, window_, capS) {
   // AUDIO CONTRACT: mux a real track only if this capture produced one. The audio
   // lane (audio-soundscape) has not landed, so today there is never a track, and the
   // row records that instead of shipping a silent file that pretends otherwise.
-  const audioFile = ['wav', 'm4a', 'aac', 'ogg'].map((e) => path.join(OUT, 'audio', `${tag}.${e}`))
+  // AUDIO CONTRACT: mux a real track only if this capture PRODUCED one. The tap in
+  // INIT_AUDIO_TAP mirrors the game's own master bus into a MediaRecorder; from main
+  // 16bbb15 up (audio-soundscape merged) that yields a webm/opus file per beat, which is
+  // muxed here with -c:a aac. On an older sha nothing connects to ctx.destination, no
+  // file appears, and the row says `audio: none (lane not landed)` — never a silent file
+  // pretending to be a soundtrack.
+  const audioFile = ['webm', 'opus', 'wav', 'm4a', 'aac', 'ogg'].map((e) => path.join(OUT, 'audio', `${tag}.${e}`))
     .find((p) => fs.existsSync(p) && fs.statSync(p).size > 0) || null;
+  // audio was recorded across the WHOLE take; the encoded window is trimmed output-side,
+  // so both inputs are cut by the same timestamps. The one real offset is that the recorder
+  // starts a beat after the first screencast frame — measured, not guessed.
+  const aoff = (audioFile && typeof rec.audioStartWallMs === 'number' && rec.walls.length)
+    ? +((rec.audioStartWallMs / 1000) - rec.walls[0]).toFixed(3) : 0;
   const tried = [];
   for (const crf of [CRF, CRF + 2, CRF + 4, CRF + 6, CRF + 8]) {
-    const af = audioFile ? `-i ${JSON.stringify(audioFile)} -map 0:v -map 1:a -c:a aac -b:a 96k -shortest ` : '';
+    const af = audioFile
+      ? `-itsoffset ${aoff.toFixed(3)} -i ${JSON.stringify(audioFile)} -map 0:v -map 1:a -c:a aac -b:a 96k -shortest `
+      : '';
     const cmd = `ffmpeg -hide_banner -loglevel error -y -framerate ${fps} -i ${JSON.stringify(seq)} `
       + `-ss ${ss.toFixed(2)} -t ${dur.toFixed(2)} -c:v libx264 -preset veryfast -crf ${crf} `
       + `-pix_fmt yuv420p -movflags +faststart ${af}${JSON.stringify(out)}`;
@@ -253,6 +271,19 @@ function contactSheet(tag, videoPath, title) {
   return Object.assign({ ok: true, contact_sheet_path: out, contact_sheet_bytes: bytes, quality_step: q }, info);
 }
 /** One 1280×720 still, extracted FROM THE MP4 (still and motion cannot disagree). */
+/** mean/max dB of the muxed track straight out of the mp4. A soundtrack that measures
+ *  -91 dB mean is a silent carrier, which the lane's contract says is worse than none, so
+ *  the row quotes the number rather than the intent. */
+function audioLevelOf(file) {
+  try {
+    const txt = sh(`ffmpeg -hide_banner -nostats -i ${JSON.stringify(file)} -map 0:a -af volumedetect -f null - 2>&1`);
+    const mean = /mean_volume:\s*(-?[\d.]+) dB/.exec(txt);
+    const max = /max_volume:\s*(-?[\d.]+) dB/.exec(txt);
+    return { ok: !!(mean || max), mean_db: mean ? +mean[1] : null, max_db: max ? +max[1] : null,
+      silent_carrier: max ? (+max[1] <= -60) : null };
+  } catch (e) { return { ok: false, error: String(e).slice(0, 120) }; }
+}
+
 function stillFromVideo(tag, videoPath, atSecInVideo) {
   const out = path.join(OUT, `${tag}_still.jpg`);
   try {
@@ -266,6 +297,160 @@ function stillFromVideo(tag, videoPath, atSecInVideo) {
       width: vs.width || null, height: vs.height || null,
       over_1_5mb: bytes > SHEET_MAX_KB * 1024 ? true : false };
   } catch (e) { return { ok: false, still_error: String(e).slice(0, 140) }; }
+}
+
+/** Optional second still: a 2x-zoomed crop around a screen point, taken from the SAME
+ *  encoded frame as the full still, so the detail card and the frame cannot disagree.
+ *  Used where the defect is small (a 0.3 m crown wrap 4 m from the lens). */
+function zoomFromVideo(tag, videoPath, atSecInVideo, cx, cy, half) {
+  const out = path.join(OUT, `${tag}_zoom.jpg`);
+  const side = Math.max(64, Math.min(2 * half, 720));
+  const h = side / 2;
+  const x = Math.max(0, Math.min(1280 - side, Math.round(cx - h)));
+  const y = Math.max(0, Math.min(720 - side, Math.round(cy - h)));
+  try {
+    execSync(`ffmpeg -hide_banner -loglevel error -y -ss ${atSecInVideo.toFixed(2)} -i ${JSON.stringify(videoPath)} `
+      + `-frames:v 1 -vf ${JSON.stringify(`crop=${side}:${side}:${x}:${y},scale=${Math.min(640, side * 2)}:-1`)} `
+      + `-q:v 2 ${JSON.stringify(out)}`, { stdio: 'ignore' });
+    if (!fs.existsSync(out) || !fs.statSync(out).size) return { ok: false, zoom_error: 'ffmpeg wrote nothing' };
+    const bytes = fs.statSync(out).size;
+    return { ok: true, zoom_path: out, zoom_bytes: bytes, zoom_at_s: +atSecInVideo.toFixed(2),
+      crop_from: { cx: Math.round(cx), cy: Math.round(cy), side }, scale_to_px: Math.min(640, side * 2),
+      over_1_5mb: bytes > SHEET_MAX_KB * 1024 };
+  } catch (e) { return { ok: false, zoom_error: String(e).slice(0, 140) }; }
+}
+
+/* ─────────────── master-bus audio tap (audio-soundscape lane, main ≥ 16bbb15) ───────────────
+ *
+ * CDP Page.startScreencast carries VIDEO ONLY, so a real soundtrack has to be captured on
+ * the page side. AudioEngine (src/audio/AudioEngine.ts:223-224) renders the whole mix into
+ * one DynamicsCompressorNode and `comp.connect(this.ctx.destination)` — so mirroring every
+ * AudioNode connection whose TARGET is a context's destination captures exactly the master
+ * bus, with no per-sfx wiring and no dependency on the lane's internals.
+ *
+ * Everything here is fail-open by design: on a build with no AudioEngine nothing ever
+ * connects to a destination, no stream exists, the recorder is never started, and the beat
+ * reports `audio: none (lane not landed)` — the same honest row as before the merge.
+ * The AnalyserNode gives the number that separates a real track from a silent carrier.
+ */
+const INIT_AUDIO_TAP = () => {
+  const T = { taps: 0, contexts: [], stream: null, rec: null, chunks: [], mime: null, err: null, started_at: 0, bytes: 0 };
+  window.__qaAudioTap = T;
+  try {
+    const origConnect = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (target) {
+      try {
+        const ctx = this.context;
+        if (target && ctx && ctx.destination && target === ctx.destination && !ctx.__qaTapDest) {
+          const dest = ctx.createMediaStreamDestination();
+          const an = ctx.createAnalyser();
+          an.fftSize = 2048;
+          origConnect.call(this, dest);            // mirror the master bus…
+          origConnect.call(this, an);              // …and put a meter on it
+          ctx.__qaTapDest = dest; ctx.__qaTapAnalyser = an;
+          T.contexts.push(ctx); T.taps++;
+          if (!T.stream) T.stream = dest.stream;
+        }
+      } catch (e) { T.err = String(e).slice(0, 120); }
+      return origConnect.apply(this, arguments);
+    };
+  } catch (e) { T.err = 'patch failed: ' + String(e).slice(0, 120); }
+
+  window.__qaAudioStatus = () => ({
+    taps: T.taps, stream: !!T.stream,
+    tracks: T.stream ? T.stream.getAudioTracks().length : 0,
+    ctx_states: T.contexts.map((c) => c.state),
+    sample_rates: T.contexts.map((c) => Math.round(c.sampleRate)),
+    media_recorder: typeof window.MediaRecorder !== 'undefined', err: T.err,
+  });
+
+  /** live level of the tapped bus — 0.0 means a silent carrier, which is worse than none */
+  window.__qaAudioRms = () => {
+    try {
+      const ctx = T.contexts[0];
+      if (!ctx || !ctx.__qaTapAnalyser) return { rms: null, peak: null };
+      const an = ctx.__qaTapAnalyser, buf = new Float32Array(an.fftSize);
+      an.getFloatTimeDomainData(buf);
+      let acc = 0, peak = 0;
+      for (let i = 0; i < buf.length; i++) { const v = buf[i]; acc += v * v; if (Math.abs(v) > peak) peak = Math.abs(v); }
+      return { rms: +Math.sqrt(acc / buf.length).toFixed(5), peak: +peak.toFixed(5) };
+    } catch (e) { return { rms: null, peak: null, err: String(e).slice(0, 100) }; }
+  };
+
+  window.__qaAudioStart = () => {
+    try {
+      if (!T.stream) return { ok: false, reason: 'no tapped master bus (this build has no WebAudio destination connection)' };
+      if (T.rec) return { ok: true, already: true };
+      const want = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+      const mime = want.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || null;
+      if (!window.MediaRecorder) return { ok: false, reason: 'no MediaRecorder in this browser' };
+      T.chunks = [];
+      T.rec = mime ? new MediaRecorder(T.stream, { mimeType: mime }) : new MediaRecorder(T.stream);
+      T.mime = T.rec.mimeType || mime;
+      T.rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) T.chunks.push(ev.data); };
+      T.rec.start(250);
+      T.started_at = performance.now();
+      return { ok: true, mime: T.mime };
+    } catch (e) { T.err = String(e).slice(0, 140); return { ok: false, reason: T.err }; }
+  };
+
+  /** returns the whole recording as base64 so Node can write it next to the frames */
+  window.__qaAudioStop = async () => {
+    try {
+      const rec = T.rec;
+      if (!rec) return { ok: false, reason: 'not recording' };
+      const done = new Promise((res) => { rec.onstop = res; });
+      if (rec.state !== 'inactive') rec.stop();
+      await done;
+      T.rec = null;
+      const blob = new Blob(T.chunks, { type: T.mime || 'audio/webm' });
+      T.bytes = blob.size;
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      let bin = '';
+      const CH = 0x8000;
+      for (let i = 0; i < buf.length; i += CH) bin += String.fromCharCode.apply(null, buf.subarray(i, i + CH));
+      return { ok: buf.length > 0, bytes: buf.length, mime: T.mime, b64: btoa(bin),
+        record_s: +((performance.now() - T.started_at) / 1000).toFixed(2) };
+    } catch (e) { return { ok: false, reason: String(e).slice(0, 140) }; }
+  };
+};
+
+/** One card per ANGLE the beat filmed, pulled from the encoded mp4 at that angle's own
+ *  timestamp: a full 1280x720 frame plus a 2x crop on the recorded screen point. This is how
+ *  a before/after pair gets "the same angle" without anyone trusting a screenshot run —
+ *  each card's timestamp and crop centre come from the telemetry of the take itself. */
+function angleCards(tag, videoPath, windowStart, extras) {
+  const made = [];
+  for (const e of extras) {
+    if (!e || typeof e.at !== 'number') continue;
+    const at = e.at - windowStart;
+    if (at < 0.05 || at > 600) continue;
+    const label = String(e.label || `angle_${made.length}`).replace(/[^A-Za-z0-9._-]+/g, '-');
+    const full = path.join(OUT, `${tag}_angle_${label}.jpg`);
+    try {
+      execSync(`ffmpeg -hide_banner -loglevel error -y -ss ${at.toFixed(2)} -i ${JSON.stringify(videoPath)} `
+        + `-frames:v 1 -q:v 2 ${JSON.stringify(full)}`, { stdio: 'ignore' });
+    } catch (e2) { continue; }
+    const row = { label, at_s: +at.toFixed(2), full: path.basename(full),
+      full_bytes: fs.existsSync(full) ? fs.statSync(full).size : 0 };
+    if (typeof e.cx === 'number' && typeof e.cy === 'number') {
+      const z = path.join(OUT, `${tag}_angle_${label}_zoom.jpg`);
+      const side = Math.max(64, Math.min(2 * (e.half || 150), 720));
+      const h = side / 2;
+      const x = Math.max(0, Math.min(1280 - side, Math.round(e.cx - h)));
+      const y = Math.max(0, Math.min(720 - side, Math.round(e.cy - h)));
+      try {
+        execSync(`ffmpeg -hide_banner -loglevel error -y -ss ${at.toFixed(2)} -i ${JSON.stringify(videoPath)} `
+          + `-frames:v 1 -vf ${JSON.stringify(`crop=${side}:${side}:${x}:${y},scale=${Math.min(640, side * 2)}:-1`)} `
+          + `-q:v 2 ${JSON.stringify(z)}`, { stdio: 'ignore' });
+        row.zoom = path.basename(z);
+        row.zoom_bytes = fs.existsSync(z) ? fs.statSync(z).size : 0;
+        row.crop_centre = { cx: Math.round(e.cx), cy: Math.round(e.cy), side };
+      } catch (e3) { row.zoom_error = String(e3).slice(0, 100); }
+    }
+    made.push(row);
+  }
+  return { ok: made.length > 0, cards: made };
 }
 
 /* ─────────────────────────────── page-side in-page probes ─────────────────────────────── */
@@ -286,7 +471,21 @@ const INIT_PROBES = () => {
         dmg: s.stats ? s.stats.damageDealt : null, fps: num(s.fps) };
     } catch (e) { return { err: String(e).slice(0, 100), tag }; }
   };
+  /** Does THIS build ship an audio bus? The capture path (CDP Page.startScreencast) only
+   *  ever carries video, so a silent mp4 needs saying WHY: either the audio lane had not
+   *  landed at this sha, or it has and the screencast simply cannot carry it. */
+  window.__qaAudio = () => {
+    try {
+      const g = G(), D = window.__WOW_DEBUG__;
+      const st = (D && typeof D.audio === 'function') ? (D.audio() || null) : null;
+      return { present: !!(g.audio || st), debug_state: st };
+    } catch (e) { return { present: null, err: String(e).slice(0, 120) }; }
+  };
   /** walk query + the surface the avatar is standing on (clipping is a y-vs-floor gap). */
+  window.__qaWorldY = (x, z) => {
+    try { const w = G().world; return { x: num(x), z: num(z), heightAt: w && w.heightAt ? num(w.heightAt(x, z)) : null }; }
+    catch (e) { return { err: String(e).slice(0, 120) }; }
+  };
   window.__qaGround = () => {
     try {
       const p = D().player(); const w = G().world;
@@ -434,6 +633,11 @@ const INIT_PROBES = () => {
       }
       const scene = g.scene;
       let blocked = 0, total = 0; const hits = [];
+      // A third-person camera LEGITIMATELY has the hero in the lower-centre of frame, so a
+      // ray that lands on the player's own body is not a sight-line obstruction. Filtering
+      // by geometry (not by mesh name — the avatar's merged mesh is unnamed on both builds)
+      // keeps the number about the world, and the raw list still keeps both kinds flagged.
+      const isPlayerBody = (pt) => Math.hypot(pt.x - p.x, pt.z - p.z) < 0.95 && pt.y > p.y - 0.4 && pt.y < p.y + 2.2;
       for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
         const nx = -0.8 + i * 0.4, ny = -0.8 + j * 0.4;                  // a 5x5 grid, centre included
         total++;
@@ -446,6 +650,8 @@ const INIT_PROBES = () => {
           const dist = Math.hypot(pt.x - cam.x, pt.y - cam.y, pt.z - cam.z);
           if (dist > camToPlayer - 0.55) continue;                      // at/behind the player: not in front
           if (pt.y < p.y + 0.35) continue;                              // below the knee = ground/feet, not a sight-line block
+          const own = isPlayerBody(pt);
+          if (own) continue;                                            // the hero himself, not a blocker
           const nm = (h.object && (h.object.name || (h.object.parent && h.object.parent.name))) || '';
           blocked++;
           hits.push({ ndc: [nx, ny], at: [num(pt.x), num(pt.y), num(pt.z)], dist_m: num(dist), through: String(nm).slice(0, 24) });
@@ -482,6 +688,8 @@ const INIT_PROBES = () => {
           const pt = h.point; if (!pt) continue;
           const d = Math.hypot(cam.x - pt.x, cam.y - pt.y, cam.z - pt.z);
           if (d > dist + 0.9) continue;                                // past him
+          const pp = window.__WOW_DEBUG__.state().player;
+          if (pp && Math.hypot(pt.x - pp.x, pt.z - pp.z) < 0.95 && pt.y > pp.y - 0.4 && pt.y < pp.y + 2.2) continue;
           first = { at: [num(pt.x), num(pt.y), num(pt.z)], dist_m: num(d), through: String((h.object && (h.object.name || (h.object.parent && h.object.parent.name))) || '').slice(0, 24) };
           break;
         }
@@ -676,6 +884,12 @@ function makeDriver(page) {
   d.pose = (x, z, fx, fz, pitch, dist) => call('__qaSetPose', x, z, fx, fz, pitch === undefined ? null : pitch, dist === undefined ? null : dist);
   d.cam = (yaw, pitch, dist) => call('__qaCamPose', yaw === undefined ? null : yaw, pitch === undefined ? null : pitch, dist === undefined ? null : dist);
   d.mobNear = (hint) => call('__qaMobNear', hint || null);
+  d.audio = () => call('__qaAudio');
+  d.audioStatus = () => call('__qaAudioStatus');
+  d.audioRms = () => call('__qaAudioRms');
+  d.audioStart = () => call('__qaAudioStart');
+  d.audioStop = () => call('__qaAudioStop');
+  d.worldY = (x, z) => call('__qaWorldY', x, z);
   d.bands = () => call('__qaBands');
   d.mobHead = (kind) => call('__qaMobHead', kind || null);
   d.mobById = (id) => call('__qaMobById', id);
@@ -1181,7 +1395,14 @@ BEAT_DEFS.defias = {
       const head = await ctx.d.mobHead(mob.kind);
       const st = await ctx.d.state();
       const cam = st && st.camera;
-      stops.push({ label, off: +ctx.rec.offset().toFixed(2), player: { x: +(px).toFixed(1), z: +(pz).toFixed(1) },
+      // where the HEAD actually lands on screen at this stop, so a frame can be pulled at
+      // any named angle later (the pair's "exact same angle" card is then provable)
+      const wy = await ctx.d.worldY(mob.x, mob.z);
+      const hy = (wy && typeof wy.heightAt === 'number' ? wy.heightAt : 0) + 1.70;
+      const hsp = await ctx.d.screenPos(mob.x, hy, mob.z);
+      stops.push({ label, off: +ctx.rec.offset().toFixed(2), head_world_y: num2(hy),
+        head_screen: hsp && hsp.inFront ? { x: Math.round(hsp.x), y: Math.round(hsp.y) } : null,
+        player: { x: +(px).toFixed(1), z: +(pz).toFixed(1) },
         camera: cam ? { x: num2(cam.x), y: num2(cam.y), z: num2(cam.z), to_mob_m: num2(Math.hypot(cam.x - mob.x, cam.y - 1.7, cam.z - mob.z)) } : null,
         head });
     };
@@ -1208,7 +1429,15 @@ BEAT_DEFS.defias = {
     await shoot('after walk-past', mob.x + 0.4, mob.z - 2.8, 0.22, 2.6);
     const censuses = [].concat(stops.map((s) => s.head), live.map((l) => l.head)).filter((h) => h && h.found);
     return {
-      marks: { start: 0, end: ctx.rec.offset(), still: Math.min(ctx.rec.offset() - 1, holdAt) },
+      marks: { start: 0, end: ctx.rec.offset(), still: Math.min(ctx.rec.offset() - 1, holdAt),
+        // the primary still gets a matching detail card on the head itself
+        still_zoom: (stops[0] && stops[0].head_screen)
+          ? { cx: stops[0].head_screen.x, cy: stops[0].head_screen.y, half: 110 } : null },
+      // one card per stop, full frame + head crop, pulled from THIS take at each stop's own
+      // timestamp — that is what makes "the same angle, before vs after" checkable
+      angle_cards: stops.filter((s) => s.head_screen).map((s) => ({
+        at: s.off, cx: s.head_screen.x, cy: s.head_screen.y, half: 110, label: s.label,
+      })),
       notes: {
         subject: mob, why_this_take: 'head-on close-up, then 5 orbit stops and a strafe past; every stop re-runs the head-height mesh census',
         orbit_stops: stops, strafe_samples: live.slice(0, 14),
@@ -1510,10 +1739,13 @@ BEAT_DEFS.loot3 = {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_BIN || '/usr/bin/chromium', headless: true,
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader',
-      '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--mute-audio'],
+      '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--mute-audio',
+      // the audio tap needs the AudioContext to reach 'running' without a real gesture
+      '--autoplay-policy=no-user-gesture-required'],
   });
   const context = await browser.newContext({ viewport: { width: W, height: H } });
   await context.addInitScript(INIT_COUNTERS);
+  await context.addInitScript(INIT_AUDIO_TAP);
   await context.addInitScript(INIT_PROBES);
   const page = await context.newPage();
   const errors = [];
@@ -1573,11 +1805,40 @@ BEAT_DEFS.loot3 = {
       ctx.prepResult = out.prep;                       // beats may need what prep discovered (e.g. which mob id)
       const rec = await startRec(page, context, name);
       ctx.rec = rec; out.rec = rec;
+      // Master-bus recorder running alongside the screencast. CDP screencast is video-only,
+      // so a real soundtrack has to come from the page (INIT_AUDIO_TAP). Fail-open: no tap
+      // on a pre-audio build, and the row then says so.
+      const aStat = await d.audioStatus().catch(() => null);
+      const aStart = (aStat && aStat.stream) ? await d.audioStart().catch((e) => ({ ok: false, reason: String(e).slice(0, 90) }))
+        : { ok: false, reason: 'no tapped master bus at beat start (no AudioContext connected to a destination)' };
+      rec.audioStartWallMs = Date.now();
+      out.audio_capture = { tap: aStat, recorder_start: aStart };
       const res = await def.act(ctx);
+      out.audio_level_at_end = await d.audioRms().catch(() => null);
+      out.audio_build = await d.audio().catch(() => null);
       out.notes = res.notes || {};
       out.marks = { start: +(res.marks.start || 0).toFixed(2), end: +(res.marks.end || 0).toFixed(2), still: +(res.marks.still || 0).toFixed(2) };
       out.raf_stalls = advance.stalls.slice(stallBase);
       const cap = await stopRec(rec);
+      // stop the master-bus recorder at the same instant the screencast stops, and write the
+      // track where encodeBeat looks for it (OUT/audio/<beat>.<ext>)
+      try {
+        const aStop = await d.audioStop().catch((e) => ({ ok: false, reason: String(e).slice(0, 90) }));
+        out.audio_capture = out.audio_capture || {};
+        out.audio_capture.sync_offset_ms = (typeof rec.audioStartWallMs === 'number' && rec.walls.length)
+          ? Math.round(rec.audioStartWallMs - rec.walls[0] * 1000) : null;
+        if (aStop && aStop.ok && aStop.b64) {
+          const ext = /ogg/.test(aStop.mime || '') ? 'ogg' : 'webm';
+          const adir = path.join(OUT, 'audio');
+          fs.mkdirSync(adir, { recursive: true });
+          fs.writeFileSync(path.join(adir, `${name}.${ext}`), Buffer.from(aStop.b64, 'base64'));
+          out.audio_capture.recorder_stop = { ok: true, bytes: aStop.bytes, mime: aStop.mime,
+            record_s: aStop.record_s, file: `audio/${name}.${ext}` };
+        } else {
+          out.audio_capture.recorder_stop = aStop || { ok: false, reason: 'audioStop returned nothing' };
+        }
+        out.audio_level_final = await d.audioRms().catch(() => null);
+      } catch (e) { out.audio_capture = Object.assign(out.audio_capture || {}, { audio_stop_error: String(e).slice(0, 120) }); }
       const fpsInfo = captureFps(rec);
       out.capture = fpsInfo;
       const fps = fpsInfo.fps_capture || 4;
@@ -1612,7 +1873,27 @@ BEAT_DEFS.loot3 = {
           };
           out.ok = !!(out.verify.duration_s >= MIN_S * 0.6 && out.verify.size_bytes < MAX_MB * 1024 * 1024
             && out.verify.codec === 'h264' && out.verify.pix_fmt === 'yuv420p');
-          out.audio = enc.audio;
+          out.audio_stream = as[0] ? {
+            codec_name: as[0].codec_name || null, sample_rate: as[0].sample_rate || null,
+            channels: as[0].channels || null, channel_layout: as[0].channel_layout || null,
+            bit_rate_bps: as[0].bit_rate ? +as[0].bit_rate : null, duration_s: as[0].duration ? +parseFloat(as[0].duration).toFixed(2) : null,
+          } : null;
+          out.audio_level = as.length ? audioLevelOf(enc.video_path) : null;
+          // The row's audio cell, three honest states — and the level number decides
+          // 'present' from 'a silent carrier', which the contract forbids shipping.
+          if (as.length) {
+            const lvl = out.audio_level || {};
+            out.audio = `present (${out.audio_stream.codec_name} ${out.audio_stream.sample_rate} Hz ${out.audio_stream.channels}ch, `
+              + `mean ${lvl.mean_db == null ? '?' : lvl.mean_db + ' dB'} / max ${lvl.max_db == null ? '?' : lvl.max_db + ' dB'}`
+              + (lvl.silent_carrier ? ', SILENT CARRIER' : '') + `, muxed from ${enc.audio_track})`;
+            if (lvl.silent_carrier) out.audio_warning = 'a track was muxed but it carries no signal';
+          } else if (out.audio_build && out.audio_build.present) {
+            out.audio = 'none (this build HAS an AudioEngine but the capture produced no track — see audio_capture)';
+          } else if (enc.audio_track) {
+            out.audio = `none (a track existed at ${enc.audio_track} but the encode did not mux one)`;
+          } else {
+            out.audio = 'none (lane not landed)';
+          }
           // contact sheet + still FROM the mp4
           const sheet = contactSheet(name, enc.video_path, `${name} — ${def.feature} (${out.verify.duration_s}s @ ${fps} fps)`);
           out.sheet = sheet;
@@ -1621,6 +1902,21 @@ BEAT_DEFS.loot3 = {
           const stillAt = (rawStill < 0.2 || rawStill > durV - 0.3) ? +(durV * 0.5).toFixed(2) : rawStill;
           if (stillAt !== rawStill) out.still_note = `marks.still (${out.marks.still}s) fell outside the encoded window → mid-clip frame used`;
           out.still = stillFromVideo(name, enc.video_path, Math.max(0, Math.min(durV - 0.3, stillAt)));
+          // a beat that knows the defect is small on screen can ask for a matching detail
+          // card — cropped out of the SAME encoded frame at the SAME timestamp, never a
+          // separate screenshot run.
+          if (out.still && out.still.ok && out.marks && out.marks.still_zoom) {
+            const z = out.marks.still_zoom;
+            if (typeof z.cx === 'number' && typeof z.cy === 'number') {
+              out.zoom = zoomFromVideo(name, enc.video_path, Math.max(0, Math.min(durV - 0.3, stillAt)),
+                z.cx, z.cy, z.half || 130);
+            }
+          }
+          // every angle the beat stopped at gets its own card (full + crop) at ITS OWN
+          // timestamp, so a pair can be compared angle by angle instead of frame by hope
+          if (Array.isArray(res.angle_cards) && res.angle_cards.length) {
+            out.angle_cards = angleCards(name, enc.video_path, ws, res.angle_cards);
+          }
           out.ok = !!(out.ok && sheet.ok);
           fs.rmSync(rec.dir, { recursive: true, force: true });      // frames are NOT evidence
           out.frames_retained = false;

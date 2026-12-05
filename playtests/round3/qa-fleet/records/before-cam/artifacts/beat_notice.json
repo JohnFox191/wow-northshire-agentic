@@ -1,0 +1,307 @@
+{
+  "beat": "notice",
+  "build": "f181f65",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "out": {
+    "feature": "§6 UI notice routing (Auto-quality → quiet Info channel)",
+    "boot_reboot": {
+      "from": "&tier=low",
+      "to": "unlocked",
+      "build": "f181f65",
+      "phase": "play"
+    },
+    "prep": {
+      "tier_before": {
+        "tier": "minimal",
+        "fps": 6,
+        "grass": false,
+        "lowFx": true
+      },
+      "chat_before": {
+        "tabs": [
+          {
+            "id": "all",
+            "label": "All",
+            "active": true
+          },
+          {
+            "id": "general",
+            "label": "General",
+            "active": false
+          },
+          {
+            "id": "combat",
+            "label": "Combat",
+            "active": false
+          },
+          {
+            "id": "loot",
+            "label": "Loot",
+            "active": false
+          }
+        ],
+        "visible_log": [
+          "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+          "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+          "Auto-quality: minimal (render 40%, far 160, dressing thinned)",
+          "A Threat Within — speak with Deputy Willem at the gate."
+        ],
+        "char_len": 300,
+        "auto_quality_visible": true,
+        "info_tab_present": false
+      }
+    },
+    "notes": {
+      "steps": [
+        {
+          "off": 0.8,
+          "after": "governor stepped down on its own",
+          "snapshot": {
+            "tabs": [
+              {
+                "id": "all",
+                "label": "All",
+                "active": true
+              },
+              {
+                "id": "general",
+                "label": "General",
+                "active": false
+              },
+              {
+                "id": "combat",
+                "label": "Combat",
+                "active": false
+              },
+              {
+                "id": "loot",
+                "label": "Loot",
+                "active": false
+              }
+            ],
+            "visible_log": [
+              "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+              "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+              "Auto-quality: minimal (render 40%, far 160, dressing thinned)",
+              "A Threat Within — speak with Deputy Willem at the gate."
+            ],
+            "char_len": 300,
+            "auto_quality_visible": true,
+            "info_tab_present": false
+          }
+        },
+        {
+          "off": 2.09,
+          "after": "setTier(minimal)",
+          "tab": "all (default)",
+          "snapshot": {
+            "tabs": [
+              {
+                "id": "all",
+                "label": "All",
+                "active": true
+              },
+              {
+                "id": "general",
+                "label": "General",
+                "active": false
+              },
+              {
+                "id": "combat",
+                "label": "Combat",
+                "active": false
+              },
+              {
+                "id": "loot",
+                "label": "Loot",
+                "active": false
+              }
+            ],
+            "visible_log": [
+              "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+              "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+              "Auto-quality: minimal (render 40%, far 160, dressing thinned)",
+              "A Threat Within — speak with Deputy Willem at the gate."
+            ],
+            "char_len": 300,
+            "auto_quality_visible": true,
+            "info_tab_present": false
+          }
+        },
+        {
+          "off": 5.9,
+          "after": "setTier(full)",
+          "tab": "all",
+          "snapshot": {
+            "tabs": [
+              {
+                "id": "all",
+                "label": "All",
+                "active": true
+              },
+              {
+                "id": "general",
+                "label": "General",
+                "active": false
+              },
+              {
+                "id": "combat",
+                "label": "Combat",
+                "active": false
+              },
+              {
+                "id": "loot",
+                "label": "Loot",
+                "active": false
+              }
+            ],
+            "visible_log": [
+              "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+              "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+              "Auto-quality: minimal (render 40%, far 160, dressing thinned)",
+              "A Threat Within — speak with Deputy Willem at the gate.",
+              "Auto-quality: restored to full quality"
+            ],
+            "char_len": 339,
+            "auto_quality_visible": true,
+            "info_tab_present": false
+          }
+        }
+      ],
+      "natural_governor_notice": {
+        "off": 0.8,
+        "snapshot": {
+          "tabs": [
+            {
+              "id": "all",
+              "label": "All",
+              "active": true
+            },
+            {
+              "id": "general",
+              "label": "General",
+              "active": false
+            },
+            {
+              "id": "combat",
+              "label": "Combat",
+              "active": false
+            },
+            {
+              "id": "loot",
+              "label": "Loot",
+              "active": false
+            }
+          ],
+          "visible_log": [
+            "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+            "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+            "Auto-quality: minimal (render 40%, far 160, dressing thinned)",
+            "A Threat Within — speak with Deputy Willem at the gate."
+          ],
+          "char_len": 300,
+          "auto_quality_visible": true,
+          "info_tab_present": false
+        }
+      },
+      "tier_after": {
+        "tier": "full",
+        "fps": 3,
+        "grass": true,
+        "lowFx": false
+      },
+      "info_tab_clicked": false,
+      "tabs_present": [
+        "all",
+        "general",
+        "combat",
+        "loot"
+      ],
+      "auto_quality_visible_on_all": true,
+      "auto_quality_visible_on_info": false,
+      "info_tab_present": false,
+      "info_log": null,
+      "all_log_after_notices": [
+        "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+        "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+        "Auto-quality: minimal (render 40%, far 160, dressing thinned)",
+        "A Threat Within — speak with Deputy Willem at the gate.",
+        "Auto-quality: restored to full quality"
+      ],
+      "notice_lines_in_all": [
+        "Auto-quality: minimal (render 40%, far 160, dressing thinned)",
+        "Auto-quality: restored to full quality"
+      ]
+    },
+    "marks": {
+      "start": 0,
+      "end": 7.69,
+      "still": 4.69
+    },
+    "raf_stalls": [],
+    "capture": {
+      "frames": 25,
+      "fps_capture": 3.5,
+      "fps_capture_raw": 3.48,
+      "fps_basis": "cdp_frame_timestamps",
+      "capture_s": 6.9
+    },
+    "window": {
+      "start": 0,
+      "end": 7.69,
+      "note": null
+    },
+    "encode": {
+      "ok": true,
+      "video_path": "/app/artifacts/notice.mp4",
+      "video_bytes": 202677,
+      "crf": 28,
+      "fps": 3.5,
+      "ss": 0,
+      "target_duration_s": 8,
+      "audio_track": null,
+      "audio": "none (lane not landed)",
+      "attempts": [
+        {
+          "crf": 28,
+          "bytes": 202677
+        }
+      ],
+      "cmd": "ffmpeg -hide_banner -loglevel error -y -framerate 3.5 -i frames/frame_%04d.jpg -ss 0.00 -t 8.00 -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -movflags +faststart \"/app/artifacts/notice.mp4\""
+    },
+    "verify": {
+      "duration_s": 7.14,
+      "size_bytes": 202677,
+      "codec": "h264",
+      "pix_fmt": "yuv420p",
+      "width": 1280,
+      "height": 720,
+      "streams": 1,
+      "audio_streams": 0,
+      "faststart": true
+    },
+    "ok": true,
+    "audio": "none (lane not landed)",
+    "sheet": {
+      "ok": true,
+      "contact_sheet_path": "/app/artifacts/notice_sheet.jpg",
+      "contact_sheet_bytes": 184117,
+      "quality_step": null,
+      "tool": "montage",
+      "tiles": 7,
+      "font": "DejaVu-Sans",
+      "titled": true
+    },
+    "still": {
+      "ok": true,
+      "still_path": "/app/artifacts/notice_still.jpg",
+      "still_bytes": 114133,
+      "still_at_s": 4.69,
+      "width": 1280,
+      "height": 720,
+      "over_1_5mb": false
+    },
+    "frames_retained": false,
+    "beat_wall_s": 21.3
+  }
+}

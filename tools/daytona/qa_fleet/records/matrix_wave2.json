@@ -17,7 +17,7 @@
     "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/chars-after",
     "budget": "30m",
     "scenario_timeout": 1200,
-    "env": { "REC_BEATS": "silhouette", "REC_LABEL": "after (art-forma-characters 3cdbeec, hero/NPC .glb kit)" }
+    "env": { "REC_BEATS": "silhouette", "REC_LABEL": "after (art-forma-characters 3cdbeec, hero/NPC .glb kit; merged into main at d0adb46)" }
   },
   {
     "name": "qa3-rec-interior-after",
@@ -37,6 +37,6 @@
     "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/main-defias",
     "budget": "30m",
     "scenario_timeout": 1200,
-    "env": { "REC_BEATS": "defias", "REC_LABEL": "main-side P1 BEFORE record (0bb2929 shipping tree; gearForMob bandanaHood + Enemy bandana both live) — fix pending, owner notified" }
+    "env": { "REC_BEATS": "defias", "REC_LABEL": "BEFORE record of the main-side double-headwear P1 on the shipping tree 0bb2929 (lane art-forma-characters, status NOT FIXED)" }
   }
 ]

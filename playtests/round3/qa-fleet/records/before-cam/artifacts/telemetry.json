@@ -1,0 +1,4031 @@
+{
+  "scenario": "rec_capture",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "url_used": "http://127.0.0.1:4173/?nosave=1&tier=low",
+  "tier_policy": {
+    "locked_tier_low_for": "sign,parapet",
+    "unlocked_for": "notice",
+    "why": "a locked tier keeps a before/after pair from differing because one build’s governor stepped down mid-take; §6 needs the governor free because its own downgrade is the trigger"
+  },
+  "served_bundle": "./assets/index-66RvGKhS.js",
+  "page_build": "f181f65",
+  "boot": {
+    "phase": "play",
+    "gate": ".boot-go #1",
+    "ready": true,
+    "build": "f181f65"
+  },
+  "webgl_renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "ffmpeg": true,
+  "missing_bins": [],
+  "crf": 28,
+  "max_mb": 14,
+  "every_nth_frame": 1,
+  "jpeg_q": 72,
+  "beats_requested": [
+    "sign",
+    "parapet",
+    "notice"
+  ],
+  "viewport": "1280x720",
+  "beats": {
+    "sign": {
+      "feature": "§2 Abbey sign camera slam",
+      "prep": {
+        "start": {
+          "x": 0,
+          "z": 44
+        },
+        "board": {
+          "gate_ground_y": 0.77,
+          "camera": {
+            "x": 0,
+            "y": 3.2,
+            "z": 51.9
+          },
+          "boards": {
+            "old_board_f181f65": {
+              "declared": {
+                "w": 3.6,
+                "h": 1.5,
+                "centre_y_above_ground": 3.2
+              },
+              "corners_in_front": 8,
+              "screen_coverage_pct": 0.6,
+              "screen_w_px": 112,
+              "screen_h_px": 48,
+              "centre_offset_px": 194,
+              "cam_to_board_m": 23.493
+            },
+            "new_board_f658ba7": {
+              "declared": {
+                "w": 3.4,
+                "h": 1.1,
+                "centre_y_above_ground": 4.7
+              },
+              "corners_in_front": 8,
+              "screen_coverage_pct": 0.4,
+              "screen_w_px": 106,
+              "screen_h_px": 37,
+              "centre_offset_px": 243,
+              "cam_to_board_m": 23.589
+            }
+          },
+          "board_projection": "declared_from_source_both_projected",
+          "primary_coverage_pct": 0.6
+        },
+        "willem": {
+          "willem": {
+            "x": 706,
+            "y": 194,
+            "inFront": true,
+            "in_bounds": true,
+            "distance_m": 27.021,
+            "first_hit": {
+              "at": [
+                1.87,
+                3.099,
+                31.7
+              ],
+              "dist_m": 20.287,
+              "through": "abbey_2"
+            },
+            "occluded": true
+          }
+        }
+      },
+      "notes": {
+        "route": "road z44 → through arch → HOLD slam pose (0,21) aiming (0,16) → back out",
+        "trace_points": 31,
+        "trace": [
+          {
+            "t": 12.46360000038147,
+            "x": 0,
+            "y": -0.26,
+            "z": 44,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 3.2,
+              "z": 51.9
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 14.49489999961853,
+            "x": 0,
+            "y": -0.14,
+            "z": 41.92,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 3.3,
+              "z": 50.3
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 14.895799999237061,
+            "x": 0,
+            "y": -0.09,
+            "z": 40.97,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 3.4,
+              "z": 49.4
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 15.45939999961853,
+            "x": 0,
+            "y": -0.03,
+            "z": 39.93,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 3.4,
+              "z": 48.3
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 16.15879999923706,
+            "x": 0,
+            "y": 0.03,
+            "z": 38.89,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 3.5,
+              "z": 47.3
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 16.75820000076294,
+            "x": 0,
+            "y": 0.08,
+            "z": 37.85,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 3.5,
+              "z": 46.3
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 17.35820000076294,
+            "x": 0,
+            "y": 0.14,
+            "z": 36.81,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 3.6,
+              "z": 45.2
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 18.05360000038147,
+            "x": 0,
+            "y": 0.2,
+            "z": 35.77,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 3.7,
+              "z": 44.2
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 18.66460000038147,
+            "x": 0,
+            "y": 0.26,
+            "z": 34.73,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 3.7,
+              "z": 43.1
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 19.35429999923706,
+            "x": 0,
+            "y": 0.31,
+            "z": 33.69,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 3.8,
+              "z": 42.1
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 20.054,
+            "x": 0,
+            "y": 0.37,
+            "z": 32.65,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 3.8,
+              "z": 41.1
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 21.07410000038147,
+            "x": 0,
+            "y": 0.45,
+            "z": 31.09,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 3.9,
+              "z": 39.5
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 21.855600000381468,
+            "x": 0,
+            "y": 0.5,
+            "z": 30.05,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4,
+              "z": 38.5
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 22.55589999961853,
+            "x": 0,
+            "y": 0.55,
+            "z": 29.01,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4,
+              "z": 37.4
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 23.26560000038147,
+            "x": 0,
+            "y": 0.77,
+            "z": 27.97,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.2,
+              "z": 36.4
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 24.062700000762938,
+            "x": 0,
+            "y": 1.11,
+            "z": 26.93,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.5,
+              "z": 35.3
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 24.85479999923706,
+            "x": 0,
+            "y": 1.45,
+            "z": 25.89,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.8,
+              "z": 34.3
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 25.6545,
+            "x": 0,
+            "y": 1.45,
+            "z": 24.85,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.9,
+              "z": 33.3
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 26.55889999961853,
+            "x": 0,
+            "y": 1.45,
+            "z": 23.81,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.9,
+              "z": 32.2
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 27.48079999923706,
+            "x": 0,
+            "y": 1.45,
+            "z": 22.77,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.9,
+              "z": 31.2
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 28.38139999961853,
+            "x": 0,
+            "y": 1.45,
+            "z": 21.73,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.9,
+              "z": 30.1
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 34.75570000076294,
+            "x": 0,
+            "y": 1.45,
+            "z": 21,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.9,
+              "z": 28.8
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 37.05479999923706,
+            "x": 0,
+            "y": 1.45,
+            "z": 24.04,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.9,
+              "z": 16.7
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 37.76220000076294,
+            "x": 0,
+            "y": 1.45,
+            "z": 25.08,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.9,
+              "z": 17
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 38.65389999961853,
+            "x": 0,
+            "y": 1.45,
+            "z": 26.12,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.9,
+              "z": 17.8
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 39.45479999923706,
+            "x": 0,
+            "y": 1.29,
+            "z": 27.16,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.9,
+              "z": 18.8
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 40.25489999961853,
+            "x": 0,
+            "y": 0.95,
+            "z": 28.2,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.6,
+              "z": 19.8
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 40.95470000076294,
+            "x": 0,
+            "y": 0.54,
+            "z": 29.24,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.2,
+              "z": 20.8
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 41.75839999961853,
+            "x": 0,
+            "y": 0.49,
+            "z": 30.28,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4,
+              "z": 21.9
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 42.45439999961853,
+            "x": 0,
+            "y": 0.44,
+            "z": 31.32,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4,
+              "z": 22.9
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 43.2555,
+            "x": 0,
+            "y": 0.38,
+            "z": 32.36,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 3.9,
+              "z": 24
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          }
+        ],
+        "sight_line": [
+          {
+            "label": "start-road-z44",
+            "off": 0.51,
+            "z": 44,
+            "probe": "grid-5x5",
+            "cam_to_player_m": 8.624,
+            "rays_total": 25,
+            "rays_blocked": 1,
+            "blocked_pct": 4,
+            "blockers": [
+              {
+                "ndc": [
+                  0,
+                  0
+                ],
+                "at": [
+                  -0.022,
+                  1.329,
+                  44.155
+                ],
+                "dist_m": 7.968,
+                "through": ""
+              }
+            ]
+          },
+          {
+            "label": "approach-z34",
+            "off": 7.92,
+            "z": 32.13,
+            "probe": "grid-5x5",
+            "cam_to_player_m": 9.12,
+            "rays_total": 25,
+            "rays_blocked": 1,
+            "blocked_pct": 4,
+            "blockers": [
+              {
+                "ndc": [
+                  0,
+                  0
+                ],
+                "at": [
+                  0,
+                  1.8,
+                  32.79
+                ],
+                "dist_m": 8.547,
+                "through": ""
+              }
+            ]
+          },
+          {
+            "label": "approach-z30",
+            "off": 11.1,
+            "z": 27.97,
+            "probe": "grid-5x5",
+            "cam_to_player_m": 9.101,
+            "rays_total": 25,
+            "rays_blocked": 10,
+            "blocked_pct": 40,
+            "blockers": [
+              {
+                "ndc": [
+                  -0.8,
+                  -0.4
+                ],
+                "at": [
+                  -4.531,
+                  1.5,
+                  30.733
+                ],
+                "dist_m": 7.742,
+                "through": "abbey"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  -0.8
+                ],
+                "at": [
+                  -1.552,
+                  1.5,
+                  32.718
+                ],
+                "dist_m": 4.823,
+                "through": "abbey"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  -0.4
+                ],
+                "at": [
+                  -2.266,
+                  1.5,
+                  30.733
+                ],
+                "dist_m": 6.674,
+                "through": "abbey"
+              },
+              {
+                "ndc": [
+                  0,
+                  -0.8
+                ],
+                "at": [
+                  0,
+                  1.5,
+                  32.718
+                ],
+                "dist_m": 4.566,
+                "through": "abbey"
+              },
+              {
+                "ndc": [
+                  0,
+                  -0.4
+                ],
+                "at": [
+                  0,
+                  1.5,
+                  30.733
+                ],
+                "dist_m": 6.277,
+                "through": "abbey"
+              },
+              {
+                "ndc": [
+                  0,
+                  0
+                ],
+                "at": [
+                  0,
+                  2.173,
+                  28.12
+                ],
+                "dist_m": 8.525,
+                "through": ""
+              },
+              {
+                "ndc": [
+                  0,
+                  0.40000000000000013
+                ],
+                "at": [
+                  0,
+                  3.919,
+                  28.48
+                ],
+                "dist_m": 7.925,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  -0.8
+                ],
+                "at": [
+                  1.552,
+                  1.5,
+                  32.718
+                ],
+                "dist_m": 4.823,
+                "through": "abbey"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  -0.4
+                ],
+                "at": [
+                  2.266,
+                  1.5,
+                  30.733
+                ],
+                "dist_m": 6.674,
+                "through": "abbey"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  -0.4
+                ],
+                "at": [
+                  4.531,
+                  1.5,
+                  30.733
+                ],
+                "dist_m": 7.742,
+                "through": "abbey"
+              }
+            ]
+          },
+          {
+            "label": "approach-z26",
+            "off": 13.55,
+            "z": 24.85,
+            "probe": "grid-5x5",
+            "cam_to_player_m": 9.127,
+            "rays_total": 25,
+            "rays_blocked": 11,
+            "blocked_pct": 44,
+            "blockers": [
+              {
+                "ndc": [
+                  -0.8,
+                  -0.8
+                ],
+                "at": [
+                  -1.655,
+                  3.47,
+                  31.305
+                ],
+                "dist_m": 2.961,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  -0.8,
+                  0
+                ],
+                "at": [
+                  -1.6,
+                  4.392,
+                  31.156
+                ],
+                "dist_m": 2.723,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  -0.8,
+                  0.40000000000000013
+                ],
+                "at": [
+                  -3.568,
+                  4.735,
+                  28.336
+                ],
+                "dist_m": 6.116,
+                "through": "abbey_12"
+              },
+              {
+                "ndc": [
+                  -0.8,
+                  0.8
+                ],
+                "at": [
+                  -3.476,
+                  5.689,
+                  28.23
+                ],
+                "dist_m": 6.198,
+                "through": "abbey_4"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  0.40000000000000013
+                ],
+                "at": [
+                  -1.681,
+                  4.745,
+                  28.621
+                ],
+                "dist_m": 4.974,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0,
+                  0
+                ],
+                "at": [
+                  0,
+                  3.737,
+                  28.48
+                ],
+                "dist_m": 4.958,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  0.40000000000000013
+                ],
+                "at": [
+                  1.681,
+                  4.745,
+                  28.621
+                ],
+                "dist_m": 4.974,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  -0.8
+                ],
+                "at": [
+                  1.655,
+                  3.47,
+                  31.305
+                ],
+                "dist_m": 2.961,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  0
+                ],
+                "at": [
+                  1.6,
+                  4.392,
+                  31.156
+                ],
+                "dist_m": 2.723,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  0.40000000000000013
+                ],
+                "at": [
+                  3.568,
+                  4.735,
+                  28.336
+                ],
+                "dist_m": 6.116,
+                "through": "abbey_12"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  0.8
+                ],
+                "at": [
+                  3.476,
+                  5.689,
+                  28.23
+                ],
+                "dist_m": 6.198,
+                "through": "abbey_4"
+              }
+            ]
+          },
+          {
+            "label": "in-the-arch",
+            "off": 17.72,
+            "z": 21.73,
+            "probe": "grid-5x5",
+            "cam_to_player_m": 8.593,
+            "rays_total": 25,
+            "rays_blocked": 25,
+            "blocked_pct": 100,
+            "blockers": [
+              {
+                "ndc": [
+                  -0.8,
+                  -0.8
+                ],
+                "at": [
+                  -0.993,
+                  4.076,
+                  28.48
+                ],
+                "dist_m": 1.709,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  -0.8,
+                  -0.4
+                ],
+                "at": [
+                  -0.939,
+                  4.379,
+                  28.48
+                ],
+                "dist_m": 1.552,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  -0.8,
+                  0
+                ],
+                "at": [
+                  -0.891,
+                  4.651,
+                  28.48
+                ],
+                "dist_m": 1.453,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  -0.8,
+                  0.40000000000000013
+                ],
+                "at": [
+                  -0.942,
+                  4.892,
+                  28.35
+                ],
+                "dist_m": 1.565,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  -0.8,
+                  0.8
+                ],
+                "at": [
+                  -0.898,
+                  5.139,
+                  28.35
+                ],
+                "dist_m": 1.557,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  -0.8
+                ],
+                "at": [
+                  -0.496,
+                  4.076,
+                  28.48
+                ],
+                "dist_m": 1.477,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  -0.4
+                ],
+                "at": [
+                  -0.469,
+                  4.379,
+                  28.48
+                ],
+                "dist_m": 1.321,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  0
+                ],
+                "at": [
+                  -0.445,
+                  4.651,
+                  28.48
+                ],
+                "dist_m": 1.231,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  0.40000000000000013
+                ],
+                "at": [
+                  -0.471,
+                  4.892,
+                  28.35
+                ],
+                "dist_m": 1.336,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  0.8
+                ],
+                "at": [
+                  -0.449,
+                  5.139,
+                  28.35
+                ],
+                "dist_m": 1.349,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0,
+                  -0.8
+                ],
+                "at": [
+                  0,
+                  4.076,
+                  28.48
+                ],
+                "dist_m": 1.391,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0,
+                  -0.4
+                ],
+                "at": [
+                  0,
+                  4.379,
+                  28.48
+                ],
+                "dist_m": 1.235,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0,
+                  0
+                ],
+                "at": [
+                  0,
+                  4.651,
+                  28.48
+                ],
+                "dist_m": 1.147,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0,
+                  0.40000000000000013
+                ],
+                "at": [
+                  0,
+                  4.892,
+                  28.35
+                ],
+                "dist_m": 1.25,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0,
+                  0.8
+                ],
+                "at": [
+                  0,
+                  5.139,
+                  28.35
+                ],
+                "dist_m": 1.273,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  -0.8
+                ],
+                "at": [
+                  0.496,
+                  4.076,
+                  28.48
+                ],
+                "dist_m": 1.477,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  -0.4
+                ],
+                "at": [
+                  0.469,
+                  4.379,
+                  28.48
+                ],
+                "dist_m": 1.321,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  0
+                ],
+                "at": [
+                  0.445,
+                  4.651,
+                  28.48
+                ],
+                "dist_m": 1.231,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  0.40000000000000013
+                ],
+                "at": [
+                  0.471,
+                  4.892,
+                  28.35
+                ],
+                "dist_m": 1.336,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  0.8
+                ],
+                "at": [
+                  0.449,
+                  5.139,
+                  28.35
+                ],
+                "dist_m": 1.349,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  -0.8
+                ],
+                "at": [
+                  0.993,
+                  4.076,
+                  28.48
+                ],
+                "dist_m": 1.709,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  -0.4
+                ],
+                "at": [
+                  0.939,
+                  4.379,
+                  28.48
+                ],
+                "dist_m": 1.552,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  0
+                ],
+                "at": [
+                  0.891,
+                  4.651,
+                  28.48
+                ],
+                "dist_m": 1.453,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  0.40000000000000013
+                ],
+                "at": [
+                  0.942,
+                  4.892,
+                  28.35
+                ],
+                "dist_m": 1.565,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  0.8
+                ],
+                "at": [
+                  0.898,
+                  5.139,
+                  28.35
+                ],
+                "dist_m": 1.557,
+                "through": "abbey_2"
+              }
+            ]
+          },
+          {
+            "label": "slam-pose-z21",
+            "off": 20.71,
+            "z": 21,
+            "probe": "grid-5x5",
+            "cam_to_player_m": 8.62,
+            "rays_total": 25,
+            "rays_blocked": 23,
+            "blocked_pct": 92,
+            "blockers": [
+              {
+                "ndc": [
+                  -0.8,
+                  -0.8
+                ],
+                "at": [
+                  -0.32,
+                  4.661,
+                  28.48
+                ],
+                "dist_m": 0.58,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  -0.8,
+                  -0.4
+                ],
+                "at": [
+                  -0.367,
+                  4.72,
+                  28.4
+                ],
+                "dist_m": 0.646,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  -0.8,
+                  0
+                ],
+                "at": [
+                  -1.6,
+                  4.421,
+                  26.759
+                ],
+                "dist_m": 2.716,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  -0.8,
+                  0.40000000000000013
+                ],
+                "at": [
+                  -0.368,
+                  4.921,
+                  28.35
+                ],
+                "dist_m": 0.662,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  -0.8,
+                  0.8
+                ],
+                "at": [
+                  -0.35,
+                  5.017,
+                  28.35
+                ],
+                "dist_m": 0.663,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  -0.8
+                ],
+                "at": [
+                  -0.16,
+                  4.661,
+                  28.48
+                ],
+                "dist_m": 0.509,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  -0.4
+                ],
+                "at": [
+                  -0.184,
+                  4.72,
+                  28.4
+                ],
+                "dist_m": 0.562,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  0.40000000000000013
+                ],
+                "at": [
+                  -0.184,
+                  4.921,
+                  28.35
+                ],
+                "dist_m": 0.58,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  0.8
+                ],
+                "at": [
+                  -0.175,
+                  5.017,
+                  28.35
+                ],
+                "dist_m": 0.589,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0,
+                  -0.8
+                ],
+                "at": [
+                  0,
+                  4.661,
+                  28.48
+                ],
+                "dist_m": 0.483,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0,
+                  -0.4
+                ],
+                "at": [
+                  0,
+                  4.72,
+                  28.4
+                ],
+                "dist_m": 0.531,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0,
+                  0
+                ],
+                "at": [
+                  0,
+                  3.032,
+                  21.14
+                ],
+                "dist_m": 7.982,
+                "through": ""
+              },
+              {
+                "ndc": [
+                  0,
+                  0.40000000000000013
+                ],
+                "at": [
+                  0,
+                  4.921,
+                  28.35
+                ],
+                "dist_m": 0.55,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0,
+                  0.8
+                ],
+                "at": [
+                  0,
+                  5.017,
+                  28.35
+                ],
+                "dist_m": 0.562,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  -0.8
+                ],
+                "at": [
+                  0.16,
+                  4.661,
+                  28.48
+                ],
+                "dist_m": 0.509,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  -0.4
+                ],
+                "at": [
+                  0.184,
+                  4.72,
+                  28.4
+                ],
+                "dist_m": 0.562,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  0.40000000000000013
+                ],
+                "at": [
+                  0.184,
+                  4.921,
+                  28.35
+                ],
+                "dist_m": 0.58,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  0.8
+                ],
+                "at": [
+                  0.175,
+                  5.017,
+                  28.35
+                ],
+                "dist_m": 0.589,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  -0.8
+                ],
+                "at": [
+                  0.32,
+                  4.661,
+                  28.48
+                ],
+                "dist_m": 0.58,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  -0.4
+                ],
+                "at": [
+                  0.367,
+                  4.72,
+                  28.4
+                ],
+                "dist_m": 0.646,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  0
+                ],
+                "at": [
+                  1.6,
+                  4.421,
+                  26.759
+                ],
+                "dist_m": 2.716,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  0.40000000000000013
+                ],
+                "at": [
+                  0.368,
+                  4.921,
+                  28.35
+                ],
+                "dist_m": 0.662,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  0.8
+                ],
+                "at": [
+                  0.35,
+                  5.017,
+                  28.35
+                ],
+                "dist_m": 0.663,
+                "through": "abbey_2"
+              }
+            ]
+          },
+          {
+            "label": "slam-pose-hold",
+            "off": 22.7,
+            "z": 21,
+            "probe": "grid-5x5",
+            "cam_to_player_m": 8.529,
+            "rays_total": 25,
+            "rays_blocked": 23,
+            "blocked_pct": 92,
+            "blockers": [
+              {
+                "ndc": [
+                  -0.8,
+                  -0.8
+                ],
+                "at": [
+                  -0.308,
+                  4.672,
+                  28.48
+                ],
+                "dist_m": 0.499,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  -0.8,
+                  -0.4
+                ],
+                "at": [
+                  -0.367,
+                  4.72,
+                  28.385
+                ],
+                "dist_m": 0.583,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  -0.8,
+                  0
+                ],
+                "at": [
+                  -1.6,
+                  4.42,
+                  26.744
+                ],
+                "dist_m": 2.649,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  -0.8,
+                  0.40000000000000013
+                ],
+                "at": [
+                  -0.357,
+                  4.921,
+                  28.35
+                ],
+                "dist_m": 0.575,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  -0.8,
+                  0.8
+                ],
+                "at": [
+                  -0.34,
+                  5.015,
+                  28.35
+                ],
+                "dist_m": 0.576,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  -0.8
+                ],
+                "at": [
+                  -0.154,
+                  4.672,
+                  28.48
+                ],
+                "dist_m": 0.422,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  -0.4
+                ],
+                "at": [
+                  -0.184,
+                  4.72,
+                  28.385
+                ],
+                "dist_m": 0.488,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  0.40000000000000013
+                ],
+                "at": [
+                  -0.178,
+                  4.921,
+                  28.35
+                ],
+                "dist_m": 0.485,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  0.8
+                ],
+                "at": [
+                  -0.17,
+                  5.015,
+                  28.35
+                ],
+                "dist_m": 0.495,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0,
+                  -0.8
+                ],
+                "at": [
+                  0,
+                  4.672,
+                  28.48
+                ],
+                "dist_m": 0.393,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0,
+                  -0.4
+                ],
+                "at": [
+                  0,
+                  4.72,
+                  28.385
+                ],
+                "dist_m": 0.452,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0,
+                  0
+                ],
+                "at": [
+                  0,
+                  3.035,
+                  21.143
+                ],
+                "dist_m": 7.881,
+                "through": ""
+              },
+              {
+                "ndc": [
+                  0,
+                  0.40000000000000013
+                ],
+                "at": [
+                  0,
+                  4.921,
+                  28.35
+                ],
+                "dist_m": 0.45,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0,
+                  0.8
+                ],
+                "at": [
+                  0,
+                  5.015,
+                  28.35
+                ],
+                "dist_m": 0.464,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  -0.8
+                ],
+                "at": [
+                  0.154,
+                  4.672,
+                  28.48
+                ],
+                "dist_m": 0.422,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  -0.4
+                ],
+                "at": [
+                  0.184,
+                  4.72,
+                  28.385
+                ],
+                "dist_m": 0.488,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  0.40000000000000013
+                ],
+                "at": [
+                  0.178,
+                  4.921,
+                  28.35
+                ],
+                "dist_m": 0.485,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  0.8
+                ],
+                "at": [
+                  0.17,
+                  5.015,
+                  28.35
+                ],
+                "dist_m": 0.495,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  -0.8
+                ],
+                "at": [
+                  0.308,
+                  4.672,
+                  28.48
+                ],
+                "dist_m": 0.499,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  -0.4
+                ],
+                "at": [
+                  0.367,
+                  4.72,
+                  28.385
+                ],
+                "dist_m": 0.583,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  0
+                ],
+                "at": [
+                  1.6,
+                  4.42,
+                  26.744
+                ],
+                "dist_m": 2.649,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  0.40000000000000013
+                ],
+                "at": [
+                  0.357,
+                  4.921,
+                  28.35
+                ],
+                "dist_m": 0.575,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  0.8
+                ],
+                "at": [
+                  0.34,
+                  5.015,
+                  28.35
+                ],
+                "dist_m": 0.576,
+                "through": "abbey_2"
+              }
+            ]
+          },
+          {
+            "label": "back-on-road",
+            "off": 32,
+            "z": 32.36,
+            "probe": "grid-5x5",
+            "cam_to_player_m": 8.704,
+            "rays_total": 25,
+            "rays_blocked": 23,
+            "blocked_pct": 92,
+            "blockers": [
+              {
+                "ndc": [
+                  -0.8,
+                  -0.8
+                ],
+                "at": [
+                  2.737,
+                  1.5,
+                  27.585
+                ],
+                "dist_m": 4.837,
+                "through": "abbey"
+              },
+              {
+                "ndc": [
+                  -0.8,
+                  -0.4
+                ],
+                "at": [
+                  3.99,
+                  1.5,
+                  29.328
+                ],
+                "dist_m": 6.78,
+                "through": "abbey"
+              },
+              {
+                "ndc": [
+                  -0.8,
+                  0
+                ],
+                "at": [
+                  1.64,
+                  3.35,
+                  26.515
+                ],
+                "dist_m": 2.733,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  -0.8,
+                  0.8
+                ],
+                "at": [
+                  1.6,
+                  4.236,
+                  26.679
+                ],
+                "dist_m": 2.804,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  -0.8
+                ],
+                "at": [
+                  1.368,
+                  1.5,
+                  27.585
+                ],
+                "dist_m": 4.217,
+                "through": "abbey"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  -0.4
+                ],
+                "at": [
+                  1.995,
+                  1.5,
+                  29.328
+                ],
+                "dist_m": 5.833,
+                "through": "abbey"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  0
+                ],
+                "at": [
+                  1.361,
+                  3,
+                  27.933
+                ],
+                "dist_m": 3.892,
+                "through": "vfx.flames"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  0.40000000000000013
+                ],
+                "at": [
+                  1.301,
+                  3.749,
+                  27.952
+                ],
+                "dist_m": 3.786,
+                "through": "vfx.flames"
+              },
+              {
+                "ndc": [
+                  -0.4,
+                  0.8
+                ],
+                "at": [
+                  1.381,
+                  4.495,
+                  28.36
+                ],
+                "dist_m": 4.236,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0,
+                  -0.8
+                ],
+                "at": [
+                  0,
+                  1.5,
+                  27.585
+                ],
+                "dist_m": 3.988,
+                "through": "abbey"
+              },
+              {
+                "ndc": [
+                  0,
+                  -0.4
+                ],
+                "at": [
+                  0,
+                  1.5,
+                  29.328
+                ],
+                "dist_m": 5.482,
+                "through": "abbey"
+              },
+              {
+                "ndc": [
+                  0,
+                  0
+                ],
+                "at": [
+                  0,
+                  1.944,
+                  32.215
+                ],
+                "dist_m": 8.056,
+                "through": ""
+              },
+              {
+                "ndc": [
+                  0,
+                  0.40000000000000013
+                ],
+                "at": [
+                  0,
+                  3.734,
+                  28.36
+                ],
+                "dist_m": 3.963,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0,
+                  0.8
+                ],
+                "at": [
+                  0,
+                  4.495,
+                  28.36
+                ],
+                "dist_m": 4.004,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  -0.8
+                ],
+                "at": [
+                  -1.368,
+                  1.5,
+                  27.585
+                ],
+                "dist_m": 4.217,
+                "through": "abbey"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  -0.4
+                ],
+                "at": [
+                  -1.995,
+                  1.5,
+                  29.328
+                ],
+                "dist_m": 5.833,
+                "through": "abbey"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  0
+                ],
+                "at": [
+                  -1.361,
+                  3,
+                  27.933
+                ],
+                "dist_m": 3.892,
+                "through": "vfx.flames"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  0.40000000000000013
+                ],
+                "at": [
+                  -1.301,
+                  3.749,
+                  27.952
+                ],
+                "dist_m": 3.786,
+                "through": "vfx.flames"
+              },
+              {
+                "ndc": [
+                  0.40000000000000013,
+                  0.8
+                ],
+                "at": [
+                  -1.381,
+                  4.495,
+                  28.36
+                ],
+                "dist_m": 4.236,
+                "through": "abbey_13"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  -0.8
+                ],
+                "at": [
+                  -2.737,
+                  1.5,
+                  27.585
+                ],
+                "dist_m": 4.837,
+                "through": "abbey"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  -0.4
+                ],
+                "at": [
+                  -3.99,
+                  1.5,
+                  29.328
+                ],
+                "dist_m": 6.78,
+                "through": "abbey"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  0
+                ],
+                "at": [
+                  -1.64,
+                  3.35,
+                  26.515
+                ],
+                "dist_m": 2.733,
+                "through": "abbey_2"
+              },
+              {
+                "ndc": [
+                  0.8,
+                  0.8
+                ],
+                "at": [
+                  -1.6,
+                  4.236,
+                  26.679
+                ],
+                "dist_m": 2.804,
+                "through": "abbey_2"
+              }
+            ]
+          }
+        ],
+        "blocked_pct_min": 4,
+        "blocked_pct_max": 100,
+        "blocked_pct_at_slam_pose": 92,
+        "slam_pose_blockers": [
+          {
+            "ndc": [
+              -0.8,
+              -0.8
+            ],
+            "at": [
+              -0.32,
+              4.661,
+              28.48
+            ],
+            "dist_m": 0.58,
+            "through": "abbey_13"
+          },
+          {
+            "ndc": [
+              -0.8,
+              -0.4
+            ],
+            "at": [
+              -0.367,
+              4.72,
+              28.4
+            ],
+            "dist_m": 0.646,
+            "through": "abbey_13"
+          },
+          {
+            "ndc": [
+              -0.8,
+              0
+            ],
+            "at": [
+              -1.6,
+              4.421,
+              26.759
+            ],
+            "dist_m": 2.716,
+            "through": "abbey_2"
+          },
+          {
+            "ndc": [
+              -0.8,
+              0.40000000000000013
+            ],
+            "at": [
+              -0.368,
+              4.921,
+              28.35
+            ],
+            "dist_m": 0.662,
+            "through": "abbey_2"
+          },
+          {
+            "ndc": [
+              -0.8,
+              0.8
+            ],
+            "at": [
+              -0.35,
+              5.017,
+              28.35
+            ],
+            "dist_m": 0.663,
+            "through": "abbey_2"
+          },
+          {
+            "ndc": [
+              -0.4,
+              -0.8
+            ],
+            "at": [
+              -0.16,
+              4.661,
+              28.48
+            ],
+            "dist_m": 0.509,
+            "through": "abbey_13"
+          },
+          {
+            "ndc": [
+              -0.4,
+              -0.4
+            ],
+            "at": [
+              -0.184,
+              4.72,
+              28.4
+            ],
+            "dist_m": 0.562,
+            "through": "abbey_13"
+          },
+          {
+            "ndc": [
+              -0.4,
+              0.40000000000000013
+            ],
+            "at": [
+              -0.184,
+              4.921,
+              28.35
+            ],
+            "dist_m": 0.58,
+            "through": "abbey_2"
+          },
+          {
+            "ndc": [
+              -0.4,
+              0.8
+            ],
+            "at": [
+              -0.175,
+              5.017,
+              28.35
+            ],
+            "dist_m": 0.589,
+            "through": "abbey_2"
+          },
+          {
+            "ndc": [
+              0,
+              -0.8
+            ],
+            "at": [
+              0,
+              4.661,
+              28.48
+            ],
+            "dist_m": 0.483,
+            "through": "abbey_13"
+          },
+          {
+            "ndc": [
+              0,
+              -0.4
+            ],
+            "at": [
+              0,
+              4.72,
+              28.4
+            ],
+            "dist_m": 0.531,
+            "through": "abbey_13"
+          },
+          {
+            "ndc": [
+              0,
+              0
+            ],
+            "at": [
+              0,
+              3.032,
+              21.14
+            ],
+            "dist_m": 7.982,
+            "through": ""
+          },
+          {
+            "ndc": [
+              0,
+              0.40000000000000013
+            ],
+            "at": [
+              0,
+              4.921,
+              28.35
+            ],
+            "dist_m": 0.55,
+            "through": "abbey_2"
+          },
+          {
+            "ndc": [
+              0,
+              0.8
+            ],
+            "at": [
+              0,
+              5.017,
+              28.35
+            ],
+            "dist_m": 0.562,
+            "through": "abbey_2"
+          },
+          {
+            "ndc": [
+              0.40000000000000013,
+              -0.8
+            ],
+            "at": [
+              0.16,
+              4.661,
+              28.48
+            ],
+            "dist_m": 0.509,
+            "through": "abbey_13"
+          },
+          {
+            "ndc": [
+              0.40000000000000013,
+              -0.4
+            ],
+            "at": [
+              0.184,
+              4.72,
+              28.4
+            ],
+            "dist_m": 0.562,
+            "through": "abbey_13"
+          },
+          {
+            "ndc": [
+              0.40000000000000013,
+              0.40000000000000013
+            ],
+            "at": [
+              0.184,
+              4.921,
+              28.35
+            ],
+            "dist_m": 0.58,
+            "through": "abbey_2"
+          },
+          {
+            "ndc": [
+              0.40000000000000013,
+              0.8
+            ],
+            "at": [
+              0.175,
+              5.017,
+              28.35
+            ],
+            "dist_m": 0.589,
+            "through": "abbey_2"
+          },
+          {
+            "ndc": [
+              0.8,
+              -0.8
+            ],
+            "at": [
+              0.32,
+              4.661,
+              28.48
+            ],
+            "dist_m": 0.58,
+            "through": "abbey_13"
+          },
+          {
+            "ndc": [
+              0.8,
+              -0.4
+            ],
+            "at": [
+              0.367,
+              4.72,
+              28.4
+            ],
+            "dist_m": 0.646,
+            "through": "abbey_13"
+          },
+          {
+            "ndc": [
+              0.8,
+              0
+            ],
+            "at": [
+              1.6,
+              4.421,
+              26.759
+            ],
+            "dist_m": 2.716,
+            "through": "abbey_2"
+          },
+          {
+            "ndc": [
+              0.8,
+              0.40000000000000013
+            ],
+            "at": [
+              0.368,
+              4.921,
+              28.35
+            ],
+            "dist_m": 0.662,
+            "through": "abbey_2"
+          },
+          {
+            "ndc": [
+              0.8,
+              0.8
+            ],
+            "at": [
+              0.35,
+              5.017,
+              28.35
+            ],
+            "dist_m": 0.663,
+            "through": "abbey_2"
+          }
+        ],
+        "board_samples": 31,
+        "board_projection_note": "coverage of the OLD board (f181f65 Abbey.ts:303, 3.6x1.5 at gy+3.2) and the NEW board (f658ba7 Abbey.ts:314, 3.4x1.1 at gy+4.7), projected from the live camera at each sample",
+        "old_board_coverage_pct_at_slam_pose": 87.3,
+        "new_board_coverage_pct_at_slam_pose": 84.6,
+        "old_board_coverage_pct_max_on_take": 85.6,
+        "new_board_coverage_pct_max_on_take": 85,
+        "old_board_centre_offset_px_at_slam": 331,
+        "new_board_centre_offset_px_at_slam": 337,
+        "cam_to_old_board_min_m": 1,
+        "slam_pose_camera": {
+          "x": 0,
+          "y": 4.9,
+          "z": 28.9
+        },
+        "slam_pose_probe": {
+          "sign": {
+            "gate_ground_y": 0.77,
+            "camera": {
+              "x": 0,
+              "y": 4.9,
+              "z": 28.9
+            },
+            "boards": {
+              "old_board_f181f65": {
+                "declared": {
+                  "w": 3.6,
+                  "h": 1.5,
+                  "centre_y_above_ground": 3.2
+                },
+                "corners_in_front": 8,
+                "screen_coverage_pct": 87.3,
+                "screen_w_px": 1920,
+                "screen_h_px": 419,
+                "centre_offset_px": 331,
+                "cam_to_board_m": 1.047
+              },
+              "new_board_f658ba7": {
+                "declared": {
+                  "w": 3.4,
+                  "h": 1.1,
+                  "centre_y_above_ground": 4.7
+                },
+                "corners_in_front": 8,
+                "screen_coverage_pct": 84.6,
+                "screen_w_px": 1920,
+                "screen_h_px": 406,
+                "centre_offset_px": 337,
+                "cam_to_board_m": 0.745
+              }
+            },
+            "board_projection": "declared_from_source_both_projected",
+            "primary_coverage_pct": 87.3
+          },
+          "willem": {
+            "willem": {
+              "x": 1052,
+              "y": 510,
+              "inFront": true,
+              "in_bounds": true,
+              "distance_m": 5.128,
+              "first_hit": {
+                "at": [
+                  0.29,
+                  4.72,
+                  28.41
+                ],
+                "dist_m": 0.598,
+                "through": "abbey_13"
+              },
+              "occluded": true
+            }
+          },
+          "ground": {
+            "x": 0,
+            "z": 21,
+            "y": 1.45,
+            "heightAt": 1.45,
+            "gap": 0,
+            "isWalkable": true
+          }
+        },
+        "willem_on_screen_samples": 29,
+        "willem_occluded_samples": 28,
+        "willem_total_samples": 31,
+        "willem_ray_samples": 31,
+        "willem_slam_pose_ray": {
+          "x": 1052,
+          "y": 510,
+          "inFront": true,
+          "in_bounds": true,
+          "distance_m": 5.128,
+          "first_hit": {
+            "at": [
+              0.29,
+              4.72,
+              28.41
+            ],
+            "dist_m": 0.598,
+            "through": "abbey_13"
+          },
+          "occluded": true
+        }
+      },
+      "marks": {
+        "start": 9.3,
+        "end": 32,
+        "still": 21.72
+      },
+      "raf_stalls": [],
+      "capture": {
+        "frames": 81,
+        "fps_capture": 2.6,
+        "fps_capture_raw": 2.56,
+        "fps_basis": "cdp_frame_timestamps",
+        "capture_s": 31.2
+      },
+      "window": {
+        "start": 9.3,
+        "end": 29.3,
+        "note": "take ran 22.7s > 20s cap: window anchored to the start"
+      },
+      "encode": {
+        "ok": true,
+        "video_path": "/app/artifacts/sign.mp4",
+        "video_bytes": 1286511,
+        "crf": 28,
+        "fps": 2.6,
+        "ss": 9.3,
+        "target_duration_s": 20,
+        "audio_track": null,
+        "audio": "none (lane not landed)",
+        "attempts": [
+          {
+            "crf": 28,
+            "bytes": 1286511
+          }
+        ],
+        "cmd": "ffmpeg -hide_banner -loglevel error -y -framerate 2.6 -i frames/frame_%04d.jpg -ss 9.30 -t 20.00 -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -movflags +faststart \"/app/artifacts/sign.mp4\""
+      },
+      "verify": {
+        "duration_s": 20,
+        "size_bytes": 1286511,
+        "codec": "h264",
+        "pix_fmt": "yuv420p",
+        "width": 1280,
+        "height": 720,
+        "streams": 1,
+        "audio_streams": 0,
+        "faststart": true
+      },
+      "ok": true,
+      "audio": "none (lane not landed)",
+      "sheet": {
+        "ok": true,
+        "contact_sheet_path": "/app/artifacts/sign_sheet.jpg",
+        "contact_sheet_bytes": 471666,
+        "quality_step": null,
+        "tool": "montage",
+        "tiles": 20,
+        "font": "DejaVu-Sans",
+        "titled": true
+      },
+      "still": {
+        "ok": true,
+        "still_path": "/app/artifacts/sign_still.jpg",
+        "still_bytes": 92281,
+        "still_at_s": 12.42,
+        "width": 1280,
+        "height": 720,
+        "over_1_5mb": false
+      },
+      "frames_retained": false,
+      "beat_wall_s": 43.5
+    },
+    "parapet": {
+      "feature": "§2 parapet / wall walkway",
+      "prep": {
+        "entry": {
+          "x": -10,
+          "z": 21,
+          "y": 1.45,
+          "heightAt": 1.45,
+          "gap": 0,
+          "isWalkable": true
+        },
+        "band_census_at_prep": [
+          {
+            "label": "south-parapet-W",
+            "x": -10,
+            "z": 25.8,
+            "band": "B(-21.85,-4.3, 24.9..26.7)",
+            "isWalkable": true,
+            "heightAt": 1.45
+          },
+          {
+            "label": "south-parapet-E",
+            "x": 10,
+            "z": 25.8,
+            "band": "B(4.3,21.85, 24.9..26.7)",
+            "isWalkable": true,
+            "heightAt": 1.45
+          },
+          {
+            "label": "west-garden-wall",
+            "x": -21,
+            "z": 5,
+            "band": "B(-21.85,-20.15, -16.85..26.85)",
+            "isWalkable": true,
+            "heightAt": 1.45
+          },
+          {
+            "label": "east-garden-wall",
+            "x": 21,
+            "z": 5,
+            "band": "B(20.15,21.85, -16.85..26.85)",
+            "isWalkable": true,
+            "heightAt": 1.45
+          },
+          {
+            "label": "north-wall",
+            "x": 0,
+            "z": -16.1,
+            "band": "B(-21.85,21.85, -16.85..-15.35)",
+            "isWalkable": true,
+            "heightAt": 1.45
+          },
+          {
+            "label": "gate-post-E",
+            "x": 3.6,
+            "z": 28,
+            "band": "B(3.1,4.1, 27.55..28.45)",
+            "isWalkable": true,
+            "heightAt": 0.77
+          },
+          {
+            "label": "CONTROL-stair-corridor",
+            "x": 0,
+            "z": 25.8,
+            "band": "the corridor the fix LEAVES open",
+            "isWalkable": true,
+            "heightAt": 1.45
+          },
+          {
+            "label": "CONTROL-plaza",
+            "x": 0,
+            "z": 20,
+            "band": "open terrace",
+            "isWalkable": true,
+            "heightAt": 1.45
+          }
+        ]
+      },
+      "notes": {
+        "band_census": [
+          {
+            "label": "south-parapet-W",
+            "x": -10,
+            "z": 25.8,
+            "band": "B(-21.85,-4.3, 24.9..26.7)",
+            "isWalkable": true,
+            "heightAt": 1.45
+          },
+          {
+            "label": "south-parapet-E",
+            "x": 10,
+            "z": 25.8,
+            "band": "B(4.3,21.85, 24.9..26.7)",
+            "isWalkable": true,
+            "heightAt": 1.45
+          },
+          {
+            "label": "west-garden-wall",
+            "x": -21,
+            "z": 5,
+            "band": "B(-21.85,-20.15, -16.85..26.85)",
+            "isWalkable": true,
+            "heightAt": 1.45
+          },
+          {
+            "label": "east-garden-wall",
+            "x": 21,
+            "z": 5,
+            "band": "B(20.15,21.85, -16.85..26.85)",
+            "isWalkable": true,
+            "heightAt": 1.45
+          },
+          {
+            "label": "north-wall",
+            "x": 0,
+            "z": -16.1,
+            "band": "B(-21.85,21.85, -16.85..-15.35)",
+            "isWalkable": true,
+            "heightAt": 1.45
+          },
+          {
+            "label": "gate-post-E",
+            "x": 3.6,
+            "z": 28,
+            "band": "B(3.1,4.1, 27.55..28.45)",
+            "isWalkable": true,
+            "heightAt": 0.77
+          },
+          {
+            "label": "CONTROL-stair-corridor",
+            "x": 0,
+            "z": 25.8,
+            "band": "the corridor the fix LEAVES open",
+            "isWalkable": true,
+            "heightAt": 1.45
+          },
+          {
+            "label": "CONTROL-plaza",
+            "x": 0,
+            "z": 20,
+            "band": "open terrace",
+            "isWalkable": true,
+            "heightAt": 1.45
+          }
+        ],
+        "census_points_inside_bands": 6,
+        "census_walkable_inside_bands": 6,
+        "census_control_walkable": 2,
+        "walks": [
+          {
+            "label": "A: into south parapet (x -10)",
+            "band": "B(-21.85,-4.3, 24.9..26.7)",
+            "from": [
+              -10,
+              21
+            ],
+            "aims_at": [
+              -10,
+              27
+            ],
+            "edge": 24.9,
+            "axis": "z",
+            "start": {
+              "x": -10,
+              "z": 21,
+              "y": 1.45
+            },
+            "furthest_along": 28.28,
+            "crossed_the_edge": true,
+            "margin_m": 3.38,
+            "min_y_in_walk": 0.49,
+            "isWalkable_false_at_player": 0,
+            "trace": [
+              {
+                "z": 22.04,
+                "x": -10,
+                "y": 1.45,
+                "wk": true
+              },
+              {
+                "z": 23.08,
+                "x": -10,
+                "y": 1.45,
+                "wk": true
+              },
+              {
+                "z": 24.12,
+                "x": -10,
+                "y": 1.45,
+                "wk": true
+              },
+              {
+                "z": 25.16,
+                "x": -10,
+                "y": 1.45,
+                "wk": true
+              },
+              {
+                "z": 26.2,
+                "x": -10,
+                "y": 1.45,
+                "wk": true
+              },
+              {
+                "z": 27.24,
+                "x": -10,
+                "y": 1.29,
+                "wk": true
+              },
+              {
+                "z": 28.28,
+                "x": -10,
+                "y": 0.49,
+                "wk": true
+              }
+            ]
+          },
+          {
+            "label": "B: into west garden wall (z 5)",
+            "band": "B(-21.85,-20.15, -16.85..26.85)",
+            "from": [
+              -18,
+              5
+            ],
+            "aims_at": [
+              -22,
+              5
+            ],
+            "edge": 20.15,
+            "axis": "x",
+            "start": {
+              "x": -18,
+              "z": 5,
+              "y": 1.45
+            },
+            "furthest_along": 26.23,
+            "crossed_the_edge": true,
+            "margin_m": 6.08,
+            "min_y_in_walk": 0.15,
+            "isWalkable_false_at_player": 0,
+            "trace": [
+              {
+                "z": 5,
+                "x": -18.95,
+                "y": 1.45,
+                "wk": true
+              },
+              {
+                "z": 5,
+                "x": -19.99,
+                "y": 1.45,
+                "wk": true
+              },
+              {
+                "z": 5,
+                "x": -21.03,
+                "y": 1.29,
+                "wk": true
+              },
+              {
+                "z": 5,
+                "x": -22.07,
+                "y": 0.49,
+                "wk": true
+              },
+              {
+                "z": 5,
+                "x": -23.11,
+                "y": 0.19,
+                "wk": true
+              },
+              {
+                "z": 5,
+                "x": -24.15,
+                "y": 0.18,
+                "wk": true
+              },
+              {
+                "z": 5,
+                "x": -25.19,
+                "y": 0.17,
+                "wk": true
+              },
+              {
+                "z": 5,
+                "x": -26.23,
+                "y": 0.15,
+                "wk": true
+              }
+            ]
+          },
+          {
+            "label": "C: CONTROL stair corridor (x 0)",
+            "band": "the corridor the fix LEAVES open (|x| <= 4.3)",
+            "from": [
+              0,
+              20
+            ],
+            "aims_at": [
+              0,
+              27
+            ],
+            "edge": 24.9,
+            "axis": "z",
+            "start": {
+              "x": 0,
+              "z": 20,
+              "y": 1.45
+            },
+            "furthest_along": 27.28,
+            "crossed_the_edge": true,
+            "margin_m": 2.38,
+            "min_y_in_walk": 1.29,
+            "isWalkable_false_at_player": 0,
+            "trace": [
+              {
+                "z": 21.04,
+                "x": 0,
+                "y": 1.45,
+                "wk": true
+              },
+              {
+                "z": 22.08,
+                "x": 0,
+                "y": 1.45,
+                "wk": true
+              },
+              {
+                "z": 23.12,
+                "x": 0,
+                "y": 1.45,
+                "wk": true
+              },
+              {
+                "z": 24.16,
+                "x": 0,
+                "y": 1.45,
+                "wk": true
+              },
+              {
+                "z": 25.2,
+                "x": 0,
+                "y": 1.45,
+                "wk": true
+              },
+              {
+                "z": 26.24,
+                "x": 0,
+                "y": 1.45,
+                "wk": true
+              },
+              {
+                "z": 27.28,
+                "x": 0,
+                "y": 1.29,
+                "wk": true
+              }
+            ]
+          }
+        ],
+        "walks_into_a_band": 2,
+        "control_reached": true,
+        "trace_points": 29,
+        "trace": [
+          {
+            "t": 56.965700000762936,
+            "x": -10,
+            "y": 1.45,
+            "z": 21,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -10,
+              "y": 5,
+              "z": 14.2
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 58.15989999961853,
+            "x": -10,
+            "y": 1.45,
+            "z": 21,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -10,
+              "y": 5,
+              "z": 14.2
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 58.95839999961853,
+            "x": -10,
+            "y": 1.45,
+            "z": 22.04,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -10,
+              "y": 5,
+              "z": 14.8
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 59.69439999961853,
+            "x": -10,
+            "y": 1.45,
+            "z": 23.08,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -10,
+              "y": 5,
+              "z": 15.8
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 60.56070000076294,
+            "x": -10,
+            "y": 1.45,
+            "z": 24.12,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -10,
+              "y": 5,
+              "z": 16.8
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 61.35720000076294,
+            "x": -10,
+            "y": 1.45,
+            "z": 25.16,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -10,
+              "y": 5,
+              "z": 17.8
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 62.2555,
+            "x": -10,
+            "y": 1.45,
+            "z": 26.2,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -10,
+              "y": 5,
+              "z": 18.8
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 62.9145,
+            "x": -10,
+            "y": 1.29,
+            "z": 27.24,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -10,
+              "y": 4.9,
+              "z": 19.9
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 63.70079999923706,
+            "x": -10,
+            "y": 0.49,
+            "z": 28.28,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -10,
+              "y": 4.4,
+              "z": 20.9
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 64.55279999923707,
+            "x": -10,
+            "y": 0.42,
+            "z": 28.28,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -10,
+              "y": 4.1,
+              "z": 21.3
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 66.66060000038146,
+            "x": -18,
+            "y": 1.45,
+            "z": 5,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -11,
+              "y": 4.9,
+              "z": 7.3
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 67.15629999923706,
+            "x": -18.95,
+            "y": 1.45,
+            "z": 5,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -11.7,
+              "y": 5,
+              "z": 5.5
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 67.85670000076294,
+            "x": -19.99,
+            "y": 1.45,
+            "z": 5,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -12.7,
+              "y": 5,
+              "z": 5.1
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 68.65770000076294,
+            "x": -21.03,
+            "y": 1.29,
+            "z": 5,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -13.7,
+              "y": 4.9,
+              "z": 5
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 69.25270000076294,
+            "x": -22.07,
+            "y": 0.49,
+            "z": 5,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -14.7,
+              "y": 4.4,
+              "z": 5
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 69.9615,
+            "x": -23.11,
+            "y": 0.19,
+            "z": 5,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -15.7,
+              "y": 3.9,
+              "z": 5
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 70.55470000076294,
+            "x": -24.15,
+            "y": 0.18,
+            "z": 5,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -16.8,
+              "y": 3.8,
+              "z": 5
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 71.1635,
+            "x": -25.19,
+            "y": 0.17,
+            "z": 5,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -17.8,
+              "y": 3.8,
+              "z": 5
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 71.85410000038146,
+            "x": -26.23,
+            "y": 0.15,
+            "z": 5,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -18.9,
+              "y": 3.7,
+              "z": 5
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 72.57729999923706,
+            "x": -26.23,
+            "y": 0.15,
+            "z": 5,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -19.3,
+              "y": 3.7,
+              "z": 5
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 73.46179999923706,
+            "x": 0,
+            "y": 1.45,
+            "z": 20,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -2.7,
+              "y": 4.8,
+              "z": 12
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 74.26179999923706,
+            "x": 0,
+            "y": 1.45,
+            "z": 21.04,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -0.7,
+              "y": 5,
+              "z": 13.5
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 75.15470000076294,
+            "x": 0,
+            "y": 1.45,
+            "z": 22.08,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -0.2,
+              "y": 5,
+              "z": 14.7
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 76.15479999923706,
+            "x": 0,
+            "y": 1.45,
+            "z": 23.12,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -0.1,
+              "y": 5,
+              "z": 15.7
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 76.97839999961853,
+            "x": 0,
+            "y": 1.45,
+            "z": 24.16,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 5,
+              "z": 16.8
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 77.88239999961853,
+            "x": 0,
+            "y": 1.45,
+            "z": 25.2,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 5,
+              "z": 17.8
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 78.75610000038147,
+            "x": 0,
+            "y": 1.45,
+            "z": 26.24,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 5,
+              "z": 18.9
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 79.4575,
+            "x": 0,
+            "y": 1.29,
+            "z": 27.28,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.9,
+              "z": 19.9
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 80.25589999961853,
+            "x": 0,
+            "y": 1.11,
+            "z": 27.28,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.7,
+              "z": 20.3
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          }
+        ],
+        "player_y_min": 0.15,
+        "player_y_max": 1.45,
+        "deck": 1.45,
+        "sank_below_deck_samples": 8,
+        "gap_to_floor_min": -0.005,
+        "gap_to_floor_max": 1.061
+      },
+      "marks": {
+        "start": 0,
+        "end": 23.31,
+        "still": 5
+      },
+      "raf_stalls": [],
+      "capture": {
+        "frames": 60,
+        "fps_capture": 2.6,
+        "fps_capture_raw": 2.62,
+        "fps_basis": "cdp_frame_timestamps",
+        "capture_s": 22.5
+      },
+      "window": {
+        "start": 3.31,
+        "end": 23.31,
+        "note": "take ran 23.3s > 20s cap: window anchored to the tail"
+      },
+      "encode": {
+        "ok": true,
+        "video_path": "/app/artifacts/parapet.mp4",
+        "video_bytes": 1385087,
+        "crf": 28,
+        "fps": 2.6,
+        "ss": 3.31,
+        "target_duration_s": 20,
+        "audio_track": null,
+        "audio": "none (lane not landed)",
+        "attempts": [
+          {
+            "crf": 28,
+            "bytes": 1385087
+          }
+        ],
+        "cmd": "ffmpeg -hide_banner -loglevel error -y -framerate 2.6 -i frames/frame_%04d.jpg -ss 3.31 -t 20.00 -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -movflags +faststart \"/app/artifacts/parapet.mp4\""
+      },
+      "verify": {
+        "duration_s": 19.62,
+        "size_bytes": 1385087,
+        "codec": "h264",
+        "pix_fmt": "yuv420p",
+        "width": 1280,
+        "height": 720,
+        "streams": 1,
+        "audio_streams": 0,
+        "faststart": true
+      },
+      "ok": true,
+      "audio": "none (lane not landed)",
+      "sheet": {
+        "ok": true,
+        "contact_sheet_path": "/app/artifacts/parapet_sheet.jpg",
+        "contact_sheet_bytes": 487273,
+        "quality_step": null,
+        "tool": "montage",
+        "tiles": 20,
+        "font": "DejaVu-Sans",
+        "titled": true
+      },
+      "still": {
+        "ok": true,
+        "still_path": "/app/artifacts/parapet_still.jpg",
+        "still_bytes": 141648,
+        "still_at_s": 1.69,
+        "width": 1280,
+        "height": 720,
+        "over_1_5mb": false
+      },
+      "frames_retained": false,
+      "beat_wall_s": 35.7
+    },
+    "notice": {
+      "feature": "§6 UI notice routing (Auto-quality → quiet Info channel)",
+      "boot_reboot": {
+        "from": "&tier=low",
+        "to": "unlocked",
+        "build": "f181f65",
+        "phase": "play"
+      },
+      "prep": {
+        "tier_before": {
+          "tier": "minimal",
+          "fps": 6,
+          "grass": false,
+          "lowFx": true
+        },
+        "chat_before": {
+          "tabs": [
+            {
+              "id": "all",
+              "label": "All",
+              "active": true
+            },
+            {
+              "id": "general",
+              "label": "General",
+              "active": false
+            },
+            {
+              "id": "combat",
+              "label": "Combat",
+              "active": false
+            },
+            {
+              "id": "loot",
+              "label": "Loot",
+              "active": false
+            }
+          ],
+          "visible_log": [
+            "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+            "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+            "Auto-quality: minimal (render 40%, far 160, dressing thinned)",
+            "A Threat Within — speak with Deputy Willem at the gate."
+          ],
+          "char_len": 300,
+          "auto_quality_visible": true,
+          "info_tab_present": false
+        }
+      },
+      "notes": {
+        "steps": [
+          {
+            "off": 0.8,
+            "after": "governor stepped down on its own",
+            "snapshot": {
+              "tabs": [
+                {
+                  "id": "all",
+                  "label": "All",
+                  "active": true
+                },
+                {
+                  "id": "general",
+                  "label": "General",
+                  "active": false
+                },
+                {
+                  "id": "combat",
+                  "label": "Combat",
+                  "active": false
+                },
+                {
+                  "id": "loot",
+                  "label": "Loot",
+                  "active": false
+                }
+              ],
+              "visible_log": [
+                "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+                "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+                "Auto-quality: minimal (render 40%, far 160, dressing thinned)",
+                "A Threat Within — speak with Deputy Willem at the gate."
+              ],
+              "char_len": 300,
+              "auto_quality_visible": true,
+              "info_tab_present": false
+            }
+          },
+          {
+            "off": 2.09,
+            "after": "setTier(minimal)",
+            "tab": "all (default)",
+            "snapshot": {
+              "tabs": [
+                {
+                  "id": "all",
+                  "label": "All",
+                  "active": true
+                },
+                {
+                  "id": "general",
+                  "label": "General",
+                  "active": false
+                },
+                {
+                  "id": "combat",
+                  "label": "Combat",
+                  "active": false
+                },
+                {
+                  "id": "loot",
+                  "label": "Loot",
+                  "active": false
+                }
+              ],
+              "visible_log": [
+                "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+                "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+                "Auto-quality: minimal (render 40%, far 160, dressing thinned)",
+                "A Threat Within — speak with Deputy Willem at the gate."
+              ],
+              "char_len": 300,
+              "auto_quality_visible": true,
+              "info_tab_present": false
+            }
+          },
+          {
+            "off": 5.9,
+            "after": "setTier(full)",
+            "tab": "all",
+            "snapshot": {
+              "tabs": [
+                {
+                  "id": "all",
+                  "label": "All",
+                  "active": true
+                },
+                {
+                  "id": "general",
+                  "label": "General",
+                  "active": false
+                },
+                {
+                  "id": "combat",
+                  "label": "Combat",
+                  "active": false
+                },
+                {
+                  "id": "loot",
+                  "label": "Loot",
+                  "active": false
+                }
+              ],
+              "visible_log": [
+                "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+                "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+                "Auto-quality: minimal (render 40%, far 160, dressing thinned)",
+                "A Threat Within — speak with Deputy Willem at the gate.",
+                "Auto-quality: restored to full quality"
+              ],
+              "char_len": 339,
+              "auto_quality_visible": true,
+              "info_tab_present": false
+            }
+          }
+        ],
+        "natural_governor_notice": {
+          "off": 0.8,
+          "snapshot": {
+            "tabs": [
+              {
+                "id": "all",
+                "label": "All",
+                "active": true
+              },
+              {
+                "id": "general",
+                "label": "General",
+                "active": false
+              },
+              {
+                "id": "combat",
+                "label": "Combat",
+                "active": false
+              },
+              {
+                "id": "loot",
+                "label": "Loot",
+                "active": false
+              }
+            ],
+            "visible_log": [
+              "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+              "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+              "Auto-quality: minimal (render 40%, far 160, dressing thinned)",
+              "A Threat Within — speak with Deputy Willem at the gate."
+            ],
+            "char_len": 300,
+            "auto_quality_visible": true,
+            "info_tab_present": false
+          }
+        },
+        "tier_after": {
+          "tier": "full",
+          "fps": 3,
+          "grass": true,
+          "lowFx": false
+        },
+        "info_tab_clicked": false,
+        "tabs_present": [
+          "all",
+          "general",
+          "combat",
+          "loot"
+        ],
+        "auto_quality_visible_on_all": true,
+        "auto_quality_visible_on_info": false,
+        "info_tab_present": false,
+        "info_log": null,
+        "all_log_after_notices": [
+          "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+          "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+          "Auto-quality: minimal (render 40%, far 160, dressing thinned)",
+          "A Threat Within — speak with Deputy Willem at the gate.",
+          "Auto-quality: restored to full quality"
+        ],
+        "notice_lines_in_all": [
+          "Auto-quality: minimal (render 40%, far 160, dressing thinned)",
+          "Auto-quality: restored to full quality"
+        ]
+      },
+      "marks": {
+        "start": 0,
+        "end": 7.69,
+        "still": 4.69
+      },
+      "raf_stalls": [],
+      "capture": {
+        "frames": 25,
+        "fps_capture": 3.5,
+        "fps_capture_raw": 3.48,
+        "fps_basis": "cdp_frame_timestamps",
+        "capture_s": 6.9
+      },
+      "window": {
+        "start": 0,
+        "end": 7.69,
+        "note": null
+      },
+      "encode": {
+        "ok": true,
+        "video_path": "/app/artifacts/notice.mp4",
+        "video_bytes": 202677,
+        "crf": 28,
+        "fps": 3.5,
+        "ss": 0,
+        "target_duration_s": 8,
+        "audio_track": null,
+        "audio": "none (lane not landed)",
+        "attempts": [
+          {
+            "crf": 28,
+            "bytes": 202677
+          }
+        ],
+        "cmd": "ffmpeg -hide_banner -loglevel error -y -framerate 3.5 -i frames/frame_%04d.jpg -ss 0.00 -t 8.00 -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -movflags +faststart \"/app/artifacts/notice.mp4\""
+      },
+      "verify": {
+        "duration_s": 7.14,
+        "size_bytes": 202677,
+        "codec": "h264",
+        "pix_fmt": "yuv420p",
+        "width": 1280,
+        "height": 720,
+        "streams": 1,
+        "audio_streams": 0,
+        "faststart": true
+      },
+      "ok": true,
+      "audio": "none (lane not landed)",
+      "sheet": {
+        "ok": true,
+        "contact_sheet_path": "/app/artifacts/notice_sheet.jpg",
+        "contact_sheet_bytes": 184117,
+        "quality_step": null,
+        "tool": "montage",
+        "tiles": 7,
+        "font": "DejaVu-Sans",
+        "titled": true
+      },
+      "still": {
+        "ok": true,
+        "still_path": "/app/artifacts/notice_still.jpg",
+        "still_bytes": 114133,
+        "still_at_s": 4.69,
+        "width": 1280,
+        "height": 720,
+        "over_1_5mb": false
+      },
+      "frames_retained": false,
+      "beat_wall_s": 21.3
+    }
+  },
+  "ok": true,
+  "beats_ok": 3,
+  "beats_tried": 3,
+  "console_errors": [],
+  "console_error_count": 0,
+  "total_s": 110.8
+}
