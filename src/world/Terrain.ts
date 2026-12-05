@@ -291,7 +291,7 @@ export function bakeGroundMap(hf: HeightField): readonly [THREE.CanvasTexture, T
       // reaches (Echo Ridge from the mine road) went near-black blue-grey and read as a
       // floating dark mass. Steep ground now goes to dry bracken/ochre-rock instead: the slope
       // still reads as slope, but it stays in the sunlit value range.
-      if (slope > 0.5) col = mixHex(col, mixHex(PAL.oliveDeep, 0x9a8b62, 0.55), Math.min(0.38, (slope - 0.5) * 0.72));
+      if (slope > 0.62) col = mixHex(col, mixHex(PAL.oliveDeep, 0x9a8b62, 0.55), Math.min(0.24, (slope - 0.62) * 0.62));
       let paved = 0;
 
       // --- rim: forest floor then bare rock on the steep walls
@@ -559,7 +559,7 @@ function injectSplat(mat: THREE.MeshLambertMaterial, grassD: THREE.Texture, pave
         // branch, do not blend: on a software rasteriser a coherent branch saves a fetch
         vec3 paint;
         if (paved < 0.5) {
-          paint = gnd.rgb * grain( texture2D( uGrassD, vTUv * 0.42 ).rgb, uGrassGain, uGrassK ) * 0.78;
+          paint = gnd.rgb * grain( texture2D( uGrassD, vTUv * 0.42 ).rgb, uGrassGain, uGrassK ) * 0.70;
           if (paved > 0.06) {
             paint *= mix( vec3(1.0), vec3( grain( texture2D( uPaveD, vTUv * 1.05 ).rgb, uPaveGain, uPaveK ) ), paved * 1.25 );
           }
