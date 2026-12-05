@@ -400,6 +400,12 @@ composite exceeded the old 20 s timeout and killed the run mid-harness.
 | D | `f78ec1b` + harness with `?nosave=1` and the frame-fair sampling | **77** | 5 | corpse-click trio, my tracker oracle, fps. Everything that rotated in C (`tracker cleared`, `second kill`, `kills tracked`, `crate E`) passed |
 | E | same tree, tracker oracle corrected (below) | **75** | 7 | **my tracker oracle now passes** (the format fix held). The rotating set came back: `second kill for the E loot path`, `kills tracked`, `crate E answers with lore flavour`, plus the stable corpse-click trio and the fps oracle |
 | control | `origin/main` `75d63fd` + the **unmodified** 73-check harness | **63** | 9 | `quest tracker lists it`, `WASD 1.3 m`, `click-to-target`, `target frame`, corpse-click trio, `Escape opens the menu`, fps |
+| F | `0970e24` (GAME-KEY1) + three `clickable()` bounds-gated loops | 79 | 8 | `offscreenProjections = 0`, yet the corpse trio still failed → **my own falsifiable test refuted my bounds story**; `click-to-target` PASSED (it had failed 4/4 ungated); the keybind oracle FAILed on **my** field-name bug (`kbPre.auto` vs `autoAttack`) while its payload showed the fix working |
+| G | same + `settledPos()` (two samples, Δ ≤ 3 px) | 81 | 7 | settle **also** did not fix the trio, and the WARN printed **4** off-screen projections on the way. `second kill`, `kills tracked`, `crate E` all still red → my "stale projection" story died here (§11g) |
+| H | G + `aimAt()` before projecting (the fleet's idiom, `tools/lib/harness.cjs:356-370`) | 82 | 6 | trio STILL red. `kills tracked` and `crate E` went green (unrelated flakes), tooltip pair went red. Camera-facing arithmetic then proved `aimAt` was already correct: **yaw error 0.0 rad** with the corpse projecting at x=639 of 1280 — dead centre horizontally, y=55 near the top edge |
+| I | H + corpse projected by **`enemyScreenPos(id)`** instead of `screenPos(x, 0.35, z)` | **84** | 4 | **corpse trio GREEN for the first time in this lane** (`drops → 2`, `loot lands → {"bag":[{"item":"tough_wolf_meat","count":1}],"money":9}`), and the new `NOTE projection-height` printed a **179 px** gap between the two projections |
+| J | I + hover loop settled, `M`-map waited on its condition, Tab re-tapped | **88** | **0** | **88/88 checks passed, 0 console errors.** `tooltip ×2`, corpse trio, `kills tracked (2)`, `M closes the big map`, fps all green. `NOTE projection-height` on this corpse: **10 px** — the gap is terrain-dependent (314 / 179 / 10 px measured), which is exactly what §11g predicts |
+
 
 `tsc --noEmit` and `npm run build` are green in every case (795.33 kB js / gzip 225.75 kB on the fix
 tree at `f78ec1b`, 793.62 kB on the control).
@@ -436,7 +442,7 @@ Three conclusions, and none of them is "green":
    contract in B, and the same-tick reads), and each one was found by probing rather than by
    re-reading the code I had already convinced myself about.
 
-## 11b. GAME-2 — `clicking a corpse opens the loot window`: **one sufficient cause found and eliminated; the residual red is real, in-bounds, and still unattributed** (P2)
+## 11b. GAME-2 — `clicking a corpse opens the loot window`: **CLOSED as a harness defect — see §11g for the mechanism. This section stays because the `inFront`-without-bounds defect it documents is real and independently measured**
 
 This was the lane's longest-lived red: it failed in every fix-tree run *and* in the `origin/main`
 control, with its two dependents (`loot window shows drops → 0`, `loot lands in the bag or purse →
@@ -661,6 +667,71 @@ here rather than quietly deleted.
 
 Both are the same failure mode as B29 (withdrawn as a non-defect) and the `.floater.heal` ask (§12):
 **the instrument's blind spot looks exactly like the thing it failed to see.**
+
+## 11g. B38 / GAME-2 CLOSED — the corpse was pickable all along; **my harness projected an absolute height and the pick sphere is terrain-relative**
+
+The narrow question the Director set was: *does a click at the corpse's own projection reach
+`Combat.handleClicks → openLoot` at all?* Answer, measured: **no — and it does at a pixel 179-314 px away,
+which is the whole defect.** Not loot wiring, not the pick ray's shape, not the camera, not occlusion.
+
+`screenPos(x, y, z)` takes an **absolute** world height. The game does not place creatures at absolute
+heights: `Enemy.ts:206` keeps `m.pos.y` at the **terrain** height (`m.pos.set(rig.x, ground(rig.x, rig.z),
+rig.z)`) and `Combat.ts:329` builds the forgiving click sphere at `m.pos.y + (alive ? 0.85 : 0.35)`. So the
+`screenPos(corpse.x, 0.35, corpse.z)` I had been clicking since the harness existed aims at a point several
+metres **below the ground the corpse lies on**. That click is not a failed click, it is **no click at all**:
+`pick()` correctly returns `null`, `handleClicks` takes its `clearTarget()` branch (`Combat.ts:252-255`),
+and nothing is logged. Every symptom in §11b and §11e follows from that one line, including the one that
+made it look game-side for rounds — **`E` kept working, because `interactNearest` is distance-based and
+never touches a projection.**
+
+| measurement | value |
+|---|---|
+| two projections of "the corpse", same instant (`b38_height_probe.cjs`) | `screenPos(x,0.35,z)` = **(638,54)** vs `enemyScreenPos(id)` = **(637,368)** → **314 px** apart on a 720-tall window |
+| positive control (`b38_column_probe.cjs`) | a click at **(638,348)** opened the loot window with **2 tiles** |
+| gap at three different corpse sites | **314 px / 179 px / 10 px** — terrain-dependent, as predicted |
+| camera sanity (`b38_camera_probe.cjs`) | `aimAt` yaw error **0.0 rad**, corpse at x=639/1280 (dead centre horizontally) — the camera was never the problem |
+| `E` on the same corpses | opens with 2 tiles, every trial |
+
+**The game already knew.** `enemyScreenPos` computes a species-relative torso anchor and carries the
+comment: *"click anchor = torso centre, NOT the nameplate height: a wolf's back is ~0.6 m high, so a flat
++1.1 offset aimed every world-click over the wolves."* Somebody was bitten by precisely this class of bug
+once and fixed it **inside the seam** — while my harness kept writing flat absolute offsets, and the fleet
+never hit it because `tools/lib/harness.cjs:356-370` projects through the id-based seams. That is the third
+time this round that "two rigs disagree" resolved into "one rig used a seam and the other re-derived it".
+
+**Why four earlier explanations were wrong, and what killed each.** Loot wiring (a positive control opened
+the window); DOM occlusion (the canvas owns 4747/4800 sampled px); props on the pick list
+(`registerPickable` is called only from `Npc.ts:79`, `Enemy.ts:104`, `Loot.ts:107`); `inFront` without
+bounds (real, but `offscreenProjections = 0` in the failing runs — a bounds gate is structurally blind to
+in-bounds-but-wrong); stale/lerping projection (settle-gating changed nothing, run G); camera not aimed
+(yaw error 0.0 rad, run H). **Ninth and tenth self-inflicted oracle bugs in this lane, both recorded:**
+projecting with a guessed absolute height, and then — after suspecting height — running a distance control
+whose target was a `timber_wolf` while the probe called `killAll('young_wolf')`, so the "far" trial measured
+a **live** mob at 10.8 m (its `E` failure was correct behaviour, not a defect), plus three sweeps centred on
+the wrong pixel, which is why "no pixel within ±72 px" was measuring sky.
+
+**What changed in the harness, and the discipline.** No assertion, threshold or expected value was altered
+across runs F→J: the same checks that were red are the ones that went green. The edits are
+(i) `clickable()` bounds gate, (ii) `settledPos()` = `aimAt` + two-sample settle, (iii) the corpse projected
+through `enemyScreenPos(id)` — **the same seam the working click-to-target path already used**, which is
+what closed it, (iv) hover settled the same way, (v) `M closes the big map` waits on its condition instead
+of a 250 ms sleep and now reports the elapsed time, (vi) Tab is re-tapped up to 3× because one keypress
+into a 9-12 fps loop can land outside the target radius. (i)-(vi) are all "wait for a condition / use the
+game's own anchor" — the §11c rule applied to projections instead of durations.
+
+**Shipped residue, requested not assumed.** `B12` (`onScreen` on both projections — `inFront` is a lie for
+off-window points), `B13-pick` (`gm.pickAt(x,y)`, which would have ended this in one run), and `B14-proj`
+(`groundY(x,z)` plus a `unitScreenPos(id)` returning the anchor the pick actually uses). `B14-proj` is the
+one that generalises: until the terrain height or the pick anchor is exposed, **every** driver that clicks
+a corpse or crate is guessing a height, and the guess is wrong by a few hundred pixels wherever the ground
+is not at y≈0.
+
+**For the Director's row:** B38's click-path failure is a **harness defect on this branch**, fixed here, and
+`interact_loot_corpse`'s click row should reclassify to PASS — but the *finding worth keeping* is not loot
+at all: **a projection API that takes an absolute height while the pickable is terrain-relative will
+silently produce no-clicks for anyone who guesses.** Run J's `NOTE projection-height` prints that gap on
+every future run, so if the seam ever moves under the fleet the number moves in the log instead of turning
+into somebody's mystery red.
 
 ## 12. Open, outside this lane
 

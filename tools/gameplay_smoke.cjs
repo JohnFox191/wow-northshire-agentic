@@ -154,12 +154,20 @@ async function killOne(page, tag) {
   if (!pick) return null;
   await tele(page, pick.x + 1.9, pick.z + 1.0);
   await wait(page, 450);
-  await page.keyboard.press('Tab');
-  await wait(page, 200);
-  const targeted = await page.evaluate((id) => {
-    const t = window.__WOW_DEBUG__.state().target;
-    return t ? t.id : null;
-  }, pick.id);
+  // Tab is a keypress into a 9-12 fps loop: one press can land in a frame where the mob is outside the
+  // target radius, and returning null there is what made `second kill for the E loot path` flap between
+  // runs (it failed with → null while `Tab targeting finds a mob` passed elsewhere). A player taps again.
+  // Retry the press until a target exists; the caller's assertions are untouched.
+  let targeted = null;
+  for (let tap = 0; tap < 3 && !targeted; tap++) {
+    await page.keyboard.press('Tab');
+    const got = await until(page, () => !!window.__WOW_DEBUG__.state().target, 2500, 150);
+    targeted = got ? await page.evaluate(() => {
+      const t = window.__WOW_DEBUG__.state().target;
+      return t ? t.id : null;
+    }) : null;
+    if (!targeted) await wait(page, 300);
+  }
   if (!targeted) return null;
 
   let last = targeted, sawHeroic = false, sawChase = false;
@@ -370,8 +378,21 @@ async function killOne(page, tag) {
   // so the harness was clicking the previous frame's pixel. The fix is a SETTLE predicate rather than
   // more blind sleep: sample the projection twice, ~1 s apart, and only click when it has stopped
   // moving. Same assertion, same thresholds — the check still fails if a real click cannot loot.
-  const settledPos = async (fn, arg, tries = 6) => {
+  const settledPos = async (fn, arg, aim = null, tries = 6) => {
     for (let i = 0; i < tries; i++) {
+      // B38's actual mechanism, and it was my missing precondition: a projection is only meaningful
+      // for a point the camera is LOOKING at, and a teleport never changes the yaw, so a mob 2.5 m
+      // away can be behind the follow-camera — where the projection is stable garbage (measured on
+      // one corpse 2.5 m off: base y=+32..57 and chest y=-34 on a 720-tall viewport, i.e. off the
+      // top edge; x=2634 on a 1280-wide one). Both clicks then land on sky and pick() returns
+      // NOTHING: /tmp/opencode/gameplay-data/b38_self_pick_probe.cjs watched a decoy target get
+      // cleared by Combat.ts:252's clearTarget(), which excludes 'self' and excludes another
+      // pickable winning the pixel. E kept working because interactNearest is distance-based.
+      // The game ships the seam and its comment names this exact use case — "playtests that need to
+      // click a world unit after a teleport, a human would just RMB-orbit" — and tools/lib/harness.cjs
+      // :356-370 has used aimAt + inFront + the same bounds for every click row all along. My harness
+      // never called it. That, not the game, is why two rigs disagreed about the same corpse.
+      if (aim) await page.evaluate(([x, z]) => window.__WOW_DEBUG__.aimAt(x, z), aim);
       const a = await page.evaluate(fn, arg);
       if (!clickable(a)) { offscreenProjections++; await wait(page, 300); continue; }
       await wait(page, 350);
@@ -382,7 +403,7 @@ async function killOne(page, tag) {
     return null;
   };
   for (let i = 0; i < 4 && !clicked; i++) {
-    const q = await settledPos((id) => window.__WOW_DEBUG__.enemyScreenPos(id), easy.id, 4);
+    const q = await settledPos((id) => window.__WOW_DEBUG__.enemyScreenPos(id), easy.id, [easy.x, easy.z], 4);
     if (!q) { await wait(page, 250); continue; }
     await page.mouse.click(q.x, q.y);
     await wait(page, 300);
@@ -395,10 +416,13 @@ async function killOne(page, tag) {
     document.querySelectorAll('#nameplates .np:not(.hidden)').length) > 0);
   check('tooltip appears on hover', await (async () => {
     for (let i = 0; i < 5; i++) {
-      const q = await page.evaluate((id) => window.__WOW_DEBUG__.enemyScreenPos(id), easy.id);
-      // same GAME-2 gate: mouse.move() to an off-window x can never hover anything, so trusting
-      // `inFront` alone here would fail the oracle for a reason that has nothing to do with tooltips.
-      if (!clickable(q)) { offscreenProjections++; await wait(page, 250); continue; }
+      // Same family as the corpse fix, and it was the reason this row rotated red/green between runs:
+      // mouse.move() must land on the pixel the creature occupies in the frame that processes the
+      // mousemove, so it needs aim + settle + bounds too, not just a bounds gate. Aiming at the live
+      // mob and hovering a settled pixel is a validity fix; the assertion (tooltip visible) is unchanged.
+      const q = await settledPos((id) => window.__WOW_DEBUG__.enemyScreenPos(id), easy.id,
+        [easy.x, easy.z], 3);
+      if (!q) { await wait(page, 250); continue; }
       await page.mouse.move(q.x - 2, q.y - 2);
       await wait(page, 250);
       await page.mouse.move(q.x, q.y);
@@ -438,10 +462,25 @@ async function killOne(page, tag) {
     // and retry up to three times; the window is then polled rather than sampled once.
     let lootOpened = false;
     for (let attempt = 0; attempt < 3 && !lootOpened; attempt++) {
-      // B38: settle before clicking. The deterministic repro put four in-bounds clicks at a corpse
-      // 2.8 m away that hit sky (y≈41/720) because the follow-camera was still lerping, while E on
-      // the same corpse opened it with two tiles — so the pixel must be stable, not merely in bounds.
-      const cp = await settledPos(([x, z]) => window.__WOW_DEBUG__.screenPos(x, 0.35, z),
+      // B38, RESOLVED — my projection source was wrong, not the camera. The corpse's pickable is
+      // terrain-relative (Combat.ts:329 builds the forgiving sphere at m.pos.y + 0.35 and Enemy.ts:206
+      // keeps m.pos.y at the terrain height), but this loop was projecting screenPos(x, 0.35, z) — an
+      // ABSOLUTE height — which on this terrain lands ~300 px ABOVE the body: /tmp/opencode/gameplay-data
+      // /b38_height_probe.cjs measured (638,54) vs enemyScreenPos(id) = (637,368), a 314 px gap on a
+      // 720-tall window, i.e. sky. b38_column_probe.cjs then opened the window at (638,348) with 2
+      // tiles, which is the positive control: click-to-loot works, `pick()` was correctly returning
+      // nothing at the pixel I was clicking, and clearTarget() was the honest outcome. Ninth
+      // self-inflicted oracle bug in this lane. Use the same height-correct seam the working
+      // click-to-target path uses; aim + settle + bounds stay because they are still true.
+      const abs = await page.evaluate(([x, z]) => window.__WOW_DEBUG__.screenPos(x, 0.35, z), [corpse.x, corpse.z]);
+      const unit = await page.evaluate((id) => window.__WOW_DEBUG__.enemyScreenPos(id), corpse.id);
+      if (abs && unit) {
+        console.log(`NOTE projection-height: absolute screenPos(y=0.35)=(${abs.x},${abs.y}) vs unit `
+          + `enemyScreenPos=(${unit.x},${unit.y}) are ${Math.round(Math.hypot(abs.x - unit.x, abs.y - unit.y))} px `
+          + 'apart — the corpse pickable is terrain-relative, so only the unit projection is clickable '
+          + '(GAME-PROJ2; this is why the trio was red for rounds and why no aim/settle/bounds gate could fix it)');
+      }
+      const cp = await settledPos((id) => window.__WOW_DEBUG__.enemyScreenPos(id), corpse.id,
         [corpse.x, corpse.z], 5);
       if (cp) await page.mouse.click(cp.x, cp.y);
       lootOpened = await until(page, () => !document.querySelector('.loot-window').classList.contains('hidden'), 4000, 200);
@@ -560,8 +599,13 @@ async function killOne(page, tag) {
   }));
   await shot(page, '3b_8_bigmap.jpg');
   await page.keyboard.press('m');
-  await wait(page, 250);
-  check('M closes the big map', await page.evaluate(() => document.getElementById('bigmap').classList.contains('hidden')));
+  // §11c family, one instance left open until now: this row asserted a fixed 250 ms after the keypress,
+  // which at 9-12 fps is ~2-3 frames, so it could sample the DOM before the toggle had been applied.
+  // Same frame-fair fix as WASD/H/XP: wait for the condition and REPORT the elapsed time. The assertion
+  // is unchanged — the map must end hidden — and a map that never closes still fails, visibly.
+  const tMap = Date.now();
+  const mapClosed = await until(page, () => document.getElementById('bigmap').classList.contains('hidden'), 1500, 100);
+  check('M closes the big map', mapClosed, mapClosed ? `hidden after ${Date.now() - tMap} ms wall` : 'still open after 1500 ms wall');
 
   // minimap zoom buttons (evaluate-click: under SwiftShader load Playwright's
   // "stable box" pre-flight can time out on a 3 fps page; we assert the effect instead)

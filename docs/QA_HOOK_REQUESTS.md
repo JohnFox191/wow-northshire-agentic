@@ -150,6 +150,22 @@ keys: () => Object.fromEntries((RT.combat?.abilityStates() ?? []).map(a => [a.de
 //   // enemyScreenPos/screenPos output, so a caller can feed the coordinate straight back in.
 // Additive, no state change, no new event. Owner: ui lane (`src/ui/Runtime.ts`), calls the existing
 // Combat pick path.
+// ---- B14-proj (the one that cost the most): `screenPos` is terrain-blind, and guessing a height ------
+// B38/GAME-2 turned out to be this, and it is the reason a lane lost several runs and a fleet rig never
+// saw the bug at all. `screenPos(x, y, z)` takes an ABSOLUTE world y. Creatures are pickable at
+// terrain-relative heights: Enemy.ts:206 keeps `m.pos.y` at the terrain height, and Combat.ts:329 builds
+// the forgiving click sphere at `m.pos.y + (alive ? 0.85 : 0.35)`. So `screenPos(m.x, 0.35, m.z)` — the
+// natural thing to write — points at a point up to several metres BELOW the body. Measured on two
+// corpses: 314 px and 179 px away from the unit's own projection, on a 720-tall viewport. Clicking it is
+// not a failed click, it is no click: `pick()` correctly returns nothing and `handleClicks` calls
+// clearTarget(), so nothing happens and nothing is logged.
+//   groundY(x, z): number                     // world.heightAt, already used internally at Runtime.ts:405
+//   unitScreenPos(id): { x, y, inFront, onScreen, anchorY }   // the anchor the PICK actually uses
+// The second one is the real ask: `enemyScreenPos` already computes a species-relative torso anchor
+// (`wolf 0.55 / kobold 0.85 / else 1.25`) and its own comment says a flat +1.1 "aimed every world-click
+// over the wolves" — somebody has already been bitten by this once. Exposing the anchor (and the
+// terrain height) means the next driver does not have to know the terrain to click a mob, and every
+// corpse/crate click path in the fleet stops guessing heights.
 ```
 
 **Determinism notes.** `frame`/`teleport`/`mobInfo`/`combatClock`/`questText`/`xpCurve` are pure reads or
