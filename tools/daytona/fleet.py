@@ -55,7 +55,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import run_playtest as rp  # single-sandbox pipeline (imported, not shelled)
-from run_playtest import Pipeline, build_tarball, parse_budget  # reuse primitives
+from run_playtest import Pipeline, build_tarball, parse_budget, WARM_PROBE_CMD  # reuse primitives
 
 _REG_LOCK = threading.Lock()
 
@@ -244,12 +244,11 @@ class FleetPipeline(Pipeline):
     def apt(self):
         if not getattr(self.a, "warm_snapshot", None):
             return super().apt()
-        # The warm snapshot already baked chromium/ffmpeg/imagemagick — verify,
-        # and only fall back to the real apt if something is unexpectedly missing.
+        # Verify the warm snapshot has EVERYTHING a scenario measures with, not
+        # just chromium — see WARM_PROBE_CMD. A partial warm image would make the
+        # pixel/ffprobe oracles silently meaningless, so fall back to real apt.
         with self.phase("apt"):
-            r = self.sb.process.exec(
-                "command -v chromium >/dev/null && test -x /usr/bin/chromium && echo WARM_OK",
-                timeout=60)
+            r = self.sb.process.exec(WARM_PROBE_CMD, timeout=60)
             if "WARM_OK" in (r.result or ""):
                 log(f"{self.a.name}: apt SKIPPED (warm image)")
                 return

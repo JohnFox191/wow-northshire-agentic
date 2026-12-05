@@ -81,6 +81,22 @@ class Budget:
 
 
 # ---------------------------------------------------------------------------
+# Single source of truth for "the warm snapshot is genuinely complete".
+# A warm boot SKIPS apt, so if the snapshot is missing anything the SCENARIOS
+# measure with, the pixel/ffprobe oracles run blind. Check every binary a
+# scenario touches: chromium (render), ffmpeg+ffprobe (video encode + verify),
+# and ImageMagick — `magick` (IM7) provides convert+montage as subcommands, so
+# accept magick alone, else require both convert and montage.
+WARM_PROBE_CMD = (
+    "command -v chromium >/dev/null && test -x /usr/bin/chromium "
+    "&& command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null "
+    "&& ( command -v magick >/dev/null || "
+    "( command -v convert >/dev/null && command -v montage >/dev/null ) ) "
+    "&& echo WARM_OK"
+)
+
+
+# ---------------------------------------------------------------------------
 def build_tarball(src: Path, tmp: Path) -> Path:
     """Archive the src checkout as .tar.gz EXCLUDING node_modules/.git/dist.
     Prefers `git archive HEAD` (tracked files only, deterministic); falls back
@@ -208,11 +224,16 @@ class Pipeline:
     def apt(self):
         if getattr(self.a, 'warm_snapshot', None):
             with self.phase("apt"):
-                r = self.sb.process.exec("command -v chromium >/dev/null && test -x /usr/bin/chromium && echo WARM_OK", timeout=60)
+                # B23/fleet-ops: a warm snapshot that has chromium but is MISSING
+                # ffmpeg/ffprobe/imagemagick would silently make every pixel oracle
+                # meaningless — boot_check's `rendered` gate measures std through
+                # `convert`, and the video scenarios encode through ffmpeg+montage.
+                # So WARM_OK must mean ALL of them, or we fall back to the real apt.
+                r = self.sb.process.exec(WARM_PROBE_CMD, timeout=60)
                 if "WARM_OK" in (r.result or ""):
-                    log(f"[apt] skipped (warm snapshot has chromium)")
+                    log(f"[apt] skipped (warm snapshot has chromium+ffmpeg+imagemagick)")
                     return
-                log(f"[apt] warm snapshot missing chromium — falling back to apt")
+                log(f"[apt] warm snapshot incomplete (chromium/ffmpeg/imagemagick not all present) — falling back to apt")
         with self.phase("apt"):
             p = self.priv
             self.run(f"{p}env DEBIAN_FRONTEND=noninteractive apt-get update -qq", step_timeout=300)
