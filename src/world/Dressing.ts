@@ -135,14 +135,17 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
   trunks.instanceMatrix.needsUpdate = true;
   g.add(trunks);
 
-  // canopy: 4 crossed leaf cards per tree, one instanced draw
+  // canopy: 5 crossed leaf cards per tree (N/E/S/W + 45° pair + top cap facing UP),
+  // one instanced draw — denser silhouette, and some plane always presents a lit face
   const cg = new THREE.BufferGeometry();
   {
-    const parts = [geoQuad(5.2, 4.2), geoQuad(5.2, 4.2), geoQuad(4.4, 3.6)];
-    parts[0]!.rotateY(0);
-    parts[1]!.rotateY(Math.PI / 2);
-    parts[2]!.rotateX(Math.PI / 2);   // top cap, normal facing the sun
-    parts[2]!.translate(0, 1.1, 0);
+    const parts = [geoQuad(5.2, 4.2), geoQuad(5.2, 4.2), geoQuad(5.2, 4.2), geoQuad(5.2, 4.2), geoQuad(4.4, 3.6)];
+    parts[0]!.rotateY(Math.PI / 4);
+    parts[1]!.rotateY(Math.PI / 4 + Math.PI / 2);
+    parts[2]!.rotateY(0);
+    parts[3]!.rotateY(Math.PI / 2);
+    parts[4]!.rotateX(-Math.PI / 2);   // top cap, texture facing the SKY (was facing down)
+    parts[4]!.translate(0, 1.1, 0);
     const posArr: number[] = [], uvArr: number[] = [], normArr: number[] = [];
     for (const p of parts) {
       const pa = p.getAttribute('position'), ua = p.getAttribute('uv'), na = p.getAttribute('normal'), ia = p.getIndex();
@@ -170,7 +173,7 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
     mm.compose(vv.set(x, y + 4.9 * sc, z), qq, new THREE.Vector3(sc, sc * (0.82 + hash1(i) * 0.3), sc));
     canopy.setMatrixAt(i, mm);
     const t = hash1(i * 29);
-    col.setHex(t < 0.25 ? PAL.canopySun : t < 0.72 ? PAL.canopy : PAL.oliveDeep);
+    col.setHex(t < 0.4 ? PAL.canopySun : t < 0.9 ? PAL.canopy : PAL.oliveDeep);
     canopy.setColorAt(i, col);
   });
   canopy.instanceMatrix.needsUpdate = true;
