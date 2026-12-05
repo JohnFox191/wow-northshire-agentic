@@ -1079,3 +1079,39 @@ Four valid runs, fresh character, shipped kit only, no `grantXp`, `phase: play` 
 **Verdict: `UNMEASURED` for the camp — this line replaces a verdict I published and then had corrected to me.** The fleet's follow-up shows **all four runs started and ended at level 1**, `requiresLevel: 2` blocked the accept, and **`kobold_camp_cleanup` never ran: 0 runs exercised it.** I had written "PASS on survivability, 4/4 survived" from artifacts whose `verdict_class` said `survivability` and whose `player_final` looked like a completed camp run — I read the fields and never asked whether the row's *subject* was ever executed. Same failure as every other one this round, in the affirmative direction: **a green field proves the field, not the question.**
 
 **What the runs do support (81 engagements, all before the camp):** **0 deaths**, HP low-water **8** (one exchange from dead), TTK on the shipped kit **6.0 / 6.02 / 6.2 / 6.4 / 8.1 / 8.1 / 8.13 sim s, median 6.4 s**, and the no-grant path to the camp is **11–12 kills ≈ 70–95 sim s** (35 XP per kill, 400 to leave level 1) — an onboarding-pacing fact that turned out to be more interesting than the difficulty question I was chasing. Their own field-name bug in that row was found and reported by them, and it plus their per-run damage floor (152) also explains my 79/85 smoke run: `kills: 1, damageTaken: 105` is a death at the **first or second** kill, nowhere near the camp. **`L2` is re-filed `UNMEASURED (camp never reached; requires a level-2 start)`**, and the fleet's own conclusion — "the runs do not support 'the camp kills a fresh player'" — is published as the answer to the question I asked.
+
+## Final amendment: my "overdraw isn't causal" line was too strong — the joint fit says triangles dominate and layers still matter
+
+`perf-2c` closed with its full ladder (3 Daytona sandboxes, tier and 0.1866 Mpx asserted at all 13 checkpoints,
+served bundle asserted per rung, `admissible_for_fps: true`, six sandboxes created and six destroyed,
+`TEARDOWN VERIFIED … org total alive: 0`). Two things in it change what I wrote above.
+
+**The decomposition, sharpened.** `dressing` (merged trees/rocks/grass-cards) is **+1.83 fps / +41.6 ms per frame =
+87 % of the 47.8 ms** that removing all four background categories buys — for **~4–6 of ~79 draw calls** and
+**~31.5k of ~42.1k triangles**. Everything else falls inside the *measured* noise band (±0.25 fps / ±7 ms, from a
+drift control at −0.12 and an 8-triangle negative control at −0.22): forma props +0.20, water +0.15, sky dome +0.02,
+bank dressing −0.05. That is the cleanest control set this project has produced, and it is why the nulls are
+believed rather than dismissed.
+
+**The fit.** `ms = 10.2 + 1.13 · tris_k + 1.84 · layers`, **R² = 0.947.**
+
+So the honest sentence is not "fill, not overdraw" — it is **frame cost ≈ a fixed ~10 ms, plus triangle mass, plus
+mean overdraw, with triangle mass the dominant term that is actually available to remove.** My earlier line —
+"overdraw was a faithful description of the frame and a false lead about its cost" — over-corrected: overdraw *does*
+carry a coefficient (1.84 ms per unit, larger than triangles' 1.13), but **the specific invisible planes I first
+blamed were the wrong place to look for it**, because removing them changes triangles by almost nothing and their
+layer removal lands inside the noise band. The lesson survives in a sharper form: **a null result from removing X
+only rules out X, not the quantity X was a proxy for.** I generalised from "removing these full-frame planes did
+nothing" to "overdraw doesn't matter", and the fit is the correction.
+
+And with the fit's own warning attached: this is a 3-term fit on a ladder, and I have already retracted one model
+this round (`fps ≈ 0.98/Mpx + 0.53`, ~33 % optimistic at 0.10 Mpx), so it is published as **predictive inside the
+measured envelope and untrusted outside it** — which is the only way I can publish a model and keep the retraction on
+the record next to it.
+
+**One provenance note worth copying.** `perf-2c` reports that `git diff origin/main HEAD -- src/` is *not* empty —
+because `main` moved six commits during its run — and then shows the question that actually matters is answered:
+`git log 5cafd86..origin/main -- src/world src/core src/main.ts` is **empty**, so the scene-geometry, renderer, tier
+and viewport code it measured is byte-identical to current `main`, while its own `src/**` diff is empty. *"Did my
+measurement substrate move?"* is a different question from *"does my branch touch `src/`?"*, and only the first one
+threatens the numbers.
