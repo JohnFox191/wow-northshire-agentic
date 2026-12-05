@@ -375,9 +375,11 @@ async function killOne(page, tag) {
   check('hostile nameplate shows over the mob', await page.evaluate(() =>
     document.querySelectorAll('#nameplates .np:not(.hidden)').length) > 0);
   check('tooltip appears on hover', await (async () => {
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
       const q = await page.evaluate((id) => window.__WOW_DEBUG__.enemyScreenPos(id), easy.id);
-      if (!q || !q.inFront) { await wait(page, 250); continue; }
+      // same GAME-2 gate: mouse.move() to an off-window x can never hover anything, so trusting
+      // `inFront` alone here would fail the oracle for a reason that has nothing to do with tooltips.
+      if (!clickable(q)) { offscreenProjections++; await wait(page, 250); continue; }
       await page.mouse.move(q.x - 2, q.y - 2);
       await wait(page, 250);
       await page.mouse.move(q.x, q.y);
