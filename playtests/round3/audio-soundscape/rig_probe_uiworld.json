@@ -1,0 +1,86 @@
+{
+  "label": "uiworld",
+  "at": "2026-12-05T23:34:35.440Z",
+  "url": "http://127.0.0.1:43535/?nosave=1&audio=1",
+  "servedBundle": "assets/index-C2zDSyQ2.js",
+  "expectedBundle": "assets/index-C2zDSyQ2.js",
+  "bundleMatch": true,
+  "panelOpen": true,
+  "maxRms": 0.0495,
+  "rmsSamples": [
+    0.0273,
+    0.0273,
+    0.0273,
+    0.0273,
+    0.0273,
+    0.0208,
+    0.0208,
+    0.0232,
+    0.0232,
+    0.0232,
+    0.0307,
+    0.0307,
+    0.0307,
+    0.0305,
+    0.0305,
+    0.0415,
+    0.0415,
+    0.0415,
+    0.0415,
+    0.0415,
+    0.0456,
+    0.0456,
+    0.0456,
+    0.0495
+  ],
+  "lane": {
+    "attached": true,
+    "modules": [
+      "sfx-combat",
+      "sfx-ui",
+      "footsteps",
+      "ambient",
+      "music"
+    ],
+    "moduleErrors": {},
+    "cues": {
+      "ux_ui_hover": 1,
+      "ux_ui_click": 1,
+      "fx_step_grass": 3
+    },
+    "levels": {
+      "master": 0.85,
+      "music": 0.7,
+      "ambient": 0.6,
+      "sfx": 1
+    },
+    "muted": false,
+    "ctx": "running",
+    "rms": 0.0495,
+    "forced": true
+  },
+  "bank": {
+    "enabled": true,
+    "muted": false,
+    "ctx": "running",
+    "bars": 4,
+    "music": 0.385,
+    "beds": true,
+    "headless": false,
+    "reverb": true,
+    "ring": true,
+    "pending": 0,
+    "gains": {
+      "master": 0.765,
+      "music": 0.385,
+      "amb": 0.18,
+      "sfx": 0.9
+    },
+    "lastCue": "error",
+    "cues": {
+      "boot": 1,
+      "error": 1
+    }
+  },
+  "consoleErrors": []
+}
