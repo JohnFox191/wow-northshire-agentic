@@ -1,5 +1,9 @@
 # B8 — east-bridge river read (colour fix, zero new draws)
 
+**Build provenance:** both stills + the statistic are a **branch build** of `perf-render` —
+`before_*` at `ceac694` (fix not yet applied, stash), `after_*` at `47a9234` (fix applied). Not a
+merged-SHA artifact; Round 2 re-measures `bridge_shot` on the merged SHA with the fleet's sampling.
+
 **Cause: (c) COLOUR, with evidence.** At the east bridge (riverBridgeE 40,-6) the water ribbon
 DOES pass under the deck (the RIVER_PATH centreline is x≈42 at z=-6; the bridge at x=40 is inside
 the channel), and the channel is open (heightAt drops to -0.68 at x=45; water surface ~0.5 sits

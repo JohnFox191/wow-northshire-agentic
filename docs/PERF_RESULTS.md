@@ -195,4 +195,42 @@ so the camera is captured at different lerp progress each run (this is B23 scree
 which alone perturbs ~90 % of pixels. The authoritative evidence is the same-method census delta
 above plus construction identity.
 
+## 9. AUTHORITATIVE cloud gate proof (Daytona SwiftShader) — build classes labelled
+
+Referee `task_495fd79a` isolated Daytona sandboxes, `fps_local` harness, 20 s/scene, 6 scenes,
+1280×720 SwiftShader, `CENSUS=1`. `worst_sample_fps` is the merge gate (≥10). Report:
+`/tmp/opencode/perf-render/daytona_pair/GATE_REPORT.md`. **Build class = merged SHA** for the
+target row; the baseline/after pair are branch-class commits. min-fps (mean-fps) per condition:
+
+| build (SHA) | class | default | perf | high | minimal-lock | OVERALL worst | gate ≥10 |
+|---|---|---|---|---|---|---|---|
+| `e1d91d2` baseline (new world, no perf) | pre-perf commit | 2.1 (2.8) | 4.4 (5.5) | 1.8 (2.3) | — | **1.8** | **FAIL** |
+| `96812d2` after (perf-render merge) | branch build | 1.9 (2.8) | 4.0 (5.4) | 1.7 (2.1) | — | **1.7** | **FAIL** |
+| `141436d` merged (W1b + all perf) | **merged SHA** | 2.2 (2.8) | 4.4 (5.5) | 1.8 (2.1) | 4.5 (5.3) | **1.8** | **FAIL** |
+
+**Round-1 B1 verdict: the ≥10 fps gate is not met and is not reachable in this scene at
+1280×720 on cloud SwiftShader in ANY tier.** Best case across all scene×condition×tier is
+8.7 fps (open_field, perf); a *frozen-minimal* player tops out at 4.5 worst / 8.7 best. fps ∝
+tier (~2.3× minimal-vs-full) and per-frame cost only ~halves full→minimal ⇒ **fill-rate
+(SwiftShader software raster at 0.92 Mpix) dominates the gate**, and game systems are ~free
+(rendering off ⇒ ~59 fps locally). This refines §6: world draw-merges are real for the
+*structural* draw count but **fps-neutral at the low/minimal tiers the governor actually settles
+at**, where fill + the off-limits entity/avatar/VFX draws (avatar 162, `world/Group` 390) are the
+remaining cost — not the abbey/mine fittings I merged.
+
+Honest consequences recorded so nobody re-litigates them:
+* **The world-draw perf pair (`e1d91d2`→`96812d2`) is fps-neutral in cloud** (mean calls −1 default
+  / +4 perf, every cell within noise). W1c's −168 draws (measured on the branch, post-W1b) will
+  likewise not move cloud fps at the settled tiers; they reduce the *HIGH-tier* structural count,
+  which matters if the game is ever asked to hold `full`, not for the software-raster gate.
+* **HIGH tier got MORE expensive after the merge** (+75 calls / +90 geometries / +5–7k tris per
+  scene) — that is the main-branch exterior-fin art, which my rebase absorbed, not a perf regression.
+* **Governor improvement is visible**: baseline default settles {low:3,minimal:3}, merged settles
+  {low:5,minimal:1} at equal ~2.8 fps — the hysteresis governor holds higher tiers (B17 fix works;
+  the coordinator's B17-PARTIAL is the separate step-down-under-real-load question).
+* To reach 10 in cloud SwiftShader the only lever that moves fill-rate is **internal render
+  resolution** (`renderScale`, currently floor 0.55) or a lower gate resolution — not draw calls.
+  That is a Director gate-policy call (does "10 fps SwiftShader @1280×720" or "10 fps @ a reduced
+  internal buffer" define the gate), raised to the Director.
+
 <!-- CLOUD_PAIR_TABLE_PLACEHOLDER -->
