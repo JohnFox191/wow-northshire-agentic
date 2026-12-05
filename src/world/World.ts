@@ -181,6 +181,9 @@ export class World implements System {
     // PERF-3: expose the draw/triangle census ON WINDOW in the shipped build so every lane
     // (forma-forge prop budget, QA, harness) can attribute draw calls to the top-level scene
     // child that owns them, without injecting a script. On-demand only (no per-frame cost).
+    // IMPORTANT: totalDraws/byTopLevel are SCENE-TOTAL (every mesh with a material, regardless of
+    // frustum). The REAL per-frame cost the rasteriser pays is `info.calls` after a render (the
+    // renderer.info.render snapshot); a hidden/off-screen mesh counts here but costs nothing live.
     (window as unknown as { __PERF_CENSUS__?: () => unknown }).__PERF_CENSUS__ = () => {
       const rows: Array<{ child: string; draws: number; tris: number; objects: number; instances: number }> = [];
       let tDraws = 0, tTris = 0, tObj = 0;

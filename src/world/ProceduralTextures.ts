@@ -429,18 +429,21 @@ export function grassDetailTextures(): { grassD: THREE.CanvasTexture; paveD: THR
   // paving: chunky flagstones + grit — 1.0 m tile
   const p = makeCanvas(128); const pc = p.c; const PR = mulberry32(1303);
   pc.fillStyle = 'rgb(120,118,112)'; pc.fillRect(0, 0, p.w, p.h);
-  const cell = 21;
-  for (let gy = 0; gy < Math.ceil(p.h / cell); gy++) {
-    for (let gx = 0; gx < Math.ceil(p.w / cell); gx++) {
+  // B33: was small stones (~34-44% of cell) on a jitter-free cell=21 grid → read as a polka-dot
+  // bath mat on every paved area the splat shader paints (mine yard in particular). Packed to
+  // 80-100% of cell (thin legible joints) + position jitter + tone spread, like the cobble fix.
+  const cell = 20;
+  for (let gy = 0; gy < Math.ceil(p.h / cell) + 1; gy++) {
+    for (let gx = 0; gx < Math.ceil(p.w / cell) + 1; gx++) {
       const off = (gy % 2) * cell * 0.5;
-      const cx = gx * cell + off + cell / 2, cy = gy * cell + cell / 2;
-      const rw = cell * (0.34 + PR() * 0.1), rh = cell * (0.3 + PR() * 0.12);
-      const tone = 168 + Math.floor(PR() * 74);
+      const cx = gx * cell + off + cell / 2 + (PR() - 0.5) * 4, cy = gy * cell + cell / 2 + (PR() - 0.5) * 4;
+      const rw = cell * (0.62 + PR() * 0.2), rh = cell * (0.55 + PR() * 0.22);
+      const tone = 150 + Math.floor(PR() * 92);
       pc.fillStyle = `rgb(${tone},${tone - 4},${tone - 12})`;
-      pc.beginPath(); pc.ellipse(cx, cy, rw, rh, (PR() - 0.5) * 0.6, 0, 7); pc.fill();
-      pc.fillStyle = 'rgba(255,255,255,0.28)';
+      pc.beginPath(); pc.ellipse(cx, cy, rw, rh, (PR() - 0.5) * 0.7, 0, 7); pc.fill();
+      pc.fillStyle = 'rgba(255,255,255,0.26)';
       pc.beginPath(); pc.ellipse(cx - rw * 0.2, cy - rh * 0.3, rw * 0.5, rh * 0.34, 0, 0, 7); pc.fill();
-      pc.fillStyle = 'rgba(40,42,45,0.3)';
+      pc.fillStyle = 'rgba(40,42,45,0.32)';
       pc.beginPath(); pc.ellipse(cx + rw * 0.15, cy + rh * 0.55, rw * 0.6, rh * 0.24, 0, 0, 7); pc.fill();
     }
   }
