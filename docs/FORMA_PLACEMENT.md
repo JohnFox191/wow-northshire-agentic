@@ -17,19 +17,31 @@ props into the live scene:
 
 ```ts
 import { buildFormaProps } from './world/FormaProps';
-// …after the World has been built/initialised (see placement note below):
-const fp = buildFormaProps(this.game);
-if (fp) this.scene.add(fp);
+// …AFTER game.start() (see boot-order note — this is the only safe main.ts anchor):
+const formaProps = buildFormaProps(game); if (formaProps) game.scene.add(formaProps);
 ```
 
-**Where / why.** Call it **after world build** — concretely *after* `World.init` has run through
-`this.buildNav()` and the dressing/sky are added (World.ts:103-116), i.e. after
-`game.world` is non-null and `world.ctx.y(x, z)` returns settled ground heights. Reasons:
+**Where / why — the boot-order facts (Round-1 P0 lesson, do not re-derive).** Call it
+**after `game.start()`**. The lifecycle is: `boot(canvas)` only creates the renderer — it
+does **not** set `running` and does **not** init systems; `registerSystem` inits immediately
+*only if already running* (Game.ts:71-74), which during `main.ts` top-level code is never;
+every system's `init` — including `World.init` creating the HeightField that `Ctx.y` reads —
+is deferred to `start()` (Game.ts:107-110, `running = true` then the init loop). So the
+"obvious" anchors between registration and `game.start()` all run prop grounding **before
+the heightfield exists**. An earlier revision of this doc pointed integrators at such an
+anchor and the shipped bundle booted black (P0, `docs/REVIEW_ROUND_1.md` §10; `tsc` was 0
+and the build green throughout). The live call site is `src/main.ts` (after `game.start()`,
+before the `window.__game` hooks) and `src/models/README.md` carries the same rule. Since
+`a391123`-era main, `buildFormaProps` additionally **guards**: called too early it logs
+`[forma] world not initialised (ctx.hf absent) - skipping prop placement` and returns
+`null` — a wrong anchor now degrades to *props absent*, never *game absent*. Verified on
+the shipped bundle at the Round-2 gate SHA: boots with 19/19 formaProps children at full
+(98 meshes, 13 498 tris) and 8/8 at minimal, 0 console errors; guard returns null+warn
+(pre-fix code threw) and the game still renders. Reasons the rest of the contract holds:
 
 1. `buildFormaProps` grounds outdoor props on `game.world.ctx.y(x, z)`, which reads the baked
-   heightfield **and** the abbey's installed `ctx.surface` override. Before `World.init` finishes,
-   `game.world` is null (the function correctly returns null) and the surface override is not yet
-   installed, so props would sink or scatter.
+   heightfield **and** the abbey's installed `ctx.surface` override — both installed by
+   `World.init`, which by `start()`-time is complete.
 2. It is **additive and self-contained**: it returns a plain `THREE.Group` named `formaProps` and
    touches no existing group. Adding it after dressing means the Forma hero props sit on top of the
    procedural world without re-running any of it.
