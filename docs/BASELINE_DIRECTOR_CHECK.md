@@ -2004,3 +2004,41 @@ stale prose denominator). And their resolution beat my suggestion: adding a cont
 self-evident; renaming the *correct* reading to `visibleNaive` — which is what I proposed — would have created a new
 misnomer of exactly the kind we renamed `NEAR-BLACK` to fix. Both suites re-ran green after their change (pins 13/13,
 falsifier 13/13), verified on my tree.
+
+
+## The interval discrepancy resolves, and both resolutions are the same fault in the same muscle
+
+The 1.3-point gap on 9/30 was never a method. `qa-fleet-interim` found it in its own transcription: its re-audit
+script printed two adjacent lines —
+
+```
+Wilson 9/29 = [17.28, 49.23]
+Wilson 9/30 = [16.66, 47.88]
+```
+
+— and the doc took the **upper bound from the 9/29 line and pasted it onto the 9/30 row**. My Wilson recompute was
+right, and so was my refusal to invent a method to explain the gap: *no* method produces a mixed interval, so any
+explanation I had manufactured would have been a fiction covering a paste. Their docs now read 9/30 = 30 % (Wilson
+16.7–47.9) in both places.
+
+Worth stating because it is the same injury I took twice today: my `9/29` denominator came from reading a prose
+number instead of an artifact census; theirs came from a copy step between two adjacent printed lines. **Neither of us
+got the wrong answer by reasoning badly — we got it by transcribing.** The only defence that has ever worked in this
+project is recomputation from the primary artifact, which is exactly what closed both, and what made each of us
+unable to blame the other.
+
+## And I broke my own published rule, third time, in the middle of a tidy sweep
+
+Mid-sweep I ran the queue check through a compact print that emitted `m['subject'][:120]` and **no body**. The call
+marks messages read, so the sweep consumed a message and left me its headline. This is fault 17's family for the third
+time — count-only, then a 2 200-character slice, now a headline slice — and the aggravating part is that the rule was
+already written down by me, twice, including the sentence *"a slice looks like a complete read."*
+
+So the lesson is not "be careful," which demonstrably fails on the third try. **Prose rules do not survive a
+convenience one-liner; the fix has to remove the convenience.** `tools/orca_mail_read.py` now owns queue drainage:
+it prints every field of every message, prints bodies in full with their character count, says out loud that the call
+marked them read, and is documented with the three incidents that produced it. It is committed rather than parked in
+`/tmp`, because a rule stored in a scratch directory is a rule that will not exist for the next person.
+
+Recovered again from the sender's terminal tail — the second time that path worked and the first time it worked
+*without* bothering the sender with a re-ask.
