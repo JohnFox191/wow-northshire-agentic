@@ -90,3 +90,20 @@ black-hole question), and only when σ alone trips on a bright frame does it pri
 `flat-contrast:`. The falsifier carries four noun-pins (three dark frames must print
 `near-black:`, gray50 must print `flat-contrast:`) so the noun can never rot back to lying about
 the frame it graded.
+
+## Census readings measured, not debated (main@0071eab, tier_census.cjs over a static main build)
+
+| boot | card tier | placed | visible (walked) | visibleNaive | trisVisible | hidden groups |
+|---|---|---|---|---|---|---|
+| `?tier=low` locked | low | 80 | 80 | 80 | 11,680 | 0 |
+| `?tier=minimal` locked | minimal | 53 | 53 | 53 | 6,804 | 0 |
+| adaptive @ ~2 s | full | 98 | 98 | 98 | 13,498 | 0 |
+| adaptive @ ~35 s | minimal | 98 | **53** | **98** | 6,804 | **11 named packs** |
+
+Resolution of the "poseFacts.forma.visible is the naive reading" note: the census's ancestor walk is
+load-bearing and was never naive — at adaptive-35 s it reports the effective 53 / 6,804 while a
+mesh-flag-only count says 98, because `FormaProps` toggles `.visible` on the pack-root GROUP
+(`obj` is the pack) and 11 named groups go hidden while every mesh's own flag stays true. The 80/80
+quoted against a 53-effective session was (a) a synthetic fixture inside `tests_decision_pins.cjs`,
+not a card, and (b) two governor states compared across time — the Director's own take-the-census-
+at-boot rule. `visibleNaive` now rides the card permanently so no future artifact needs this debate.
