@@ -164,10 +164,13 @@ export class AudioEngine implements System {
     // the typed form and deletes the cast.
     const bus = this.game.bus as unknown as { on(n: string, cb: (p: unknown) => void): void };
     bus.on('ui.volume', (p) => {
-      const v = (p ?? {}) as { level?: number; master?: number; muted?: boolean; music?: number; ambient?: number; sfx?: number };
+      const v = (p ?? {}) as { level?: number; master?: number; value?: number; muted?: boolean; music?: number; ambient?: number; sfx?: number };
       const patch: Partial<AudioLevels> = {};
-      if (typeof v.master === 'number') patch.master = v.master;
-      if (typeof v.level === 'number') patch.master = v.level;
+      // Director decision: alias every plausible master-fader field name now, reconcile the
+      // type when their settings.ts actually lands. `level` is what they were asked to emit;
+      // `master`/`value` are accepted so a rename on their side never silences the slider.
+      const master = v.level ?? v.master ?? v.value;
+      if (typeof master === 'number' && Number.isFinite(master)) patch.master = master;
       if (typeof v.music === 'number') patch.music = v.music;
       if (typeof v.ambient === 'number') patch.ambient = v.ambient;
       if (typeof v.sfx === 'number') patch.sfx = v.sfx;
