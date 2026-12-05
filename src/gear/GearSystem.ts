@@ -15,8 +15,18 @@
  *
  * THE BAG IS NOT MINE, AND NOTHING IN IT IS TAKEN WITHOUT A CLICK. Items arrive through
  * `LootSystem.grant` and stay exactly where they landed; the only way anything gets worn is
- * `equip()`, which the HUD's right-click on a bag cell calls (see `onAcquired` for the auto-equip
- * this layer used to run and why the bag contract killed it). Inside the bag I only move entries in
+ * `equip()`, which the HUD's right-click on a bag cell calls.
+ *
+ * TWO THINGS THIS LAYER USED TO DO AND NO LONGER DOES, both killed by `tools/gameplay_smoke.cjs`
+ * running the SAME build with the layer on and off:
+ *   1. AUTO-EQUIP on `loot.acquired`. Nine bag-contract rows broke (`loot lands in the bag or purse`
+ *      read `bag: []`; `the bag really fills to its six general slots` found 3 of 6; B35's `a chosen
+ *      turn-in reward lands in a FULL bag` watched its reward get WORN instead of banked; the emptied
+ *      bag then cascaded into the corpse / crate / kills-tracked rows).
+ *   2. A CHAT HINT on that same event, one line per item id. Even that much chat is a shared surface:
+ *      `crate E answers with lore flavour` greps the tail and my lines were shoving its line out.
+ * The loop is right-click only, and the affordance that replaces both is `.bag-slot.gearable` —
+ * a class this file adds to every equippable cell (see `syncBagHints`) and my ui.css hunk draws. Inside the bag I only move entries in
  * the already-public `loot.bag` array (Classic semantics: the worn item leaves the bag, the item it
  * replaced goes back) and let Loot's own 0.2 s refresh and the HUD's bag bar repaint themselves.
  * `setBag` on a save restore REPLACES that array, which is exactly why nothing here caches it.
@@ -62,6 +72,8 @@ export interface GearApi {
   visuals(): string[];
   wearables(): number;
   eat(): number;
+  /** the layer's own per-frame body, exactly as FeelHost drives it (timed by the cost probe) */
+  update(dt: number): void;
   clearLedger(): void;
 }
 
@@ -80,7 +92,6 @@ export class GearSystem {
   private db: FeelDebug | null = null;
   private wearer: Wearer;
   private slots = new Map<EquipSlot, string>();
-  private taught = false;
   private unsubs: Array<() => void> = [];
   private hintT = 0;
   private gestureName = '';
@@ -97,12 +108,10 @@ export class GearSystem {
     this.restoreLedger();
     this.recompute();
 
-    const b = this.game.bus;
-    this.unsubs.push(
-      // Loot lands in the bag and STAYS there (the bag contract — see `onAcquired`). This listener
-      // only ever prints a teaching line, so the loop is discoverable without being automatic.
-      b.on('loot.acquired', (p) => this.onAcquired(p.item)),
-    );
+    // NO `loot.acquired` LISTENER AT ALL. The bag contract says a drop stays in the bag; the layer's
+    // discoverability is the green tick in `syncBagHints`, which is a CSS class and needs no event.
+    // (A previous draft auto-equipped on this event and then printed a hint on it; both are gone —
+    // see `onAcquired`, which documents exactly which smoke rows each one broke.)
 
     // Right-click (and the pointerdown that precedes its context menu) on a filled bag cell.
     // Delegated on `document`, so src/ui/Hud.ts never changes and never needs to know we exist.
@@ -120,6 +129,9 @@ export class GearSystem {
       visuals: () => this.wearer.visualNames(),
       wearables: () => this.wearer.visualNames().length,
       eat: () => this.eat(),
+      // The frame body itself, published so a harness can time the layer's real per-frame work
+      // instead of guessing at it. FeelHost calls this same method every frame.
+      update: (dt: number) => this.update(dt),
       clearLedger: () => { try { localStorage.removeItem(LEDGER_KEY); } catch { /* storage off */ } },
     };
   }
@@ -207,12 +219,6 @@ export class GearSystem {
    * layer says one sentence the first time any wearable lands and then shuts up for the session.
    * The permanent affordance is visual, not verbal: the green tick in `syncBagHints`.
    */
-  private onAcquired(def: ItemDef): void {
-    if (!def.equip?.slot || this.taught) return;
-    this.taught = true;
-    this.game.bus.emit('chat', { channel: 'system', text: 'Right-click a bag icon to wear it.' });
-  }
-
   // ------------------------------------------------------------ derived numbers (no data edits)
 
   /** Sums the worn items' own `equip.stats` strings into damage + armour. */
