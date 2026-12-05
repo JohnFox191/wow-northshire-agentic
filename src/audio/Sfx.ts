@@ -111,8 +111,10 @@ export class SfxBank {
         this.tone(t + 0.02, 'square', 980, 720, 0.35, 0.06);
         break;
       case 'hit_flesh':
-        this.noise(t, 0.09, 0.3, 'low', 700, 180);
-        this.tone(t, 'sine', 130, 62, 0.16, 0.28);
+        // spec row 6: the impact must sit ~-6 dB UNDER the swing whoosh (0.22) — the
+        // old peaks were inverted (0.30 > 0.22) so every hit drowned its own swing.
+        this.noise(t, 0.09, 0.12, 'low', 700, 180);
+        this.tone(t, 'sine', 130, 62, 0.16, 0.13);
         break;
       case 'hit_taken':
         this.noise(t, 0.13, 0.34, 'low', 520, 120);
@@ -209,8 +211,9 @@ export class SfxBank {
         this.coins(t, 3);
         break;
       case 'objective_ting':
-        this.pluck(t, 1568, 0.5, 0.13);
-        this.pluck(t + 0.05, 2093, 0.45, 0.08);
+        // A15: spec says the objective check is ~12 dB under the turn-in chime.
+        this.pluck(t, 1568, 0.5, 0.06);
+        this.pluck(t + 0.05, 2093, 0.45, 0.04);
         break;
       case 'error':
         this.tone(t, 'sine', 170, 120, 0.22, 0.26);

@@ -3,10 +3,14 @@ import { ABBEY, LANDMARKS } from '../data/layout';
 import { RT, dist2D, isHeadless } from '../ui/Runtime';
 import { SfxBank, getNoise, isSfxName, type SfxName } from './Sfx';
 
-/** D-major pastoral loop, 72 bpm (plan §9): pad + harp arpeggio + answering horn line. */
-const BPM = 72;
+/** D-major pastoral loop, 66 bpm (spec anchor 60–70, AUDIT A13): pad + harp arpeggio + answering horn line. */
+const BPM = 66;
 const BEAT = 60 / BPM;
 const BAR = BEAT * 4;
+/** LORE §9 mix ladder: ambience sits ~6 dB under the music, sfx on its own bus above both. */
+const AMBIENT_LEVEL = 0.45;
+const MUSIC_LEVEL = 0.55;
+const SFX_LEVEL = 0.9;
 const CHORDS: number[][] = [
   [146.83, 185.00, 220.00],   // D  (D3 F#3 A3)
   [123.47, 146.83, 185.00],   // Bm (B2 D3 F#3)
@@ -31,6 +35,7 @@ export class AudioEngine implements System {
   private master!: GainNode;
   private musicBus!: GainNode;
   private ambBus!: GainNode;
+  private sfxBus!: GainNode;
   private sfxBank: SfxBank | null = null;
   private enabled = false;
   private muted = false;
@@ -101,14 +106,18 @@ export class AudioEngine implements System {
       this.musicBus.gain.value = 0.0;
       this.musicBus.connect(this.master);
       this.ambBus = this.ctx.createGain();
-      this.ambBus.gain.value = 0.85;
+      this.ambBus.gain.value = AMBIENT_LEVEL;
       this.ambBus.connect(this.master);
+      // A10: dedicated sfx bus (was hard-wired to master) — one knob for all earcons.
+      this.sfxBus = this.ctx.createGain();
+      this.sfxBus.gain.value = SFX_LEVEL;
+      this.sfxBus.connect(this.master);
 
-      this.sfxBank = new SfxBank({ ctx: this.ctx, out: this.master });
+      this.sfxBank = new SfxBank({ ctx: this.ctx, out: this.sfxBus });
       this.ctx.resume().catch(() => { /* autoplay policy edge: stay silent, stay alive */ });
       if (!isHeadless()) this.startBeds();
       if (!isHeadless()) {
-        this.musicBus.gain.linearRampToValueAtTime(0.55, this.ctx.currentTime + 3);
+        this.musicBus.gain.linearRampToValueAtTime(MUSIC_LEVEL, this.ctx.currentTime + 3);
         this.started = true;
       }
       // A3: flush cues buffered before the gate — the `boot` sting finally gets heard.
@@ -138,25 +147,29 @@ export class AudioEngine implements System {
     if (this.started) {
       if (this.nextBar < ctx.currentTime + 0.6) {
         if (this.nextBar === 0) this.nextBar = ctx.currentTime + 0.2;
+        // A7 (AUDIT_AUDIO): a backgrounded tab throttles rAF and nextBar falls behind
+        // currentTime. Clamp forward before scheduling — on tab-restore the loop skips
+        // the backlog instead of stacking every missed bar back-to-back.
+        if (this.nextBar < ctx.currentTime) this.nextBar = ctx.currentTime + 0.2;
         this.scheduleBar(this.nextBar, this.barIndex++);
         this.nextBar += BAR;
       }
     }
 
-    // ---- ambience gains driven by where the player stands ----
+    // ---- ambience gains driven by where the player stands (A18: writes throttled) ----
     const p = this.game.player;
     if (p) {
       if (this.riverGain && this.game.world && typeof this.game.world.distToRiver === 'function') {
         const d = this.game.world.distToRiver(p.position.x, p.position.z);
-        const g = Math.max(0, 1 - d / 34) * 0.5;
-        this.riverGain.gain.setTargetAtTime(g, ctx.currentTime, 0.6);
+        this.setSmooth(this.riverGain.gain, Math.max(0, 1 - d / 34) * 0.5, ctx.currentTime, 0.6);
       }
       if (this.windGain) {
-        this.windGain.gain.setTargetAtTime(0.12, ctx.currentTime, 1.2);
+        // gentle living breeze drift instead of the old per-frame constant re-write
+        this.setSmooth(this.windGain.gain, 0.10 + 0.025 * Math.sin(ctx.currentTime * 0.055), ctx.currentTime, 1.5);
       }
       if (this.choirGain) {
         const near = dist2D(p.position.x, p.position.z, ABBEY.northDoor.x, ABBEY.northDoor.z) < 13 ? 0.16 : 0;
-        this.choirGain.gain.setTargetAtTime(near, ctx.currentTime, 1.4);
+        this.setSmooth(this.choirGain.gain, near, ctx.currentTime, 1.4);
       }
       // distant mine pick-strikes (audio foreshadowing of Echo Ridge)
       this.pickTimer -= dt;
@@ -176,6 +189,17 @@ export class AudioEngine implements System {
   }
 
   // ---------------------------------------------------------------- beds
+
+  /** A18 (AUDIT_AUDIO): write a gain target only when it actually moved (Δ>0.01) or
+   *  after a 0.5 s refresh — replaces the old 180-events/second setTargetAtTime spam. */
+  private autoCache = new Map<AudioParam, { t: number; v: number }>();
+
+  private setSmooth(param: AudioParam, target: number, ctxTime: number, tc: number): void {
+    const rec = this.autoCache.get(param);
+    if (rec && Math.abs(rec.v - target) < 0.01 && ctxTime - rec.t < 0.5) return;
+    this.autoCache.set(param, { t: ctxTime, v: target });
+    param.setTargetAtTime(target, ctxTime, tc);
+  }
 
   private noiseSource(): AudioBufferSourceNode {
     const src = this.game ? this.ctx!.createBufferSource() : this.ctx!.createBufferSource();
