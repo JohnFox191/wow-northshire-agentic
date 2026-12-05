@@ -6,8 +6,8 @@
  */
 import * as THREE from 'three';
 import { LANDMARKS, ABBEY, ROADS } from '../data/layout';
-import { Kit, geoCyl, geoQuad, retile, hash1, lam, crossCard, twoSided } from './Kit';
-import { boulderTexture } from './ProceduralTextures';
+import { Kit, geoCyl, geoQuad, retile, hash1, lam, uni, crossCard, twoSided } from './Kit';
+import { boulderTexture, signBoardTexture } from './ProceduralTextures';
 import type { Mats } from './Mats';
 import type { Ctx } from './Ctx';
 import { groundHeight, riverDist, riverHalf, nearestRoadInfo, HeightField } from './Terrain';
@@ -491,8 +491,13 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
   }
 
   // ---------------------------------------------------------------- signposts
+  // V1-09: the 'NORTHSHIRE / ABBEY' board used to stand at (-6,40) — about 14 m from the
+  // abbey gate's own NORTHSHIRE welcome board, so the gate read as a double sign. The
+  // abbey gate board is canonical, so this one is gone. Remaining boards are re-baked with
+  // signBoardTexture(), which MEASURES the lettering and shrinks it to fit inside a margin
+  // (the old bake let 'ECHO RIDGE' run off the right-hand edge), and each board now sits
+  // between two posts instead of hovering beside a single one.
   const signs: Array<[number, number, string[], boolean]> = [
-    [-6, 40, ['NORTHSHIRE', 'ABBEY'], true],
     [12, 34, ['GOLDSHIRE', 'SOUTH'], false],
     [22, -4, ['EASTVALE'], true],
     [-4, -30, ['ECHO RIDGE'], false],
@@ -500,8 +505,13 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
   ];
   for (const [sx3, sz3, lines, arrow] of signs) {
     const y = groundHeight(sx3, sz3);
-    k.cylT(mats.plankDark, 'bark', 0.13, 0.15, 2.7, 6, { p: [sx3, y + 1.35, sz3], r: [0, 0, 0.03] }, 1.2, 1);
-    k.box(mats.sign(lines, arrow), 2.5, 1.05, 0.12, { p: [sx3 + 0.5, y + 2.35, sz3 + 0.05], r: [0, 0.2, 0.02] });
+    for (const s of [-1, 1]) {
+      k.cylT(mats.plankDark, 'bark', 0.11, 0.14, 2.75, 6, { p: [sx3 + s * 0.95, y + 1.37, sz3], r: [0, 0, s * 0.02] }, 1.2, 1);
+    }
+    // Kit.uni caches BY KEY — a constant key would hand EVERY board the first cached
+    // material (all four planks showing 'GOLDSHIRE'), so the key must embed the text.
+    k.box(uni('signPlank' + lines.join('|') + arrow, { map: signBoardTexture(lines, arrow) }), 2.9, 1.2, 0.12, { p: [sx3, y + 2.34, sz3 + 0.06], r: [0, 0, 0.01] });
+    k.box(mats.plankDark, 3.1, 0.14, 0.2, { p: [sx3, y + 2.98, sz3], r: [0, 0, 0.01] }, 1, 1);
   }
 
   // ---------------------------------------------------------------- distant silhouettes
