@@ -143,6 +143,28 @@ silently zeroes every event- and rate-based oracle, and rows for DOM elements th
 tap/telemetry/fps boot precondition that **aborts** the catalog, and `UNMEASURED` instead of `FAIL`
 for rows with no measurement. Strictness goes up; no oracle is loosened.
 
+## B27 (P1, debug contract) — `__WOW_DEBUG__.state().quality` lies about its own declared type
+
+Appended from `qa-fleet-interim` (their tag QA-1; they requested an ID rather than minting one, which
+is the protocol working). `src/state/types.ts` `DebugSnapshot` declares `quality: { grass, fps, tier,
+lowFx }`, but the shipped runtime snapshot returns only `{ grass, lowFx }` — **`tier` and `fps` are
+absent**. Measured in-scene on the built bundle: `window.__game.quality` is
+`{grass:true, fps:60, lowFx:false, tier:"full"}` while `window.__WOW_DEBUG__.state().quality` is
+`{grass:true, lowFx:false}`.
+
+This is not cosmetic: anything that trusts the declared contract reads `undefined` and silently
+reports a *null tier* instead of erroring. The finder hit it themselves — their first local run
+produced a **false "governor leaked through the lock" on all three tiers**, i.e. a fabricated B17
+regression, before they caught it. Since B17/B1 verdicts are read from exactly this surface, a
+missing `tier` is how a performance review ends up asserting something that never happened.
+
+**Fix direction: make the snapshot honest by completing it, not by narrowing the type** — the debug
+surface should pass through all four fields already present on `__game.quality`. Owned by
+`ui-vfx-contract` (`Runtime.ts`); `src/state/types.ts` needs no change because its declaration is
+already the correct one. Until it lands, consumers must read `window.__game.quality.tier` as
+authoritative and record the gap as data, which is what `perf_locked.cjs` now does via
+`telemetry.contract_gap` (`contract_tier: "ABSENT"`).
+
 ## How this feeds Phase 4/5
 
 These are **pre-Round-1** findings: the lanes get them now instead of waiting for the fleet, and
