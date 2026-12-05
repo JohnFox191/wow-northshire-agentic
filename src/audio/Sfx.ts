@@ -45,7 +45,14 @@ export function getNoise(ctx: AudioContext): AudioBuffer {
   return buf;
 }
 
-interface VoiceBus { ctx: AudioContext; out: GainNode; reverb?: GainNode }
+interface VoiceBus {
+  ctx: AudioContext;
+  out: GainNode;
+  reverb?: GainNode;
+  /** P2-D (AUDIT A16): the ONE shared comb-resonance tap, created at gesture time by
+   *  AudioEngine.enableFromGesture(). Optional: absent = no ring, never a new node here. */
+  ring?: AudioNode | null;
+}
 
 /** One-shot helpers. `t` is the ctx time to start at. */
 export class SfxBank {
@@ -79,12 +86,12 @@ export class SfxBank {
     });
   }
 
-  private gainEnv(t: number, dur: number, peak: number, attack = 0.005): GainNode {
+  private gainEnv(t: number, dur: number, peak: number, attack = 0.005, dest: AudioNode | null = null): GainNode {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(peak, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    g.connect(this.bus.out);
+    g.connect(dest ?? this.bus.out);
     return g;
   }
 
@@ -99,7 +106,31 @@ export class SfxBank {
     return o;
   }
 
-  private noise(t: number, dur: number, peak: number, filter: 'low' | 'high' | 'band', f0: number, f1: number, q = 1): void {
+  /**
+   * P2-D (AUDIT A16): hand a voice's *enveloped* output into the one shared comb tap.
+   * Deliberately fed post-envelope rather than raw off the filter as the audit sketch
+   * showed: an unenveloped 0.22 whoosh into a 0.25-feedback loop pushes the ring tail back
+   * up to the swing's own level and undoes the P2-C2 swing/impact ladder. One tap node, no
+   * new nodes when `bus.ring` is absent.
+   */
+  private ring(g: GainNode): void {
+    if (this.bus.ring) g.connect(this.bus.ring);
+  }
+
+  /**
+   * P2-B (AUDIT A10b/A14): optional per-voice stereo placement. Returns a one-shot pan node
+   * (self-releasing with its voice, like every other node here) or `null` to fall back to
+   * the mono bus — so `createStereoPanner` being absent on old WebKit changes nothing.
+   */
+  private pan(amt: number): AudioNode | null {
+    if (typeof this.ctx.createStereoPanner !== 'function') return null;
+    const sp = this.ctx.createStereoPanner();
+    sp.pan.value = Math.max(-1, Math.min(1, amt));
+    sp.connect(this.bus.out);
+    return sp;
+  }
+
+  private noise(t: number, dur: number, peak: number, filter: 'low' | 'high' | 'band', f0: number, f1: number, q = 1, opts?: { dest?: AudioNode | null; ring?: boolean }): void {
     const src = this.ctx.createBufferSource();
     src.buffer = getNoise(this.ctx);
     src.loop = true;
@@ -109,12 +140,14 @@ export class SfxBank {
     bq.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
     bq.Q.value = q;
     src.connect(bq);
-    bq.connect(this.gainEnv(t, dur, peak));
+    const env = this.gainEnv(t, dur, peak, 0.005, opts?.dest ?? null);
+    bq.connect(env);
+    if (opts?.ring) this.ring(env);
     src.start(t);
     src.stop(t + dur + 0.02);
   }
 
-  private pluck(t: number, freq: number, dur = 0.5, peak = 0.16, type: OscillatorType = 'triangle'): void {
+  private pluck(t: number, freq: number, dur = 0.5, peak = 0.16, type: OscillatorType = 'triangle', dest: AudioNode | null = null): void {
     const o = this.ctx.createOscillator();
     o.type = type;
     o.frequency.setValueAtTime(freq, t);
@@ -122,7 +155,7 @@ export class SfxBank {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(peak, t + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(this.bus.out);
+    o.connect(g); g.connect(dest ?? this.bus.out);
     o.start(t); o.stop(t + dur + 0.02);
   }
 
@@ -131,21 +164,25 @@ export class SfxBank {
     switch (name) {
       case 'swing': {
         // A16: ±8 % pitch roll per swing — the identical whoosh was fatiguing fast.
+        // P2-D: + the shared comb tap's metallic ring tail (spec row 5 "whoosh + ring").
         const v = 0.92 + Math.random() * 0.16;
-        this.noise(t, 0.16, 0.22, 'band', 2400 * v, 800 * v, 1.3);
+        this.noise(t, 0.16, 0.22, 'band', 2400 * v, 800 * v, 1.3, { ring: true });
         break;
       }
       case 'swing_crit': {
         const v = 0.92 + Math.random() * 0.16;
-        this.noise(t, 0.2, 0.3, 'band', 2400 * v, 500 * v, 1.6);
+        this.noise(t, 0.2, 0.3, 'band', 2400 * v, 500 * v, 1.6, { ring: true });
         this.tone(t + 0.02, 'square', 980 * v, 720 * v, 0.35, 0.06);
         break;
       }
       case 'hit_flesh':
-        // spec row 6: the impact must sit ~-6 dB UNDER the swing whoosh (0.22) — the
-        // old peaks were inverted (0.30 > 0.22) so every hit drowned its own swing.
-        this.noise(t, 0.09, 0.12, 'low', 700, 180);
-        this.tone(t, 'sine', 130, 62, 0.16, 0.13);
+        // spec row 6: the impact must sit ~-6 dB UNDER the swing whoosh (0.22).
+        // P2-C2 (AUDIT A15-adjacent): the two layers start on the same sample, so their
+        // linear sum is what the player hears — 0.12 + 0.13 peaked ≈0.25, i.e. +1.1 dB
+        // OVER its own swing. 0.07 + 0.08 = 0.15 single-layer / ≈0.17 summed = −3.2 dB
+        // worst case and −4.7 dB per layer: the inversion is gone, not just smaller.
+        this.noise(t, 0.09, 0.07, 'low', 700, 180);
+        this.tone(t, 'sine', 130, 62, 0.16, 0.08);
         break;
       case 'hit_taken':
         this.noise(t, 0.13, 0.34, 'low', 520, 120);
@@ -246,9 +283,10 @@ export class SfxBank {
         this.coins(t, 3);
         break;
       case 'objective_ting':
-        // A15: spec says the objective check is ~12 dB under the turn-in chime.
-        this.pluck(t, 1568, 0.5, 0.06);
-        this.pluck(t + 0.05, 2093, 0.45, 0.04);
+        // P2-C (AUDIT A15, spec row 12): true ~-12 dB under the turn-in bell (peak 0.12).
+        // 20·log10(0.03/0.12) = −12.0 dB; the old 0.06 was only −6 dB.
+        this.pluck(t, 1568, 0.5, 0.03);
+        this.pluck(t + 0.05, 2093, 0.45, 0.025);
         break;
       case 'error':
         this.tone(t, 'sine', 170, 120, 0.22, 0.26);
@@ -328,11 +366,18 @@ export class SfxBank {
     }
   }
 
+  /**
+   * P2-B (AUDIT A10b/A14, spec row 11): the cascade now fans across the stereo field with
+   * one one-shot `StereoPannerNode` per coin (±0.6). `pan()` returns null when the node type
+   * is unavailable, which restores the previous mono wiring exactly — the headless/no-audio
+   * shield is untouched either way.
+   */
   private coins(t: number, n: number): void {
     for (let i = 0; i < n; i++) {
       const tt = t + i * 0.045 + Math.random() * 0.03;
-      this.pluck(tt, 1600 + Math.random() * 1400, 0.18, 0.075, 'square');
-      this.noise(tt, 0.05, 0.03, 'high', 4200, 2600);
+      const p = this.pan(Math.random() * 1.2 - 0.6);
+      this.pluck(tt, 1600 + Math.random() * 1400, 0.18, 0.075, 'square', p);
+      this.noise(tt, 0.05, 0.03, 'high', 4200, 2600, 1, { dest: p });
     }
   }
 }
