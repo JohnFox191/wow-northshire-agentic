@@ -67,7 +67,7 @@ lettering drives std UP), the B2 verdict comes **only** from the T-V3 geometry r
   `center`, identity label and derived `playerBand` (worst-coverage player z band). No std anywhere.
 - Every plane is attributed to a call site — see the **B2 plane register** in
   [`HARNESS_READINESS.md`](./HARNESS_READINESS.md) (`Abbey.ts:303`, `Dressing.ts:525` ×2, `River.ts:271`).
-- If the sign's material/texture signature disappears the row prints **NOT-ENFORCEABLE … require eyes** (`notEnforceable:true` in results.json) — the diff prints `NEEDS EYES 👁 (not a fix)`, never `FIXED ✅`.
+- If the sign's material/texture signature disappears the row prints **NOT-ENFORCEABLE … require eyes** (`notEnforceable:true` in results.json) — the diff prints `NEEDS EYES 👁 (not a fix)`, never `FIXED ✅`. (dated per rule 8d: verified against `report.cjs:427` at c5cef7f — re-run the diff on a flagged row rather than trusting this sentence.)
 
 ## Not-game / environment (do NOT read as defects)
 - T-A3 FPS, T-C2 walk displacement, T-C8/C9 combat-count, T-D1 swing cadence, T-E1 row-2, T-G3 long-walk — all load-coupled at 73–84 (inadmissible) or clock-caveated (wall vs sim). See the *Measurement clocks & admissibility* table in `HARNESS_READINESS.md`.
