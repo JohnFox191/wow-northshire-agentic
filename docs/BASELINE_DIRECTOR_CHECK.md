@@ -102,6 +102,18 @@ Consequence I imposed on the asset lane: **props are now gated on draw calls and
 
 ## B25 (P1) — bag capacity, and an event that lies
 
+> **Third leg found by the Director during pre-merge review of the save chain (18:5x).**
+> `src/state/save.ts` carries its own `MAX_BAG_ENTRIES = 64` (plus `MAX_BAG_ENTRIES_SLIM = 24`) while
+> `src/combat/Loot.ts` enforces `BAG_SLOTS = 6`, and restore calls the duck-typed host with
+> `c.setBag(data.bag.map(...))` — a **wholesale replacement** that is never validated against the
+> live capacity. A save produced by a future/higher-capacity build, or hand-edited, therefore restores
+> a bag the loot system cannot actually hold, and the HUD still draws six cells. That is the same
+> defect as B25 in a new place: **state and UI disagreeing because nothing owns the number.** Note too
+> that the missing-seam case is silent — line 1214 warns when `setBag` *throws*, but not when it does
+> not exist, which is the exact `undefined`-vs-`null` ambiguity I made `ui-vfx-contract` fix for B27.
+> Required shape: **one exported capacity, read by all three** (Loot enforces it, Hud renders it,
+> save validates against it) and any truncation on restore reported loudly, never silently applied.
+
 `src/combat/Loot.ts` enforces `BAG_SLOTS = 6` while `src/ui/Hud.ts` builds exactly six hardcoded `.bag-slot` cells. Three concurrent 8-count quest stacks (Tough Wolf Meat, Red Burlap Bandana, Crate of Milly's Harvest) plus reward gear **cannot fit**, and `Loot.grant` **silently truncates the overflowing stack while still emitting `loot.acquired` at the full count** — so any scenario asserting on the bus event alone can report a loot the player never received.
 Fix split: `ui-vfx-contract` renders slot count *from* the loot system (UI can't lie about capacity); `gameplay-data` raises capacity and stops the event lying. Fleet told to cross-check `loot.acquired` against real bag/purse state.
 
