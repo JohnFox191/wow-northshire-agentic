@@ -492,11 +492,13 @@ async function killOne(page, tag) {
     // `inFront: v.z < 1` with no bound on the projected x/y, so a still-lerping follow-camera
     // yields inFront:true at coordinates outside the window (measured x=2634 on a 1280-wide
     // viewport). This lane lost several runs to that lie, including GAME-2's misdiagnosis, so the
-    // count is printed on every run instead of being silently worked around. Fix asked as B12.
+    // count is printed on every run instead of being silently worked around. Fix asked as HOOK-PROJ
+    // (post-gate projectToScreen hardening). It is NOT the B12 pacing-gate row: B<number> ids belong to
+    // the Director's finding register, and a harness must not spend them.
     if (offscreenProjections > 0) {
       console.log(`WARN projection-contract: ${offscreenProjections} projection(s) reported inFront from OUTSIDE `
         + `the ${view.w}x${view.h} viewport (GAME-PROJ1; harness gated them out via clickable(), `
-        + 'surface fix requested as B12 in docs/QA_HOOK_REQUESTS.md)');
+        + 'surface fix requested as HOOK-PROJ in docs/QA_HOOK_REQUESTS.md)');
     }
     const tiles = await page.evaluate(() => document.querySelectorAll('.loot-window .loot-tile').length);
     check('loot window shows drops', tiles > 0, tiles);

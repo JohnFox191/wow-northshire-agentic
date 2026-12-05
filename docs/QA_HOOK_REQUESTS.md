@@ -34,6 +34,15 @@ The integration lane only needs to call them from `src/ui/Runtime.ts` (Part B).
 
 ## Part B — the one patch we cannot apply: `src/ui/Runtime.ts`
 
+> **Standing rule (from B38, the third "two rigs disagree" incident of the day).**
+> **Test code projects through the shipped seams; it never recomputes world geometry. Reimplementing
+> around a seam discards the fix encoded in that seam.**
+> The evidence is in this file's own subject: `enemyScreenPos` (`Runtime.ts:495-502`) computes the click
+> anchor per species *and carries the diagnosis as a comment* — *"a flat +1.1 offset aimed every
+> world-click over the wolves"*. Somebody in `src/` paid for that knowledge and wrote it down. A harness
+> that writes `screenPos(x, 0.35, z)` instead of calling the seam pays for it again, and pays in rounds,
+> not minutes. The fix that ended B38 was **deleting duplicated arithmetic**, not adding an oracle.
+
 `Runtime.ts` is deletion-safe and self-declared ui-lane-owned (`:6-8`), and `installDebugApi` already
 merges with `Object.assign(prev, mine)` (`:356`), so **every row below is a pure addition inside the
 `mine` object** plus matching lines in the `declare global` block (`:212-238`). It calls only Part A /
@@ -126,7 +135,11 @@ keys: () => Object.fromEntries((RT.combat?.abilityStates() ?? []).map(a => [a.de
   as Record<string, string>,
 // returns e.g. { charge:'Digit1', heroic_strike:'Digit2', intimidating_shout:'Digit3', rend:'Digit4',
 //              healing_aid:'Digit5', auto_attack:'Digit6' }
-// ---- B12 (GAME-PROJ1): `screenPos`/`enemyScreenPos` lie about usability, and it cost rounds -----
+// ---- HOOK-PROJ (GAME-PROJ1): `screenPos`/`enemyScreenPos` lie about usability ----------------------
+// NAMING (corrected after the Director caught it): this ask was labelled B12, which is NOT its id.
+// B12 is the accept→Level-2 pacing gate row in the repair wave, and citing a gate row for an unrelated
+// debug-API gap is how a register starts lying. This item is the POST-GATE `projectToScreen` hardening
+// row: an `onScreen` flag, or a clamped projection plus a named sentinel when the point is off-window.
 // projectToScreen is `inFront: v.z < 1` with NO bound on the projected x/y. A follow-camera that is
 // still lerping (the frame after any teleport) projects a point to x=2634 on a 1280-wide viewport and
 // still says inFront:true. Consumers that trust it dispatch a click the browser routes to <html>, so
@@ -137,9 +150,10 @@ keys: () => Object.fromEntries((RT.combat?.abilityStates() ?? []).map(a => [a.de
 //   return { ...p, onScreen: p.inFront && v.x >= -1 && v.x <= 1 && v.y >= -1 && v.y <= 1 };
 // i.e. add `onScreen: boolean` to the two returns declared at Runtime.ts:241-242. Purely additive;
 // existing consumers keep `inFront` with its current meaning, and the name stops being a trap.
-// ---- B13-pick (GAME-2 residual): ask the game what is under this pixel --------------------------
-// NAMING NOTE: this lane's Part B rows are *row ids* and they have now collided with the Director's
-// finding ids (their B13 = persistence). This row is therefore written B13-pick everywhere.
+// ---- HOOK-PICK (GAME-2 residual): ask the game what is under this pixel -------------------------
+// NAMING: asks in this file are HOOK-*, never B<number>. B<number> is reserved for the Director's
+// finding ids (B12 = pacing gate, B13 = persistence, cited in C3 below), and this lane's earlier drafts
+// had drifted into using row ids in the same namespace. Renamed here rather than left to collide.
 // GAME-2's residual is an in-bounds, correctly projected click on a freshly killed mob that fails to
 // open the loot window 5/5 in the harness while the same click succeeds in a probe. Nothing in the
 // debug API can answer "what did the ray return at that NDC", so the remaining hypotheses
@@ -150,13 +164,15 @@ keys: () => Object.fromEntries((RT.combat?.abilityStates() ?? []).map(a => [a.de
 //   // enemyScreenPos/screenPos output, so a caller can feed the coordinate straight back in.
 // Additive, no state change, no new event. Owner: ui lane (`src/ui/Runtime.ts`), calls the existing
 // Combat pick path.
-// ---- B14-proj (the one that cost the most): `screenPos` is terrain-blind, and guessing a height ------
+// ---- HOOK-ANCHOR (the one that cost the most): `screenPos` is terrain-blind, and guessing a height --
 // B38/GAME-2 turned out to be this, and it is the reason a lane lost several runs and a fleet rig never
 // saw the bug at all. `screenPos(x, y, z)` takes an ABSOLUTE world y. Creatures are pickable at
 // terrain-relative heights: Enemy.ts:206 keeps `m.pos.y` at the terrain height, and Combat.ts:329 builds
 // the forgiving click sphere at `m.pos.y + (alive ? 0.85 : 0.35)`. So `screenPos(m.x, 0.35, m.z)` — the
 // natural thing to write — points at a point up to several metres BELOW the body. Measured on two
-// corpses: 314 px and 179 px away from the unit's own projection, on a 720-tall viewport. Clicking it is
+// corpses: 314 px, 179 px and 10 px away from the unit's own projection, on a 720-tall viewport — the
+// gap scales with the terrain under the body, which is what makes it a proof rather than a story.
+// Clicking it is
 // not a failed click, it is no click: `pick()` correctly returns nothing and `handleClicks` calls
 // clearTarget(), so nothing happens and nothing is logged.
 //   groundY(x, z): number                     // world.heightAt, already used internally at Runtime.ts:405

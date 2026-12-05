@@ -400,11 +400,42 @@ composite exceeded the old 20 s timeout and killed the run mid-harness.
 | D | `f78ec1b` + harness with `?nosave=1` and the frame-fair sampling | **77** | 5 | corpse-click trio, my tracker oracle, fps. Everything that rotated in C (`tracker cleared`, `second kill`, `kills tracked`, `crate E`) passed |
 | E | same tree, tracker oracle corrected (below) | **75** | 7 | **my tracker oracle now passes** (the format fix held). The rotating set came back: `second kill for the E loot path`, `kills tracked`, `crate E answers with lore flavour`, plus the stable corpse-click trio and the fps oracle |
 | control | `origin/main` `75d63fd` + the **unmodified** 73-check harness | **63** | 9 | `quest tracker lists it`, `WASD 1.3 m`, `click-to-target`, `target frame`, corpse-click trio, `Escape opens the menu`, fps |
-| F | `0970e24` (GAME-KEY1) + three `clickable()` bounds-gated loops | 79 | 8 | `offscreenProjections = 0`, yet the corpse trio still failed → **my own falsifiable test refuted my bounds story**; `click-to-target` PASSED (it had failed 4/4 ungated); the keybind oracle FAILed on **my** field-name bug (`kbPre.auto` vs `autoAttack`) while its payload showed the fix working |
+| F | `0970e24` (GAME-KEY1) + the two `clickable()` bounds-gated loops (`smoke_gamekey1.txt`) | 80 | 8 | launched 10 s **before** the hover gate was committed, so only two loops were gated. `offscreenProjections = 0`, yet the corpse trio still failed → **my own falsifiable test refuted my bounds story**; `click-to-target` PASSED (it had failed 4/4 ungated); the keybind oracle FAILed on **my** field-name bug (`kbPre.auto` vs `autoAttack`) while its payload showed the fix working |
+| F2 | same tree + hover loop gated + the `kbPre.autoAttack` field fix (`smoke_final4.txt`) | 81 | 7 | **the run that carries GAME-KEY1's before/after evidence**: `PASS … (GAME-KEY1) → {pre:true, afterFirstPress:false, afterSecondPress:true, gcdAtFirstPress:0.43, gcdAtSecondPress:1.5, gcdWasLive:true}` and all four B35 oracles green on the merged gate content. Corpse trio still red, `offscreenProjections = 0` again |
 | G | same + `settledPos()` (two samples, Δ ≤ 3 px) | 81 | 7 | settle **also** did not fix the trio, and the WARN printed **4** off-screen projections on the way. `second kill`, `kills tracked`, `crate E` all still red → my "stale projection" story died here (§11g) |
 | H | G + `aimAt()` before projecting (the fleet's idiom, `tools/lib/harness.cjs:356-370`) | 82 | 6 | trio STILL red. `kills tracked` and `crate E` went green (unrelated flakes), tooltip pair went red. Camera-facing arithmetic then proved `aimAt` was already correct: **yaw error 0.0 rad** with the corpse projecting at x=639 of 1280 — dead centre horizontally, y=55 near the top edge |
 | I | H + corpse projected by **`enemyScreenPos(id)`** instead of `screenPos(x, 0.35, z)` | **84** | 4 | **corpse trio GREEN for the first time in this lane** (`drops → 2`, `loot lands → {"bag":[{"item":"tough_wolf_meat","count":1}],"money":9}`), and the new `NOTE projection-height` printed a **179 px** gap between the two projections |
 | J | I + hover loop settled, `M`-map waited on its condition, Tab re-tapped | **88** | **0** | **88/88 checks passed, 0 console errors.** `tooltip ×2`, corpse trio, `kills tracked (2)`, `M closes the big map`, fps all green. `NOTE projection-height` on this corpse: **10 px** — the gap is terrain-dependent (314 / 179 / 10 px measured), which is exactly what §11g predicts |
+
+### What "88/88" actually means — pinned before anyone quotes it
+
+| question | answer, verifiable |
+|---|---|
+| **SHA** | branch tip **`aeda5fd`**, local host, `vite preview` on `127.0.0.1:4357`. The harness that ran is **byte-identical** to the copy committed at `aeda5fd` (`md5 e171d303…` from `git show aeda5fd:tools/gameplay_smoke.cjs` vs the working file) |
+| **build class** | **production bundle**, not dev: `vite build` → `dist/assets/index-CJsPQRmn.js`, 935.86 kB / gzip 268.73, minified, served by `vite preview`, page loaded with `?nosave=1`. `grep` of the *served* asset for `gcd>.02&&t.id!=="auto_attack"` proves GAME-KEY1 was in the bundle under test, and `src/` is unchanged between `0970e24` and the tip, so this bundle is the tip's source |
+| **where** | **this host** — headless Chromium + SwiftShader, 1280×720, no Daytona sandbox. Load average during the window was 40-50 on 24 cores |
+| **the honest restatement** | **87/87 admissible checks, plus one row that is inadmissible on this box and passed by 1 fps.** `tools/gameplay_smoke.cjs:892` is `check('game still running smoothly', s.fps > 12, …)`; run J printed **`13 fps`**. This lane's own §11c ruling is that fps on this host is **UNMEASURABLE**, and by the Director's B12 rule a row that cannot be measured must not be counted in *either* direction — **a PASS from an inadmissible instrument misleads exactly as much as a FAIL from one.** So the publishable number is **87/87**, and "88/88" should only ever appear with that qualification |
+| **one more fps-shaped trap** | `check('debug api + first frame', …)` prints `{"fps":60,"mobs":41}`. The row asserts only that the debug snapshot exists (`!!s`) — the 60 is a boot-frame artifact, not a measurement, and nobody should quote it. The payload is worth changing to label it, but the row is not an fps gate |
+
+**Symmetry, because the same rule cuts both way:** the `fps` row was inadmissible on *every* run in this
+ledger, and on F–I it printed **FAIL** (11, 11, 11, 12 fps) while on J it printed PASS (13 fps). So the
+earlier totals *understate* the admissible count by one and J *overstates* it by one. Verified row-by-row
+from the saved logs, the admissible series is:
+
+| run | printed | `fps` verdict | **admissible** |
+|---|---|---|---|
+| F `smoke_gamekey1.txt` | 80/88 | FAIL 11 fps | **80/87** |
+| F2 `smoke_final4.txt` | 81/88 | FAIL 11 fps | **81/87** |
+| G `smoke_b38settle.txt` | 81/88 | FAIL 11 fps | **81/87** |
+| H `smoke_b38aim.txt` | 82/88 | FAIL 11 fps | **82/87** |
+| I `smoke_projheight.txt` | 84/88 | FAIL 12 fps | **84/87** |
+| J `smoke_fixed4.txt` | 88/88 | PASS 13 fps | **87/87** |
+
+Read the lane's trend as 80 → 81 → 81 → 82 → 84 → **87 of 87**, not as a set of totals over a denominator
+that moves depending on which way an unmeasurable row happened to land.
+
+**Why I did not "fix" the fps row here:** the Director is applying a `--fps-unmeasurable` **tri-state** to this same file post-gate, in a different function. Duplicating it from this lane would guarantee a collision and produce two rival conventions for one verdict. Run J will become **87/87 + 1 `UNMEASURABLE (host)`** the moment that lands, and the ledger row above is written so the substitution is mechanical.
+
 
 
 `tsc --noEmit` and `npm run build` are green in every case (795.33 kB js / gzip 225.75 kB on the fix
@@ -495,7 +526,7 @@ now counted and printed:
 
 ```
 WARN projection-contract: N projection(s) reported inFront from OUTSIDE the 1280x720 viewport (GAME-PROJ1;
-harness gated them out via clickable(), surface fix requested as B12 …)
+harness gated them out via clickable(), surface fix requested as HOOK-PROJ …)
 ```
 
 So the causal claim was falsifiable, and **it came back mixed — reported as mixed.**
@@ -518,7 +549,7 @@ this harness to be fooled by it again — but GAME-2's residual is a second thin
 projected clicks on a freshly killed mob that fail to open the window 5/5 in the harness, while the same
 kind of in-bounds click opened it in the probe (attempt 3 of 3, at a different pixel each attempt because
 the follow-camera never stops moving).** The distinguishing variable left is what the ray actually returns
-at that NDC, which no surface exposes today — requested as **B13-pick** (`gm.pickAt(x, y)` returning
+at that NDC, which no surface exposes today — requested as **HOOK-PICK** (`gm.pickAt(x, y)` returning
 `{ kind, id, distance } | null`). Until then GAME-2 stays open, unattributed, and not blind-patched, and
 the four refutations above stand on their own instruments.
 
@@ -526,7 +557,7 @@ Two other reds in that same run (`crate E answers with lore flavour`, `second ki
 are logged and not chased: the box was carrying another lane's concurrent harness run, and `E`-path rows
 are exactly where contention shows up first.
 
-The requested surface fix is **B12** (`onScreen` on both
+The requested surface fix is **HOOK-PROJ** (`onScreen` on both
 `screenPos`/`enemyScreenPos`, purely additive, keeping `inFront`'s current meaning) so no consumer has to
 re-derive viewport bounds — the ones who learned it the hard way already hand-write the clamp.
 
@@ -719,9 +750,11 @@ of a 250 ms sleep and now reports the elapsed time, (vi) Tab is re-tapped up to 
 into a 9-12 fps loop can land outside the target radius. (i)-(vi) are all "wait for a condition / use the
 game's own anchor" — the §11c rule applied to projections instead of durations.
 
-**Shipped residue, requested not assumed.** `B12` (`onScreen` on both projections — `inFront` is a lie for
-off-window points), `B13-pick` (`gm.pickAt(x,y)`, which would have ended this in one run), and `B14-proj`
-(`groundY(x,z)` plus a `unitScreenPos(id)` returning the anchor the pick actually uses). `B14-proj` is the
+**Shipped residue, requested not assumed.** `HOOK-PROJ` (`onScreen` on both projections — `inFront` is a
+lie for off-window points; this is the **post-gate `projectToScreen` hardening** row and, as the Director
+corrected, **not** B12, which is the accept→Level-2 pacing gate and the most consequential thing this lane
+owns), `HOOK-PICK` (`gm.pickAt(x,y)`, which would have ended this in one run), and `HOOK-ANCHOR`
+(`groundY(x,z)` plus a `unitScreenPos(id)` returning the anchor the pick actually uses). `HOOK-ANCHOR` is the
 one that generalises: until the terrain height or the pick anchor is exposed, **every** driver that clicks
 a corpse or crate is guessing a height, and the guess is wrong by a few hundred pixels wherever the ground
 is not at y≈0.
