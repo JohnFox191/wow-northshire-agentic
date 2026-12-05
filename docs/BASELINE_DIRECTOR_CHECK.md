@@ -123,6 +123,18 @@ Two of its results matter to me: **T-A2 FAIL** was `net::ERR_CONNECTION_REFUSED`
 collateral damage from the bare-`pkill` incident, i.e. a *fleet* failure masquerading as a game failure —
 and **T-C2 FAIL** (walk & turn feel) is a genuine gameplay item for `gameplay-data`.
 
+## B26 (P0, harness) — appended after auditing the stopped session's official Round-1 run
+
+Full audit in `docs/ROUND1_EVIDENCE_AUDIT.md`. Short form: `playtests/round1/` on main
+(`47e03b0`, "ROUND FAILED, P0 9 PASS / 7 FAIL") recorded **zero telemetry events, zero FPS samples
+and an empty `__rec` block**, then executed 46 catalog rows anyway — and its server died mid-run
+(`G4-reload: crashed — net::ERR_CONNECTION_REFUSED`). The cause is structural: `record.cjs` starts
+its rAF FPS sampler *inside* the callback that requires `window.__game.bus`, so one failed tap
+silently zeroes every event- and rate-based oracle, and rows for DOM elements that exist
+(`chat-log`, `tooltip`) get reported as *feature-missing*. Fix owned by `harness-hardening`: a
+tap/telemetry/fps boot precondition that **aborts** the catalog, and `UNMEASURED` instead of `FAIL`
+for rows with no measurement. Strictness goes up; no oracle is loosened.
+
 ## How this feeds Phase 4/5
 
 These are **pre-Round-1** findings: the lanes get them now instead of waiting for the fleet, and
