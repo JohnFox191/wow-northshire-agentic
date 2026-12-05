@@ -19,8 +19,8 @@ const GROW = 0.3; // seconds: scale-up
 const FADE = 2.0; // seconds: fade-out
 const RING = 0.85; // seconds: shockwave
 const LIGHT = 1.7; // seconds: golden light pulse
-const HEIGHT = 19; // metres at full growth
-const RING_MAX = 5.6; // metres to the bright band at full expansion
+const HEIGHT = 14; // metres at full growth (19 saw the beam sawn off by the viewport)
+const RING_MAX = 4.4; // metres to the bright band at full expansion (L4: shrink the floor pool)
 const BAND_U = 0.8; // where the canvas band crest sits, as a fraction of the quad's half-extent
 const PILLAR_MAX = GROW + FADE;
 const TOTAL = Math.max(PILLAR_MAX, RING, LIGHT);
@@ -49,10 +49,16 @@ void main() {
   vec4 g = texture2D(uMap, vec2(0.5, vUv.y));
   // rising energy bands (procedural, cheap)
   float band = 0.72 + 0.28 * sin((vUv.y * 7.0 - uTime * 2.1) * 6.2831);
-  // silhouette glow: the pillar reads brightest on its edges
-  float fres = pow(clamp(vFres, 0.0, 1.0), 1.25) * 0.85 + 0.15;
-  vec3 col = mix(uColor, g.rgb, 0.55) * (0.72 + 0.5 * g.a);
+  // L4 critic: the additive pillar over sky clipped pale-white and the hard fresnel edge
+  // read as a "glowing plastic tube". NormalBlending + a CENTER-BRIGHT, edge-lifted mask
+  // (Classic beams are solid gold at the core with a soft halo, not rim-lit glass).
+  float fres = 0.5 + 0.5 * pow(clamp(vFres, 0.0, 1.0), 2.2);
+  vec3 col = mix(uColor, g.rgb, 0.55) * (0.62 + 0.38 * g.a);
+  // REINHARD tone-map the per-face alpha: DoubleSide + additive means the two cylinder
+  // faces sum at the core, and raw a~0.83/face summed past 1.5 -> a white screen-wide
+  // blowout (L4 critic). a/(1+a) keeps the worst-case two-face sum at ~1.0 GOLD.
   float a = g.a * band * fres * uAlpha;
+  a = a / (1.0 + a);
   if (a <= 0.004) discard;
   gl_FragColor = vec4(col, a);
   #include <colorspace_fragment>
@@ -85,7 +91,7 @@ export class LevelUpFx {
     this.col = new THREE.Color(PAL.questGold);
     this.grad = pillarGradientTexture();
 
-    this.pillarGeo = new THREE.CylinderGeometry(0.62, 1.35, 1, 18, 1, true);
+    this.pillarGeo = new THREE.CylinderGeometry(0.5, 1.05, 1, 18, 1, true);
     this.pillarGeo.translate(0, 0.5, 0); // grow up from the instance origin (the feet)
     this.pillarMat = new THREE.ShaderMaterial({
       name: 'vfx.levelup.pillar',
@@ -99,7 +105,8 @@ export class LevelUpFx {
       fragmentShader: FRAG,
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      // NormalBlending (see FRAG comment): additive over sky was the pale-white clip.
+      blending: THREE.NormalBlending,
       side: THREE.DoubleSide,
       fog: false,
     });
@@ -164,13 +171,15 @@ export class LevelUpFx {
     // pillar: 300 ms pop (height + width), then 2 s fade
     const g = Math.min(1, t / GROW);
     const h = HEIGHT * (0.12 + 0.88 * easeOutCubic(g));
-    const w = 0.45 + 0.85 * easeOutCubic(g) - 0.35 * Math.min(1, Math.max(0, (t - GROW) / FADE));
+    const w = 0.42 + 0.62 * easeOutCubic(g) - 0.35 * Math.min(1, Math.max(0, (t - GROW) / FADE));
     this.pillar.position.set(this.base.x, this.base.y + 0.06, this.base.z);
     this.pillar.scale.set(w, h, w);
     this.pillar.rotation.y = now * 0.9;
     const fade = t < GROW ? 1 : Math.max(0, 1 - (t - GROW) / FADE);
-    // peak 0.62: both cylinder faces add, so 1.0 clips the column to white
-    this.pillarMat.uniforms.uAlpha.value = fade * fade * (0.34 + 0.52 * g);
+    // peak 1.0 with NormalBlending + Reinhard: a solid GOLD column at the feet (a≈0.38
+    // per face worst case), feathering with height — the pillar must COVER the hero like
+    // Classic's does, not ghost behind him.
+    this.pillarMat.uniforms.uAlpha.value = fade * fade * (0.5 + 0.5 * g);
     this.pillar.visible = fade > 0.001;
 
     // shockwave ring: a flat, canvas-textured gold band expanding outward (2 triangles)
@@ -180,7 +189,7 @@ export class LevelUpFx {
       const half = r / BAND_U; // the canvas band sits at 0.82 of the quad's half-extent
       this.ring.position.set(this.base.x, this.base.y + 0.055, this.base.z);
       this.ring.scale.set(half, 1, half);
-      this.ringMat.opacity = Math.pow(1 - rk, 1.4) * 1.0;
+      this.ringMat.opacity = Math.pow(1 - rk, 1.4) * 0.72;
       this.ring.visible = true;
     } else {
       this.ring.visible = false;
@@ -189,7 +198,7 @@ export class LevelUpFx {
     // golden light pulse at the chest
     const lk = Math.min(1, t / LIGHT);
     this.light.position.set(this.base.x, this.base.y + 1.25, this.base.z);
-    this.light.intensity = lk < 1 ? 26 * Math.pow(1 - lk, 1.8) * Math.min(1, t / 0.06) : 0;
+    this.light.intensity = lk < 1 ? 21 * Math.pow(1 - lk, 1.8) * Math.min(1, t / 0.06) : 0;
     if (t > TOTAL - dt) this.light.intensity = 0;
   }
 

@@ -41,9 +41,10 @@ never writes to the camera at all.
 
 Nothing else is required: every combat / quest / level-up effect switches itself on from the bus.
 
-### Set-dressing flames (the only other call sites): gate ×2, mine ×1, bell ×1
+### Set-dressing flames (the only other call sites): gate ×2, mine ×1, east bridge ×1
 
-4 calls, 1 draw call total (they share one `InstancedMesh`, capacity 16). Paste right after
+4 calls, 1 draw call total (they share one `InstancedMesh`, capacity 16). All four are LIVE-
+VERIFIED on the branch build (vfx_flames_after / _mine / _bridge). Paste right after
 `game.start();` in `main.ts` — `attachFlame*` needs `init()` to have run:
 
 ```ts
@@ -56,11 +57,14 @@ vfx.attachFlameAt(new THREE.Vector3( 1.15, gy( 1.15, 28) + 2.05, 28), { scale: 0
 // Echo Ridge Mine (LANDMARKS.mineEntrance = 8,-95): the lantern on the right timber.
 vfx.attachFlameAt(new THREE.Vector3(9.25, gy(9.25, -94.6) + 2.00, -94.6), { scale: 1.05, phase: 0.37 });
 
-// Abbey bell tower (ABBEY.tower = 0,-2, towerHeight 25): brazier on the belfry bracket.
-// 3a owns the tower's real height, so read it off the prop when available, e.g.
-//   vfx.attachFlame(world.bellBracket, { offset: new THREE.Vector3(0, 0.42, 0), scale: 1.15 });
-// and fall back to the world-space call until that anchor exists:
-vfx.attachFlameAt(new THREE.Vector3(1.6, gy(1.6, -1.2) + 12.4, -1.2), { scale: 1.15, phase: 0.83 });
+// 4TH DRESSING FLAME — EAST RIVER BRIDGE lantern, LANDMARKS.riverBridgeE (40,-6) in
+// src/data/layout.ts: a real timber arch on the east road, framed when riding the road
+// (heightAt already includes the deck). The original "bell-tower brazier at (1.6,-1.2)"
+// FAILED LIVE VERIFICATION — that point is the Abbey CLOISTER (colonnade, no bowl, no
+// tower): the planning list invented it, and the follow-cam pitch-locks anyway. L4
+// round-3 live-verify catch #5. If 3a later exposes a real bracket Object3D, prefer
+//   vfx.attachFlame(world.bridgeLantern, { offset: new THREE.Vector3(0, 0.42, 0), ... }).
+vfx.attachFlameAt(new THREE.Vector3(40, gy(40, -4.6) + 0.95, -4.6), { scale: 0.9, phase: 0.83 });
 ```
 
 `attachFlame(anchor, { offset })` is preferred wherever 3a exposes a real `Object3D` (the flame

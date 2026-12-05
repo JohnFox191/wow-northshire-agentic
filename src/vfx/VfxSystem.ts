@@ -770,8 +770,10 @@ export class VfxSystem implements System {
       this.emit(PK.Spark,
         x + (Math.random() - 0.5) * 0.2, y + (Math.random() - 0.5) * 0.28, z + (Math.random() - 0.5) * 0.2,
         Math.cos(a) * sp, 1.1 + Math.random() * (crit ? 3.4 : 2.1), Math.sin(a) * sp,
-        this._col2, bright * (0.85 + Math.random() * 0.6),
-        (crit ? 0.105 : 0.09) + Math.random() * (crit ? 0.13 : 0.07), 0.018,
+        this._col2, (crit ? 1.0 : 1.35) * bright * (0.85 + Math.random() * 0.6),
+        // L4 critic: the old 9 cm plain spark was a sub-pixel grain at 1280 presentation
+        // distance. Non-crit ~1.9x, crit ~1.7x birth size; sizeEnd stays a fading mote.
+        (crit ? 0.18 + Math.random() * 0.16 : 0.17 + Math.random() * 0.13), 0.018,
         SPARK_LIFE * (0.72 + Math.random() * 0.6) * this.lifeScale,
         -9.4, 1.15, 0.03, gy + 0.02);
     }

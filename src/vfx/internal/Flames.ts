@@ -66,7 +66,10 @@ varying vec2 vUvv;
 varying vec2 vFu;
 void main() {
   vec4 c = texture2D(uMap, vec2(vUvv.x / ${FRAMES}.0 + vFu.x, vUvv.y));
-  float a = c.a * vFu.y;
+  // L4 critic: at 1280 presentation size the old raw alpha left the flames as pale
+  // grains. x1.3 (clamped) deepens the silhouette without re-introducing the additive
+  // white blowout — the palette itself no longer carries white.
+  float a = min(1.0, c.a * vFu.y * 1.3);
   if (a <= 0.004) discard;
   gl_FragColor = vec4(c.rgb * vFu.y, a);
   #include <colorspace_fragment>
@@ -113,7 +116,11 @@ export class FlameField {
       fragmentShader: FRAG,
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      // L4 critic round 3 root-cause: with AdditiveBlending, a saturated ORANGE flame over
+      // the bright sky still clipped to white (sky G/B + flame G/B > 1). NormalBlending lets
+      // the alpha do the coverage and the painted palette stay the color the player sees —
+      // exactly "alpha falloff instead of additive blowout".
+      blending: THREE.NormalBlending,
       side: THREE.DoubleSide,
       fog: false,
     });
@@ -192,7 +199,8 @@ export class FlameField {
       this.q.setFromAxisAngle(this.up, yaw);
       // slow macro breathing only — the fast flicker lives in the shader
       const ph = s.phase * 6.2831;
-      const h = s.scale * (0.96 + 0.05 * Math.sin(now * 1.9 + ph));
+      // floor at 1.05 m so a torch flame never collapses under ~12 px at 1280 presentation
+      const h = Math.max(1.05, s.scale) * (0.96 + 0.05 * Math.sin(now * 1.9 + ph));
       this.s.set(h * ART_ASPECT, h, 1);
       this.m.compose(this.v, this.q, this.s);
       this.mesh.setMatrixAt(i, this.m);

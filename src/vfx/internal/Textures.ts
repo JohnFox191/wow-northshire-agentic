@@ -161,15 +161,15 @@ export function pillarGradientTexture(): THREE.Texture {
   const { c, g } = k;
   g.clearRect(0, 0, 8, 128);
   const grd = g.createLinearGradient(0, 128, 0, 0); // bottom -> top
-  // Stay in saturated gold/amber: additive blending stacks the pillar's two faces, so a
-  // near-white base clips straight to a colourless blast-pipe instead of a golden column.
-  // The feet core is hot but still GOLD (a whiter core read as a white pipe in shots).
-  grd.addColorStop(0.0, 'rgba(255,231,140,0.96)');
-  grd.addColorStop(0.06, 'rgba(255,214,92,0.9)');
-  grd.addColorStop(0.14, 'rgba(255,198,58,0.82)');
-  grd.addColorStop(0.4, 'rgba(255,182,40,0.5)');
-  grd.addColorStop(0.72, 'rgba(252,164,28,0.18)');
-  grd.addColorStop(1.0, 'rgba(248,152,20,0)');
+  // L4 critic round 2: with the shader now Reinhard-mapping alpha per face, the TEXTURE
+  // still must not ask for white. Core stops stay GOLD (b <= ~104) with alpha ~0.6 max,
+  // so the two-face sum reads as a golden column, never a screen-wide white clip.
+  grd.addColorStop(0.0, 'rgba(255,214,104,0.62)');
+  grd.addColorStop(0.06, 'rgba(255,200,76,0.56)');
+  grd.addColorStop(0.14, 'rgba(255,190,52,0.48)');
+  grd.addColorStop(0.4, 'rgba(255,178,38,0.3)');
+  grd.addColorStop(0.72, 'rgba(252,162,26,0.12)');
+  grd.addColorStop(1.0, 'rgba(248,150,18,0)');
   g.fillStyle = grd;
   g.fillRect(0, 0, 8, 128);
   // faint horizontal energy striations
@@ -200,12 +200,12 @@ export function shockRingTexture(): THREE.Texture {
   // feathered to nothing at the quad edge. (r0 must stay < r1 — canvas gradients with an
   // inverted radius fill the disc instead of the ring.)
   const grd = g.createRadialGradient(cx, cy, 0, cx, cy, S * 0.5);
-  grd.addColorStop(0.0, 'rgba(255,222,96,0.20)');  // base flare: the ground under the caster glows
-  grd.addColorStop(0.3, 'rgba(255,214,80,0.14)');
-  grd.addColorStop(0.52, 'rgba(255,214,80,0.1)');
-  grd.addColorStop(0.68, 'rgba(255,232,140,0.56)');
-  grd.addColorStop(0.8, 'rgba(255,248,204,1)');
-  grd.addColorStop(0.9, 'rgba(255,210,70,0.46)');
+  grd.addColorStop(0.0, 'rgba(255,222,96,0.14)');  // base flare: the ground under the caster glows
+  grd.addColorStop(0.3, 'rgba(255,214,80,0.12)');
+  grd.addColorStop(0.52, 'rgba(255,214,80,0.09)');
+  grd.addColorStop(0.68, 'rgba(255,228,120,0.4)');
+  grd.addColorStop(0.8, 'rgba(255,236,150,0.72)');
+  grd.addColorStop(0.9, 'rgba(255,210,70,0.3)');
   grd.addColorStop(1.0, 'rgba(255,190,50,0)');
   g.fillStyle = grd;
   g.beginPath();
@@ -237,10 +237,16 @@ export function shockRingTexture(): THREE.Texture {
 
 /** Draws one flame frame (teardrop) into g, bottom-anchored at (cx, baseY). */
 function flameFrame(g: C2D, cx: number, baseY: number, w: number, h: number, wob: number): void {
+  // L4 critic round 3: the flipbook READ white because these three teardrops were painted
+  // with the canvas 'lighter' (additive) operation — bot alphas 0.5+0.78+0.5 plus near-full
+  // RGB summed to solid white INSIDE THE TEXTURE before the GPU ever saw it. Painting
+  // 'source-over' (stacked opaque teardrops, inner layers drawn over outer) gives the real
+  // Classic color story: deep orange base -> amber body -> golden tips, and the silhouette
+  // keeps legible edges instead of a blended candle-grain blob.
   const layers: Array<{ s: number; top: string; mid: string; bot: string; a: number }> = [
-    { s: 1.0, top: 'rgba(255,96,16,0.0)', mid: 'rgba(255,128,28,0.42)', bot: 'rgba(255,170,40,0.62)', a: 1 },
-    { s: 0.66, top: 'rgba(255,170,40,0.0)', mid: 'rgba(255,196,70,0.72)', bot: 'rgba(255,214,120,0.9)', a: 1 },
-    { s: 0.34, top: 'rgba(255,240,190,0.0)', mid: 'rgba(255,248,214,0.85)', bot: 'rgba(255,255,240,1)', a: 1 },
+    { s: 1.0, top: 'rgba(255,92,10,0.0)', mid: 'rgba(255,96,14,0.52)', bot: 'rgba(255,112,18,0.82)', a: 1 },
+    { s: 0.66, top: 'rgba(255,150,30,0.0)', mid: 'rgba(255,158,38,0.8)', bot: 'rgba(255,168,46,0.92)', a: 1 },
+    { s: 0.34, top: 'rgba(255,206,92,0.0)', mid: 'rgba(255,199,82,0.8)', bot: 'rgba(255,192,68,0.9)', a: 1 },
   ];
   for (const L of layers) {
     const lw = w * L.s;
@@ -278,7 +284,9 @@ export function flameTexture(): THREE.Texture {
   if (!k) return fallback('flame');
   const { c, g } = k;
   g.clearRect(0, 0, 96, 64);
-  g.globalCompositeOperation = 'lighter';
+  // 'source-over' on purpose — see flameFrame(): 'lighter' here additively stacked the
+  // three teardrop layers into a solid-white core before any GPU blending existed.
+  g.globalCompositeOperation = 'source-over';
   const frames = [
     { cx: 16, w: 19, h: 50, wob: 2.4 },  // A: tall, leaning right
     { cx: 48, w: 17, h: 44, wob: -3.2 }, // B: shorter, leaning left -> visible flicker

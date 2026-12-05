@@ -135,7 +135,9 @@ export function runVfxGlProbe(opts: GlProbeOptions = {}): GlProbeResult {
   // the arc-trail program would never be compiled.
   (game as unknown as { player: unknown }).player = { position: new THREE.Vector3(0, 0, 3.4), yaw: Math.PI };
 
-  const anchors = [-5, 5].map((x) => {
+  // 5 anchors == the 5 posts above, ONE flame each. (The old rig left 2 posts dark, and
+  // the L4 critic rightly read that as "flameless pillar".)
+  const anchors = [-5, -2.5, 0, 2.5, 5].map((x) => {
     const o = new THREE.Object3D();
     o.position.set(x, 2.5, -4.5);
     scene.add(o);
@@ -174,9 +176,8 @@ export function runVfxGlProbe(opts: GlProbeOptions = {}): GlProbeResult {
 
   step('boot', () => { /* warm up: compiles the pool + pollen */ }, 20);
   step('torches', () => {
-    vfx.attachFlame(anchors[0], { scale: 0.95 });
-    vfx.attachFlame(anchors[1], { scale: 0.95, phase: 0.45 });
-    vfx.attachFlameAt(new THREE.Vector3(-2.5, 2.5, -4.5), { scale: 0.9, phase: 0.8 });
+    // one flame on EVERY post — L4 critic: "one of five test pillars has no flame at all"
+    anchors.forEach((a, i) => vfx.attachFlame(a, { scale: 0.95, phase: i * 0.19 }));
   }, 8);
   step('swing-hit', () => {
     bus.emit('combat.swing', { source: 'player', hit: true, crit: false });
