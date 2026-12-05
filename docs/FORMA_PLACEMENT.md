@@ -68,7 +68,7 @@ explicit abbey height. Facing follows the asset contract (rotY 0 = front faces s
 | `defias_camp` | G.x-6.5 (105.5) | G.z+4.5 (64.5) | 2.6 | ground | full | Defias lookout pack by Garrick's shack `garrickShack` (112,60) (L:73,185) |
 | `kobold_camp_pack` | `koboldCampA` (-14,-72) | | 1.5708 | ground | **minimal** | Kobold vermin camp A on the north mine road (L:27,75) |
 | `kobold_camp_pack` | `koboldCampB` (30,-78) | | -1.5708 | ground | low | Kobold labourer camp B (L:75) |
-| `waygate_arch` | mid sRoad→gate x (8) | mid z (95) | -0.588 | ground −0.25 | **minimal** | Waygate on the Goldshire road, mid-tangent `sRoadSouthBridge`(16,86)→`southGate`(2,104) (L:20,71); sunk 0.25 m so the 7.1 m flat base can't float on the road camber (L3G grounding audit) |
+| `waygate_arch` | mid sRoad→gate x +3 (12) | mid z −4 (90) | -0.588 | ground | **minimal** | Waygate on the Goldshire road at (12,90), same tangent as `sRoadSouthBridge`(16,86)→`southGate`(2,104) (L:20,71). Moved from (8,95): raw-heightfield relief under the 7.09 m base measured 113–216 cm there (uphill end buried 1.7 m, downhill feet 0.5 m proud — L3G grounding audit + lead `HeightField` grid probe) and the −0.25 sink made it worse; (12,90) measures 35 cm relief — it simply follows the road grade |
 
 `F`=farmPlots `M`=mineEntrance `V`=vineyard `G`=garrickShack `E`=eastBlockade `RB`=riverBridgeE (all `LANDMARKS.*`).
 The waygate x is the road midpoint **minus 1 m** (west shoulder so it straddles, not blocks, the
@@ -116,10 +116,16 @@ Per the shared asset contract (ASSET_CONTRACT §5-6) and `src/models/README.md`,
 - **Y-up, metres**, 1 unit = 1 game metre.
 - **Origin = centre of the footprint at ground level** — the whole mesh sits in `y ≥ 0`, touching
   `y = 0`. So `FormaProps` sets `position.y` to the *ground / floor height* directly (no per-prop
-  foot/lift offsets), except a deliberate `yOff` where the grounding audit proves the raw sample
-  floats: outdoor props on `ctx.y(x,z)`, abbey interior props on the nave slab `1.57`,
-  terrace props on the terrace top `1.45`. Current `yOff` uses: `waygate_arch −0.25`
-  (7.1 m base across road camber — sunk into the road, never proud of it).
+  foot/lift offsets), with a deliberate `yOff` field reserved where grounding needs it
+  (currently unused — the waygate was re-SPOTTED flat rather than sunk; see its row):
+  outdoor props on `ctx.y(x,z)`, abbey interior props on the nave slab `1.57`,
+  terrace props on the terrace top `1.45`.
+- **Grounding reservations (L3G relief audit, lead `HeightField` probe):** the mine pair
+  (`mine_lift_frame`, `mine_debris`) sits where the raw heightfield relief reaches 2.1–4.1 m —
+  Mine.ts paints a flat gravel apron over that grade and the L3G shots show both props reading
+  correctly, so they stay anchored to the apron; the POST grounding audit re-grades them and flat
+  pockets exist at (14,−88)/(2.5,−88) (~12–30 cm) if a future shot ever shows otherwise.
+  `kobold_camp_pack`(B), `eastvale_log_pile` ×2 sit at ≤ ~1 m raw relief on soft meadow ground.
 - **Facing**: the "front"/presentation side faces local **+Z**; `rotY = 0` in game = front faces
   south (+Z). `+π/2` → east (+X), `-π/2` → west, `π` → north. The table's `rotY` values are exactly
   what `ModelLibrary.place()` writes to `object.rotation.y`.
