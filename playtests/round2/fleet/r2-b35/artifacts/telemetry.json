@@ -1,0 +1,102 @@
+{
+  "scenario": "b35_bag",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "own_dist_bundle": [
+      "index-BYv0Ovga.js"
+    ],
+    "served_matches_own_dist": "VERIFIED",
+    "src_stamp": {
+      "gate_sha": "a391123",
+      "build_class": "merged SHA",
+      "src_ref": "origin/main game code",
+      "harness": "qa-fleet-interim working tree"
+    },
+    "clock": "presence, clock-independent"
+  },
+  "save_isolation": "enforced",
+  "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+  "canvas": {
+    "canvas_px": "1280x720",
+    "css_px": "1280x720",
+    "render_scale": 1,
+    "effective_mpix": 0.92
+  },
+  "clock_legend": {
+    "wall": "Date.now ms",
+    "sim": "game.time",
+    "frames": "counted rAF frames"
+  },
+  "errors_from_game_before_qa": [],
+  "errors_all": [],
+  "duration_s_wall": 13.7,
+  "sentinels": "present-and-empty",
+  "sentinel_rows": [],
+  "ok": false,
+  "gate": {
+    "reward_survives_full_bag": false,
+    "bag_capacity_constant": 6,
+    "hud_slots": 6,
+    "hud_capacity_note": "renders 6 = BAG_CAPACITY",
+    "stack_text_sample": [],
+    "renders_slash_count": false
+  },
+  "sequence": {
+    "accept_report_to_goldshire": false,
+    "turnin": false
+  },
+  "bag_after_fill": {
+    "bag_len": 6,
+    "items": [
+      {
+        "n": 1
+      },
+      {
+        "n": 1
+      },
+      {
+        "n": 1
+      },
+      {
+        "n": 1
+      },
+      {
+        "n": 1
+      },
+      {
+        "n": 1
+      }
+    ]
+  },
+  "bag_after_turn_in": {
+    "bag_len": 6,
+    "has_barrel": false,
+    "items": [
+      {
+        "n": 1
+      },
+      {
+        "n": 1
+      },
+      {
+        "n": 1
+      },
+      {
+        "n": 1
+      },
+      {
+        "n": 1
+      },
+      {
+        "n": 1
+      }
+    ]
+  },
+  "filler_item": "rough_ration",
+  "filler_note": "filler chosen so the bag is AT the cap before the turn-in; if the id does not exist the fill silently no-ops and this row is meaningless",
+  "hud_shot": "b35_bag_hud.jpg"
+}
