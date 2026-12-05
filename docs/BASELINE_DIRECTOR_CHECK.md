@@ -261,3 +261,46 @@ heaviest pose, ~600 scene-total, with the software-raster gate bound by **fill r
 draws is complexity buying nothing, and it would make the visual tier ladder harder to reason about to save
 ~1–4% of an irrelevant number. Recording the decline with its numbers is the point: the offer was good, the
 evidence says it is not needed, and a declined change with a reason is a decision rather than a dodge.
+
+**B36 blast radius narrowed — the B12 pacing evidence was never exposed to it.** `gameplay-data` showed, with
+greps rather than assurances, that its 170 `sim`-s accept→Level 2 figure cannot be touched by a keymap
+change: `pacing_model.cjs` contains **zero** references to chromium/playwright (it is arithmetic over shipped
+`src/data` plus measured primitives), and its live input `b12_probe.cjs:97-102` never presses a keycode — it
+dispatches `mousedown` on `#action-bars .slot[data-ability="<id>"]`, i.e. **resolves by ability id**, which is
+exactly the pattern B11 is meant to make universal. So the B36 taint list is confined to the drivers that
+hardcoded `Digit*` literals, and **B12's TTK and accept→L2 numbers stay valid as published.**
+
+**B12 annotation, adopted verbatim from the lane because it is stronger than what I proposed.** I asked
+whether 170 `sim` s was measured *with* the GCD-swallow bug, offering "measure it as a floor". The correct
+answer is that it is a **non-factor**: *"accept→L2 170 `sim`-s measured on a path that cannot reach the
+auto-attack toggle (data model + id-clicked probe, zero keycodes). GAME-KEY1 should not move it; if a later
+round beats 170, attribute that to something else and re-measure before crediting the toggle fix."* I would
+have written the weaker thing. The distinction matters in one direction only — a "floor" lets a future delta
+be credited to a fix for free — and that is precisely the direction that flatters the author.
+
+### B38 (P1) — clicking a corpse at an **in-bounds** projected point does not open the loot window
+
+**Kept open on the lane's own evidence, against a conclusion that was already written.** GAME-2 was reported
+attributed and closed: a click at `x = 2634` on a 1280-wide viewport is routed to `<html>`, so the game was
+never asked to loot — and the disagreement between two harnesses was that `core_loop.cjs:56` clamps
+`sp.x > 4 && sp.x < W - 4` while the other driver did not. All of that is true. It is also **not sufficient**,
+and the lane tested its own claim and published the mixed result:
+
+| falsifiable prediction | measured at `0970e24` |
+|---|---|
+| off-window projections should appear wherever the bug bit | **`offscreenProjections = 0`** across all three gated loops |
+| gating the click on viewport bounds should fix targeting | **PASS** — `click-to-target` reached "Young Wolf" after failing 4/4 ungated |
+| …and therefore the corpse-loot trio should pass | **STILL FAIL** — five *in-bounds* clicks at the projected torso |
+
+So the correct reading is: the off-window artefact is real and explains the **targeting** disagreement, and a
+**separate, still-unattributed cause** keeps corpse looting unreachable. Recorded as B38 rather than letting
+a satisfying story become canon because it explained one of two symptoms. Suspects already refuted by
+instrument: DOM occlusion, forma props intercepting the ray (`registerPickable` is only ever called from
+`Npc.ts:79`, `Enemy.ts:104`, `Loot.ts:107`), and crate-over-corpse pick priority. **Round 2's
+`interact_loot_corpse` row therefore reports B38 as a live open defect — not `PASS` inherited from a
+sibling scenario, and not `FAIL` attributed to the game until something reproduces it in bounds.**
+
+*(Their GAME-KEY1 oracle also failed on its own assertion — reading `kbPre.auto` where the field is
+`autoAttack` — while its payload printed the fix working: `afterFirstPress:false, afterSecondPress:true,
+gcdAtSecondPress:1.5, gcdWasLive:true`. An assertion failing while the measurement next to it succeeds is
+eighth-in-a-lane territory; the fix's before/after is sound and travels with post-gate item 3.)*
