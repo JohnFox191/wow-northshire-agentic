@@ -68,7 +68,7 @@ explicit abbey height. Facing follows the asset contract (rotY 0 = front faces s
 | `defias_camp` | G.x-6.5 (105.5) | G.z+4.5 (64.5) | 2.6 | ground | full | Defias lookout pack by Garrick's shack `garrickShack` (112,60) (L:73,185) |
 | `kobold_camp_pack` | `koboldCampA` (-14,-72) | | 1.5708 | ground | **minimal** | Kobold vermin camp A on the north mine road (L:27,75) |
 | `kobold_camp_pack` | `koboldCampB` (30,-78) | | -1.5708 | ground | low | Kobold labourer camp B (L:75) |
-| `waygate_arch` | mid sRoad→gate x +3 (12) | mid z −4 (90) | -0.588 | ground | **minimal** | Waygate on the Goldshire road at (12,90), same tangent as `sRoadSouthBridge`(16,86)→`southGate`(2,104) (L:20,71). Moved from (8,95): raw-heightfield relief under the 7.09 m base measured 113–216 cm there (uphill end buried 1.7 m, downhill feet 0.5 m proud — L3G grounding audit + lead `HeightField` grid probe) and the −0.25 sink made it worse; (12,90) measures 35 cm relief — it simply follows the road grade |
+| `waygate_arch` | mid sRoad→gate x +3 (12) | mid z −4 (91) | -0.661 | ground | **minimal** | Waygate straddling the Goldshire road at (12,91), tangent of mainS segment (14,86)→(2,104) (L:20,71). rotY −0.661 = the exact chord bearing `atan2(−14,18)`; mesh occupancy proves the walkable void (|x|<2.12) walks along local +Z, so the portal is square on the road. Moved from (8,95) where raw-heightfield relief 113–216 cm under the 7.09 m base buried its uphill end (L3G audit + lead `HeightField` probe); (12,91) measures 35–44 cm — it follows the road grade, no sink needed |
 
 `F`=farmPlots `M`=mineEntrance `V`=vineyard `G`=garrickShack `E`=eastBlockade `RB`=riverBridgeE (all `LANDMARKS.*`).
 The waygate x is the road midpoint **minus 1 m** (west shoulder so it straddles, not blocks, the
