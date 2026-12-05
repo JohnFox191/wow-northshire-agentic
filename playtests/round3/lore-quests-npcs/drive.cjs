@@ -70,15 +70,16 @@ const STAND = (a) => {
   return { x: +(a.x + (dx / d) * a.r).toFixed(2), z: +(a.z + (dz / d) * a.r).toFixed(2) };
 };
 
+let LIVE_BROWSER = null;   // OPS rule 1: the failure path must still close the browser
 (async () => {
   const t0 = Date.now();
   const im = pickIm();
-  const browser = await chromium.launch({
-    executablePath: '/usr/bin/chromium',
+  const browser = await chromium.launch({    executablePath: '/usr/bin/chromium',
     headless: true,
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader',
       '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
   });
+  LIVE_BROWSER = browser;
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await ctx.newPage();
   const errors = [];
@@ -98,13 +99,23 @@ const STAND = (a) => {
     if (!n) { put(`locate_${id}`, false); return null; }
     const sp = await page.evaluate(STAND, { x: n.x, z: n.z, r: 3.0 });
     assist.push(`teleport(${sp.x},${sp.z}) + aimAt(${n.x},${n.z})`);
-    await page.evaluate((p) => window.__WOW_DEBUG__.teleport(p.x, p.z, { face: [n.x, n.z], seat: true }), { ...sp });
-    await page.evaluate((p) => window.__WOW_DEBUG__.aimAt(p.x, p.z), { x: n.x, z: n.z });
+    // everything the page needs travels IN the payload: a closure over a Node-side variable is
+    // undefined inside evaluate, which is how this driver first died (ReferenceError: n)
+    await page.evaluate((a) => window.__WOW_DEBUG__.teleport(a.x, a.z, { face: [a.fx, a.fz], seat: true }),
+      { x: sp.x, z: sp.z, fx: n.x, fz: n.z });
+    await page.evaluate((a) => window.__WOW_DEBUG__.aimAt(a.fx, a.fz), { fx: n.x, fz: n.z });
     await page.waitForTimeout(900);
     await page.keyboard.press('KeyE');            // the real interact key
     await page.waitForTimeout(1200);
     return n;
   };
+  /** Call a __WOW_DEBUG__.gm seam only when THIS build has it, and record the absence: a tree
+   *  without the seam is exactly the "before" half of this pair, and it must still get shots. */
+  const gm = async (fn, ...args) => page.evaluate(([f, a]) => {
+    const g = window.__WOW_DEBUG__ && window.__WOW_DEBUG__.gm;
+    if (!g || typeof g[f] !== 'function') return '__seam_missing__';
+    return g[f](...a);
+  }, [fn, args]);
   const closeUi = async () => { await page.keyboard.press('Escape'); await page.waitForTimeout(500); await page.keyboard.press('Escape'); await page.waitForTimeout(400); };
 
   await page.goto(URL_, { waitUntil: 'networkidle', timeout: 90000 });
@@ -116,8 +127,9 @@ const STAND = (a) => {
   const shots = {};
 
   // ---------------------------------------------------------------- the wagon
-  assist.push('gm.money(600) so a purchase is reachable without farming');
-  await page.evaluate(() => window.__WOW_DEBUG__.gm.money(600));
+  assist.push('gm.money(600) so a purchase is reachable without farming (absent on the before-build)');
+  const coinSeam = await gm('money', 600) !== '__seam_missing__';
+  if (!coinSeam) put('coin seam exists', false, { note: 'this build has no __WOW_DEBUG__.gm.money — the lane seam is not present' });
   await talkTo('danil');
   let trade = await page.evaluate(TRADE);
   shots.danil_trade_open = await shot('01_danil_trade_open');
@@ -144,7 +156,7 @@ const STAND = (a) => {
 
   // sell pane: gray junk in, copper out; a quest item must be refused
   assist.push('gm.addBag(kobold_scalp / small_wooden_hammer) = the gray junk mobs really drop');
-  await page.evaluate(() => { const g = window.__WOW_DEBUG__.gm; g.addBag('kobold_scalp', 2); g.addBag('small_wooden_hammer', 1); g.addBag('tough_wolf_meat', 1); });
+  await gm('addBag', 'kobold_scalp', 2); await gm('addBag', 'small_wooden_hammer', 1); await gm('addBag', 'tough_wolf_meat', 1);
   await page.waitForTimeout(600);
   trade = await page.evaluate(TRADE);
   shots.danil_sell_pane = await shot('03_danil_sell_pane');
@@ -168,7 +180,7 @@ const STAND = (a) => {
 
   // ---------------------------------------------------------------- eating
   assist.push('gm.damagePlayer(45) so a heal is measurable');
-  await page.evaluate(() => window.__WOW_DEBUG__.gm.damagePlayer(45));
+  await gm('damagePlayer', 45);
   await page.waitForTimeout(700);
   const hurt = await page.evaluate(SNAP);
   let tray = await page.evaluate(TRAY);
@@ -194,10 +206,10 @@ const STAND = (a) => {
   const gated = trade.rows.some((r) => /Lv\s?\d/.test(r.text) || r.poor);
   put('a rank is level-gated at the current level', gated, trade.rows.slice(0, 5));
   assist.push('gm.grantXp(2600) to reach the level the ladder wants');
-  await page.evaluate(() => window.__WOW_DEBUG__.gm.grantXp(2600));
+  await gm('grantXp', 2600);
   await page.waitForTimeout(1200);
-  await page.evaluate(() => window.__WOW_DEBUG__.gm.money(2000));
-  await page.evaluate(() => window.__WOW_DEBUG__.gm.interactNpc('llane'));
+  await gm('money', 2000);
+  await gm('interactNpc', 'llane');
   await page.waitForTimeout(900);
   trade = await page.evaluate(TRADE);
   const trainable = trade.rows.findIndex((r) => !r.poor && !r.owned);
@@ -217,7 +229,9 @@ const STAND = (a) => {
   const snapEnd = await page.evaluate(SNAP);
   const telemetry = {
     row: 'lore-quests-npcs-trade-windows', scenario: 'trade_windows', url: URL_,
+    build_kind: process.env.BUILD_KIND || 'unlabelled',
     served: boot && boot.build, build_at_end: snapEnd && snapEnd.build,
+    lane_seams: { coin_seam: coinSeam, trade_window: !!(await page.evaluate(TRADE)).present },
     ok: results.filter((r) => r.ok).length === results.length && errors.length === 0 && !!(boot && boot.build),
     checks: results, passed: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok).length,
     consoleErrors: errors, debug_assists: assist, shots, viewport: '1280x720',
@@ -227,9 +241,11 @@ const STAND = (a) => {
   console.log(JSON.stringify(telemetry));
   await browser.close();
   process.exit(telemetry.ok ? 0 : 1);
-})().catch((e) => {
+})().catch(async (e) => {
   const msg = { row: 'lore-quests-npcs-trade-windows', ok: false, error: String((e && e.stack) || e) };
   try { fs.writeFileSync(path.join(OUT, 'telemetry.json'), JSON.stringify(msg, null, 2)); } catch { /* ignore */ }
   console.log(JSON.stringify(msg));
+  // OPS rule 1: a driver closes its browser on the failure path too, or the host drowns.
+  try { if (LIVE_BROWSER) await LIVE_BROWSER.close(); } catch { /* already gone */ }
   process.exit(1);
 });
