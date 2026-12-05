@@ -47,13 +47,18 @@ batches are instanced (one draw per effect type), not one mesh per particle, and
 transient pool is freed off-screen. The perf lane can only touch `VfxSystem.ts` budget.
 
 ## 3. For the forma-forge lane (new `.glb` hero props)
-Budget the **world** draw headroom created here (see `docs/PERF_RESULTS.md`): the abbey,
-vineyard, mine and sky were merged, cutting ~150–200 structural world meshes. New props
-that **reuse existing materials** (or `Kit.flat()` for flat-colour, or an
+Budget the **world** draw headroom created here (see `docs/PERF_RESULTS.md`). Net effect
+after the exterior-fin merge: scene-graph objects **594 → 504** (~90 fewer), GPU geometries
+**447 → 381**. The abbey, vineyard, mine and sky were flat-merged; the river was handed back
+to the exterior-fin visuals, so a **river flat-merge follow-up (~+35 draws/frame)** is still
+on the table — if you need that headroom before the 11 new props, take it. New props
+that **reuse existing materials** (or `Kit.flat()`/`flatMat()` for flat colour, or an
 `InstancedMesh`/merged `BufferGeometry` for repeated families — tents, carts, crates,
 fences) cost ~0 extra draws. New props that each introduce a **new material** re-inflate
-draws + shader programs (SwiftShader is draw/program-bound). Please route repeated prop
-families through merged/instanced geometry sharing existing materials.
+draws + shader programs (SwiftShader is draw/program-bound; each extra program also costs a
+one-time shader-compile stall). Concrete budget: **11 new hero props should add ≤ ~11 draw
+calls total** (≈ one each) if each reuses a material or shares a merged/instanced family —
+prefer sharing over one-material-per-prop.
 
 ## 4. Recommended gate (data-backed) — see PERF_RESULTS.md
 Because a material fraction of the fixed cost is off-limits entities, the realistic path
