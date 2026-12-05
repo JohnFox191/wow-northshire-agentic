@@ -305,3 +305,14 @@ escape. It stays pushed at `f0fb364`, so no work is lost; `main` simply took the
 read `BAG_CAPACITY`. They are editing that file live (68 dirty paths), I do not merge mid-edit, and
 since `BAG_CAPACITY === 6` the hardcoded count renders correctly today — it is drift prevention, not a
 live defect. It goes in the handoff if it lands after the freeze.
+
+### Known quantity carried into Round 2: the props' real per-frame cost
+
+`perf-render` flagged, unprompted and after their lane was already merged, that the Forma placement's
+worst-pose cost is **+58 `lastFrameCalls` for 12 placed models in 19 instances — roughly 5 draws per
+prop, not the ~1/prop I asked the lane for.** Two things are worth writing down about that. It is the
+**per-frame** number, which is the only one the rasteriser pays: scene totals rose to ~600 draws and
+would be the wrong thing to quote. And it is **headroom, not a gate lever** — at ~193 calls and 94k
+triangles the heaviest pose is not draw-obese, so the software-raster gate is unaffected; if 5/prop
+ever needs to come down it is Forma geometry-merge work in `forma-forge`, not `world` work. Recording it
+as a known quantity rather than discovering it in a later round is the point.
