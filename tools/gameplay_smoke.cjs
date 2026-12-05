@@ -94,6 +94,24 @@ const mobPoint = (id) => () => {
   return m ? { x: m.x, z: m.z } : null;
 };
 
+/**
+ * Level 1 warriors die — and at SwiftShader load average 50 a harness that reacts at
+ * 150 ms per round-trip dies too. Release the spirit and try the fight again so one
+ * bad death cannot cascade into the loot/kill coverage below.
+ */
+async function releaseSpirit(page) {
+  await page.evaluate(() => { const b = document.querySelector('#death-overlay .stone-btn.release'); if (b) b.click(); });
+  await wait(page, 1400);
+}
+async function killWithRetry(page, tag) {
+  let r = await killOne(page, tag);
+  if (r && r.dead) {
+    await releaseSpirit(page);
+    r = await killOne(page, tag + '-retry');
+  }
+  return r;
+}
+
 /** Pick an easy mob, stand next to it, Tab-target it and fight until it dies. */
 async function killOne(page, tag) {
   const pick = await page.evaluate(() => {
@@ -137,12 +155,19 @@ async function killOne(page, tag) {
     if (f.rage >= 30 && !f.chased) await cast(page, 'intimidating_shout');
     else if (f.rage >= 10) { await cast(page, 'heroic_strike'); sawHeroic = true; }
     await wait(page, 340);
-    const g = await page.evaluate(() => {
+    const g = await page.evaluate((wantId) => {
       const s = window.__WOW_DEBUG__.state();
-      return { kills: s.stats.kills, dead: s.player.dead, tgtHp: s.target ? s.target.hp : -1 };
-    });
-    if (g.kills >= 1 && (g.tgtHp <= 0 || g.tgtHp === -1)) return { id: last, name: pick.name, chase: sawChase, heroic: sawHeroic };
-    if (g.dead) return { id: last, name: pick.name, dead: true };
+      // read the corpse in the SAME tick as the kill: under a loaded container a second
+      // round-trip can land after the mob has respawned at its spawn point
+      const deadOf = (id) => { const m = s.mobs.find((x) => x.id === id); return m && !m.alive ? { id, x: m.x, z: m.z } : null; };
+      let corpse = deadOf(wantId) || (s.target ? deadOf(s.target.id) : null);
+      if (!corpse) { const c = s.mobs.filter((m) => !m.alive).sort((a, b) => a.dist - b.dist)[0]; corpse = c ? { id: c.id, x: c.x, z: c.z } : null; }
+      return { kills: s.stats.kills, dead: s.player.dead, tgtHp: s.target ? s.target.hp : -1, corpse };
+    }, last);
+    if (g.kills >= 1 && (g.tgtHp <= 0 || g.tgtHp === -1)) {
+      return { id: last, name: pick.name, chase: sawChase, heroic: sawHeroic, corpse: g.corpse };
+    }
+    if (g.dead) return { id: last, name: pick.name, dead: true, corpse: g.corpse };
   }
   return { id: last, name: pick.name, timeout: true };
 }
@@ -158,6 +183,8 @@ async function killOne(page, tag) {
     ],
   });
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  page.setDefaultTimeout(20000);
+  page.setDefaultNavigationTimeout(60000);
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message + ' | ' + (e.stack || '').split('\n')[1]));
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 220));
@@ -202,6 +229,9 @@ async function killOne(page, tag) {
     return sum > 1000;
   }));
   check('zone label reads Elwynn forest', await page.evaluate(() => (document.getElementById('zone-label') || {}).textContent));
+  await wait(page, 2500);
+  const audio = await page.evaluate(() => window.__WOW_DEBUG__.audio());
+  check('procedural audio graph is live', !!audio && audio.ctx === 'running' && audio.bars > 0 && audio.beds, audio);
   await shot(page, '3b_2_world.jpg');
 
   // ---------------------------------------------------------------- dialogue + quest accept
@@ -315,7 +345,7 @@ async function killOne(page, tag) {
   check('Tab targeting finds a mob', !!s.target, s.target && s.target.name);
 
   // ---------------------------------------------------------------- fight #1 + click-to-loot
-  const fight1 = await killOne(page, 'first');
+  const fight1 = await killWithRetry(page, 'first');
   check('mob killed (kills ≥ 1)', !!(fight1 && !fight1.timeout && !fight1.dead), fight1);
   s = await st(page);
   check('XP awarded for the kill', s.player.xp > 0 || s.player.level > 1, s.player.xp);
@@ -323,10 +353,10 @@ async function killOne(page, tag) {
     document.querySelectorAll('#floaters .floater').length > 0 || /Damage|slain|You have slain/.test(document.getElementById('chat-log').textContent)));
   await shot(page, '3b_4_combat.jpg');
 
-  const corpse = fight1 ? await page.evaluate((id) => {
+  const corpse = fight1 ? (fight1.corpse || await page.evaluate((id) => {
     const m = window.__WOW_DEBUG__.state().mobs.find((x) => x.id === id);
     return m && !m.alive ? { id: m.id, x: m.x, z: m.z } : null;
-  }, fight1.id) : null;
+  }, fight1.id)) : null;
   check('the kill left a clickable corpse', !!corpse, corpse && corpse.id);
   if (corpse) {
     await tele(page, corpse.x + 1.7, corpse.z + 1.4);
@@ -350,11 +380,11 @@ async function killOne(page, tag) {
   }
 
   // ---------------------------------------------------------------- fight #2 + E-to-loot
-  const fight2 = await killOne(page, 'second');
-  const corpse2 = fight2 ? await page.evaluate((id) => {
+  const fight2 = await killWithRetry(page, 'second');
+  const corpse2 = fight2 ? (fight2.corpse || await page.evaluate((id) => {
     const m = window.__WOW_DEBUG__.state().mobs.find((x) => x.id === id);
     return m && !m.alive ? { id: m.id, x: m.x, z: m.z } : null;
-  }, fight2.id) : null;
+  }, fight2.id)) : null;
   if (corpse2) {
     await tele(page, corpse2.x + 1.6, corpse2.z + 1.6);
     await wait(page, 400);
@@ -440,8 +470,10 @@ async function killOne(page, tag) {
   await wait(page, 250);
   check('M closes the big map', await page.evaluate(() => document.getElementById('bigmap').classList.contains('hidden')));
 
-  // minimap zoom buttons
-  await page.click('#minimap-zoom-in');
+  // minimap zoom buttons (evaluate-click: under SwiftShader load Playwright's
+  // "stable box" pre-flight can time out on a 3 fps page; we assert the effect instead)
+  const clickId = (id) => page.evaluate((i) => { const e = document.getElementById(i); if (e) e.click(); }, id);
+  await clickId('minimap-zoom-in');
   await wait(page, 250);
   check('minimap zoom-in redraws', await page.evaluate(() => {
     const d = document.getElementById('minimap').getContext('2d').getImageData(60, 60, 30, 30).data;
@@ -449,7 +481,7 @@ async function killOne(page, tag) {
     for (let i = 0; i < d.length; i += 4) sum += d[i];
     return sum > 200;
   }));
-  await page.click('#minimap-zoom-out');
+  await clickId('minimap-zoom-out');
   await wait(page, 200);
 
   // ---------------------------------------------------------------- chat box
@@ -465,12 +497,12 @@ async function killOne(page, tag) {
   check('slash command answers', await page.evaluate(() =>
     Array.from(document.querySelectorAll('#chat-log .chat-line')).some((e) => /played for/.test(e.textContent))));
   check('chat tabs filter the log', await (async () => {
-    await page.click('.chat-tab:nth-child(3)');       // Combat tab
+    await page.evaluate(() => document.querySelectorAll('.chat-tab')[2].click());   // Combat tab
     await wait(page, 250);
     return page.evaluate(() => document.querySelectorAll('#chat-log .chat-body .chat-line').length >= 0
       && document.querySelector('.chat-tab:nth-child(3)').classList.contains('active'));
   })());
-  await page.click('.chat-tab:nth-child(1)');
+  await page.evaluate(() => document.querySelectorAll('.chat-tab')[0].click());
   check('typing did not leak into movement', Math.hypot(midType.x - before.x, midType.z - before.z) < 0.6);
 
   // ---------------------------------------------------------------- Esc menu + hide UI

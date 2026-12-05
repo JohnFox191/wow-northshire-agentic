@@ -61,7 +61,7 @@ export class Chat implements System {
     this.inputEl.addEventListener('mousedown', (e) => e.stopPropagation());
 
     this.lines = [];
-    this.push('system', 'Northshire Valley — Elwynn Forest. Type /help? Just walk west into adventure.');
+    this.push('system', 'Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.');
     this.push('system', 'L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu');
 
     game.bus.on('chat', (p) => this.push(p.channel, p.text));

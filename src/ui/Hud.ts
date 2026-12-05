@@ -136,6 +136,8 @@ export class Hud implements System {
         }
         this.slotEls.push(slot);
       }
+      // Classic 1.12 ships a single bar — the second row only appears once it has spells
+      if (!r.querySelector('.slot.filled')) r.classList.add('bar-row-empty');
     }
   }
 
@@ -300,7 +302,7 @@ export class Hud implements System {
     if (!c || !this.buffRow) return;
     const buffs: { icon: string; label: string; tip: string }[] = [];
     if (c.heroicReady) buffs.push({ icon: 'heroic', label: '', tip: 'Heroic Strike: your next swing deals an extra 6 damage.' });
-    if (c.healingCharges > 0) buffs.push({ icon: 'aid', label: String(c.healingCharges), tip: `Healing Aid — ${c.healingCharges} uses left.` });
+    if (c.healingCharges > 0) buffs.push({ icon: 'aid', label: String(c.healingCharges), tip: `Bandage — ${c.healingCharges} bandages left.` });
     if (c.fighting) buffs.push({ icon: 'autoattack', label: '', tip: 'In combat.' });
     const rend = c.target && c.target.dotLeft > 0 ? c.target : null;
     if (rend) buffs.push({ icon: 'rend', label: String(rend.dotLeft), tip: `Rend ticking on ${rend.name}.` });

@@ -21,6 +21,7 @@ const { execSync } = require('child_process');
   await page.screenshot({ path: '/tmp/opencode/boot_check.jpg', type: 'jpeg', quality: 90 });
   await browser.close();
   console.log(JSON.stringify({ url, ready, std, errors }));
-  // NOTE: ImageMagick fx:standard_deviation is NORMALIZED 0..1. Healthy rendered scene ≈ 0.08-0.35.
-  if (errors.length || +std < 0.04) process.exit(1);
+  // ImageMagick's fx:standard_deviation is normalized to 0..1 (a flat/black frame ≈ 0,
+  // a rendered valley ≈ 0.3), so the old `< 2` threshold could never be satisfied.
+  if (errors.length || !ready || +std < 0.04) process.exit(1);
 })().catch((e) => { console.error('BOOT FAIL', e); process.exit(1); });
