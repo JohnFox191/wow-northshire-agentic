@@ -50,6 +50,22 @@ vineyard `defias_thug_24` was targetable 4.7 m from the barn; the loot purse del
 Ops facts for fleet runs: `Game.ts` clamps `dt` to 0.1 s, so a 20 s scripted fight costs **30-75 s of
 wall time** at 2-8 fps — allow `scenario_timeout ~420 s`. Warm snapshot `wow-pt-warm-08007833a9` exists.
 
+## Findings B19-B23 (QA Scenario Author C, validated in 4 concurrent Daytona sandboxes)
+
+| # | Sev | Finding | Owner |
+|---|---|---|---|
+| B19 | **P1** | **`game.time` starts negative** — the first rAF timestamps precede the loop's `performance.now()` seed, so `Minimap`/`Hud` accumulators begin in debt and the **minimap disc is fully transparent for 4.6 s in-sandbox / 12.2 s locally** after the boot card. Player-visible, and it makes any fixed-sleep minimap sample a false blank. | `ui-vfx-contract` (+ `Game.ts` seed in `perf-render`) |
+| B20 | **P1** | **No day/night or XP control exists** anywhere: `setTime`/`setDayNight`/`setTimeOfDay`/`setSunAngle`/`setLighting` absent from `__WOW_DEBUG__`, its `gm` block, `__game`, `world`, `sky` and all 18 systems; no `gm.grantXp` either — so `lighting_daynight` and level-up cannot be driven honestly. | `ui-vfx-contract` (`src/ui/Runtime.ts`) |
+| B21 | **P2** | `KeyC` opens **nothing** — it is contractually the **character panel**. Bind it or drop the claim from HUD/tooltips. | `ui-vfx-contract` (binding) + `gameplay-data` (intent) |
+| B22 | **P1** | **`?quality=low` changes nothing** while `?perf=1` genuinely halves pixel cost (**0.281 vs 0.389 effective Mpx, idle 4.5 vs 2.4 fps**). The documented entry point is not wired to `setTier`. | `perf-render` |
+| B23 | **P1** | **A screenshot can composite a frame rendered *before* a state change**, so fixed-sleep settling (`fps_bench`, `boot_check`) is a latent false-negative. House rule: settle on **counted rAF frames** after the triggering bus event and assert the shot's frame index is strictly later. | `harness-hardening` + all QA |
+
+Also confirmed: the auto-quality governor still steps `full→low/minimal` mid-run (B17, pre-hysteresis
+build), and `perf_tiers` reports `merge_gate.pass: false` at **2.4 idle / 3.5 walk fps** — matching
+`FLEET_ROUND1_RESULTS.md`, i.e. the known gate rather than a new regression.
+`run_playtest`'s `WARM_OK` probe does not check ImageMagick, so on the warm path `boot_check` computes
+its rendered gate **from zeros** — every warm-path pixel oracle is meaningless until that is fixed.
+
 ## How this feeds Phase 4/5
 
 These are **pre-Round-1** findings: the lanes get them now instead of waiting for the fleet, and
