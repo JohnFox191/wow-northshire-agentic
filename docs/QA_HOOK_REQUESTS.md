@@ -404,3 +404,21 @@ wrapper over `tools/round1_playtest.cjs`, neither has a bag/loot/reward assertio
 **In my fence I could only make it loud:** `tools/gameplay_smoke.cjs` now presses Digit6 and requires
 `autoAttack` `true → false → true`, and presses Digit5 requiring exactly one healing charge consumed (or
 prints `NOTE … SKIPPED, not passed`). Two oracles, 88 → 90 check call sites. It cannot fail silently again.
+
+## H-9. Nobody has ever clicked **Resume** through the shipped `main.ts` wiring — and `harness.cjs` already has the branch for it
+`tools/save_selftest.cjs:409` clicks `#save-resume` and asserts "B8 Resume button click registered" — but
+that tool **bundles its own entry** (its own header says "IN ISOLATION"), so it never executes
+`src/main.ts`, which is the exact `B26` lesson this round keeps re-learning. Meanwhile
+`tools/lib/harness.cjs:637` `assertFreshBoot(page, { saveScenario })` has a fully-written branch for the
+save case (`:653` — requires `peek().ignored === false` and reports `persistence armed; prompt ownership
+with SavePrompt`) **and no caller ever passes `true`**: the only call site is `:619` with
+`saveScenario: false`. So the shipped resume path — the one `main.ts:80` `SavePrompt.init({ save, nosave })`
+builds — had no end-to-end coverage until this lane probed it manually (audit §9: prompt attaches +11-29 ms
+after boot dismissal, `lastRestore.seams.quests === 'forceStatus'`, quest hydrates to `active`, zero console
+errors, no `seam-missing`).
+
+**Ask (playtest-harness lane):** promote `/tmp/opencode/gameplay-data/save_seam_roundtrip2.cjs` into the
+catalog — accept a quest, wait for a real write, reload, dismiss the boot card (the step that is easy to miss
+and made my first probe report a false negative), click `#save-resume`, assert hydration — and call
+`assertFreshBoot(…, { saveScenario: true })` on that scenario so the isolation precondition stops being
+dead code. Two lines of plumbing, because the branch is already written.
