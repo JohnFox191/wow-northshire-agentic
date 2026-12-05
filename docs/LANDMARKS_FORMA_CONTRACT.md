@@ -38,6 +38,8 @@ files listed in `docs/QA_ROUND3_FEEDBACK.md`.
 - Fill only your family's `PROP_TABLE` in your own file. `y:'ground'` → `ctx.y`
   (terrain + abbey terrace built surface) — never guess float heights; the
   world-atmosphere lane audits floaters.
+- Reusing a shipped asset (`mine_cart`, `timber_footbridge`, `defias_crate_cluster`,
+  …) takes an `absUrl: '/models/<name>.glb'` row — do NOT copy the .glb into your dir.
 - Tier policy: `'minimal'` reserved for hero/iconic rows; dressing rows `'low'`/`'full'`.
   This is the toggle that lets perf drop the packs — nothing may be tier-ungated.
 - Check `src/world/FormaProps.ts` PROP_TABLE first: do not duplicate existing rows or
