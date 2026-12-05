@@ -130,7 +130,7 @@ that discovers it inconvenient mid-round. My recommendation is in §11.
 | B30/B31/B32 | `regression_stills`, shot **alive** | B30 **PASS**, B31 **PASS**, B32 **INCONCLUSIVE (instrument failed)** | on-host (gate build) | §12a: 0 lattice detected · 0 black-material meshes + 0.93 % frame near-black · one marker on screen indoors but the objective-projection discriminator threw |
 | **B3** | `regression_stills`, alive | **PASS** | on-host | frame mean 0.184 (a death screen reads ≈0.06), entrance σ 0.0538 |
 | L2 survivability | `l2_survivability` | UNMEASURABLE (driver could not hold targets) | on-host | 0 deaths in 20 engagements, 224 damage taken total; 17/20 lost-target; camp phase never reached (§12b) |
-| B34 | `regression_stills` + `probe_pitch` | **NOT-OBSERVABLE IN GAME** | on-host (gate build) | §16: the follow camera's pitch is **fixed at −14.09°** and never moves, so the sky cannot be looked at in normal play |
+| B34 | `regression_stills` + `probe_pitch` | **NOT-OBSERVABLE-BY-SEAM** (corrected from NOT-OBSERVABLE-IN-GAME) | on-host (gate build) | §16: no seam call can move pitch (resting −14.09°); the Director's RMB drag reaches 4.42°-46.11°, so sky art is reachable in play. Filed as `HOOK-CAMPITCH`, not a camera defect |
 | B17/B24 | `regression_stills` | PASS (observed) | Daytona | 3 governor steps in-shot, both step-downs announced in the HUD |
 
 ---
@@ -320,6 +320,13 @@ before I caught them**, which is the only reason they are worth listing:
     row was unreadable overprint. Captions are now wrapped to the tile's pixel width and truncated with an
     ellipsis. Same commit fixes local tiles printing `bundle ?`: fleet rows store `served_bundle` (list), local
     rows `served_bundle_name` (string), and the builder read only the former.
+15. **My survivability row read `state().combat.healingCharges`; the seam calls it `combat.charges`**
+    (`Runtime.ts:558`). The bandage tier could therefore never fire, and `bandages_used: 0` across 81
+    engagements is a statement about my selector, not about the kit — which silently turned "survived using
+    the shipped healing" into "survived with two bandages the driver could not see" (§12b). Same family as the
+    `#quest-marker`, `.hotbar-slot` and `__WOW_DEBUG__.game` mistakes: **query the seam's real surface before
+    treating an absent field as a fact about the game.** A field-name census of `state()` belongs in the QA
+    docs for exactly this reason.
 
 ---
 
@@ -420,25 +427,47 @@ Row: `tools/daytona/scenarios/l2_survivability.cjs` (local, as he specified — 
 with real kills, `grantXp`/`addXp` absent, the kit pressed by resolved code, and the driver's retreat policy
 printed beside the result.
 
-**Answer so far: not scorable at this frame rate, and the reason is the driver, not the camp.**
+**Answer: not scorable at this frame rate — and the reason is the driver, not the camp.** Four complete
+runs, **81 engagements, 0 deaths**, and **the camp itself was never reached**:
 
-* Level 1 across the whole row (`level_at_start: 1 → level_at_end: 1`), so the camp phase never started
-  (`requiresLevel: 2` blocked the accept, and the counter snapshot came back empty for exactly that reason).
-* **0 deaths in 20 engagements; 224 total damage taken (~11 per engagement)** at level 1 with the shipped kit.
-* **17 of 20 engagements ended as "the driver lost the target"** — at ~4 fps a Kobold Vermin walks out of
-  range between two polls. Two earlier drafts collapsed that into a field called `harness_retreats: 19`,
-  which read as *"the camp forced 19 retreats"* when 16 of them happened at **full health**. The field is
-  now split three ways — died / disengaged-at-low-hp / lost-the-target — because that collapse was a
-  misleading number wearing a harness label.
-* Direction of bias, stated: the current chase **pins the player next to the target each iteration**, which
-  stops the mob kiting for free damage. **Any death count from this row is therefore a lower bound** and it
-  must never be quoted as "the camp is easy". The alternative — 0 fights — answers nothing.
+| run | engagements | auto-attack **off** at engagement start | HP low-water | deaths | damage taken (total / worst single fight) | kills | ended at |
+|---|---|---|---|---|---|---|---|
+| `l2_surv` | 21 | 11 | **12** | 0 | 180 / 52 | 2 | 12 hp, L1 |
+| `l2_surv2` | 20 | 9 | 38 | 0 | 224 / 54 | 3 | 40 hp, L1 |
+| `l2_surv3` | 20 | 8 | **8** | 0 | 152 / 54 | 1 | 8 hp, L1 |
+| `l2_surv4` | 20 | 10 | 92 | 0 | 287 / 53 | 1 | 100 hp, L1 |
+| **total** | **81** | **38 (47 %)** | **8** | **0** | — | — | **never L2** |
 
-What it does support, and it is exactly the question he asked: the death that started this row came from a
-driver with **no** retreat policy, and a driver that bandages at ≤40 % and disengages at ≤15 % took ~11
-damage per engagement and **never died**. That is consistent with *"the earlier death was a harness that
-never retreated"*, and I record it as **consistent-with, not proven**, because my driver never reached
-level 2 to fight the actual camp.
+* Level 1 across all four rows (`level_at_start: 1 → level_at_end: 1`), so the camp phase never started —
+  `requiresLevel: 2` blocked the accept, which is why the quest-counter snapshot came back empty.
+* **Time-to-kill, from the artifacts that landed real kills** (`core_loop`, 7 kills): **6.0 / 6.02 / 6.2 /
+  6.4 / 8.1 / 8.1 / 8.13 `sim` seconds**, median **6.4 s**, per Kobold Vermin with the shipped kit. XP is
+  **35 per kill** (one showed 40), the quest `a_threat_within` gives **40**, and **400 XP** leaves level 1 —
+  so the no-`grantXp` path to the camp is **11-12 kills**, about 70-95 `sim` seconds of pure fighting
+  before the first objective is even offered.
+* The survivability runs themselves **cannot yield a TTK**: the loop's exit reason conflated "mob dead" with
+  "loop exited", so only `core_loop`'s kill records are clean. Stating that instead of quoting a median
+  from a conflated field.
+* **17 of 20 engagements in one draft ended as "the driver lost the target"** — at ~4 fps a Kobold Vermin
+  walks out of range between two polls. An earlier version collapsed that into `harness_retreats: 19`, which
+  read as *"the camp forced 19 retreats"* when 16 happened at **full health**; the field is now died /
+  disengaged-at-low-hp / lost-the-target (§9).
+* Direction of bias, stated: the final chase **pins the player next to the target each iteration**, so the
+  mob cannot kite for free damage — **any death count here is a lower bound** and must never be quoted as
+  "the camp is easy". The alternative, 0 fights, answers nothing.
+
+**And a correction that changes how the survival numbers read: my driver never used a bandage, because it
+could not see the charges.** The retreat policy bandaged when `state().combat.healingCharges > 0`, but the
+seam exposes that value as **`combat.charges`** (`Runtime.ts:558`, `charges: c?.healingCharges ?? 0`). The
+guard was therefore always false and `bandages_used` was 0 in all 81 engagements for a harness reason. So
+these are survival figures **without the healing kit** — the avatar reached **8 HP** with two unused bandages
+on the bar — which makes "0 deaths" a statement about a *handicapped* player, not a well-played one.
+
+What this supports, and it is close to the question he asked: the death that started this row came from a
+driver with **no** retreat policy, and a driver that disengages at ≤15 % hp — with auto-attack off half the
+time and no bandages — took ~11-14 damage per engagement, bottomed at 8 HP, and **never died in 81
+engagements**. That is consistent with *"the earlier death was a harness that never retreated"*, and I record
+it as **consistent-with, not proven**, because no run of mine reached level 2 to fight the actual camp.
 
 ### 12c. The keymap seam, and why I did not simply adopt it
 
@@ -483,6 +512,8 @@ autoAttack false at engagement start: 10 of 20        ← the flag alternates, f
 total damage dealt over 607 s wall  : 321   (≈16 per engagement)
 total kills                         : 1     → 35 XP → level stuck at 1 (400 needed)
 final rage                          : 0
+
+across all four survivability runs  : auto-attack false at engagement start in 38 of 81 (47 %)
 ```
 
 Chain of consequence, all of it measured in the same artifact: **auto-attack off → no rage generated →
@@ -630,7 +661,21 @@ build that holds above ~10 fps, which per §0 the gate build does not have in Da
 
 ---
 
-## 16. The camera cannot look up — measured, and it changes what visual QA can claim
+## 16. The camera cannot look up **from the debug seam** — measured, refuted mid-publication, and corrected
+
+> **CORRECTION, and it is the Director's, not mine.** The −14.09° figure is exact, but it is the
+> **resting** elevation, not a clamp. A real right-button drag moves it: default 14.09° above the player,
+> **46.11°** dragging down, **4.42°** dragging up (camera height 3.37 → 7.06 → 2.12 m; horizontal 7.25 →
+> 5.30 → 7.40 m), and the code agrees — `camPitch` is clamped `[0.03, 1.15]` and adjusted **only when
+> `inp.rmbHeld`**, from `d.dy` (`PlayerAvatar.ts:36/:126`); LMB is yaw-only, which is what my data actually
+> showed. So the finding is a **seam gap (`HOOK-CAMPITCH`: expose pitch and `camDist` on `__WOW_DEBUG__`)**,
+> not a camera defect, and B34 is **`NOT-OBSERVABLE-BY-SEAM`**, not `NOT-OBSERVABLE-IN-GAME` — sky-side art
+> *is* reachable, by a player dragging up with RMB. My error class is worth naming because it generalises:
+> **I inferred a constraint on the game from the reach of my own instrument.** The sweep was honest (it
+> published the commanded values and two decimals, which is exactly what let him reproduce and refute it) —
+> it just measured the seam's envelope and I wrote it up as the world's. Everything below is retained as the
+> seam-only claim it should always have been, and the UX question he raised stands on the record: does a
+> player *discover* RMB-look without a hint?
 
 A "sky" pose came back full of ground. I could have captioned that "pitch is clamped" from the frame,
 which would have been a guess dressed as a finding. Measured instead
@@ -650,13 +695,14 @@ which would have been a guess dressed as a finding. Measured instead
 The follow rig recomputes pitch and height itself, and no aim call reachable from the debug surface
 changes them. Consequences, in order of who cares:
 
-1. **For the world/art lane:** anything above the horizon is **never rendered to a player** — cloud cards,
-   roof undersides, the top of the abbey tower, the mine portal's lintel. A fixed **14° downward** tilt at
-   3.04 m means the visible band is ground and mid-height geometry. Sky-side art is currently invisible
-   work, and any bug report about how the sky looks is untestable in play until the rig exposes pitch.
-2. **For B34 specifically:** the verdict is **NOT-OBSERVABLE IN GAME**, not PASS and not FAIL. Cloud cards
-   can only be judged from a still taken with a camera the game itself never uses, and that still must be
-   labelled as such.
+1. **For the harness (the real finding):** **no aim call reachable from `__WOW_DEBUG__` changes pitch or
+   camera height**, so every pose a driver can construct is yaw-only over the default 14° downward tilt at
+   3.04 m. A player can and does look up (RMB drag, 4.42°-46.11°), so this is filed as **`HOOK-CAMPITCH`** —
+   expose pitch and `camDist` on the seam — and not against the game.
+2. **For B34 specifically:** **NOT-OBSERVABLE-BY-SEAM**. Sky-side art is testable by a human dragging the
+   camera up, and by a driver only once the seam exposes pitch. Verdict is neither PASS nor FAIL from my
+   artifact. The UX question that *is* fair and open: a control that gates half the art budget has no
+   on-screen hint, so whether players find it is a design question worth an answer.
 3. **For every visual row in this report, including my own:** every "pose aimed at X" I wrote controls
    **yaw only**, over a fixed downward tilt. That is why the discipline of *proving the subject is inside
    the frame numerically* mattered — B2 (inverse-distance arithmetic on the board), B8 (sampling inside the

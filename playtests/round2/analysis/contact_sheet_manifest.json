@@ -53,7 +53,7 @@
    "file": "still_b33_mine_floor.jpg"
   },
   {
-   "caption": "B34: the camera pitch is FIXED at -14.09 deg (measured) so no pose can look up - sky art is unobservable in play\n[regression_stills | Daytona fleet | bundle index-BYv0Ovga.js]",
+   "caption": "B34: no debug-seam call can move pitch (rest -14.09 deg); an RMB drag reaches 4.42-46.11 deg, so this is NOT-OBSERVABLE-BY-SEAM\n[regression_stills | Daytona fleet | bundle index-BYv0Ovga.js]",
    "file": "still_b34_sky.jpg"
   },
   {

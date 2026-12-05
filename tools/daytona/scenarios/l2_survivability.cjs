@@ -257,7 +257,7 @@ async function drainSentinels(page) {
   const st2 = async () => (await st()) || {};
   const me = async () => { const s = await st2(); return { hp: (s.player || {}).hp, level: (s.player || {}).level,
       rage: (s.player || {}).rage, kills: ((s.stats || {}).kills), dmgTaken: ((s.stats || {}).damageTaken),
-      dmgDealt: ((s.stats || {}).damageDealt), healing: (s.combat || {}).healingCharges,
+      dmgDealt: ((s.stats || {}).damageDealt), healing: ((s.combat || {}).charges != null ? (s.combat || {}).charges : (s.combat || {}).healingCharges),  // seam name is `charges` (Runtime.ts:558)
       dead: !!(s.combat || {}).playerDead || ((s.player || {}).hp || 0) <= 0,
       overlay: (s.ui || {}).death_overlay_visible }; };
 
@@ -342,10 +342,12 @@ async function drainSentinels(page) {
         const p = s.player || {}; const c = s.combat || {};
         return { dead: !!c.playerDead || (p.hp || 0) <= 0, hp: p.hp, healing: c.healingCharges,
                  dmgTaken: (s.stats || {}).damageTaken, level: p.level, rage: p.rage,
+                 charges: (c.charges != null ? c.charges : c.healingCharges),   // seam name is `charges`
                  mob: q ? { alive: !!q.alive, hp: q.hp, dist: +Math.hypot(q.x - p.x, q.z - p.z).toFixed(2), state: q.state } : null };
       }, tgt.id).catch(() => null);
       if (!both) break;
-      const m = { dead: both.dead, hp: both.hp, healing: both.healing, dmgTaken: both.dmgTaken, level: both.level, rage: both.rage };
+      const m = { dead: both.dead, hp: both.hp, healing: (both.charges != null ? both.charges : both.healing),
+                  dmgTaken: both.dmgTaken, level: both.level, rage: both.rage };
       if (m.dead) { died = true; break; }
       const mob = both.mob ? both.mob : { gone: true };
       if (!mob || mob.gone || mob.alive === false) { died = false; break; }
@@ -383,7 +385,8 @@ async function drainSentinels(page) {
     const after = await me();
     const simB = await page.evaluate(() => window.__simTime());
     engagements.push({ phase, target: tgt.id, opened_with: 'click + Charge, auto-attack asserted',
-      auto_attack_before: aa0, auto_attack_turned_on_by_harness: aaTurnedOnHere, died,
+      auto_attack_before: aa0, auto_attack_turned_on_by_harness: aaTurnedOnHere,
+      healing_charges_at_start: before.healing, died,
       ended: died ? 'player died' : (retreated ? 'harness disengaged at low hp' : (lost ? 'driver lost the target' : 'mob dead or loop exit')),
       could_not_hold_target: lost, retreated_low_hp: retreated, teleport_pins: closed,
       bias_disclosure: 'pinned next to the target each iteration: the mob could not kite for free damage, '

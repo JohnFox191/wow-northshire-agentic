@@ -28,7 +28,7 @@ PRIORITY = [
     ('stills_v9', 'still_b32_indoor.jpg', 'B32 indoors with quest active: pointer, not beacon'),
         ('regression_stills', 'still_b33_abbey_floor.jpg', 'B33 Abbey plaza floor'),
     ('regression_stills', 'still_b33_mine_floor.jpg', 'B33 mine-yard paving'),
-    ('regression_stills', 'still_b34_sky.jpg', 'B34: the camera pitch is FIXED at -14.09 deg (measured) so no pose can look up - sky art is unobservable in play'),
+    ('regression_stills', 'still_b34_sky.jpg', 'B34: no debug-seam call can move pitch (rest -14.09 deg); an RMB drag reaches 4.42-46.11 deg, so this is NOT-OBSERVABLE-BY-SEAM'),
     ('regression_stills', 'still_b30_mine_chamber.jpg', 'B30/B31 mine chamber (synthetic pose)'),
     ('regression_stills', 'b39_quest_log.jpg', 'B39 nameplates vs open quest log (before)'),
     ('regression_stills', 'b39_dialogue.jpg', 'B39 nameplates vs dialogue (before)'),
