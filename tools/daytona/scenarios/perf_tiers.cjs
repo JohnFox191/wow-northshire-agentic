@@ -185,9 +185,15 @@ async function runTier(browser, url, tag, shot, outDir, onTier) {
   const canvasPx = await page.evaluate(() => { const c = document.querySelector('#game'); return c ? { w: c.width, h: c.height } : null; }).catch(() => null);
 
   await ctx.close();
+  // canvas backing store / CSS viewport = the ACTUAL pixel work per frame, which
+  // is what SwiftShader cares about — `quality.renderScale` is only the tier's
+  // nominal number and does not include World.ts's own ?perf render-scale hook.
+  const effScale = canvasPx && canvasPx.w ? Math.round((canvasPx.w / W) * 1000) / 1000 : null;
   const res = {
     tag, url, shot,
     viewport: `${W}x${H}`, megapixels: Math.round(((W * H) / 1e6) * 100) / 100,
+    effective_pixel_scale: effScale,
+    effective_megapixels: canvasPx ? Math.round(((canvasPx.w * canvasPx.h) / 1e6) * 1000) / 1000 : null,
     quality_at_boot: atBoot, quality_after_idle: afterIdle, quality_after_walk: afterWalk,
     tier_at_boot: atBoot.tier, tier_after_walk: afterWalk ? afterWalk.tier : null,
     governor_stepped_during_run: !!(afterWalk && atBoot.tier && afterWalk.tier && afterWalk.tier !== atBoot.tier),
@@ -238,7 +244,10 @@ async function runTier(browser, url, tag, shot, outDir, onTier) {
   await browser.close();
 
   const done = Object.values(tiers).filter((r) => !r.failed);
-  const allFrames = done.length === plan.length && done.every((r) => r.idle.frames > 10 && r.walk.frames > 10);
+  // "produces frames" literally: a 1 fps SwiftShader build is a FINDING, not a
+  // scenario failure. Anything below 3 frames in a 15 s window means the loop
+  // stalled or the page died, which IS a scenario failure.
+  const allFrames = done.length === plan.length && done.every((r) => r.idle.frames >= 3 && r.walk.frames >= 3);
   const noErrors = done.every((r) => r.errors.length === 0);
   // Did the knob do anything? Compare against the default tier's as-booted state.
   const base = tiers.default && !tiers.default.failed ? tiers.default : null;
@@ -250,15 +259,20 @@ async function runTier(browser, url, tag, shot, outDir, onTier) {
       tier_at_boot: q.tier, base_tier_at_boot: b.tier,
       tier_differs_from_default: q.tier !== b.tier,
       render_scale: q.render_scale, base_render_scale: b.render_scale,
-      canvas_px: t.canvas_px_final, base_canvas_px: base.canvas_px_final,
+      canvas_px_at_boot: q.canvas_px, base_canvas_px_at_boot: b.canvas_px,
+      canvas_px_final: t.canvas_px_final,
       game_perf_flag: q.game_perf_flag, base_game_perf_flag: b.game_perf_flag,
       // the honest verdict: the flag is only "recognized" if the game's own
       // config object or the resulting buffer/tier actually moved
-      param_recognized: !!(q.game_perf_flag === true || (q.tier && q.tier !== b.tier) || (q.render_scale != null && b.render_scale != null && q.render_scale !== b.render_scale)),
+      param_recognized: !!(q.game_perf_flag === true || (q.tier && q.tier !== b.tier)
+        || (q.render_scale != null && b.render_scale != null && q.render_scale !== b.render_scale)
+        || (q.canvas_px && b.canvas_px && q.canvas_px !== b.canvas_px)),
       fps_delta_idle: base.idle.fps != null && t.idle.fps != null ? r1(t.idle.fps - base.idle.fps) : null,
       fps_delta_walk: base.walk.fps != null && t.walk.fps != null ? r1(t.walk.fps - base.walk.fps) : null,
     };
   };
+  const effP = effect('perf1');
+  const effQ = effect('quality_low');
   const worstIdle = done.length ? Math.min(...done.map((r) => r.idle.fps)) : 0;
   const worstWalk = done.length ? Math.min(...done.map((r) => r.walk.fps)) : 0;
 
@@ -277,10 +291,22 @@ async function runTier(browser, url, tag, shot, outDir, onTier) {
       idle_fps: r.idle.fps, idle_fps_per_mpix: r.idle.fps_per_mpix,
       walk_fps: r.walk.fps, walk_fps_per_mpix: r.walk.fps_per_mpix,
       walk_moved_m: r.walk.moved_m, walk_unverified: r.walk_unverified,
+      idle_frames: r.idle.frames, walk_frames: r.walk.frames,
       idle_worst_ms: r.idle.frame_ms.worst, walk_worst_ms: r.walk.frame_ms.worst,
-      canvas_px: r.canvas_px_final,
+      canvas_px: r.canvas_px_final, pixel_scale: r.effective_pixel_scale, eff_megapixels: r.effective_megapixels,
     })),
-    param_effects: { 'perf=1': effect('perf1'), 'quality=low': effect('quality_low') },
+    findings: done.flatMap((r) => {
+      const f = [];
+      const effOf = (t) => { const q = t && t.quality_at_boot; return q && q.canvas_px ? q.canvas_px : null; };
+      if (r.quality_at_boot && r.quality_at_boot.game_perf_flag === false && /perf=1/.test(r.url)) f.push(`${r.tag}: ?perf=1 did NOT set __game.perf`);
+      if (/quality=low/.test(r.url) && effQ && effQ.param_recognized === false) f.push(`${r.tag}: ?quality=low is not a recognised flag — the game reads only perf/aa/headless (Game.ts); tier, render scale and canvas size all match the default sample`);
+      if (/perf=1/.test(r.url) && effP && effP.param_recognized === false) f.push(`${r.tag}: ?perf=1 was recognised by nothing — tier, render scale and canvas size all match the default sample`);
+      if (r.governor_stepped_during_run) f.push(`${r.tag}: the auto-quality governor stepped ${r.tier_at_boot} -> ${r.tier_after_walk} mid-run, so the walk number is a lower-tier number`);
+      if (r.walk_unverified) f.push(`${r.tag}: walk sample moved ${r.walk.moved_m} m — treat it as an idle number`);
+      if (effOf(r) && effOf(base) && effOf(r) === effOf(base) && r.tag !== 'default') f.push(`${r.tag}: canvas backing store identical to default (${effOf(r)} px) — no per-frame pixel-cost reduction`);
+      return f;
+    }),
+    param_effects: { 'perf=1': effP, 'quality=low': effQ },
     // Documented reality check: src/core/Game.ts reads exactly these three.
     params_the_game_reads: ['perf', 'aa', 'headless'],
     tiers,
