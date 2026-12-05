@@ -16,6 +16,22 @@ command or the exact code path; fixes stay with the lane owner.
 No style nits, no naming opinions, no "consider refactoring". A finding that cannot name
 what the player sees is not a finding.
 
+## Suggested fixes are hypotheses, not verdicts
+
+The `Fix:` line carries one of two tags, and it is not optional:
+
+- `mechanism verified` — the reviewer read the code that the fix depends on and can name why it
+  works (cite the file:line that makes it possible).
+- `suggestion, mechanism unverified` — the reviewer did not check.
+
+Real case from this round: a P1 (Defias double headwear) was reported with "one-line `hideOnLoad`
+fix, following your own kobold pattern". The Director checked before landing it: `add()` in
+`src/entities/builders/geo.ts:97` pushes transformed vertex arrays into one accumulating buffer,
+so a humanoid is a single merged geometry with **no per-part `Object3D` to hide** — the kobold case
+works only because `candle_prop` is a genuine named child. That suggestion would have shipped a
+no-op line plus a green build claiming the defect was closed. An unverified mechanism is exactly
+how a review manufactures a false fix, so the tag travels with the finding.
+
 ## Required shape
 
 ```md
