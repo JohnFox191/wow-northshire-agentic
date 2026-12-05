@@ -1,0 +1,90 @@
+# FORMASPEC — Northshire timber arched footbridge (D1 grammar, one full span)
+# Grammar from docs/references/NOTES_WATER_BRIDGES.md §3 (screenshot truth, all-wood):
+# one low timber arch, transverse plank deck, chunky square posts with pyramidal caps,
+# two horizontal log rails, honey timber, abutments hidden by the banks.
+# Datum: origin = deck TOP surface at mid-span (crown); +Z up in forma (exports Y-up);
+# span runs along forma +Y (glTF -Z). Deck crown z=0, springing line z=-1.15, abutments below.
+# Span 7.5 m between springings, deck width 3.0 m, rise:span ~1:6.5.
+R = 6.68
+TMAX = 0.595          # half sweep of the arch, radians (= 34.1 deg)
+
+DECK = (0.612, 0.455, 0.216)       # sunlit plank (sampled #A57A38-ish, our PAL woodOak lift)
+DECK_B = (0.541, 0.396, 0.176)     # shade plank (#8A652D)
+TIMBER = (0.420, 0.290, 0.118)     # posts / rails / stringers (#6B4A1E)
+TIMBER_L = (0.50, 0.36, 0.16)
+IRON = (0.30, 0.31, 0.33)
+
+def th(i) = -TMAX + 2 * TMAX * i / 22
+def py(i) = R * sin(th(i))
+def pz(i) = R * (cos(th(i)) - 1)
+def arcpts(off, n) = [(0, (R + off) * sin(-TMAX + 2 * TMAX * i / (n - 1)), R * (cos(-TMAX + 2 * TMAX * i / (n - 1)) - 1) + off) for i in range(n)]
+
+# ---------------------------------------------------------------- transverse deck planks (two tints)
+deck_planks_a = box(3.0, 0.3, 0.075)
+  | mat("bridge_deck", color=DECK, roughness=0.92)
+deck_planks_b = box(3.0, 0.3, 0.06)
+  | mat("bridge_deck_shade", color=DECK_B, roughness=0.92)
+planks_lit = inst(deck_planks_a, at=[(0, py(i), pz(i) - 0.04) for i in range(0, 23, 2)],
+  rot=[(deg(-th(i)), 0, 0) for i in range(0, 23, 2)], group="bridge/deck-lit")
+planks_shade = inst(deck_planks_b, at=[(0, py(i), pz(i) - 0.03) for i in range(1, 23, 2)],
+  rot=[(deg(-th(i)), 0, 0) for i in range(1, 23, 2)], group="bridge/deck-shade")
+
+# ---------------------------------------------------------------- arch ribs + stringers (round timber)
+bridge_stringers = tube(arcpts(-0.16, 9), r=0.115) | move(1.12, 0, 0)
+  | add(tube(arcpts(-0.16, 9), r=0.115) | move(-1.12, 0, 0))
+  | mat("bridge_timber", color=TIMBER, roughness=0.88)
+bridge_arch_ribs = tube(arcpts(-0.5, 7), r=0.16) | move(1.34, 0, 0)
+  | add(tube(arcpts(-0.5, 7), r=0.16) | move(-1.34, 0, 0))
+  | mat("bridge_timber", color=TIMBER, roughness=0.88)
+bridge_knees = box(0.12, 0.12, 1.0, at=(1.3, 3.5, -0.85), rot=(28, 0, 0))
+  | add(box(0.12, 0.12, 1.0, at=(-1.3, 3.5, -0.85), rot=(28, 0, 0)))
+  | add(box(0.12, 0.12, 1.0, at=(1.3, -3.5, -0.85), rot=(-28, 0, 0)))
+  | add(box(0.12, 0.12, 1.0, at=(-1.3, -3.5, -0.85), rot=(-28, 0, 0)))
+  | mat("bridge_timber_light", color=TIMBER_L, roughness=0.88)
+
+# ---------------------------------------------------------------- handrail logs (top + mid, both sides)
+bridge_rails_top = tube(arcpts(0.86, 7), r=0.075) | move(1.42, 0, 0)
+  | add(tube(arcpts(0.86, 7), r=0.075) | move(-1.42, 0, 0))
+  | mat("bridge_timber_light", color=TIMBER_L, roughness=0.86)
+bridge_rails_mid = tube(arcpts(0.44, 7), r=0.062) | move(1.42, 0, 0)
+  | add(tube(arcpts(0.44, 7), r=0.062) | move(-1.42, 0, 0))
+  | mat("bridge_timber", color=TIMBER, roughness=0.88)
+
+# ---------------------------------------------------------------- square posts with pyramidal caps
+bridge_post_r = box(0.17, 0.17, 0.92)
+  | mat("bridge_timber", color=TIMBER, roughness=0.88)
+bridge_post_l = box(0.17, 0.17, 0.92)
+  | mat("bridge_timber", color=TIMBER, roughness=0.88)
+posts_right = inst(bridge_post_r, at=[(1.42, py(i), pz(i) + 0.4) for i in range(0, 23, 3)], group="bridge/posts-right")
+posts_left = inst(bridge_post_l, at=[(-1.42, py(i), pz(i) + 0.4) for i in range(0, 23, 3)], group="bridge/posts-left")
+bridge_cap_r = cone(0.145, 0.0, 0.2, segs=4)
+  | mat("bridge_timber_light", color=TIMBER_L, roughness=0.86)
+bridge_cap_l = cone(0.145, 0.0, 0.2, segs=4)
+  | mat("bridge_timber_light", color=TIMBER_L, roughness=0.86)
+caps_right = inst(bridge_cap_r, at=[(1.42, py(i), pz(i) + 0.95) for i in range(0, 23, 3)], group="bridge/caps-right")
+caps_left = inst(bridge_cap_l, at=[(-1.42, py(i), pz(i) + 0.95) for i in range(0, 23, 3)], group="bridge/caps-left")
+
+# ---------------------------------------------------------------- timber abutment cribs + bank approach planks
+bridge_abutments = box(3.2, 0.26, 0.24, at=(0, 4.05, -1.28))
+  | add(box(3.0, 0.26, 0.24, at=(0, 4.0, -1.52)))
+  | add(box(3.3, 0.26, 0.24, at=(0, 3.95, -1.76)))
+  | add(box(2.9, 0.24, 0.9, at=(1.25, 3.72, -1.32)))
+  | add(box(2.9, 0.24, 0.9, at=(-1.25, 3.72, -1.32)))
+  | add(box(3.2, 0.26, 0.24, at=(0, -4.05, -1.28)))
+  | add(box(3.0, 0.26, 0.24, at=(0, -4.0, -1.52)))
+  | add(box(3.3, 0.26, 0.24, at=(0, -3.95, -1.76)))
+  | add(box(2.9, 0.24, 0.9, at=(1.25, -3.72, -1.32)))
+  | add(box(2.9, 0.24, 0.9, at=(-1.25, -3.72, -1.32)))
+  | mat("bridge_timber", color=TIMBER, roughness=0.9)
+bridge_aprons = box(3.0, 0.34, 0.07, at=(0, 4.5, -1.19), rot=(-9, 0, 0))
+  | add(box(3.0, 0.34, 0.06, at=(0, 4.86, -1.24), rot=(-9, 0, 0)))
+  | add(box(3.0, 0.34, 0.07, at=(0, -4.5, -1.19), rot=(9, 0, 0)))
+  | add(box(3.0, 0.34, 0.06, at=(0, -4.86, -1.24), rot=(9, 0, 0)))
+  | mat("bridge_deck_shade", color=DECK_B, roughness=0.92)
+bridge_bolts = box(0.07, 0.07, 0.07, at=(1.5, 3.5, -0.5))
+  | mat("bridge_iron", color=IRON, metallic=0.6, roughness=0.5)
+bridge_rail_end = box(0.16, 0.16, 1.05, at=(1.42, 4.15, -0.72), rot=(-16, 0, 0))
+  | add(box(0.16, 0.16, 1.05, at=(-1.42, 4.15, -0.72), rot=(-16, 0, 0)))
+  | add(box(0.16, 0.16, 1.05, at=(1.42, -4.15, -0.72), rot=(16, 0, 0)))
+  | add(box(0.16, 0.16, 1.05, at=(-1.42, -4.15, -0.72), rot=(16, 0, 0)))
+  | mat("bridge_timber_light", color=TIMBER_L, roughness=0.86)
