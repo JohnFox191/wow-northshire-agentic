@@ -304,3 +304,33 @@ sibling scenario, and not `FAIL` attributed to the game until something reproduc
 `autoAttack` — while its payload printed the fix working: `afterFirstPress:false, afterSecondPress:true,
 gcdAtSecondPress:1.5, gcdWasLive:true`. An assertion failing while the measurement next to it succeeds is
 eighth-in-a-lane territory; the fix's before/after is sound and travels with post-gate item 3.)*
+
+**B38 — mechanism located, and it lands on the driver, not the game (confirmation run pending).** `gameplay-data`
+reproduced it deterministically: kill one kind so every other pickable still competes for the pixel, teleport
+2.8 m from the corpse, run the harness's own click path, then press `E`.
+
+```
+CLICK #1..#4  inBounds=true  → win={open:false,tiles:0}  target=null
+AFTER E (same corpse, same instant)          → win={open:true, tiles:2}
+```
+
+`E` succeeding on the **same corpse in the same instant** is the discriminator, because it kills every
+"the game can't loot it" hypothesis at once: the `Empty.` branch is dead (2 tiles landed, and wolves are
+`chance: 1`), packmate competition is dead (`target` stayed `null`, so `pick()` returned nothing and
+`handleClicks` took its `clearTarget()` branch at `Combat.ts:252-255`), out-of-bounds is dead here, and DOM
+occlusion / props-in-pick-list / crate priority were refuted earlier. What survives is arithmetic: **`y ≈ 41`
+of 720 is *sky* for a mob standing at the player's feet.** `screenPos` reads the live camera, but the follow
+camera is still lerping after a teleport, so the pixel the driver computed does not belong to the frame the
+click is processed against.
+
+**That unifies the two symptoms the way the earlier story could not.** `x = 2634` was not a separate bug — it
+was the extreme tail of the same race, and the lane's bounds gate catches the tail while being structurally
+blind to the in-bounds-but-stale case, which is exactly why the previous two runs showed
+`offscreenProjections = 0` *and* still failed. A mechanism that explains both symptoms beats one that explains
+one.
+
+**Prediction they have volunteered to be held to:** `settledPos()` — sample the projection, wait ~350 ms,
+resample, click only once the point has stopped moving (Δ ≤ 3 px) — will open the loot window on those same
+four clicks. **If it passes, B38 closes as a harness race and the click path is exonerated**; if it fails, the
+mechanism is wrong and B38 reverts to a game-side P1 with the survivor hypothesis deleted. No threshold or
+expected value was changed to get there, so a real inability to acquire a target still fails the check.
