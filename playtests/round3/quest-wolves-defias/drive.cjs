@@ -335,6 +335,7 @@ const EV = {
   const useAssistOnce = (w) => { if (!assistSeen.has(w)) { assistSeen.add(w); assist.push(w); } };
 
   const talkTo = async (npcId) => {
+    await revive();              // a dead player gets no dialogue at all (proved by b5)
     const n = await npcPos(npcId);
     if (!n) { step(`locate_${npcId}`, 'state().npcs', false); return null; }
     await standAt({ x: n.x, z: n.z, id: npcId }, 3.0);
@@ -776,15 +777,36 @@ const EV = {
       // budget has to be checked against what is LEFT, not against the whole deadline.)
       while (left() > 60 && hardLeft() > 75 && kills.length < KILLS_WANTED) {
         const me = await brief();
-        // vineyard thugs only: Garrick and his camp stay untouched for the bounty phase below
-        let list = (await page.evaluate(EV.thugsNear, { x: me.x, z: me.z })).filter((t) => vineyardOnly(t) && t.d < 60);
+        // Prefer the bodies that can be killed ALONE: no packId, and no other living mob within
+        // 14 m. data/spawns.ts:38 parks five thugs in one 15 m clump at the vineyard, so a
+        // "single" pull there chains into a 3-5 mob fight — the b5 probe watched that erase a
+        // Level-4 volunteer in 9.1 s of game clock on the first bandana of an 8-bandana quest.
+        // The pickets this lane added sit 17-19 m off the door fight for exactly that reason.
+        const world = await page.evaluate(EV.mobs);
+        const alone = (t) => !t.packId && !world.some((o) => o.alive && o.id !== t.id && Math.hypot(o.x - t.x, o.z - t.z) < 12);
+        let list = (await page.evaluate(EV.thugsNear, { x: me.x, z: me.z }))
+          .filter((t) => t.kind === 'defias_thug' && t.d < 70 && (PHASE === 'brotherhood' || vineyardOnly(t)));
+        const quiet = list.filter(alone);
+        if (!quiet.length) {
+          // nothing on the map can be killed alone right now: waiting a respawn beat is honest,
+          // charging a 5-mob clump with a Level-4 volunteer is what killed the b5 run.
+          result.hunt_style = (result.hunt_style || 'singly_pullable') + '→clump_only_break';
+          break;
+        }
+        result.hunt_style = result.hunt_style || 'singly_pullable';
+        list = quiet;
+        const alone2 = (t, world) => !t.packId && !world.some((o) => o.alive && o.id !== t.id && Math.hypot(o.x - t.x, o.z - t.z) < 12);
         if (!list.length) {
-          const spots = [[78, 52], [70, 46], [64, 48]];
+          const spots = [[99, 47.2], [125.2, 71.4], [78, 52], [70, 46]];
           let moved = false;
           for (const [sx, sz] of spots) {
             await page.evaluate(EV.tp, { x: sx, z: sz, face: [78, 52] });
             await waitFrames(6, 6000);
-            const l2 = (await page.evaluate(EV.thugsNear, { x: sx, z: sz })).filter((t) => vineyardOnly(t) && t.d < 26);
+            const w2 = await page.evaluate(EV.mobs);
+            const l2 = (await page.evaluate(EV.thugsNear, { x: sx, z: sz }))
+              .filter((t) => t.kind === 'defias_thug' && t.d < 30
+                && (PHASE === 'brotherhood' || vineyardOnly(t))
+                && alone2(t, w2));
             if (l2.length) { moved = true; break; }
           }
           if (!moved) break;
