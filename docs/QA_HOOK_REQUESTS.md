@@ -155,7 +155,7 @@ debugQuality(): { tier: QualityTier; renderScale: number; fps: number; samples: 
 No Save system among the 18 registered systems; `localStorage` is empty before **and** after reload.
 This lane supplies the state halves (A7/A8/A9). The core lane supplies:
 ```ts
-// new src/state/Save.ts
+// new src/state/Save.ts   (AS FILED - superseded: the shipped path is src/state/save.ts)
 class SaveSystem implements System {
   snapshotToStorage(key?: string): { ok: boolean; bytes: number; keys: string[] };  // default 'northshire.save.v1'
   restoreFromStorage(key?: string): { ok: boolean; level: number; xp: number; x: number; z: number;

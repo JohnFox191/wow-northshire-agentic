@@ -34,3 +34,15 @@ press and read, that probe's output was noise dressed as an oracle, in both dire
 the fix or "failed" it depending on nothing but scheduling.
 
 Probe: `/tmp/opencode/gamekey1_probe.cjs`. Register: post-gate batch item 3 → **done**.
+
+---
+
+### Provenance and re-coverage (Director)
+
+The bundle named above is **the artifact that existed at verification time**; `dist/` is rebuilt on every change,
+so that hash is no longer on disk and this is not a broken citation. Status of the claim **today**, on the current
+shipped bundle **`index-CL1HlZJF.js`**: re-covered by `tools/gameplay_smoke.cjs`, which asserts the behaviour
+directly — *"auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)"*
+→ **PASS**, inside the `85/85 admissible · 1 UNMEASURABLE · 0 console errors` run. The **negative control** (a
+deliberately reverted bundle *fails* the same probe) was a one-off against a build that no longer exists and is not
+re-runnable from `main`; it is preserved here as the record that the probe can distinguish the fix from its absence.

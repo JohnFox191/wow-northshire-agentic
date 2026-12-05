@@ -38,3 +38,20 @@ lever.
 
 Probe: `/tmp/opencode/vfx_wired_probe.cjs`. Batch status: items **1, 3, 5, 7** are now landed and verified;
 **2 (`gm.keys()`), 4 (smoke `--fps-unmeasurable`), 6 (`FormaProps` docstring)** remain.
+
+---
+
+### Provenance and re-coverage (Director)
+
+Re-measured **live on the current shipped bundle `index-CL1HlZJF.js`**, not carried forward on trust:
+`vfxWired` **PASS**, flames **PASS (4 in one InstancedMesh)**, forma props **PASS — no regression (98 meshes /
+13,498 tris / 19 placed children)**, boot `phase: play`, **0 page + 0 console errors**.
+
+**One instrument note, because the probe that produced the first version of this record was wrong.** My
+`merged_boot_probe.cjs` traversed `game.world.scene` looking for `formaProps` — which `main.ts` attaches to
+**`game.scene`** — found nothing, and reported `formaProps: FAIL`. That is the same
+`game.scene !== game.world.scene` trap that had already generated a bogus forma-props P0 earlier in this round,
+committed a **second** time by me, in a second probe, *after* I had written the rule down. Prose rules do not hold;
+the probe is now structural: it walks **every** root and **prints which root the hit came from**
+(`PASS (root: game.scene)`). *A rule you intend to follow will be broken; a rule encoded in the instrument cannot
+be.*

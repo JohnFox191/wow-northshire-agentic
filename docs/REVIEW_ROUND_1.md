@@ -13,7 +13,7 @@ evidence already in hand; §4 cells marked ⏳ are waiting on the wave-2 fleet a
 | QA wave-1 re-run at `e1d91d2` (before-pair) | same | before/after visual pairs |
 | Locked-tier cost matrix + live auto-tier settle | `perf-render` (`perf_locked` + `perf_tiers`), Daytona | the B1 performance verdict |
 | Director 7-scene CDP re-shoots | `playtests/director_baseline`, `director_baseline_w1b`, `director_b2fix`, `compare_pairs.jpg`, `b2fix_pairs.jpg` | **stills only** |
-| Forma scene census (in-scene `renderer.info`) | `forma-forge` `tools/forma/scene_measure.cjs` | draw calls, triangles, tier gating |
+| Forma scene census (in-scene `renderer.info`) | `forma-forge` `tools/forma/scene_measure.cjs` — **that file is on the lane's branch, not on `main`**; the same census is reproducible from `main` via the shipped seam `window.__PERF_CENSUS__` (`src/world/World.ts:187`) — re-measured today on `index-CL1HlZJF.js`: `SCENE_TOTAL {draws: 602, tris: 163,593, objects: 781}`, `lastFrameCalls 461`, `lastFrameTris 144,396`, top contributors `Group 193 draws/106k`, `Group 181/27k`, `formaProps 98/13k` | draw calls, triangles, tier gating |
 | The pre-migration session's official run | `playtests/round1/` (`47e03b0`) | **only** its three phase timeouts — see `docs/ROUND1_EVIDENCE_AUDIT.md`, finding B26 |
 
 Two standing rules bind every number below. **(a) Three-reason attribution:** each failure is

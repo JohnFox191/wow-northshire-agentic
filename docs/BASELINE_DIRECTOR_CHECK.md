@@ -807,3 +807,44 @@ terrain fill, which are what the screenshot is *of*. So `B42 = MEASURED = KILL`,
 0ddea52` is the lane of record, and **the fps half of B1 is NOT MET at the hero pose with no cost-free fix
 available** — which is a decision, not a defeat, and it is now safe to publish because the alternative was
 measured rather than imagined.
+
+## A public-artifact audit: 394 path references checked, and my own probes failed twice more
+
+Before the final README pass I machine-checked every path reference in `README.md` + `docs/**/*.md` against the
+tree: **394 references, 15 flagged**, and triage is the interesting part —
+
+- **Not rot (5):** historical paths a document *intentionally* names, e.g. `src/core/SaveGame.ts` (the audit says
+  in terms that it "no longer exists" and names it as the ported-from file) and my `docs/verification/*` notes,
+  which name the **bundle that existed at verification time**. `dist/` is rebuilt on every change, so those hashes
+  are gone by design. The fix was not to rewrite them but to add a **"Provenance and re-coverage"** section to each
+  record stating which claim has been **re-measured on the current bundle** and which is a preserved one-off.
+- **Genuine citation gaps (2, now fixed):** `tools/forma/scene_measure.cjs` is cited by Round 1 as the source of
+  the draw-call census but lives only on a lane branch — so a reviewer could not reproduce the numbers in my own
+  report. `main` *does* ship the equivalent seam (`__PERF_CENSUS__`, `src/world/World.ts:187`), so I re-measured
+  it live and put the numbers in the citation: `SCENE_TOTAL {draws: 602, tris: 163,593, objects: 781}`,
+  `lastFrameCalls 461`, `lastFrameTris 144,396`. A citation the reader cannot follow is a claim, not evidence. And
+  one proposed path in `QA_HOOK_REQUESTS.md` (`src/state/Save.ts`) was superseded by `src/state/save.ts` — annotated
+  in place rather than rewritten, so the history still shows what was asked for.
+- **False positives (8):** my regex catching truncated prefixes (`docs/PERF_`, `docs/references/NOTES_`) and prose
+  ("`docs/media-only`"). Recorded so I don't later "fix" non-problems.
+
+**Repo hygiene, measured not assumed:** 7 tracked videos, **largest 9.9 MB — all under the 15 MB budget**; largest
+tracked file 9.9 MB; `git status` clean; **no secret-shaped strings in tracked files** (only *names* of env vars,
+e.g. `DAYTONA_API_KEY`, never values). The licence claim in the README was tightened the same way: **zero**
+image/font/audio/SVG files under `public/` **and** `dist/`, the only embedded images anywhere being two ≤431-byte
+WebP/AVIF support-probe pixels inside a library capability sniff, and the stylesheet's only `font-family` being
+`inherit`.
+
+### And the instrument failed on me twice more, in one hour
+
+1. **`merged_boot_probe.cjs` reported `formaProps: FAIL`** on a build where the props were fine, because it walked
+   `game.world.scene` while `main.ts` attaches `formaProps` to `game.scene` — **the second time I personally have
+   committed that exact trap, after writing the rule against it.** The probe now walks every root and prints which
+   one hit (`PASS (root: game.scene)`).
+2. **My census probe returned `census: null`** on a build that ships the seam, because it treated
+   `__PERF_CENSUS__` as an object when it is a **function**. Had I trusted that, I would have written "not
+   reproducible from `main`" into a public document — and it would have been false.
+
+Both are the same shape as everything else this round: **an instrument asked the wrong question returns a confident
+wrong answer, and the failure is invisible unless you re-ask it a second way.** Which is why the rule now is: any
+`FAIL`/`null` from my own tooling gets re-derived by a second method *before* it becomes a sentence in a doc.
