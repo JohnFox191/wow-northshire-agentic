@@ -1,0 +1,56 @@
+# QA Fleet lane (`qa-review-daytona-fleet`)
+
+Peer code review + parallel Daytona WebGL2 playtest/video fleet for Round 3.
+This lane **never edits game `src/`**. Findings go to the Director and to lane owners;
+fixes stay with owners.
+
+## Hard rules (all L3 workers in this lane)
+
+1. **No local SwiftShader Chromium.** All browser work runs in Daytona sandboxes. The B300
+   host only builds (`npm run build`) and packages dists.
+2. **npm-free serving.** Build `dist/` on the host, `tar` it into the sandbox, serve with
+   `python3 -m http.server`. The sandbox never runs `vite build`.
+3. **Assert the artifact before measuring.** `qa_lib.QaFleetPipeline.preview()` compares the
+   bytes and the bundle filename of the *served* `index.html` against the host dist it
+   uploaded, and files a hard error on mismatch. A row whose `served_assert.match` is not
+   `true` is inadmissible.
+4. **Sandbox hygiene.** `source /root/.daytona_env`; `DAYTONA_API_KEY=$DAYTONA_KEY`;
+   client v0 (`from daytona import Daytona`). Run `preflight.py` before creating; never
+   create past the fleet cap (`QA_FLEET_CAP`, default 18 live); delete in `finally`
+   (`fleet.py`'s sweep + `_teardown_verified` already do this); **never delete a sandbox
+   this lane did not create** — attribution lives in `QA_LEDGER` (`ledger.jsonl`).
+5. Sandbox names start `qa3-<owner>-` so inventory can be attributed by name too.
+
+## Shared pieces (committed by the L2 lane owner — do not rewrite)
+
+| File | Owner | Purpose |
+|---|---|---|
+| `qa_lib.py` | L2 | Daytona client, ledger/attribution, `preflight`, dist packaging, `QaFleetPipeline` (npm-free serve + bundle assertion) |
+| `qa_fleet.py` | L2 | entrypoint: patches `fleet.FleetPipeline` → `QaFleetPipeline`, then runs `fleet.main()` unchanged |
+| `preflight.py` | L2 | live-sandbox inventory + cap gate (exit 2 when over cap) |
+| `../fleet.py`, `../run_playtest.py` | merged main | reused verbatim: phases, budgets, detached scenario launch, teardown sweep |
+
+Run form (matrix is `fleet.py`'s own schema; `sha` is carried through to the row):
+
+```sh
+source /root/.daytona_env
+python3 tools/daytona/qa_fleet/preflight.py --want 4 --owner fps
+python3 tools/daytona/qa_fleet/qa_fleet.py --matrix <matrix.json> --out <outdir> \
+        --budget 25m [--warm-snapshot NAME|auto] [--parallel 4]
+```
+
+**`--src` must be a checkout whose `dist/` is already built from the branch under test**
+(`qa_lib` tars `<src>/dist` next to the source tar; a missing/empty dist is a loud error,
+never a silent fall back to in-sandbox build).
+
+## Sub-lane ownership (collision-free)
+
+| L3 worker | Writes only |
+|---|---|
+| `review-static` | `docs/QA_ROUND3_REVIEWS/**` |
+| `fleet-abbey-fps` | `tools/daytona/qa_fleet/abbey_fps/**`, `playtests/round3/qa-fleet/fps/**` |
+| `fleet-zones` | `tools/daytona/qa_fleet/zones/**`, `playtests/round3/qa-fleet/zones/**` |
+| `fleet-records` | `tools/daytona/qa_fleet/records/**`, `playtests/round3/qa-fleet/records/**` + `playtests/round3/qa-fleet/INDEX.md` |
+
+The shared files above belong to the L2 owner; children request changes by mail, they do
+not edit them.
