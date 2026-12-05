@@ -284,7 +284,7 @@ export function buildAbbey(ctx: Ctx, mats: Mats): THREE.Group {
   const discGeo = new THREE.CircleGeometry(13, 28).toNonIndexed();
   {
     const uv = discGeo.getAttribute('uv') as THREE.BufferAttribute;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * 2 - 1) * 13 / 2.1, (uv.getY(i) * 2 - 1) * 13 / 2.1);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * 2 - 1) * 13 / 2.8, (uv.getY(i) * 2 - 1) * 13 / 2.8);
   }
   const disc = new THREE.Mesh(discGeo, tileMat('cobble'));
   disc.rotation.x = -Math.PI / 2;
