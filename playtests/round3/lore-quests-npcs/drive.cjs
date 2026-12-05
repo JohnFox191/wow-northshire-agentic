@@ -59,8 +59,13 @@ const TRAY = () => {
 const SNAP = () => {
   const d = window.__WOW_DEBUG__;
   const s = d && typeof d.state === 'function' ? d.state() : null;
+  // the bundle the PAGE actually loaded — a served 200 proves a port answers, not that it is
+  // this checkout's artifact, so the row carries its own bundle name for the host to compare.
+  const scr = document.querySelector('script[src*="assets/index-"]');
+  const pageBundle = scr ? (scr.getAttribute('src') || '').split('/').pop() : null;
   return s ? { phase: s.phase, money: s.money, hp: s.player && s.player.hp, hpMax: s.player && s.player.hpMax,
-    level: s.player && s.player.level, bag: (s.bag || []).length, build: (window.__northshire || {}).build } : null;
+    level: s.player && s.player.level, bag: (s.bag || []).length, build: (window.__northshire || {}).build,
+    pageBundle } : null;
 };
 const CHAT = () => Array.from(document.querySelectorAll('#chat-log .chat-line')).map((e) => (e.textContent || '').trim());
 const STAND = (a) => {
@@ -230,7 +235,8 @@ let LIVE_BROWSER = null;   // OPS rule 1: the failure path must still close the 
   const telemetry = {
     row: 'lore-quests-npcs-trade-windows', scenario: 'trade_windows', url: URL_,
     build_kind: process.env.BUILD_KIND || 'unlabelled',
-    served: boot && boot.build, build_at_end: snapEnd && snapEnd.build,
+    served: boot && boot.build, page_bundle: boot && boot.pageBundle,
+    build_at_end: snapEnd && snapEnd.build,
     lane_seams: { coin_seam: coinSeam, trade_window: !!(await page.evaluate(TRADE)).present },
     ok: results.filter((r) => r.ok).length === results.length && errors.length === 0 && !!(boot && boot.build),
     checks: results, passed: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok).length,
