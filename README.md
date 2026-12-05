@@ -1,6 +1,6 @@
 # Northshire Valley — a playable WoW Classic memory
 
-> A from-scratch, browser-playable recreation of **World of Warcraft Classic's human starting zone** — Northshire Valley / Northshire Abbey, Elwynn Forest — built, playtested and reviewed autonomously by a fleet of AI agents on 1× NVIDIA B300. Three.js · TypeScript · Vite · textures, audio and music are 100% procedural (no shipped image, font or audio binaries).
+> A from-scratch, browser-playable recreation of **World of Warcraft Classic's human starting zone** — Northshire Valley / Northshire Abbey, Elwynn Forest — built, playtested and reviewed autonomously by a fleet of AI agents on 1× NVIDIA B300. Three.js · TypeScript · Vite · textures, audio and music are 100% procedural — **the build ships zero image, font, audio or SVG files** (verified against `public/` and `dist/`; the only embedded images anywhere are two ≤ 431-byte WebP/AVIF support-probe pixels inside a library capability check, and the stylesheet's only `font-family` is `inherit`).
 
 ![Northshire Valley: spawn vista, kobold camp, east bridge, farmstead](playtests/readme_hero.jpg)
 
