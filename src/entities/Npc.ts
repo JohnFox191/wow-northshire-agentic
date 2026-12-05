@@ -5,7 +5,11 @@ import { buildHuman, humanStyle } from './builders/Human';
 import { buildWolf, type WolfRig } from './builders/Wolf';
 import { buildProp } from './builders/Props';
 import { animateRig, type Rig } from './builders/geo';
-import { RT, dist2D, registerPickable } from '../ui/Runtime';
+import { PLAYER_NAME, RT, dist2D, registerPickable, tmpl } from '../ui/Runtime';
+
+/** Ambient chatter: how close the recruit must be to overhear, and how long a mutter may be. */
+const CHATTER_RANGE = 14;
+const CHATTER_MAX_LEN = 120;
 
 interface NpcRuntime extends NpcHandle {
   rig: Rig;
@@ -19,6 +23,8 @@ interface NpcRuntime extends NpcHandle {
   gestureT: number;
   lying: boolean;
   home: THREE.Vector3;
+  /** index of the last gossip line this NPC said out loud (so it never repeats back-to-back) */
+  lastGossip: number;
 }
 
 interface PetRuntime {
@@ -42,6 +48,9 @@ export class NpcSystem implements System {
   pets: PetRuntime[] = [];
   private scene = new THREE.Group();
   private propGroup = new THREE.Group();
+  /** Ambient chatter clock + the last voice, so two neighbours never answer each other. */
+  private chatterT = 6;
+  private lastSpeaker = -1;
 
   init(game: Game): void {
     this.game = game;
@@ -90,6 +99,7 @@ export class NpcSystem implements System {
       gestureT: 0,
       lying,
       home: rig.root.position.clone(),
+      lastGossip: -1,
     });
   }
 
@@ -194,6 +204,48 @@ export class NpcSystem implements System {
       p.rig.root.position.y = this.ground(p.rig.root.position.x, p.rig.root.position.z);
       animateRig(p.rig, now, sp, p.phase);
     }
+
+    this.updateChatter(dt, px, pz);
+  }
+
+  /**
+   * LIGHT NPC LIFE — Classic's Valley is never silent. Every so often one nearby resident mutters
+   * a line it already owns (`NpcDef.gossip`, lore §4) into the `say` channel. Three rules, all of
+   * them the reason previous attempts read as noise rather than as life:
+   *   · only within CHATTER_RANGE of the recruit — nobody shouts across the Valley;
+   *   · ONE voice per 7–13 s, and never the same neighbour twice running;
+   *   · never while a dialogue window is open or the player is typing in chat — an NPC talks over
+   *     the world, never over the person talking to it.
+   * The mutter is the line's first sentence when the full quote is long, so Willem's paragraph
+   * stays in his dialogue window instead of scrolling past as a shout.
+   */
+  private updateChatter(dt: number, px: number, pz: number): void {
+    this.chatterT -= dt;
+    if (this.chatterT > 0) return;
+    if (RT.openNpcId !== null || RT.textFocus) { this.chatterT = 1.5; return; }   // not over a conversation
+
+    const near: number[] = [];
+    for (let i = 0; i < this.npcs.length; i++) {
+      const n = this.npcs[i];
+      if (!n.def.gossip?.length) continue;
+      if (dist2D(px, pz, n.pos.x, n.pos.z) > CHATTER_RANGE) continue;
+      near.push(i);
+    }
+    if (!near.length) { this.chatterT = 1; return; }        // re-check soon, the player may be walking in
+
+    let pick = near[(Math.random() * near.length) | 0];
+    if (pick === this.lastSpeaker && near.length > 1) pick = near[(near.indexOf(pick) + 1) % near.length];
+    const n = this.npcs[pick];
+    const lines = n.def.gossip!;
+    let li = (Math.random() * lines.length) | 0;
+    if (li === n.lastGossip && lines.length > 1) li = (li + 1) % lines.length;
+    n.lastGossip = li;
+
+    const text = tmpl(chatterLine(lines[li]), PLAYER_NAME, 'Warrior', 'Human');
+    this.game.bus.emit('chat', { channel: 'say', text: `${n.def.name} says: \u201c${text}\u201d` });
+    if (!n.lying) n.gestureT = Math.max(n.gestureT, 0.8);   // a hand goes up with the words
+    this.lastSpeaker = pick;
+    this.chatterT = 7 + Math.random() * 6;
   }
 
   // ---------------------------------------------------------------- queries
@@ -250,10 +302,23 @@ export class NpcSystem implements System {
 }
 
 /** Shortest-arc angle step, allocation-free. */
-export function approachAngle(current: number, target: number, maxStep: number): number {
-  let d = target - current;
+export function approachAngle(current: number, target: number, maxStep: number): number {  let d = target - current;
   while (d > Math.PI) d -= Math.PI * 2;
   while (d < -Math.PI) d += Math.PI * 2;
   if (Math.abs(d) <= maxStep) return target;
   return current + Math.sign(d) * maxStep;
+}
+
+/**
+ * A mutter, not a lecture: ambient chatter uses the whole gossip line when it is short enough to
+ * be said in one breath, otherwise its first sentence. Lore §4's verbatim quotes are long by
+ * design (they are dialogue-window text); quoting them in full every nine seconds is the defect.
+ */
+export function chatterLine(line: string): string {
+  if (line.length <= CHATTER_MAX_LEN) return line;
+  const head = line.slice(0, CHATTER_MAX_LEN);
+  let stop = -1;
+  for (const mark of ['. ', '? ', '! ']) stop = Math.max(stop, head.lastIndexOf(mark));
+  if (stop <= 0) return `${head.trim()}\u2026`;
+  return head.slice(0, stop + 1).trim();
 }
