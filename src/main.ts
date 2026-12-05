@@ -31,6 +31,7 @@ import { AudioEngine } from './audio/AudioEngine';
 // B13 save chain (Director-applied per docs/SAVE_WIRING_REQUEST.md §2 — main.ts is Director-owned).
 import { SaveSystem, makeCombatSaveHost } from './state/save';
 import { SavePrompt } from './ui/SavePrompt';
+import { buildFormaProps } from './world/FormaProps';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const game = new Game();
@@ -78,7 +79,16 @@ save.injectQuests(quests);
 game.registerSystem(save);
 SavePrompt.init({ save, nosave });
 
+
 game.start();
+
+// Forma-authored hero props (forma-forge), registered per docs/FORMA_PLACEMENT.md S1.
+// DIRECTOR INTEGRATION FIX: this MUST sit after game.start() — World is a registered system and
+// World.init() (which runs ctx.init(mats), creating the HeightField ctx.y reads) only runs inside
+// start(). Called before start(), Ctx.y threw on this.hf.at() and took the whole boot down with
+// it (window.__game never assigned, black screen). Found by post-merge verification, not by any
+// lane test — no lane test boots the shipped bundle with this line in it.
+const formaProps = buildFormaProps(game); if (formaProps) game.scene.add(formaProps);
 
 // Playtest harness hooks (used by cdp-visual-evidence scripts):
 declare global { interface Window { __game: Game; __northshire: { version: string } } }

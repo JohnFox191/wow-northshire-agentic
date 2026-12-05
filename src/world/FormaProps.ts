@@ -99,6 +99,16 @@ interface Placed {
  * instances populate asynchronously via ModelLibrary. Null ONLY when `game.world` is null.
  */
 export function buildFormaProps(game: Game): THREE.Group | null {
+  // BOOT SAFETY (Director): this module's own contract says a missing prop beats a black
+  // screen, but the previous version threw from Ctx.y when called before World.init() had
+  // created the HeightField, which killed boot outright. Refuse-and-warn instead, so a wrong
+  // call site degrades to 'props absent' rather than 'game absent'.
+  const w = game.world as unknown as ({ ctx?: { hf?: unknown } } | null);
+  if (!w || !w.ctx || !w.ctx.hf) {
+    console.warn('[forma] world not initialised (ctx.hf absent) - skipping prop placement');
+    return null;
+  }
+
   const world = game.world;
   if (!world) return null; // must run after world init — nothing to ground props against yet
 
