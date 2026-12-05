@@ -170,6 +170,19 @@ unambiguous. Baseline problems (pickaxe autoattack, smudge abilities, no borders
 Accepted with named P2 leftovers: bandana specificity at 36px, pelt ambiguity.
 Independent L4 critic pass: `L4_VISUAL_CRITIC.md` (same folder).
 
+### 5.1 Lead adjudication of the L4 critic (eyes-on verification per claim)
+
+| Sheet | L4 verdict | Lead adjudication |
+|---|---|---|
+| Icons | ACCEPT-WITH-P2 | **Accepted.** Named P2s kept: `coin` purse silhouette reads round, painterly slot ground vs Classic's frameless tiles (style stance, not a defect — ground conveys slot state), 5 weakest silhouettes at 36px match my own blind read. |
+| Frames | ACCEPT-WITH-P2 | **Accepted with one rebuttal.** Plate size-class + level-chip consistency + filled-XP capture gap = P2 backlog. **"Rage blue" is WRONG**: rage is amber `--rage:#d78900` (ui.css:26) — critic misread the XP-strip blue near the portrait; claim rejected on code evidence. |
+| Panels | ACCEPT-WITH-P2 (conditional) | **Claim 1 ACCEPTED — genuine defect I confirmed at full res**: nameplate renders over open quest-log parchment; mechanism = no explicit window z in the ladder (plates win DOM order). Lane C re-engaged for named z-ladder + probe extended to windows + living-state retake. **Claim 2 REJECTED as runtime bug**: "No quests." tracker after accept is a capture-ORDER artifact — both tracker smoke rows pass on branch after the bus-time repaint; telemetry suggestion retained as P2. |
+| VFX | REWORK | **Partially accepted, honestly split.** Live-crit/HUD-less-hero/white-out pillar/washy flame tint/invisible non-crit sparks at 1280 = accepted as pre-conditions of the post-gate package (lane E re-engaged with exact fix directions). Probe measurements (warmPx, goldPx) remain valid AS probe-scale evidence — the critic graded presentation size, both are true. |
+
+Container lesson logged: stack probes must enumerate EVERY window-layer surface
+(windows, dialogue, loot, quest log), not just the always-on chrome — "0 plates over
+HUD" was true and still missed this.
+
 ## 7. Lane outcomes (all six landed on `ui-vfx-contract`)
 
 | Lane | Commit | Result |
@@ -183,7 +196,7 @@ Independent L4 critic pass: `L4_VISUAL_CRITIC.md` (same folder).
 
 ## 8. Sign-off status
 
-- [x] every P1 row has an after-PNG beating the baseline at 1280×720 (audit table: all ✔/◐)
+- [x] every P1 row has an after-PNG beating the baseline at 1280×720 — **with two reopen tickets from the L4 pass**: plate-over-window z-order (lane C re-engaged, fix + window-extended probe pending) and VFX presentation-size rework (lane E, gates the post-gate package offer)
 - [x] functional smoke rows green on branch; sole variable rows are `UNMEASURABLE (host)` fps + load-flaky loot timing (control-proven, Daytona confirms)
 - [x] icon contact sheet judged by lead (+ L4 critic pass filed)
 - [x] save selftest green (88/88); SAVE_WIRING_REQUEST.md delivered; chain MERGED at `0c32478`
