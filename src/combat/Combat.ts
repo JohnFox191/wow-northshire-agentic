@@ -24,7 +24,7 @@ export const ABILITIES: AbilityDef[] = [
   { key: '3', code: 'Digit3', id: 'heroic_strike', name: 'Heroic Strike', icon: 'heroic', rage: 10, cd: 0.8, desc: 'Next melee attack causes an additional 6 damage.' },
   { key: '4', code: 'Digit4', id: 'intimidating_shout', name: 'Intimidating Shout', icon: 'shout', rage: 30, cd: 30, desc: 'Cry out, frightening all enemies within 8 yards for 3 sec.' },
   { key: '5', code: 'Digit5', id: 'rend', name: 'Rend', icon: 'rend', rage: 8, cd: 6, desc: 'Wound the target, causing 3 damage every 1 sec for 5 sec.' },
-  { key: '6', code: 'Digit6', id: 'healing_aid', name: 'Bandage', icon: 'aid', rage: 0, cd: 12, desc: 'Bandage your wounds for 30 health. Two bandages before you must resupply.', maxCharges: 2 },
+  { key: '6', code: 'Digit6', id: 'healing_aid', name: 'Bandage', icon: 'aid', rage: 0, cd: 12, desc: 'Bandage your wounds for 30 health. Two uses before you must resupply.', maxCharges: 2 },
 ];
 
 export interface AbilityState {
@@ -108,6 +108,7 @@ export class CombatSystem implements System {
     });
 
     const cv = game.renderer.domElement;
+    cv.addEventListener('mousedown', this.onDown);
     cv.addEventListener('click', this.onLeftClick);
     cv.addEventListener('auxclick', this.onRightClick);
   }
@@ -179,11 +180,31 @@ export class CombatSystem implements System {
    * canvas directly instead of stealing someone else's events.
    */
   private ownClicks: { button: 0 | 2; x: number; y: number }[] = [];
+  private downInfo = new Map<number, { x: number; y: number; t: number }>();
+  private onDown = (e: MouseEvent): void => {
+    this.downInfo.set(e.button, { x: e.clientX, y: e.clientY, t: performance.now() });
+  };
+
+  /**
+   * A right-button DRAG *is* the camera orbit (PlayerAvatar reads the same mouse motion),
+   * so it must not also register as right-click-attack: otherwise every orbit in the kobold
+   * camp selects — and with auto-attack on, chases — whatever the swing passed over, and
+   * the recruit never gets to finish a fight. Only a press-and-release that stayed put is
+   * a click.
+   */
+  private isCleanClick(e: MouseEvent): boolean {
+    const d = this.downInfo.get(e.button);
+    this.downInfo.delete(e.button);
+    if (!d) return true;                                  // synthetic click with no press: allow
+    const moved = Math.hypot(e.clientX - d.x, e.clientY - d.y);
+    return moved <= 9 && performance.now() - d.t <= 900;
+  }
+
   private onLeftClick = (e: MouseEvent): void => {
-    if (e.button === 0) this.ownClicks.push({ button: 0, x: e.clientX, y: e.clientY });
+    if (e.button === 0 && this.isCleanClick(e)) this.ownClicks.push({ button: 0, x: e.clientX, y: e.clientY });
   };
   private onRightClick = (e: MouseEvent): void => {
-    if (e.button === 2) this.ownClicks.push({ button: 2, x: e.clientX, y: e.clientY });
+    if (e.button === 2 && this.isCleanClick(e)) this.ownClicks.push({ button: 2, x: e.clientX, y: e.clientY });
   };
 
   private handleKeys(): void {
@@ -203,7 +224,8 @@ export class CombatSystem implements System {
     if (crate) { RT.loot?.harvestCrate(crate); return; }
     const corpse = RT.enemy?.nearestCorpse(p.position.x, p.position.z, 3.4);
     if (corpse) { RT.loot?.openLoot(corpse); return; }
-    const npc = RT.npc?.nearest(p.position.x, p.position.z, 4.5);
+    // facing-aware: answering a quest call must not be stolen by a guard on patrol
+    const npc = RT.npc?.interactTarget(p.position.x, p.position.z, p.yaw, 4.5);
     if (npc) RT.npc?.interact(npc.id);
   }
 
@@ -221,7 +243,7 @@ export class CombatSystem implements System {
         continue;
       }
       if (hit.type === 'self') {
-        // clicking your own body: use Bandage (the only self-cast we own)
+        // clicking your own body: apply a Bandage (the only self-cast we own)
         if (this.healingCharges > 0) this.useAbility('healing_aid');
         continue;
       }

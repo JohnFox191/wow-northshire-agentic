@@ -4,11 +4,14 @@ import { anchorY } from '../entities/Enemy';
 import { RT, byId, dist2D, el, mobLevelPrefix, project, newScreenPos, type ScreenPos } from './Runtime';
 import { NPCS } from '../data/npcs';
 
-const MOB_MAX = 22;        // nameplate cull distance (spec §8: ~19 m)
-const NPC_MAX = 24;        // gold friendly label cull
+const MOB_MAX = 19;        // nameplate cull distance (spec §8: ~19 m)
+const NPC_MAX = 14;        // gold friendly label cull — Classic only prints a friendly
+                           // name for the unit you target/mouse-over, so this layer is a
+                           // courtesy for "who am I walking up to", not a town census
 const NP_POOL = 26;
 const LABEL_POOL = 26;
 const MARK_POOL = 12;
+const LABEL_H = 15;
 
 interface Node<T> { el: HTMLElement; owner: T | null; life: number }
 
@@ -88,17 +91,30 @@ export class Nameplates implements System {
     const npcs = (RT.npc?.npcs ?? []).map((n) => ({ n, d: dist2D(n.pos.x, n.pos.z, px, pz) }))
       .filter((x) => x.d < NPC_MAX)
       .sort((a, b) => a.d - b.d);
+    // Classic never prints two friendly names in the same spot. Every NPC in the abbey
+    // courtyard projects into one band of sky when you stand at the gate, so each label
+    // claims its screen rect and the losers (the farther ones) stay hidden.
+    const claimed: { x: number; y: number; w: number; h: number }[] = [];
     for (let i = 0; i < this.labelPool.length; i++) {
       const slot = this.labelPool[i];
       const ent = npcs[i];
       if (!ent) { if (slot.owner) { slot.owner = null; slot.el.classList.add('hidden'); } continue; }
       slot.owner = ent.n.id;
       const def = NPCS.find((d) => d.id === ent.n.id);
-      slot.el.textContent = def?.name ?? ent.n.id;
+      const text = def?.name ?? ent.n.id;
+      slot.el.textContent = text;
+      this.place(slot.el, ent.n.pos.x, ent.n.pos.y + 2.15, ent.n.pos.z);
+      const w = text.length * 7.1 + 10;
+      const rect = { x: this.pos.x - w / 2, y: this.pos.y - LABEL_H, w, h: LABEL_H };
+      if (!this.pos.onScreen || claimed.some((c) =>
+        c.x < rect.x + rect.w && rect.x < c.x + c.w && c.y < rect.y + rect.h && rect.y < c.y + c.h)) {
+        slot.el.classList.add('hidden');
+        continue;
+      }
+      claimed.push(rect);
       slot.el.classList.remove('hidden');
       slot.el.classList.toggle('close', ent.d < 6.5);
       slot.el.classList.toggle('questee', !!def && !!RT.quests?.markerList().some((m) => m.npcId === ent.n.id));
-      this.place(slot.el, ent.n.pos.x, ent.n.pos.y + 2.15, ent.n.pos.z);
     }
 
     // ---- quest markers (! / ?) ----

@@ -180,7 +180,7 @@ export const QUESTS: QuestDef[] = [
     xp: 230, rewardMoney: 1200,
     rewardChoices: [
       it('pikeman_shield'), it('pikeman_trousers'), it('goldshire_jacket'),
-      it('deputies_chainmail'), it('innkeepers_longstockings'), it('northshire_barrel'),
+      it('deputies_chainmail'), it('innkeepers_longstockings'),
     ],
     // [A]
     offerText:
@@ -204,6 +204,15 @@ export const QUEST_ANY_OF: Record<string, { ids: string[]; min: number }> = {
     ids: ['skirmish_at_echo_ridge', 'wolves_across_the_border', 'brotherhood_of_thieves', 'grape_manifest', 'bounty_garrick_padfoot'],
     min: 2,
   },
+};
+
+/**
+ * Fixed extra rewards that ride along with ANY reward choice — the frozen QuestDef
+ * contract has no field for them (bible §5 Report row: "…or Innkeeper's Longstockings
+ * + Northshire Barrel", i.e. the barrel is the quest's automatic keep, not a pick).
+ */
+export const QUEST_AUTO_EXTRA: Record<string, string[]> = {
+  report_to_goldshire: ['northshire_barrel'],
 };
 
 /** Quest text templates that mention the turn-in NPC by name (marker wording). */
