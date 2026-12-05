@@ -106,6 +106,24 @@ function jpgStats(file) {
   }
   const st = () => page.evaluate(() => window.__st()).catch(() => null);
   const phase = (await st()) ? (await st()).phase : null;
+  // Director msg_3057: three fields that adjudicate the GAME-KEY1/B14 smoke rows — read the
+  // combat surface at spawn and again once a swing has landed. autoAttack true AT SPAWN is
+  // the B14 precondition read directly; gcd says whether a toggle press sat inside a GCD
+  // window (what GAME-KEY1 is about); rage + damageDealt separate "resource gate" from
+  // "toggle off" for the f658ba7 zero-damage observation.
+  const combatState = async () => {
+    const s = await st();
+    if (!s) return null;
+    return { autoAttack: s.combat ? s.combat.autoAttack : null,
+      fighting: s.combat ? s.combat.fighting : null,
+      gcd: s.combat ? s.combat.gcd : null,
+      charges: s.combat ? s.combat.charges : null,
+      rage: s.player ? s.player.rage : null,
+      damageDealt: s.stats ? s.stats.damageDealt : null,
+      damageTaken: s.stats ? s.stats.damageTaken : null };
+  };
+  const combatAtSpawn = await combatState();
+  let combatAfterSwing = null;
 
   let provenance = null;
   try {
@@ -195,6 +213,8 @@ function jpgStats(file) {
   const ensureAutoAttack = async () => {
     const s = await st();
     if (s && s.combat && s.combat.autoAttack === true) return;
+    assist.push('autoAttack read ' + (s && s.combat ? s.combat.autoAttack : 'unreadable') +
+      ' at first combat need — pressing shipped Digit1 toggle (B14 read; state recorded at spawn separately)');
     await page.keyboard.press('Digit1'); await frames(2, 12000);
     const s2 = await st();
     if (s2 && s2.combat && s2.combat.autoAttack === false) await page.keyboard.press('Digit1');
@@ -294,6 +314,10 @@ function jpgStats(file) {
       await sampleFloaters('swing');
       await survivalCheck();
       const now = (await st()) || {};
+      if (combatAfterSwing === null && now.stats && now.stats.damageDealt > 0) {
+        combatAfterSwing = await combatState();
+        if (combatAfterSwing) combatAfterSwing.target_id = now.target ? now.target.id : null;
+      }
       const me = (now.mobs || []).find((x) => x.id === m.id);
       if (!me || me.alive === false) { dead = true; break; }
     }
@@ -306,6 +330,84 @@ function jpgStats(file) {
     await frames(4, 20000);
     kills.push({ id: m.id, kind: m.kind, kill_method: 'gm_killAll', target_method: targetMethod });
     return true;
+  }
+
+  // ── CENTRE mode (Director msg_c68, deterministic B38 instrument): the claimed cause is
+  //    Combat.pick() testing the HERO's own torso sphere first — from a third-person follow
+  //    camera the hero is nearer along the ray than anything in front of him, so a click on
+  //    a corpse ~2.9 m ahead can resolve to {type:'self'} and do nothing. This mode kills
+  //    one kobold, then at stand-offs [2.9, 4.5, 2.9-after-tab] reads the game's OWN router
+  //    answer at the corpse pixel AND at the dead centre (640,360), does the real click at
+  //    the settled corpse pixel, classifies it, and reports the router type inline.
+  async function centreProbe() {
+    const mobList = (await mobKobolds()).filter((m) => m.alive);
+    if (!mobList.length) return { skipped: 'no live kobold to make a corpse' };
+    const m = mobList[0];
+    await page.evaluate((a) => { window.__WOW_DEBUG__.teleport(a.x + 2.2, a.z + 2.2, { face: [a.x, a.z] });
+      window.__WOW_DEBUG__.aimAt(a.x, a.z); }, { x: m.x, z: m.z });
+    await frames(3, 15000);
+    await ensureAutoAttack();
+    const n = await page.evaluate((k) => { try { return window.__WOW_DEBUG__.gm.killAll(k); }
+      catch (e) { return 'threw: ' + String(e); } }, m.kind);
+    assist.push('centre mode: gm.killAll("' + m.kind + '") -> ' + JSON.stringify(n) +
+      ' to produce the corpse (this row is the router instrument, not the kill)');
+    await frames(4, 20000);
+    const dead = ((await st()) || {}).mobs ? (await st()).mobs.filter((x) => !x.alive) : [];
+    let corpse = null;
+    for (const d of dead) { const info = await corpseInfo(d.id);
+      if (info.found && info.pos && !info.vanished) { corpse = info; break; } }
+    if (!corpse) return { skipped: 'no readable corpse after killAll' };
+    const rows = [];
+    // [2.9 self-band claim, 4.5 control, 2.9 repeat, 10.0 too-far-message check (msg_c68)]
+    for (const distM of [2.9, 4.5, 2.9, 10.0]) {
+      const px = +(corpse.pos.x - distM * 0.7071).toFixed(2);
+      const pz = +(corpse.pos.z - distM * 0.7071).toFixed(2);
+      await page.evaluate((a) => { window.__WOW_DEBUG__.teleport(a.px, a.pz, { face: [a.tx, a.tz] });
+        window.__WOW_DEBUG__.aimAt(a.tx, a.tz); }, { px, pz, tx: corpse.pos.x, tz: corpse.pos.z });
+      await frames(4, 20000);
+      const settledRes = await settledProject(corpse.pos, 0.25, 3, 12);
+      const proj = settledRes.proj || {};
+      const router = await page.evaluate((p) => {
+        const c = window.__game.combat;
+        const read = (sx, sy) => {
+          const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+          const nx = (sx / w) * 2 - 1, ny = -((sy / h) * 2 - 1);
+          try { return { at: [Math.round(sx), Math.round(sy)], nx: +nx.toFixed(4), ny: +ny.toFixed(4),
+            hit: c.pick(nx, ny) || null }; }
+          catch (e) { return { at: [Math.round(sx), Math.round(sy)], threw: String(e) }; }
+        };
+        return { corpse_px: read(p.sx, p.sy), centre_px: read(window.innerWidth / 2, window.innerHeight / 2) };
+      }, proj).catch((e) => ({ error: String(e) }));
+      let click = null;
+      if (settledRes.settled && proj.in_bounds) {
+        await page.evaluate(() => { window.__tap.window.length = 0; window.__trace.length = 0; });
+        const cb = await page.evaluate(() => (document.querySelector('#chat-log') || {}).childElementCount || 0);
+        await page.mouse.click(Math.round(proj.sx), Math.round(proj.sy));
+        await frames(4, 20000);
+        click = await page.evaluate((c) => {
+          const win = document.querySelector('#loot-window');
+          const lines = Array.from(document.querySelectorAll('#chat-log .chat-line, .chat-line')).slice(-4)
+            .map((e) => (e.textContent || '').trim().slice(0, 70));
+          return { viewport: [Math.round(window.innerWidth / 2), Math.round(window.innerHeight / 2)],
+            win_visible: !!(win && !win.classList.contains('hidden')),
+            chat: lines, chat_grew: ((document.querySelector('#chat-log') || {}).childElementCount || 0) > c,
+            canvas_taps: window.__tap.canvas.length, trace: (window.__trace || []).slice(-8) };
+        }, cb).catch((e) => ({ error: String(e) }));
+        await page.evaluate(() => { try { if (window.__game.loot) window.__game.loot.closeLoot(); } catch (e) {} });
+        await frames(2, 12000);
+      }
+      const saidMsg = click && (click.chat || []).some((x) => /empty|looted|nothing|too far/i.test(x));
+      rows.push({ stand_off_m: distM, corpse: { id: corpse.id, drops: corpse.drops, copper: corpse.copper },
+        settled: settledRes.settled, corpse_px: [proj.sx, proj.sy], in_bounds: !!proj.in_bounds,
+        router_at_corpse_px: (router || {}).corpse_px, router_at_centre_px: (router || {}).centre_px,
+        click_result: !click ? 'not-clicked' : (click.win_visible ? 'OPENED' : (saidMsg ? 'EMPTY-MESSAGE' : 'SILENT')),
+        click_chat_tail: click ? (click.chat || []).slice(-2) : null, chain_trace: click ? click.trace : null });
+    }
+    try {
+      const f = path.join(OUT, `centre_probe_${(process.env.SHA || BR).slice(0, 9)}.jpg`);
+      await page.screenshot({ path: f, type: 'jpeg', quality: 90 });
+    } catch (e) { /* best effort */ }
+    return { corpse_id: corpse.id, rows };
   }
 
   // Disclosed damage-feedback probe: aggro the camp and stand and TAKE hits — the floaters
@@ -357,6 +459,20 @@ function jpgStats(file) {
     if (!target) return false;   // nothing fresh to loot — caller goes to killOne()
     usedIds.add(target.id);
     byId.set(target.id, target);
+    // GLIMMER=1 (fix-loot-quests-mine asks): a still of the gold glimmer over loitable
+    // corpses in range — from a dedicated 2.5 m IN-RANGE pose, BEFORE the pose search moves
+    // anyone (taking it later would invalidate the settled projection — stale-frame trap).
+    if (process.env.GLIMMER === '1' && attempts.length === 0) {
+      try {
+        await page.evaluate((a) => { window.__WOW_DEBUG__.teleport(a.px, a.pz, { face: [a.tx, a.tz] });
+          window.__WOW_DEBUG__.aimAt(a.tx, a.tz); },
+          { px: +(target.pos.x + 1.77).toFixed(2), pz: +(target.pos.z + 1.77).toFixed(2),
+            tx: target.pos.x, tz: target.pos.z });
+        await frames(4, 20000);
+        await page.screenshot({ path: path.join(OUT,
+          `loot_glimmer_${(process.env.SHA || BR).slice(0, 9)}.jpg`), type: 'jpeg', quality: 90 });
+      } catch (e) { /* best effort */ }
+    }
 
     // pose search: stand 4.5-10 m off, face the corpse, torso must project in-bounds
     let placed = null; const posesTried = [];
@@ -398,14 +514,16 @@ function jpgStats(file) {
       const win = document.querySelector('#loot-window');
       const lines = Array.from(document.querySelectorAll('#chat-log .chat-line, .chat-line')).slice(-6)
         .map((e) => (e.textContent || '').trim().slice(0, 80));
+      const s = window.__st();
       return { win_visible: !!(win && !win.classList.contains('hidden')),
         tiles: win ? win.querySelectorAll('.loot-tile').length : 0,
         canvas_taps: window.__tap.canvas.length, window_taps: window.__tap.window.length,
-        chat: lines, chat_grew: ((document.querySelector('#chat-log') || {}).childElementCount || 0) > cb };
-    }, chatBefore).catch(() => ({ win_visible: false, tiles: 0, canvas_taps: 0, window_taps: 0, chat: [], chat_grew: false }));
+        chat: lines, chat_grew: ((document.querySelector('#chat-log') || {}).childElementCount || 0) > cb,
+        target_after: s && s.target ? { id: s.target.id, kind: s.target.kind } : null };
+    }, chatBefore).catch(() => ({ win_visible: false, tiles: 0, canvas_taps: 0, window_taps: 0, chat: [], chat_grew: false, target_after: null }));
     const tr = await page.evaluate(() => (window.__trace || []).slice(-10)).catch(() => []);
 
-    const saidEmpty = (after.chat || []).some((t) => /empty|looted|nothing/i.test(t));
+    const saidEmpty = (after.chat || []).some((t) => /empty|looted|nothing|too far/i.test(t));
     const result = after.win_visible ? 'OPENED' : (saidEmpty ? 'EMPTY-MESSAGE' : 'SILENT');
     const killMethod = (kills.find((k) => k.id === target.id) || {}).kill_method || 'unknown';
     const att = { n: attempts.length + 1, corpse_id: target.id, name: target.name, kill_method: killMethod,
@@ -414,6 +532,7 @@ function jpgStats(file) {
       click_viewport: [Math.round(proj.sx), Math.round(proj.sy)],
       distance_to_corpse_m: ppos ? +Math.hypot(ppos.x - target.pos.x, ppos.z - target.pos.z).toFixed(2) : null,
       game_pick: gamePick, canvas_received_click: after.canvas_taps > 0,
+      target_after: after.target_after,
       chain_trace: tr, window_tiles: after.tiles };
     if (result === 'OPENED') {
       await page.evaluate(() => { const w = document.querySelector('#loot-window');
@@ -444,7 +563,11 @@ function jpgStats(file) {
   await page.evaluate((a) => window.__WOW_DEBUG__.teleport(a.x, a.z, { face: [a.x + 4, a.z - 4] }),
     { x: CAMP[0] + 8, z: CAMP[1] + 10 });
   await frames(4, 20000);
-  const floatProbe = await floaterAggroProbe();   // v2: exercise the floaters layer early
+  let centreProbeResult = null, floatProbe = { skipped: 'CENTRE mode — router instrument only' };
+  if (process.env.CENTRE === '1') {
+    centreProbeResult = await centreProbe();
+  } else {
+  floatProbe = await floaterAggroProbe();   // v2: exercise the floaters layer early
   let idleLoops = 0;
   while (attempts.length < TARGET_N && Date.now() < wallStop && !playerDeath) {
     const did = await lootOneAttempt();
@@ -452,6 +575,7 @@ function jpgStats(file) {
     const killed = await killOne();
     if (!killed) { idleLoops++; if (idleLoops > 2) break; }
   }
+  }   // end non-CENTRE sweep body
 
   const tally = {
     n: attempts.length,
@@ -474,15 +598,34 @@ function jpgStats(file) {
     context = { file: path.basename(f), pixels: jpgStats(f) };
   } catch (e) { context = { error: String(e) }; }
 
-  const gates = {
+  const isCentre = process.env.CENTRE === '1';
+  const centreRows = (centreProbeResult && centreProbeResult.rows) || [];
+  const routerSelfAt = (r) => ((r.router_at_corpse_px || {}).hit || {}).type === 'self';
+  const centreSilentSelf = centreRows.filter((r) => r.click_result === 'SILENT' && routerSelfAt(r));
+  const centreReading = !centreProbeResult || centreProbeResult.skipped
+    ? 'INSTRUMENT FAILED: ' + JSON.stringify(centreProbeResult || {})
+    : (centreSilentSelf.length
+      ? 'CONFIRMED (B38 root cause, deterministic): at ' +
+        centreSilentSelf.map((r) => r.stand_off_m + ' m').join('/') +
+        ' the game\'s router answers the corpse pixel with {type:"self"} and the real click goes SILENT — ' +
+        'the hero\'s own torso sphere is first in Combat.pick()'
+      : (centreRows.some((r) => routerSelfAt(r))
+        ? 'router answers self at some poses but no click went SILENT there — self-band present, click still resolved'
+        : 'NO self answer and NO silent at 2.9/4.5/2.9 m centre poses — self-band not manifesting on these bytes'));
+  const gates = isCentre ? {
+    four_poses_measured: centreRows.length === 4,
+    page_errors_zero: errors.length === 0,
+  } : {
     n_attempts_15: tally.n >= TARGET_N,
     no_silent_clicks: tally.silents === 0,
     all_valid_clicks_canvas_received: attempts.length > 0 && attempts.every((a) => a.canvas_received_click),
     page_errors_zero: errors.length === 0,
   };
-  const harnessShort = !gates.n_attempts_15 || gates.all_valid_clicks_canvas_received === false || !!playerDeath;
+  const harnessShort = isCentre
+    ? (!gates.four_poses_measured || !!playerDeath)
+    : (!gates.n_attempts_15 || gates.all_valid_clicks_canvas_received === false || !!playerDeath);
   const summary = {
-    scenario: 'loot_sweep', v: 2,
+    scenario: 'loot_sweep', v: 3, centre: isCentre,
     floaters: {
       seen_swing_max: floatMaxSwing, seen_player_hit_max: floatMaxHit,
       swing_samples: swingSamples, hit_samples: hitSamples,
@@ -491,12 +634,17 @@ function jpgStats(file) {
         ? 'floaters_seen=0 WHILE hits landed on the player — B12 damage-feedback regression, by name'
         : 'floaters layer exercised; see maxima + samples',
     },
-    ok: gates.n_attempts_15 && gates.no_silent_clicks && gates.all_valid_clicks_canvas_received && gates.page_errors_zero,
+    centre_probe: isCentre ? { reading: centreReading, result: centreProbeResult } : undefined,
+    ok: isCentre ? (gates.four_poses_measured && gates.page_errors_zero)
+      : (gates.n_attempts_15 && gates.no_silent_clicks && gates.all_valid_clicks_canvas_received && gates.page_errors_zero),
     unmeasurable: harnessShort
       ? ('only ' + tally.n + '/' + TARGET_N + ' valid attempts were producible (pool_exhausted=' + exhausted +
          ', playerDeath=' + (playerDeath || 'none') + ', wall_s=' + Math.round((Date.now() - t0) / 100) / 10 +
          ') — harness-side, do not read a game verdict from this row') : undefined,
     url: URL_, text_off: process.env.TEXTOFF === '1', branch_short: BR, phase, provenance, trace_installed: traceInstalled,
+    combat_state: { at_spawn: combatAtSpawn, after_first_damage: combatAfterSwing,
+      reading: combatAtSpawn && combatAtSpawn.autoAttack === false
+        ? 'auto-attack ships OFF at spawn (B14 precondition violated on these bytes)' : undefined },
     gates,
     clock_legend: { wall: 'Date.now s', frames: 'counted rAF frames', click: 'viewport px at the settled projection' },
     camp: CAMP, target_n: TARGET_N,

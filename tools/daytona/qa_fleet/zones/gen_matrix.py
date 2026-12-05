@@ -52,6 +52,12 @@ def main() -> int:
                     help="add an Abbey-yard ?noland=1 row on the LAST build listed")
     ap.add_argument("--textloot", action="store_true",
                     help="add a ?text=off loot row on the LAST build listed (floaters on/off pair)")
+    ap.add_argument("--centre", action="append", default=[],
+                    help="short=src: add a deterministic screen-centre router row (Director msg_c68)")
+    ap.add_argument("--lootpair", action="append", default=[],
+                    help="short=src: add loot + loot-textoff floaters pair only")
+    ap.add_argument("--glimmer", default=None,
+                    help="short: set GLIMMER=1 on that build's loot row (gold-glimmer still)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     out = []
@@ -60,6 +66,30 @@ def main() -> int:
         if not src:
             print(f"bad --build {spec}", file=sys.stderr); return 2
         out.extend(rows_for(short, src))
+    if a.glimmer:
+        for r in out:
+            if r["name"] == f"qa3-zones-{a.glimmer}-loot":
+                r["env"]["GLIMMER"] = "1"
+    for spec in a.centre:
+        short, _, src = spec.partition("=")
+        sha = sha_of(src)
+        out.append({"src": src, "sha": sha,
+                    "name": f"qa3-zones-{short}-centre", "scenario": "loot_centre",
+                    "script": str(HERE / "loot_sweep.cjs"),
+                    "env": {"BR": f"{short}ctr", "SHA": sha, "CENTRE": "1"},
+                    "scenario_timeout": 420, "artifacts": ["artifacts/*"]})
+    for spec in a.lootpair:
+        short, _, src = spec.partition("=")
+        sha = sha_of(src)
+        out.append({"src": src, "sha": sha, "name": f"qa3-zones-{short}-loot",
+                    "scenario": "loot_sweep", "script": str(HERE / "loot_sweep.cjs"),
+                    "env": {"BR": short, "SHA": sha, "TARGET_N": "8", "SWEEP_WALL_BUDGET_S": "420"},
+                    "scenario_timeout": 560, "artifacts": ["artifacts/*"]})
+        out.append({"src": src, "sha": sha, "name": f"qa3-zones-{short}-loot-textoff",
+                    "scenario": "loot_sweep", "script": str(HERE / "loot_sweep.cjs"),
+                    "env": {"BR": f"{short}xoff", "SHA": sha, "TEXTOFF": "1",
+                            "TARGET_N": "6", "SWEEP_WALL_BUDGET_S": "380"},
+                    "scenario_timeout": 560, "artifacts": ["artifacts/*"]})
     if a.noland and a.build:
         short, _, src = a.build[-1].partition("=")
         out.append({"src": src, "sha": sha_of(src),
