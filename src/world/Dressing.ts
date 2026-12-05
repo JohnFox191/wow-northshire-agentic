@@ -89,11 +89,11 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
     m.customProgramCacheKey = () => 'northshire-wind';
   };
 
-  const grassMat = lam('grassWind', { map: mats.grass.map ?? null, alphaTest: 0.4, side: THREE.DoubleSide, color: 0xddeacf });
+  const grassMat = lam('grassWind', { map: mats.grass.map ?? null, alphaTest: 0.4, side: THREE.DoubleSide, color: 0xddeacf, emissive: 0x1b2a12 });
   windify(grassMat, 1.15);
-  const leafMat = lam('leafWind', { map: mats.foliage.map ?? null, alphaTest: 0.42, side: THREE.DoubleSide });
+  const leafMat = lam('leafWind', { map: mats.foliage.map ?? null, alphaTest: 0.42, side: THREE.DoubleSide, emissive: 0x243a18 });
   windify(leafMat, 0.55);
-  const bushMat = lam('bushWind', { map: mats.bush.map ?? null, alphaTest: 0.42, side: THREE.DoubleSide });
+  const bushMat = lam('bushWind', { map: mats.bush.map ?? null, alphaTest: 0.42, side: THREE.DoubleSide, emissive: 0x20331a });
   windify(bushMat, 0.45);
 
   // ---------------------------------------------------------------- oaks

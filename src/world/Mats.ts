@@ -48,10 +48,12 @@ export function buildMats(): Mats {
   const out: Mats = {
     atlas: lam('atlas', { map: atlas }),
     atlasDark: lam('atlasDark', { map: atlas, color: 0x8f97a0 }),
-    foliage: lam('foliage', { map: cardTexture('leaf'), alphaTest: 0.42, side: THREE.DoubleSide }),
-    pine: lam('pineCard', { map: cardTexture('pine'), alphaTest: 0.42, side: THREE.DoubleSide }),
-    bush: lam('bushCard', { map: cardTexture('bush'), alphaTest: 0.42, side: THREE.DoubleSide }),
-    grass: lam('grassCard', { map: cardTexture('grassFlowers'), alphaTest: 0.4, side: THREE.DoubleSide, color: 0xdfe8cf }),
+    // Card materials carry a small green EMISSIVE floor: sun-averted faces otherwise get
+    // zero direct light (Lambert saturates) and collapse to black under SwiftShader skies.
+    foliage: lam('foliage', { map: cardTexture('leaf'), alphaTest: 0.42, side: THREE.DoubleSide, emissive: 0x243a18 }),
+    pine: lam('pineCard', { map: cardTexture('pine'), alphaTest: 0.42, side: THREE.DoubleSide, emissive: 0x182a18 }),
+    bush: lam('bushCard', { map: cardTexture('bush'), alphaTest: 0.42, side: THREE.DoubleSide, emissive: 0x20331a }),
+    grass: lam('grassCard', { map: cardTexture('grassFlowers'), alphaTest: 0.4, side: THREE.DoubleSide, color: 0xdfe8cf, emissive: 0x1b2a12 }),
     reed: lam('reedCard', { map: cardTexture('reed'), alphaTest: 0.4, side: THREE.DoubleSide, color: 0xbdc98f }),
     grape: lam('grapeCard', { map: grapeTexture(), alphaTest: 0.35, side: THREE.DoubleSide }),
     roof: lam('roof', { map: roof.tex }),

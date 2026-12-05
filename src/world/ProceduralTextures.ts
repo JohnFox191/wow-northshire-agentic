@@ -508,7 +508,7 @@ export function cardTexture(kind: CardKind): THREE.CanvasTexture {
       }
     }
   } else if (kind === 'bush' || kind === 'fern') {
-    paintCluster(w / 2, h * 0.62, w * 0.4, PAL.oliveDeep, PAL.canopy);
+    paintCluster(w / 2, h * 0.62, w * 0.4, PAL.canopy, PAL.canopySun);
     for (let i = 0; i < 16; i++) {
       c.strokeStyle = css(mixHex(PAL.grassShadow, PAL.canopy, R()));
       c.lineWidth = 2 + R() * 3;

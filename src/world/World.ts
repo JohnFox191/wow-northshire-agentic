@@ -73,14 +73,16 @@ export class World implements System {
     game.scene.fog = new THREE.FogExp2(PAL.fog, 0.0052);
 
     // ---- lights: warm low sun from the SW, cool sky fill, no shadow maps.
-    // Rebalanced toward Classic's ambient-dominant look: with Lambert saturate, a too-strong
-    // sun left sun-averted tree cards / canopy caps near black (only 0.28× ambient).
+    // Rebalanced toward Classic's ambient-dominant look. With MeshLambertMaterial the
+    // gl_FrontFacing correction makes every visible card face point AT the camera —
+    // from a south approach they are all sun-averted, so ambient IS the foliage light.
+    // Ambient + green ground bounce must therefore be strong enough to read green.
     const sun = new THREE.DirectionalLight(PAL.sunTint, 1.35);
     sun.position.set(-95, 62, -84);
     sun.target.position.set(6, 0, 4);
     game.scene.add(sun, sun.target);
-    game.scene.add(new THREE.HemisphereLight(PAL.skyZenith, PAL.grassShadow, 0.95));
-    game.scene.add(new THREE.AmbientLight(0xcfdbe8, 0.5));
+    game.scene.add(new THREE.HemisphereLight(PAL.skyZenith, 0x5a7a3a, 0.8));
+    game.scene.add(new THREE.AmbientLight(0xd6e2ee, 0.62));
 
     // ---- terrain
     const [ground, paved] = bakeGroundMap(this.hf);
