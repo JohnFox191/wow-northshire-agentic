@@ -1,0 +1,502 @@
+/**
+ * Dressing — the stuff that turns a heightfield into Elwynn Forest: instanced oaks and
+ * pines, 1600 wind-swayed grass cards, rocks, fences, farm plots, the graveyard, signposts
+ * and the far silhouettes outside the walls. Every category is ONE instanced draw call and
+ * all foliage shares a single wind uniform so sway costs nothing.
+ */
+import * as THREE from 'three';
+import { PAL } from '../data/palette';
+import { LANDMARKS, ABBEY, ROADS } from '../data/layout';
+import { Kit, geoCyl, geoQuad, retile, hash1, lam, crossCard, twoSided } from './Kit';
+import type { Mats } from './Mats';
+import type { Ctx } from './Ctx';
+import { groundHeight, riverDist, riverHalf, nearestRoadInfo, HeightField } from './Terrain';
+import { addFence } from './Vineyard';
+
+/** everything you must not bury under a tree */
+const KEEPOUTS: Array<[number, number, number]> = [
+  [0, 2, 24], [0, 20, 15], [0, 28, 8], [ABBEY.graveyard.x, ABBEY.graveyard.z, 11],
+  [LANDMARKS.vineyard.x, LANDMARKS.vineyard.z, 30], [LANDMARKS.garrickShack.x, LANDMARKS.garrickShack.z, 11],
+  [LANDMARKS.mineEntrance.x, LANDMARKS.mineEntrance.z, 18], [LANDMARKS.koboldCampA.x, LANDMARKS.koboldCampA.z, 12],
+  [LANDMARKS.koboldCampB.x, LANDMARKS.koboldCampB.z, 12], [LANDMARKS.farmPlots.x, LANDMARKS.farmPlots.z, 26],
+  [LANDMARKS.eastBlockade.x, LANDMARKS.eastBlockade.z, 12], [LANDMARKS.riverBridgeE.x, LANDMARKS.riverBridgeE.z, 12],
+  [LANDMARKS.sRoadSouthBridge.x, LANDMARKS.sRoadSouthBridge.z, 12], [LANDMARKS.southGate.x, LANDMARKS.southGate.z, 12],
+  [LANDMARKS.spawn.pos.x, LANDMARKS.spawn.pos.z, 7], [LANDMARKS.eagan.x, LANDMARKS.eagan.z, 8],
+  [LANDMARKS.vendorsW.x, LANDMARKS.vendorsW.z, 10], [LANDMARKS.millyWagon.x, LANDMARKS.millyWagon.z, 9],
+  [LANDMARKS.wRoad.x + 20, LANDMARKS.wRoad.z, 12],
+];
+
+export function canPlace(x: number, z: number, pad = 0): boolean {
+  if (Math.abs(x) > 185 || Math.abs(z) > 190) return false;
+  for (const [kx, kz, kr] of KEEPOUTS) if (Math.hypot(x - kx, z - kz) < kr + pad) return false;
+  const road = nearestRoadInfo(x, z);
+  if (road.dist < road.width * 0.5 + 1.6 + pad) return false;
+  if (riverDist(x, z) < riverHalf(z) + 2.2 + pad) return false;
+  const y = groundHeight(x, z);
+  const sx = groundHeight(x + 1.5, z) - groundHeight(x - 1.5, z);
+  const sz = groundHeight(x, z + 1.5) - groundHeight(x, z - 1.5);
+  if (Math.hypot(sx, sz) / 3 > 0.85) return false; // no trees on cliff faces
+  if (y > 30) return false;
+  return true;
+}
+
+/** scatter n points inside a rect/annulus with rejection sampling */
+/** Uniform over the valley ellipse (centre -7.5,-7.5; radii ~152 x 128). */
+function scatter(n: number, seed: number, test: (x: number, z: number) => boolean, out: Array<[number, number]>): void {
+  let tries = 0;
+  while (out.length < n && tries < n * 60) {
+    tries++;
+    const a = hash1(seed + tries * 7) * Math.PI * 2;
+    const r = Math.sqrt(hash1(seed + tries * 13));
+    const x = -7.5 + Math.cos(a) * r * 150;
+    const z = -7.5 + Math.sin(a) * r * 126;
+    if (test(x, z)) out.push([x, z]);
+  }
+}
+
+export interface Dressing {
+  group: THREE.Group;
+  grass: THREE.InstancedMesh;
+  /** shared clock every wind-swayed card material samples */
+  windU: { value: number };
+}
+
+export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
+  const g = new THREE.Group();
+  g.name = 'dressing';
+  const wU = { value: 0 };
+  void ctx;
+
+  /** wind sway injected into any card material (phase from the instance/camera-free world pos) */
+  const windify = (m: THREE.Material, amp: number): void => {
+    m.onBeforeCompile = (sh: { vertexShader: string; uniforms: Record<string, { value: number }> }) => {
+      sh.uniforms.uWindT = wU;
+      sh.uniforms.uWindA = { value: amp };
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform float uWindT;\nuniform float uWindA;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          #ifdef USE_INSTANCING
+            vec3 wip = vec3(instanceMatrix[3].x, instanceMatrix[3].y, instanceMatrix[3].z);
+          #else
+            vec3 wip = vec3(0.0);
+          #endif
+          float wph = wip.x * 0.31 + wip.z * 0.24;
+          float wsw = sin(uWindT * 1.55 + wph) + 0.35 * sin(uWindT * 3.1 + wph * 1.7);
+          float wh = clamp(transformed.y, 0.0, 2.2);
+          transformed.x += wsw * uWindA * wh * 0.055;
+          transformed.z += wsw * uWindA * wh * 0.032;`);
+    };
+    m.customProgramCacheKey = () => 'northshire-wind';
+  };
+
+  const grassMat = lam('grassWind', { map: mats.grass.map ?? null, alphaTest: 0.4, side: THREE.DoubleSide, color: 0xddeacf, emissive: 0x1b2a12 });
+  windify(grassMat, 1.15);
+  const leafMat = lam('leafWind', { map: mats.foliage.map ?? null, alphaTest: 0.42, side: THREE.DoubleSide, emissive: 0x243a18 });
+  windify(leafMat, 0.55);
+  const bushMat = lam('bushWind', { map: mats.bush.map ?? null, alphaTest: 0.42, side: THREE.DoubleSide, emissive: 0x20331a });
+  windify(bushMat, 0.45);
+
+  // ---------------------------------------------------------------- oaks
+  const oakPts: Array<[number, number]> = [];
+  // deliberate copses so the approach to the abbey reads like Elwynn, not a lawn
+  const GROVE: Array<[number, number]> = [
+    [-19, 41], [18, 37], [-22, 56], [21, 54], [-17, 66], [16, 68],
+    [-30, 44], [-38, 52], [-26, 62], [-44, 38], [-34, 70], [-50, 58],
+    [30, 40], [38, 34], [26, 62], [44, 50], [34, 70], [50, 28],
+    [-46, 8], [-52, -8], [46, 16], [54, 6], [-40, 84], [-30, 92],
+    [22, -34], [34, -28], [-28, -30], [-38, -44], [58, -32], [-58, 22],
+  ];
+  for (const [gx, gz] of GROVE) {
+    for (let i = 0; i < 3; i++) {
+      const x = gx + (hash1(gx * 7 + i * 13) - 0.5) * 13, z = gz + (hash1(gz * 5 + i * 17) - 0.5) * 13;
+      if (canPlace(x, z, 1.2)) oakPts.push([x, z]);
+    }
+  }
+  scatter(150, 101, (x, z) => {
+    // oaks like the valley floor and lower slopes, in loose copses
+    const copse = Math.sin(x * 0.045) * Math.cos(z * 0.052) + 0.35;
+    return copse > -0.05 && groundHeight(x, z) < 17 && canPlace(x, z, 1.5);
+  }, oakPts);
+  const trunkGeo = retile(geoCyl(0.36, 0.62, 3.6, 7, 1.9), 'bark');
+  const trunks = new THREE.InstancedMesh(trunkGeo, mats.atlas, oakPts.length);
+  trunks.frustumCulled = false;
+  const mm = new THREE.Matrix4();
+  const qq = new THREE.Quaternion();
+  const ee = new THREE.Euler();
+  const vv = new THREE.Vector3();
+  oakPts.forEach(([x, z], i) => {
+    const y = groundHeight(x, z);
+    const sc = 0.8 + hash1(i * 31) * 0.65;
+    ee.set(0, hash1(i) * 6.28, (hash1(i + 5) - 0.5) * 0.09);
+    qq.setFromEuler(ee);
+    mm.compose(vv.set(x, y + 1.75 * sc, z), qq, new THREE.Vector3(sc, sc, sc));
+    trunks.setMatrixAt(i, mm);
+  });
+  trunks.instanceMatrix.needsUpdate = true;
+  g.add(trunks);
+
+  // canopy: 5 crossed leaf cards per tree (N/E/S/W + 45° pair + top cap facing UP),
+  // one instanced draw — denser silhouette, and some plane always presents a lit face
+  const cg = new THREE.BufferGeometry();
+  {
+    const parts = [geoQuad(5.2, 4.2), geoQuad(5.2, 4.2), geoQuad(5.2, 4.2), geoQuad(5.2, 4.2), geoQuad(4.4, 3.6)];
+    parts[0]!.rotateY(Math.PI / 4);
+    parts[1]!.rotateY(Math.PI / 4 + Math.PI / 2);
+    parts[2]!.rotateY(0);
+    parts[3]!.rotateY(Math.PI / 2);
+    parts[4]!.rotateX(-Math.PI / 2);   // top cap, texture facing the SKY (was facing down)
+    parts[4]!.translate(0, 1.1, 0);
+    const posArr: number[] = [], uvArr: number[] = [], normArr: number[] = [];
+    for (const p of parts) {
+      const pa = p.getAttribute('position'), ua = p.getAttribute('uv'), na = p.getAttribute('normal'), ia = p.getIndex();
+      const trig = ia ? [0, 1, 2, 2, 3, 0] : null;
+      const order = trig ?? Array.from({ length: pa.count }, (_, j) => j);
+      for (const j of order) {
+        posArr.push(pa.getX(j), pa.getY(j), pa.getZ(j));
+        uvArr.push(ua.getX(j), ua.getY(j));
+        normArr.push(na.getX(j), na.getY(j), na.getZ(j));
+      }
+    }
+    cg.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+    cg.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
+    cg.setAttribute('normal', new THREE.Float32BufferAttribute(normArr, 3));
+    for (let i = 0; i < oakPts.length; i++) { /* keep count for colours */ }
+  }
+  const canopy = new THREE.InstancedMesh(twoSided(cg), leafMat, oakPts.length);
+  canopy.frustumCulled = false;
+  const col = new THREE.Color();
+  oakPts.forEach(([x, z], i) => {
+    const y = groundHeight(x, z);
+    const sc = 1.05 + hash1(i * 17) * 0.75;
+    ee.set(0, hash1(i * 3) * 6.28, 0);
+    qq.setFromEuler(ee);
+    mm.compose(vv.set(x, y + 4.9 * sc, z), qq, new THREE.Vector3(sc, sc * (0.82 + hash1(i) * 0.3), sc));
+    canopy.setMatrixAt(i, mm);
+    const t = hash1(i * 29);
+    col.setHex(t < 0.4 ? PAL.canopySun : t < 0.9 ? PAL.canopy : PAL.oliveDeep);
+    canopy.setColorAt(i, col);
+  });
+  canopy.instanceMatrix.needsUpdate = true;
+  if (canopy.instanceColor) canopy.instanceColor.needsUpdate = true;
+  g.add(canopy);
+
+  // ---------------------------------------------------------------- pines (rim forest)
+  const pinePts: Array<[number, number]> = [];
+  scatter(210, 505, (x, z) => {
+    const out = Math.max(VALLEY_RIM_N() - z, x - 152, -165 - x, z - 128);
+    const high = groundHeight(x, z) > 6.5;          // conifer clothing on the spurs
+    if (out < -30 && !high) return false;
+    return canPlace(x, z, 1.2);
+  }, pinePts);
+  const crown = new THREE.BufferGeometry();
+  {
+    const cones = [
+      new THREE.ConeGeometry(2.5, 4.6, 7).toNonIndexed(),
+      new THREE.ConeGeometry(2.0, 4.2, 7).toNonIndexed(),
+      new THREE.ConeGeometry(1.35, 3.6, 7).toNonIndexed(),
+    ];
+    cones[0]!.translate(0, 4.4, 0);
+    cones[1]!.translate(0, 6.6, 0);
+    cones[2]!.translate(0, 8.6, 0);
+    const posArr: number[] = [], uvArr: number[] = [];
+    for (const c of cones) {
+      const pa = c.getAttribute('position'), ua = c.getAttribute('uv') as THREE.BufferAttribute;
+      for (let j = 0; j < pa.count; j++) {
+        posArr.push(pa.getX(j), pa.getY(j), pa.getZ(j));
+        uvArr.push(ua.getX(j) * 4 / 2.2, ua.getY(j) * 5 / 2.2);
+      }
+    }
+    crown.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+    crown.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
+    crown.computeVertexNormals();
+    retile(crown, 'pineNeedle');
+  }
+  const pineTrunk = retile(geoCyl(0.26, 0.5, 5.2, 6, 2.0), 'bark');
+  const pineCrown = new THREE.InstancedMesh(crown, mats.atlas, pinePts.length);
+  const pineTrunks = new THREE.InstancedMesh(pineTrunk, mats.atlas, pinePts.length);
+  pineCrown.frustumCulled = false; pineTrunks.frustumCulled = false;
+  pinePts.forEach(([x, z], i) => {
+    const y = groundHeight(x, z);
+    const sc = 0.75 + hash1(i * 19) * 0.75;
+    ee.set(0, hash1(i * 7) * 6.28, 0);
+    qq.setFromEuler(ee);
+    mm.compose(vv.set(x, y + 2.6 * sc, z), qq, new THREE.Vector3(sc, sc, sc));
+    pineCrown.setMatrixAt(i, mm);
+    mm.compose(vv.set(x, y + 2.5 * sc, z), qq, new THREE.Vector3(sc, sc, sc));
+    pineTrunks.setMatrixAt(i, mm);
+    const t = hash1(i * 41);
+    col.setHex(t < 0.3 ? 0x2b5636 : t < 0.7 ? PAL.pine : 0x3c6b41);
+    pineCrown.setColorAt(i, col);
+  });
+  pineCrown.instanceMatrix.needsUpdate = true;
+  pineTrunks.instanceMatrix.needsUpdate = true;
+  if (pineCrown.instanceColor) pineCrown.instanceColor.needsUpdate = true;
+  g.add(pineCrown, pineTrunks);
+
+  // ---------------------------------------------------------------- grass cards
+  const N_GRASS = 1700;
+  const crossGeo = new THREE.BufferGeometry();
+  {
+    const a = geoQuad(1.05, 1.0), b = geoQuad(1.05, 1.0);
+    b.rotateY(Math.PI / 2);
+    const posArr: number[] = [], uvArr: number[] = [], normArr: number[] = [];
+    for (const p of [a, b]) {
+      const pa = p.getAttribute('position'), ua = p.getAttribute('uv'), na = p.getAttribute('normal');
+      for (let j = 0; j < pa.count; j++) {
+        posArr.push(pa.getX(j), pa.getY(j) - 0.5, pa.getZ(j));
+        uvArr.push(ua.getX(j), ua.getY(j));
+        normArr.push(na.getX(j), na.getY(j), na.getZ(j));
+      }
+    }
+    crossGeo.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+    crossGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
+    crossGeo.setAttribute('normal', new THREE.Float32BufferAttribute(normArr, 3));
+  }
+  const grass = new THREE.InstancedMesh(crossGeo, grassMat, N_GRASS);
+  grass.frustumCulled = false;
+  let gi = 0, tries = 0;
+  while (gi < N_GRASS && tries < N_GRASS * 40) {
+    tries++;
+    const a = hash1(900 + tries * 11) * 6.28318;
+    const r = Math.sqrt(hash1(1200 + tries * 17)) * 175;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (!canPlace(x, z, 0.2)) continue;
+    const y = groundHeight(x, z);
+    if (y > 19) continue;
+    const sc = 0.7 + hash1(tries * 23) * 0.9;
+    ee.set(0, hash1(tries * 5) * 6.283, 0);
+    qq.setFromEuler(ee);
+    mm.compose(vv.set(x, y + 0.5 * sc, z), qq, new THREE.Vector3(sc, sc * (0.8 + hash1(tries) * 0.7), sc));
+    grass.setMatrixAt(gi, mm);
+    const t = hash1(tries * 37);
+    const near = nearestRoadInfo(x, z);
+    const dry = near.dist < near.width * 0.5 + 4 ? 0.35 : 0;
+    col.setHex(t < 0.16 + dry ? PAL.grassSun : t < 0.55 ? PAL.canopySun : t < 0.85 ? PAL.grassBase : PAL.oliveDeep);
+    grass.setColorAt(gi, col);
+    gi++;
+  }
+  grass.count = gi;
+  grass.instanceMatrix.needsUpdate = true;
+  if (grass.instanceColor) grass.instanceColor.needsUpdate = true;
+  g.add(grass);
+
+  // ---------------------------------------------------------------- bushes + rocks
+  const k = new Kit();
+  const bushPts: Array<[number, number]> = [];
+  scatter(150, 2002, (x, z) => canPlace(x, z, 0.6) && groundHeight(x, z) < 21, bushPts);
+  {
+    const bushGeo = crossCard(2.4, 2.0);
+    const bushes = new THREE.InstancedMesh(bushGeo, bushMat, bushPts.length);
+    bushes.frustumCulled = false;
+    bushPts.forEach(([x, z], i) => {
+      const y = groundHeight(x, z);
+      const sc = 0.8 + hash1(i * 13) * 1.1;
+      ee.set(0, hash1(i) * 3.14, 0);
+      qq.setFromEuler(ee);
+      mm.compose(vv.set(x, y + 0.95 * sc, z), qq, new THREE.Vector3(sc, sc, sc));
+      bushes.setMatrixAt(i, mm);
+      col.setHex(hash1(i * 7) < 0.3 ? PAL.canopySun : hash1(i * 11) < 0.5 ? PAL.oliveDeep : PAL.canopy);
+      bushes.setColorAt(i, col);
+    });
+    bushes.instanceMatrix.needsUpdate = true;
+    if (bushes.instanceColor) bushes.instanceColor.needsUpdate = true;
+    g.add(bushes);
+  }
+  const rockPts: Array<[number, number]> = [];
+  scatter(150, 3003, (x, z) => canPlace(x, z, 0.3), rockPts);
+  const rockGeo = retile(new THREE.IcosahedronGeometry(1, 0).toNonIndexed(), 'rock');
+  {
+    const pa = rockGeo.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < pa.count; i++) {
+      const n = 0.82 + hash1(i * 3.7 | 0) * 0.36;
+      pa.setXYZ(i, pa.getX(i) * n, pa.getY(i) * n * 0.72, pa.getZ(i) * n);
+    }
+    rockGeo.computeVertexNormals();
+  }
+  const rocks = new THREE.InstancedMesh(rockGeo, mats.atlas, rockPts.length);
+  rocks.frustumCulled = false;
+  rockPts.forEach(([x, z], i) => {
+    const y = groundHeight(x, z);
+    const sc = 0.45 + hash1(i * 71) * 1.5;
+    ee.set(hash1(i) * 0.4, hash1(i * 3) * 6.28, hash1(i * 5) * 0.4);
+    qq.setFromEuler(ee);
+    mm.compose(vv.set(x, y + sc * 0.35, z), qq, new THREE.Vector3(sc * (1 + hash1(i) * 0.5), sc, sc));
+    rocks.setMatrixAt(i, mm);
+    col.setHex(hash1(i * 91) < 0.35 ? PAL.stoneMid : PAL.stoneShadow);
+    rocks.setColorAt(i, col);
+  });
+  rocks.instanceMatrix.needsUpdate = true;
+  if (rocks.instanceColor) rocks.instanceColor.needsUpdate = true;
+  g.add(rocks);
+
+  // ---------------------------------------------------------------- farms, fences, litter
+  const fp = LANDMARKS.farmPlots;
+  const cropPts: Array<[number, number]> = [];
+  // tilled rects
+  for (let i = 0; i < 4; i++) {
+    const px = fp.x + (i % 2) * 17 - 8.5, pz = fp.z + Math.floor(i / 2) * 13 - 6;
+    const py = groundHeight(px, pz);
+    const plot = new THREE.Mesh(new THREE.PlaneGeometry(15, 11), mats.soil);
+    plot.rotation.x = -Math.PI / 2;
+    plot.rotation.z = 0.04 * (i % 2 ? 1 : -1);
+    plot.position.set(px, py + 0.06, pz);
+    g.add(plot);
+    cropPts.push([px, pz]);
+  }
+  // every crop row in one instanced draw
+  {
+    const cropGeo = crossCard(1.15, 1.0);
+    const nCrop = cropPts.length * 7 * 11;
+    const crops = new THREE.InstancedMesh(cropGeo, bushMat, nCrop);
+    crops.frustumCulled = false;
+    let ci = 0;
+    for (const [px, pz] of cropPts) {
+      for (let r = 0; r < 7; r++) {
+        const rz = pz - 4.6 + r * 1.55;
+        for (let c = 0; c < 11; c++) {
+          const rx = px - 6.6 + c * 1.32;
+          ee.set(0, c * 0.7 + r, 0);
+          qq.setFromEuler(ee);
+          mm.compose(vv.set(rx, groundHeight(rx, rz) + 0.48, rz), qq, new THREE.Vector3(1, 1, 1));
+          crops.setMatrixAt(ci, mm);
+          col.setHex(ci % 5 === 0 ? PAL.canopySun : PAL.canopy);
+          crops.setColorAt(ci, col);
+          ci++;
+        }
+      }
+    }
+    crops.count = ci;
+    crops.instanceMatrix.needsUpdate = true;
+    if (crops.instanceColor) crops.instanceColor.needsUpdate = true;
+    g.add(crops);
+  }
+
+  // fence along the farm road + abbey garden + farm plots
+  const fenceLines: Array<Array<[number, number]>> = [];
+  const fr: Array<[number, number]> = [];
+  for (let i = 0; i <= 26; i++) {
+    const t = i / 26;
+    const x = -30 + t * -98, z = 30 + t * 6 + Math.sin(t * 6) * 1.2;
+    fr.push([x, z - 5.2]);
+  }
+  fenceLines.push(fr);
+  const gar: Array<[number, number]> = [];
+  for (let i = 0; i <= 10; i++) gar.push([-16 + (i / 10) * 10, 34 + Math.sin(i) * 0.6]);
+  for (let i = 0; i <= 8; i++) gar.push([-6 - (i / 8) * 10, 34 - (i / 8) * 12]);
+  fenceLines.push(gar);
+  const farm: Array<[number, number]> = [];
+  for (let i = 0; i <= 16; i++) farm.push([fp.x - 20 + (i / 16) * 40, fp.z + 15]);
+  for (let i = 0; i <= 10; i++) farm.push([fp.x + 20, fp.z + 15 - (i / 10) * 30]);
+  for (let i = 16; i >= 0; i--) farm.push([fp.x - 20 + (i / 16) * 40, fp.z - 15]);
+  fenceLines.push(farm);
+  for (const line of fenceLines) addFence(k, mats, line);
+
+  // haystacks, woodpiles, cart, stump, well, wagon wheel
+  for (const [hx, hz] of [[fp.x + 14, fp.z - 8], [fp.x + 17, fp.z - 4], [fp.x - 18, fp.z + 9]] as const) {
+    const y = groundHeight(hx, hz);
+    k.cylT(mats.hay, 'hay', 1.6, 1.75, 2.2, 10, { p: [hx, y + 1.1, hz], r: [Math.PI / 2, 0, 0.1] }, 1.5, 1);
+    k.cylT(mats.hay, 'hay', 1.25, 1.35, 1.8, 10, { p: [hx + 0.3, y + 3.0, hz - 0.2], r: [Math.PI / 2, 0, -0.08] }, 1.5, 1.06);
+  }
+  for (const [wx, wz] of [[-24, 40], [fp.x - 6, fp.z + 20], [LANDMARKS.eagan.x - 3, LANDMARKS.eagan.z + 2]] as const) {
+    const y = groundHeight(wx, wz);
+    for (let i = 0; i < 5; i++) {
+      k.cylT(mats.atlas, 'bark', 0.22, 0.24, 2.4, 6, { p: [wx + (i % 2) * 0.5, y + 0.24 + Math.floor(i / 2) * 0.42, wz], r: [0, 0.3, Math.PI / 2] }, 1.6, 0.95 + (i % 2) * 0.1);
+    }
+  }
+  // well by the plaza crossroads
+  const wellX = -14, wellZ = 44, wellY = groundHeight(wellX, wellZ);
+  k.cylT(mats.atlas, 'limestone', 1.5, 1.6, 1.2, 10, { p: [wellX, wellY + 0.6, wellZ] }, 1.7, 1.02);
+  k.cylT(mats.atlas, 'limestone', 1.7, 1.7, 0.24, 10, { p: [wellX, wellY + 1.3, wellZ] }, 1.4, 1.1);
+  k.cylT(mats.atlas, 'water', 1.2, 1.2, 0.06, 10, { p: [wellX, wellY + 1.05, wellZ] }, 1, 0.75);
+  for (const s of [-1, 1]) k.box(mats.plankDark, 0.18, 2.4, 0.18, { p: [wellX + s * 1.3, wellY + 2.4, wellZ] }, 1.1, 1);
+  k.box(mats.plankDark, 3.2, 0.16, 2.0, { p: [wellX, wellY + 3.7, wellZ], r: [0.42, 0, 0] }, 1.2, 1);
+  k.cylT(mats.plankDark, 'bark', 0.1, 0.1, 2.6, 6, { p: [wellX, wellY + 3.4, wellZ], r: [0, 0, Math.PI / 2] }, 1, 1);
+  // cart with a broken wheel
+  const cartX = -20, cartZ = 34, cartY = groundHeight(cartX, cartZ);
+  k.box(mats.plank, 2.2, 0.3, 3.6, { p: [cartX, cartY + 0.9, cartZ], r: [0, 0.5, 0.06] }, 1.2, 1);
+  for (const s of [-1, 1]) k.box(mats.plank, 2.2, 0.8, 0.2, { p: [cartX, cartY + 1.35, cartZ + s * 1.7], r: [0, 0.5, 0.06] }, 1.1, 1.05);
+  k.cylT(mats.plankDark, 'bark', 0.66, 0.66, 0.14, 12, { p: [cartX - 1.1, cartY + 0.66, cartZ + 1.2], r: [0, Math.PI / 2 + 0.5, 0.4] }, 1.3, 1);
+  for (let i = 0; i < 6; i++) k.box(mats.plankDark, 0.1, 1.2, 0.1, { p: [cartX - 1.1, cartY + 0.66, cartZ + 1.2], r: [i * 0.52, Math.PI / 2 + 0.5, 0.4] }, 1, 1.1);
+  // stumps + fallen log
+  for (const [sx2, sz2] of [[-38, 52], [-44, 30], [62, 26], [-8, -40]] as const) {
+    const y = groundHeight(sx2, sz2);
+    k.cylT(mats.atlas, 'bark', 0.5, 0.66, 0.9, 8, { p: [sx2, y + 0.4, sz2] }, 1.7, 0.95);
+  }
+  {
+    const lx = -50, lz = 60, ly = groundHeight(lx, lz);
+    k.cylT(mats.atlas, 'bark', 0.5, 0.58, 7.5, 8, { p: [lx, ly + 0.5, lz], r: [Math.PI / 2, 0.4, 0] }, 2.2, 1);
+  }
+
+  // ---------------------------------------------------------------- graveyard
+  const gy2 = ABBEY.graveyard;
+  for (let i = 0; i < 14; i++) {
+    const a = hash1(i * 61) * 6.28, r = 2 + Math.sqrt(hash1(i * 71)) * 8;
+    const x = gy2.x + Math.cos(a) * r, z = gy2.z + Math.sin(a) * r * 0.8;
+    const y = groundHeight(x, z);
+    const tilt = (hash1(i) - 0.5) * 0.3;
+    if (i % 3 === 0) {
+      k.box(mats.atlas, 0.5, 1.5, 0.18, { p: [x, y + 0.65, z], r: [tilt, hash1(i * 3) * 3.14, tilt * 0.6] }, 1.4, 1.05);
+      k.box(mats.atlas, 1.1, 0.24, 0.7, { p: [x, y + 0.18, z], r: [0, hash1(i * 3) * 3.14, 0] }, 1.3, 0.95);
+    } else {
+      const stone = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.15, 0.2), mats.atlas);
+      stone.position.set(x, y + 0.5, z);
+      stone.rotation.set(tilt, hash1(i * 5) * 3.14, tilt * 0.7);
+      k.add(stone.geometry, mats.atlas, { p: [x, y + 0.5, z], r: [tilt, hash1(i * 5) * 3.14, tilt * 0.7] }, 0.92 + hash1(i) * 0.2);
+    }
+  }
+
+  // ---------------------------------------------------------------- signposts
+  const signs: Array<[number, number, string[], boolean]> = [
+    [-6, 40, ['NORTHSHIRE', 'ABBEY'], true],
+    [12, 34, ['GOLDSHIRE', 'SOUTH'], false],
+    [22, -4, ['EASTVALE'], true],
+    [-4, -30, ['ECHO RIDGE'], false],
+    [-56, 38, ['WESTBROOK'], true],
+  ];
+  for (const [sx3, sz3, lines, arrow] of signs) {
+    const y = groundHeight(sx3, sz3);
+    k.cylT(mats.plankDark, 'bark', 0.13, 0.15, 2.7, 6, { p: [sx3, y + 1.35, sz3], r: [0, 0, 0.03] }, 1.2, 1);
+    k.box(mats.sign(lines, arrow), 2.5, 1.05, 0.12, { p: [sx3 + 0.5, y + 2.35, sz3 + 0.05], r: [0, 0.2, 0.02] });
+  }
+
+  // ---------------------------------------------------------------- distant silhouettes
+  const sil = lam('silhouette', { color: 0x88a2b8 });
+  const wt = LANDMARKS.westbrookTower;
+  const wy = groundHeight(wt.x, wt.z);
+  k.cylT(sil, 'limestone', 5.5, 6.5, 22, 8, { p: [wt.x, wy + 11, wt.z] }, 3, 1);
+  k.coneT(sil, 'limestone', 7.2, 7, 8, { p: [wt.x, wy + 25, wt.z] }, 2.4, 1);
+  k.box(sil, 22, 4, 1.4, { p: [wt.x + 12, wy + 2, wt.z - 4] }, 3, 0.95);
+  // Eastvale camp hints at the blockade
+  const eb = LANDMARKS.eastBlockade;
+  for (const [ox, oz] of [[10, -6], [16, 4], [22, -10]] as const) {
+    const x = eb.x + ox, z = eb.z + oz, y = groundHeight(x, z);
+    for (let i = 0; i < 4; i++) k.cylT(mats.atlas, 'bark', 0.3, 0.34, 4.2, 6, { p: [x + i * 0.8, y + 0.35, z], r: [0, 0.2, Math.PI / 2] }, 2, 0.9);
+    k.box(mats.plankDark, 3.4, 0.24, 1.0, { p: [x + 1.4, y + 0.95, z], r: [0, 0.3, 0] }, 1.2, 1);
+    k.box(mats.plankDark, 0.3, 0.9, 0.3, { p: [x, y + 0.45, z] }, 1, 1);
+    k.box(mats.plankDark, 0.3, 0.9, 0.3, { p: [x + 2.8, y + 0.45, z] }, 1, 1);
+  }
+  // the guarded south pass: two tower-ish gatehouses flanking the road
+  const sg = LANDMARKS.southGate;
+  for (const s of [-1, 1]) {
+    const x = sg.x + s * 7, z = sg.z, y = groundHeight(x, z);
+    k.box(mats.atlas, 5, 7.5, 5, { p: [x, y + 3.75, z] }, 2, 1);
+    k.box(mats.atlas, 6, 0.6, 6, { p: [x, y + 7.8, z] }, 1.5, 1.1);
+    k.coneT(ROOFRED(mats), 'limestone', 4.0, 3.4, 4, { p: [x, y + 9.6, z], r: [0, Math.PI / 4, 0] }, 1.8, 1);
+  }
+  for (const s of [-1, 1]) k.box(mats.plankDark, 0.3, 5.2, 0.3, { p: [sg.x + s * 3.2, groundHeight(sg.x, sg.z) + 2.6, sg.z] }, 1.1, 1);
+  k.box(mats.plankDark, 7, 0.4, 0.5, { p: [sg.x, groundHeight(sg.x, sg.z) + 5.4, sg.z] }, 1.2, 1);
+
+  g.add(k.build('props'));
+  return { group: g, grass, windU: wU };
+}
+
+function ROOFRED(mats: Mats): THREE.Material {
+  return lam('roofSil', { map: mats.roofTex, color: 0xa8564a });
+}
+
+/** north rim line (kept local so this file does not need the whole VALLEY import) */
+function VALLEY_RIM_N(): number { return -150; }
+
+/** heightfield re-export for the nav grid (kept here to avoid a second import site) */
+export const hfForNav: HeightField | null = null;
+export { ROADS };
