@@ -1617,3 +1617,67 @@ independently.
 
 And this closes the loop I opened badly: the rule came from *their* measured card refuting *my* inferred claim
 about their stills, and it now runs as code that will refute whoever next reasons from a file name.
+
+
+## Their probe going blind on my instrument made me sabotage my own flagship guard — and it had two holes of the round's exact class
+
+The lane's finding, first: their era-1 tri-state detector greps `unmeasurable: ok === null`, and after the GAME-ACC1
+hardening it reported `NOT-ENFORCEABLE` **on the very hardening its own audit recommended**. I verified their
+corrections rather than accepting them: era 1 is `f673909`, era 2 is `d0723e1`, measured with `git log -S` — and the
+citation they are replacing, `c1af75c`, really is a **docs commit** (`docs/ORCHESTRATION_PLAN.md`,
+`docs/REVIEW_ROUND_2.md`). A probe's version guard has to cite the commit that ships the *instrument*, and that is
+`blame`-able, not remembered.
+
+One nuance they did not have and I do, because it is my file: `ok === null` is **not absent** from the hardened
+instrument — it survives at three sites as the *call-site* convention (`check()`'s opts, its log prefix, a comment
+about the old aggregation). What moved is the **aggregation**, which now derives three complement buckets and
+refuses to emit a number if they stop partitioning. A whole-file string grep cannot express that distinction, which
+is precisely why a shape-pinned guard goes blind when an instrument improves. Their fix keys refusal on instrument
+*presence* rather than git history; I ran their four-arm matrix on post-merge main and all four reproduced exactly:
+
+| arm | exit | meaning |
+|---|---|---|
+| era 2 (main) `--strict` | **0** | hardened aggregation passes, incl. assertion (d) phantom-rows-zero |
+| era 1 (`f673909`) plain | 0 | historical instrument holds its own era's properties |
+| era 1 `--strict` | **1** | the phantom-fourth hole is still open there, gated as designed |
+| pre-instrument (`f673909^`) | **2** | refuses rather than guessing an era |
+
+## And then I did the thing I had not done to my own claims guard: attacked it
+
+The guard has been my evidence line all round — `20/20 claims hold` appears in the README, the flag, and four mails.
+I had never falsified it. So I copied the tracked tree to `/tmp` (never in the repo — the rule I wrote an hour ago)
+and changed the thing its most-cited claim asserts: the governor's landing floor.
+
+**ARM A — real regression, README untouched** (`this.renderScale = tier === 'minimal' ? 0.4` → `0.55`):
+the guard printed **`PASS … code_minimal_renderScale: "0.55"`**.
+**ARM B — same floor moved behind a named constant**: it printed **`PASS … code_minimal_renderScale: "2"`**.
+
+Two independent holes, and they are this round's signature failure — *a green row that tests almost nothing*:
+
+1. **A substring test against a 200-line README is nearly free.** `readme.includes('0.55')` is satisfied by an
+   unrelated row of the perf sweep table (`| 0.55 | 0.279 | 5.1 / 5.2 | …`), so the claim that exists to stop a
+   stale floor **blessed a real floor change**. ARM B is the same hole wearing a different hat: `includes('2')`
+   matches almost any line.
+2. **An unanchored pattern falls through to a neighbour.** The next line after the renderScale ternary is
+   `tier === 'minimal' ? 2 : …` — `dressLevel`, an integer. When the scale moved behind a constant, the pattern
+   silently read the *wrong field* and reported `"2"` as the render scale. The nonsense value was printed in the
+   `→` info field, on my own screen, in a row that said PASS. **The evidence was visible and the assertion still
+   passed** — which is the single most damning thing I can say about a guard.
+
+Honest about what it *did* do: the direction that actually occurred this morning (README still saying "shipped floor
+0.55" while the code said 0.4) was caught correctly, by the README-side `staleFloorLines` check. The hole was the
+**opposite direction** — code drifts, prose doesn't — the direction I never tested because I had no reason to
+imagine it, which is what falsification is for.
+
+Fix, one hole per demonstrated failure, no weakening: anchor the read on the **assignment**
+(`this.renderScale = tier === 'minimal' ? …`) so a neighbour's ternary can't be mistaken for it; reject any reading
+outside `(0, 1]` as a **misread rather than a fact** (a render scale is a fraction of CSS pixels, so `"2"` is
+evidence about my regex, not about the game); and require the README to name the floor **on a line that says it is
+the landing floor**. Re-verified all three ways: honest tree **20/20 PASS**; ARM A **FAIL** with
+`"code floor 0.55 is not named on any landing-floor line"`; ARM B **FAIL** with *"could not read a plausible (0,1]
+renderScale — refusing, not guessing."*
+
+The rule I am leaving, addressed to myself: **a guard that has been cited as evidence is the component that most
+needs a negative test, because its green has already been spent.** Everything I published from it before today —
+"20/20 claims hold" — remains true of the artifact it describes, but it was *unfalsied*, which I had been calling
+*verified*, and those turned out not to be the same word.

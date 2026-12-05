@@ -133,12 +133,35 @@ row('this tool ships nothing (dist/ unchanged by an audit run)', bundle.length >
 // --- 4b. the governor's landing floor: the README must name the scale the CODE uses -------------
 // The B41 merge moved minimal 0.55 -> 0.45 -> 0.40 inside one round. A README that still says "shipped
 // floor 0.55" is not a typo, it is a false claim about the artifact, and no compile catches it.
-let minScale = null;
-try { const m = read('src/core/Game.ts').match(/tier === 'minimal' \? ([\d.]+)/); minScale = m ? m[1] : null; } catch { }
+// TWO bugs lived in this claim, both found by sabotaging a COPY of the tree after the guard had already
+// been published as evidence (ARM A: shipped floor moved to 0.55 and it still printed PASS, because
+// `readme.includes('0.55')` was satisfied by an unrelated row of the perf sweep table; ARM B: the value
+// moved behind a named constant, the pattern fell through to the NEXT `tier === 'minimal' ?` — which is
+// `dressLevel`, an integer — and it printed PASS on the value "2"). Both are this round's shape: a
+// green row that tests almost nothing. Fixes, each answering a specific demonstrated hole:
+//   (1) anchor on the renderScale ASSIGNMENT, so a neighbour's ternary can never be mistaken for it;
+//   (2) reject readings outside (0, 1] as a MISREAD rather than a fact — a render scale is a fraction of
+//       CSS pixels, so "2" is evidence the pattern slipped, not evidence about the game;
+//   (3) require the README to name the floor ON A LINE THAT SAYS IT IS THE LANDING FLOOR, not to contain
+//       the digits somewhere among 200 lines.
+let minScale = null, scaleRaw = null;
+try {
+  const m = read('src/core/Game.ts').match(/this\.renderScale\s*=\s*tier === 'minimal' \?\s*([\d.]+)/);
+  scaleRaw = m ? m[1] : null;
+  const v = scaleRaw === null ? NaN : parseFloat(scaleRaw);
+  minScale = Number.isFinite(v) && v > 0 && v <= 1 ? scaleRaw : null;
+} catch { }
 const staleFloorLines = readme.split('\n').filter((l) => /0\.5[5]?\b/.test(l) && /shipped floor|floor\)/i.test(l));
-row('README names the landing floor the code actually ships', !!minScale
-  && readme.includes(minScale) && staleFloorLines.length === 0,
-  { code_minimal_renderScale: minScale, stale_floor_lines: staleFloorLines.length });
+// "0.4" in code and "0.40" in prose are the same fact; accept either, but only on a landing-floor line.
+const floorLines = readme.split('\n').filter((l) => /landing floor/i.test(l));
+const scaleIn = (l) => minScale !== null
+  && new RegExp('\\b' + minScale.replace('.', '\\.') + '0?\\b').test(l);
+const namesFloor = minScale !== null && floorLines.some(scaleIn);
+row('README names the landing floor the code actually ships', namesFloor && staleFloorLines.length === 0,
+  { code_minimal_renderScale: minScale, raw_pattern_reading: scaleRaw, landing_floor_lines_in_readme: floorLines.length,
+    stale_floor_lines: staleFloorLines.length,
+    why: minScale === null ? 'could not read a plausible (0,1] renderScale for tier minimal — refusing, not guessing'
+      : !namesFloor ? `code floor ${minScale} is not named on any landing-floor line` : '' });
 
 // --- 5b. audit the smoke suite's OWN arithmetic (this is how GAME-ACC1 would have been caught) ---
 // The bug: `state` said non-boolean => UNMEASURABLE, the bucket said only null => unmeasurable, and the
