@@ -279,6 +279,7 @@ export function installDebugApi(game: Game): void {
       if (!n) return null;
       return projectToScreen(n.pos.x, n.pos.y + 1.6, n.pos.z);
     },
+    audio: () => RT.audio?.debugState() ?? null,
     nearestList: (radius: number) => {
       const p = game.player;
       if (!p) return [];

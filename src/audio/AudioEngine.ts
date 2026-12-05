@@ -105,6 +105,18 @@ export class AudioEngine implements System {
 
   get isMuted(): boolean { return this.muted; }
 
+  /** honest inspection for the playtest harness: is the graph actually alive? */
+  debugState(): { enabled: boolean; muted: boolean; ctx: string; bars: number; music: number; beds: boolean } {
+    return {
+      enabled: this.enabled,
+      muted: this.muted,
+      ctx: this.ctx ? this.ctx.state : 'none',
+      bars: this.barIndex,
+      music: this.musicBus ? +this.musicBus.gain.value.toFixed(3) : -1,
+      beds: !!this.windGain && !!this.riverGain,
+    };
+  }
+
   update(dt: number, _now: number): void {
     if (!this.ctx || !this.enabled) return;
     const ctx = this.ctx;
