@@ -67,10 +67,13 @@ const path = require('path');
 {
   const card = (t, v, b) => ({ poseFacts: { tier: t, urlTier: null, forma: { placed: v, visible: v } }, buildCommit: b || 'abcdef123' });
   const rows = [
-    ['identical cards (80, low)', card('low', 80), card('low', 80), 'SAME FRAMING'],
-    ['98/full vs 80/low', card('full', 98), card('low', 80), 'DIFFERENT FRAMING'],
-    ['same 80 props, low vs minimal (tier carries renderScale)', card('low', 80), card('minimal', 80), 'DIFFERENT FRAMING'],
-    ['base lacks card → UNKNOWN, never agreement', {}, card('low', 80), 'UNKNOWN'],
+    // SENTINEL counts (111/222) here too — this file's own audit standard applied to itself: the
+    // first pass sentinelized A/C and audited the OTHER suites, but PIN B's labels printed live
+    // census values (80/98) a quotable reader could still lift. Follow-up 2026-12-06.
+    ['identical cards (111, low)', card('low', 111), card('low', 111), 'SAME FRAMING'],
+    ['222/full vs 111/low', card('full', 222), card('low', 111), 'DIFFERENT FRAMING'],
+    ['same 111 props, low vs minimal (tier carries renderScale)', card('low', 111), card('minimal', 111), 'DIFFERENT FRAMING'],
+    ['base lacks card → UNKNOWN, never agreement', {}, card('low', 111), 'UNKNOWN'],
     ['neither has a card → UNKNOWN', {}, {}, 'UNKNOWN'],
   ];
   for (const [label, a, b, want] of rows) {
