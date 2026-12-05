@@ -24,10 +24,25 @@ game-side result.
 | P1-1 **CLOSED at `4dec7c7`** (gate (a) verified by me: `git grep -n 'RT\.floaters' 4dec7c7 -- src/` = 3 lines, none a spawn — `FloatingText.ts:46` registration + 2 comments; `src/ui/combatText.ts` subscribes `combat.hit` :43, `combat.playerHit` :49, `player.healed` :54, `mob.died` :60 + `xp.gained` :66 and spawns on each; registered in `src/feel/FeelHost.ts:57`) | `combat-feel-abilities` @ `66741b5` → `4dec7c7` | Every damage / hit-taken / heal number disappears: 4 live `RT.floaters` call sites on main become 1 (`Enemy.ts:418`, the +N XP death floater) and the replacement `src/ui/combatText.ts` is a `does nothing` skeleton | [`docs/QA_ROUND3_REVIEWS/combat-feel-abilities-2026-12-06.md`](../../../docs/QA_ROUND3_REVIEWS/combat-feel-abilities-2026-12-06.md) | **HELD** by Director: sequence after `ccaf-numbers` lands a real `CombatText`. Gate on the lane head: (a) `git grep -n 'RT\.floaters\|CombatText\.' <head> -- src/` shows the four ported sites or floaters routed through `CombatText` with those sites intact, (b) a smoke assertion that a landed hit produces a visible number, (c) before/after still of a kobold hit showing numbers. |
 | P1-2 **CLOSED on main at `fe021b4`** (ancestor of `origin/main`; `Enemy.ts:145/150` no longer pass `bandana` for those kinds — `// bandana lives on the Forma hood (P1-2)`, fail-open on a missing `.glb`). **My suggested fix was wrong and I verified why:** `hideOnLoad` cannot work here because `src/entities/builders/geo.ts:97` `add()` pushes transformed **vertex arrays** into one accumulating buffer (`this.px.push(...)`), colours included — a humanoid is one merged geometry with no per-part `Object3D` to hide, so the kobold `candle_prop` pattern (a real named child) does not transfer. Had the owner landed my one-liner it would have shipped a no-op line and a false green. | `art-forma-characters` @ `82dc498`, merged at `d0adb46`, fixed at `fe021b4` | Two heads of headwear on every Defias: `gearForMob` sets `bandanaHood:true` for `defias_thug` **and** `garrick_padfoot` while `Enemy.ts` still passes `bandana` to `buildHuman`, so `builders/Human.ts:146-148` draws three procedural boxes (mask y1.60, crown wrap y1.73, tail y1.53) under the un-hidden Forma hood | [`docs/QA_ROUND3_REVIEWS/art-forma-characters-2026-12-06.md`](../../../docs/QA_ROUND3_REVIEWS/art-forma-characters-2026-12-06.md) | Open with owner. Their own kobold crown mount (`CharacterGear.ts:~91`) already shows the `hideOnLoad` fix. |
 
-Measured field the fleet carries for P1-1: `floaters_seen` = max over a few counted rAF frames of
-`document.querySelectorAll('#floaters > *').length` after a landed swing (renderer
-`src/combat/FloatingText.ts`, host `#floaters`, children `.floater`, life 1.35 s).
-Expected ≥ 1 on `origin/main`; `floaters_seen = 0` **is** the damage-feedback regression.
+Measured field the fleet carries for P1-1: `floaters_seen` = max over counted rAF frames of the
+**visible** children of `#floaters`:
+
+```js
+[...document.querySelectorAll('#floaters > *')]
+  .filter(n => (n.style.display || getComputedStyle(n).display) !== 'none').length
+```
+
+**The expression I first spec'd — `querySelectorAll('#floaters > *').length` — was a false PASS and
+is retired.** The pool is 40 pre-created nodes that sit in `#floaters` permanently with
+`display:none`, so the raw selector reads a constant 40 whether or not a number was ever drawn; and
+the class is not stable across builds (`origin/main` `FloatingText.ts:49-52` creates the pool as
+`.floater` and toggles `display`; the combat lane head creates them as `.f-slot` and flips
+className to `floater <kind>` only while live, `:100/:136/:167`), so `#floaters .floater` reads 40
+on main and 1-3 on the lane head — a manufactured regression on the build that is actually the fixed
+one. Caught twice, independently: by the lane owner's source read and by my own fps swing probe
+hitting the constant 40. Every row now also carries `pool_children` (expect 40) and `idle_class`
+(`floater` on main, `f-slot` on the lane head); if `pool_children` is 0 or fully visible the row is
+`UNMEASURABLE`, not `0` and not `40`.
 
 ### B38 corpse-loot: what the fleet measured, and where my own causal read was wrong
 
@@ -60,7 +75,7 @@ silent on `2733e37`, plus the empty and out-of-range messages actually appearing
 
 | Wave | Date | Builds measured (sha) | Sandboxes | Result | Artifacts |
 |---|---|---|---|---|---|
-| _pending_ | | | | | |
+| `fps wave_a..wave_g` | 2026-12-05/06 | `aa2bf95`, `0bb2929`, `16bbb15` + every Round-3 lane tip with commits at pin time (13 builds) | 23 (all `served_assert.match`, verified 1+9+5+1+2+2+3) | **0 of 16 scored adaptive rows clear ≥10 fps.** Best `perf-abbey-lod@ae30937` 6.6 fps / 0% >250 ms; worst `fix-loot-quests-mine@58cec99` 4.8 fps **and** 8.9% >250 ms (only row failing both); native `renderScale=1.0` 1.3–2.2 fps, ~100% >250 ms, published unsoftened | [`fps/TABLE.md`](fps/TABLE.md) (54 rows), [`fps/REPORT.md`](fps/REPORT.md), [`fps/ATTRIBUTION.md`](fps/ATTRIBUTION.md) |
 
 ## Videos
 
