@@ -287,3 +287,34 @@ the objective itself. One-line ask, additive and safe:
 asserts the offer panel contains `Objectives` + `Kobold Vermin slain` + `170 XP`, and separately
 that the tracker shows `Kobold Vermin slain (n/8)`. When this patch lands, add the offer-side count
 assertion and the gap closes.
+
+## H-6. `src/ui/Hud.ts:464-466` — `mobClassLabel()` defaults to `'Humanoid'`, so the next mob kind is silently mistyped
+
+Surfaced while adjudicating the B10 avatar worker's tooltip complaint (which itself was wrong
+against canon: a Classic mob tooltip prints the creature **type** — `Young Wolf / Level 2 Beast`,
+`Kobold Vermin / Level 1 Humanoid` — which is what `Hud.ts:382` already prints, so there is no
+defect today and I did not add a `creatureType` field to fix a non-problem). The real latent defect
+is the heuristic's tail:
+
+```ts
+  if (kind.includes('wolf')) return 'Beast';
+  if (kind.includes('kobold')) return 'Humanoid';
+  return 'Humanoid';
+```
+
+Every kind that is not literally named `*wolf*` or `*kobold*` becomes a Humanoid. That is correct by
+luck for the current Defias rows and wrong for the obvious next additions — a spider, a bat, a
+murloc, a ghoul, or the `young_wolf_*` renaming that drops the substring. One line, and it fails
+loudly instead of quietly:
+
+```ts
+  const CLASS_BY_KIND: Record<string, string> = { wolf: 'Beast', kobold: 'Humanoid', human: 'Humanoid' };
+  const hit = Object.entries(CLASS_BY_KIND).find(([k]) => kind.includes(k));
+  if (hit) return hit[1];
+  console.warn(`[tooltip] no creature type for kind "${kind}"`);
+  return 'Humanoid';
+```
+
+Not mine to apply (`src/ui/**` is outside this lane) and no data field is needed for it. If a
+canonical source is wanted later, the right place is the mob-stats table in `src/data/`, which I own
+— but only the day a second Beast or a third family actually ships, not before.
