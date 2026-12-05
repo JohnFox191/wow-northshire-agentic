@@ -1,0 +1,45 @@
+{
+  "schema": "wow-round-results/1",
+  "round": 1,
+  "exitIntent": "UNMEASURABLE",
+  "exitCode": 2,
+  "startedAt": "2026-12-05T20:01:34.063Z",
+  "finishedAt": "2026-12-05T20:01:52.162Z",
+  "buildCommit": "4a199b9",
+  "branch": "harness-hardening-v2",
+  "buildClass": "branch-build",
+  "root": "/root/orca/workspaces/wow-northshire-agentic/harness-hardening",
+  "url": "http://127.0.0.1:4400/",
+  "bootUrl": "http://127.0.0.1:4400/?nosave=1",
+  "precondition": {
+    "recPresent": true,
+    "tapAttached": false,
+    "eventCount": 0,
+    "eventCountRequired": 3,
+    "rafFrames": 7,
+    "rafFramesRequired": 3,
+    "rafWindowMs": 2000,
+    "eventWindowMs": 4000,
+    "trigger": "scripted 400ms KeyW expecting 'player.moved' (game.ready is pre-subscription, uncatchable by S1)",
+    "saveIsolation": "enforced",
+    "saveReason": "nosave=1 honoured: ignored===true, no #save-prompt node",
+    "reasons": [
+      "bus tap not attached — window.__game.bus missing or sabotaged (--sabotage-tap)",
+      "only 0 bus events after the scripted trigger, need 3 within 4000 ms"
+    ],
+    "pass": false
+  },
+  "sabotageTap": true,
+  "p0": {
+    "total": 0,
+    "bad": 0,
+    "met": false,
+    "unmeasured": 0
+  },
+  "counts": {},
+  "counters": {},
+  "tests": [],
+  "harnessNotes": [
+    "[P0] harness-unmeasurable: Boot precondition failed — the run refused to produce a verdict"
+  ]
+}

@@ -9,6 +9,8 @@ Oracle-by-oracle verdicts, exit-code semantics, the `results.json` schema, B26, 
 | dir | what | exit | notes |
 |---|---|---|---|
 | `harness_dry/` | full 49-row run on the delta build | `FAIL(P0 x5)` (1) | 21 named shots + 8 safety shots, `contact_sheet.jpg`, 8.4 MB `playtest.mp4`, `results.json`/`telemetry.json`/`report.md` |
+| `harness_b2/` | **gate-baseline run** (merge of `origin/main` a391123-generation + this lane's B2 work; `?nosave=1` boot, `save=enforced`) | `FAIL(P0 x5)` (1) | first GEOMETRIC B2 verdict: T-V3 hero camera 1.19 m from the 3.6×1.5 m NORTHSHIRE slab, 63 % of frame, 100 % of lower third, `inFrontOfTower=true` (`results.json→tests[T-V3].data`); 7.9 MB video, contact sheet, `12_b2_sign_pose.jpg` shows the loom |
+| `harness_b2_sab/` | B26 negative test **re-proven on the gate build** | `UNMEASURABLE` (2) | tests=0, `tapAttached:false, rafFrames:7` (decoupling holds), `save=enforced`, `sabotageTap:true`, proof shot |
 | `harness_sabotage/` | **B26 negative test** `--sabotage-tap` | `UNMEASURABLE` (2) | catalog NOT walked; `report.md` + `results.json` carry the 4 precondition checks + measured values; `00_unmeasurable_abort.jpg` is the proof screenshot |
 | `harness_v2/` | B26 authoritative run (precondition PASS) | see `report.md` | reproduces the table; oracle-throws now surface as `UNMEASURED`, P0-UNMEASURED ⇒ `INCONCLUSIVE` |
 
