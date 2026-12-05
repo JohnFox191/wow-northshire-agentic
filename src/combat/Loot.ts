@@ -230,17 +230,28 @@ export class LootSystem implements System {
    * Put items in the bag. Returns how many actually arrived (GAME-1, docs/GAMEPLAY_AUDIT.md §3):
    * callers that strip drops off a corpse must not do it for items that never landed.
    *
-   * Two rules the old version got wrong. (1) A `questItem` can never be refused — Classic keeps
+   * Three rules the old version got wrong. (1) A `questItem` can never be refused — Classic keeps
    * quest items in their own bag, and a refused Tough Wolf Meat or Red Burlap Bandana silently
    * un-completes a counted objective. (2) A stack overflow spills into the next free slot instead
    * of being truncated, and `loot.acquired` carries the count actually received, so a quest
-   * counter can never advance on items the player never got.
+   * counter can never advance on items the player never got. (3) B35: a **turn-in reward** can
+   * never be refused either — pass `{ reward: true }`.
+   *
+   * Why (3) is separate from (1): `equip` exists only in the tooltip (`Hud.ts:395-396`), so there
+   * is no equip sink and every gear reward is a permanent bag resident. Six choose-one reward
+   * quests therefore fill all six general slots with no loot picked up at all, which put the
+   * seventh item — `northshire_barrel`, an auto-extra with no `questItem` flag — into the
+   * announced-then-destroyed path. Classic never destroys something the player selected in a
+   * dialog they completed a quest for, so rewards get the same exemption the quest bag has, while
+   * vendor trash stays honestly capped at six. Only `QuestSystem`'s reward sites set the flag;
+   * loot, crates and `gm.addBag` cannot claim it.
    */
-  grant(itemId: string, count: number): number {
+  grant(itemId: string, count: number, opts?: { reward?: boolean }): number {
     const def = itemDef(itemId);
     // Math.max(1, …) is load-bearing: the loop below advances by `min(stackMax, left)` per turn,
     // so a stack size of 0 in the data would spin forever instead of granting nothing.
     const stackMax = Math.max(1, def.stack ?? 1);
+    const exempt = def.questItem === true || opts?.reward === true;   // quest bag + chosen rewards
     let left = Math.max(0, Math.round(count));
     while (left > 0) {
       const room = this.bag.find((b) => b.item === itemId && b.count < stackMax);
@@ -250,7 +261,7 @@ export class LootSystem implements System {
         left -= take;
         continue;
       }
-      if (this.bag.length >= BAG_SLOTS && !def.questItem) break;   // quest bags are not full
+      if (this.bag.length >= BAG_SLOTS && !exempt) break;   // quest bags and rewards are not full
       const take = Math.min(stackMax, left);
       this.bag.push({ item: itemId, count: take });
       left -= take;

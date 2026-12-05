@@ -631,6 +631,61 @@ async function killOne(page, tag) {
   s = await st(page);
   check('XP bar denominator is the live curve value', s.player.xpNext === 400 || s.player.level > 1,
     { level: s.player.level, xp: s.player.xp, xpNext: s.player.xpNext });
+  // ── B35 regression: a chosen turn-in reward is never destroyed for want of a bag slot ──
+  // This build has no equip sink (`equip` exists only in the tooltip, Hud.ts:395-396), so the six
+  // choose-one reward quests fill all six general slots with NO loot picked up at all. Before the
+  // fix the seventh item — any reward, and specifically the auto-extra northshire_barrel, which
+  // carries no questItem flag — was announced and then deleted. These checks drive a REAL turn-in
+  // into a deliberately full bag, and they keep the cap honest: vendor trash must still refuse.
+  const FILLER = ['kobold_scalp', 'small_wooden_hammer', 'outfitters_belt', 'outfitters_boots',
+    'outfitters_gloves', 'soft_fur_lined_shoes'];
+  const bagAfterFill = await page.evaluate((ids) => {
+    for (const id of ids) window.__WOW_DEBUG__.gm.addBag(id, 1);
+    return window.__WOW_DEBUG__.state().bag.map((b) => b.item);
+  }, FILLER);
+  check('the bag really fills to its six general slots', bagAfterFill.length === 6, bagAfterFill);
+
+  const trashRefused = await page.evaluate(() => {
+    const D = window.__WOW_DEBUG__;
+    const before = D.state().bag.length;
+    const after = D.gm.addBag('wolfskin_bracers', 1);            // junk: must STILL be refused
+    const chat = (document.getElementById('chat-log').textContent || '').replace(/\s+/g, ' ');
+    return { before, after, announced: /bags are full[^.]*Wolfskin Bracers/i.test(chat) };
+  });
+  check('vendor trash is still refused at the cap, and the loss is announced (B35 keeps the cap)',
+    trashRefused.after === 6 && trashRefused.after === trashRefused.before && trashRefused.announced,
+    trashRefused);
+
+  const rewardPre = await page.evaluate(() => {
+    const D = window.__WOW_DEBUG__;
+    const lvl = D.gm.grantXp(6000);                              // brotherhood_of_thieves wants level 4
+    const acc = D.gm.accept('brotherhood_of_thieves');
+    D.gm.addBag('red_burlap_bandana', 8);                        // quest item: exempt, lands at 6/6
+    const e = D.state().quests.find((x) => x.internal === 'brotherhood_of_thieves') || {};
+    return { lvl, acc, status: e.status, obj: (e.objectives || [])[0] || '',
+      bag: D.state().bag.length };
+  });
+  check('quest items still land into a full bag and complete their count (GAME-1 holds at 6/6)',
+    rewardPre.acc === true && (/8\s*\/\s*8/.test(rewardPre.obj) || rewardPre.status === 'completable'),
+    { lvl: rewardPre.lvl, status: rewardPre.status, obj: rewardPre.obj, bagSlots: rewardPre.bag });
+
+  const rewardPost = await page.evaluate(() => {
+    const D = window.__WOW_DEBUG__;
+    const turned = D.gm.turnIn('brotherhood_of_thieves', 'militia_shortsword');
+    const bag = D.state().bag.map((b) => b.item);
+    const chat = (document.getElementById('chat-log').textContent || '').replace(/\s+/g, ' ');
+    return {
+      turned, bag,
+      received: /You receive loot: Militia Shortsword/i.test(chat),
+      destroyed: /Militia Shortsword could not be carried|bags are full[^.]*Militia Shortsword/i.test(chat),
+    };
+  });
+  check('B35: a chosen turn-in reward lands in a FULL bag instead of being destroyed',
+    rewardPost.turned === true && rewardPost.bag.includes('militia_shortsword')
+      && rewardPost.received && !rewardPost.destroyed,
+    { turned: rewardPost.turned, bagSlots: rewardPost.bag.length, received: rewardPost.received,
+      destroyed: rewardPost.destroyed });
+
   const clock = await page.evaluate(() => {
     const c = window.__WOW_DEBUG__.state().combat;
     return { auto: c.autoAttack, gcd: c.gcd, swingIn: c.swingIn, heroic: c.heroic, charges: c.charges };
