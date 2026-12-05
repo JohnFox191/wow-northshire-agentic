@@ -261,8 +261,8 @@ evidence attached rather than being closed by my convenience.
 
 ## 9. Defects this round found in QA's own harness
 
-A round that only ever finds game bugs is not auditing itself. Eight of these nine produced a **wrong verdict
-before I caught them**, which is the only reason they are worth listing:
+A round that only ever finds game bugs is not auditing itself. Twenty entries now; most of them produced a
+**wrong verdict or a wrong number before I caught them**, which is the only reason they are worth listing:
 
 1. **FLEET-7 (mixed-SHA fan-out).** A wave uploaded one tarball to every sandbox, so a "merged SHA" row could
    silently carry another lane's build. Fixed: unique names per row, `git archive` only when `src` is the toplevel,
@@ -348,6 +348,18 @@ before I caught them**, which is the only reason they are worth listing:
     `camera_framing` with a `seated` flag so a future edit cannot reframe silently. Assert
     `camPitch_written`, not the angle: terrain and wall collision move the measured elevation by ~1°
     legitimately, while a seat is a 6.6° step.
+19. **My B38 row's `in_bounds_attempts` is not a count of valid tests.** Each of the seven artifacts fires up
+    to three clicks (varying `torso_dy`) at the **same corpse**; once a click opens and loots it, every
+    later click in that row is a re-click on a looted corpse — not a test of "a click on a corpse opens the
+    window". The gate dict has no bucket for that, so 6 of my 15 recorded attempts silently rode along in
+    the denominator. Any rate divided by `in_bounds_attempts` is therefore an undercount of the drop rate
+    (§18 re-derives it on valid tests: 4 drops / 9 valid = 44 %, not 26.7 %).
+20. **A per-attempt `failing_link` string survives into successful attempts.** On rows where the gate counted
+    `game_side_failures: 0`, individual attempts still carry `"openLoot ran and the window stayed as-is —
+    inspect class trace"` in `failing_link`, and the sole attempt of the 1/1-success local run carries one
+    too. So the per-attempt string cannot be used as a classifier and the row counters are the only
+    authority — which is exactly the field that item 19 shows is mis-bucketed. Together the two make the
+    B38 rate a *floor-with-caveat*, not a percentage.
 
 ---
 
@@ -819,6 +831,83 @@ the gate SHA *and* at `main` `d4d162e`, `Runtime.ts:190-194` reads *"B15: option
 `__WOW_DEBUG__.teleport` … face — [x, z] world point to turn the camera toward"*, i.e. it correctly
 describes both as options; nothing in the file calls `face` a method. The documentation gap worth fixing is
 the one above: **`frame(id)` does not warn that it seats.**
+
+---
+
+## 18. Quotability: every repeated number in this round, with its tier and its spread
+
+The Director asked for the treatment I asked him for — each number quoted with its spread **and the tier it
+was measured at** — so this is every row I have more than one sample of, recomputed from the committed
+artifacts rather than from memory. Where an artifact never recorded the tier, that is said instead of a
+variance being invented.
+
+| metric | n | values | tier / governor state at measurement | repeatability | quotable form |
+|---|---|---|---|---|---|
+| fps, tier **locked full** (`renderScale` 1.0) | 4 | 1.7 / 1.6 / 1.6 / 1.7 | locked `full`, scale declared 1 | **1.06×** | **1.6-1.7 fps** |
+| fps, tier **locked low** (0.85) | 4 | 2.4 / 2.4 / 2.4 / 2.3 | locked `low` | 1.04× | **2.3-2.4 fps** |
+| fps, tier **locked minimal** (0.55) | 4 | 4.3 / 4.1 / 4.3 / 4.1 | locked `minimal` | 1.05× | **4.1-4.3 fps** |
+| fps, **gate basis** (adaptive, governor free) | 2 | 4.3 / 4.6 | settled `minimal`, 0.28 Mpx | 1.07× | **4.3-4.6 fps**, `>250 ms` = **27.1 % / 23.8 %** |
+| fps, **native** basis (scale forced 1.0) | 2 | 1.6 (1.6,1.6) / 1.7 (1.5,1.7) | forced scale 1.0, art frame locked | 1.06× | **1.6-1.7 fps**, **100 %** over 250 ms |
+| Forma props, **default tier** | 2 | children 19/19 · meshes 98/98 · tris 13 498/13 498 | census taken at boot, **before any governor step** | **exact** | 19 / 98 / 13 498, *with the census-time tier stamped* |
+| Forma props, **minimal tier** | 2 | 8/8 · 53/53 · 6 804/6 804 | explicit re-read with `?tier=minimal` | **exact** | 8 / 53 / 6 804, cost **+45** last-frame draws |
+| B2 inverse-distance (near width) | 2 | 284.9 px @9.29 m · 284.2 px @9.31 m | tier not recorded; geometric, dressing-independent | **0.25 %** | 284-285 px |
+| B2 predicted-vs-measured far width | 2 | predicted 104.8 vs measured 103.7 in **both** | as above | residual **−1.05 %** twice | the arithmetic holds, not a pixel claim |
+| B8 water b − g, **dressing drawn** | 4 | −0.0320 / −0.0319 / −0.0325 / −0.0318 | `render scale 80 %` ×2, `65 %` ×2 — scale differs, value does not | **1.02×** | **−0.032 ± 0.0004** |
+| B8 water b − g, **dressing reduced** | 2 | −0.0866 / −0.0901 | `reduced (render 85 %, far 260, dressing reduced)` | 1.04× | **−0.088 ± 0.002** |
+| B3 frame mean, dressing drawn / reduced | 4 + 2 | 0.183-0.184 / 0.2135-0.2139 | same split as B8 | 0.4 % / 0.2 % | 0.183 or 0.214, **by state** |
+| B3 entrance σ, dressing drawn / reduced | 4 + 2 | 0.051-0.056 / 0.0717-0.0721 | same split | 9 % / 0.6 % | PASS either way (> 0.05) |
+| B31 frame ≤ 2 % grey | 6 | 0.0072 / 0.0086 / 0.0089 / 0.0090 / 0.0093 / 0.0093 | spans both dressing states | 1.3× | **≈ 0.9 %, always ≪ the 25 % threshold** |
+| B30 ground lattice | 3 stills | none detected, 3/3 | detector self-tests first | 3/3 | **no significant lattice** |
+| gm `hours → t01` | 2 | 9/9 exact, out-of-range clamps, determinism exact | tier not relevant | **exact, twice** | **CONVERSION_CORRECT** |
+| B38 corpse-click loot rate | 7 runs | 15 recorded attempts = **9 valid tests (4 game-side LINK-2 drops, 5 opens) + 6 re-clicks on already-looted corpses** (§9 items 19-20) | tier not recorded (input timing–bound, not fill-bound) | per-row opens 0 %-100 % | **4 fully-attributed drop events; drop rate on valid tests 4/9 = 44 %; the raw 4/15 and pooled 9/30 carry looted-corpse clicks and are not quotable** |
+| TTK, Kobold Vermin, shipped kit | 7 kills | 6.0 / 6.02 / 6.2 / 6.4 / 8.1 / 8.1 / 8.13 `sim` s | Daytona `minimal` and on-host; sim clock | **1.36×** | **median 6.4 s, range 6.0-8.1 s** |
+| XP per kill | 7 | 35 (×6), 40 (×1) | — | near-exact | **35** |
+| B35 bag capacity / HUD slots | 2 | 6 and 6 | tier not recorded | exact | 6 / 6 |
+| B35 reward into a full bag | 2 | gate wave: 0 → 6 → **8**; earlier diagnostic wave: `reward_survives_full_bag: false` | **different waves, different SHAs** | **disagrees** | only the gate-wave number is attributable; the older row predates the bag fix |
+| L2 survivability, max damage in one fight | 81 eng. | 52 / 54 / 54 / 53 (per-run max of `damage_taken_this_fight`) | on-host, adaptive, ~4-9 fps | 1.04× | **52-54** |
+| L2 survivability, total damage per run | 4 | 152 / 180 / 224 / 287 | driver policy differed per draft | **1.9×** | **not a game constant — chase variant is in the artifact** |
+| L2 survivability, HP low-water | 4 | 8 / 12 / 38 / 92 | ditto | driver-bound | deaths **0/81**; the HP figure is the driver's policy, not the camp's |
+| Camera elevation, resting | 3 probes | 14.09° / 14.09° / 13.97-15.18° across poses | any (pitch not driver-settable) | ±0.6° | **14.09° resting; assert `camPitch_written`, not the angle** |
+
+### What this changes about what I already published
+
+**My "2.8× spread, governor settles per run" line was the right phenomenon and the wrong cause.** With six
+samples instead of three, the B8/B3 numbers do **not** scatter with tier or render scale — the four runs
+*without* `dressing reduced` sit at −0.032 ± 0.0004 **even though their render scales differ (80 %, 65 %,
+65 %, 80 %)**, and the two runs *with* it sit at −0.088. So these pixel metrics are reproducible to 0.2-5 % and
+the jump is a **discrete scene-content change** (the governor stops drawing dressing), not measurement
+noise. The honest consequence is stronger than "quote the sign": a pixel metric is quotable to two
+significant figures **if and only if the governor state is stamped**, and the state is one field in the
+`b17_b24_governor` row I already record. `−0.0316` is still not quotable, but not because it was noisy —
+because it was a **dressing-drawn** number presented as if dressing state did not exist.
+
+**And my B38 denominator was worse than off by one — it was the wrong set.** My first recount of the seven
+committed artifacts gave 15 in-bounds pick-confirmed attempts, 5 openings, 4 game-side drops, and I started
+writing "pooled 4/15 = 26.7 %". Stopping to classify the 15 by the per-attempt records instead of the row
+counters killed that: each row fires up to three clicks at **the same corpse**, and after one click opens
+and loots it, the remaining clicks test a looted corpse, not the claim. Nine of the fifteen are valid tests
+— four LINK-2 drops ("click queued, pick returned the corpse, `openLoot` never called", zero harness
+failures) and five openings; the other six rode in the denominator unnoticed (§9 items 19-20). The quotable
+form is therefore **4 fully-attributed drop events, drop rate 4/9 = 44 % on valid tests**, with
+intermittency independently reproduced inside two sandboxes (rows `c`, `e`: same corpse, one open, one
+drop). The raw pool with the Director's probe (9/30 = 30 %) stays on the record **only** as a raw count —
+his probe's per-attempt validity is his to audit, and mine demonstrably leaked. The 4/14 = 29 % I quoted
+earlier was raw-pool too; B38's verdict (open, game-side, intermittent) is unchanged by any of this — the
+drops are real and fully attributed — only the percentage was not stable.
+
+**One pattern worth stealing for the prop-census problem.** My Forma counts came out byte-identical across
+two waves because the row takes the census **at boot, before any governor step**, and then does a *separate*
+explicit `?tier=minimal` re-read, labelling each. The Director's 80-vs-98 disagreement is what happens when
+one census runs late. Stamping census-time tier is cheaper than locking the governor.
+
+### Rows I cannot give a spread for, said plainly
+
+`b35` HUD-slot equality, B32's sweep test, B31's scene-graph black-mesh scan, the B39 nameplate/window
+stacking, and every `#markers` DOM read are **single-sample**: they are structural claims (a value is 6, an
+element is or is not a child of another) and repetition would not change them, but I have not repeated them,
+so no variance is available and none should be assumed. The B32 case shows why that is not complacency: a
+*structural-looking* pixel test there did flip, which is why it now carries three runs and a refusal
+condition instead of one number.
 
 ---
 
