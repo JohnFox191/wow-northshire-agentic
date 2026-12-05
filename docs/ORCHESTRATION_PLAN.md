@@ -127,3 +127,24 @@ needs instead of inheriting a context that may no longer apply.
 `/tmp/opencode/ui-vfx/vfx` mid-run, and their drivers survived only because they had mirrored into
 `/tmp/opencode/laneE-vfx`. Write only inside your own lane's directory, and mirror anything you cannot
 afford to lose into your worktree so it is recoverable from git rather than from `/tmp`.
+
+## Post-gate batch (ordered, with the reason each one waited)
+
+Round 2 measures exactly one SHA — `a391123`. Everything below was **ready or nearly ready during the
+freeze** and deferred by decision. Listing them in one place is the anti-loss measure: three of these were
+raised in the same twenty minutes and any one of them could have been smuggled into the gate by someone
+trying to be helpful.
+
+| # | item | owner | why it waited |
+|---|---|---|---|
+| 1 | **VfxSystem wiring** (B37) — register `VfxSystem`, flame block **after** `game.start()` | `ui-vfx-contract` | `start()`-order-sensitive; one misplaced registration line already produced a `tsc`-clean, build-green **black screen** this round. Merge package: re-anchored diff, shipped-bundle boot proof (forma **and** vfx groups in the scene graph), `gameplay_smoke` 82/82 **on the real wiring**, `vfx_tier_census.json` in the same commit |
+| 2 | **B11 — `gm.keys()` derived from `ABILITIES`** | `gameplay-data` | changes game code; it is the class fix for B36 (drivers stranded by a keymap rebind). "Grep for the literal" rots, "ask the running game" does not |
+| 3 | **GAME-KEY1 — auto-attack toggle out of the GCD gate** (`Combat.ts`) | `gameplay-data` | correct fix, no gate row needs it: `core_loop` now *asserts* `autoAttack === true` and reports `UNMEASURABLE`/`harness` otherwise, so the gate can't be fooled in either direction. Gets its own before/after by re-running the combat rows post-merge |
+| 4 | **Smoke-tool tri-state fps gate** (`tools/gameplay_smoke.cjs:669`) | Director applies, design by `ui-vfx-contract` | harness change mid-run could disturb the runner. Design adopted as specified: `--fps-unmeasurable=<reason>` converts **only** that row to a third result, counted separately; CI/cloud never pass the flag, so forgetting it on a saturated host yields an honest **FAIL**, never a fake pass. **The flag is the seal that makes a silent relabel impossible — stricter, not looser.** Negative test required both ways before it lands |
+| 5 | `Hud.ts` renders from `BAG_CAPACITY` | `ui-vfx-contract` | live edit during the freeze; capacity is 6 so nothing is wrong today, it is drift prevention |
+| 6 | `FormaProps` docstring: `null` now also when `ctx.hf` is absent | Director | comment-only, would have broken the published docs/media-only promise |
+
+**Explicitly declined, with numbers, so Round 3 does not re-propose it:** the `lowFx` flame cap (B37 — peak
+vfx draw calls are **7** at every tier against ~193 per-pose / ~600 scene-total on a **fill-rate**-bound
+gate). Also declined as gate levers: `#6` static `matrixWorld` freeze and `#9` hover-raycast gating, and the
+avatar "162 draws" figure, which was a scene-total misread — the player is **27 draws** per frame.
