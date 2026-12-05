@@ -33,6 +33,12 @@ def load(p: Path):
 def fmt(x, nd=2):
     return "—" if x is None else (f"{x:.{nd}f}" if isinstance(x, float) else str(x))
 
+def clock_of(row: dict) -> str:
+    c = str(row.get("clock") or "?")
+    if c.startswith("ABSENT"):
+        return "wall-clock s (scenario duration_s)"
+    return c[:60]
+
 def wp_summary(z: dict) -> str:
     if not z: return "—"
     parts = []
@@ -135,14 +141,14 @@ def main() -> int:
                 ev = ""
                 if zrec:
                     ev = f"arrive {still_of(zrec,'arrive_still')}, on-foot {still_of(zrec,'onfoot_still')}"
-                L.append(f"| {label} | {short} `{str(b['sha'])[:9]}` {(walk_e or {}).get('row',{}).get('clock','—')} "
+                L.append(f"| {label} | {short} `{str(b['sha'])[:9]}` {clock_of((walk_e or {}).get('row',{}))} "
                          f"| {wp_summary(zrec)} | {ev or '—'} |")
         # mine row
         mne = b["rows"].get("mine")
         mt = (mne or {}).get("tele") or {}
         reach = mt.get("interior_reachable") or mt.get("reached") or {}
         mcell = json.dumps(reach, default=str)[:160] if reach else "—"
-        L.append(f"| echo_ridge_mine | {short} `{str(b['sha'])[:9]}` {(mne or {}).get('row',{}).get('clock','—')} "
+        L.append(f"| echo_ridge_mine | {short} `{str(b['sha'])[:9]}` {clock_of((mne or {}).get('row',{}))} "
                  f"| {mcell} | verdict: {verdict_cell(mne)} |")
     L.append("")
 
@@ -193,18 +199,77 @@ def main() -> int:
             gp = s.get("game_pick") or {}
             hit = gp.get("hit")
             hit_s = (hit or {}).get("type") if isinstance(hit, dict) else hit
+            ta = (s.get("target_after") or {}).get("id") if isinstance(s.get("target_after"), dict) else s.get("target_after")
             det.append(f"#{s.get('n')} @({s.get('click_viewport',[None,None])[0]},{s.get('click_viewport',[None,None])[1]}) "
-                       f"d={fmt(s.get('distance_to_corpse_m'))}m pick={hit_s or 'MISS'} "
+                       f"d={fmt(s.get('distance_to_corpse_m'))}m pick={hit_s or 'MISS'} tgt_after={ta or '-'} "
                        f"e_opened={ (s.get('e_followup') or {}).get('opened') }")
         gate = "GATE PASS" if tal and tal.get("opens", 0) + tal.get("empties", 0) == tal.get("n") and tal.get("n", 0) >= 15 \
             else ("GATE FAIL" if tal else "—")
         km = tal.get("kill_methods") or {}
-        L.append(f"| {short} `{str(b['sha'])[:9]}` {e['row'].get('clock','—')} "
+        L.append(f"| {short} `{str(b['sha'])[:9]}` {clock_of(e['row'])} "
                  f"| {tal.get('opens','—')} | {tal.get('empties','—')} | {tal.get('silents','—')} "
                  f"| {tal.get('n','—')} | {gate}; row {verdict_cell(e)} "
                  f"| real {km.get('real_combat','?')} / gm {km.get('gm_killAll','?')} "
                  f"| {('; '.join(det))[:400] or '—'} |")
     L.append("")
+
+    # ---------- Table C2: centre router rows ----------
+    centre_rows = [(n, e) for n, e in sorted(rows.items()) if n.endswith("-centre")]
+    if centre_rows:
+        L.append("## C2. Deterministic screen-centre router probe (B38 root cause)\n")
+        L.append("One corpse per row; poses 2.9 / 4.5 / 2.9 / 10 m; the click is REAL at the settled "
+                 "corpse pixel; `router` is the game's own Combat.pick answer at that pixel and at "
+                 "dead-centre. Pre-fix expectation: `{type:\"self\"}` at 2.9 m + SILENT.\n")
+        L.append("| build (sha) | pose m | router@corpse_px | router@centre_px | click | chat tail |")
+        L.append("|---|---|---|---|---|---|")
+        for name, e in centre_rows:
+            t = e.get("tele") or {}
+            cp = (t.get("centre_probe") or {})
+            res = cp.get("result") or {}
+            for cr in res.get("rows") or []:
+                rc = json.dumps((cr or {}).get("router_at_corpse_px") or {}, default=str)[:80]
+                rn = json.dumps((cr or {}).get("router_at_centre_px") or {}, default=str)[:80]
+                L.append(f"| {name} `{str(e['row'].get('build_sha',''))[:9]}` | {fmt(cr.get('stand_off_m'))} "
+                         f"| {rc} | {rn} | {cr.get('click_result','—')} "
+                         f"| {('; '.join(cr.get('click_chat_tail') or []))[:70]} |")
+            L.append(f"| **reading** | | {cp.get('reading','—')[:280]} | | | row {verdict_cell(e)} |")
+        L.append("")
+
+    # ---------- Table C3: combat state at spawn (B14 / GAME-KEY1) ----------
+    combat_rows = [(n, e) for n, e in sorted(rows.items())
+                   if ((e.get("tele") or {}).get("combat_state"))]
+    if combat_rows:
+        L.append("## C3. Combat state at spawn and first damage (B14 precondition / GAME-KEY1)\n")
+        L.append("Read BEFORE the driver touches the toggle; this is the quiet-host evidence the "
+                 "load-125 host could not give.\n")
+        L.append("| row (sha) | autoAttack@spawn | gcd@spawn | rage@spawn | damageDealt@spawn | after first damage |")
+        L.append("|---|---|---|---|---|---|")
+        for name, e in combat_rows:
+            cs = (e.get("tele") or {}).get("combat_state") or {}
+            a, b = cs.get("at_spawn") or {}, cs.get("after_first_damage") or {}
+            L.append(f"| {name} `{str(e['row'].get('build_sha',''))[:9]}` | {a.get('autoAttack','—')} "
+                     f"| {fmt(a.get('gcd'),3)} | {fmt(a.get('rage'))} | {fmt(a.get('damageDealt'))} "
+                     f"| {json.dumps(b, default=str)[:130] or '—'} |")
+        L.append("")
+
+    # ---------- Table C4: floaters ----------
+    float_rows = [(n, e) for n, e in sorted(rows.items())
+                  if ((e.get("tele") or {}).get("floaters"))]
+    if float_rows:
+        L.append("## C4. floaters_seen (B12 damage-feedback; ccaf gate)\n")
+        L.append("max `#floaters > *` children over counted rAF frames; the player-hit probe runs "
+                 "under a disclosed gm.aggroAll so the layer is exercised even where swings miss. "
+                 "floaters_seen=0 while hits land = B12, by name.\n")
+        L.append("| row (sha) | swing max | hit-probe max | hits delta | ?text=off | still |")
+        L.append("|---|---|---|---|---|---|")
+        for name, e in float_rows:
+            fl = (e.get("tele") or {}).get("floaters") or {}
+            pr = fl.get("probe") or {}
+            L.append(f"| {name} `{str(e['row'].get('build_sha',''))[:9]}` | {fl.get('seen_swing_max','—')} "
+                     f"| {fl.get('seen_player_hit_max','—')} | {fmt(pr.get('damage_taken_delta'))} "
+                     f"| {'YES' if (e.get('tele') or {}).get('text_off') else 'no'} "
+                     f"| kobold_hit_numbers_*.jpg |")
+        L.append("")
 
     # ---------- walkable summary + notes ----------
     L.append("## Notes\n")
