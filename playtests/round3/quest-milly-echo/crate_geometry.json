@@ -1,0 +1,211 @@
+{
+  "measured_at": "2026-12-05T23:23:29.106Z",
+  "frame": {
+    "vx": 75.80122239623475,
+    "vz": 61.34480481600233,
+    "yaw": 0.23109066719589708,
+    "c": 0.9734171683335759,
+    "s": 0.22903933372554727,
+    "rows": 5,
+    "rowLen": 34,
+    "rowPitch": 2.3,
+    "rowOff": 9.6,
+    "alongMax": 21,
+    "perpMax": 6.669999999999999,
+    "scenery": [
+      {
+        "x": 64.6470068438006,
+        "z": 56.35747332412854
+      },
+      {
+        "x": 72.921052774636,
+        "z": 58.304307660795686
+      },
+      {
+        "x": 81.1950987054714,
+        "z": 60.25114199746284
+      },
+      {
+        "x": 89.46914463630678,
+        "z": 62.19797633413
+      },
+      {
+        "x": 64.12021637623184,
+        "z": 58.59633281129577
+      },
+      {
+        "x": 72.39426230706724,
+        "z": 60.54316714796291
+      },
+      {
+        "x": 80.66830823790264,
+        "z": 62.49000148463006
+      },
+      {
+        "x": 88.94235416873802,
+        "z": 64.43683582129722
+      }
+    ],
+    "yawDeg": 13.24
+  },
+  "constants_from_source": {
+    "ROWS": 5,
+    "ROW_LEN": 34,
+    "ROW_PITCH": 2.3,
+    "ROW_OFF": 9.6
+  },
+  "crates": [
+    {
+      "id": "portal_-89",
+      "x": 8,
+      "z": -89,
+      "y": -0.43,
+      "slope": 0.089,
+      "along": -100.43,
+      "perp": -130.82,
+      "dRow": 126.22,
+      "nearestRow": 0,
+      "insideFence": false,
+      "dScenery": 156.01,
+      "roadClear": -2.32,
+      "riverClear": 21.88,
+      "walkable": true,
+      "idLabel": "portal_-89",
+      "canopy": false,
+      "flags": [
+        "OUTSIDE-FENCE",
+        "CRATES-TOO-CLOSE"
+      ],
+      "nearestCrate": 2
+    },
+    {
+      "id": "portal_-91",
+      "x": 8,
+      "z": -91,
+      "y": -0.06,
+      "slope": 0.278,
+      "along": -100.89,
+      "perp": -132.77,
+      "dRow": 128.17,
+      "nearestRow": 0,
+      "insideFence": false,
+      "dScenery": 157.87,
+      "roadClear": -1.5,
+      "riverClear": 21.72,
+      "walkable": true,
+      "idLabel": "portal_-91",
+      "canopy": false,
+      "flags": [
+        "OUTSIDE-FENCE",
+        "CRATES-TOO-CLOSE"
+      ],
+      "nearestCrate": 2
+    },
+    {
+      "id": "portal_-85",
+      "x": 8,
+      "z": -85,
+      "y": -0.43,
+      "slope": 0.016,
+      "along": -99.52,
+      "perp": -126.93,
+      "dRow": 122.33,
+      "nearestRow": 0,
+      "insideFence": false,
+      "dScenery": 152.29,
+      "roadClear": -1.58,
+      "riverClear": 22.2,
+      "walkable": true,
+      "idLabel": "portal_-85",
+      "canopy": false,
+      "flags": [
+        "OUTSIDE-FENCE"
+      ],
+      "nearestCrate": 4
+    },
+    {
+      "id": "campsouth",
+      "x": -14,
+      "z": -72,
+      "y": -0.31,
+      "slope": 0.009,
+      "along": -117.96,
+      "perp": -109.23,
+      "dRow": 104.63,
+      "nearestRow": 0,
+      "insideFence": false,
+      "dScenery": 150.54,
+      "roadClear": 15.81,
+      "riverClear": 45.15,
+      "walkable": true,
+      "idLabel": "campsouth",
+      "canopy": false,
+      "flags": [
+        "OUTSIDE-FENCE",
+        "NEXT-CRATE-HARD-TO-FIND"
+      ],
+      "nearestCrate": 25.55
+    },
+    {
+      "id": "campb",
+      "x": 30,
+      "z": -78,
+      "y": -4.46,
+      "slope": 0.211,
+      "along": -76.5,
+      "perp": -125.15,
+      "dRow": 120.55,
+      "nearestRow": 0,
+      "insideFence": false,
+      "dScenery": 138.75,
+      "roadClear": 21.33,
+      "riverClear": 0.83,
+      "walkable": true,
+      "idLabel": "campb",
+      "canopy": false,
+      "flags": [
+        "OUTSIDE-FENCE",
+        "IN-RIVER",
+        "NEXT-CRATE-HARD-TO-FIND"
+      ],
+      "nearestCrate": 23.09
+    }
+  ],
+  "defects": [
+    {
+      "id": "portal_-89",
+      "flags": [
+        "OUTSIDE-FENCE",
+        "CRATES-TOO-CLOSE"
+      ]
+    },
+    {
+      "id": "portal_-91",
+      "flags": [
+        "OUTSIDE-FENCE",
+        "CRATES-TOO-CLOSE"
+      ]
+    },
+    {
+      "id": "portal_-85",
+      "flags": [
+        "OUTSIDE-FENCE"
+      ]
+    },
+    {
+      "id": "campsouth",
+      "flags": [
+        "OUTSIDE-FENCE",
+        "NEXT-CRATE-HARD-TO-FIND"
+      ]
+    },
+    {
+      "id": "campb",
+      "flags": [
+        "OUTSIDE-FENCE",
+        "IN-RIVER",
+        "NEXT-CRATE-HARD-TO-FIND"
+      ]
+    }
+  ]
+}
