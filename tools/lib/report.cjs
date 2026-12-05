@@ -504,6 +504,9 @@ function buildResultsJson({ round, meta, results, telemetry }) {
     dryRun: !!t.dryRun,
     buildCommit: meta.git && meta.git.commit,
     branch: meta.git && meta.git.branch,
+    // Build class per the container-wide SHA/build-class policy: verdicts are meant to be produced on
+    // a merged SHA; a feature-branch build is labelled so nobody mistakes a lane artifact for a merge.
+    buildClass: (() => { const b = (meta.git && meta.git.branch) || ''; if (b === 'main' || b === 'master') return 'merged-SHA'; return meta.git && meta.git.commit ? 'branch-build' : 'lane-bundle'; })(),
     root: meta.root,
     url: meta.url,
     serverCmd: meta.serverCmd,

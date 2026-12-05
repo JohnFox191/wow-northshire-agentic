@@ -8,6 +8,8 @@ Evidence runs on this host (SwiftShader, viewport 1280×720, renderer `ANGLE (Go
 - `playtests/harness_sabotage/` — **B26 negative test** (`--sabotage-tap`) → `UNMEASURABLE` (exit 2), catalog **not walked**, proof `00_unmeasurable_abort.jpg`.
 - `playtests/harness_v2/` — B26 authoritative run (precondition PASS, throws→`UNMEASURED`).
 
+**Build class** (container policy: every artifact records its SHA + class): all three runs above are `branch-build` class, produced on `harness-hardening-v2` (delta on `origin/main`) and stamped with `buildCommit`+`branch`+`buildClass` in each `results.json`. Verdicts on a **merged SHA** are the Director's Round-2 re-run; `selftest`-class artifacts are `lane bundle` and owned by other lanes.
+
 > ⚠️ **Host FPS is inadmissible.** This container's load average at sample time was **73–84** (24 cores, ~6+ live SwiftShader chromiums each at 340–380 % CPU). Per the Director's measurement-integrity ruling, **any wall-clock or FPS-derived number from this host is inadmissible** unless load < ~12. See *Measurement clocks & admissibility* for which rows are load-independent (admissible) vs load-derived (inadmissible). The **game defects** below are judged from load-independent pixels/DOM/events and stand; the **FPS/walk/cadence** results are environment artifacts, not verdicts.
 
 Mechanism shorthand: `h.recEvents(...)` reads the S1 `window.__rec` bus recorder (`tools/lib/record.cjs`); `probe.*` are read-only `window.__hfp` in-page probes (`tools/lib/probe.cjs`); `h.domState()` = `probe.domState` panel/rect/text snapshot; `h.measureShot` → `evidence.measureShots` → `record.measureShotS4` runs ImageMagick `standard_deviation` (`util.imageMetrics`, σ rescaled to the 0..255 luminance scale) + `colorPixels` counts; `h.walker.*` is the closed-loop steering in `tools/lib/walk.cjs`; `h.settleFrames(n)` waits on **counted rAF frames** (B23).
@@ -48,7 +50,7 @@ Verdict precedence (harness finalize): `DEGRADED(env)` › `DEGRADED(evidence)` 
 Machine-readable so `round2 --diff-round1` diffs reliably. Keys:
 ```
 schema, round, exitIntent, exitCode, startedAt, finishedAt, durationSec, timeScale, dryRun,
-buildCommit, branch, root, url, serverCmd, webglRenderer,
+buildCommit, branch, buildClass(lane-bundle|branch-build|merged-SHA), root, url, serverCmd, webglRenderer,
 p0{total,bad,met,unmeasured}, precondition{recPresent,tapAttached,eventCount,eventCountRequired,
   rafFrames,rafFramesRequired,rafWindowMs,eventWindowMs,trigger,saveIsolation,saveReason,reasons[],pass},
 sabotageTap, sentinels[], seamGaps,

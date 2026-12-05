@@ -685,6 +685,7 @@ class Harness {
     U.writeJson(path.join(this.outDir, 'results.json'), {
       schema: 'wow-round-results/1', round: this.round, exitIntent: 'UNMEASURABLE', exitCode: 2,
       startedAt: telemetry.startedAt, finishedAt, buildCommit: this.git && this.git.commit, branch: this.git && this.git.branch,
+      buildClass: ((this.git && this.git.branch) === 'main' || (this.git && this.git.branch) === 'master') ? 'merged-SHA' : 'branch-build',
       root: this.root, url: this.url, precondition: checks, sabotageTap: !!this.sabotageTap,
       p0: { total: 0, bad: 0, met: false, unmeasured: 0 }, counts: {}, counters: {}, tests: [],
       harnessNotes: telemetry.harnessNotes,
