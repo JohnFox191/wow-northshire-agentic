@@ -89,4 +89,27 @@ screen, densifying to 25 NPCs at the abbey plaza). World-side merging alone cann
 
 The cloud BASELINE-vs-AFTER fps table is appended below when the referee reports.
 
+## 6. Where the frame time actually goes (`tools/perf/probe_cost.cjs`, spawn_vista, 6 s)
+
+A runtime isolation experiment (each variable disabled in-page, fps measured the honest
+way). Numbers are under the contended local box but the **ratios** are the point:
+
+| condition | fps | what it isolates |
+|---|---|---|
+| as-is (optimised build) | 4.7 | baseline |
+| **rendering OFF** (loop still runs) | **58.9** | game logic / systems / AI / input / movement |
+| internal render scale 0.55 | ~8 | pixel/fill cost |
+| everything OFF (empty scene) | ~54 | fixed loop floor |
+
+Conclusions that shape the fix:
+* **Game systems are ~free.** With drawing disabled the whole update loop hits ~59 fps, so
+  input/physics/AI/VFX-update/movement cost is negligible. No need to budget systems — the
+  `?debug` HUD "sys" number is effectively zero frame time.
+* **Roughly 45% of frame time is pixels** (halving internal resolution buys ~1.6×, floor
+  ~8 fps) → the governor's `renderScale` knob, but capped: pixel work alone cannot reach 10.
+* **Roughly 55% is per-object draw/traversal/program cost** — exactly what the flat-merges,
+  instancing, far-plane cull and dressing `setTier` attack. This is why world merging + a
+  real multi-lever governor (not viewport scaling) was the correct target, and why the
+  off-limits entity draw calls are the binding constraint on the dense scenes.
+
 <!-- CLOUD_PAIR_TABLE_PLACEHOLDER -->
