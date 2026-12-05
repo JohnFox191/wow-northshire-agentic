@@ -86,9 +86,9 @@ const STYLE = `
 #tooltip .tt-kv b { color: #f0e6cc; font-weight: bold; }
 #tooltip .tt-kv span { color: #9d9683; }
 #tooltip .tt-price { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 11px; color: #b8ae94; }
-#tooltip .tt-price .tt-coins { margin-left: auto; color: #f0e6cc; }
+#tooltip .tt-price .tt-amt { color: #f0e6cc; }
 #tooltip .tt-coin {
-  display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 2px 0 5px;
+  display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 3px 0 3px;
   vertical-align: -1px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.85), 0 0 0 1px rgba(0,0,0,.6);
 }
 #tooltip .tt-coin.g { background: radial-gradient(circle at 34% 30%, #ffefad, #d8b13c 58%, #7a5a12); }
@@ -141,16 +141,15 @@ function statLines(stats: string): string {
   return out.join('');
 }
 
-/** Gold/Silver/Copper chips + the same amount spelled out by fmtMoney (Runtime.ts). */
+/**
+ * The sell row: the amount spelled by fmtMoney (Runtime.ts) with a gold/silver/copper coin
+ * glyph after each denomination — CSS-only coins, no image assets.
+ */
+const COIN_GLYPH: Record<string, string> = { Gold: 'g', Silver: 's', Copper: 'c' };
 function priceRow(copper: number, label: string): string {
-  const g = Math.floor(copper / 10000);
-  const s = Math.floor((copper % 10000) / 100);
-  const c = Math.floor(copper % 100);
-  const chips: string[] = [];
-  if (g) chips.push(`${g}<span class="tt-coin g"></span>`);
-  if (s) chips.push(`${s}<span class="tt-coin s"></span>`);
-  if (c || !chips.length) chips.push(`${c}<span class="tt-coin c"></span>`);
-  return `<div class="tt-price"><span>${label}</span><span class="tt-coins" title="${fmtMoney(copper)}">${chips.join(' ')}</span></div>`;
+  const shown = fmtMoney(copper).replace(/(Gold|Silver|Copper)/g,
+    (_m, k: string) => `${k}<span class="tt-coin ${COIN_GLYPH[k]}"></span>`);
+  return `<div class="tt-price"><span>${label}</span><span class="tt-amt">${shown}</span></div>`;
 }
 
 /** Build/locate the shared tooltip element + inject this file's stylesheet. Idempotent. */

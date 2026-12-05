@@ -37,6 +37,7 @@ const STYLE_ID = 'character-panel-style';
 
 let installed = false;
 let panel: HTMLElement | null = null;
+let statsCol!: HTMLElement;
 let open = false;
 
 // fill targets — populated by buildPanel()
@@ -82,7 +83,7 @@ const slotNodes = new Map<string, HTMLElement>();
 
 const CSS = `
 #character-panel {
-  position: absolute; top: 88px; left: 292px; width: 470px; padding-bottom: 6px; z-index: 20;
+  position: absolute; top: 84px; left: 396px; width: 470px; padding-bottom: 6px; z-index: 20;
   pointer-events: none; font: 12px/1.45 "Verdana", "Segoe UI", sans-serif; color: #e8dcc0;
   background: linear-gradient(180deg, #2b1f13 0%, #221709 14%, #170f07 100%);
   border: 1px solid #7a5a2c; border-radius: 4px; text-shadow: 0 1px 1px #000;
@@ -146,7 +147,7 @@ const CSS = `
 #character-panel .cp-coin.c { background: radial-gradient(circle at 34% 30%, #f0b98a, #b06a35 58%, #5d3316); }
 
 /* ---- the paper-doll ---- */
-#character-panel .cp-doll { position: relative; flex: 0 0 auto; width: 192px; height: 228px; }
+#character-panel .cp-doll { position: relative; flex: 0 0 auto; width: 192px; height: 228px; margin-bottom: 18px; }
 #character-panel .cp-form {
   position: absolute; left: 52px; top: 40px; width: 84px; height: 186px; opacity: .5;
   background: linear-gradient(180deg, rgba(150,120,72,.22), rgba(70,52,26,.10));
@@ -161,7 +162,7 @@ const CSS = `
   box-shadow: inset 0 0 0 1px rgba(201,161,60,.22), inset 0 0 8px rgba(0,0,0,.85);
 }
 #character-panel .cp-slot:hover { box-shadow: inset 0 0 0 2px #ffd100, 0 0 6px rgba(255,209,0,.35); }
-#character-panel .cp-slot.filled { background-image: none; }
+#character-panel .cp-slot.filled { background-image: none; background-size: contain; background-repeat: no-repeat; }
 #character-panel .cp-slot .cp-lab {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   font-size: 9px; color: #6c5d40; letter-spacing: .02em; text-align: center;
@@ -174,7 +175,13 @@ const CSS = `
   background: linear-gradient(180deg, #ffe98a, #c9a13c);
 }
 #character-panel .cp-legend {
-  display: flex; align-items: center; gap: 5px; margin-top: 5px; color: #8a7a58; font-size: 9.5px;
+  position: absolute; left: 0; bottom: -15px; width: 192px;
+  display: flex; align-items: center; gap: 5px; color: #8a7a58; font-size: 9.5px;
+}
+#character-panel .cp-tick-lg {
+  flex: 0 0 auto; width: 12px; height: 12px; line-height: 11px; text-align: center;
+  font-size: 9px; font-weight: bold; color: #20140a; text-shadow: none;
+  border: 1px solid #000; border-radius: 2px; background: linear-gradient(180deg, #ffe98a, #c9a13c);
 }
 #character-panel .cp-foot {
   margin: 8px 10px 0; padding-top: 5px; border-top: 1px solid #4a3a1c;
@@ -262,7 +269,7 @@ function hoverStat(node: HTMLElement, title: string, rows: () => [string, string
 }
 
 function statRow(label: string, valueCls: string, tip: () => [string, string][], desc?: string): HTMLElement {
-  const r = el('div', 'cp-row', panel as HTMLElement);
+  const r = el('div', 'cp-row', statsCol);
   el('span', 'cp-k', r, label);
   const v = el('span', `cp-v${valueCls ? ` ${valueCls}` : ''}`, r, '—');
   hoverStat(r, label, tip, desc);
@@ -351,24 +358,15 @@ function buildDoll(parent: HTMLElement): void {
       if (id) showItemTooltip(id, { note: 'In Bags — not equipped' });
       else showInfoTooltip(`${def.label} — Empty`, [
         ['Socket', def.label],
-        ['In this socket', 'Nothing'],
-        ['Carried in bags', bagItemFor(def.key) ? 'yes' : 'nothing that fits'],
-      ]);
+        ['Worn here', 'Nothing'],
+        ['Bag items that fit', 'None'],
+      ], 'A B tick means an item is carried in your bags, not worn.');
     });
     node.addEventListener('mouseleave', () => hideTooltip());
   }
   const legend = el('div', 'cp-legend', doll);
-  legend.style.position = 'absolute';
-  legend.style.left = '0';
-  legend.style.bottom = '-16px';
-  legend.style.width = '192px';
-  const tick = el('span', 'cp-tick', legend, 'B');
-  tick.style.position = 'static';
-  tick.style.borderRadius = '2px';
-  tick.style.border = '1px solid #000';
-  tick.style.display = 'inline-block';
-  tick.style.lineHeight = '11px';
-  legend.appendChild(document.createTextNode(' = carried in your bags, never worn'));
+  el('span', 'cp-tick-lg', legend, 'B');
+  el('span', '', legend, '= carried in your bags, never worn');
 }
 
 function buildPanel(game: Game): void {
@@ -384,7 +382,8 @@ function buildPanel(game: Game): void {
   closeBtn.addEventListener('click', () => close());
 
   const body = el('div', 'cp-body-row', panel);
-  const stats = el('div', 'cp-stats', body);
+  statsCol = el('div', 'cp-stats', body);
+  const stats = statsCol;
 
   const id = el('div', 'cp-id', stats);
   const portrait = el('div', 'cp-portrait', id);
@@ -418,6 +417,10 @@ function buildPanel(game: Game): void {
     ['Critical hits', `${RT.combat?.stats.crits ?? 0}`],
     ['Damage taken', `${RT.combat?.stats.damageTaken ?? 0}`],
   ], 'Life-long totals from the live combat system.');
+  takenEl = statRow('Damage Taken', '', () => [
+    ['Total taken', `${RT.combat?.stats.damageTaken ?? 0}`],
+    ['Damage dealt', `${RT.combat?.stats.damageDealt ?? 0}`],
+  ]);
   killsEl = statRow('Kills', '', () => [
     ['Monsters slain', `${RT.combat?.stats.kills ?? 0}`],
     ['Mobs alive nearby', `${(RT.enemy?.mobs ?? []).filter((m) => m.alive).length}`],
@@ -442,6 +445,7 @@ function buildPanel(game: Game): void {
     ['General capacity', `${BAG_CAPACITY}`],
     ['Free', `${Math.max(0, BAG_CAPACITY - bagUsed())}`],
   ], 'Quest items and chosen rewards ride in their own Classic bags.');
+  el('div', 'cp-sec', stats, 'Experience');
   const xpWrap = el('div', 'cp-xp', stats);
   xpTextEl = el('div', 'cp-k', xpWrap, '');
   const xpBar = el('div', 'cp-bar xp', xpWrap);
