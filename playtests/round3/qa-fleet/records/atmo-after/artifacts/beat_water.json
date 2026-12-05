@@ -1,0 +1,407 @@
+{
+  "beat": "water",
+  "build": "fc1326a",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "out": {
+    "feature": "§5 water / waterfall / Elwynn lighting",
+    "prep": {
+      "palette_at_river": {
+        "meshes": {
+          "terrain": {
+            "count": 1,
+            "colors": [
+              "#ffffff"
+            ],
+            "emissive": "#000000",
+            "opacity": 1
+          },
+          "riverWater": {
+            "count": 1,
+            "colors": [
+              "#cfe4ee"
+            ],
+            "emissive": "#000000",
+            "opacity": 0.9
+          },
+          "river": {
+            "count": 24,
+            "colors": [
+              "#cfe4ee",
+              "#f2fbff",
+              "#ffffff",
+              "#d8c8a8",
+              "#e8f2e6"
+            ],
+            "emissive": "#000000",
+            "opacity": 1
+          },
+          "waterfall": {
+            "count": 17,
+            "colors": [
+              "#b4a591",
+              "#a89b88",
+              "#bfb09a",
+              "#b7a994",
+              "#ac9e8b",
+              "#b0a28e",
+              "#b9ab95",
+              "#b2a48f",
+              "#a29683"
+            ],
+            "emissive": "#2e3133",
+            "opacity": 1
+          },
+          "grass": {
+            "count": 1,
+            "colors": [
+              "#4f6b34"
+            ],
+            "emissive": "#000000",
+            "opacity": 1
+          }
+        },
+        "lights": {
+          "directional": {
+            "color": "#ffd9a2",
+            "intensity": 1.58,
+            "count": 1,
+            "pos": [
+              -88,
+              74,
+              -80
+            ]
+          },
+          "hemisphere": {
+            "color": "#9fc4e8",
+            "intensity": 0.9,
+            "count": 1
+          },
+          "ambient": {
+            "color": "#f3e7cb",
+            "intensity": 0.66,
+            "count": 1
+          },
+          "point": {
+            "color": "#ffd100",
+            "intensity": 0,
+            "count": 4
+          }
+        },
+        "fog": {
+          "color": "#e6d9b6",
+          "density": 0.004
+        },
+        "sky": "#ffffff"
+      }
+    },
+    "audio_capture": {
+      "tap": {
+        "taps": 1,
+        "stream": true,
+        "tracks": 1,
+        "ctx_states": [
+          "running"
+        ],
+        "sample_rates": [
+          44100
+        ],
+        "media_recorder": true,
+        "err": null
+      },
+      "recorder_start": {
+        "ok": true,
+        "mime": "audio/webm;codecs=opus"
+      },
+      "sync_offset_ms": -397,
+      "recorder_stop": {
+        "ok": true,
+        "bytes": 150571,
+        "mime": "audio/webm;codecs=opus",
+        "record_s": 12.48,
+        "file": "audio/water.webm"
+      }
+    },
+    "audio_level_at_end": {
+      "rms": 0.12459,
+      "peak": 0.38022
+    },
+    "audio_build": {
+      "present": true,
+      "debug_state": {
+        "enabled": true,
+        "muted": false,
+        "ctx": "running",
+        "bars": 4,
+        "music": 0.55,
+        "beds": true,
+        "headless": false,
+        "reverb": true,
+        "ring": true,
+        "pending": 0,
+        "gains": {
+          "master": 0.9,
+          "music": 0.55,
+          "amb": 0.3,
+          "sfx": 0.9
+        },
+        "lastCue": "boot",
+        "cues": {
+          "boot": 1
+        }
+      }
+    },
+    "notes": {
+      "pans": [
+        {
+          "label": "river-at-bridge",
+          "off": 0.02,
+          "base_yaw": 0.547,
+          "swing_deg": 36.7,
+          "steps": 7
+        },
+        {
+          "label": "waterfall",
+          "off": 7.18,
+          "base_yaw": 3.096,
+          "swing_deg": 29.8,
+          "steps": 7
+        }
+      ],
+      "palette_at_river": {
+        "meshes": {
+          "terrain": {
+            "count": 1,
+            "colors": [
+              "#ffffff"
+            ],
+            "emissive": "#000000",
+            "opacity": 1
+          },
+          "riverWater": {
+            "count": 1,
+            "colors": [
+              "#cfe4ee"
+            ],
+            "emissive": "#000000",
+            "opacity": 0.9
+          },
+          "river": {
+            "count": 24,
+            "colors": [
+              "#cfe4ee",
+              "#f2fbff",
+              "#ffffff",
+              "#d8c8a8",
+              "#e8f2e6"
+            ],
+            "emissive": "#000000",
+            "opacity": 1
+          },
+          "waterfall": {
+            "count": 17,
+            "colors": [
+              "#b4a591",
+              "#a89b88",
+              "#bfb09a",
+              "#b7a994",
+              "#ac9e8b",
+              "#b0a28e",
+              "#b9ab95",
+              "#b2a48f",
+              "#a29683"
+            ],
+            "emissive": "#2e3133",
+            "opacity": 1
+          },
+          "grass": {
+            "count": 1,
+            "colors": [
+              "#4f6b34"
+            ],
+            "emissive": "#000000",
+            "opacity": 1
+          }
+        },
+        "lights": {
+          "directional": {
+            "color": "#ffd9a2",
+            "intensity": 1.58,
+            "count": 1,
+            "pos": [
+              -88,
+              74,
+              -80
+            ]
+          },
+          "hemisphere": {
+            "color": "#9fc4e8",
+            "intensity": 0.9,
+            "count": 1
+          },
+          "ambient": {
+            "color": "#f3e7cb",
+            "intensity": 0.66,
+            "count": 1
+          },
+          "point": {
+            "color": "#ffd100",
+            "intensity": 0,
+            "count": 4
+          }
+        },
+        "fog": {
+          "color": "#e6d9b6",
+          "density": 0.004
+        },
+        "sky": "#ffffff"
+      },
+      "palette_at_falls": {
+        "meshes": {
+          "terrain": {
+            "count": 1,
+            "colors": [
+              "#ffffff"
+            ],
+            "emissive": "#000000",
+            "opacity": 1
+          },
+          "riverWater": {
+            "count": 1,
+            "colors": [
+              "#cfe4ee"
+            ],
+            "emissive": "#000000",
+            "opacity": 0.9
+          },
+          "river": {
+            "count": 24,
+            "colors": [
+              "#cfe4ee",
+              "#f2fbff",
+              "#ffffff",
+              "#d8c8a8",
+              "#e8f2e6"
+            ],
+            "emissive": "#000000",
+            "opacity": 1
+          },
+          "waterfall": {
+            "count": 17,
+            "colors": [
+              "#b4a591",
+              "#a89b88",
+              "#bfb09a",
+              "#b7a994",
+              "#ac9e8b",
+              "#b0a28e",
+              "#b9ab95",
+              "#b2a48f",
+              "#a29683"
+            ],
+            "emissive": "#2e3133",
+            "opacity": 1
+          },
+          "grass": {
+            "count": 1,
+            "colors": [
+              "#4f6b34"
+            ],
+            "emissive": "#000000",
+            "opacity": 1
+          }
+        },
+        "lights": {
+          "directional": {
+            "color": "#ffd9a2",
+            "intensity": 1.58,
+            "count": 1,
+            "pos": [
+              -88,
+              74,
+              -80
+            ]
+          },
+          "hemisphere": {
+            "color": "#9fc4e8",
+            "intensity": 0.9,
+            "count": 1
+          },
+          "ambient": {
+            "color": "#f3e7cb",
+            "intensity": 0.66,
+            "count": 1
+          },
+          "point": {
+            "color": "#ffd100",
+            "intensity": 0,
+            "count": 4
+          }
+        },
+        "fog": {
+          "color": "#e6d9b6",
+          "density": 0.004
+        },
+        "sky": "#ffffff"
+      },
+      "water_mesh_found": [
+        "riverWater",
+        "river",
+        "waterfall"
+      ],
+      "fps_samples": [
+        60,
+        60,
+        60
+      ]
+    },
+    "marks": {
+      "start": 0,
+      "end": 12.48,
+      "still": 10.18
+    },
+    "raf_stalls": [],
+    "audio_level_final": {
+      "rms": 0.1182,
+      "peak": 0.38022
+    },
+    "capture": {
+      "frames": 55,
+      "fps_capture": 4.5,
+      "fps_capture_raw": 4.48,
+      "fps_basis": "cdp_frame_timestamps",
+      "capture_s": 12.1
+    },
+    "window": {
+      "start": 0,
+      "end": 12.48,
+      "note": null
+    },
+    "encode": {
+      "ok": false,
+      "encode_error": "no crf produced an mp4 under the size cap",
+      "attempts": [
+        {
+          "crf": 28,
+          "error": "Error: Command failed: ffmpeg -hide_banner -loglevel error -y -framerate 4.5 -i \"/tmp/qa3rec/water/frame_%04d.jpg\" -ss 0.00 -t 12.48 -c:v li"
+        },
+        {
+          "crf": 30,
+          "error": "Error: Command failed: ffmpeg -hide_banner -loglevel error -y -framerate 4.5 -i \"/tmp/qa3rec/water/frame_%04d.jpg\" -ss 0.00 -t 12.48 -c:v li"
+        },
+        {
+          "crf": 32,
+          "error": "Error: Command failed: ffmpeg -hide_banner -loglevel error -y -framerate 4.5 -i \"/tmp/qa3rec/water/frame_%04d.jpg\" -ss 0.00 -t 12.48 -c:v li"
+        },
+        {
+          "crf": 34,
+          "error": "Error: Command failed: ffmpeg -hide_banner -loglevel error -y -framerate 4.5 -i \"/tmp/qa3rec/water/frame_%04d.jpg\" -ss 0.00 -t 12.48 -c:v li"
+        },
+        {
+          "crf": 36,
+          "error": "Error: Command failed: ffmpeg -hide_banner -loglevel error -y -framerate 4.5 -i \"/tmp/qa3rec/water/frame_%04d.jpg\" -ss 0.00 -t 12.48 -c:v li"
+        }
+      ]
+    },
+    "beat_wall_s": 16.3
+  }
+}

@@ -108,13 +108,19 @@ def motion_line(beat: str, b: dict) -> str:
                 f"{s.get('said_empty_count', 'unmeasured')}, first_attempt_opened={s.get('first_attempt_opened')}, "
                 f"E-key control visible={((n.get('control_e_key') or {}).get('visible'))}")
     if beat == "defias":
+        rule = n.get("discrimination_rule") or {}
         return ("head-on close-up of a live Defias thug, 5 orbit stops and a strafe past, the head census re-run at "
                 f"every stop: double_headwear in any sample={g('double_headwear_in_any_sample')} (every sample="
-                f"{g('double_headwear_in_every_sample')}); procedural bandana vertexes in the head window "
-                f"{n.get('bandana_head_vertex_counts')} of the ONE merged geometry (Human.ts:146-148 bakes the boxes "
-                f"at y1.53/1.60/1.73), crown-wrap band y1.65-1.80 {n.get('crown_wrap_vertex_counts')}; Forma hood "
-                f"named child present {n.get('hood_child_present')} (names {json.dumps(n.get('hood_child_names'))}); "
-                f"closest camera-to-mob {g('closest_camera_to_mob_m')} m, subject "
+                f"{g('double_headwear_in_every_sample')}). Bandana counted by COLOUR on the ONE merged vertex-coloured "
+                f"geometry — authored hex {json.dumps(rule.get('authored_bandana_hex_for_this_mob'))} at the three "
+                f"shades Human.ts:145-147 applies, tolerance {rule.get('match_tolerance_per_channel')}/channel in "
+                f"linear-sRGB, head window {rule.get('head_window_y')} x mob scale, crown band "
+                f"{rule.get('crown_band_y')}: matched vertexes on body {n.get('bandana_vertexes_whole_body')}, in the "
+                f"head window {n.get('bandana_vertexes_head_window')}, in the crown band "
+                f"{n.get('bandana_vertexes_crown_band')}; colour map matched anything at all "
+                f"{n.get('colour_map_matched_in_sample')}. Forma hood read as the NAMED child CharacterGear.ts:73 "
+                f"mounts: present {n.get('hood_child_present')} (names {json.dumps(n.get('hood_child_names'))}). "
+                f"Closest camera-to-mob {g('closest_camera_to_mob_m')} m, subject "
                 f"{json.dumps((n.get('subject') or {}).get('kind'))}")
     return f"beat {beat}: {len(json.dumps(n))} bytes of telemetry"
 
@@ -174,11 +180,15 @@ def verdict_inputs(beat: str, b: dict) -> dict:
                 "rule": "FIXED if every in-bounds attempt opened a window or SAID something (a silent drop is "
                         "NOT FIXED); a looted corpse answering 'Empty.' is shipped behaviour, not a defect"}
     if beat == "defias":
+        rule = n.get("discrimination_rule") or {}
         return {"double_headwear_in_any_sample": n.get("double_headwear_in_any_sample"),
                 "double_headwear_in_every_sample": n.get("double_headwear_in_every_sample"),
-                "bandana_head_vertex_counts": n.get("bandana_head_vertex_counts"),
-                "crown_wrap_vertex_counts": n.get("crown_wrap_vertex_counts"),
+                "bandana_vertexes_whole_body": n.get("bandana_vertexes_whole_body"),
+                "bandana_vertexes_head_window": n.get("bandana_vertexes_head_window"),
+                "bandana_vertexes_crown_band": n.get("bandana_vertexes_crown_band"),
+                "colour_map_matched_in_sample": n.get("colour_map_matched_in_sample"),
                 "hood_child_present": n.get("hood_child_present"),
+                "authored_bandana_hex": rule.get("authored_bandana_hex_for_this_mob"),
                 "closest_camera_to_mob_m": n.get("closest_camera_to_mob_m"),
                 "rule": "NOT FIXED while a sample shows BOTH red bandana vertexes in the head window AND the named "
                         "gear_bandana child; FIXED when the vertex counts fall to 0 with the hood still mounted. The "
