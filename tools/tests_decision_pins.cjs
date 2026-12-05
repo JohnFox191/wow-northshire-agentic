@@ -14,7 +14,9 @@
  * PIN B — the framing rule itself (Director's five-row table), as committed assertions: an
  *         absent card must yield UNKNOWN, never agreement; equal props at different tiers are
  *         DIFFERENT (tier carries renderScale). Prose adoption is not the rule; this pin is.
- * PIN C — the pose-card ledger: projectUiState's exact 13-name key set, and the anti-re-inlining
+ * PIN C — the pose-card ledger: projectUiState's exact key set (SIZE PRINTED AT RUNTIME
+ *  by C1 — this file does not restate it, per the least-verified-number rule: metadata a
+ *  suite could pin but prose cannot), and the anti-re-inlining
  *         wiring check that shot() calls it (a re-inlined copy would drift from the pin silently).
  *
  * Exit: 0 all pins hold · 1 a pin fails (a decision has been quietly undone) · 2 a dependency
@@ -63,7 +65,8 @@ const path = require('path');
   }
 }
 
-// ── PIN B: the framing rule, five branches (Director's verified table) ───────────────────────
+// ── PIN B: the framing rule, one row per branch (Director's five-row table is the seed; the
+//    suite's own print counts them, this comment will not) ──────────────────────────────────
 {
   const card = (t, v, b) => ({ poseFacts: { tier: t, urlTier: null, forma: { placed: v, visible: v } }, buildCommit: b || 'abcdef123' });
   const rows = [

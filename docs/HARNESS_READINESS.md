@@ -320,8 +320,10 @@ level (the death sabotage proved the capture GATE, not the thresholds). Fix shap
 were EXTRACTED from the inline executors into shipped pure functions (`exposureDefect`,
 `b3BlackDefects` in tests_round1.cjs — single home for DARK_MEAN/FLAT_STD/voidblack floors), the
 graded rows now CALL them, and the falsifier drives the same shipped pipeline
-(`record.measureShotS4`: real σ/mean + the real voidblack recipe) over six labeled frames. Matrix
-green (exit 0): the B3 alive still and the revived combat frame stay silent under both predicates
+(`record.measureShotS4`: real σ/mean + the real voidblack recipe) over its labeled frames —
+case and assertion counts are printed by the suite itself, not restated here, because prose that
+re-cites a tool's own count is the least-verified number in the project (Director rule, 2026-12-06;
+the README `22 claims` incident). Observed green at the commit that added this section: the B3 alive still and the revived combat frame stay silent under both predicates
 (the PASSes are the claims under test); the legacy-pose FAIL frame, the death-screen mine,
 synthetic xc:black and synthetic xc:gray50 all fire. Three numbers worth keeping: gray50 fires
 **only** on the σ floor (mean=50% is legal, σ=0 is not — the floor catches what mean cannot);
