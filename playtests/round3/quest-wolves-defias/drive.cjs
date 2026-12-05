@@ -420,6 +420,15 @@ const EV = {
     const q = (b || []).find((x) => x.internal === internal);
     return q ? q.status : null;
   };
+  /** A one-item objective reads `Garrick's Head (done)` once QuestSystem has counted it, not
+   *  `(1/1)` — counting only the digits version made the g4 run loot the head off Garrick's real
+   *  corpse and then still call gm.addBag, i.e. it discredited its own best evidence. */
+  const objDone = (t) => {
+    if (!t) return false;
+    if (/\(done\)/i.test(t)) return true;
+    const m = /\((\d+)\/(\d+)\)/.exec(t);
+    return !!(m && Number(m[1]) >= Number(m[2]));
+  };
   const objText = async (internal) => {
     const qs = await page.evaluate(() => (window.__WOW_DEBUG__ ? window.__WOW_DEBUG__.state().quests : []));
     const q = (qs || []).find((x) => x.internal === internal);
@@ -884,7 +893,7 @@ const EV = {
         const taken = await lootNearest();
         headLoot.push({ corpse: c.kind, taken });
         const o = await objText('bounty_garrick_padfoot');
-        if (parseInt((o || '').match(/\((\d+)/) ? (o || '').match(/\((\d+)/)[1] : '0', 10) >= 1) break;
+        if (objDone(o)) break;
       }
       result.head_loot = headLoot;
       await phase('picket_lane', POSE_PICKET_LANE, lanePicket ? [lanePicket.x, lanePicket.z] : [99, 47.2], lanePicket && lanePicket.id, 34);
@@ -893,15 +902,15 @@ const EV = {
       result.mob_state_after = (await page.evaluate(EV.mobs)).filter((m) => /garrick|thug/.test(m.kind)).map((m) => `${m.kind}:${m.alive ? 'alive' : 'dead'}`);
       result.after_fight = await brief();
       const headObj = await objText('bounty_garrick_padfoot');
-      let headHave = parseInt((headObj || '').match(/\((\d+)/) ? (headObj || '').match(/\((\d+)/)[1] : '0', 10);
+      const headHave = objDone(headObj) ? 1 : 0;
       result.head_obj = headObj;
       if (headHave < 1) {
-        useAssist(`gm.addBag('garricks_head',1) — LootSystem.grant, used because the live fight did not yield the head inside the budget (phases=${campFights.map((c) => c.phase + ':' + (c.outcome || c.skipped)).join(', ')})`);
+        useAssist(`gm.addBag('garricks_head',1) — LootSystem.grant, used because Garrick was not killed and looted inside the budget (phases=${campFights.map((c) => c.phase + ':' + (c.outcome || c.skipped)).join(', ')})`);
         await page.evaluate(EV.gm2, { fn: 'addBag', a: 'garricks_head', b: 1 });
         await waitFrames(6, 6000);
         result.head_by = 'gm.addBag';
       } else {
-        result.head_by = headLoot.some((h) => /Garrick/i.test(h.taken.join(' '))) ? 'real_loot_from_garrick' : 'real_loot_or_autocollect';
+        result.head_by = headLoot.some((h) => /Garrick/i.test((h.taken || []).join(' '))) ? 'real_loot_from_garrick_corpse' : 'real_loot_or_auto_collect_at_fade';
       }
       result.q_bounty_before_turnin = await qStatus('bounty_garrick_padfoot');
 
