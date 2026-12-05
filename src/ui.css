@@ -363,3 +363,32 @@
 
 /* small helpers */
 #hud > * { position: absolute; z-index: 12; }   /* Z-LADDER tier 12 (see the ladder block) */
+
+/* ============================================================================
+   combat-feel lane · combat-feedback-numbers  —  floating number skins
+   Appended at the very END (one hunk) so the ui lane stays mergeable. vfx.css
+   loads AFTER ui.css, so these use UNIQUE classes / higher specificity to win
+   the cascade; the base `.floater` and `.floater.player/.crit/.taken/.xp/.miss`
+   stay owned by vfx.css. Sizes are written inline per number (scaled to its
+   magnitude) so they beat any stylesheet font-size. Idle pool nodes are
+   `.f-slot` (never `.floater`), which is what lets `#floaters .floater` be an
+   honest "is a number on screen right now" probe.
+   ========================================================================== */
+.f-slot { position: absolute; display: none; pointer-events: none; }
+
+/* overkill: a big hit landing on a dying mob — hotter than the gold crit, biggest + heaviest glow */
+.floater.overkill {
+  color: #ff8a1e;
+  text-shadow: 0 1px 0 #000, 0 0 8px rgba(0, 0, 0, .92), 1px 0 0 #000, -1px 0 0 #000,
+    0 0 18px rgba(255, 90, 20, .75), 0 0 6px rgba(255, 220, 120, .6);
+}
+.floater.overkill::after { content: '!!'; opacity: .5; font-size: .68em; margin-left: .06em; }
+
+/* a plain crit gets a faint '!' — pure CSS decoration, zero per-hit DOM/allocation */
+.floater.crit::after { content: '!'; opacity: .45; font-size: .7em; margin-left: .05em; }
+
+/* healing: green with a '+', must never read as damage */
+.floater.heal {
+  color: #5be07a;
+  text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, .85), 1px 0 0 #000, -1px 0 0 #000, 0 0 12px rgba(70, 220, 120, .5);
+}
