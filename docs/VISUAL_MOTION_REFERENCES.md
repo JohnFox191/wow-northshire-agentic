@@ -37,8 +37,14 @@ See **docs/DESIGN_DECISIONS.md** (D1 wood bridges · D2 wading · D3 water color
 - **16-cue synthesizer table** (osc/env/filter/FX per cue) → paste into `AudioEngine.ts`; PD harp gliss `clips/sfx_harp_gliss_C_PD.oga` = quest-accept timbre target; Elwynn facts: Jason Hayes, all-synthesized, 3:04 — honest MIDI-lite character.
 
 ## 2. Motion & camera ✅ partial
-### Combat & UI clips (Explorer-B) ⏳ · Scenic clips (Explorer-A) ⏳ · Route/cadence guides (Explorer-I) ⏳
-Pending — will land swing cadence frame counts, float-text lifetimes, death anim seconds, camera lag when cornering, run-bob frequency, and the verified hub-to-hub route timings.
+### Scenic/spawn footage (Explorer-Q close-out → `clips/NOTES_CLIPS_A.md`) ✅
+- **Era validation:** on-screen quests in clips = A Threat Within/Kobold Camp Cleanup/Eagan/Wolves Across the Border + healthy wolves = **Classic-exclusive chain — our content table is confirmed correct on real footage**.
+- Camera contract: low ≈2–2.5 m above feet, character ≈1/5 frame height, slight down-pitch; zone-title = centered serif ~25% from top.
+- Spawn staging 1:1: McBride under nave great door, gold `!`→`?`, doors open warm-interior-to-cool-exterior; oak recipe (flared tan trunk, high fork 4–6 m, blob canopy, 8–14 m spacing, empty understory); tower LOD (silhouette above canopy 40–60 m, detail only <15 m); roads = grey sett + light 2-rail fence one side; deep shade bluer than sunlit lawn.
+- Fonts (Explorer-Q → `NOTES_FONTS.md`): ship Cinzel-stack inline base64 ≈105 KiB (Display 600/700 headers, Text 400/600 tabular numerals, Uncial section heads); 4-corner 1px black shadow on dark-backdrop labels; OFL notices bundled.
+### Combat/UI motion (Explorer-B2 refetch) ⏳ · Route/cadence guides (Explorer-I) ⏳
+Pending — swing cadence frame counts, float-text lifetimes, death anim seconds.
+
 
 ## 3. Pending digest sections
 - Flora/lighting construction (Explorer-E) ⏳ → §3
