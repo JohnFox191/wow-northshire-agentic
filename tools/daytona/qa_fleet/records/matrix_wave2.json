@@ -7,7 +7,7 @@
     "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/before-cam",
     "budget": "40m",
     "scenario_timeout": 1500,
-    "env": { "REC_BEATS": "sign,parapet,notice", "REC_DRIVER_SHA": "af8fca2", "REC_LABEL": "BEFORE §2 sign slam, §2 wall walkway, §6 notice routing (f181f65, pre fix-camera-collision-ui)" }
+    "env": { "REC_BEATS": "sign,parapet,notice", "REC_DRIVER_SHA": "464ce36", "REC_LABEL": "BEFORE §2 sign slam, §2 wall walkway, §6 notice routing (f181f65, pre fix-camera-collision-ui)" }
   },
   {
     "name": "qa3-rec-main-cam",
@@ -17,7 +17,7 @@
     "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/main-cam",
     "budget": "45m",
     "scenario_timeout": 1700,
-    "env": { "REC_BEATS": "sign,parapet,mine,loot3,notice", "REC_DRIVER_SHA": "af8fca2", "REC_LABEL": "AFTER for §2 sign + §2 parapet + §6 notice (fix-camera-collision-ui merged); BEFORE for §2 Echo Ridge mine + §1 loot reliability" }
+    "env": { "REC_BEATS": "sign,parapet,mine,loot3,notice", "REC_DRIVER_SHA": "464ce36", "REC_LABEL": "AFTER for §2 sign + §2 parapet + §6 notice (fix-camera-collision-ui merged); BEFORE for §2 Echo Ridge mine + §1 loot reliability" }
   },
   {
     "name": "qa3-rec-mine-after",
@@ -27,7 +27,7 @@
     "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/mine-after",
     "budget": "30m",
     "scenario_timeout": 1200,
-    "env": { "REC_BEATS": "mine", "REC_DRIVER_SHA": "af8fca2", "REC_LABEL": "AFTER §2 Echo Ridge walkability (mine-walk-r3 746313f)" }
+    "env": { "REC_BEATS": "mine", "REC_DRIVER_SHA": "464ce36", "REC_LABEL": "AFTER §2 Echo Ridge walkability (mine-walk-r3 746313f)" }
   },
   {
     "name": "qa3-rec-atmo-after",
@@ -37,7 +37,7 @@
     "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/atmo-after",
     "budget": "30m",
     "scenario_timeout": 1200,
-    "env": { "REC_BEATS": "water", "REC_DRIVER_SHA": "af8fca2", "REC_LABEL": "AFTER §5 water + lighting (world-atmosphere-water fc1326a)" }
+    "env": { "REC_BEATS": "water", "REC_DRIVER_SHA": "464ce36", "REC_LABEL": "AFTER §5 water + lighting (world-atmosphere-water fc1326a)" }
   },
   {
     "name": "qa3-rec-main-visual",
@@ -47,7 +47,7 @@
     "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/main-visual",
     "budget": "45m",
     "scenario_timeout": 1700,
-    "env": { "REC_BEATS": "quest,water,interior,silhouette", "REC_DRIVER_SHA": "af8fca2", "REC_LABEL": "BEFORE legs for §3 quest flow, §4 silhouettes, §5 water, §5 interior" }
+    "env": { "REC_BEATS": "quest,water,interior,silhouette", "REC_DRIVER_SHA": "464ce36", "REC_LABEL": "BEFORE legs for §3 quest flow, §4 silhouettes, §5 water, §5 interior" }
   },
   {
     "name": "qa3-rec-chars-after",
@@ -57,7 +57,7 @@
     "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/chars-after",
     "budget": "30m",
     "scenario_timeout": 1200,
-    "env": { "REC_BEATS": "silhouette", "REC_DRIVER_SHA": "af8fca2", "REC_LABEL": "AFTER §4 silhouettes (art-forma-characters 3cdbeec; merged into main at d0adb46)" }
+    "env": { "REC_BEATS": "silhouette", "REC_DRIVER_SHA": "464ce36", "REC_LABEL": "AFTER §4 silhouettes (art-forma-characters 3cdbeec; merged into main at d0adb46)" }
   },
   {
     "name": "qa3-rec-interior-after",
@@ -67,7 +67,7 @@
     "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/interior-after",
     "budget": "30m",
     "scenario_timeout": 1200,
-    "env": { "REC_BEATS": "interior", "REC_DRIVER_SHA": "af8fca2", "REC_LABEL": "AFTER §5 Abbey interior (abbey-interior-kit 29a638a)" }
+    "env": { "REC_BEATS": "interior", "REC_DRIVER_SHA": "464ce36", "REC_LABEL": "AFTER §5 Abbey interior (abbey-interior-kit 29a638a)" }
   },
   {
     "name": "qa3-rec-main-defias",
@@ -77,7 +77,7 @@
     "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/main-defias",
     "budget": "30m",
     "scenario_timeout": 1200,
-    "env": { "REC_BEATS": "defias", "REC_DRIVER_SHA": "af8fca2", "REC_LABEL": "BEFORE record of the main-side double-headwear P1 on the shipping tree 0bb2929 (lane art-forma-characters, status NOT FIXED)" }
+    "env": { "REC_BEATS": "defias", "REC_DRIVER_SHA": "464ce36", "REC_LABEL": "BEFORE record of the main-side double-headwear P1 on the shipping tree 0bb2929 (lane art-forma-characters, status NOT FIXED)" }
   },
   {
     "name": "qa3-rec-mainfix-defias",
@@ -87,7 +87,7 @@
     "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/mainfix-defias",
     "budget": "30m",
     "scenario_timeout": 1200,
-    "env": { "REC_BEATS": "defias", "REC_DRIVER_SHA": "af8fca2", "REC_LABEL": "AFTER record at fe021b4 (P1-2 closed at the builder in abd1a97): same beat, same tier, matching angles; status FIXED on main" }
+    "env": { "REC_BEATS": "defias", "REC_DRIVER_SHA": "464ce36", "REC_LABEL": "AFTER record at fe021b4 (P1-2 closed at the builder in abd1a97): same beat, same tier, matching angles; status FIXED on main" }
   },
   {
     "name": "qa3-rec-maintip-defias",
@@ -97,6 +97,6 @@
     "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/maintip-defias",
     "budget": "30m",
     "scenario_timeout": 1200,
-    "env": { "REC_BEATS": "defias", "REC_DRIVER_SHA": "af8fca2", "REC_LABEL": "AFTER record at the current tip 16bbb15 (>= fe021b4), the tree that also carries the audio lane: this is the row that has to show a real master-bus track" }
+    "env": { "REC_BEATS": "defias", "REC_DRIVER_SHA": "464ce36", "REC_LABEL": "AFTER record at the current tip 16bbb15 (>= fe021b4), the tree that also carries the audio lane: this is the row that has to show a real master-bus track" }
   }
 ]
