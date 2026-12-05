@@ -94,15 +94,24 @@ async-load frame gaps — it read "15 fps" on a 3 fps machine), `minimal` lands 
 earned only above 40 fps. Measured in the cloud at the hero Abbey pose, full 45-second window from frame zero,
 governor live: **1.6 % and 3.1 % of frames over 250 ms** (my own two runs on the shipped tree; the lane's two runs
 measured 2.6 % and 1.6 %), with **zero to two** steady-state stalls and the descent finished in **5.5–7.0 s**
-instead of 28.2 s. **The pacing sub-gate (≤ 5 %) is therefore MET.** The residual is four `BOOT`-class frames — the
+instead of 28.2 s. Re-measured after lazy prop promotion landed — the merge moves `src/`, so the verdict would
+otherwise have been inherited rather than measured — and it holds: my two fresh runs give **1.9 % and 2.8 %**,
+the lane's pair on that tree gives 2.0 % and 0.8 %, boot tier still `low` in every sample. **The pacing sub-gate (≤ 5 %) is therefore MET.** The residual is four `BOOT`-class frames — the
 first render, shader compile plus first texture upload — present at every basis, attributed rather than fixed.
 Say the cost plainly, because "adaptive" makes it sound free: at the Abbey that means a **512 × 288 buffer upscaled
 to your 1280 × 720 window**, and the frame rate is still 6.3–6.5 fps there.
 There is a second cost, and it is the kind that only appears when two sensible features meet: forma props are
-**gated at placement** by tier and never re-loaded on the way up, so an adaptive session that boots at `low` places
-**80 props / 11,680 triangles** and never creates the 18 abbey-tier ones that a `full` boot used to place before
-hiding them (`?tier=full` still measures 98 / 13,498; locked `minimal`, 53 / 6,804). On a slow machine the Abbey now
-loses its dressing permanently instead of loaning it. The pacing win was bought with
+**gated at placement by the tier at boot**, so an adaptive session that boots at `low` starts with **80 props /
+11,680 triangles** and the 18 abbey-tier ones do not exist yet. That used to be permanent — the loader never
+reloaded, and a stale comment claiming "the governor only steps down" had turned that into a silent visual loss
+on every machine that earned `full`. It is now a **loan**: a tier upgrade lazily places the rows it unlocks,
+exactly once each, measured idempotent across three promotions (`low`-boot → `full` reaches 19 children / 98
+meshes / 13,498 triangles, the locked-`full` row exactly; demoting never un-places; `?noforms=1` stays empty even
+through promotion). What is left is honest rather than accidental: a machine slow enough never to earn `full` —
+which includes every SwiftShader run in this document — really does never see those 18 props. One number worth
+knowing how to read: "visible" has two definitions here, and the naive one (per-mesh `o.visible`, which ignores
+an ancestor group) over-counts what a player sees by **27–45 meshes**; effective visibility at the Abbey in a
+`minimal` session is **53 props / 6,804 triangles**. The pacing win was bought with
 resolution, and the fps half of the gate is still not met.
 where a fixed floor of 0.40 produces **1.1 %** and steady state is 0 %. A player's first 28 seconds were the worst 28 seconds in the game, and the windows that reported "20 % stutter" were measuring the governor, not the renderer. Both halves are open and tracked as `B41` (governor boot policy) and `B42` (Abbey overdraw), with a dressing-seam experiment running to decide whether the honest ship sentence is *"met after deleting geometry nobody sees"* or *"not met — here is the sweep."* No third restatement either way.
 

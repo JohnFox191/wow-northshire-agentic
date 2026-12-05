@@ -133,6 +133,16 @@ row('this tool ships nothing (dist/ unchanged by an audit run)', bundle.length >
 // --- 4b. the governor's landing floor: the README must name the scale the CODE uses -------------
 // The B41 merge moved minimal 0.55 -> 0.45 -> 0.40 inside one round. A README that still says "shipped
 // floor 0.55" is not a typo, it is a false claim about the artifact, and no compile catches it.
+// SELF-TEST OF THIS VERY ROW (run: CLAIMS_SELFTEST=1). On 2026-12-05 I falsified this claim after it had
+// already been cited as evidence in the README, the handoff flag and four mails, and it failed twice:
+//   ARM A - code floor moved 0.4 -> 0.55, README untouched: it printed PASS, because the check was
+//           `readme.includes(minScale)` and the string "0.55" appears in an unrelated sweep-table row.
+//   ARM B - the same floor moved behind `const MIN_SCALE`: it printed PASS with the value "2", because
+//           the unanchored pattern fell through to the NEXT `tier === 'minimal' ?` ternary below, which
+//           is `dressLevel`, an integer. The nonsense value was on screen in a row that said PASS.
+// The three fixes below are each answer to one demonstrated hole (assignment anchor, (0,1] range check,
+// landing-floor line requirement). This block re-proves all three WITHOUT touching the repo: it copies
+// the source text into memory, applies each sabotage, and asserts the guard's own predicate goes red.
 // TWO bugs lived in this claim, both found by sabotaging a COPY of the tree after the guard had already
 // been published as evidence (ARM A: shipped floor moved to 0.55 and it still printed PASS, because
 // `readme.includes('0.55')` was satisfied by an unrelated row of the perf sweep table; ARM B: the value
@@ -162,6 +172,31 @@ row('README names the landing floor the code actually ships', namesFloor && stal
     stale_floor_lines: staleFloorLines.length,
     why: minScale === null ? 'could not read a plausible (0,1] renderScale for tier minimal — refusing, not guessing'
       : !namesFloor ? `code floor ${minScale} is not named on any landing-floor line` : '' });
+// --- 4b-selftest. negative controls for the row above, in memory, no writes to the tree ------------
+// The point is not "more tests" but that THIS row's green has already been spent as evidence, so the
+// row must be able to fail on demand. Each arm is the exact sabotage that used to slip through.
+if (process.env.CLAIMS_SELFTEST === '1') {
+  const gameSrc = read('src/core/Game.ts');
+  const arms = [];
+  // ARM A: real regression in the code, README untouched. Expect the predicate to go FALSE.
+  const sabotaged = gameSrc.replace(/(this\.renderScale\s*=\s*tier === 'minimal' \?\s*)0\.4\b/, '$10.55');
+  const mA = sabotaged.match(/this\.renderScale\s*=\s*tier === 'minimal' \?\s*([\d.]+)/);
+  const vA = mA ? parseFloat(mA[1]) : NaN;
+  const readA = vA > 0 && vA <= 1 ? mA[1] : null;
+  const namesA = readA !== null && floorLines.some((l) => new RegExp('\\b' + readA.replace('.', '\\.') + '0?\\b').test(l));
+  arms.push({ arm: 'A: code floor 0.55, README untouched', reads: readA, predicate: namesA, want: false });
+  // ARM B: value behind a named constant. Expect the anchored pattern to MISS (no silent neighbour read).
+  const moved = gameSrc.replace(/(this\.renderScale\s*=\s*tier === 'minimal' \?\s*)0\.4\b/, '$1MIN_SCALE');
+  const mB = moved.match(/this\.renderScale\s*=\s*tier === 'minimal' \?\s*([\d.]+)/);
+  arms.push({ arm: 'B: floor behind a named constant', reads: mB ? mB[1] : null, predicate: !!mB, want: false });
+  // CONTROL: the honest tree must still read 0.4 and satisfy the README, or the arms prove nothing.
+  arms.push({ arm: 'control: honest tree', reads: minScale, predicate: namesFloor, want: true });
+  for (const a of arms) {
+    row(`claims self-test ${a.arm}`, a.reads !== undefined && (a.predicate === a.want),
+      { reads: a.reads, predicate: a.predicate, expected: a.want });
+  }
+}
+
 
 // --- 5b. audit the smoke suite's OWN arithmetic (this is how GAME-ACC1 would have been caught) ---
 // The bug: `state` said non-boolean => UNMEASURABLE, the bucket said only null => unmeasurable, and the

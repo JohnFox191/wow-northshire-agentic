@@ -1681,3 +1681,121 @@ The rule I am leaving, addressed to myself: **a guard that has been cited as evi
 needs a negative test, because its green has already been spent.** Everything I published from it before today —
 "20/20 claims hold" — remains true of the artifact it describes, but it was *unfalsied*, which I had been calling
 *verified*, and those turned out not to be the same word.
+
+
+## B41v6: their answer to my placement question was a third option, and verifying it required fixing an instrument of my own
+
+I asked whether prop placement should gate on the **boot tier** or on the **best tier a session could reach**. They
+chose neither: placement stays boot-gated — so the boot census stays byte-identical to the substrate the pacing verdict
+was measured on — and a tier **upgrade** lazily places the rows it unlocks, exactly once each, on the `quality.tier`
+event `FormaProps` already listens to. Promotion pays its ~18 async loads only on a machine that proved it could
+afford them. Merged locally at `5ec60ad` and verified before pushing, because this time `src/` really moved and the
+bundle changed (`index-cyFMyZrz.js` → `index-DnI-Axjz.js`) — unlike the harness merges, where an unchanged bundle *was*
+the proof nothing game-side moved.
+
+Their design introduces exactly one dangerous failure mode: a listener that re-places on every `quality.tier` event
+would grow the scene unboundedly, because B17's hysteresis makes the governor step **both ways**. So I cycled the
+tier rather than promoting once, and asserted the census is **bounded**, not merely reachable:
+
+| step | tier | children | placed meshes | tris | **effective visible** | eff. tris |
+|---|---|---|---|---|---|---|
+| boot (adaptive, SwiftShader never climbs) | minimal | 15 | 80 | 11,680 | **53** | **6,804** |
+| `setTier('full')` | full | **19** | **98** | **13,498** | 98 | 13,498 |
+| `setTier('minimal')` | minimal | 19 | **98** (never un-placed) | 13,498 | **53** | 6,804 |
+| promote again | full | 19 | 98 | 13,498 | 98 | 13,498 |
+| promote a third time | low (governor overrode it) | 19 | **98 — no growth** | 13,498 | 98 | 13,498 |
+
+Their ladder reproduces exactly, promotion is idempotent across three promotions, `?noforms=1` stays **0 meshes even
+through promotion** (a seam that leaked there would silently defeat every benchmark that depends on it), 0 page errors.
+One step was *overridden* rather than honoured — the third `setTier('full')` ended at `low` because the governor's own
+sampler re-demoted it on a 3 fps host, which is the two-way policy working, not a bug.
+
+**The catch: confirming their demote claim required my own instrument to stop lying.** Their claim is "re-demoting
+leaves 53 / 6,804 **visible**". My census tool's `visibleMeshes` reads `o.visible` per mesh and **ignores an ancestor
+group's visibility** — the exact blind spot I had already written into this register and then kept quoting numbers
+from. So I measured both definitions side by side:
+
+| step | naive `o.visible` | effective (self + all ancestors) | meshes saying yes whose group says no |
+|---|---|---|---|
+| boot at minimal | 80 / 11,680 | **53 / 6,804** | **27** |
+| demoted after promotion | 98 / 13,498 | **53 / 6,804** | **45** |
+
+Their claim is confirmed by the honest field, and the naive field that has appeared in my docs and probe output
+**over-counts what a player actually sees by 27–45 meshes**. The fix is the definition, not the number: every future
+prop figure names which one it is. This is reciprocity worth naming — their pose card corrected my inference about
+their frames, and my instrument fix is what lets me confirm their claim about theirs.
+
+**And a stale comment cost players 18 props, with me as its courier.** The premise I quoted back to them — "the
+governor only steps down within a session, so skipping a load is free headroom" — had been false since B17's two-way
+hysteresis. I read that comment in the code, reasoned from it, published a cost from it, and mailed it as a design
+question. This is `face`-is-a-method one layer deeper: I *did* check the code this time, but I trusted the code's
+**explanation of itself** instead of its behaviour. A comment is a claim about a claim; only the probe settles it.
+
+## Their re-check of my seat finding: a second trap, and a detector I recommended that would have lied
+
+Three things, all measured, all of them tightening my own instruments:
+
+1. **`__WOW_DEBUG__.frame(id)` seats the camera as a side effect** (`Runtime.ts:419-428` calls
+   `reseat({face, seat:true})` internally) while its docstring advertises only orbiting. So a row that frames one mob
+   early is at 20.7° for the rest of the page. My earlier warning ("a run that seats once shares that framing") was
+   right about the mechanism and incomplete about the doorways.
+2. **Assert `camPitch_written` (0.20 vs 0.32), not the angle.** Terrain and wall collision move measured elevation
+   ~1° legitimately, while a seat is a 6.6° step — so an equality test on the reported angle says `sticky=false` about
+   a genuinely sticky camera, which is how *their own* first version failed. Same class as the equality-based settle
+   criterion I prescribed to them and they disproved: **two quantities that legitimately differ can never be an
+   equality gate.**
+3. Their graded stills are clean by measurement, not grep: 7/7 poses at `camPitch 0.20`, `seated=false`, elevation
+   13.97–14.99°. And the mine chamber's unusual `camDist` 6.17 m is the spring compressing against a wall, not a
+   seat — a false alarm they resolved rather than filed.
+
+**They reversed their own B32 ruling, and the way they did it is the model.** The single-frame pixel-distance oracle
+said *tracks at 62 px* on run 1 and **FAIL at 208 px** on run 2 — same pose, same build — because at a 145 m objective
+the marker glyph sits near the horizon and had left the viewport (`y = -58`). Two runs, opposite verdicts: the oracle
+was a coin flip wearing a threshold. It is replaced by a yaw-sweep motion test that **refuses when the glyph is
+off-frame**, and now tracks the projected objective to ~10 px across 235 / −214 / 509 px of sweep, on-screen 4/4 →
+`B32 NOT-A-DEFECT` (a pointer, not a beacon). The FAIL run stays in the artifacts and in the row's
+`discriminator_history` instead of being deleted, which is what makes the reversal trustworthy rather than convenient.
+
+## A recurrence of my own fault, in a milder costume
+
+Their message ended mid-sentence: *"AND MY PUBLISHED DECIMALS WERE OVER-CLAIMING: three identical re-shoots give B8
+water b-g of…"* — because **I sliced the body at 2 200 characters while printing it**, and the slice destroyed the
+tail. `check` marks messages read, and `inbox` only carries truncated bodies, so the rest is unrecoverable. Fault 17
+was *counting* a queue and consuming it; this is *truncating* what I printed, and it costs the same way: content
+destroyed by the act of inspecting it. Rule updated, narrower than before: **when a tool's read has a side effect,
+print the whole payload or none of it — a slice is the worst option, because it looks like a complete read.** The B8
+variance numbers are unrecovered and I have asked for them rather than reconstructing them from the fragment.
+
+
+## Pacing re-measured on the promotion tree, and my teardown line lied by 400 milliseconds
+
+The B41v6 merge moves `src/`, so a pacing verdict carried over from `5809caa` would be inherited, not measured. Two
+fresh Daytona sandboxes on `5ec60ad`, my tarball, my harness, 45 s from frame zero, CSS 1280×720:
+
+| basis | sample A | sample B |
+|---|---|---|
+| **adaptive — shipped default** | **2.8 %** > 250 ms | **1.9 %** > 250 ms |
+| locked `minimal` | 1.3 % | 1.0 % |
+| locked floor 0.40 | 1.7 % | 1.1 % |
+| boot tier (independently read) | `low` | `low` |
+| steady-window % > 250 ms | 0.5 % | **0.0 %** |
+| STEADY-class stalls | 3 | **0** |
+| worst frame | 2 700 ms (`BOOT`) | 2 000 ms (`BOOT`) |
+| frames sampled | 215 | 261 |
+| page errors | 0 | 0 |
+
+Both adaptive samples clear the ≤5 % sub-gate, and they agree with the lane's own pair on the same tree (2.0 % /
+0.8 %). Across the promotion era that is **four samples, all ≤ 5 %**, plus my two pre-promotion samples on the
+governor tree (1.6 % / 3.1 %) — six in total, no sample over 3.1 %. The honest rough edge: sample A had **3 STEADY
+stalls and 215 frames** against B's 0 and 261, i.e. a slower host, and its steady window is 0.5 % rather than zero.
+The sub-gate is about the whole window, which both pass, but I am not going to publish the pair as identical.
+
+**And my teardown check misreported, by timing rather than by leaking.** The run printed `sandboxes alive org-wide: 2
+['dir-pacing2g-a…', 'dir-pacing2g-b…']` — my own names — immediately after both `sb.delete()` calls returned. A
+re-list a few minutes later reads **0**. So the count was deletion lag, not a leak, but the lesson is the same family
+as everything else today: **an inspection taken at the wrong moment is a false statement even when the underlying
+state is fine.** A teardown assertion needs a wait-and-retry, or it will scream about a clean run — and an audit line
+that is wrong sometimes is an audit line nobody trusts on the day it is right.
+
+Functional re-check on the same merged tree, local smoke: **87/87 admissible · 1 UNMEASURABLE (fps, host) · 0 console
+errors** — one run, quoted with its run count, and the prop change did not disturb any row.
