@@ -97,32 +97,54 @@ WARM_PROBE_CMD = (
 
 
 # ---------------------------------------------------------------------------
-def build_tarball(src: Path, tmp: Path) -> Path:
+def build_tarball(src: Path, tmp: Path, name: str = "") -> Path:
     """Archive the src checkout as .tar.gz EXCLUDING node_modules/.git/dist.
-    Prefers `git archive HEAD` (tracked files only, deterministic); falls back
-    to `tar --exclude` for non-git dirs."""
-    out = tmp / "src.tar.gz"
-    head = subprocess.run(["git", "-C", str(src), "rev-parse", "HEAD"],
-                          capture_output=True, text=True)
-    if head.returncode == 0:
+
+    FLEET-7 (found verifying the gm setTimeOfDay fix, 2026-12-05). This function used to
+    write a FIXED name, `tmp/"src.tar.gz"`, and fleet.py called it once per unique src into
+    ONE shared temp dir while caching the results in a dict. Every entry of that dict was
+    therefore the same path, holding whichever tree was built LAST, so a wave mixing two
+    SHAs uploaded the SAME code to every sandbox and still labelled each row with its own
+    SHA. Both halves of a before/after pair measured one build, and no phase failed, because
+    nothing ever asked the sandbox which bytes it had actually received. Two changes here:
+
+      1. the output name is UNIQUE per src (caller passes `name`), so distinct trees cannot
+         overwrite each other;
+      2. `git archive HEAD` is only used when `src` IS the repository root. Used to be gated
+         on "is anywhere inside a git repo", which would have uploaded some unrelated repo's
+         HEAD instead of the tree we were asked to measure.
+    """
+    safe = "".join(c if c.isalnum() or c in "-._" else "_" for c in (name or str(src)))[:80]
+    out = tmp / f"src__{safe}.tar.gz"
+    top = subprocess.run(["git", "-C", str(src), "rev-parse", "--show-toplevel"],
+                         capture_output=True, text=True)
+    if top.returncode == 0 and Path(top.stdout.strip()).resolve() == Path(src).resolve():
         arc = subprocess.run(f"git -C {shlex.quote(str(src))} archive HEAD | gzip > {shlex.quote(str(out))}",
                              shell=True, capture_output=True, text=True)
         if arc.returncode == 0 and out.exists() and out.stat().st_size > 0:
-            log(f"[tar] git archive HEAD -> {out.name} ({out.stat().st_size/1e6:.1f} MB)")
+            log(f"[tar] git archive (repo root) -> {out.name} ({out.stat().st_size/1e6:.1f} MB)")
             return out
         log(f"[tar] git archive failed ({arc.stderr.strip()}); falling back to tar")
-    out2 = tmp / "src.tar.gz"
     tar = subprocess.run(
         ["tar", "--exclude=node_modules", "--exclude=.git", "--exclude=dist",
-         "--exclude=playtests", "-czf", str(out2), "-C", str(src), "."],
+         "--exclude=playtests", "-czf", str(out), "-C", str(src), "."],
         capture_output=True, text=True)
     if tar.returncode != 0:
         raise RuntimeError(f"tar failed: {tar.stderr.strip()}")
-    log(f"[tar] tar fallback -> {out2.name} ({out2.stat().st_size/1e6:.1f} MB)")
-    return out2
+    log(f"[tar] tar fallback -> {out.name} ({out.stat().st_size/1e6:.1f} MB)")
+    return out
 
 
-# ---------------------------------------------------------------------------
+def tarball_sha256(path: Path) -> str:
+    """Hash of the exact bytes we intend to upload — the anchor of the provenance chain."""
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, 'rb') as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 class Pipeline:
     def __init__(self, a):
         self.a = a

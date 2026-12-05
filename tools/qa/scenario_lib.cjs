@@ -507,11 +507,51 @@ async function drainSentinels(page) {
   } catch (e) { return { sentinels: 'harvest-failed: ' + String((e && e.message) || e).slice(0, 120), sentinel_rows: [] }; }
 }
 
+
+/* ── FLEET-7 provenance check ───────────────────────────────────────────────
+   fleet.py used to hand every row of a mixed-SHA wave the SAME source tarball
+   (build_tarball wrote a fixed filename into one shared temp dir), so a sandbox
+   could build and serve some other SHA while the row still carried its own label.
+   Nothing detected it because no phase asks the sandbox which bytes it received.
+   This closes the loop from the browser's side, where the measurement actually
+   happens: the bundle the PAGE LOADED must be a file that exists in this sandbox's
+   own /app/dist. If it is not, this run measured something else and says so.
+   Returns a block to put in telemetry; call `provenanceGate()` to turn it into a
+   hard failure.
+--------------------------------------------------------------------------- */
+async function bundleProvenance(page) {
+  const fs = require('fs');
+  let served = null, pageError = null;
+  try {
+    const html = await page.content();
+    served = Array.from(new Set((html.match(/assets\/index-[A-Za-z0-9_-]+\.js/g) || [])
+      .map((m) => m.split('/').pop())));
+  } catch (e) { pageError = String((e && e.message) || e); }
+  let ownDist = [];
+  try {
+    ownDist = fs.readdirSync('/app/dist/assets').filter((f) => /^index-.*\.js$/.test(f)).sort();
+  } catch (e) { /* not running under the fleet layout (e.g. local served_run) */ }
+  let stamp = null;
+  try { stamp = JSON.parse(fs.readFileSync('/app/SRC_STAMP.json', 'utf8')); } catch (e) { /* optional */ }
+  // BASENAMES compared, deliberately: an earlier hand-written check of mine compared
+  // "assets/index-x.js" against "index-x.js" and printed a meaningless match=NO.
+  const match = ownDist.length === 0 ? 'unknown (no /app/dist here)'
+    : (served.length > 0 && served.every((f) => ownDist.indexOf(f) >= 0) ? 'VERIFIED' : 'MISMATCH');
+  return { served_bundle: served, own_dist_bundle: ownDist, served_matches_own_dist: match,
+    src_stamp: stamp, page_read_error: pageError,
+    note: 'served bundle is the file the page actually executed; own_dist is what THIS sandbox built' };
+}
+
+function provenanceGate(prov) {
+  return !(prov && prov.served_matches_own_dist === 'MISMATCH');
+}
+
 module.exports = {
   URL_, OUT, ARGS, loadPlaywright, launch, waitReady, dismissCard, waitForPlay, busTap, readBus,
   busCounts, safeEval, isErr, stateOf, findMob, nearestList, stepUpTo, targetMob, ensureAutoAttack,
   fpsMark, fpsFromSegments, sampleFps, frameTarget, floaterCount, chatLines, pickIm, pixelStats,
   snap, finish, bail, writeTelemetry, collectConsoleErrors,
   assertFreshBoot, withQuery, freshBootUrl, drainSentinels,
+  bundleProvenance, provenanceGate,
   num, median, runWithRetry,
 };

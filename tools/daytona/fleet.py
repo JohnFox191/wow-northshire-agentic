@@ -185,6 +185,8 @@ def normalize(entry: dict, fleet_root: Path, default_src: str | None,
         "scenario": scenario,
         "script": str(script_path),
         "artifacts": entry.get("artifacts") or [],
+        # FLEET-7 / Director rule: every artifact names its SHA and build class.
+        "sha": entry.get("sha") or "",
         "budget": entry.get("budget"),
         "env": entry.get("env") or {},
         # Per-scenario scenario-phase cap. fps_bench with idle+walk x default+perf
@@ -463,6 +465,20 @@ def run_one(sc: dict, tarball: Path, keep: bool, fleet_deadline: float | None) -
     summary.setdefault("scenario", sc["scenario"])
     summary.setdefault("script", sc["script"])
     summary["warm_snapshot"] = sc["warm_snapshot"]
+    # FLEET-7. The row used to carry only a label typed into a matrix. It now carries the
+    # hash of the exact tarball we uploaded, so "this row measured SHA X" is checkable
+    # against bytes instead of against my own bookkeeping.
+    try:
+        from run_playtest import tarball_sha256
+        summary["build_class"] = {
+            "sha_label": sc.get("sha") or None, "src": str(sc["src"]),
+            "tarball": str(tarball), "tarball_sha256": tarball_sha256(Path(tarball)),
+            "build_class_kind": "merged SHA" if (sc.get("sha")) else "tree (unlabelled)",
+        }
+    except Exception as e:
+        summary["build_class"] = {"sha_label": sc.get("sha") or None, "src": str(sc["src"]),
+                                  "tarball": str(tarball), "tarball_sha256": None,
+                                  "attestation_error": str(e)}
     log(f"{name}: done ok={summary.get('ok')} dur={summary.get('duration_s')}s")
     return summary
 
@@ -560,6 +576,7 @@ def main() -> int:
 
     # Build one tarball per UNIQUE src up front (cheap, avoids duplicate work / races).
     tars: dict[str, Path] = {}
+    tar_meta: dict[str, dict] = {}
     import tempfile
     tmp_root = Path(tempfile.mkdtemp(prefix="daytona_fleet_"))
     for s in scenarios:
@@ -570,7 +587,19 @@ def main() -> int:
                 log(f"FATAL: src not a dir for {s['name']}: {src}")
                 print(json.dumps({"ok": False, "error": f"src not a dir: {src}"}))
                 return 2
-            tars[key] = build_tarball(src, tmp_root)
+            # FLEET-7: a UNIQUE output name per src. build_tarball used to write a fixed
+            # 'src.tar.gz' into this one shared dir, so every key in `tars` pointed at the same
+            # file (the last tree built) and mixed-SHA waves measured one build everywhere.
+            tars[key] = build_tarball(src, tmp_root, name=str(s.get('sha') or src.name))
+            # Build class recorded up front so every harvested artifact can name the exact
+            # bytes it measured, not just a label someone typed into a matrix.
+            try:
+                from run_playtest import tarball_sha256
+                tar_meta[key] = {'src': str(src), 'tarball': str(tars[key]),
+                                 'tarball_sha256': tarball_sha256(tars[key])}
+            except Exception as e:  # never fail a wave over bookkeeping
+                tar_meta[key] = {'src': str(src), 'tarball': str(tars[key]), 'tarball_sha256': None,
+                                 'error': str(e)}
 
     log(f"launching {len(scenarios)} scenario(s), max {max_workers} concurrent, budget {a.budget}")
     t0 = time.time()

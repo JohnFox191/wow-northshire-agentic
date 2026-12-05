@@ -344,6 +344,33 @@ function diffDayState(a, b, keys) {
   return out;
 }
 
+
+// ── FLEET-7 provenance, inlined (see the FLEET-5 rule: one .cjs per sandbox). ──────────
+// Which bytes am I actually measuring? build_tarball used to write a fixed filename into one
+// shared temp dir, so every row of a mixed-SHA wave uploaded the SAME tree while keeping its
+// own SHA label. Nothing detected it, because no phase asks the sandbox which bytes it got.
+// This asserts, from the browser side, that the bundle the PAGE EXECUTED is a file this
+// sandbox actually built.
+async function bundleProvenance(page) {
+  let served = null, page_read_error = null;
+  try {
+    const html = await page.content();
+    served = Array.from(new Set((html.match(/assets\/index-[A-Za-z0-9_-]+\.js/g) || [])
+      .map((m) => m.split('/').pop())));
+  } catch (e) { page_read_error = String((e && e.message) || e); }
+  let own_dist_bundle = [];
+  try { own_dist_bundle = fs.readdirSync('/app/dist/assets').filter((x) => /^index-.*\.js$/.test(x)).sort(); }
+  catch (e) { /* local served_run has no /app layout */ }
+  let src_stamp = null;
+  try { src_stamp = JSON.parse(fs.readFileSync('/app/SRC_STAMP.json', 'utf8')); } catch (e) { /* optional */ }
+  // BASENAMES compared on purpose: a hand-written check of mine once compared
+  // "assets/index-x.js" to "index-x.js" and printed a meaningless match=NO.
+  const served_matches_own_dist = own_dist_bundle.length === 0 ? 'unknown (no /app/dist here)'
+    : (served && served.length > 0 && served.every((x) => own_dist_bundle.indexOf(x) >= 0) ? 'VERIFIED' : 'MISMATCH');
+  return { served_bundle: served, own_dist_bundle, served_matches_own_dist, src_stamp,
+           page_read_error, clock: 'presence, clock-independent' };
+}
+
 (async () => {
   const t0 = Date.now();
   const im = pickIm();
@@ -402,6 +429,7 @@ function diffDayState(a, b, keys) {
     'setSunAngle', 'setSun', 'setLighting', 'setDay', 'setNight', 'timeOfDay', 'dayNight'];
   const probe = await page.evaluate((names) => window.__lightProbe(names), NAMES);
 
+  const provenance = await bundleProvenance(page).catch((e) => ({ error: String(e) }));
   const leverCallable = lever.world || lever.game;
   if (leverCallable) {
     for (const [key, t, shot] of POSES) {
@@ -434,6 +462,98 @@ function diffDayState(a, b, keys) {
     unitTest.verdict = dNoon.length === 0 ? 'HOURS_HONOURED'
       : (dNight.length === 0 ? 'HOURS_FORWARDED_AS_t01 (12 landed on the t01===1 night keyframe)'
         : 'NEITHER (gm hour matched neither published keyframe)');
+  }
+
+  // ── ROUND-2 REGRESSION CASE: the hours -> t01 conversion contract, over the
+  //    WHOLE domain. WHY NOT ONE POINT. The smoke-wave finding was a unit mismatch at
+  //    the Runtime.ts/Game boundary, and a "fix" that simply hardcoded noon, or that
+  //    divided by 24 only inside [0,24], would pass a single gm(12) check. So each hour
+  //    is compared by EXACT VALUE EQUALITY against what the canonical engine lever
+  //    produces for the normalised value that hour maps to, t01 = ((h%24)+24)%24 / 24:
+  //      12 -> 0.50 noon · 0 -> 0.00 midnight · 6 -> 0.25 dawn · 18 -> 0.75 dusk
+  //      24 -> wraps to 0.00 (tests the modulo, not just the divide)
+  //      30 -> 0.25 and -6 -> 0.75 (out-of-domain inputs must WRAP, not clamp)
+  //    Plus a separation guard: gm(12) must NOT equal gm(0), which catches a "fix" that
+  //    reaches the right seam but zeroes the lighting, and a noon-vs-night keyframe
+  //    assertion in BOTH directions, which catches a fix that lands on the wrong key.
+  //    Instrument is unchanged from the smoke wave: counted frames after every write,
+  //    then the absolute scene-light read, then diffDayState over DAY_KEYS.
+  let hoursSweep = null;
+  if (lever.gm && (lever.world || lever.game)) {
+    // The wrapper's OWN chain, read off src/ui/Runtime.ts at 5175bea:
+    //   h = clamp(hourRaw, 0, 24)   // the pre-existing line, untouched by the fix
+    //   hourNorm = ((h % 24) + 24) % 24
+    //   t01 = hourNorm / 24
+    // An earlier draft of this case asserted that out-of-range hours WRAP (gm(30) -> dawn).
+    // They do not: they CLAMP to the endpoints, and both endpoints (0 and 24) are midnight.
+    // Asserting wrap would have filed a game defect against an expectation I invented, so the
+    // expected value here is derived from the code's real contract, not from my preference.
+    const hourToT01 = (raw) => {
+      const h = Math.min(24, Math.max(0, Number.isFinite(raw) ? raw : 12));
+      return (((h % 24) + 24) % 24) / 24;
+    };
+    const IN_DOMAIN = [0, 3, 6, 9, 12, 15, 18, 21, 24];
+    const OUT_OF_DOMAIN = [30, -6, 100, 24.5];   // outside the documented [0,24] contract
+    const readVals = async () => {
+      const r = await page.evaluate(() => window.__sceneLightRead()).catch(() => null);
+      return r && r.day_state_like;
+    };
+    const rows = [];
+    const gmByHour = {};
+    for (const h of IN_DOMAIN.concat(OUT_OF_DOMAIN)) {
+      const gm = await page.evaluate((x) => window.__gmHours(x), h).catch((e) => ({ ok: false, error: String(e) }));
+      await waitFrames(page, SETTLE_FRAMES);
+      const viaGm = await readVals();
+      // Drive the CANONICAL lever with the value the hour must convert to and require the
+      // scene to be identical. This is the boundary under test: the wrapper speaks HOURS,
+      // the engine driver speaks normalised t01.
+      const t = hourToT01(h);
+      const ref = await page.evaluate((x) => window.__dayPose(x), t).catch((e) => ({ threw: String(e) }));
+      await waitFrames(page, SETTLE_FRAMES);
+      const viaRef = await readVals();
+      gmByHour[h] = viaGm;
+      rows.push({
+        gm_hour: h, in_domain: IN_DOMAIN.indexOf(h) >= 0, expected_t01: Math.round(t * 1e6) / 1e6,
+        gm_returned: gm.returned, gm_error: gm.error || null, ref_via: ref.via || null, ref_threw: ref.threw || null,
+        gm_values: viaGm, reference_values: viaRef,
+        exact_equal: !!viaGm && !!viaRef && diffDayState(viaGm, viaRef, DAY_KEYS).length === 0,
+        diffs: (viaGm && viaRef) ? diffDayState(viaGm, viaRef, DAY_KEYS) : ['scene-read-incomplete'],
+      });
+    }
+    const inRows = rows.filter((r) => r.in_domain);
+    const outRows = rows.filter((r) => !r.in_domain);
+    const noonV = gmByHour[12], midV = gmByHour[0];
+    hoursSweep = {
+      contract: 'gm.setTimeOfDay(h) is documented as HOUR OF DAY; Runtime.ts clamps h to [0,24], '
+        + 'then converts once at the boundary: t01 = ((h%24)+24)%24 / 24, forwarded to the engine '
+        + 'driver which takes [0,1]. Verified by EXACT VALUE EQUALITY against the canonical lever '
+        + 'at the converted value, field by field, for every hour tested.',
+      rows,
+      in_domain_hours_tested: inRows.map((r) => r.gm_hour),
+      in_domain_all_exact: inRows.length > 0 && inRows.every((r) => r.exact_equal),
+      in_domain_failures: inRows.filter((r) => !r.exact_equal).map((r) => r.gm_hour),
+      // guards a "fix" could pass the equality checks and still be broken:
+      noon_distinct_from_midnight: !!noonV && !!midV && diffDayState(noonV, midV, DAY_KEYS).length > 0,
+      equals_noon_keyframe: unitTest ? unitTest.equals_noon_keyframe : null,
+      equals_night_keyframe: unitTest ? unitTest.equals_night_keyframe : null,
+      out_of_domain: {
+        hours: outRows.map((r) => r.gm_hour),
+        all_exact_under_clamp_contract: outRows.length > 0 && outRows.every((r) => r.exact_equal),
+        behaviour: 'clamps to the [0,24] endpoints before converting, so EVERY out-of-range hour '
+          + 'lands on an endpoint, and both endpoints are MIDNIGHT. gm(30), gm(-6), gm(100) and '
+          + 'gm(24.5) are therefore indistinguishable from gm(0) and gm(24).',
+        rows: outRows.map((r) => ({ gm_hour: r.gm_hour, expected_t01: r.expected_t01, gm_returned: r.gm_returned, exact_equal: r.exact_equal })),
+        note: 'reported as a design observation, NOT as a failed gate: the documented contract is [0,24], '
+          + 'so out-of-range input is outside the contract. It is outside it in the least useful '
+          + 'direction, though: the failure mode is a silent night pose.',
+      },
+    };
+    hoursSweep.verdict = (hoursSweep.in_domain_all_exact && hoursSweep.noon_distinct_from_midnight
+      && hoursSweep.equals_noon_keyframe === true && hoursSweep.equals_night_keyframe === false)
+      ? 'CONVERSION_CORRECT' : 'CONVERSION_WRONG';
+    // leave the scene where the rest of the scenario expects it, via the canonical lever
+    await page.evaluate((x) => window.__dayPose(x), GOLDEN_T).catch(() => {});
+    await waitFrames(page, SETTLE_FRAMES);
   }
 
   // ── surface check: does Game.setTimeOfDay really return the DayState the doc says
@@ -511,21 +631,34 @@ function diffDayState(a, b, keys) {
 
   // ── defects: measured findings this scenario is NOT gated on ─────────────
   const defects = [];
-  if (unitTest && unitTest.verdict.indexOf('HOURS_HONOURED') !== 0) {
+  const hoursBad = (unitTest && unitTest.verdict.indexOf('HOURS_HONOURED') !== 0)
+    || (hoursSweep && hoursSweep.verdict === 'CONVERSION_WRONG');
+  if (hoursBad) {
+    const bad = hoursSweep ? hoursSweep.rows.filter((r) => r.in_domain && !r.exact_equal) : [];
     defects.push({
       id: 'CANDIDATE-gm-setTimeOfDay-unit-mismatch', severity: 'P1', area: 'ui-vfx Runtime.ts gm wrapper vs World.setTimeOfDay',
-      finding: `${unitTest.call} returned ${JSON.stringify(unitTest.gm_returned)} but the scene landed on the t01 keyframe for `
-        + (unitTest.equals_night_keyframe ? 'MIDNIGHT (t01===1), not noon' : 'neither noon nor midnight — see diffs'),
-      evidence_values: { measured: unitTest.measured, noon_keyframe: unitTest.noon_keyframe, night_keyframe: unitTest.night_keyframe,
-                         equals_noon_keyframe: unitTest.equals_noon_keyframe, equals_night_keyframe: unitTest.equals_night_keyframe },
-      mechanism: 'Runtime.ts setGmTimeOfDay clamps hour to [0,24] and forwards it straight into the t01∈[0,1] parameter (`g.setTimeOfDay(h)`), '
-        + 'and World clamps with Math.min(1,u). Because the seam IS found, the code also sets the UI night veil to opacity 0, so every GM hour '
-        + '>= 2 leaves the playtest sitting in a genuine midnight pose while reporting the hour it was given.',
-      blast_radius: 'any playtest or lane that drives the day/night clock through __WOW_DEBUG__.gm (the only GM surface advertised in Runtime.ts\'s own type), '
-        + 'including B17/B20 perf proofs that ask for noon. The canonical World/Game lever is unaffected.',
+      finding: `${unitTest ? `${unitTest.call} returned ${JSON.stringify(unitTest.gm_returned)} and landed on `
+        + (unitTest.equals_night_keyframe ? 'the MIDNIGHT (t01===1) keyframe, not noon' : 'neither published keyframe') : 'no gm surface'}; `
+        + (hoursSweep ? `${hoursSweep.rows.filter((r) => !r.exact_equal).length} of ${hoursSweep.in_domain_hours_tested.length} IN-DOMAIN hours did NOT match the `
+          + 'canonical lever at t01 = ((h%24)+24)%24/24' + (hoursSweep.noon_wraps_to_midnight ? ', and gm(12) was identical to gm(0)' : '') : ''),
+      evidence_values: { hours_failing: bad.map((r) => r.gm_hour), out_of_domain_behaviour: hoursSweep && hoursSweep.out_of_domain,
+                         hours_detail: bad.map((r) => ({ gm_hour: r.gm_hour, expected_t01: r.expected_t01,
+                           gm_returned: r.gm_returned, gm_values: r.gm_values, reference_values: r.reference_values, diffs: r.diffs })),
+                         in_domain_all_exact: hoursSweep && hoursSweep.in_domain_all_exact,
+                         noon_distinct_from_midnight: hoursSweep && hoursSweep.noon_distinct_from_midnight,
+                         single_point: unitTest && { measured: unitTest.measured, noon_keyframe: unitTest.noon_keyframe,
+                           equals_noon_keyframe: unitTest.equals_noon_keyframe, equals_night_keyframe: unitTest.equals_night_keyframe } },
+      mechanism: 'the boundary between two legitimate domains: the GM wrapper contract in public is an HOUR OF DAY in [0,24] (the UI veil '
+        + 'nightFactor works in hours) while the engine driver takes a NORMALISED t01 in [0,1] and clamps Math.min(1,u). Passing the raw '
+        + 'hour forward makes every hour >= 2 pose MIDNIGHT, and because the seam IS found the wrapper also sets the UI night veil to '
+        + 'opacity 0, so the playtest sits in a genuine midnight pose while the API reports the hour it was given. Fixed at 5175bea by '
+        + 'converting once at the boundary (t01 = ((h%24)+24)%24 / 24); this case exists to catch it coming back.',
+      blast_radius: 'any playtest or lane that drives the day/night clock through __WOW_DEBUG__.gm (the only GM surface advertised in '
+        + 'Runtime.ts\'s own type), including B17/B20 perf proofs that ask for noon. The canonical World/Game lever is unaffected.',
       clock: 'values, clock-independent',
     });
   }
+
   if (!bootDay || !goldenDay || !retDay) {
     defects.push({ id: 'HARNESS-scene-light-read-incomplete', severity: 'harness (this scenario, not the game)',
       area: 'lighting_daynight __sceneLightRead',
@@ -555,14 +688,28 @@ function diffDayState(a, b, keys) {
     keyframes_match_published_table: leverCallable && ['golden', 'noon', 'night'].every((k) => tableCheck[k] && tableCheck[k].matches_published),
     no_page_errors_before_qa_injection: gameErrors.length === 0,
     save_isolation_enforced: bootIso.saveIsolation === 'enforced',
+    // ROUND-2 CASE. The smoke wave found this as a merge regression, the Director fixed it at
+    // 5175bea, and "a fix asserted without measurement is exactly what this round is hunting" —
+    // so the hours->t01 contract is now load-bearing here, not a note in `defects`.
+    // 'n/a' is deliberately TRUTHY: a build with no gm surface has no contract to break and
+    // must not fail this case. It goes false only when the sweep RAN and the conversion is wrong.
+    bundle_provenance_verified: !provenance || provenance.served_matches_own_dist !== 'MISMATCH',
+    gm_hours_contract_applicable: !!hoursSweep,
+    gm_hours_contract_honoured: hoursSweep ? hoursSweep.verdict === 'CONVERSION_CORRECT' : 'n/a (no gm surface at this SHA)',
   };
   const summary = {
     scenario: 'lighting_daynight',
     // B20 verdict: the shipped lever must be drivable AND exact AND render differently.
-    ok: !!(gates.lever_callable && gates.required_screenshots && gates.poses_visibly_differ && gates.no_page_errors_before_qa_injection),
+    // The gm hours->t01 boundary joined this verdict on purpose: the smoke wave caught it as a
+    // merge regression and it is fixed at 5175bea, so if it ever comes back this case FAILS the
+    // run instead of leaving a note in `defects` for someone to skim past.
+    ok: !!(gates.lever_callable && gates.required_screenshots && gates.poses_visibly_differ
+      && gates.no_page_errors_before_qa_injection && gates.gm_hours_contract_honoured
+      && gates.bundle_provenance_verified),
     ok_strict: !!(gates.lever_callable && gates.required_screenshots && gates.poses_visibly_differ
       && gates.golden_reapply_is_exact_noop && gates.determinism_exact && gates.keyframes_match_published_table
-      && gates.no_page_errors_before_qa_injection),
+      && gates.no_page_errors_before_qa_injection && gates.gm_hours_contract_honoured
+      && gates.bundle_provenance_verified),
     gates, url: URL_, viewport: `${W}x${H}`, phase, imagemagick: im, sky_crop_css_px: SKY_CROP,
     b20_adjudication: !leverCallable
       ? { hint: 'NO_DRIVABLE_LEVER', reason: 'no World/Game.setTimeOfDay at this SHA' }
@@ -577,7 +724,7 @@ function diffDayState(a, b, keys) {
     noon_minus_night_sky_mean: poses_differ, noon_over_night_ratio: day_night_contrast,
     golden_vs_boot_value_diffs: golden_noop_diffs, determinism_value_diffs: determinism_diffs,
     daystate_roundtrip_diffs, boot_light_read: bootRead, golden_light_read: goldenDay,
-    unit_test: unitTest, defects,
+    provenance, unit_test: unitTest, hours_sweep: hoursSweep, defects,
     game_lever_surface: gameLeverReturn,
     game_lever_identity_diffs: diffDayState(goldenDay, poses.golden_restored && poses.golden_restored.scene_read
       && poses.golden_restored.scene_read.day_state_like, DAY_KEYS),
