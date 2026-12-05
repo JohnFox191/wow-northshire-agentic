@@ -1445,3 +1445,42 @@ That is the **fifth claim this round that I made from a comment or a memory inst
 seam's own doc comment was the source this time, which is a warning about comments generally, not about memory
 specifically. `git cat-file -p <sha>:<file>` and a 40-second probe are the only two things that have been right all
 day.
+
+
+## The merge's second cost, found because a prop count moved and I refused to shrug
+
+Final gate on the shipped bundle reported forma props as **80 meshes / 11,680 tris / 15 children** where I have
+been publishing **98 / 13,498 / 19** all round. Rather than accept the difference I measured the census at four
+locked conditions on the shipped build:
+
+| asked tier | tier reached | renderScale | children | meshes | triangles |
+|---|---|---|---|---|---|
+| `?tier=full` | full | 1 | 19 | **98** | **13,498** |
+| `?tier=low` | low | 0.85 | 15 | **80** | **11,680** |
+| `?tier=minimal` | minimal | 0.4 | 8 | **53** | **6,804** |
+| **adaptive (shipped default)** | minimal @6 s | 0.4 | **15** | **80** | **11,680** |
+
+The mechanism is in `FormaProps.ts:17-20`: instances **above the current tier are skipped at placement**, a
+`quality.tier` event toggles `.visible` of already-placed ones, and it **never reloads**. So the B41 boot policy has
+a consequence nobody wrote down, because it is an interaction rather than a change:
+
+- before the merge a session started at `full`, so **all 98 props were placed**, and the governor's descent *hid*
+  the expensive ones — they came back if the frame rate recovered;
+- now a session starts at `low`, so only the **80** low-tier props are ever *placed*, and in an adaptive session
+  that does not earn `full`, **the 18 abbey-tier props are never created at all.** The adaptive row proves it: 15
+  children / 80 meshes, identical to locked `low`, not to the old 19/98.
+
+That is not a defect — the tier gate is deliberate ("skipping its load is free headroom") — but it is a **real
+visual cost of the pacing fix, on top of the resolution cost**, and I published the pacing verdict without it. The
+README says so now. Whether the Abbey should lose its dressing permanently on a slow machine, rather than loan it,
+is a design question for the lane that owns the governor, and I have asked it with the numbers attached.
+
+One honesty note about my own instrument: the probe also reports `visibleMeshes`, and in adaptive it reads 80
+visible while the tier is `minimal`. That field is **per-mesh `o.visible` only** and ignores an ancestor group's
+visibility, so it cannot be used to claim anything about what a player actually sees. I published the census that
+is defensible (placement counts by tier) and marked the one that is not.
+
+And this is why the claims guard matters more than my memory: three of my verification docs quote `98 / 13,498`
+without naming the tier they were measured at, which was true of the *default session* on a pre-merge boot policy
+and is no longer. A number that silently stops describing the shipped artifact is exactly the failure the guard
+exists to make loud.

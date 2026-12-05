@@ -196,7 +196,7 @@ The debug surface is a contract with the people grading this lane. Rules now enf
 4. **Post-gate VFX wiring package (B37)** — **DONE and boot-proved on `main`.** The lane's
    `main.ts` patch was applied verbatim (`docs/verification/VFX_WIRING.md`): `phase: play`,
    **0 page + 0 console errors**, `game.systems`' last entry really is `VfxSystem`, 4 flames in
-   ONE `InstancedMesh`, forma props unregressed (98 meshes / 13,498 tris), and
+   ONE `InstancedMesh`, forma props unregressed (98 meshes / 13,498 tris), and *(tier-conditional: measured on a build that booted at `full`; the shipped policy boots at `low`, where a default session places 80 meshes / 11,680 tris — see `docs/BASELINE_DIRECTOR_CHECK.md`)*
    **`debugInfo().drawCalls = 2`** in a 461-call frame — which settles "is VFX a perf-gate lever"
    with a measurement: it is not, and it never could have been. Visual proof:
    `playtests/integration/vfx_wired_gate_torches.jpg`.
