@@ -390,3 +390,37 @@ instrument here was looking at three poses instead of one.
 Residual, and I am not pretending it is nothing: standing *directly* under the gate does make the board
 dominate. That is normal 3D signage behaviour, it is avoidable by walking, and it is at most a **P3 framing
 nicety** (mount higher, or shrink) — not the P1 it has been carried as for three rounds.
+
+## B38 CLOSED — a harness defect, and the game's own comment already contained the diagnosis
+
+The claim was "in-bounds clicks at a corpse do nothing." The measured answer is sharper: **a click at the
+corpse's own projection never reaches a pick at all — because the harness was projecting a point several
+metres underground.**
+
+`screenPos(x, y, z)` takes an **absolute** world height, and the harness had been writing
+`screenPos(corpse.x, 0.35, corpse.z)` since the day it was created. The game never places creatures at
+absolute heights: `Enemy.ts:206` pins `m.pos.y` to **terrain** height, and `Combat.ts:326` builds the
+forgiving click sphere at `m.pos.y + (alive ? 0.85 : 0.35)`. So `pick()` correctly returned `null`,
+`handleClicks` took its `clearTarget()` branch, and nothing happened — **not a failed click, a click that
+never existed.** The 314 px / 179 px / 10 px gaps at three corpse sites were terrain-dependent, exactly as the
+model predicts, and the `E` asymmetry falls out for free: **`interactNearest` is distance-based and never
+touches a projection.**
+
+**The uncomfortable part, and why this is policy now:** the shipped seam `enemyScreenPos` (`Runtime.ts:495-502`)
+computes the anchor correctly *and carries the lesson as a comment* — *"click anchor = torso centre, NOT the
+nameplate height: a wolf's back is ~0.6 m high, so a flat +1.1 offset aimed every world-click over the
+wolves."* Somebody in `src/` fixed this exact class of bug, wrote down why, and a test harness kept
+re-deriving the arithmetic wrong for rounds because it had chosen to reimplement rather than call.
+**Third instance this round of "two rigs disagree" resolving into "one used the seam, the other re-derived
+it."** Standing rule: **test code projects through the shipped seams (`enemyScreenPos`, `projectToScreen` via
+`__WOW_DEBUG__`), never by recomputing world geometry — and when a seam contains a hard-won fix, reimplementing
+around it discards that fix.**
+
+Two row corrections, because the register has to stay unambiguous:
+
+- **B38 → CLOSED as a harness defect on `gameplay-data` (`aeda5fd`)**; `interact_loot_corpse`'s click row is
+  **`PASS`**, with the closure attached as its provenance.
+- **The `x = 2634` / unbounded-`inFront` finding is NOT B12.** It is the **post-gate `projectToScreen`
+  hardening** item (`onScreen` flag or clamped projection with a named sentinel). B12 is the
+  accept→Level-2 pacing gate row and nothing else. I am correcting this because a lane citing a gate row for
+  an unrelated debug-API gap is exactly how a register starts lying.
