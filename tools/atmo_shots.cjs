@@ -33,6 +33,11 @@ const VIEWS = [
   ['22_ridge_south', 16, 88, 60, 122, 0.30, 8.0, 12.0],
   ['23_ridge_north_mine', 2, -60, 10, -100, 0.28, 8.0, 12.0],
   ['24_ridge_west', -72, 42, -140, 30, 0.30, 8.0, 12.0],
+  // Grounding-audit crop zooms (round 3, sub-task D). 30 looks down a vineyard row at eye
+  // height — the vine cards stood a full metre off the soil before the fix. 31 stands beside a
+  // dressing bush (26.2,10.2 — the worst measured bush floater, gap 1.80 m) on the east road.
+  ['30_crop_vineyard_row', 70, 50, 86, 54, 0.08, 3.4, 12.0],
+  ['31_crop_bush_east_road', 22.5, 13.5, 26.2, 10.2, 0.16, 2.6, 12.0],
 ];
 
 const SETTLE_MS = 3800;

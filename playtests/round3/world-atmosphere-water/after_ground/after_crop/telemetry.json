@@ -1,0 +1,23 @@
+{
+ "url": "http://127.0.0.1:4188/",
+ "servedJs": "assets/index-BDYz5-KT.js",
+ "pageBuild": "13e6586",
+ "views": [
+  {
+   "label": "31_crop_bush_east_road",
+   "hour": 12,
+   "player": {
+    "x": 22.5,
+    "y": 0.23,
+    "z": 13.5
+   },
+   "camera": {
+    "x": 20.3,
+    "y": 2.6,
+    "z": 15.5
+   },
+   "fps": 9
+  }
+ ],
+ "errors": []
+}

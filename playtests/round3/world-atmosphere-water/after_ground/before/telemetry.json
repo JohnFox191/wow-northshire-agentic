@@ -1,0 +1,98 @@
+{
+ "url": "http://127.0.0.1:4188/",
+ "servedJs": "assets/index-Cv4kIBtO.js",
+ "pageBuild": "13e6586",
+ "views": [
+  {
+   "label": "11_water_mid_bridge",
+   "hour": 12,
+   "player": {
+    "x": 36,
+    "y": -0.18,
+    "z": -9
+   },
+   "camera": {
+    "x": 32.6,
+    "y": 4.1,
+    "z": -14.6
+   },
+   "fps": 12
+  },
+  {
+   "label": "20_ridge_east_vineyard",
+   "hour": 12,
+   "player": {
+    "x": 78,
+    "y": -0.02,
+    "z": 56
+   },
+   "camera": {
+    "x": 71.2,
+    "y": 4.2,
+    "z": 59.4
+   },
+   "fps": 8
+  },
+  {
+   "label": "21_ridge_east_road",
+   "hour": 12,
+   "player": {
+    "x": 96,
+    "y": -0.06,
+    "z": 56
+   },
+   "camera": {
+    "x": 88.6,
+    "y": 4.2,
+    "z": 58
+   },
+   "fps": 11
+  },
+  {
+   "label": "22_ridge_south",
+   "hour": 12,
+   "player": {
+    "x": 16,
+    "y": 0.2,
+    "z": 88
+   },
+   "camera": {
+    "x": 10,
+    "y": 4.5,
+    "z": 83.3
+   },
+   "fps": 10
+  },
+  {
+   "label": "23_ridge_north_mine",
+   "hour": 12,
+   "player": {
+    "x": 2,
+    "y": -0.36,
+    "z": -60
+   },
+   "camera": {
+    "x": 0.5,
+    "y": 3.8,
+    "z": -52.5
+   },
+   "fps": 11
+  },
+  {
+   "label": "24_ridge_west",
+   "hour": 12,
+   "player": {
+    "x": -72,
+    "y": -0.38,
+    "z": 42
+   },
+   "camera": {
+    "x": -64.5,
+    "y": 3.9,
+    "z": 43.3
+   },
+   "fps": 11
+  }
+ ],
+ "errors": []
+}
