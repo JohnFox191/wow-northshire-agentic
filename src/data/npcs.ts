@@ -24,7 +24,10 @@ export const NPCS: NpcDef[] = [
     model: 'human_m_blue',
   },
   {
-    id: 'mcbride', name: 'Marshal McBride', title: 'Military Quartermaster', role: 'marshal',
+    // deck CD1 P2: 'Military Quartermaster' is not in lore §4 ("commands abbey garrison") —
+    // no def.title, so Dialogue falls back to the role title 'Marshal of the Elwynn Brigade',
+    // consistent with his 'Marshal' rank everywhere else.
+    id: 'mcbride', name: 'Marshal McBride', role: 'marshal',
     pos: { x: ABBEY.northDoor.x + 3, z: ABBEY.northDoor.z + 2 }, facing: 0,
     quests: ['kobold_camp_cleanup', 'investigate_echo_ridge', 'skirmish_at_echo_ridge', 'report_to_goldshire'],
     turnIns: ['a_threat_within', 'kobold_camp_cleanup', 'investigate_echo_ridge', 'skirmish_at_echo_ridge'],
