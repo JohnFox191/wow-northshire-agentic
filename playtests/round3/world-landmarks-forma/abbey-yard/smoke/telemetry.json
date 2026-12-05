@@ -1,0 +1,50 @@
+{
+  "scenario": "landmarks_abbey_yard_smoke",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "budget_s": 215,
+  "expected_head_sha": "af7b3ed",
+  "build_sha_note": "gameplay_smoke runs against the same `git archive HEAD`@af7b3ed build; page build==='unknown' by design (git stripped from sandbox tarball)",
+  "elapsed_s_wall": 143.9,
+  "attempts": [
+    {
+      "i": 1,
+      "exit_code": 1,
+      "killed": false,
+      "admissible": "81/87",
+      "fail_rows": 7,
+      "fail_list": [
+        "FAIL  clicking a corpse opens the loot window",
+        "FAIL  loot window shows drops  → 0",
+        "FAIL  loot lands in the bag or purse  → {\"bag\":[],\"money\":0}",
+        "FAIL  second kill for the E loot path  → null",
+        "FAIL  kills tracked  → {\"kills\":1,\"crits\":0,\"damageDealt\":82,\"damageTaken\":104,\"questsDone\":1,\"mobsAlive\":43}",
+        "FAIL  crate E answers with lore flavour",
+        "FAILED: clicking a corpse opens the loot window | loot window shows drops | loot lands in the bag or purse | second kill for the E loot path | kills tracked | crate E answers with lore flavour"
+      ],
+      "stdout_tail": "PASS  mobs persist (nothing exploded)  → 33\nPASS  zone label follows the player into a documented sub-zone  → {\"valley\":\"Elwynn forest\",\"end\":\"The Abbey Courtyard\",\"documented\":true,\"changed\":true}\nPASS  zero console errors  → []\n\n81/87 ADMISSIBLE checks passed · 1 UNMEASURABLE · 0 console errors\nNOTE  UNMEASURABLE rows are NOT passes and are excluded from the fraction above.\nFAILED: clicking a corpse opens the loot window | loot window shows drops | loot lands in the bag or purse | second kill for the E loot path | kills tracked | crate E answers with lore flavour\nUNMEASURABLE (not counted either way): game still running smoothly [UNMEASURABLE (host): pass FPS_ADMISSIBLE=1 / --fps-admissible in a low-load sandbox to adjudicate]"
+    },
+    {
+      "i": 2,
+      "exit_code": 0,
+      "killed": false,
+      "admissible": "87/87",
+      "fail_rows": 0,
+      "fail_list": [],
+      "stdout_tail": "UNMEASURABLE  game still running smoothly  → \"9 fps (recorded, not adjudicated)\"  [UNMEASURABLE (host): pass FPS_ADMISSIBLE=1 / --fps-admissible in a low-load sandbox to adjudicate]\nPASS  mobs persist (nothing exploded)  → 33\nPASS  zone label follows the player into a documented sub-zone  → {\"valley\":\"Elwynn forest\",\"end\":\"The Abbey Courtyard\",\"documented\":true,\"changed\":true}\nPASS  zero console errors  → []\n\n87/87 ADMISSIBLE checks passed · 1 UNMEASURABLE · 0 console errors\nNOTE  UNMEASURABLE rows are NOT passes and are excluded from the fraction above.\nUNMEASURABLE (not counted either way): game still running smoothly [UNMEASURABLE (host): pass FPS_ADMISSIBLE=1 / --fps-admissible in a low-load sandbox to adjudicate]"
+    }
+  ],
+  "attempts_run": 2,
+  "exit_code": 0,
+  "best": {
+    "i": 2,
+    "exit_code": 0,
+    "killed": false,
+    "admissible": "87/87",
+    "fail_rows": 0,
+    "fail_list": [],
+    "stdout_tail": "UNMEASURABLE  game still running smoothly  → \"9 fps (recorded, not adjudicated)\"  [UNMEASURABLE (host): pass FPS_ADMISSIBLE=1 / --fps-admissible in a low-load sandbox to adjudicate]\nPASS  mobs persist (nothing exploded)  → 33\nPASS  zone label follows the player into a documented sub-zone  → {\"valley\":\"Elwynn forest\",\"end\":\"The Abbey Courtyard\",\"documented\":true,\"changed\":true}\nPASS  zero console errors  → []\n\n87/87 ADMISSIBLE checks passed · 1 UNMEASURABLE · 0 console errors\nNOTE  UNMEASURABLE rows are NOT passes and are excluded from the fraction above.\nUNMEASURABLE (not counted either way): game still running smoothly [UNMEASURABLE (host): pass FPS_ADMISSIBLE=1 / --fps-admissible in a low-load sandbox to adjudicate]"
+  },
+  "clean_pass_attempt": true,
+  "pass": true,
+  "ok": true
+}
