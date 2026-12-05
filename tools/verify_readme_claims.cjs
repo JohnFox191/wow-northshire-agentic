@@ -123,6 +123,36 @@ try {
 } catch (e) { row('tsc --noEmit is clean', false, String(e.message).slice(0, 120)); }
 row('this tool ships nothing (dist/ unchanged by an audit run)', bundle.length > 0, { bundle: bundle.map(f => path.basename(f)) });
 
+// --- 5b. audit the smoke suite's OWN arithmetic (this is how GAME-ACC1 would have been caught) ---
+// The bug: `state` said non-boolean => UNMEASURABLE, the bucket said only null => unmeasurable, and the
+// summary said admissible = total - unmeasurable. A string-valued row therefore PRINTED as UNMEASURABLE
+// and was COUNTED as a pass. The tool could not see its own inconsistency because both readings lived in
+// the same file; an outside audit of the JSON it writes can.
+try {
+  const dirs = fs.readdirSync(path.join(ROOT, 'playtests'))
+    .map((d) => path.join(ROOT, 'playtests', d, '3b_smoke.json'))
+    .filter((f) => fs.existsSync(f))
+    .map((f) => ({ f, m: fs.statSync(f).mtimeMs }))
+    .sort((x, y) => y.m - x.m);
+  if (!dirs.length) row('smoke JSON arithmetic is self-consistent', null, 'no 3b_smoke.json on disk yet');
+  else {
+    const j = JSON.parse(fs.readFileSync(dirs[0].f, 'utf8'));
+    const rows = j.results || [];
+    const bucketCount = (v) => rows.filter((r) => r[v] === true).length;
+    const nPass = bucketCount('ok'), nFail = bucketCount('fail'), nUn = bucketCount('unmeasurable');
+    const unbucketed = rows.filter((r) => !(r.ok === true || r.fail === true || r.unmeasurable === true));
+    const lying = rows.filter((r) => r.state === 'UNMEASURABLE' && r.ok === true);
+    const problems = [];
+    if (nPass + nFail + nUn !== rows.length) problems.push(`${unbucketed.length} unbucketed row(s)`);
+    if (lying.length) problems.push(`${lying.length} UNMEASURABLE row(s) carrying ok=true`);
+    if (j.pass !== nPass) problems.push(`header pass=${j.pass} but ${nPass} rows are ok=true`);
+    if (j.pass + j.fail !== j.admissible) problems.push(`pass+fail (${j.pass + j.fail}) != admissible (${j.admissible})`);
+    if (j.pass + j.fail + j.unmeasurable !== j.total) problems.push('header does not sum to total');
+    row('smoke JSON arithmetic is self-consistent (GAME-ACC1 guard)', problems.length === 0,
+      { file: path.relative(ROOT, dirs[0].f), header: `pass=${j.pass} fail=${j.fail} unmeasurable=${j.unmeasurable} admissible=${j.admissible} total=${j.total}`, rows: rows.length, problems });
+  }
+} catch (e) { row('smoke JSON arithmetic is self-consistent (GAME-ACC1 guard)', false, String(e.message).slice(0, 140)); }
+
 if (LIVE) {
   let chromium;
   try { chromium = require('/usr/local/lib/node_modules/playwright-core').chromium; }

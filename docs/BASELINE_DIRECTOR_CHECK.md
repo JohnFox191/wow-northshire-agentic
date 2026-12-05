@@ -1115,3 +1115,83 @@ because `main` moved six commits during its run — and then shows the question 
 and viewport code it measured is byte-identical to current `main`, while its own `src/**` diff is empty. *"Did my
 measurement substrate move?"* is a different question from *"does my branch touch `src/`?"*, and only the first one
 threatens the numbers.
+
+
+### Recomputed from the artifact I actually shipped, not argued
+
+`playtests/dev/3b_smoke.json` from the run whose headline I published (`build.sha:
+"1266c0c + UI-2 (repeat run)"`) says `pass=85 fail=0 unmeasurable=1 admissible=85 total=86` — and its own
+`results[]` says three rows printed `UNMEASURABLE`:
+
+```
+rows printed UNMEASURABLE : zone label reads Elwynn forest
+                            game still running smoothly          <- fps, correctly unmeasurable
+                            zone label follows the player
+unbucketed (ok=false, fail=false, unmeasurable=false) : the two zone rows
+```
+
+So **the honest number from that exact artifact was 83/83 admissible · 3 UNMEASURABLE**, and the `85/85` I put
+in the README was inflated by precisely the two rows whose assertions did nothing. The count was *right about
+the game* — the label really does read `Elwynn forest` — and *wrong about the instrument*, which is the
+distinction this round keeps making: a passing result tells you the world matched your expectation, and says
+nothing about whether your expectation was actually being tested.
+
+Both rows are now real assertions (`=== 'Elwynn forest'`), and the second one's **premise** was also wrong: a
+one-zone build has nothing for a label to "follow", so it is now `zone label stays Elwynn forest after
+travelling`, which is the failure that could actually occur (a stale or blank banner after a teleport).
+
+`tools/verify_readme_claims.cjs` gained a **19th claim** that audits the suite's JSON from outside: the buckets
+must partition `results[]`, no `UNMEASURABLE` row may carry `ok === true`, the header's `pass` must equal the
+count of `ok === true` rows, and `pass + fail` must equal `admissible` (never `total - unmeasurable`). Run
+against the artifact above it reports **DRIFTED: 2 unbucketed row(s)** — the guard fails on the old artifact by
+design, which is the only proof that it would have caught this before I published it.
+
+
+## The reversal I did not expect: my "honest" fix asserted the opposite of a feature that works
+
+The n = 2 run came back **86/87 · 1 UNMEASURABLE · 0 console errors**, and the single failure was
+**`zone label stays Elwynn forest after travelling` — the row I had just written myself**, failing in both runs
+with `info: "The Abbey Courtyard"`.
+
+Reading the source instead of arguing with it: `Minimap.ts:10-21` defines **nine named sub-zones** — Northshire
+Abbey, The Abbey Courtyard, Echo Ridge, Northshire Vineyards, Garrick's Shack, The Northshire River, Westbrook
+Farmstead, The Eastvale Border, The South Gate — each a centre + radius, and `:166-172` rewrites `#zone-label`
+whenever `zoneName(px, pz)` changes. The end-of-run label read *The Abbey Courtyard* because the suite's death
+sequence ends with **Release Spirit reviving the player at the abbey gate**. The sub-zone system was working. The
+label had been following the player the whole time.
+
+So the sequence of errors on one row is worth writing down, because the second one is worse than the first:
+
+1. **the original row asserted nothing** — `check('zone label follows the player', textContent)` passes a string
+   as the verdict, which is the vacuous-green bug GAME-ACC1 caught;
+2. **I diagnosed its premise as wrong too, and I was the one who was wrong.** I read `index.html`'s static
+   `Elwynn forest`, saw `Minimap.ts:106` (`if (zone && !zone.textContent) zone.textContent = ...` — a *fill-in-if-
+   empty* guard, not the only writer), concluded "one-zone build, nothing to follow", and asserted the label stays
+   constant. **I deleted the only test of a working feature by asserting the thing it demonstrably does not do.**
+
+Lesson, sharper than the one it replaced: **when a vacuous assertion is found, the fix is to make it assert
+something — not to assume you already know what.** A green row that tests nothing is bad; a red row that tests a
+fiction is worse, because it looks like a defect report about the game and is actually a bug report about me. The
+correct row now asserts what the code promises: the label is one of the ten documented names **and** differs from
+the value captured in the valley, so a stale or blank banner fails and the real sub-zone transition passes.
+
+## And my resolver for their keybind rows had *two* bugs, one under the other
+
+I said the restored rows would resolve their keys from the shipped ability table instead of pressing literal
+`Digit5`/`Digit6`. The first run reported `keyResolvedFromTable: false` — the resolver had done nothing and the
+rows had used the literal after all (which is why they still passed):
+
+| bug | what I wrote | what the code says |
+|---|---|---|
+| **wrong object root** | `window.__WOW_DEBUG__.keys()` | the seam is `__WOW_DEBUG__.gm.keys()` — `Runtime.ts` has **two** `gm:` surfaces (252 and 447); `keys` lives on the second |
+| **wrong id** | `find(k => k.id === 'bandage')` | the id is **`healing_aid`**; `Bandage` is its `name` (`Combat.ts:37`) |
+
+The second bug would have survived fixing the first, which is the part worth keeping: **catching one bug in a
+helper is not evidence the helper works.** Fixed to match `id` **or** `name` (a rename of either spelling no
+longer silently degrades), to report `via: 'id' | 'name'` plus the full `ids` list when nothing matches, and an
+explicit `WARN` at the point of resolution if either lookup fails — because a fallback that is *used* while
+looking *resolved* is how a test quietly stops testing.
+
+That is the **third wrong-root error of the round** (`game.scene` vs `game.world.scene` twice, now
+`__WOW_DEBUG__` vs `__WOW_DEBUG__.gm`) and it has the same cure, which is now the shape of the code rather than a
+rule in my head: the resolver returns *why* it fell back, so the payload carries its own refutation.
