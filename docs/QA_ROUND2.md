@@ -859,7 +859,7 @@ variance being invented.
 | B31 frame ≤ 2 % grey | 6 | 0.0072 / 0.0086 / 0.0089 / 0.0090 / 0.0093 / 0.0093 | spans both dressing states | 1.3× | **≈ 0.9 %, always ≪ the 25 % threshold** |
 | B30 ground lattice | 3 stills | none detected, 3/3 | detector self-tests first | 3/3 | **no significant lattice** |
 | gm `hours → t01` | 2 | 9/9 exact, out-of-range clamps, determinism exact | tier not relevant | **exact, twice** | **CONVERSION_CORRECT** |
-| B38 corpse-click loot rate | 7 runs | 15 recorded attempts = **9 valid tests (4 game-side LINK-2 drops, 5 opens) + 6 re-clicks on already-looted corpses** (§9 items 19-20) | tier not recorded (input timing–bound, not fill-bound) | per-row opens 0 %-100 % | **4 fully-attributed drop events; drop rate on valid tests 4/9 = 44 %; the raw 4/15 and pooled 9/30 carry looted-corpse clicks and are not quotable** |
+| B38 corpse-click loot rate | 7 runs + Director's probe | Mine: 15 recorded attempts (all in-bounds, all pick-confirmed on a corpse) = **9 valid tests (4 LINK-2 drops, 5 opens) + 6 re-clicks on already-looted corpses** (§9 items 19-20). His: 15 clicks on 15 distinct corpses, all valid. | tier not recorded (input timing–bound, not fill-bound) | per-row opens 0 %-100 % | **pooled valid-only 9/24 = 37.5 % (Wilson 21.2-57.3)**; mine valid-only 4/9 = 44 % (18.9-73.3); raw pooled **9/30 = 30 % (16.7-49.2)** — the README's "9/29 = 31 %" does not match my artifacts, which hold 15 raw attempts, not 14 |
 | TTK, Kobold Vermin, shipped kit | 7 kills | 6.0 / 6.02 / 6.2 / 6.4 / 8.1 / 8.1 / 8.13 `sim` s | Daytona `minimal` and on-host; sim clock | **1.36×** | **median 6.4 s, range 6.0-8.1 s** |
 | XP per kill | 7 | 35 (×6), 40 (×1) | — | near-exact | **35** |
 | B35 bag capacity / HUD slots | 2 | 6 and 6 | tier not recorded | exact | 6 / 6 |
@@ -890,10 +890,14 @@ and loots it, the remaining clicks test a looted corpse, not the claim. Nine of 
 failures) and five openings; the other six rode in the denominator unnoticed (§9 items 19-20). The quotable
 form is therefore **4 fully-attributed drop events, drop rate 4/9 = 44 % on valid tests**, with
 intermittency independently reproduced inside two sandboxes (rows `c`, `e`: same corpse, one open, one
-drop). The raw pool with the Director's probe (9/30 = 30 %) stays on the record **only** as a raw count —
-his probe's per-attempt validity is his to audit, and mine demonstrably leaked. The 4/14 = 29 % I quoted
-earlier was raw-pool too; B38's verdict (open, game-side, intermittent) is unchanged by any of this — the
-drops are real and fully attributed — only the percentage was not stable.
+drop). The Director then audited his own probe the same way and found **15 clicks on 15 distinct corpses, max
+one click per corpse, 0 empty** — so his denominator is fully valid and the honest cross-instrument figure is
+**pooled valid-only 9/24 = 37.5 % (Wilson 95 % 21.2-57.3)**. Overlapping intervals make the defensible sentence
+"no evidence the two instruments disagree", not "they agree" — at n = 9 and n = 15 nothing else could be
+detected either way. The README's raw-pool row reads **9/29 = 31 %**, but my committed artifacts hold **15**
+raw attempts, not 14 (the 14 was my earlier chain-trace run's own denominator, not my census); the raw pool
+is **9/30 = 30 % (16.7-49.2)** and should read that way. None of it changes B38's verdict (open, game-side,
+intermittent, fully attributed) — only the percentage was unstable.
 
 **One pattern worth stealing for the prop-census problem.** My Forma counts came out byte-identical across
 two waves because the row takes the census **at boot, before any governor step**, and then does a *separate*
