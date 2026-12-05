@@ -1,0 +1,52 @@
+{
+  "scenario": "cfa_swing_probe",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "clock_utc": "2026-12-05T23:37:31.682Z",
+  "text_off_support": "no param in this tree (grep-verified)",
+  "phase_play": true,
+  "mob": {
+    "name": "Kobold Vermin",
+    "level": 2,
+    "hp": 65
+  },
+  "target_at_tab": "Kobold Vermin 54/65",
+  "auto_attack_key": {
+    "code": "Digit6",
+    "resolved": true
+  },
+  "swing_landed": false,
+  "first_landed_after_s": 60.3,
+  "floaters_seen": 40,
+  "floaters_seen_dot_floater": 40,
+  "samples_first_20": [
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40
+  ],
+  "final": {
+    "target": null,
+    "kills": 0,
+    "player_hp": 0
+  },
+  "hp_drop_observed": null,
+  "errors": [],
+  "ok": false,
+  "duration_s": 80.3
+}

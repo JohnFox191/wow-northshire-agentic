@@ -131,6 +131,17 @@ def main() -> int:
             name = r.get("sandbox") or r.get("name") or "?"
             if f"{wave}/{name}" in excluded:
                 continue
+            is_probe_row = (r.get("boot_json") or {}).get("scenario") == "cfa_swing_probe"
+            if is_probe_row:
+                # lives OUTSIDE the perf table by design (swings change the measurement basis);
+                # commit its telemetry next to the wave results so the evidence is in-repo.
+                tp = wdir / name / "artifacts" / "telemetry.json"
+                if not tp.is_file():
+                    tp = wdir / name / "telemetry.json"
+                if tp.is_file():
+                    (dest / wave / name).mkdir(parents=True, exist_ok=True)
+                    shutil.copy(tp, dest / wave / name / "telemetry.json")
+                continue
             sha = r.get("build_sha") or r.get("sha") or ""
             branch = sha_to_branch.get(sha, sha_to_branch.get(sha[:12], f"<unpinned {sha[:8]}>"))
             sa = r.get("served_assert") or {}

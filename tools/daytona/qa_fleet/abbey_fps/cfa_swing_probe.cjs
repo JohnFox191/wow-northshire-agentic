@@ -35,6 +35,19 @@ const t0 = Date.now();
   const out = { scenario: 'cfa_swing_probe', url: URL_, clock_utc: new Date().toISOString(), text_off_support: 'no param in this tree (grep-verified)' };
   try {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await ctx.addInitScript(() => {
+      // swing/hit counter off the live bus: a player swing that CONNECTS is the landing signal,
+      // never inferred from hp timing. The bus is grabbed at first game appearance.
+      window.__sw = { s: 0, h: 0, hooked: false };
+      const grab = setInterval(() => {
+        const g = window.__game;
+        if (g && g.bus && typeof g.bus.on === 'function') {
+          clearInterval(grab); window.__sw.hooked = true;
+          g.bus.on('combat.swing', (e) => { if (e && e.source === 'player') { window.__sw.s++; if (e.hit) window.__sw.h++; } });
+        }
+      }, 250);
+      setTimeout(() => clearInterval(grab), 30000);
+    });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
@@ -68,40 +81,52 @@ const t0 = Date.now();
     });
     out.auto_attack_key = kk;
     await page.keyboard.press(kk.code);           // ONE press: it is a switch (never pressed twice)
-    // wait for the first hp drop = a swing LANDED (max 60 s; SwiftShader swings are slow)
-    const hpStart = tgt ? tgt.hp : null;
+    // baseline right after Tab+press (the previous run found hp already moved by read time)
+    const base = await page.evaluate(() => { const s = window.__WOW_DEBUG__.state(); return { hp: s.target ? s.target.hp : null, kills: s.stats.kills, ph: s.player.hp }; }).catch(() => null);
+    out.baseline = base ? { target_hp: base.hp, kills: base.kills, player_hp: base.ph } : null;
+    // strike key for self-defence: a level-1 player standing next to a kobold DIES (run 1:
+    // player_hp 0, no landing observed). Cast heroic strike when rage allows, like smoke does.
+    const strike = await page.evaluate(() => {
+      try { const t = window.__WOW_DEBUG__.gm.keys(); const a = t.find((x) => /heroic_strike|strike/i.test(x.id + x.name)); return a ? { code: a.code, id: a.id, resolved: true } : null; }
+      catch (e) { return null; }
+    });
+    out.strike_key = strike;
+    // wait for a LANDED swing = bus hit counter > 0 OR target hp < fresh baseline OR kills up (max 75 s)
     let landed = false;
     const tL = Date.now();
-    while (Date.now() - tL < 60000) {
-      const s = await page.evaluate(() => { const x = window.__WOW_DEBUG__.state(); return { hp: x.target ? x.target.hp : null, kills: x.stats.kills }; }).catch(() => null);
-      if (s && ((hpStart != null && s.hp != null && s.hp < hpStart) || s.kills > 0)) { landed = true; break; }
+    let deathWatch = 0;
+    while (Date.now() - tL < 75000) {
+      const s = await page.evaluate(() => {
+        const x = window.__WOW_DEBUG__.state();
+        return { hp: x.target ? x.target.hp : null, kills: x.stats.kills, ph: x.player.hp, rage: x.player.rage, sw: window.__sw };
+      }).catch(() => null);
+      if (!s) { await page.waitForTimeout(400); continue; }
+      if ((s.sw && s.sw.h > 0) || (base && s.hp != null && base.hp != null && s.hp < base.hp) || (base && s.kills > base.kills)) { landed = true; break; }
+      if (strike && s.rage >= 10) await page.keyboard.press(strike.code).catch(() => { /* */ });
+      if (s.ph <= 0) { deathWatch++; if (deathWatch > 2) { out.player_died_before_landing = true; break; } }
       await page.waitForTimeout(400);
     }
     out.swing_landed = landed;
+    out.swings_and_hits = await page.evaluate(() => window.__sw).catch(() => null);
     out.first_landed_after_s = r1((Date.now() - tL) / 1000);
-    // floaters_seen: MAX of #floaters > * over 8 s of 100 ms samples, right where hits land
+    // floaters_seen: MAX over 8 s of 100 ms samples of VISIBLE children (pool nodes sit in the
+    // DOM permanently with display:none; raw `#floaters > *` counts pool size, not feedback).
     const samples = await page.evaluate(async () => {
       const arr = [];
       for (let i = 0; i < 80; i++) {
-        arr.push(document.querySelectorAll('#floaters > *').length);
+        const kids = Array.from(document.querySelectorAll('#floaters > *'));
+        arr.push(kids.filter((n) => n.style.display !== 'none').length);
         await new Promise((res) => setTimeout(res, 100));
       }
       return arr;
     });
-    const floaterClass = await page.evaluate(async () => {
-      const arr = [];
-      for (let i = 0; i < 30; i++) {
-        arr.push(document.querySelectorAll('#floaters .floater').length);
-        await new Promise((res) => setTimeout(res, 100));
-      }
-      return arr;
-    });
-    out.floaters_seen = Math.max(0, ...samples);
-    out.floaters_seen_dot_floater = Math.max(0, ...floaterClass);
+    const rawPool = await page.evaluate(() => document.querySelectorAll('#floaters > *').length).catch(() => null);
+    out.floaters_seen = Math.max(0, ...samples);           // VISIBLE children (display!=none)
+    out.floaters_seen_raw_pool = rawPool;                  // pool size incl. display:none nodes
     out.samples_first_20 = samples.slice(0, 20);
     const fin = await page.evaluate(() => { const s = window.__WOW_DEBUG__.state(); return { target: s.target ? { name: s.target.name, hp: Math.round(s.target.hp), maxHp: Math.round(s.target.maxHp) } : null, kills: s.stats.kills, player_hp: Math.round(s.player.hp) }; }).catch(() => null);
     out.final = fin;
-    out.hp_drop_observed = fin && fin.target && hpStart != null ? Math.round(hpStart - fin.target.hp) : (fin && fin.kills > 0 ? 'mob died' : null);
+    out.hp_drop_observed = fin && fin.target && base && base.hp != null ? Math.round(base.hp - fin.target.hp) : (fin && base && fin.kills > base.kills ? 'mob died' : null);
     await page.screenshot({ path: path.join(OUT, 'still_combat_probe.jpg'), type: 'jpeg', quality: 88 });
     out.errors = errors;
     out.ok = !!out.phase_play && !!out.swing_landed;
