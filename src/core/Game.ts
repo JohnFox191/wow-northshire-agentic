@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { EventBus } from './EventBus';
 import { Input } from './Input';
-import type { Game as GameContract, System } from '../state/types';
+import type {
+  CombatView, EnemiesView, FloatersView, Game as GameContract, LootView, NpcsView, QuestsView, System,
+} from '../state/types';
 import type { World } from '../world/World';
 import type { PlayerAvatar } from '../entities/PlayerAvatar';
 
@@ -16,6 +18,19 @@ export class Game implements GameContract {
   camera!: THREE.PerspectiveCamera;
   world: World | null = null;
   player: PlayerAvatar | null = null;
+  /**
+   * System handles (contract P0-1, CI1 re-apply). main.ts assigns each one right next to its
+   * registerSystem() call, in registration order; consumers read them through the structural
+   * views in state/types.ts and must null-check: `game.combat?.playerHp`.
+   * (The merged 3b UI currently self-registers into src/ui/Runtime.ts's RT — these handles are
+   * the typed, contract-facing equivalent; both views point at the SAME live instances.)
+   */
+  npcs: NpcsView | null = null;
+  enemies: EnemiesView | null = null;
+  combat: CombatView | null = null;
+  loot: LootView | null = null;
+  quests: QuestsView | null = null;
+  floaters: FloatersView | null = null;
   quality = { grass: true, fps: 60, lowFx: false };
   aa = params.get('aa') === '1';
   headless = params.get('headless') === '1';
@@ -83,6 +98,8 @@ export class Game implements GameContract {
         this.quality.grass = false;
         this.quality.lowFx = true;
         this.bus.emit('chat', { channel: 'system', text: 'Auto-quality: reduced (software renderer detected)' });
+        // P1-1: World/Grass/Audio react once here instead of polling game.quality every frame.
+        this.bus.emit('quality.changed', { grass: false, lowFx: true, fps: this.quality.fps });
       }
     }
   }
