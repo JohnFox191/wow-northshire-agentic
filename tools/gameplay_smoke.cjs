@@ -362,9 +362,28 @@ async function killOne(page, tag) {
   let offscreenProjections = 0;
   const clickable = (p) => !!p && p.inFront === true
     && p.x > 2 && p.y > 2 && p.x < view.w - 2 && p.y < view.h - 2;
-  for (let i = 0; i < 6 && !clicked; i++) {
-    const q = await page.evaluate((id) => window.__WOW_DEBUG__.enemyScreenPos(id), easy.id);
-    if (!clickable(q)) { offscreenProjections++; await wait(page, 250); continue; }
+  // B38: bounds are necessary and NOT sufficient. /tmp/opencode/gameplay-data/b38_empty_probe.cjs
+  // reproduced the corpse red deterministically: four in-bounds clicks at the projected torso of a
+  // corpse 2.8 m away left the window closed AND `target === null` (so the ray found nothing, not
+  // even a packmate), and `E` on that same corpse one line later opened it with two tiles. The
+  // projections were y≈41 of 720 — sky — because the follow-camera is still lerping after a teleport,
+  // so the harness was clicking the previous frame's pixel. The fix is a SETTLE predicate rather than
+  // more blind sleep: sample the projection twice, ~1 s apart, and only click when it has stopped
+  // moving. Same assertion, same thresholds — the check still fails if a real click cannot loot.
+  const settledPos = async (fn, arg, tries = 6) => {
+    for (let i = 0; i < tries; i++) {
+      const a = await page.evaluate(fn, arg);
+      if (!clickable(a)) { offscreenProjections++; await wait(page, 300); continue; }
+      await wait(page, 350);
+      const b = await page.evaluate(fn, arg);
+      if (clickable(b) && Math.abs(a.x - b.x) <= 3 && Math.abs(a.y - b.y) <= 3) return b;
+      await wait(page, 250);
+    }
+    return null;
+  };
+  for (let i = 0; i < 4 && !clicked; i++) {
+    const q = await settledPos((id) => window.__WOW_DEBUG__.enemyScreenPos(id), easy.id, 4);
+    if (!q) { await wait(page, 250); continue; }
     await page.mouse.click(q.x, q.y);
     await wait(page, 300);
     clicked = await page.evaluate(() => !!window.__WOW_DEBUG__.state().target);
@@ -418,11 +437,13 @@ async function killOne(page, tag) {
     // (about 0.15 s of simulation at a few fps), so one attempt can legitimately miss. Re-project
     // and retry up to three times; the window is then polled rather than sampled once.
     let lootOpened = false;
-    for (let attempt = 0; attempt < 5 && !lootOpened; attempt++) {
-      const cp = await page.evaluate(([x, z]) => window.__WOW_DEBUG__.screenPos(x, 0.35, z), [corpse.x, corpse.z]);
-      // same contract as the click-to-target loop above: only click a point the canvas can receive
-      if (clickable(cp)) await page.mouse.click(cp.x, cp.y);
-      else offscreenProjections++;
+    for (let attempt = 0; attempt < 3 && !lootOpened; attempt++) {
+      // B38: settle before clicking. The deterministic repro put four in-bounds clicks at a corpse
+      // 2.8 m away that hit sky (y≈41/720) because the follow-camera was still lerping, while E on
+      // the same corpse opened it with two tiles — so the pixel must be stable, not merely in bounds.
+      const cp = await settledPos(([x, z]) => window.__WOW_DEBUG__.screenPos(x, 0.35, z),
+        [corpse.x, corpse.z], 5);
+      if (cp) await page.mouse.click(cp.x, cp.y);
       lootOpened = await until(page, () => !document.querySelector('.loot-window').classList.contains('hidden'), 4000, 200);
       if (!lootOpened) await wait(page, 500);
     }
