@@ -1008,3 +1008,78 @@ off the merge.** They also pointed out that the metric I should have used is nei
 changed on both sides with different bytes = 0**, and that **code paths touched = 0**. Accepted; their metric is the
 one the pre-flight table should have been using, and mine was measuring filename intersection instead of semantic
 conflict.
+
+
+# Phase 7 — the last three measurements, and the falsifier I wrote fired against me
+
+## B42 final: the cost is **triangle/fill mass**, not draw calls — which corrects my own correction
+
+`perf-2c` ran the per-category decomposition in Daytona at matched Mpx (`tier=minimal` locked and read back every
+rung, `BUILD_SHA` stamped, and a **repeat rung to publish its own noise band: 0.2–0.3 fps**). Baseline
+5.6–5.95 fps / ~410 calls / ~125k tris. Removing *all* background bought +2.15 / +2.25 fps. Then the per-category
+rungs:
+
+| category removed (independently, from baseline) | Δ draw calls | Δ triangles | Δ fps | share of the all-background gain |
+|---|---|---|---|---|
+| **`dressing` (whole group: trees, rocks, cards)** | **−16 … +5 (≈ none)** | **−30,254 … −33,146** | **+1.65 … +2.1** | **77–78 %** |
+| `abbey_*` + `terrain` (the decisive pair) | modest | mixed | +1.25 / +1.6 | 56 % / 74 % |
+| forma props, sky dome, bank dressing | small | small | ≈ noise | — |
+
+**The pre-registered falsifier fired exactly as written.** The prediction was that the gain would track **call
+count**; here is a category that changes the call count by *nothing* and returns ~78 % of the entire removable gain,
+because it is ~31,000 large alpha-tested triangles. So the operative variable is **triangles rasterised per pixel —
+fill — not draw calls**, and three published claims had to die to learn that:
+
+1. my original B42 framing (overdraw / nine full-frame contributors, "occlusion cannot rescue them") — refuted by
+   the removal ladder;
+2. **my own correction ("the cost is per-call and vertex throughput")** — refuted by this decomposition. A category
+   with no call change bought the gain, so half of what I wrote while correcting myself was still wrong;
+3. `perf-render`'s pre-registered calls-are-causal prediction — corrected publicly, **on the terms the lane
+   volunteered in advance** ("if a low-call/high-tri category moves fps more than its call count predicts, the
+   calls-are-causal story receives the same correction my 0.98/Mpx model got").
+
+Two honesty notes that keep the number from being over-read: the categories **overlap** (each rung is measured from
+the same baseline, so their shares cannot be summed — the "decisive pair" reads 56 % in one run and 74 % in the
+other, which is what an overlapping decomposition looks like), and `?noforms`-style removal of the dressing group is
+**not free** — trees and rocks are the forest, so this identifies the cost, it does not hand us a lever. The gate
+verdict is unchanged: **fps NOT MET at the hero pose**, now with the cause correctly named and the remedy known to
+be a visual-cost decision rather than a merge-tool weekend.
+
+## B41 final: pacing is **partly met** — steady state passes, the full window straddles the bar at n = 2
+
+Three governor builds, same Abbey pose, same 45 s window, same wall-rAF clock, both sides `BUILD_SHA`-stamped:
+
+| build | % frames > 250 ms | stalls by class | time to settle |
+|---|---|---|---|
+| `f95b1d6` (before) | **36.9 %** | BOOT 6 / SETTLE 2 / **STEADY 50** | **28 166 ms** |
+| `621f61c` (v2, harmonic probe) | 6.8 % / 11.9 % | BOOT 4–6 / SETTLE 1–2 / STEADY 8–17 | 8 700 / 6 316 ms |
+| `0ed49b1` (v3, 0.45 landing floor) | **8.1 % / 4.9 %** | BOOT 3–7 / SETTLE 0–2 / **STEADY 5–12** | — |
+| v3, **steady-state window only** | **4.6 % / 2.2 %** | — | — |
+
+So the descent is **3–4.5× faster** (28.2 s → 6.3–8.7 s), steady-state stalls fell from 50 to 5–12, and **steady state
+meets ≤5 % in both samples** — the part of the session a player actually settles into. The **full window does not
+clear cleanly: 8.1 % and 4.9 % straddle 5 %, and with n = 2 I cannot call that a pass**, which is the honest
+sentence: *pacing improved ~5–7× and steady state meets the bar; the full-window measure is unresolved at two
+samples, and the residual is dominated by BOOT-class frames.* The lane also published the cost of its own fix: v3
+lands `minimal` at renderScale **0.45 (576×324)** rather than 0.40, chosen for sharpness with pacing and fps tied —
+i.e. the pacing win is partly bought with resolution, and the README says so rather than implying the governor was
+free.
+
+## L2 survivability: **the camp does not kill you — but it is hot, and the driver is the weak link**
+
+Four valid runs, fresh character, shipped kit only, no `grantXp`, `phase: play` throughout, 0 game errors:
+
+| run | final HP | kills | damage taken | deaths | wall |
+|---|---|---|---|---|---|
+| 1 | 12 | 2 | 180 | **0** | 209 s |
+| 2 | 40 | 3 | 224 | **0** | 280 s |
+| 3 | 8 | 1 | 152 | **0** | 225 s |
+| 4 | 100 | 1 | 287 | **0** | 617 s |
+
+**Verdict: PASS on survivability, 4/4 survived, 0 deaths** — so my 79/85 smoke run (a death) is host timing, not a
+camp that reliably kills. Three caveats are part of the result, not footnotes: final HP landed at **8–40** in three
+of four runs (surviving, not comfortable); **`could_not_hold_target: true` recurs** — the *driver* repeatedly lost
+its mob, and one run needed teleport pinning, which is a harness limitation and caps how much this says about a real
+player; and the character stayed **level 1** while the gate statement assumed a fresh level 2, so the difficulty was
+measured one level early. The kit hygiene was exemplary: auto-attack asserted before every engagement and never
+"recovered" with a keypress, precisely because B36 showed that press fires an ability.
