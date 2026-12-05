@@ -15,7 +15,7 @@ import { buildMats, type Mats } from './Mats';
 import { Ctx } from './Ctx';
 import { HeightField, buildTerrain, bakeGroundMap, groundHeight, riverDist, riverHalf, nearestRoadInfo } from './Terrain';
 import { buildRiver, waterY, bridgeDeckAt } from './River';
-import { buildAbbey } from './Abbey';
+import { buildAbbey, abbeyFloor } from './Abbey';
 import { buildMine, tunnelFloor } from './Mine';
 import { buildVineyard } from './Vineyard';
 import { buildDressing, type Dressing } from './Dressing';
@@ -68,6 +68,8 @@ export class World implements System {
     const t0 = performance.now();
     this.mats = buildMats();
     this.ctx.init(this.mats);
+    // buildings that lay their own floor tell ctx.y about it, so props sit on the platform
+    this.ctx.surface = abbeyFloor;
     this.hf = this.ctx.hf;
     game.scene.add(this.scene);
     game.scene.fog = new THREE.FogExp2(PAL.fog, 0.0052);
@@ -157,7 +159,12 @@ export class World implements System {
   heightAt(x: number, z: number): number {
     const t = tunnelFloor(x, z);
     if (t !== null) return t;
-    const g = this.hf ? this.hf.at(x, z) : groundHeight(x, z);
+    const g0 = this.hf ? this.hf.at(x, z) : groundHeight(x, z);
+    // the abbey lays its own terrace + interior floors: the nave slab sits 0.8 m above the
+    // heightfield, so without this the player is held INSIDE the great-hall floor (V0-02)
+    const ab = abbeyFloor(x, z);
+    if (ab !== null) return Math.max(ab, g0);
+    const g = g0;
     const d = bridgeDeckAt(x, z);
     return d !== null && d + 0.05 > g ? d : g;
   }

@@ -896,6 +896,143 @@ export function bridgePlankTexture(): THREE.CanvasTexture {
   return t;
 }
 
+// ---------------------------------------------------------------- dedicated interior / mine tiles
+// WHY THESE EXIST (V0-01 / V0-02 root cause): Kit.geoBox(w,h,d,mpt) emits UVs measured in
+// WORLD METRES, which are only meaningful for a RepeatWrapping texture that holds ONE
+// surface. The shared 4×4 atlas holds fourteen DIFFERENT surfaces, so metre UVs fed to it
+// make one UV unit = the entire atlas: every ~mpt-metre square repaints all fourteen tiles
+// as a tiny mosaic — the "atlas-UV checkerboard lottery". Cave and nave surfaces therefore
+// get their own single-tile RepeatWrapping textures, exactly like the masonry already does.
+
+/**
+ * Echo Ridge cave rock (NOTES_MINE_CAMPS §1.2 "slate-blue ore seam"): measured band
+ * #576B83 rim / #374658 mid / #2B3847 shade, over a near-black core (#090A0E–#2B2A12 at the
+ * back of the mouth). Banded strata + pick-gouges + pale quartz/ore specks.
+ */
+export function caveRockTexture(): THREE.CanvasTexture {
+  const RIM = 0x576b83, MID = 0x374658, SHADE = 0x2b3847, CORE = 0x1d242e;
+  const k = makeCanvas(128); const { c, w, h } = k; const R = mulberry32(1701);
+  c.fillStyle = css(MID); c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 16; i++) blobWrap(c, R() * w, R() * h, 10 + R() * 26, rgba(R() < 0.5 ? RIM : SHADE, 0.5), w, h);
+  for (let y = 0; y < h; y += 9 + Math.floor(R() * 10)) { // horizontal strata, thick-thin
+    const t = R();
+    c.fillStyle = rgba(t < 0.4 ? SHADE : t < 0.75 ? CORE : RIM, 0.34 + R() * 0.2);
+    c.fillRect(0, y, w, 2.5 + R() * 4.5);
+    c.fillStyle = rgba(RIM, 0.22); c.fillRect(0, y + 2.5 + R() * 4, w, 1.2); // rim-lit bed edge
+  }
+  for (let i = 0; i < 26; i++) { // fault cracks, jagged downward
+    let px = R() * w, py = R() * h;
+    c.strokeStyle = rgba(0x0b1016, 0.6); c.lineWidth = 1 + R() * 1.8;
+    c.beginPath(); c.moveTo(px, py);
+    for (let s = 0; s < 4; s++) { px += (R() - 0.5) * 22; py += 4 + R() * 12; c.lineTo(px, py); }
+    c.stroke();
+  }
+  for (let i = 0; i < 90; i++) { // pick-gouge marks from the diggers
+    const px = R() * w, py = R() * h, a = -0.9 + (R() - 0.5) * 0.7;
+    stroke(c, px, py, 3 + R() * 6, a, 1.5, rgba(R() < 0.5 ? RIM : CORE, 0.5));
+  }
+  for (let i = 0; i < 34; i++) blobWrap(c, R() * w, R() * h, 1.2 + R() * 2.2, rgba(0xa8b6c8, 0.4), w, h); // quartz veins
+  for (let i = 0; i < 14; i++) blobWrap(c, R() * w, R() * h, 2 + R() * 4, rgba(0x8a6a3a, 0.3), w, h);   // rust ore bleed
+  const t = toTex(k.canvas);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/**
+ * Abbey nave floor (V0-02 "stone-tile floor"): worn ashlar flags with warm dust in the
+ * joints, laid on a running bond. Cool enough to read as stone under the warm walls, bright
+ * enough to carry D6's "warm cream in sun" mood. Flags are ~⅓ tile, so at mpt 2.4 m each
+ * flag is ≈0.8 m — the canon flagstone scale.
+ */
+export function flagstoneTexture(): THREE.CanvasTexture {
+  const SUN = 0xd8c9a6, MID = 0xbcae8e, SHADE = 0x8d8271, JOINT = 0x5b5346;
+  const k = makeCanvas(128); const { c, w, h } = k; const R = mulberry32(1801);
+  c.fillStyle = css(JOINT); c.fillRect(0, 0, w, h);
+  const cell = w / 3;
+  for (let gy = 0; gy < 3; gy++) {
+    const off = (gy % 2) * cell * 0.42;
+    for (let gx = 0; gx < 4; gx++) {
+      const px = gx * cell + off - cell * 0.42, py = gy * cell;
+      const t = R();
+      const tone = t < 0.4 ? mixHex(SUN, MID, R() * 0.8) : t < 0.82 ? mixHex(MID, SHADE, R() * 0.7) : mixHex(SHADE, JOINT, R() * 0.5);
+      c.fillStyle = css(tone);
+      c.fillRect(px + 2, py + 2, cell - 4, cell - 4);
+      c.fillStyle = rgba(0xfff2d4, 0.18); c.fillRect(px + 3, py + 3, cell - 6, 2.4);   // worn sun arris
+      c.fillStyle = rgba(0x2f2a20, 0.26); c.fillRect(px + 3, py + cell - 6, cell - 6, 2.6); // foot-worn shade
+      for (let i = 0; i < 9; i++) { // scuffs + pitting
+        c.fillStyle = rgba(R() < 0.5 ? SHADE : JOINT, 0.24);
+        c.beginPath(); c.ellipse(px + 5 + R() * (cell - 10), py + 5 + R() * (cell - 10), 1 + R() * 3.4, 0.8 + R() * 1.8, R() * 3, 0, 7); c.fill();
+      }
+    }
+  }
+  for (let i = 0; i < 26; i++) blobWrap(c, R() * w, R() * h, 3 + R() * 9, rgba(0x8a7a58, 0.22), w, h); // tracked-in dust
+  for (let i = 0; i < 60; i++) { c.fillStyle = rgba(PAL.stoneShadow, 0.3); c.beginPath(); c.arc(R() * w, R() * h, 0.8 + R() * 1.6, 0, 7); c.fill(); }
+  const t = toTex(k.canvas);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/**
+ * Maroon mine/barn shingles (NOTES_MINE_CAMPS §6, measured): #77392C sun / #482B2E mid /
+ * #322022 shade, bargeline a touch redder (#6B3125). Staggered rectangular courses with
+ * burnt edges and lichen — deliberately NOT the abbey's terracotta half-round roof.
+ */
+export function shingleTexture(): THREE.CanvasTexture {
+  const SUN = 0x77392c, MID = 0x482b2e, SHADE = 0x322022, TRIM = 0x6b3125;
+  const k = makeCanvas(128); const { c, w, h } = k; const R = mulberry32(1901);
+  c.fillStyle = css(SHADE); c.fillRect(0, 0, w, h);
+  const rows = 7, rh = h / rows, cols = 6, cw = w / cols;
+  for (let r = 0; r < rows; r++) {
+    const off = (r % 2) * cw * 0.5;
+    for (let col = -1; col <= cols; col++) {
+      const px = col * cw + off, py = r * rh;
+      const t = R();
+      const tone = t < 0.34 ? mixHex(SUN, MID, R() * 0.6) : t < 0.78 ? mixHex(MID, SHADE, R() * 0.7) : mixHex(SUN, TRIM, 0.3 + R() * 0.4);
+      c.fillStyle = css(tone);
+      c.fillRect(px + 1.2, py + 1.2, cw - 2.4, rh - 2);
+      c.fillStyle = rgba(0xf0c8a0, 0.14); c.fillRect(px + 2, py + 2, cw - 4, 1.6);     // sunlit top edge
+      c.fillStyle = rgba(0x0d0806, 0.5); c.fillRect(px + 1.2, py + rh - 2.4, cw - 2.4, 1.8); // shadow under the course
+      if (R() < 0.22) { // burnt / missing corner
+        c.fillStyle = rgba(SHADE, 0.85);
+        c.beginPath(); c.moveTo(px + cw - 2, py + 1.5); c.lineTo(px + cw - 2, py + rh * 0.6); c.lineTo(px + cw * 0.55, py + 1.5); c.closePath(); c.fill();
+      }
+    }
+  }
+  for (let i = 0; i < 20; i++) blobWrap(c, R() * w, R() * h, 3 + R() * 8, rgba(0x3f4a33, 0.24), w, h); // lichen
+  for (let i = 0; i < 30; i++) blobWrap(c, R() * w, R() * h, 2 + R() * 6, rgba(0x120b09, 0.3), w, h);   // soot/rot
+  const t = toTex(k.canvas);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/**
+ * Mine spoil / tailings apron (NOTES_MINE_CAMPS §6, measured): #6E7B84 sun / #50585E mid /
+ * #3D4448 shade — deliberately COOLER and PALER than every dirt in the valley, which is what
+ * makes the apron read as "mine" instead of "farm". Pebbly, with two cart-rut smears.
+ */
+export function spoilTexture(): THREE.CanvasTexture {
+  const SUN = 0x6e7b84, MID = 0x50585e, SHADE = 0x3d4448;
+  const k = makeCanvas(128); const { c, w, h } = k; const R = mulberry32(2001);
+  c.fillStyle = css(MID); c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 20; i++) blobWrap(c, R() * w, R() * h, 9 + R() * 24, rgba(R() < 0.55 ? SUN : SHADE, 0.5), w, h);
+  for (let i = 0; i < 200; i++) { // crushed-rock grit
+    const px = R() * w, py = R() * h, r = 0.8 + R() * 2.2;
+    c.fillStyle = rgba(mixHex(SUN, SHADE, R()), 0.6);
+    c.beginPath(); c.ellipse(px, py, r, r * 0.75, R() * 3, 0, 7); c.fill();
+  }
+  for (const ry of [h * 0.34, h * 0.66]) { // narrow-gauge cart ruts
+    c.strokeStyle = rgba(SHADE, 0.55); c.lineWidth = 5 + R() * 3;
+    c.beginPath(); c.moveTo(0, ry);
+    for (let px = 0; px <= w; px += 14) c.lineTo(px, ry + Math.sin(px * 0.07 + ry) * 2.2);
+    c.stroke();
+    c.strokeStyle = rgba(SUN, 0.3); c.lineWidth = 1.6; c.stroke();
+  }
+  for (let i = 0; i < 10; i++) blobWrap(c, R() * w, R() * h, 4 + R() * 9, rgba(0x8d9aa3, 0.3), w, h); // pale dust pans
+  const t = toTex(k.canvas);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
 /** Signpost / notice board text panel. */
 export function signTexture(lines: string[], arrow = false): THREE.CanvasTexture {
   const k = makeCanvas(256, 128); const { c, w, h } = k;

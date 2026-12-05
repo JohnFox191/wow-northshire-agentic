@@ -10,8 +10,9 @@
 import * as THREE from 'three';
 import { PAL } from '../data/palette';
 import { ABBEY, LANDMARKS } from '../data/layout';
-import { Kit, wavePlane, lam, tileMat, twoSided } from './Kit';
+import { Kit, wavePlane, lam, tileMat, twoSided, geoQuad } from './Kit';
 import { lancetMat, type Mats } from './Mats';
+import { flagstoneTexture } from './ProceduralTextures';
 import type { Ctx } from './Ctx';
 
 const T = 0.85;          // wall thickness
@@ -373,28 +374,70 @@ function addGableRoof(k: Kit, o: { w: number; len: number; rise: number; cx: num
   }
 }
 
+/**
+ * The walkable height the abbey's own floors put under the player's feet, or null outside
+ * them. V0-02's second half: the nave slab's top is at 1.57 m but the terrain heightfield
+ * under the building is ~0.73 m, so `World.heightAt` was holding the player 0.8 m INSIDE the
+ * nave floor — which is why every fitted bench read as a "floating platform shelf" and the
+ * octagonal centre was unreadable from anywhere. Same trick the mine already uses
+ * (`tunnelFloor`): the interior supplies its own floor to the spatial query.
+ */
+/**
+ * The walking height the abbey's OWN surfaces put under feet and props, or null outside them.
+ * V0-02's second half: the nave slab's top is 1.57 m but the heightfield under the building is
+ * ~0.95 m, so `World.heightAt` was holding the player 0.8 m INSIDE the great-hall floor — which
+ * is why every fitted bench read as a "floating platform shelf" and the octagonal centre was
+ * unreadable from any vantage. Same trick the mine already uses (`tunnelFloor`): the building
+ * supplies its own floor to the spatial query. It also covers the walled terrace (platform top
+ * 1.45, heightfield ~0.9), which is why monks stood knee-deep and the market wagons' wheels
+ * read as half-sunk, and the south stair so walking up it is three steps instead of a snap.
+ */
+export function abbeyFloor(x: number, z: number): number | null {
+  // nave interior (through either open portal) — the flagstone slab
+  if (Math.abs(x) <= NAVE_HW - 0.1 && z >= NAVE_Z0 + 0.1 && z <= NAVE_Z1 - 0.1) return FLOOR + 0.12;
+  // the south stair: three ashlar treads down to the approach grade
+  if (Math.abs(x) <= 6.9) {
+    if (z > 27.75 && z <= 28.65) return FLOOR - 0.68;
+    if (z > 26.85 && z <= 27.75) return FLOOR - 0.34;
+  }
+  // the walled terrace precinct (platform box is 42 × 46, parapet at z 25.6, wall on the ring)
+  if (Math.abs(x) <= 21 && z >= -20 && z <= 26.85) return FLOOR;
+  return null;
+}
+
 /** The great hall interior: visible through both open portals. */
 function buildInterior(k: Kit, ctx: Ctx, mats: Mats, terrace: number, out: THREE.Mesh[]): void {
   const plaster = lam('plaster', { color: 0xd8cdb4, vertexColors: false });
-  const floorM = lam('hallFloor', { map: mats.atlasTex, color: 0xb9a883 });
+  // V0-02 fix: a DEDICATED single-tile flagstone texture. `mats.atlasTex` is the 14-tile
+  // atlas; feeding it the metre-scaled UVs that Kit.geoBox emits made every 2.4 m square of
+  // nave floor re-display all fourteen tiles (grass/water/wood included) — the checkerboard.
+  const floorM = lam('hallFloor', { map: flagstoneTexture() });
   // floor + plastered walls seen from inside
-  k.box(floorM, ABBEY.naveWidth - 0.2, 0.12, NAVE_Z1 - NAVE_Z0 - 0.4, { p: [0, terrace + 0.06, (NAVE_Z0 + NAVE_Z1) / 2] }, 2.4, 1);
+  k.box(floorM, ABBEY.naveWidth - 0.2, 0.12, NAVE_Z1 - NAVE_Z0 - 0.4, { p: [0, terrace + 0.06, (NAVE_Z0 + NAVE_Z1) / 2] }, 2.3, 1);
   const ceilY = terrace + NAVE_H - 1.1;
   // two colonnades
   for (const sx of [-1, 1]) {
     for (let i = 0; i < 5; i++) {
       const pz = NAVE_Z0 + 5 + i * 6.6;
       k.cylT(mats.atlas, 'limestone', 0.42, 0.5, NAVE_H - 1.8, 8, { p: [sx * 3.6, terrace + (NAVE_H - 1.8) / 2, pz] }, 1.6, 1.08);
-      k.box(mats.atlas, 1.3, 0.4, 1.3, { p: [sx * 3.6, terrace + 0.2, pz] }, 1.4, 1.02);
-      k.box(mats.atlas, 1.25, 0.35, 1.25, { p: [sx * 3.6, terrace + NAVE_H - 1.7, pz] }, 1.4, 1.1);
+      // V0-01/V0-02 family: these were `k.box(mats.atlas, …, 1.4)` — metre UVs straight into
+      // the 14-tile atlas, so each plinth displayed the whole atlas as a mosaic. Same tile as
+      // the rest of the building now.
+      k.boxTileM(tileMat('limestone', 0xe4dcc8), 1.3, 0.4, 1.3, { p: [sx * 3.6, terrace + 0.2, pz] }, 1.4, 1.02);
+      k.boxTileM(tileMat('limestone', 0xe4dcc8), 1.25, 0.35, 1.25, { p: [sx * 3.6, terrace + NAVE_H - 1.7, pz] }, 1.4, 1.1);
     }
     // arcade beams
     k.box(mats.plankDark, 0.5, 0.7, NAVE_Z1 - NAVE_Z0 - 4, { p: [sx * 3.6, terrace + NAVE_H - 1.3, (NAVE_Z0 + NAVE_Z1) / 2] }, 1.2, 1);
   }
   // ceiling: two plaster slopes
   addGableRoof(k, { w: ABBEY.naveWidth - 0.6, len: NAVE_Z1 - NAVE_Z0 - 1, rise: 2.4, cx: 0, cz: (NAVE_Z0 + NAVE_Z1) / 2, base: ceilY, axis: 'z', m: plaster });
+  // D6 / NOTES_ARCH_ABBEY §2.1: the centre of this building is an OCTAGONAL ROTUNDA under the
+  // tower, not a barrel-vaulted nave. The tower already stands on four crossing piers at
+  // (±3.5, −2±3.5) and its shaft above the roof is an 8-sided drum, so an eight-faced vault at
+  // the crossing is exactly what the structure can carry — it is built here as the Main Hall.
+  buildRotunda(k, mats, terrace);
   // furnishings: altar table, candles, weapon rack, bookcase, trestle table, benches
-  k.box(mats.atlas, 3.0, 1.1, 1.4, { p: [0, terrace + 0.55, NAVE_Z0 + 3.2] }, 1.4, 1.06);
+  k.boxTileM(tileMat('limestone', 0xe4dcc8), 3.0, 1.1, 1.4, { p: [0, terrace + 0.55, NAVE_Z0 + 3.2] }, 1.5, 1.06);
   k.box(mats.plank, 3.4, 0.16, 1.7, { p: [0, terrace + 1.18, NAVE_Z0 + 3.2] }, 1.1, 1.1);
   k.box(lam('cloth', { color: PAL.bannerBlue, vertexColors: false }), 3.4, 0.7, 0.06, { p: [0, terrace + 0.85, NAVE_Z0 + 4.06] });
   for (const sx of [-1, 1]) {
@@ -437,6 +480,86 @@ function buildInterior(k: Kit, ctx: Ctx, mats: Mats, terrace: number, out: THREE
     ctx.registerFlicker(mats.glowWarm, 0.85, 0.25, 6.5);
     out.push(q);
   }
+}
+
+/**
+ * The octagonal Main Hall (D6 rotunda), drawn at the crossing under the tower: eight shafts
+ * (the four diagonal ones landing on the tower's own crossing piers), four open arches on the
+ * nave/transept axes, an eight-faced clerestory drum, a shallow faceted plaster dome on a gilt
+ * ring, and the canon knotwork plinth in the middle with blue swags. Everything sits under the
+ * nave roof line, so the exterior silhouette is untouched.
+ */
+function buildRotunda(k: Kit, mats: Mats, terrace: number): void {
+  const cx = ABBEY.tower.x, cz = ABBEY.tower.z;
+  const floorY = terrace + 0.12;
+  const R = 5.1;                       // circumradius of the octagon
+  const side = 2 * R * Math.sin(Math.PI / 8);
+  const archY = floorY + 6.0;
+  const stone = tileMat('limestone', 0xe4dcc8);
+  const plaster = lam('plaster', { color: 0xd8cdb4, vertexColors: false });
+  const plasterWarm = lam('rotundaWarm', { color: 0xe8d8b4, vertexColors: false });
+  const niche = lam('nicheDark', { color: 0x1d1a16, vertexColors: false });
+  const gold = lam('gold', { color: PAL.goldTrim, vertexColors: false });
+  const swag = lam('cloth', { color: PAL.bannerBlue, vertexColors: false });
+
+  const vx = (i: number) => cx + Math.cos((i * 45 + 22.5) * Math.PI / 180) * R;
+  const vz = (i: number) => cz + Math.sin((i * 45 + 22.5) * Math.PI / 180) * R;
+
+  // eight shafts + caps, landing on the crossing piers on the diagonals
+  for (let i = 0; i < 8; i++) {
+    const px = vx(i), pz = vz(i);
+    k.cylT(stone, 'limestone', 0.42, 0.5, archY - floorY, 8, { p: [px, floorY + (archY - floorY) / 2, pz] }, 1.5, 1.06);
+    k.boxTileM(stone, 1.1, 0.3, 1.1, { p: [px, floorY + 0.15, pz] }, 1.4, 1.02);
+    k.boxTileM(stone, 1.0, 0.34, 1.0, { p: [px, archY + 0.17, pz] }, 1.4, 1.1);
+  }
+  // ring: eight arch lintels tying the octagon together
+  for (let i = 0; i < 8; i++) {
+    const ax = vx(i), az = vz(i), bx = vx((i + 1) % 8), bz = vz((i + 1) % 8);
+    const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+    const ang = Math.atan2(bx - ax, bz - az);
+    k.boxTileM(stone, 0.62, 0.62, side + 0.5, { p: [mx, archY + 0.66, mz], r: [0, ang, 0] }, 1.5, 1.08);
+  }
+  // the four DIAGONAL faces are solid plaster with a blind arcade (niche-bust alcoves);
+  // the four CARDINAL faces stay open so the nave and transept axes run through the rotunda
+  for (let i = 0; i < 8; i++) {
+    const diagonal = i % 2 === 0;
+    const ax = vx(i), az = vz(i), bx = vx((i + 1) % 8), bz = vz((i + 1) % 8);
+    const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+    const ang = Math.atan2(bx - ax, bz - az);
+    if (diagonal) {
+      k.add(geoQuad(side, archY - floorY - 0.3, 1.7), plaster, { p: [mx, floorY + (archY - floorY - 0.3) / 2, mz], r: [0, ang + Math.PI, 0] }, 1.02);
+      // the arch head reads as a dark half-lobed recess set into the panel
+      k.add(geoQuad(side * 0.52, 2.1, 0), niche, { p: [mx, floorY + 1.5, mz], r: [0, ang + Math.PI, 0] }, 1);
+    } else {
+      // blue swag hung high across the open arch, out of the sightline to the plinth
+      k.add(geoQuad(side * 0.78, 1.5, 0), swag, { p: [mx, archY - 1.05, mz], r: [0, ang + Math.PI, 0] }, 1.04);
+    }
+  }
+  // eight-faced clerestory drum + its light wells
+  const drumY = archY + 1.0, drumH = 2.0, drumR = R * Math.cos(Math.PI / 8);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * 45) * Math.PI / 180;
+    const px = cx + Math.cos(a) * (drumR - 0.16), pz = cz + Math.sin(a) * (drumR - 0.16);
+    const ang = Math.atan2(Math.cos(a), Math.sin(a));
+    k.add(geoQuad(2 * drumR * Math.sin(Math.PI / 8), drumH, 1.7), plasterWarm, { p: [px, drumY + drumH / 2, pz], r: [0, ang + Math.PI, 0] }, 1.05);
+    k.add(geoQuad(0.95, 1.25, 0), niche, { p: [cx + Math.cos(a) * (drumR - 0.3), drumY + drumH * 0.52, cz + Math.sin(a) * (drumR - 0.3)], r: [0, ang + Math.PI, 0] }, 1);
+  }
+  // shallow faceted dome on a gilt ring, wholly under the nave roof line
+  const domeR = drumR - 0.15, domeY = drumY + drumH;
+  const domeGeo = twoSided(new THREE.SphereGeometry(domeR, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).toNonIndexed());
+  domeGeo.scale(1, 0.38, 1);
+  k.add(domeGeo, plasterWarm, { p: [cx, domeY, cz], r: [0, Math.PI / 8, 0] }, 1.06);
+  k.add(new THREE.TorusGeometry(domeR + 0.05, 0.16, 5, 8).toNonIndexed(), gold, { p: [cx, domeY + 0.05, cz], r: [Math.PI / 2, 0, 0] }, 1.12);
+  const boss = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 6), gold);
+  boss.position.set(cx, domeY + domeR * 0.38 + 0.1, cz);
+  boss.name = 'rotunda_boss';
+  // the knotwork plinth: two octagonal steps, a carved block, gilt edge ring, open codex
+  k.cylT(stone, 'limestone', 2.0, 2.15, 0.2, 8, { p: [cx, floorY + 0.1, cz], r: [0, Math.PI / 8, 0] }, 1.4, 1.05);
+  k.cylT(stone, 'limestone', 1.5, 1.62, 0.22, 8, { p: [cx, floorY + 0.31, cz], r: [0, Math.PI / 8, 0] }, 1.4, 1.08);
+  k.cylT(stone, 'limestone', 0.95, 1.05, 0.62, 8, { p: [cx, floorY + 0.73, cz], r: [0, Math.PI / 8, 0] }, 1.4, 1.1);
+  k.add(new THREE.TorusGeometry(1.0, 0.07, 4, 8).toNonIndexed(), gold, { p: [cx, floorY + 1.05, cz], r: [Math.PI / 2, 0, 0] }, 1.15);
+  k.box(mats.plank, 0.9, 0.14, 0.62, { p: [cx, floorY + 1.12, cz], r: [0, Math.PI / 8, -0.12] }, 1.1, 1.1);
+  k.box(lam('parch', { color: PAL.parchment, vertexColors: false }), 0.78, 0.08, 0.52, { p: [cx, floorY + 1.21, cz], r: [0, Math.PI / 8, -0.12] });
 }
 
 /** market wagon: box body, canvas tilt, four wheels, goods on top */

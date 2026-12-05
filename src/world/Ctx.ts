@@ -24,8 +24,19 @@ export class Ctx {
     this.hf = new HeightField();
   }
 
+  /**
+   * Optional built-surface override (World installs the abbey's terrace/interior floors
+   * here), so a prop laid with ctx.y stands on the platform a building put there instead of
+   * on the raw heightfield that runs underneath it.
+   */
+  surface: ((x: number, z: number) => number | null) | null = null;
+
   /** terrain height at a world position (props stand on this) */
-  y(x: number, z: number): number { return this.hf.at(x, z); }
+  y(x: number, z: number): number {
+    const g = this.hf.at(x, z);
+    const s = this.surface ? this.surface(x, z) : null;
+    return s !== null && s > g ? s : g;
+  }
   /** ground inclination across x / z, so fences and trellises sit into the slope */
   pitch(x: number, z: number): number {
     const e = 1.4;
