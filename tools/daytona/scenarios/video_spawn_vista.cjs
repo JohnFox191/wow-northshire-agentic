@@ -354,10 +354,11 @@ const boot = async (page, url) => {
       for (const h of hits || []) {
         for (const arg of [17.5, 'evening', 'golden', { hours: 17.5 }]) {
           try {
-            await page.evaluate((hh, aa) => {
+            // page.evaluate takes ONE argument, so the host+arg pair travels as a tuple
+            await page.evaluate(([hh, aa]) => {
               const host = hh.where === '__WOW_DEBUG__.gm' ? window.__WOW_DEBUG__.gm : hh.where === '__game.world' ? window.__game.world : hh.where === '__game.sky' ? (window.__game && window.__game.sky) : hh.where === '__game' ? window.__game : window.__WOW_DEBUG__;
               if (host && typeof host[hh.key] === 'function') host[hh.key](aa);
-            }, h, arg);
+            }, [h, arg]);
             used = { where: h.where, key: h.key, arg: String(arg) }; break;
           } catch (e) { /* next arg */ }
         }
