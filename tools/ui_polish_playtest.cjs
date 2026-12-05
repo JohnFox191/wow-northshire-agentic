@@ -74,8 +74,13 @@ async function chatText(page) {
   await pageA.evaluate(() => window.__WOW_DEBUG__.gm.turnIn('a_threat_within'));
   await sleep(1200);
   // close McBride's dialogue window if still open (Farewell button), so it can't pollute later shots
-  const farewell = await pageA.$('text=Farewell');
-  if (farewell) await farewell.click();
+  await pageA.evaluate(() => {
+    const dlg = document.querySelector('#dialogue, .dialogue, [id*=dialogue]');
+    if (dlg && !dlg.classList.contains('hidden')) {
+      const btn = Array.from(dlg.querySelectorAll('button')).find((b) => /Farewell/.test(b.textContent || ''));
+      if (btn) btn.click();
+    }
+  });
   await sleep(600);
   const chat1 = await chatText(pageA);
   assert('xp-line: "You receive 40 experience."', /You receive 40 experience\./.test(chat1), (chat1.match(/You receive[^.\n]*\./g) || []).slice(-2).join(' | '));
@@ -113,13 +118,27 @@ async function chatText(page) {
   await sleep(2000);
   await pageA.keyboard.press('Tab');
   await sleep(700);
-  await pageA.keyboard.press('Digit1'); // auto-attack
-  await sleep(4500);                    // build rage from swings
-  await pageA.keyboard.press('Digit5'); // Rend
-  await sleep(1400);
-  // hero strike for rage burn + extra GCD flashes
-  await pageA.keyboard.press('Digit3');
-  await sleep(900);
+  // NOTE: auto-attack defaults ON and Tab re-arms it (Combat.ts:79/:256) — pressing 1 would toggle it OFF.
+  const aa = await pageA.evaluate(() => window.__WOW_DEBUG__.state().combat.autoAttack);
+  assert('Tab-target auto-arms auto-attack', aa);
+  // rage-aware cast loop: Rend unlocks at 8 rage, which takes a swing or two at ~10fps
+  let rendLanded = false;
+  for (let i = 0; i < 40 && !rendLanded; i++) {
+    const st = await pageA.evaluate(() => {
+      const d = window.__WOW_DEBUG__;
+      if (!d.state().target) d.state(); // re-target below if null
+      return { rage: d.player().rage, target: !!d.state().target };
+    });
+    if (!st.target) { await pageA.keyboard.press('Tab'); await sleep(500); continue; }
+    if (st.rage >= 8) { await pageA.keyboard.press('Digit5'); await sleep(1500); }
+    else await sleep(700);
+    rendLanded = await pageA.evaluate(() => {
+      const t = document.querySelector('#target-frame .tf-cast');
+      return !!t && !t.classList.contains('hidden');
+    });
+  }
+  assert('Rend applied (target-frame cast bar shown)', rendLanded);
+  await sleep(600);
 
   const tipState = await pageA.evaluate(() => {
     const chips = Array.from(document.querySelectorAll('#buff-row [title]'));
@@ -167,12 +186,15 @@ async function chatText(page) {
   await sleep(2000);
   await pageB.keyboard.press('Tab');
   await sleep(700);
-  await pageB.keyboard.press('Digit1');
-  await sleep(4500);
-  await pageB.keyboard.press('Digit5'); // Rend — GCD hits every slot + a real cd on slot 5
-  // poll up to 6s for a conic-gradient sweep visible on ANY slot-cd (this is the check)
+  // auto-attack is already armed by Tab; do NOT press 1 (that would toggle it off)
+  // build rage (Rend=8), then cast; GCD + real cd must sweep even at the LOW tier
   let sweep = null;
-  for (let i = 0; i < 30 && !sweep; i++) {
+  let casted = false;
+  for (let i = 0; i < 40 && !sweep; i++) {
+    const st = await pageB.evaluate(() => ({ rage: window.__WOW_DEBUG__.player().rage, target: !!window.__WOW_DEBUG__.state().target }));
+    if (!st.target) { await pageB.keyboard.press('Tab'); await sleep(500); continue; }
+    if (st.rage >= 8 && !casted) { await pageB.keyboard.press('Digit5'); casted = true; }
+    if (sweep) break;
     sweep = await pageB.evaluate(() => {
       for (const cd of document.querySelectorAll('.slot-cd')) {
         const cs = getComputedStyle(cd);
@@ -183,7 +205,7 @@ async function chatText(page) {
       return null;
     });
     if (sweep) break;
-    await sleep(200);
+    await sleep(150);
   }
   assert('LOW tier still shows cooldown/GCD conic sweeps', !!sweep, sweep ? sweep.bg : 'no .slot-cd conic visible');
   if (sweep) await pageB.screenshot({ path: `${OUT}/03_perf1_gcd_sweep.jpg`, type: 'jpeg', quality: 90 });
