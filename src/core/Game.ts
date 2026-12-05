@@ -61,13 +61,15 @@ export class Game implements GameContract {
    *  (The informational recolour of these notices is the UI half — see
    *  docs/PERF_NOTICE_PATCH.md; this set fixes the accumulation, which is the governor's own.) */
   private noticeShown = new Set<QualityTier>();
-  /** B-startup probe (Round 2b pacing fix): until the first tier settles, sampleFps makes tier
-   *  DECISIONS off a short 5-frame window with a relaxed grace, so a slow machine reaches a
-   *  playable tier in ~2-4 s instead of the old ~28 s descent (30 samples ≈ 11 s per decision at
-   *  2-3 fps + 8 s grace + 5 s dwell). Once the game is HOLDING at a tier that isn't too slow (or
-   *  bottoms out at minimal), this flips off and the full-hysteresis 30-sample + dwell + wide
-   *  dead-band path governs every later change and the climb back up — so fast hardware still
-   *  starts at full and a transient combat dip still can't cascade/flicker. */
+  /** B41 startup probe (Round 2b pacing fix): until the first tier settles, sampleFps decides off
+   *  a short 5-frame HARMONIC window (frames ÷ window-seconds — the arithmetic mean of 1/dt is
+   *  poisoned by async-load frame gaps, measured "15 fps" on a 3 fps box), with a 1.5 s startup
+   *  grace and a 0.6 s post-change settle, so a slow machine reaches a playable tier in ~2-5 s
+   *  instead of the old ~28 s descent (30 arithmetic samples ≈ 11 s per decision at 2-3 fps plus
+   *  8 s grace plus dwell). A "healthy" reading only disarms it after 8 s (the async-world grace):
+   *  before that, load stutter makes any tier look healthy. Once disarmed — or bottomed at
+   *  minimal — the full-hysteresis 30-sample + dwell + wide dead-band path governs every later
+   *  change and the climb back up, so a transient combat dip still can't cascade/flicker. */
   private startupProbe = true;
   /** B17 hysteresis governor: minimum real-time ms between any two tier changes, so a
    *  transient combat dip can neither cascade multiple tiers nor flicker back and forth. */
@@ -207,13 +209,22 @@ export class Game implements GameContract {
     // full-hysteresis path below governs later changes + the climb back (no flicker, no cascade).
     if (this.startupProbe) {
       if (this.fpsSamples.length < 5 || now - this.startedAt < 1500 || now - this.lastTierChange < 600) return;
-      const pavg = this.fpsSamples.reduce((a, b) => a + b, 0) / this.fpsSamples.length;
+      // WINDOW fps = frames / total window seconds (harmonic), NOT the arithmetic mean of 1/dt.
+      // The mean lies in exactly the situation the probe exists for: one honest 0.6 s frame and a
+      // few async-load 0.02 s frames report "15 fps" while the game runs at 3 (measured, local
+      // trace). Harmonic counts real elapsed time, so a slow box cannot disguise itself as fast.
+      const dur = this.fpsSamples.reduce((a, b) => a + 1 / b, 0);
+      const pavg = dur > 0 ? this.fpsSamples.length / dur : 0;
       this.quality.fps = Math.round(pavg);
       const pt = this.quality.tier;
       if (pt === 'full' && pavg < Game.DROP_TO_LOW) this.setTier('low');
       else if (pt === 'low' && pavg < Game.DROP_TO_MIN) this.setTier('minimal');
-      else this.startupProbe = false;                        // holding at a healthy tier — probe done
-      if (this.quality.tier === 'minimal') this.startupProbe = false;  // bottomed out
+      // Only disarm on a "healthy" reading AFTER the async world has settled (>= 8 s, the same
+      // grace the hysteresis path uses). During load, rAF frame gaps fake fast samples (measured:
+      // a SwiftShader box reported pavg 14 at t=6 s while its true sustained rate was ~3 fps),
+      // and the probe used to disarm at `full` on that lie — the 27 s descent then ran anyway.
+      else if (now - this.startedAt >= 8000) this.startupProbe = false;      // genuinely healthy
+      if (this.quality.tier === 'minimal') this.startupProbe = false;        // bottomed out
       return;
     }
     if (this.fpsSamples.length < 10) return;
