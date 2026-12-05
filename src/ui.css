@@ -1,0 +1,38 @@
+/* Classic HUD shell — base layout contract. Implementer 3b styles these into the 1.12 replica. */
+* { box-sizing: border-box; }
+#ui-root { position: fixed; inset: 0; pointer-events: none; font-family: Georgia, 'Times New Roman', serif; z-index: 10; }
+#ui-root .clickable, #ui-root .panel { pointer-events: auto; }
+.hidden { display: none !important; }
+
+#floaters, #markers, #nameplates { position: absolute; inset: 0; pointer-events: none; }
+.floater { position: absolute; font-weight: bold; text-shadow: 1px 1px 2px #000; }
+.floater.player { color: #fff; }
+.floater.crit { color: #ffd100; font-size: 1.3em; }
+.floater.taken { color: #b368ff; }
+.floater.xp { color: #f0e6c8; }
+.floater.miss { color: #a0a0a0; }
+.nameplate { position: absolute; text-align: center; font-size: 12px; color: #ff2e2e; text-shadow: 1px 1px 2px #000; transform: translate(-50%, -100%); }
+.qmarker { position: absolute; transform: translate(-50%, -100%); font-size: 44px; font-weight: bold; text-shadow: 0 0 10px rgba(255,209,0,.8), 2px 2px 3px #000; color: #ffd100; }
+.qmarker.turnin { color: #9a9a9a; text-shadow: 0 0 10px rgba(200,200,220,.8), 2px 2px 3px #000; }
+.qmarker.turnin.ready { color: #ffd100; }
+
+#player-frame { position: absolute; top: 10px; left: 10px; width: 170px; height: 56px; }
+#target-frame { position: absolute; top: 10px; left: 196px; width: 210px; height: 56px; }
+#minimap-wrap { position: absolute; top: 10px; right: 10px; width: 170px; height: 190px; }
+#minimap { border-radius: 50%; display: block; }
+#zone-label { text-align: center; color: #f0e6c8; font-size: 12px; margin-top: 2px; text-shadow: 1px 1px 2px #000; }
+#quest-tracker { position: absolute; top: 210px; right: 10px; width: 220px; color: #f0e6c8; font-size: 13px; text-shadow: 1px 1px 2px #000; }
+#chat-log { position: absolute; left: 10px; bottom: 10px; width: 32%; height: 150px; color: #f0e6c8; font-size: 12px; overflow: hidden; text-shadow: 1px 1px 2px #000; }
+#action-bars { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); }
+#xp-bar { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); width: 560px; height: 10px; }
+#bag-bar { position: absolute; bottom: 26px; right: 10px; }
+#buff-row { position: absolute; bottom: 120px; right: 30%; }
+
+.panel { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #20142a; border: 1px solid #c9a13c; color: #f0e6c8; padding: 14px; max-width: 620px; max-height: 70vh; overflow: auto; }
+#quest-log { width: 560px; }
+#dialogue { width: 540px; }
+#bigmap { width: 620px; height: 620px; }
+#tooltip { position: absolute; background: rgba(32,20,42,.96); border: 1px solid #c9a13c; color: #f0e6c8; font-size: 12px; padding: 8px; max-width: 260px; z-index: 30; }
+#levelup-fx { position: absolute; inset: 0; background: radial-gradient(circle at 50% 65%, rgba(255,209,0,.55), transparent 40%); }
+#boot-card { position: absolute; inset: 0; background: #12100c; color: #f0e6c8; display: flex; align-items: center; justify-content: center; font-size: 22px; letter-spacing: .1em; z-index: 50; }
+#boot-card.done { display: none; }
