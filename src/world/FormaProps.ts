@@ -84,7 +84,7 @@ const PROP_TABLE: readonly PropSpec[] = [
   { url: 'kobold_camp_pack',   x: LANDMARKS.koboldCampA.x, z: LANDMARKS.koboldCampA.z, rotY: 1.5708,  y: 'ground', minTier: 'minimal', tag: 'kobold vermin camp A on the mine road (-14,-72)' },
   { url: 'kobold_camp_pack',   x: LANDMARKS.koboldCampB.x, z: LANDMARKS.koboldCampB.z, rotY: -1.5708, y: 'ground', minTier: 'low',     tag: 'kobold labourer camp B (30,-78)' },
   // ---- Goldshire road south — waygate marker mid-tangent bridge→gate ----
-  { url: 'waygate_arch',       x: (LANDMARKS.sRoadSouthBridge.x + LANDMARKS.southGate.x) / 2 + 3, z: (LANDMARKS.sRoadSouthBridge.z + LANDMARKS.southGate.z) / 2 - 4, rotY: -0.588, y: 'ground', minTier: 'minimal', tag: 'waygate on the Goldshire road at (12,90) — moved from mid-tangent (8,95): heightfield probe measured 113-216cm relief under its 7.1 m base there (buried uphill end); (12,90) keeps it on the road tangent (bridge(16,86)→gate(2,104), same -0.588 heading) with 35cm relief — it follows the road grade' },
+  { url: 'waygate_arch',       x: (LANDMARKS.sRoadSouthBridge.x + LANDMARKS.southGate.x) / 2 + 3, z: (LANDMARKS.sRoadSouthBridge.z + LANDMARKS.southGate.z) / 2 - 4, rotY: -0.661, y: 'ground', minTier: 'minimal', tag: 'waygate straddling the Goldshire road at (12,91) — rotY snapped to the exact mainS chord bearing atan2(-14,18) = -0.661 of segment (14,86)→(2,104); mesh-triangle occupancy verified the opening void |x|<2.1 walks along local +Z, so the portal lies square on the road tangent. Moved from (8,95): 113 cm heightfield relief buried its 7.1 m base there vs 35 cm here (L3G relief audit + lead HeightField probe)' },
 ];
 
 /** A placed (or in-flight) instance plus the tier it needs, so the governor can hide it later. */
