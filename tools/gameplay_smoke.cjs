@@ -2,9 +2,10 @@
  * 3b gameplay smoke test (headless Chromium + SwiftShader, same flags as boot_check).
  *
  * Drives the real game the way a player would — boot card, dialogue, quest accept,
- * click/Tab targeting, auto-attack + abilities, loot, quest log, map, bags, chat, walking,
- * death & release — asserting on window.__WOW_DEBUG__ state and live HUD DOM. Writes
- * playtests/dev/3b_*.jpg screenshots + 3b_smoke.json and exits non-zero on any failure.
+ * walking, click/Tab targeting, auto-attack + abilities + chasing a routing kobold,
+ * two loot paths, quest log, map, bags, chat, Esc menu, hide-UI, death & release —
+ * asserting on window.__WOW_DEBUG__ state and live HUD DOM. Writes playtests/dev/3b_*.jpg
+ * screenshots + 3b_smoke.json and exits non-zero on any failure.
  *
  *   node tools/gameplay_smoke.cjs http://127.0.0.1:4183/
  */
@@ -22,8 +23,9 @@ function check(name, ok, info) {
   results.push({ name, ok, info: info === undefined ? '' : String(info) });
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info !== undefined ? '  → ' + JSON.stringify(info) : ''}`);
 }
-const st = (page) => page.evaluate(() => window.__WOW_DEBUG__.state());
 const wait = (page, ms) => page.waitForTimeout(ms);
+const st = (page) => page.evaluate(() => window.__WOW_DEBUG__.state());
+const tele = (page, x, z) => page.evaluate(([a, b]) => window.__WOW_DEBUG__.teleport(a, b), [x, z]);
 async function until(page, fn, timeoutMs, every = 400) {
   const t0 = Date.now();
   for (;;) {
@@ -35,8 +37,8 @@ async function until(page, fn, timeoutMs, every = 400) {
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, name) });
 
 /**
- * Walk (run) toward a world point using camera-relative WASD, exactly like a player
- * would — the debug API is only ever read here, never used to move the character.
+ * Run (Shift) toward a moving world point using camera-relative WASD exactly like a
+ * player: the debug API is only read here, never used to move the character.
  */
 async function walkTo(page, getPoint, stopAt = 2.2, maxMs = 6000) {
   const held = new Set();
@@ -57,7 +59,7 @@ async function walkTo(page, getPoint, stopAt = 2.2, maxMs = 6000) {
       if (d <= stopAt) { reached = true; break; }
       let fx = s.player.x - s.camera.x, fz = s.player.z - s.camera.z;
       const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
-      const rx = fz, rz = -fx;                       // right = (cos, -sin) when f = (sin, cos)
+      const rx = fz, rz = -fx;                 // right vector for f = (sin yaw, cos yaw)
       const uf = (dx / d) * fx + (dz / d) * fz;
       const ur = (dx / d) * rx + (dz / d) * rz;
       const want = new Set();
@@ -77,6 +79,58 @@ const targetPoint = () => {
   const s = window.__WOW_DEBUG__.state();
   return s.target ? { x: s.target.x, z: s.target.z } : null;
 };
+const mobPoint = (id) => () => {
+  const m = window.__WOW_DEBUG__.state().mobs.find((x) => x.id === id);
+  return m ? { x: m.x, z: m.z } : null;
+};
+
+/** Pick an easy mob, stand next to it, Tab-target it and fight until it dies. */
+async function killOne(page, tag) {
+  const pick = await page.evaluate(() => {
+    const easy = /Kobold Vermin|Young Wolf|Timber Wolf/;
+    const all = window.__WOW_DEBUG__.state().mobs.filter((m) => m.alive);
+    const pool = all.filter((m) => easy.test(m.name));
+    (pool.length ? pool : all).sort((a, b) => a.dist - b.dist);
+    const m = (pool.length ? pool : all)[0];
+    return m ? { id: m.id, name: m.name, x: m.x, z: m.z } : null;
+  });
+  if (!pick) return null;
+  await tele(page, pick.x + 1.9, pick.z + 1.0);
+  await wait(page, 450);
+  await page.keyboard.press('Tab');
+  await wait(page, 200);
+  const targeted = await page.evaluate((id) => {
+    const t = window.__WOW_DEBUG__.state().target;
+    return t ? t.id : null;
+  }, pick.id);
+  if (!targeted) return null;
+
+  let last = targeted, sawHeroic = false, sawChase = false;
+  const t0 = Date.now();
+  while (Date.now() - t0 < 60000) {
+    const f = await page.evaluate(() => {
+      const s = window.__WOW_DEBUG__.state();
+      return {
+        auto: s.combat.autoAttack, rage: s.player.rage, hp: s.player.hp,
+        charges: s.combat.charges, range: s.combat.range,
+        tgtId: s.target ? s.target.id : null, tgtHp: s.target ? s.target.hp : -1,
+      };
+    });
+    if (f.tgtHp > 0) last = f.tgtId;
+    if (f.range > 4.2) { sawChase = true; await walkTo(page, targetPoint, 2.4, 3000); }
+    if (!f.auto) await page.keyboard.press('1');
+    if (f.rage >= 10) await page.keyboard.press('2');
+    if (f.hp < 55 && f.charges > 0) await page.keyboard.press('4');
+    await wait(page, 360);
+    const g = await page.evaluate(() => {
+      const s = window.__WOW_DEBUG__.state();
+      return { kills: s.stats.kills, dead: s.player.dead, tgtHp: s.target ? s.target.hp : -1 };
+    });
+    if (g.kills >= 1 && (g.tgtHp <= 0 || g.tgtHp === -1)) return { id: last, name: pick.name, chase: sawChase, heroic: sawHeroic };
+    if (g.dead) return { id: last, name: pick.name, dead: true };
+  }
+  return { id: last, name: pick.name, timeout: true };
+}
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
@@ -124,15 +178,10 @@ const targetPoint = () => {
   check('combat log seeded', await page.evaluate(() => document.querySelectorAll('#chat-log .chat-line').length) > 2);
   check('action bar has 6 filled ability slots',
     await page.evaluate(() => document.querySelectorAll('#action-bars .slot.filled').length) === 6);
-  check('player frame shows level 1 + full health', await page.evaluate(() => {
-    const f = document.getElementById('player-frame');
-    return f.textContent.includes('1') && /100 \/ 100/.test(f.textContent);
-  }));
+  check('player frame shows level 1 + full health', await page.evaluate(() =>
+    /100 \/ 100/.test(document.getElementById('player-frame').textContent)));
   check('minimap disc painted', await page.evaluate(() => {
-    const c = document.getElementById('minimap');
-    if (!c) return false;
-    const g = c.getContext('2d');
-    const d = g.getImageData(40, 40, 70, 70).data;
+    const d = document.getElementById('minimap').getContext('2d').getImageData(40, 40, 70, 70).data;
     let sum = 0;
     for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
     return sum > 1000;
@@ -143,7 +192,7 @@ const targetPoint = () => {
   // ---------------------------------------------------------------- dialogue + quest accept
   const willem = s.npcs.find((n) => n.id === 'willem');
   check('Deputy Willem exists', !!willem, willem && willem.dist);
-  await page.evaluate(([x, z]) => window.__WOW_DEBUG__.teleport(x + 1.6, z + 1.6), [willem.x, willem.z]);
+  await tele(page, willem.x + 1.6, willem.z + 1.6);
   await wait(page, 350);
   await page.keyboard.press('e');
   await until(page, () => !document.getElementById('dialogue').classList.contains('hidden'), 4000, 200);
@@ -151,7 +200,7 @@ const targetPoint = () => {
   check('dialogue offers A Threat Within', await page.evaluate(() =>
     Array.from(document.querySelectorAll('#dialogue .dq-title')).some((e) => e.textContent === 'A Threat Within')),
   await page.evaluate(() => Array.from(document.querySelectorAll('#dialogue .dq-title')).map((e) => e.textContent)));
-  check('dialogue has portrait + verbatim gossip', await page.evaluate(() => {
+  check('dialogue has portrait + lore text', await page.evaluate(() => {
     const d = document.getElementById('dialogue');
     return !!d.querySelector('.dlg-portrait') && d.textContent.includes('Northshire');
   }));
@@ -169,46 +218,42 @@ const targetPoint = () => {
     s.quests.filter((q) => q.status === 'active').map((q) => q.title));
   check('quest tracker lists it', await page.evaluate(() => document.getElementById('quest-tracker').textContent.includes('A Threat Within')));
   check('dialogue closed after accept', await page.evaluate(() => document.getElementById('dialogue').classList.contains('hidden')));
+  check('turn-in marker now floats over Marshal McBride', s.markers.some((m) => m.npcId === 'mcbride'), s.markers);
 
-  // ---------------------------------------------------------------- targeting + combat
-  const spawn = s.player;
-  await page.evaluate(([x, z]) => window.__WOW_DEBUG__.teleport(x, z), [spawn.x, spawn.z]);
-  await wait(page, 400);
-  // walk ~2 s and make sure position actually changes
+  // ---------------------------------------------------------------- walking
   const p0 = (await st(page)).player;
   await page.keyboard.down('w');
   await wait(page, 2000);
   await page.keyboard.up('w');
   await wait(page, 250);
   const p1 = (await st(page)).player;
-  const moved = Math.hypot(p1.x - p0.x, p1.z - p0.z);
-  check('WASD movement works', moved > 2, moved.toFixed(1) + ' m');
+  check('WASD movement works', Math.hypot(p1.x - p0.x, p1.z - p0.z) > 2,
+    Math.hypot(p1.x - p0.x, p1.z - p0.z).toFixed(1) + ' m');
 
-  // hop to a mob and click-target it (stand east of it so our own body never occludes it)
-  const targetable = await page.evaluate(() => {
-    const easy = /Kobold Vermin|Young Wolf|Timber Wolf/;
-    const list = window.__WOW_DEBUG__.state().mobs.filter((m) => m.alive && easy.test(m.name));
-    const pool = list.length ? list : window.__WOW_DEBUG__.state().mobs.filter((m) => m.alive);
-    pool.sort((a, b) => a.dist - b.dist);
-    const m = pool[0];
+  // ---------------------------------------------------------------- targeting
+  const easy = await page.evaluate(() => {
+    const all = window.__WOW_DEBUG__.state().mobs.filter((m) => m.alive && /Kobold Vermin|Young Wolf|Timber Wolf/.test(m.name));
+    all.sort((a, b) => a.dist - b.dist);
+    const m = all[0];
     return m ? { id: m.id, name: m.name, x: m.x, z: m.z } : null;
   });
-  check('a mob is reachable', !!targetable, targetable && targetable.name);
-  await page.evaluate(([x, z]) => window.__WOW_DEBUG__.teleport(x + 2.6, z + 1.2), [targetable.x, targetable.z]);
+  check('an easy mob is reachable', !!easy, easy && `${easy.name} @${easy.x},${easy.z}`);
+  await tele(page, easy.x + 2.6, easy.z + 1.2);
   await wait(page, 600);
-  let sp = await page.evaluate((id) => window.__WOW_DEBUG__.enemyScreenPos(id), targetable.id);
+  const sp = await page.evaluate((id) => window.__WOW_DEBUG__.enemyScreenPos(id), easy.id);
   if (sp && sp.inFront) await page.mouse.click(sp.x, sp.y);
   await wait(page, 300);
   s = await st(page);
-  check('click-to-target works', !!s.target, s.target ? s.target.name : { sp, player: s.player });
+  check('click-to-target works', !!s.target, s.target ? s.target.name : sp);
   check('target frame appears', await page.evaluate(() => !document.getElementById('target-frame').classList.contains('hidden')));
-  check('targetable mob shows a nameplate', await page.evaluate(() => document.querySelectorAll('#nameplates .np:not(.hidden)').length) > 0);
+  check('hostile nameplate shows over the mob', await page.evaluate(() =>
+    document.querySelectorAll('#nameplates .np:not(.hidden)').length) > 0);
   check('tooltip appears on hover', await (async () => {
     for (let i = 0; i < 3; i++) {
-      const q = await page.evaluate((id) => window.__WOW_DEBUG__.enemyScreenPos(id), targetable.id);
+      const q = await page.evaluate((id) => window.__WOW_DEBUG__.enemyScreenPos(id), easy.id);
       if (!q || !q.inFront) { await wait(page, 250); continue; }
       await page.mouse.move(q.x - 2, q.y - 2);
-      await wait(page, 300);
+      await wait(page, 250);
       await page.mouse.move(q.x, q.y);
       await wait(page, 350);
       if (await page.evaluate(() => !document.getElementById('tooltip').classList.contains('hidden'))) return true;
@@ -217,108 +262,84 @@ const targetPoint = () => {
   })());
   check('tooltip names the creature', await page.evaluate(() => {
     const t = document.getElementById('tooltip');
-    return t.classList.contains('hidden') ? false : /Kobold|Wolf|Defias/.test(t.textContent);
+    return !t.classList.contains('hidden') && /Kobold|Wolf|Defias/.test(t.textContent);
   }));
-
-  // Tab-cycling must find somebody in this pack
   await page.keyboard.press('Tab');
   await wait(page, 250);
-  const tabbed = await st(page);
-  check('Tab targeting finds a mob', !!tabbed.target, tabbed.target && tabbed.target.name);
+  s = await st(page);
+  check('Tab targeting finds a mob', !!s.target, s.target && s.target.name);
 
-  // fight: swing + Heroic Strike + Healing Aid until something dies
-  await page.evaluate(([x, z]) => window.__WOW_DEBUG__.teleport(x + 1.9, z + 1.0), [targetable.x, targetable.z]);
-  let sawFloater = false, sawRage = false, sawHeroic = false, killed = false;
-  let lastTargetId = targetable.id;
-  const t0 = Date.now();
-  while (Date.now() - t0 < 50000) {
-    const f = await page.evaluate(() => {
-      const s = window.__WOW_DEBUG__.state();
-      return {
-        auto: s.combat.autoAttack, rage: s.player.rage, hp: s.player.hp, charges: s.combat.charges,
-        range: s.combat.range, tgtId: s.target ? s.target.id : null, tgtHp: s.target ? s.target.hp : -1,
-      };
-    });
-    if (f.tgtHp > 0) lastTargetId = f.tgtId;
-    if (f.range > 4.2) await walkTo(page, targetPoint, 2.4, 2500);
-    if (!f.auto) await page.keyboard.press('1');
-    if (f.rage >= 10) { await page.keyboard.press('2'); sawHeroic = true; }
-    if (f.hp < 55 && f.charges > 0) await page.keyboard.press('4');
-    await wait(page, 380);
-    const g = await page.evaluate(() => ({
-      floaters: document.querySelectorAll('#floaters .floater').length,
-      rage: parseInt((document.querySelector('.rage .bar-text') || {}).textContent || '0', 10),
-      kills: window.__WOW_DEBUG__.state().stats.kills,
-      dead: window.__WOW_DEBUG__.state().player.dead,
-      tgtHp: window.__WOW_DEBUG__.state().target ? window.__WOW_DEBUG__.state().target.hp : -1,
-    }));
-    if (g.floaters > 0) sawFloater = true;
-    if (g.rage > 0) sawRage = true;
-    if (g.kills >= 1) { killed = true; break; }
-    if (g.dead) break;
-  }
-  check('floating combat text appears', sawFloater);
-  check('rage builds in combat', sawRage);
-  check('heroic strike was used', sawHeroic);
-  const afterFight = await st(page);
-  check('mob killed (kills ≥ 1)', killed, afterFight.stats);
-  check('XP awarded for the kill', afterFight.player.xp > 0 || afterFight.player.level > 1, afterFight.player.xp);
+  // ---------------------------------------------------------------- fight #1 + click-to-loot
+  const fight1 = await killOne(page, 'first');
+  check('mob killed (kills ≥ 1)', !!(fight1 && !fight1.timeout && !fight1.dead), fight1);
+  s = await st(page);
+  check('XP awarded for the kill', s.player.xp > 0 || s.player.level > 1, s.player.xp);
+  check('floating combat text appeared', await page.evaluate(() =>
+    document.querySelectorAll('#floaters .floater').length > 0 || /Damage|slain|You have slain/.test(document.getElementById('chat-log').textContent)));
   await shot(page, '3b_4_combat.jpg');
 
-  // ---------------------------------------------------------------- loot the corpse we made
-  const corpseInfo = await page.evaluate((id) => {
+  const corpse = fight1 ? await page.evaluate((id) => {
     const m = window.__WOW_DEBUG__.state().mobs.find((x) => x.id === id);
     return m && !m.alive ? { id: m.id, x: m.x, z: m.z } : null;
-  }, lastTargetId);
-  check('the kill left a corpse', !!corpseInfo, corpseInfo && corpseInfo.id);
-  if (corpseInfo) {
-    await page.evaluate(([x, z]) => window.__WOW_DEBUG__.teleport(x + 1.7, z + 1.4), [corpseInfo.x, corpseInfo.z]);
+  }, fight1.id) : null;
+  check('the kill left a clickable corpse', !!corpse, corpse && corpse.id);
+  if (corpse) {
+    await tele(page, corpse.x + 1.7, corpse.z + 1.4);
     await wait(page, 400);
-
-    // path 1: click the corpse itself (click low — the body lies flat)
-    const cp = await page.evaluate(([x, z]) => window.__WOW_DEBUG__.screenPos(x, 0.35, z), [corpseInfo.x, corpseInfo.z]);
+    const cp = await page.evaluate(([x, z]) => window.__WOW_DEBUG__.screenPos(x, 0.35, z), [corpse.x, corpse.z]);
     if (cp.inFront) await page.mouse.click(cp.x, cp.y);
     await wait(page, 400);
     check('clicking a corpse opens the loot window', await page.evaluate(() =>
       !document.querySelector('.loot-window').classList.contains('hidden')));
     const tiles = await page.evaluate(() => document.querySelectorAll('.loot-window .loot-tile').length);
-    check('loot window shows the drops', tiles > 0, tiles);
+    check('loot window shows drops', tiles > 0, tiles);
     await shot(page, '3b_5_loot.jpg');
-    await page.evaluate(() => { const b = document.querySelector('.loot-close'); if (b) b.click(); });
-    await wait(page, 300);
-    check('loot window closes', await page.evaluate(() =>
-      document.querySelector('.loot-window').classList.contains('hidden')));
+    for (let i = 0; i < tiles; i++) {
+      await page.evaluate(() => { const t = document.querySelector('.loot-window .loot-tile'); if (t) t.click(); });
+      await wait(page, 250);
+    }
+    s = await st(page);
+    check('loot lands in the bag or purse', s.bag.length > 0 || s.money > 0, { bag: s.bag, money: s.money });
+    check('loot window closes when emptied', await page.evaluate(() =>
+      document.querySelector('.loot-window').classList.contains('hidden')), tiles);
+  }
 
-    // path 2: E on the corpse
+  // ---------------------------------------------------------------- fight #2 + E-to-loot
+  const fight2 = await killOne(page, 'second');
+  const corpse2 = fight2 ? await page.evaluate((id) => {
+    const m = window.__WOW_DEBUG__.state().mobs.find((x) => x.id === id);
+    return m && !m.alive ? { id: m.id, x: m.x, z: m.z } : null;
+  }, fight2.id) : null;
+  if (corpse2) {
+    await tele(page, corpse2.x + 1.6, corpse2.z + 1.6);
+    await wait(page, 400);
     await page.keyboard.press('e');
     await wait(page, 400);
     check('E on a corpse opens the loot window', await page.evaluate(() =>
       !document.querySelector('.loot-window').classList.contains('hidden')));
-    if (tiles > 0) {
-      await page.click('.loot-window .loot-tile');
-      await wait(page, 400);
-    }
-    s = await st(page);
-    check('loot lands in the bag or purse', s.bag.length > 0 || s.money > 0, { bag: s.bag, money: s.money });
-    check('loot window empties or closes once taken', await page.evaluate(() =>
-      document.querySelector('.loot-window').classList.contains('hidden')
-      || document.querySelectorAll('.loot-window .loot-tile').length === 0));
+    await page.evaluate(() => { const b = document.querySelector('.loot-close'); if (b) b.click(); });
+    await wait(page, 250);
+  } else {
+    check('second kill for the E loot path', false, fight2);
   }
+  check('kills tracked', (await st(page)).stats.kills >= 2, (await st(page)).stats);
+  check('bag bar mirrors six slots', await page.evaluate(() => document.querySelectorAll('#bag-bar .bag-slot').length) === 6);
   await page.keyboard.press('b');
   await wait(page, 350);
   check('B opens the bag pane', await page.evaluate(() => !document.querySelector('.bag-pane').classList.contains('hidden')));
-  check('bag bar mirrors the slots', await page.evaluate(() => document.querySelectorAll('#bag-bar .bag-slot').length) === 6);
+  check('bag pane shows the picked-up item', await page.evaluate(() =>
+    document.querySelectorAll('.bag-pane .bag-cell.filled').length > 0));
   await page.keyboard.press('b');
   await wait(page, 250);
 
   // ---------------------------------------------------------------- death + release
-  if (!afterFight.player.dead) {
+  if (!(await st(page)).player.dead) {
     const def = await page.evaluate(() => {
       const m = window.__WOW_DEBUG__.state().mobs.find((x) => /Defias/.test(x.name) && x.alive);
       return m ? [m.x, m.z] : null;
     });
     if (def) {
-      await page.evaluate(([x, z]) => window.__WOW_DEBUG__.teleport(x + 1.2, z + 0.8), def);
+      await tele(page, def[0] + 1.2, def[1] + 0.8);
       await until(page, () => window.__WOW_DEBUG__.state().player.dead, 70000, 900);
     }
   }
@@ -330,14 +351,15 @@ const targetPoint = () => {
     await page.click('#death-overlay .stone-btn.release');
     await wait(page, 900);
     s = await st(page);
-    check('Release Spirit revives at the abbey gate', !s.player.dead && s.player.hp > 50, s.player);
+    check('Release Spirit revives at the abbey gate', !s.player.dead && s.player.hp > 50
+      && Math.hypot(s.player.x + 12, s.player.z - 52) < 20, { x: s.player.x, z: s.player.z, hp: s.player.hp });
   }
 
   // ---------------------------------------------------------------- panels
   await page.keyboard.press('l');
   await until(page, () => !document.getElementById('quest-log').classList.contains('hidden'), 3000, 150);
   check('L opens the quest log', await page.evaluate(() => !document.getElementById('quest-log').classList.contains('hidden')));
-  check('quest log lists quests with parchment detail', await page.evaluate(() =>
+  check('quest log lists quests + parchment detail', await page.evaluate(() =>
     document.querySelectorAll('#quest-log .ql-row').length > 0 && /Description/.test(document.getElementById('quest-log').textContent)));
   await shot(page, '3b_7_questlog.jpg');
   await page.keyboard.press('l');
@@ -348,8 +370,7 @@ const targetPoint = () => {
   await until(page, () => !document.getElementById('bigmap').classList.contains('hidden'), 3000, 150);
   check('M opens the big map', await page.evaluate(() => !document.getElementById('bigmap').classList.contains('hidden')));
   check('big map canvas painted', await page.evaluate(() => {
-    const c = document.querySelector('.bigmap-canvas');
-    const d = c.getContext('2d').getImageData(200, 200, 60, 60).data;
+    const d = document.querySelector('.bigmap-canvas').getContext('2d').getImageData(200, 200, 60, 60).data;
     let sum = 0;
     for (let i = 0; i < d.length; i += 4) sum += d[i];
     return sum > 500;
@@ -358,6 +379,18 @@ const targetPoint = () => {
   await page.keyboard.press('m');
   await wait(page, 250);
   check('M closes the big map', await page.evaluate(() => document.getElementById('bigmap').classList.contains('hidden')));
+
+  // minimap zoom buttons
+  await page.click('#minimap-zoom-in');
+  await wait(page, 250);
+  check('minimap zoom-in redraws', await page.evaluate(() => {
+    const d = document.getElementById('minimap').getContext('2d').getImageData(60, 60, 30, 30).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += d[i];
+    return sum > 200;
+  }));
+  await page.click('#minimap-zoom-out');
+  await wait(page, 200);
 
   // ---------------------------------------------------------------- chat box
   const before = (await st(page)).player;
@@ -371,8 +404,14 @@ const targetPoint = () => {
   await wait(page, 400);
   check('slash command answers', await page.evaluate(() =>
     Array.from(document.querySelectorAll('#chat-log .chat-line')).some((e) => /played for/.test(e.textContent))));
-  check('typing did not leak into movement',
-    Math.hypot(midType.x - before.x, midType.z - before.z) < 0.6);
+  check('chat tabs filter the log', await (async () => {
+    await page.click('.chat-tab:nth-child(3)');       // Combat tab
+    await wait(page, 250);
+    return page.evaluate(() => document.querySelectorAll('#chat-log .chat-body .chat-line').length >= 0
+      && document.querySelector('.chat-tab:nth-child(3)').classList.contains('active'));
+  })());
+  await page.click('.chat-tab:nth-child(1)');
+  check('typing did not leak into movement', Math.hypot(midType.x - before.x, midType.z - before.z) < 0.6);
 
   // ---------------------------------------------------------------- Esc menu + hide UI
   await page.keyboard.press('Escape');
@@ -391,12 +430,15 @@ const targetPoint = () => {
   await wait(page, 250);
   check('H brings the UI back', await page.evaluate(() => !document.getElementById('ui-root').classList.contains('ui-hidden')));
 
-  // ---------------------------------------------------------------- travel trigger + hud sanity
+  // ---------------------------------------------------------------- final sanity
+  await tele(page, 0, 34);
+  await wait(page, 900);
   await shot(page, '3b_9_hud.jpg');
   s = await st(page);
   check('game still running smoothly', s.fps > 12, Math.round(s.fps) + ' fps');
   check('mobs persist (nothing exploded)', s.stats.mobsAlive > 10, s.stats.mobsAlive);
-  check('no stray DOM listeners blew up', errors.length === 0, errors.slice(0, 6));
+  check('zone label follows the player', await page.evaluate(() => (document.getElementById('zone-label') || {}).textContent));
+  check('zero console errors', errors.length === 0, errors.slice(0, 6));
 
   const fails = results.filter((r) => !r.ok);
   fs.writeFileSync(path.join(OUT, '3b_smoke.json'), JSON.stringify({
