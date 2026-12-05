@@ -112,7 +112,7 @@ export class LootSystem implements System {
       registerPickable(g, 'crate', id);
       this.crates.push({
         id, pos: g.position.clone(), object3d: g, taken: false, respawnT: 0,
-        item: spot.item, label: spot.label, respawn: spot.respawn,
+        item: spot.item, label: spot.label, flavour: spot.flavour, respawn: spot.respawn,
       });
     }
     // flavour barrels so the crate row reads as a vineyard harvest
@@ -144,7 +144,7 @@ export class LootSystem implements System {
     if (!wants) {
       this.game.bus.emit('chat', {
         channel: 'system',
-        text: `${c.label ?? 'A crate'} — nothing here is wanted yet.`,
+        text: c.flavour ?? `${c.label ?? 'A crate'} — nothing here is wanted yet.`,
       });
       this.game.bus.emit('sfx', { name: 'error' });
       return;
