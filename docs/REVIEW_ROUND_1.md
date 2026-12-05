@@ -55,7 +55,7 @@ Everything else is either fixed and verified, or P1/P2 polish.
 | **B9/B16** | P1 | ⏳ in flight | `ui-vfx-contract` HUD-frames lane; before-crops captured |
 | **B10** | P2 | open, `gameplay-data` | Avatar fidelity |
 | **B11** | P2 | **FIXED** | Version string now moves with the build (`window.__northshire.version`) |
-| **B12** | P1 | ⏳ in flight | A prior fix exists unmerged (`feat/combat-pacing` `5120ae5` "CP1 pacing — kill B12"); `gameplay-data` adjudicating. Must report **time-to-kill, swings-to-kill, accept→Level 2** |
+| **B12** | P1 | ⏳ in flight, **premise corrected** | My cadence premise was stale (`SWING_TIME` already 2.0). Leading real cause: **respawn serialised behind the corpse** (`CORPSE_SECONDS = 25`, countdown starts only at `vanished`) starving 8-count objectives — plus B14. Must report **seconds from accept → Level 2** |
 | **B13** | P1 | ⏳ in flight, high confidence | `save.ts` (1,241 lines) + `SavePrompt` + reload roundtrip self-test green expected ~19:50; then my `main.ts`/`types.ts` integration |
 | **B14** | P1 | ⏳ in flight | `Digit1` toggling auto-attack which ships ON |
 | **B15** | P1 | ⏳ in flight | `teleport(x,z,opts)` pitch/distance re-seat + `frame(target)` |
