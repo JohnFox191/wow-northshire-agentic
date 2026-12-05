@@ -1,0 +1,48 @@
+[
+  {
+    "name": "p2c-a1",
+    "src": "/root/orca/workspaces/wow-northshire-agentic/perf-2c-overdraw",
+    "script": "/root/orca/workspaces/wow-northshire-agentic/perf-2c-overdraw/tools/perf/ladder_2c.cjs",
+    "out": "/tmp/opencode/perf2c/a1",
+    "scenario": "script",
+    "scenario_timeout": 780,
+    "budget": "14m",
+    "env": {
+      "LABEL": "a1",
+      "FLOOR": "0.45",
+      "TIER": "minimal",
+      "POSE": "abbey_exterior",
+      "SAMPLES": "2",
+      "SEC": "10",
+      "SETTLE": "3500",
+      "WARMUP": "4500",
+      "EXPECTED_BUNDLE": "index-CL1HlZJF.js",
+      "BUILD_SHA": "5cafd86",
+      "BUILD_CLASS": "branch build (perf-2c-overdraw, src == merged main @ 5cafd86)",
+      "SNAPSHOT_ID": "wow-pt-warm-08007833a9"
+    }
+  },
+  {
+    "name": "p2c-b1",
+    "src": "/root/orca/workspaces/wow-northshire-agentic/perf-2c-overdraw",
+    "script": "/root/orca/workspaces/wow-northshire-agentic/perf-2c-overdraw/tools/perf/ladder_2c.cjs",
+    "out": "/tmp/opencode/perf2c/b1",
+    "scenario": "script",
+    "scenario_timeout": 780,
+    "budget": "14m",
+    "env": {
+      "LABEL": "b1",
+      "FLOOR": "0.45",
+      "TIER": "minimal",
+      "POSE": "abbey_exterior",
+      "SAMPLES": "2",
+      "SEC": "10",
+      "SETTLE": "3500",
+      "WARMUP": "4500",
+      "EXPECTED_BUNDLE": "index-CL1HlZJF.js",
+      "BUILD_SHA": "5cafd86",
+      "BUILD_CLASS": "branch build (perf-2c-overdraw, src == merged main @ 5cafd86)",
+      "SNAPSHOT_ID": "wow-pt-warm-08007833a9"
+    }
+  }
+]
