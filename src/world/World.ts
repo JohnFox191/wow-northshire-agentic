@@ -305,14 +305,22 @@ export class World implements System {
   update(dt: number, now: number): void {
     // keep the ?nodress seam applied while props stream in asynchronously (bounded, transient)
     if (this.hideTokens.length && performance.now() < this.hideUntil) this.applyDressingRemoval();
-    // river scroll + sparkle
+    // river scroll + sparkle (B8): ribbon drifts downstream, the patch's finer ripple layer
+    // drifts at its own rate/angle, the sun-glint sheen slides — two layers + a moving specular.
     if (this.riverTex) {
-      this.riverTex.offset.y -= dt * 0.085;
+      this.riverTex.offset.y -= dt * 0.1;
       this.riverTex.offset.x = Math.sin(now * 0.25) * 0.012;
+      const wu = (this.mats.water.userData as {
+        waterU?: { uRipOff: { value: THREE.Vector2 }; uGlintOff: { value: THREE.Vector2 } };
+      }).waterU;
+      if (wu) {
+        wu.uRipOff.value.set((now * 0.04) % 1, -(now * 0.19) % 1);
+        wu.uGlintOff.value.set(-(now * 0.055) % 1, (now * 0.13) % 1);
+      }
     }
     if (this.mats.foam.map) {
-      this.mats.foam.map.offset.y -= dt * 0.55;
-      this.mats.foam.map.offset.x = Math.sin(now * 1.7) * 0.03;
+      this.mats.foam.map.offset.y -= dt * 0.8;
+      this.mats.foam.map.offset.x = Math.sin(now * 2.1) * 0.05;
     }
     this.sky.drift(dt);
     // W1: campfire pools flicker and gate on distance (cheap: 6 items, only near ones touch a material)
@@ -331,7 +339,16 @@ export class World implements System {
     const p = this.game.player?.position;
     const near = p ? Math.hypot(p.x - 31, p.z + 128) < 60 : false;
     for (const f of this.foamMeshes) f.visible = near;
-    if (this.veilTex) this.veilTex.offset.y += dt * 0.9;   // the veils scroll DOWN-face
+    if (this.veilTex) {
+      this.veilTex.offset.y += dt * 1.1;   // the veils scroll DOWN-face
+      // layered falls: each ribbon/spray/slide clone has its own scroll rate (parallax);
+      // ring entries swirl (circular offset) — all metadata was registered by River.buildRiver.
+      const scr = this.veilTex.userData.scroll as { tex: THREE.Texture; spd: number; ring?: number }[] | undefined;
+      if (scr) for (const s of scr) {
+        if (s.ring) s.tex.offset.set(Math.sin(now * s.spd) * s.ring, Math.cos(now * s.spd * 0.87) * s.ring);
+        else s.tex.offset.y += dt * s.spd;
+      }
+    }
 
     // auto-quality governor: honour game.quality every 2 s (contract-visible fields only)
     this.qualityCheck -= dt;
