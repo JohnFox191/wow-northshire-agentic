@@ -61,8 +61,10 @@ function probeLibrary() {
       return {
         x: Math.round(sx),
         y: Math.round(sy),
-        onScreen: sx >= 0 && sy >= 0 && sx <= w && sy <= h && ez / cw > 0,
-        depth: +(ez / cw).toFixed(2),
+        // cw is clip-space w == camera-plane distance for a perspective matrix (ez/cw was a
+        // constant −1 and made onScreen structurally always false — fixed 2026-12-05, B2 work).
+        onScreen: sx >= 0 && sy >= 0 && sx <= w && sy <= h && cw > 0,
+        depth: +cw.toFixed(2),
       };
     } catch (e) {
       return null;
@@ -1155,7 +1157,94 @@ function probeLibrary() {
       out.error = String(e && e.message);
       return out;
     }
-  }
+  };
+
+  /**
+   * B2 geometry probe (Director ruling 2026-12-05): the lettered NORTHSHIRE gate sign is a real
+   * box mesh whose MATERIAL is built by Mats.sign(['NORTHSHIRE']) and therefore named
+   * 'signNORTHSHIRE...' (Mats.ts uni() naming). Std/σ can never see lettering (letters drive σ UP),
+   * so flatness-based B2 checks are structurally blind. This probe instead measures GEOMETRY at a
+   * verified pose: locate every mesh with a sign material, project its world bounding box through
+   * the live camera, and report screen-area fraction, lower-third occupancy, camera distance, and
+   * whether it sits in front of the abbey tower (the exact B2 failure mode: the third-person camera
+   * sits behind the player at the plaza, so the gate sign looms between camera and tower).
+   * Read-only: no state mutation, no game APIs called.
+   */
+  API.signPlane = function (opts) {
+    const g = game();
+    const out = { ok: false, planes: [], tower: null, camera: null, scanned: 0, error: null };
+    try {
+      if (!g || !g.scene || !g.camera) return (out.error = 'scene/camera missing'), out;
+      const cam = g.camera;
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const towerW = (opts && opts.towerWorld) || { x: 0, y: 12, z: -2 };
+      const towerP = proj(cam, towerW.x, towerW.y, towerW.z);
+      out.tower = towerP ? { ...towerP, world: towerW } : null;
+      out.camera = { x: +cam.position.x.toFixed(2), y: +cam.position.y.toFixed(2), z: +cam.position.z.toFixed(2) };
+      let visited = 0;
+      g.scene.traverse((o) => {
+        if (++visited > 40000) return;
+        if (!o.isMesh || !o.visible || !o.geometry) return;
+        let hit = null;
+        try {
+          for (const m of [].concat(o.material || [])) {
+            if (!m) continue;
+            if (m.name && /^sign/i.test(m.name)) { hit = 'material:' + m.name; break; }
+            // Live-verified 2026-12-05: Mats.uni()/lam() do NOT assign material.name at runtime.
+            // The signature of a lettered sign slab is MeshBasicMaterial carrying the 256×128
+            // signTexture canvas (ProceduralTextures.signTexture makeCanvas(256,128)). Require both.
+            const img = m.map && m.map.image;
+            if (m.type === 'MeshBasicMaterial' && img && img.width === 256 && img.height === 128) hit = 'tex256x128@MeshBasicMaterial';
+          }
+        } catch (e) {}
+        if (!hit) return;
+        try {
+          o.updateWorldMatrix(true, false);
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+          const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+          const w0 = bb.max.x - bb.min.x, h0 = bb.max.y - bb.min.y, d0 = bb.max.z - bb.min.z;
+          // thin lettered-sign slab only (the gate NORTHSHIRE is 3.6×1.5×0.12): a 256×128 Basic
+          // texture on anything fat or huge is not the B2 plane and must not be measured as it.
+          if (!(w0 >= 2.2 && w0 <= 6 && h0 >= 0.6 && h0 <= 3 && d0 <= 0.5)) return;
+          const xs = [bb.min.x, bb.max.x];
+          const ys = [bb.min.y, bb.max.y];
+          const zs = [bb.min.z, bb.max.z];
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, depthSum = 0, depthN = 0, anyFront = false;
+          for (const x of xs) for (const y of ys) for (const z of zs) {
+            const p = proj(cam, x, y, z);
+            if (!p || p.depth <= 0) continue;
+            anyFront = true;
+            minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+            minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+            depthSum += p.depth; depthN++;
+          }
+          if (!depthN || !anyFront) return;
+          const wpx = bb.max.x - bb.min.x, hpx = bb.max.y - bb.min.y;
+          const rw = Math.max(0, Math.min(maxX, W) - Math.max(minX, 0));
+          const rh = Math.max(0, Math.min(maxY, H) - Math.max(minY, 0));
+          const screenAreaFrac = +((rw * rh) / (W * H)).toFixed(3);
+          // lower third occupancy: rect area inside y > 2H/3 (the B2 symptom is "fills the lower third")
+          const ltY = Math.max(minY, (2 * H) / 3);
+          const lowerThirdFrac = +((rw * Math.max(0, Math.min(maxY, H) - ltY)) / (W * (H / 3))).toFixed(3);
+          const depth = +(depthSum / depthN).toFixed(3);
+          const dist = Math.hypot(out.camera.x - (bb.min.x + bb.max.x) / 2, out.camera.y - (bb.min.y + bb.max.y) / 2, out.camera.z - (bb.min.z + bb.max.z) / 2);
+          out.planes.push({
+            material: hit, worldW: +wpx.toFixed(2), worldH: +hpx.toFixed(2), dist: +dist.toFixed(2),
+            screenAreaFrac, lowerThirdFrac, depth,
+            onScreen: rw > 2 && rh > 2,
+            inFrontOfTower: !!(out.tower && out.tower.depth != null && depth < out.tower.depth),
+          });
+        } catch (e) {}
+      });
+      out.scanned = visited;
+      out.ok = true;
+      return out;
+    } catch (e) {
+      out.error = String(e && e.message);
+      return out;
+    }
+  };
 
   return API;
 }
@@ -1320,6 +1409,10 @@ async function sceneNames(ctx) {
   const r = await safeEval(ctx, 'scene-names', () => (window.__hfp ? window.__hfp.sceneNames() : null));
   return r.value;
 }
+async function signPlane(ctx, opts = {}) {
+  const r = await safeEval(ctx, 'sign-plane', (o) => (window.__hfp ? window.__hfp.signPlane(o) : null), opts);
+  return r.value;
+}
 
 async function teleport(ctx, x, z) {
   const r = await safeEval(ctx, 'teleport', (a) => (window.__hfp ? window.__hfp.teleport(a.x, a.z) : null), { x, z });
@@ -1451,6 +1544,7 @@ module.exports = {
   audioState,
   regionCensus,
   sceneNames,
+  signPlane,
   installProbe,
   ensureProbe,
   safeEval,

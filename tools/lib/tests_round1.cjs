@@ -72,6 +72,7 @@ const CATALOG = [
   ['T-G4', 'P2', 'Reload boots clean again'],
   ['T-V1', 'P1', 'Viewport exposure: no viewpoint near-black or blown-out (σ/mean floor)'],
   ['T-V2', 'P1', 'HUD/nameplate text legible at 1280×720 (font px + contrast + target name/level)'],
+  ['T-V3', 'P1', 'B2 hero view: NORTHSHIRE sign plane must not dominate the abbey vista (geometry, not std)'],
 ];
 
 // ------------------------------------------------------------------ tiny helpers
@@ -839,9 +840,11 @@ const tests = {
 
   // ============================== §V VIEWPORT EXPOSURE & LEGIBILITY (NEW — Director B-class)
   // The original §A–§G set measured content on the SPAWN frame only, so a viewpoint that renders
-  // NEAR-BLACK (Director B3, Echo-Ridge mine) or is BLOWN-OUT by a giant surface (B2) or whose HUD
-  // TEXT is unreadable at 1280×720 (B9) slipped past. These two oracles close that gap on REAL,
-  // already-captured measurements — no new fakery, every number is ImageMagick / getComputedStyle.
+  // NEAR-BLACK (Director B3, Echo-Ridge mine) or whose HUD TEXT is unreadable at 1280×720 (B9)
+  // slipped past. These two oracles close that gap on REAL, already-captured measurements — no new
+  // fakery, every number is ImageMagick / getComputedStyle. T-V1 is EXPOSURE ONLY: per the Director
+  // B2 ruling it must NEVER be read as a flatness/B2 verdict — σ rises with lettering, so B2 lives
+  // in T-V3 (geometry) exclusively.
   'T-V1': async (h) => {
     const views = [
       ['spawn', SHOTS.spawn],
@@ -942,6 +945,60 @@ const tests = {
       actual: `critical HUD text ≥ ${FONT_FLOOR}px with contrast ≥ ${CONTRAST_FLOOR}${np.count ? `; ${np.count} nameplate(s) ≥ ${np.minFont}px` : ''}; target readable=${!targetProblem}`,
       data: leg,
       evidence: ['telemetry.json#dom'],
+    };
+  },
+
+  // Director ruling (B2 reopened, 2026-12-05): a std/σ flatness oracle CANNOT see the giant
+  // lettered NORTHSHIRE plane — lettering drives σ UP, so σ-based "flatness fixed" verdicts on the
+  // abbey vista are structurally blind and laundered a LIKELY_FIXED a human had to overrule. This
+  // row therefore measures GEOMETRY only (no std anywhere) at the reviewer's verified pose:
+  // teleport(0,22) facing the tower. The sign is identified by its MATERIAL name — Mats.sign()
+  // names it 'signNORTHSHIRE…' (Mats.ts:78, Abbey.ts:312 builds the 3.6×1.5×0.12 gate box) — its
+  // world bounding box is projected through the live camera, and we measure screen-area fraction,
+  // lower-third occupancy and whether it sits in front of the tower. If the material hook ever
+  // disappears (sign removed OR renamed) the row says NOT-ENFORCEABLE and requires eyes on the
+  // captured still; it never launders a PASS from absence of a hook.
+  'T-V3': async (h, ctx) => {
+    const DOM_LT = 0.25; // the B2 symptom is "filling the lower third": ≥25% of the lower-third band
+    const DOM_AREA = 0.08; // or ≥8% of the whole frame
+    // Secondary pose: re-teleport to the reviewer viewpoint ourselves (used when the hero-vista
+    // capture failed, and as an independent second sample of the same defect class).
+    await h.walker.teleport(0, 22, 'B2 geometry pose — verified reviewer viewpoint (teleport(0,22), tower inFront)');
+    await h.walker.face(WORLD.abbeyCenter.x, WORLD.abbeyCenter.z - 6);
+    await h.settleFrames(3);
+    const shotRec = await h.shot(SHOTS.b2SignPose, { phase: 'b2-sign-pose', colors: [] }).catch(() => null);
+    const ev = shotRec ? [SHOTS.b2SignPose, SHOTS.heroVista] : [SHOTS.heroVista];
+    const sp2 = await probe.signPlane(h.ctx, { towerWorld: { x: 0, y: 12, z: -2 } });
+    const obs = [];
+    if (ctx && ctx.b2HeroObservation && ctx.b2HeroObservation.sp && ctx.b2HeroObservation.sp.ok) obs.push(ctx.b2HeroObservation);
+    if (sp2 && sp2.ok) obs.push({ at: 'oracle re-teleport pose', pose: 'teleport(0,22)+face(abbey) (oracle)', sp: sp2 });
+    if (!obs.length) {
+      return { result: 'UNMEASURED', notEnforceable: true, expected: 'lettered sign slab identifiable (material name /sign/ OR MeshBasicMaterial+256×128 signTexture) at a hero-viewpoint camera', actual: `geometry probe failed at every hero pose (${(sp2 && sp2.error) || 'no probe result'})`, skipReason: 'NOT-ENFORCEABLE by this oracle — probe unavailable; require eyes on the captured still', evidence: ev };
+    }
+    const planes = obs.flatMap((o) => (o.sp.planes || []).map((p) => ({ ...p, at: o.at })));
+    const fmt = (p) => `${p.at === 'hero-vista capture pose' ? 'hero' : 're-teleport'}: ${p.worldW}×${p.worldH}m dist=${p.dist}m screen=${Math.round(p.screenAreaFrac * 100)}% lowerThird=${Math.round(p.lowerThirdFrac * 100)}% depth=${p.depth} inFrontOfTower=${p.inFrontOfTower}`;
+    const bad = planes.filter((p) => p.onScreen && (p.lowerThirdFrac >= DOM_LT || p.screenAreaFrac >= DOM_AREA));
+    if (!planes.length) {
+      return { result: 'UNMEASURED', notEnforceable: true, expected: 'lettered sign slab identifiable (material name /sign/ OR MeshBasicMaterial+256×128 signTexture)', actual: `no mesh carries the sign signature at either hero pose (${obs.length} pose(s) scanned) — sign removed (fix) or the texture/material changed; geometry cannot distinguish`, skipReason: 'NOT-ENFORCEABLE by this oracle — sign signature absent; require eyes on the captured still', evidence: ev };
+    }
+    const detail = planes.map(fmt).join(' | ');
+    if (bad.length) {
+      h.findings.add('P1', 'b2-northshire-sign-plane', 'Giant lettered NORTHSHIRE sign plane still dominates the abbey hero view (B2 geometry)', bad.map(fmt).join('; '));
+      return {
+        result: 'FAIL',
+        expected: `no lettered sign slab covering ≥ ${Math.round(DOM_AREA * 100)}% of the hero frame or ≥ ${Math.round(DOM_LT * 100)}% of the lower third at either hero pose`,
+        actual: `${bad.map(fmt).join('; ')} — std not used (lettering defeats it)`,
+        data: { observations: obs.map((o) => ({ at: o.at, planes: o.sp.planes, tower: o.sp.tower, camera: o.sp.camera })) },
+        evidence: ev,
+        visualNote: 'Director B2: the loom should be obvious in the still; the tower must carry the view, not the sign',
+      };
+    }
+    return {
+      result: 'PASS',
+      actual: `${planes.length} lettered sign slab(s) measured at ${obs.length} hero pose(s), none dominating: ${detail}`,
+      data: { observations: obs.map((o) => ({ at: o.at, planes: o.sp.planes, tower: o.sp.tower, camera: o.sp.camera })) },
+      evidence: ev,
+      visualNote: eyeball('B2 measured as geometry: sign small/off-frustum at both hero poses — confirm on the still'),
     };
   },
 };

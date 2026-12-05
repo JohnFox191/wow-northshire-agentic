@@ -50,5 +50,16 @@ Aggregate contact sheets: `contact_sheet.jpg` (named shots), `contact_sheet_shot
 5. **Hostile nameplate ivory (rgb 240,230,200) not red** — `05_combat_kobold.jpg`, T-F6.
 6. **Quest chat line red (255,77,74) not yellow** — T-F8. Relates B18.
 
+## B2 geometry evidence (`harness_b2/`) — std is BANNED for this defect
+
+Per the Director's reopening of B2 (his own false pass: the lettered `NORTHSHIRE` plane defeats σ —
+lettering drives std UP), the B2 verdict comes **only** from the T-V3 geometry row:
+
+- `results.json → tests[T-V3].actual/data`: projected world-bbox measurements of every lettered sign slab at
+  the hero viewpoints — screen-area %, lower-third %, camera distance, `inFrontOfTower` (live camera matrices, no std).
+- `12_b2_sign_pose.jpg`: oracle-pose still; `00_hero_vista_abbey_plaza.jpg`: the graded frame (the probe runs at its exact camera).
+- At the frozen gate build the hero frame shows NORTHSHIRE filling ~40 % of the frame → T-V3 must FAIL with numbers while the slab stands.
+- If the sign's material/texture signature disappears the row prints **NOT-ENFORCEABLE … require eyes** (`notEnforceable:true` in results.json) — the diff prints `NEEDS EYES 👁 (not a fix)`, never `FIXED ✅`.
+
 ## Not-game / environment (do NOT read as defects)
 - T-A3 FPS, T-C2 walk displacement, T-C8/C9 combat-count, T-D1 swing cadence, T-E1 row-2, T-G3 long-walk — all load-coupled at 73–84 (inadmissible) or clock-caveated (wall vs sim). See the *Measurement clocks & admissibility* table in `HARNESS_READINESS.md`.

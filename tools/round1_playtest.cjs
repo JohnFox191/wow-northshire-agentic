@@ -444,11 +444,20 @@ async function main() {
       await U.sleep(1100);
       const hv = await h.shot(SHOTS.heroVista, { phase: 'hero-vista', colors: ['terracotta', 'stone'] });
       if (hv) await h.measureShot(hv, ['terracotta', 'stone']);
+      // B2 geometry observation AT THIS EXACT CAMERA (T-V3 primary source): the hero vista IS the
+      // graded B2 frame, so the sign-plane probe must run against the same camera state, not a
+      // re-teleported approximation. Same signature + thresholds as the oracle's own pose pass.
+      const sp0 = await probe.signPlane(h.ctx, { towerWorld: { x: 0, y: 12, z: -2 } });
+      if (sp0 && sp0.ok) {
+        ctx.b2HeroObservation = { at: 'hero-vista capture pose', pose: 'teleport(0,22)+face(abbey) (driver capture)', sp: sp0 };
+        h.log(`b2-geometry@hero: ${JSON.stringify((sp0.planes || []).map((p) => `${p.worldW}x${p.worldH}@${p.dist}m scr=${Math.round(p.screenAreaFrac * 100)}% lt=${Math.round(p.lowerThirdFrac * 100)}% front=${p.inFrontOfTower}`))}`);
+      }
     } catch (e) {
       h.findings.add('P2', 'hero-vista-failed', 'Hero vista (B2) shot could not be captured', String(e && e.message));
     }
     await runTest(h, 'T-V1', ctx);
     await runTest(h, 'T-V2', ctx);
+    await runTest(h, 'T-V3', ctx);
     const blocked = h.results.expectAll(CATALOG.map(([id, severity, title]) => ({ id, severity, title })));
     if (blocked) h.log(`wrap-up: ${blocked} catalog row(s) never executed were recorded as BLOCKED`);
   }, { timeoutSec: 80 });

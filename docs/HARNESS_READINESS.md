@@ -7,6 +7,7 @@ Evidence runs on this host (SwiftShader, viewport 1280×720, renderer `ANGLE (Go
 - `playtests/harness_dry/` — delta build, full 48-row run → `Round 1 → FAIL(P0 x5)` (exit 1), 21 named shots, `contact_sheet.jpg`, 8.3 MB `playtest.mp4`, `results.json`, `telemetry.json`, `report.md`.
 - `playtests/harness_sabotage/` — **B26 negative test** (`--sabotage-tap`) → `UNMEASURABLE` (exit 2), catalog **not walked**, proof `00_unmeasurable_abort.jpg`.
 - `playtests/harness_v2/` — B26 authoritative run (precondition PASS, throws→`UNMEASURED`).
+- `playtests/harness_b2/` — **gate-baseline run** on `a391123` + this lane's B2 work: `?nosave=1` boot (`save=enforced` precondition), T-V3 geometry row, UNMEASURED whitelist fix, anti-laundering diff verdicts.
 
 **Build class** (container policy: every artifact records its SHA + class): all three runs above are `branch-build` class, produced on `harness-hardening-v2` (delta on `origin/main`) and stamped with `buildCommit`+`branch`+`buildClass` in each `results.json`. Verdicts on a **merged SHA** are the Director's Round-2 re-run; `selftest`-class artifacts are `lane bundle` and owned by other lanes.
 
@@ -50,14 +51,14 @@ Verdict precedence (harness finalize): `DEGRADED(env)` › `DEGRADED(evidence)` 
 Machine-readable so `round2 --diff-round1` diffs reliably. Keys:
 ```
 schema, round, exitIntent, exitCode, startedAt, finishedAt, durationSec, timeScale, dryRun,
-buildCommit, branch, buildClass(lane-bundle|branch-build|merged-SHA), root, url, serverCmd, webglRenderer,
+buildCommit, branch, buildClass(lane-bundle|branch-build|merged-SHA), root, url, serverCmd, webglRenderer, bootUrl(with ?nosave=1),
 p0{total,bad,met,unmeasured}, precondition{recPresent,tapAttached,eventCount,eventCountRequired,
   rafFrames,rafFramesRequired,rafWindowMs,eventWindowMs,trigger,saveIsolation,saveReason,reasons[],pass},
 sabotageTap, sentinels[], seamGaps,
 counts{PASS,FAIL,SKIP,BLOCKED,UNMEASURED,total, P0{…}, P1{…}, P2{…}},
 evidence{video,videoBytes,contactSheet,namedShots,ok}, fps{idleMean,playMean,p10},
 errors{console,page,network}, counters{kills,levelReached,swings,loot,questsTurnedIn[],questsAccepted[]},
-teleportsUsed, tests[{id,severity,title,result,expected,actual,skipReason,evidence[],atSec}], harnessNotes[]
+teleportsUsed, tests[{id,severity,title,result,expected,actual,skipReason,notEnforceable,evidence[],atSec}], harnessNotes[]
 ```
 `round2_playtest.cjs` prefers `results.json` (falls back to parsing `report.md`) and emits `diff.json` of per-row regressions/improvements.
 
@@ -193,15 +194,16 @@ Legend: ✅ PASS · ❌ FAIL (game finding) · ⚠️ UNMEASURED/INCONCLUSIVE (h
 ### §V — Viewport legibility & exposure (NEW oracle classes, now implemented)
 | ID | Sev | Asserts | Drives it | Live Result |
 |---|---|---|---|---|
-| T-V1 | P1 | no hero/viewpoint shot near-black or blown-out: full-frame gray σ floor + mean-luminance floor (mean<0.15 & σ<12 ⇒ near-black; mean>0.90 & σ<22 ⇒ blown) | reuses `measureShotS4` σ/mean on named shots incl. new `11_mine_entrance.jpg` + `00_hero_vista_abbey_plaza.jpg` | ❌ FAIL — **GAME DEFECT (catches B3)**: NEAR-BLACK mine entrance σ=12.2 mean=6 %; NEAR-BLACK kobold combat σ=16.1 mean=9 %. Hero-vista (σ=58.8 mean=38 %) and spawn/abbey healthy (σ 23–60, mean 23–49 %) pass with margin — no false-positive on healthy frames |
+| T-V1 | P1 | no hero/viewpoint shot near-black or blown-out: full-frame gray σ floor + mean-luminance floor (mean<0.15 & σ<12 ⇒ near-black; mean>0.90 & σ<22 ⇒ blown) | reuses `measureShotS4` σ/mean on named shots incl. new `11_mine_entrance.jpg` + `00_hero_vista_abbey_plaza.jpg` | ❌ FAIL — **GAME DEFECT (catches B3)**: NEAR-BLACK mine entrance σ=12.2 mean=6 %; NEAR-BLACK kobold combat σ=16.1 mean=9 %. Hero-vista (σ=58.8 mean=38 %) and spawn/abbey healthy (σ 23–60, mean 23–49 %) pass with margin — no false-positive on healthy frames. **EXPOSURE ONLY — since the B2 ruling T-V1 must never be read as a B2/flatness verdict (σ rises with lettering).** |
 | T-V2 | P1 | smallest critical HUD font ≥ 11 px AND text/bg luminance Δ ≥ ~60; target-frame carries name+level | `probe.hudLegibility` (cheap capped scan): `getComputedStyle().fontSize` + `color` vs bg on `#player-frame/#target-frame/#chat-log/#action-bars/#nameplates/#xp-bar` | ❌ FAIL — **GAME DEFECT (catches B9)**: HUD text 9.5–10.5 px (player-frame 9.5, target-frame 10, chat-log 10.5, action-bars 9.5, xp-bar 10.5, nameplate 10); target-frame + nameplate **contrast Δ=0.5** (ivory text on ivory). zone-label 12.5/tracker 12 pass |
+| T-V3 | P1 | **B2 by GEOMETRY — std is structurally banned here** (Director ruling 2026-12-05: the lettered `NORTHSHIRE` plane drives σ UP, so any flatness/std oracle is blind to it and laundered a `LIKELY_FIXED` a human had to overrule). Asserts: at the hero viewpoints, NO lettered sign slab covers ≥8 % of the frame or ≥25 % of the lower third. If the slab signature is absent (sign removed OR changed) the row says **NOT-ENFORCEABLE and requires eyes** — it never launders a PASS from a missing hook | `probe.signPlane` (read-only): finds lettered sign slabs by live signature (`MeshBasicMaterial` + the 256×128 `signTexture` canvas — `Mats.uni()` does NOT set material.name at runtime, verified live), world bbox → 8-corner projection through the live camera, screen-area %, lower-third %, camera distance, `inFrontOfTower` vs the tower at (0,12,−2). Measured at TWO poses: (1) **hero-vista capture pose** — probed by the driver at the exact camera of the graded `00_hero_vista_abbey_plaza.jpg` frame, (2) oracle re-teleport `teleport(0,22)+face(abbey)`. Worst observation wins | ❌ **FAIL — B2 STILL OPEN at the gate build, measured without std**: `hero: 3.6×1.5m dist=1.19m screen=63% lowerThird=100% depth=1.015 inFrontOfTower=true` at BOTH hero poses (deterministic). The slab covers 63 % of the frame and ALL of the lower third, 1.2 m from the camera, tower at depth ≈23 m. Clock = geometry (load-independent, ADMISSIBLE). Evidence: `playtests/harness_b2/` (`results.json→T-V3.data.observations`, `00_hero_vista_abbey_plaza.jpg`, `12_b2_sign_pose.jpg`) |
 
 ## Director baseline → oracle coverage (B-numbers cited, not assigned)
 
 | Finding | Caught by | Status in this build |
 |---|---|---|
 | B1 FPS <10 | T-A3 | ⚠️ measurement — INADMISSIBLE at load 73–84; needs load<12 |
-| B2 abbey hero-shot blowout | T-V1 σ/mean + eyeball 02_abbey_facade | ❌ abbey stone 281<800 still low-mass (Director owns B2 sign multiply) |
+| B2 abbey hero-shot: giant lettered NORTHSHIRE plane looms between camera and tower | **T-V3 GEOMETRY ONLY — std-based B2 checks are BANNED** (lettering drives σ up; the old std oracle emitted a `LIKELY_FIXED` a human had to overrule — Director reopened B2 as a false pass) | ❌ STILL OPEN at a391123: the graded hero frame (`playtests/harness_v2/00_hero_vista_abbey_plaza.jpg`) shows NORTHSHIRE filling ~40 % of the frame at the `teleport(0,22)` plaza pose; T-V3 now measures it as geometry (the 3.6×1.5 m slab projects `inFrontOfTower=true` at hero viewpoints). Fix must remove/shrink/move the slab or change the viewpoint; if the sign's texture signature changes the row becomes NOT-ENFORCEABLE (eyes), never a laundered PASS. Exact measured numbers: `playtests/harness_b2/results.json` → `T-V3` |
 | B3 mine near-black | **T-V1 mine shot** | ❌ CAUGHT (σ=12.2 mean=6 %) |
 | B4 flat haze / no warmth | T-V1 single-hue + eyeball | partial (color-temperature oracle = follow-up) |
 | B5 flat green ground / tiling | eyeball only | GAP — human review |
@@ -227,6 +229,11 @@ Legend: ✅ PASS · ❌ FAIL (game finding) · ⚠️ UNMEASURED/INCONCLUSIVE (h
 | HARNESS-6 | driver died with no artifacts when chromium closed mid-run | `phase()` short-circuits when page closed; `finalize()` still ships evidence + `expectAll` marks skipped rows BLOCKED | harness bug (fixed) |
 | HARNESS-7 | **B26**: rAF sampler inside bus-tap-gated interval; telemetry-less run produced a verdict; oracle-throws reported as game FAILs | precondition→UNMEASURABLE, decoupled fps, `UNMEASURED`, fleet detection, seam ring | harness bug (fixed; B26 closed-on-evidence) |
 | HARNESS-8 | default preview port 4173 collided with siblings; contact-sheet/`--root` defaults | default 4400 (preview range); `round2` defaultRoot fix | harness fix |
+| HARNESS-9 | `counters.kills` read the trimmed finalize-time dump → read 0 while the oracle's own `actual` had the real deaths | documented: `tests[].actual` is authoritative; counters best-effort | harness caveat |
+| HARNESS-10 | `probe.proj()` returned `depth = ez/cw`, which for any perspective matrix is the **constant −1** — so `onScreen` was structurally ALWAYS false and every projection-based front/depth comparison was dead math (a projection bug is exactly what the B2 ruling needed `inFront` for) | `depth = cw` (camera-plane metres); `onScreen` uses `cw > 0` | harness bug (fixed; live-verified 2026-12-05: tower/slab depths sane) |
+| HARNESS-11 | **UNMEASURED was never in `Results.RESULTS` whitelist** — `record()` silently coerced every B26 `UNMEASURED` patch to `FAIL`, i.e. the third result existed in prose but not in code (a laundered verdict in the other direction: a crashed oracle would have counted as a game FAIL). Caught by a unit probe while wiring T-V3, not by any run | whitelist includes `UNMEASURED`; unit-probed end-to-end (counts + results.json + diff verdicts) | harness bug (fixed) — **was a latent laundering path** |
+| HARNESS-12 | verdict laundering in the round-2 auto-diff: ANY FAIL→PASS flip printed `FIXED ✅`, even for rows flagged NOT-ENFORCEABLE; UNMEASURED rows diffed as "STILL FAILING" | `diffResults` now emits `NEEDS EYES 👁 (not a fix)` (PASS but notEnforceable/manual), `NO MEASUREMENT ⚠ (not fixed)` (baseline fail → now unmeasured), `MEASUREMENT LOST ⚠` (baseline pass → now unmeasured); `FIXED ✅` requires a real measured PASS | harness bug (fixed; unit-probed) — **B2 lesson codified: no oracle flips itself to FIXED without a measurement a person can audit** |
+| HARNESS-13 | harness booted the bare URL, but the merged B13 save system's isolation oracle (`peek().ignored===true`) requires `?nosave=1` — every catalog run on the new save build would have been legitimately UNMEASURABLE | non-save boots navigate with `?nosave=1` (save scenarios: `--save-scenario` opts out); precondition logs `save=enforced` | harness fix (live-verified: precondition PASS `save=enforced`) |
 
 **Game defects the harness legitimately caught** (load-independent evidence; screenshots in `playtests/harness_dry/`): abbey low-mass (T-B4, `02_abbey_facade.jpg`), quest-log missing Accept/Complete/Abandon (T-B6, `04_quest_log.jpg`), mine near-black (T-V1, `11_mine_entrance.jpg`), HUD text sub-11 px + nameplate contrast 0.5 (T-V2), hostile nameplate ivory not red (T-F6, `05_combat_kobold.jpg`), quest chat-line red not yellow (T-F8). Combat-count (T-C8/C9/E1) and cadence/clock (T-D1) and walk/FPS (T-C2/T-A3) are **load/environment** effects, reported as such.
 

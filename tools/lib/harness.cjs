@@ -130,8 +130,16 @@ class Harness {
     this.recOk = await rec.installRecorder(this.page, { sabotageTap: this.sabotageTap }, this.log);
     await probe.installProbe(this.ctx);
 
-    const targetUrl = this.url + (this.flags.audioOff ? (this.url.includes('?') ? '&' : '?') + 'headless=1' : '');
+    // B13 boot-isolation contract (docs/QA_BOOT_HELPER.md): every non-save catalog boot carries
+    // ?nosave=1 so assertFreshBoot can read peek().ignored===true; without it the precondition
+    // legitimately reports saveIsolation=violated and the round is UNMEASURABLE. Save scenarios
+    // (fleet-side, { saveScenario: true }) boot WITHOUT it — this harness never runs one.
+    const params = [];
+    if (this.flags.audioOff) params.push('headless=1');
+    if (!this.argv['save-scenario']) params.push('nosave=1');
+    const targetUrl = this.url + (params.length ? (this.url.includes('?') ? '&' : '?') + params.join('&') : '');
     this.log(`setup: navigating to ${targetUrl}`);
+    this.bootUrl = targetUrl; // recorded in results.json: the isolation contract is part of the artifact
     const navT0 = Date.now();
     await this.page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
 
@@ -686,7 +694,7 @@ class Harness {
       schema: 'wow-round-results/1', round: this.round, exitIntent: 'UNMEASURABLE', exitCode: 2,
       startedAt: telemetry.startedAt, finishedAt, buildCommit: this.git && this.git.commit, branch: this.git && this.git.branch,
       buildClass: ((this.git && this.git.branch) === 'main' || (this.git && this.git.branch) === 'master') ? 'merged-SHA' : 'branch-build',
-      root: this.root, url: this.url, precondition: checks, sabotageTap: !!this.sabotageTap,
+      root: this.root, url: this.url, bootUrl: this.bootUrl || this.url, precondition: checks, sabotageTap: !!this.sabotageTap,
       p0: { total: 0, bad: 0, met: false, unmeasured: 0 }, counts: {}, counters: {}, tests: [],
       harnessNotes: telemetry.harnessNotes,
     });
@@ -708,7 +716,14 @@ class Harness {
       ].filter(Boolean).join('\n');
       fs.writeFileSync(path.join(this.outDir, 'report.md'), rep + '\n');
     } catch (e) { this.log(`unmeasurable report write failed: ${e.message}`); }
-    await this.teardownServer();
+    // HARNESS-14: teardownServer() does not exist on Harness — calling it threw INSIDE the refusal
+    // path, routing the run through crash(), which walked the whole catalog as FAIL and OVERWROTE
+    // the UNMEASURABLE artifacts (the exact laundering class B26 forbids). Stop the server the same
+    // way finalize() does, and never let cleanup re-throw.
+    try {
+      if (this.server) await this.server.stop();
+    } catch (e) { this.log(`unmeasurable: server stop failed: ${e.message}`); }
+    try { if (this.browser) await this.browser.close(); } catch (e) {}
     this.log.close();
     return telemetry;
   }
@@ -928,6 +943,7 @@ class Harness {
 
     const meta = {
       url: this.url,
+      bootUrl: this.bootUrl || this.url,
       startedAt: telemetry.startedAt,
       finishedAt: telemetry.finishedAt,
       durationSec: telemetry.durationSec,
