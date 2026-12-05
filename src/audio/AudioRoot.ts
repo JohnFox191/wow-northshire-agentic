@@ -189,8 +189,12 @@ export class AudioRoot implements System {
   /** the finished take, awaiting read (chunks are only ever appended before stop) */
   private recLive: { want: number; got: number; chunks: Float32Array[] } | null = null;
 
-  /** base64 16-bit mono PCM at the context's sample rate, or null if nothing is ready. */
+  /** base64 16-bit mono PCM at the context's sample rate, or null if nothing is ready.
+   *  Reading ENDS the take: a driver that asks for the tape wants the tape now, not at the
+   *  expiry of the window it requested (that is how a 60 s arm with a 40 s run handed back
+   *  nothing on the first try). */
   private captureReadBase64(): string | null {
+    if (this.rec) this.captureStop();
     const take = this.recLive;
     if (!take) return null;
     const total = take.chunks.reduce((n, c) => n + c.length, 0);
