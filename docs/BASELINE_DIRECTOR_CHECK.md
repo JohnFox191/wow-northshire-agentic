@@ -86,6 +86,33 @@ red is reserved in Classic for errors/death. Either demote it to yellow/system c
 rule, or make it silent with a minimap-adjacent indicator. Also observed working as intended: lore bark
 *"Defias Thug: This land belongs to the Defias Brotherhood now!"*.
 
+## Status updates after the `perf-render` merge (`main` = `141436d`, tsc + build green)
+
+| Finding | Status now | Basis |
+|---|---|---|
+| **B4** atmosphere | **FIXED** | Warm golden key light landed (exterior warmth R−B +22..45, greens preserved, hero cream/green/maroon intact). |
+| **B17** tier contamination | **FIXED (mechanism)** | Two-way hysteresis: 5 s dwell, one notch per change, drop `<9`/`<6`, rise `>22`/`>40`, `?tier=&lock=1` freezes. Auto-tier runs should now settle with 0 changes; any cascade is a regression. |
+| **B22** `?quality=low` dead | **FIXED** | Wired to `setTier`; the locked-tier cost matrix is now meaningful. |
+| **B19** negative `game.time` | **FIXED** | `dt >= 0` clamp + seed fix; `hud_suite` should be re-run on counted frames, not held for a patch. |
+| **B3** mine | **FIXED** (W1b) | Root cause was the atlas-UV bug: readable, properly textured flagstone tunnel, dark-but-legible rather than a black void. |
+| **B1** FPS | **OPEN — and worse than thought** | `perf-render`'s honest census: their world-merge work recovered abbey structural 76→19 and mine 27→11, then **W1b spent it all** (abbey 114→480, mine 66→282, objects back to 603). Net world headroom vs baseline ≈ **zero / slightly negative**; per-frame at high: abbey-ext 383, vineyard 435, mine 374, open field 178, spawn 389. |
+| **B2** Abbey plaza | **PARTIAL** | Lettered plane gone; the *gate `NORTHSHIRE` sign still blows to white* in `Mats.sign`/`Abbey.ts` — one-line warm-tan fix, which **I took myself** so the perf lane wouldn't collide with it. |
+
+Consequence I imposed on the asset lane: **props are now gated on draw calls and material count, not triangles** (SwiftShader is draw/program-bound; fill is only ~45%, and 0.3× at minimal). 11 props reusing existing materials or `Kit.flat()`/`InstancedMesh` ≈ +11 draws (≈0 net); one new material each ≈ +11 draws plus shader-compile stalls. **W1c flat pass authorised** for `perf-render` to recover ~150–250 structural draws, with a per-pose before/after fidelity pair and its own revertable commits.
+
+## B25 (P1) — bag capacity, and an event that lies
+
+`src/combat/Loot.ts` enforces `BAG_SLOTS = 6` while `src/ui/Hud.ts` builds exactly six hardcoded `.bag-slot` cells. Three concurrent 8-count quest stacks (Tough Wolf Meat, Red Burlap Bandana, Crate of Milly's Harvest) plus reward gear **cannot fit**, and `Loot.grant` **silently truncates the overflowing stack while still emitting `loot.acquired` at the full count** — so any scenario asserting on the bus event alone can report a loot the player never received.
+Fix split: `ui-vfx-contract` renders slot count *from* the loot system (UI can't lie about capacity); `gameplay-data` raises capacity and stops the event lying. Fleet told to cross-check `loot.acquired` against real bag/purse state.
+
+## B21 decided
+
+`KeyC` binds to a **read-only Character Info panel** (level, class, HP/rage, XP vs the real curve, six known abilities). **No equipment paperdoll** — `ItemDef` has an `equip` field but no equipping system exists, so a paperdoll would be a false surface.
+
+## Other lanes' status
+
+`gameplay-data`: rebased, UP1 copy items marked FIXED rather than re-fixed; `docs/QA_HOOK_REQUESTS.md` (16 requests) landed early at `e520711`, and most hooks are being implemented as public API **in their own files** so the UI lane's share collapses to one additive `Runtime.ts` block. Still open for them: B12, B14, B18, B10, T-C2, B25 half.
+
 ## Harvested: another lane's Round-1 harness run (preserved before it could be clobbered)
 
 `playtests/harvested_main_round1/` — 19 screenshots + `report.md` + telemetry from a `tools/round1_playtest.cjs`
