@@ -39,11 +39,11 @@ export class BigMap implements System {
       el('span', 'legend-glyph', rowEl, glyph).style.color = color;
       el('span', 'legend-text', rowEl, label);
     };
-    item('✚', '#f0e6c8', 'Northshire Abbey & courtyard');
-    item('⛏', '#d8c48a', 'Echo Ridge Mine — kobolds');
-    item('❧', '#8fd06a', 'Northshire Vineyards — Defias');
+    item('+', '#f0e6c8', 'Northshire Abbey & courtyard');
+    item('◆', '#d8c48a', 'Echo Ridge Mine — kobolds');
+    item('◇', '#8fd06a', 'Northshire Vineyards — Defias');
     item('▲', '#9fd8ff', 'Wolf packs, north meadows');
-    item('⚑', '#7fa8ff', 'South gate — the road to Goldshire');
+    item('▶', '#7fa8ff', 'South gate — the road to Goldshire');
     this.setOpen(false);
   }
 

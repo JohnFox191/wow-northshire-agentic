@@ -147,7 +147,7 @@
 
 /* ---------------------------------------------------------------- quest tracker */
 #quest-tracker {
-  position: absolute; top: 202px; right: 12px; width: 226px; font-size: 12px;
+  position: absolute; top: 238px; right: 12px; width: 226px; font-size: 12px;
   text-shadow: 1px 1px 0 #000, 0 0 4px #000;
 }
 .qt-head {
@@ -265,7 +265,10 @@
 }
 
 /* ---------------------------------------------------------------- buffs + bags */
-#buff-row { position: absolute; bottom: 188px; right: 246px; display: flex; gap: 3px; }
+#buff-row {
+  position: absolute; top: 196px; right: 12px; width: 178px; display: flex; flex-wrap: wrap;
+  gap: 3px; justify-content: flex-end;
+}
 .buff-icon {
   width: 30px; height: 30px; border-radius: 3px; background-size: cover; position: relative;
   border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(201, 161, 60, .35), 0 1px 3px rgba(0, 0, 0, .6);
@@ -366,7 +369,7 @@
 }
 .ql-cols { flex: 1 1 auto; display: flex; gap: 8px; min-height: 0; }
 .ql-list {
-  width: 224px; overflow-y: auto; padding: 4px; border: 1px solid #000; border-radius: 3px;
+  flex: 0 0 224px; overflow-y: auto; padding: 4px; border: 1px solid #000; border-radius: 3px;
   background: rgba(10, 9, 7, .55); scrollbar-width: thin; scrollbar-color: #4a3f2a #14110c;
 }
 .ql-empty { color: #9d9683; font-size: 12px; padding: 8px; }
@@ -473,14 +476,15 @@
 .stone-btn.release { background-image: linear-gradient(180deg, #7a2c2c, #3d1010 70%); font-size: 15px; padding: 8px 26px; }
 
 /* big map */
-#bigmap { width: 620px; height: 620px; display: flex; flex-direction: column; }
+#bigmap { width: 712px; height: 592px; display: flex; flex-direction: column; }
 .bigmap-body { flex: 1 1 auto; display: flex; gap: 10px; min-height: 0; }
 .bigmap-canvas {
-  width: 512px; height: 512px; border-radius: 50%;
-  box-shadow: 0 0 0 3px var(--frame-dark), 0 0 0 6px var(--gold), 0 0 0 8px #0a0806, 0 6px 22px rgba(0, 0, 0, .7);
+  width: 520px; height: 520px; border-radius: 5px; flex: 0 0 auto;
+  box-shadow: 0 0 0 3px var(--frame-dark), 0 0 0 6px var(--gold), 0 0 0 8px #0a0806, 0 6px 22px rgba(0, 0, 0, .7),
+    inset 0 0 60px rgba(30, 20, 5, .5);
   background: #2b3a22;
 }
-.bigmap-legend { flex: 1 1 auto; font-size: 11.5px; color: #dcd4bd; padding-top: 8px; }
+.bigmap-legend { flex: 1 1 auto; min-width: 148px; font-size: 11.5px; color: #dcd4bd; padding-top: 10px; }
 .legend-row { display: flex; gap: 7px; margin-bottom: 7px; align-items: flex-start; }
 .legend-glyph { font-size: 14px; line-height: 1; }
 .legend-text { line-height: 1.2; }
@@ -506,15 +510,16 @@
 /* loot + bag pane */
 .loot-window { position: absolute; left: 360px; bottom: 180px; width: 300px; padding: 8px 10px 10px; z-index: 26; }
 .loot-title { color: var(--gold-bright); font-size: 13px; text-align: center; margin-bottom: 6px; letter-spacing: .05em; }
-.loot-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.loot-row { display: flex; flex-wrap: wrap; gap: 6px 8px; row-gap: 20px; }
 .loot-tile {
   width: 52px; height: 52px; border-radius: 3px; background-color: var(--slot-inner); background-size: 38px;
   background-position: center 6px; background-repeat: no-repeat; border: 1px solid #000; cursor: pointer;
   box-shadow: inset 0 0 0 1px rgba(201, 161, 60, .3); position: relative; padding: 0;
 }
 .loot-tile span {
-  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; width: 92px;
-  font-size: 9.5px; color: var(--ivory); text-shadow: 1px 1px 0 #000; text-align: center; line-height: 1.1;
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; width: 62px;
+  font-size: 9px; color: var(--ivory); text-shadow: 1px 1px 0 #000, 0 0 3px #000; text-align: center;
+  line-height: 1.15;
 }
 .loot-tile:hover { box-shadow: inset 0 0 0 2px var(--gold-bright); }
 .loot-empty { color: #9d9683; font-size: 12px; text-align: center; padding: 8px 0; }

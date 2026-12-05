@@ -36,6 +36,16 @@ async function until(page, fn, timeoutMs, every = 400) {
 }
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, name) });
 
+/** Click an action-bar slot the way a player does (mousedown is what the HUD listens to). */
+async function cast(page, abilityId) {
+  return page.evaluate((ab) => {
+    const el = document.querySelector(`#action-bars .slot[data-ability="${ab}"]`);
+    if (!el) return false;
+    el.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true, cancelable: true }));
+    return true;
+  }, abilityId);
+}
+
 /**
  * Run (Shift) toward a moving world point using camera-relative WASD exactly like a
  * player: the debug API is only read here, never used to move the character.
@@ -114,14 +124,16 @@ async function killOne(page, tag) {
         auto: s.combat.autoAttack, rage: s.player.rage, hp: s.player.hp,
         charges: s.combat.charges, range: s.combat.range,
         tgtId: s.target ? s.target.id : null, tgtHp: s.target ? s.target.hp : -1,
+        chased: s.combat.range > 6,
       };
     });
     if (f.tgtHp > 0) last = f.tgtId;
     if (f.range > 4.2) { sawChase = true; await walkTo(page, targetPoint, 2.4, 3000); }
-    if (!f.auto) await page.keyboard.press('1');
-    if (f.rage >= 10) await page.keyboard.press('2');
-    if (f.hp < 55 && f.charges > 0) await page.keyboard.press('4');
-    await wait(page, 360);
+    if (!f.auto) await cast(page, 'auto_attack');
+    if (f.hp < 55 && f.charges > 0) await cast(page, 'healing_aid');
+    if (f.rage >= 30 && !f.chased) await cast(page, 'intimidating_shout');
+    else if (f.rage >= 10) { await cast(page, 'heroic_strike'); sawHeroic = true; }
+    await wait(page, 340);
     const g = await page.evaluate(() => {
       const s = window.__WOW_DEBUG__.state();
       return { kills: s.stats.kills, dead: s.player.dead, tgtHp: s.target ? s.target.hp : -1 };

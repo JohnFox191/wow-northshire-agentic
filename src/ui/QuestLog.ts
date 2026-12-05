@@ -117,7 +117,7 @@ export class QuestLog implements System {
       const obj = tracker?.objectives ?? def.objectives.map((o) => ({ text: o.text, have: o.need, need: o.need, done: true }));
       for (const o of obj) {
         const line = el('div', `qd-obj${o.done ? ' done' : ''}`, this.detailEl);
-        el('span', 'qd-check', line, o.done ? '✔' : '·');
+        el('span', 'qd-check', line, o.done ? '✓' : '·');
         el('span', '', line, o.need > 1 ? `${o.text}: ${o.have}/${o.need}` : o.text);
       }
     }

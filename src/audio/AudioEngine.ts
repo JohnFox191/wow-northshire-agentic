@@ -51,7 +51,8 @@ export class AudioEngine implements System {
     game.bus.on('sfx', (p) => this.sfx(p.name as SfxName));
     game.bus.on('quest.turnedIn', (p) => { if (p.quest === 'grape_manifest') this.sfx('bell_toll'); });
     game.bus.on('mob.aggro', (p) => { if (p.kind === 'timber_wolf' || p.kind === 'young_wolf') this.sfx('wolf_bark'); });
-    game.bus.on('combat.swing', (p) => { if (p.source === 'mob') this.sfx(p.crit ? 'swing_crit' : 'swing', 0); });
+    // mob swings are NOT doubled here: EnemySystem already emits the impact ear-cons
+    // (hit_flesh / wolf_bite) and Combat adds hit_taken — a third whoosh would mud the mix.
     game.bus.on('death.released', () => this.sfx('levelup_soft'));
   }
 

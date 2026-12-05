@@ -500,7 +500,10 @@ export class CombatSystem implements System {
     const state = this.abilityStates().find((s) => s.def.id === id);
     if (!state) return false;
     if (!state.usable) {
-      this.game.bus.emit('chat', { channel: 'system', text: state.reason || 'Unable to cast' });
+      // Classic stays quiet on cooldowns ("3.1 sec" is a tooltip, not a chat message)
+      if (state.reason && !/^\d/.test(state.reason)) {
+        this.game.bus.emit('chat', { channel: 'system', text: state.reason });
+      }
       this.emitSfx('error');
       return false;
     }

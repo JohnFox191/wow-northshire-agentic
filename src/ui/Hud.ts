@@ -350,7 +350,7 @@ export class Hud implements System {
       el('div', 'qt-title', block, q.title);
       for (const o of q.objectives) {
         const line = el('div', `qt-obj${o.done ? ' done' : ''}`, block);
-        el('span', 'qt-check', line, o.done ? '✔' : '·');
+        el('span', 'qt-check', line, o.done ? '✓' : '·');
         el('span', '', line, o.need > 1 ? `${o.text}: ${o.have}/${o.need}` : o.text);
       }
     }
