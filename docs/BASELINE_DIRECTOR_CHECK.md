@@ -352,3 +352,41 @@ living-state quest-log retake. Stricter, not looser, in the same commit as the f
 **Kept out of the gate by agreement** (the lane voted no, I agree — attributability again). It is post-gate
 item 7. Round 2 photographing a nameplate on parchment is **B39's known before-state, not a new finding**, and
 still worth capturing: it is the cleanest available "before" for the fix.
+
+## B2 CLOSED — it was never a game defect. It was an unvalidated probe pose.
+
+Three reviewers argued over this frame and **all of them were wrong for the same reason: nobody checked
+whether the camera pose was reachable in normal play.**
+
+I re-shot three poses on the gate build (stills only — host fps stays inadmissible):
+
+| pose | what it shows |
+|---|---|
+| `teleport(0, 22)`, the fleet's pose | the giant tan plane filling the lower frame — **the reported defect** |
+| `teleport(0, 34, {face:[0,20]})`, 14 m approach | **a correct welcome sign** on the gate: legible, proportionate, under the beam, with banners, rose window and cobble plaza |
+| `teleport(-12, 52, {face:[0,20]})`, the actual spawn | a clean establishing shot of the Abbey from the road |
+
+The geometry was always sane, and it is readable directly in the code —
+`src/world/Abbey.ts:303`: `k.box(mats.sign(['NORTHSHIRE'], true), 3.6, 1.5, 0.12, { p: [0, gy + 3.2, gz + 0.42] })`
+— a **3.6 × 1.5 m board mounted 3.2 m up on the gateway**. At `z = 22` the camera sits roughly **1.8 m** from it,
+and pitched up at the tower the board sweeps across the lower frame. Solving for the width it fills puts the
+camera at that distance exactly. Evidence: `playtests/b2_reopen/b2_pose_triple.jpg`.
+
+**The sequence, because it is the whole lesson in one line.** My std-based heuristic passed it; I then
+"verified FIXED" on a parchment colour change; Group B overrode that oracle by pixel inspection and reopened
+it; I reopened my own closure after seeing the plane in my own frames; and the fleet just marked it
+`FIXED (human look)` because the lettering was legible. **Four verdicts, four different proxies — colour,
+flatness, presence, legibility — all applied to a frame that is not gameplay.** The lettering being legible
+and the lettering dominating the frame are both true at 1.8 m, and neither is the shipped experience, because
+a player walks *through* the gate rather than standing under the board looking up.
+
+**Procedural fix, applied to every future visual row:** a visual defect claim must name its camera pose **and
+state that the pose is reachable in normal play** — approach distance, and the spawn frame. A row posed
+against unreachable geometry is `UNMEASURABLE (posed)`, not `FIXED` and not `BROKEN`. My band-height
+measurement script was also junk (it counted high-contrast rows from trees and the HUD, returning 500–576
+"lettered" rows in every pose including the clean one); discarded rather than quoted, and the honest
+instrument here was looking at three poses instead of one.
+
+Residual, and I am not pretending it is nothing: standing *directly* under the gate does make the board
+dominate. That is normal 3D signage behaviour, it is avoidable by walking, and it is at most a **P3 framing
+nicety** (mount higher, or shrink) — not the P1 it has been carried as for three rounds.
