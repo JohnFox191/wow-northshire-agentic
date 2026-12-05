@@ -70,6 +70,8 @@ const CATALOG = [
   ['T-G2', 'P2', 'JS heap drift logged'],
   ['T-G3', 'P1', 'Long path walk to mine + south gate, no softlock'],
   ['T-G4', 'P2', 'Reload boots clean again'],
+  ['T-V1', 'P1', 'Viewport exposure: no viewpoint near-black or blown-out (σ/mean floor)'],
+  ['T-V2', 'P1', 'HUD/nameplate text legible at 1280×720 (font px + contrast + target name/level)'],
 ];
 
 // ------------------------------------------------------------------ tiny helpers
@@ -834,6 +836,114 @@ const tests = {
       ? { result: 'PASS', actual: `reloaded clean in ${c.ms}ms, 0 new errors`, data: c, evidence: ['harness.log'] }
       : { result: 'FAIL', expected: 'boots clean again; a localStorage save must never break boot', actual: bad.join('; '), data: c, evidence: ['harness.log'] };
   },
+
+  // ============================== §V VIEWPORT EXPOSURE & LEGIBILITY (NEW — Director B-class)
+  // The original §A–§G set measured content on the SPAWN frame only, so a viewpoint that renders
+  // NEAR-BLACK (Director B3, Echo-Ridge mine) or is BLOWN-OUT by a giant surface (B2) or whose HUD
+  // TEXT is unreadable at 1280×720 (B9) slipped past. These two oracles close that gap on REAL,
+  // already-captured measurements — no new fakery, every number is ImageMagick / getComputedStyle.
+  'T-V1': async (h) => {
+    const views = [
+      ['spawn', SHOTS.spawn],
+      ['abbey plaza hero vista', SHOTS.heroVista],
+      ['abbey facade', SHOTS.abbeyFacade],
+      ['river / east bridge', SHOTS.riverEast],
+      ['Echo Ridge mine entrance', SHOTS.mine],
+      ['kobold combat', SHOTS.combat],
+    ];
+    const DARK_MEAN = 0.15; // mean luminance < 15% = essentially black frame
+    const FLAT_STD = 12; // full-frame gray σ (0..255) < 12 = no scene content (flat/near-black)
+    const BLOWN_MEAN = 0.9; // mean > 90% AND low σ = a single over-bright surface filling frame
+    const measured = [];
+    const bad = [];
+    const missing = [];
+    for (const [label, name] of views) {
+      const m = metricsOf(h, name);
+      if (!m || !m.full) {
+        missing.push(label);
+        continue;
+      }
+      const sd = m.full.stddev;
+      const mean = m.full.mean;
+      const rec = `${label} (${name}): σ=${sd.toFixed(1)} mean=${(mean * 100).toFixed(0)}%`;
+      measured.push(rec);
+      if (mean < DARK_MEAN || sd < FLAT_STD) bad.push(`NEAR-BLACK ${rec}`);
+      else if (mean > BLOWN_MEAN && sd < 22) bad.push(`BLOWN-OUT ${rec}`);
+    }
+    if (!measured.length) {
+      return { ...missing('no viewpoint shot was measured', missing.join(', ') || 'no shots'), evidence: ['report.md §4'] };
+    }
+    const worst = measured.slice().sort((a, b) => {
+      const g = (s) => parseFloat(/σ=([\d.]+)/.exec(s)[1]);
+      return g(a) - g(b);
+    })[0];
+    const note = missing.length ? ` (viewpoint shots not captured this run: ${missing.join(', ')})` : '';
+    if (bad.length) {
+      return {
+        result: 'FAIL',
+        expected: `every viewpoint: mean ≥ ${DARK_MEAN * 100}% and gray σ ≥ ${FLAT_STD} (0..255); no single over-bright surface`,
+        actual: `${bad.join('; ')}${note}`,
+        data: { measured, bad },
+        evidence: evidence(['report.md §4'], bad.map((b) => /(\S+\.jpg)/.exec(b)?.[1]).filter(Boolean)),
+        visualNote: 'machine oracle flagged a near-black/blown viewpoint; confirm on the named shot',
+      };
+    }
+    return {
+      result: 'PASS',
+      actual: `${measured.length} viewpoint shots in exposure band; flattest = ${worst}${note}`,
+      data: { measured },
+      evidence: ['report.md §4'],
+    };
+  },
+
+  'T-V2': async (h, ctx) => {
+    // Prefer the snapshot the driver took WHILE a target was alive (target frame populated); else the
+    // safe pre-combat HUD snapshot; else read live.
+    const leg = (ctx && ctx.combat && ctx.combat.legibilityTargeted) || (ctx && ctx.legibilityHud) || (await probe.hudLegibility(h.ctx));
+    if (!leg) return { ...missing('HUD legibility probe unavailable'), evidence: ['telemetry.json#dom'] };
+    const FONT_FLOOR = 11; // px, smallest font you can be expected to read at 1280×720
+    const CONTRAST_FLOOR = 45; // |lum(text) − lum(bg)| on 0..255; WoW ivory-on-brown is > 100
+    const critical = ['player-frame', 'target-frame', 'chat-log', 'action-bars', 'xp-bar', 'zone-label', 'quest-tracker'];
+    const small = [];
+    const lowContrast = [];
+    const seen = [];
+    for (const id of critical) {
+      const n = leg.nodes && leg.nodes[id];
+      if (!n || !n.exists || !n.visible || !(n.textLen > 0)) continue;
+      seen.push(`${id}:${n.fontSizePx != null ? n.fontSizePx + 'px' : '?'}${n.contrast != null ? ' c=' + n.contrast : ''}`);
+      if (n.fontSizePx != null && n.fontSizePx < FONT_FLOOR) small.push(`${id} ${n.fontSizePx}px "${n.text}"`);
+      if (n.contrast != null && n.contrast < CONTRAST_FLOOR) lowContrast.push(`${id} contrast ${n.contrast} "${n.text}"`);
+    }
+    const np = leg.nameplate || {};
+    if (np.count > 0) {
+      if (np.minFont != null) seen.push(`nameplate:${np.minFont}px`);
+      if (np.minFont != null && np.minFont < FONT_FLOOR) small.push(`nameplate ${np.minFont}px (e.g. "${(np.sample || [])[0] || ''}")`);
+      if (np.minContrast != null && np.minContrast < CONTRAST_FLOOR) lowContrast.push(`nameplate contrast ${np.minContrast}`);
+    }
+    const target = leg.target || {};
+    const targetProblem = target.exists && target.text ? !(target.hasName && target.hasLevel) : false;
+    const problems = [];
+    if (small.length) problems.push(`text below ${FONT_FLOOR}px: ${small.join(', ')}`);
+    if (lowContrast.length) problems.push(`contrast below ${CONTRAST_FLOOR}: ${lowContrast.join(', ')}`);
+    if (targetProblem) problems.push(`target frame has no readable name+level: "${target.text}"`);
+    if (!seen.length) return { ...missing('no critical HUD text node was present to measure'), evidence: ['telemetry.json#dom'] };
+    if (problems.length) {
+      return {
+        result: 'FAIL',
+        expected: `HUD/nameplate text ≥ ${FONT_FLOOR}px, text/bg luminance delta ≥ ${CONTRAST_FLOOR}, target frame shows name+level`,
+        actual: `${problems.join('; ')} (measured ${seen.join(', ')})`,
+        data: leg,
+        evidence: evidence(['telemetry.json#dom'], SHOTS.combat, SHOTS.minimap),
+        visualNote: 'Director B9: confirm nameplates/HUD readability against the 1280×720 shots',
+      };
+    }
+    return {
+      result: 'PASS',
+      actual: `critical HUD text ≥ ${FONT_FLOOR}px with contrast ≥ ${CONTRAST_FLOOR}${np.count ? `; ${np.count} nameplate(s) ≥ ${np.minFont}px` : ''}; target readable=${!targetProblem}`,
+      data: leg,
+      evidence: ['telemetry.json#dom'],
+    };
+  },
 };
 
 // ------------------------------------------------------------------ shared in-page analyses
@@ -931,7 +1041,30 @@ function sameQuest(e, q) {
 }
 
 // ------------------------------------------------------------------ runner
-/** Executes one catalog test with a hard timeout; a throw inside the oracle becomes a FAIL row. */
+/**
+ * Bounded seam binding (Round-2 requirement): the P0 quest/combat rows whose silent collapse to
+ * "no event" made the first verdict worthless. When such a row is UNMEASURED we name the exact seam
+ * it depends on (from the __WOW_DEBUG__.sentinels ring) so the report says "which integration is
+ * missing and who owns it" instead of a bare UNMEASURED. Only these are bound; every other row uses
+ * the generic no-observation path. Full table + threshold N live in docs/HARNESS_READINESS.md.
+ */
+const ORACLE_SEAM = {
+  'T-C7': 'QuestSystem.turnIn',   // turn in to McBride → kobold branch
+  'T-C8': 'EnemySystem.kill',      // kill loop / mob.died
+  'T-C9': 'QuestSystem.turnIn',    // chain progress → Level 2
+  'T-E1': 'QuestSystem.accept',    // chain rows accept/turn-in
+  'T-D1': 'CombatSystem.addXp',    // swing cadence / combat xp accrual
+  'T-D5': 'EnemySystem.aggro',     // flee line + aggro-0 law
+};
+
+/**
+ * Executes one catalog test with a hard timeout. B26 #3: an oracle that THROWS (or returns nothing)
+ * is a harness/measurement defect, NOT a game failure — it is recorded `UNMEASURED` with the reason
+ * and raises a P1 harness finding, so the report rollup can never fold a crashed oracle into a game
+ * FAIL. Only a deliberate `result: 'FAIL'` from inside an oracle that actually measured is a verdict.
+ * If the row is UNMEASURED and it is one of the bound P0 quest/combat oracles, the named seam's
+ * state (seam-missing / seam-threw) is appended so the artifact points straight at the missing API.
+ */
 async function runTest(h, id, ctx = {}) {
   const meta = CATALOG.find((t) => t[0] === id) || [id, 'P2', id];
   const fn = tests[id];
@@ -941,10 +1074,18 @@ async function runTest(h, id, ctx = {}) {
   try {
     patch = await Promise.race([fn(h, ctx), new Promise((_, rej) => setTimeout(() => rej(new Error(`oracle exceeded ${h.budget(30)}s`)), h.budget(30) * 1000))]);
   } catch (e) {
-    patch = { result: 'FAIL', actual: `oracle threw: ${String((e && e.message) || e).slice(0, 200)}`, repro: `1. run the same command\n2. oracle ${id} crashed while reading page state` };
-    h.findings.add('P2', `oracle-threw-${id}`, `Oracle ${id} threw and was recorded as FAIL`, String((e && e.stack) || e).split('\n').slice(0, 3).join(' | '));
+    patch = { result: 'UNMEASURED', actual: `oracle threw / produced no measurement: ${String((e && e.message) || e).slice(0, 200)}`, skipReason: `oracle ${id} did not complete — no verdict possible`, repro: `1. run the same command\n2. oracle ${id} crashed while reading page state` };
+    h.findings.add('P1', `oracle-threw-${id}`, `Oracle ${id} threw and was recorded UNMEASURED (harness defect, not a game verdict)`, String((e && e.stack) || e).split('\n').slice(0, 3).join(' | '));
   }
-  return h.results.record(id, { severity: meta[1], title: meta[2], atSec: +((Date.now() - h.startedAt) / 1000).toFixed(1), ...(patch || { result: 'FAIL', actual: 'oracle returned nothing' }) });
+  // Name the missing seam on the bound P0 rows only when the row could not be measured.
+  if (patch && patch.result === 'UNMEASURED' && ORACLE_SEAM[id] && typeof h.seamState === 'function') {
+    const seam = ORACLE_SEAM[id];
+    const st = await h.seamState(seam).catch(() => 'unknown');
+    const tag = st === 'seam-missing' || st === 'seam-threw' ? `seam '${seam}' ${st}` : `seam '${seam}' state=${st}`;
+    patch.skipReason = `${patch.skipReason || 'no observation'}; ${tag}`;
+    patch.actual = `${patch.actual || ''} [${tag}]`.trim();
+  }
+  return h.results.record(id, { severity: meta[1], title: meta[2], atSec: +((Date.now() - h.startedAt) / 1000).toFixed(1), ...(patch || { result: 'UNMEASURED', actual: 'oracle returned nothing — no measurement', skipReason: 'oracle produced no result' }) });
 }
 
 module.exports = { CATALOG, tests, runTest, minimapAnalysis, zoomDelta, sameQuest, panelState, yellowish, rgbNear, channel, median };

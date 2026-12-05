@@ -1,0 +1,748 @@
+{
+  "schema": "wow-round-results/1",
+  "round": 1,
+  "exitIntent": "FAIL(P0 x5)",
+  "exitCode": 1,
+  "startedAt": "2026-12-05T18:58:14.128Z",
+  "finishedAt": "2026-12-05T19:15:51.852Z",
+  "durationSec": 1057.7,
+  "timeScale": 1,
+  "dryRun": false,
+  "buildCommit": "f82f64f",
+  "branch": "harness-hardening-v2",
+  "root": "/root/orca/workspaces/wow-northshire-agentic/harness-hardening",
+  "url": "http://127.0.0.1:4400/",
+  "serverCmd": "npm run preview -- --host 127.0.0.1 --port 4400 --strictPort",
+  "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "p0": {
+    "total": 16,
+    "bad": 5,
+    "met": false,
+    "unmeasured": 0
+  },
+  "precondition": {
+    "recPresent": true,
+    "tapAttached": true,
+    "eventCount": 13,
+    "eventCountRequired": 3,
+    "rafFrames": 4,
+    "rafFramesRequired": 3,
+    "rafWindowMs": 2000,
+    "eventWindowMs": 4000,
+    "trigger": "scripted 400ms KeyW expecting 'player.moved' (game.ready is pre-subscription, uncatchable by S1)",
+    "saveIsolation": "NOT-ENFORCEABLE",
+    "saveReason": "save-isolation: NOT-ENFORCEABLE (pre-B13 build)",
+    "reasons": [],
+    "pass": true
+  },
+  "sabotageTap": false,
+  "sentinels": [],
+  "seamGaps": 0,
+  "counts": {
+    "PASS": 30,
+    "FAIL": 17,
+    "SKIP": 1,
+    "BLOCKED": 0,
+    "UNMEASURED": 0,
+    "total": 48,
+    "P0": {
+      "PASS": 11,
+      "FAIL": 5,
+      "SKIP": 0,
+      "BLOCKED": 0,
+      "UNMEASURED": 0
+    },
+    "P1": {
+      "PASS": 13,
+      "FAIL": 9,
+      "SKIP": 0,
+      "BLOCKED": 0,
+      "UNMEASURED": 0
+    },
+    "P2": {
+      "PASS": 6,
+      "FAIL": 3,
+      "SKIP": 1,
+      "BLOCKED": 0,
+      "UNMEASURED": 0
+    }
+  },
+  "evidence": {
+    "video": true,
+    "videoBytes": 7404580,
+    "contactSheet": true,
+    "namedShots": 21,
+    "telemetry": true,
+    "report": true,
+    "ok": true
+  },
+  "fps": {
+    "idleMean": null,
+    "playMean": null,
+    "p10": null
+  },
+  "errors": {
+    "console": 0,
+    "page": 0,
+    "network": 0
+  },
+  "counters": {
+    "kills": 0,
+    "levelReached": 0,
+    "swings": 0,
+    "loot": 0,
+    "questsTurnedIn": [],
+    "questsAccepted": []
+  },
+  "teleportsUsed": 11,
+  "tests": [
+    {
+      "id": "T-A1",
+      "severity": "P0",
+      "title": "WebGL2 renderer probe",
+      "result": "PASS",
+      "expected": "",
+      "actual": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#webglRenderer"
+      ],
+      "atSec": 42.2
+    },
+    {
+      "id": "T-A2",
+      "severity": "P0",
+      "title": "Zero console/page/network errors (running counter)",
+      "result": "PASS",
+      "expected": "",
+      "actual": "0 errors through the whole run (checkpoint: end of run)",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#errors"
+      ],
+      "atSec": 821.1
+    },
+    {
+      "id": "T-A5",
+      "severity": "P0",
+      "title": "Game boots to play phase",
+      "result": "PASS",
+      "expected": "",
+      "actual": "booted in 8043ms, version 0.1.0-ci1, phase=play (game.ready fired pre-exposure (uncatchable by S1) — proved boot via phase=play)",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#bootMs"
+      ],
+      "atSec": 42.2
+    },
+    {
+      "id": "T-A4",
+      "severity": "P0",
+      "title": "Pixel content proof on spawn frame",
+      "result": "PASS",
+      "expected": "",
+      "actual": "σ=35.9 skyσ=49.6 terracotta=32125px",
+      "skipReason": "",
+      "evidence": [
+        "01_spawn.jpg"
+      ],
+      "atSec": 42.2
+    },
+    {
+      "id": "T-B1",
+      "severity": "P0",
+      "title": "Spawn hero shot: abbey, roofs, cobble, sky",
+      "result": "PASS",
+      "expected": "",
+      "actual": "σ=35.9 terracotta=32125px cobble-ish=1067px skyσ=49.6",
+      "skipReason": "",
+      "evidence": [
+        "01_spawn.jpg"
+      ],
+      "atSec": 42.2
+    },
+    {
+      "id": "T-C1",
+      "severity": "P0",
+      "title": "Spawn camera correct (pos, distance, yaw)",
+      "result": "PASS",
+      "expected": "",
+      "actual": "pos (-12,52) 0.0 m off spawn, camera 7.3 m, yaw 180°",
+      "skipReason": "",
+      "evidence": [
+        "01_spawn.jpg"
+      ],
+      "atSec": 42.2
+    },
+    {
+      "id": "T-F1",
+      "severity": "P1",
+      "title": "HUD elements exist with sane geometry",
+      "result": "PASS",
+      "expected": "",
+      "actual": "9 HUD elements present and placed as specified",
+      "skipReason": "",
+      "evidence": [
+        "07_minimap_hud.jpg"
+      ],
+      "atSec": 42.3
+    },
+    {
+      "id": "T-F2",
+      "severity": "P2",
+      "title": "HUD elements do not overlap",
+      "result": "PASS",
+      "expected": "",
+      "actual": "no overlaps between minimap/tracker, bag/action bars, xp/action bars",
+      "skipReason": "",
+      "evidence": [
+        "07_minimap_hud.jpg"
+      ],
+      "atSec": 42.3
+    },
+    {
+      "id": "T-F5",
+      "severity": "P2",
+      "title": "Zone label exactly \"Elwynn forest\"",
+      "result": "PASS",
+      "expected": "",
+      "actual": "\"Elwynn forest\"",
+      "skipReason": "",
+      "evidence": [
+        "07_minimap_hud.jpg"
+      ],
+      "atSec": 42.3
+    },
+    {
+      "id": "T-G1",
+      "severity": "P1",
+      "title": "AFK soak: no new errors, game alive, no death",
+      "result": "PASS",
+      "expected": "",
+      "actual": "60s AFK: 0 new errors, game alive (fps 5), no death",
+      "skipReason": "",
+      "evidence": [
+        "harness.log",
+        "telemetry.json#fps"
+      ],
+      "atSec": 102.3
+    },
+    {
+      "id": "T-C2",
+      "severity": "P1",
+      "title": "Walk & turn feel (W/A displacement, moving events)",
+      "result": "PASS",
+      "expected": "",
+      "actual": "Δz=23.2m north, 30 moving events, Δx=0.5m on A",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#posTrail"
+      ],
+      "atSec": 113.9
+    },
+    {
+      "id": "T-C3",
+      "severity": "P1",
+      "title": "Camera orbit (RMB) + wheel zoom clamp",
+      "result": "PASS",
+      "expected": "",
+      "actual": "yaw +41°, distance 7.53→6.49 m (clamp 3–12)",
+      "skipReason": "",
+      "evidence": [
+        "harness.log"
+      ],
+      "atSec": 113.9
+    },
+    {
+      "id": "T-B3",
+      "severity": "P1",
+      "title": "Minimap content (terrain, arrow, ring, N)",
+      "result": "PASS",
+      "expected": "",
+      "actual": "σ=20.5 green=12869px white=17px (centre cluster 17) canvas=150px ring=css? N=dom",
+      "skipReason": "",
+      "evidence": [
+        "07_minimap_hud.jpg"
+      ],
+      "atSec": 119.2
+    },
+    {
+      "id": "T-F4",
+      "severity": "P1",
+      "title": "Minimap content + zoom buttons change the map",
+      "result": "PASS",
+      "expected": "",
+      "actual": "σ=20.5 green=12869px arrow=17px; zoom changed map (px Δ=45%)",
+      "skipReason": "",
+      "evidence": [
+        "07_minimap_hud.jpg"
+      ],
+      "atSec": 119.2
+    },
+    {
+      "id": "T-B2",
+      "severity": "P1",
+      "title": "River + bridge visible east of the gate",
+      "result": "PASS",
+      "expected": "",
+      "actual": "water-hue 20484px, band σ=19.6",
+      "skipReason": "",
+      "evidence": [
+        "08_valley_river_east.jpg"
+      ],
+      "atSec": 143
+    },
+    {
+      "id": "T-B4",
+      "severity": "P1",
+      "title": "Abbey facade reads tall with rose window + roofs",
+      "result": "FAIL",
+      "expected": "roof px ≥4000 and stone px ≥800",
+      "actual": "stone-ish px 195 < 800 (abbey reads as a flat box?)",
+      "skipReason": "",
+      "evidence": [
+        "02_abbey_facade.jpg"
+      ],
+      "atSec": 193.3
+    },
+    {
+      "id": "T-C4",
+      "severity": "P0",
+      "title": "Reach Willem, marker visible, interact works",
+      "result": "PASS",
+      "expected": "",
+      "actual": "interact.npc willem at t=197629.1ms, dialogue \"Deputy Willem Deputy of the Northshire Watch ✕ ! A Threat Wi…\"",
+      "skipReason": "",
+      "evidence": [
+        "03_dialogue_willem.jpg",
+        "telemetry.json#recEvents"
+      ],
+      "atSec": 212.2
+    },
+    {
+      "id": "T-B5",
+      "severity": "P1",
+      "title": "Dialogue panel legible with ! marker",
+      "result": "PASS",
+      "expected": "",
+      "actual": "panel visible (560×374), 615 chars, contrast Δ=200",
+      "skipReason": "",
+      "evidence": [
+        "03_dialogue_willem.jpg"
+      ],
+      "atSec": 212.2
+    },
+    {
+      "id": "T-C5",
+      "severity": "P0",
+      "title": "Accept A Threat Within (tracker + chat)",
+      "result": "PASS",
+      "expected": "",
+      "actual": "quest.accepted {quest:a_threat_within} t=208877.5ms; tracker \"Quests A Threat Within ·Speak with Marshal McBride\"",
+      "skipReason": "",
+      "evidence": [
+        "04_quest_log.jpg",
+        "telemetry.json#recEvents"
+      ],
+      "atSec": 225.4
+    },
+    {
+      "id": "T-C6",
+      "severity": "P0",
+      "title": "Quest log opens and closes with L",
+      "result": "PASS",
+      "expected": "",
+      "actual": "toggle open+close observed (2 ui.toggle events), \"Quest Log Quests: 1/12 ✕ · A Threat Within L1 A Threat Withi\"",
+      "skipReason": "",
+      "evidence": [
+        "04_quest_log.jpg",
+        "telemetry.json#recEvents"
+      ],
+      "atSec": 225.4
+    },
+    {
+      "id": "T-B6",
+      "severity": "P1",
+      "title": "Quest log parchment with objectives + buttons",
+      "result": "FAIL",
+      "expected": "non-empty quest log with buttons",
+      "actual": "no Accept/Complete/Abandon control found",
+      "skipReason": "",
+      "evidence": [
+        "04_quest_log.jpg"
+      ],
+      "atSec": 225.4
+    },
+    {
+      "id": "T-C7",
+      "severity": "P0",
+      "title": "Turn in to McBride → kobold branch unlocks",
+      "result": "PASS",
+      "expected": "",
+      "actual": "turnedIn {\"quest\":\"a_threat_within\",\"xp\":40}, branch accepted kobold_camp_cleanup, 13 sfx event(s)",
+      "skipReason": "",
+      "evidence": [
+        "03b_mcbride_turnin.jpg",
+        "telemetry.json#recEvents"
+      ],
+      "atSec": 249.2
+    },
+    {
+      "id": "T-C8",
+      "severity": "P0",
+      "title": "Kill loop: target → swing → mob.died → loot",
+      "result": "FAIL",
+      "expected": "target set, ≥24 swings, hits >0, ≥8 kobold_vermin mob.died, ≥1 loot/money event",
+      "actual": "kobold_vermin deaths 3 < 8; no loot.acquired / money.gained from corpses [MANUAL-FALLBACK: click 2 corpses by hand and log the copper]",
+      "skipReason": "",
+      "evidence": [
+        "05_combat_kobold.jpg"
+      ],
+      "atSec": 422.9
+    },
+    {
+      "id": "T-D1",
+      "severity": "P0",
+      "title": "Swing cadence ≈2.0 s, no double-fire, rage ≤ max",
+      "result": "FAIL",
+      "expected": "median ∈[1500,2500] ms, ≥6 samples, no <300 ms pairs, rage never > max",
+      "actual": "median swing 3377 ms outside 1500–2500",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#swing"
+      ],
+      "atSec": 422.9
+    },
+    {
+      "id": "T-D2",
+      "severity": "P0",
+      "title": "Kobold aggro line \"You no take candle!\"",
+      "result": "PASS",
+      "expected": "",
+      "actual": "mob.aggro at t=299590.8ms: \"You no take candle!\"",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#recEvents",
+        "05_combat_kobold.jpg"
+      ],
+      "atSec": 422.9
+    },
+    {
+      "id": "T-D3",
+      "severity": "P1",
+      "title": "Floating combat text appears on hits",
+      "result": "PASS",
+      "expected": "",
+      "actual": "peak 40 floater(s), first-hit gap 224ms, own-dmg rgb(255, 255, 255)",
+      "skipReason": "",
+      "evidence": [
+        "05_combat_kobold.jpg"
+      ],
+      "atSec": 422.9
+    },
+    {
+      "id": "T-D6",
+      "severity": "P2",
+      "title": "Ability hotkeys 1–6 always react",
+      "result": "PASS",
+      "expected": "",
+      "actual": "Digit2:+25 bus events Digit3:+7 bus events Digit5:+22 bus events",
+      "skipReason": "",
+      "evidence": [
+        "harness.log"
+      ],
+      "atSec": 422.9
+    },
+    {
+      "id": "T-F6",
+      "severity": "P1",
+      "title": "Hostile nameplate colour rgb(255,46,46) ±12",
+      "result": "FAIL",
+      "expected": "colour rgb(255,46,46) ±12 and a level prefix in the text",
+      "actual": "\"2Timber Wolf\" in rgb(240, 230, 200)",
+      "skipReason": "",
+      "evidence": [
+        "05_combat_kobold.jpg"
+      ],
+      "atSec": 422.9
+    },
+    {
+      "id": "T-B7",
+      "severity": "P1",
+      "title": "Kobold readable with candle cue + nameplate + dmg",
+      "result": "PASS",
+      "expected": "",
+      "actual": "nameplates=52 floaters=40 candleCue=2277px",
+      "skipReason": "",
+      "evidence": [
+        "05_combat_kobold.jpg"
+      ],
+      "atSec": 422.9
+    },
+    {
+      "id": "T-C9",
+      "severity": "P0",
+      "title": "Progress → completable → Level 2",
+      "result": "FAIL",
+      "expected": "quest.progress 8/8 → quest.completable → turnedIn {xp:170} → levelup ≥2 + #levelup-fx visible",
+      "actual": "no second quest.turnedIn (Kobold Camp Cleanup, xp 170); levelReached 0 < 2; #levelup-fx never lost .hidden within 500 ms of the levelup event",
+      "skipReason": "",
+      "evidence": [
+        "06_levelup.jpg"
+      ],
+      "atSec": 577.2
+    },
+    {
+      "id": "T-D4",
+      "severity": "P1",
+      "title": "Level-up FX element stays up ≥1 s",
+      "result": "FAIL",
+      "expected": "",
+      "actual": "feature-missing: no levelup event to hook",
+      "skipReason": "",
+      "evidence": [
+        "06_levelup.jpg"
+      ],
+      "atSec": 577.2
+    },
+    {
+      "id": "T-B8",
+      "severity": "P1",
+      "title": "Level-up golden FX + toast",
+      "result": "FAIL",
+      "expected": "≥200 gold FX px in the player region + readable toast",
+      "actual": "gold FX pixels in player region 0 < 200; no Level-n toast text found in DOM/chat",
+      "skipReason": "",
+      "evidence": [
+        "06_levelup.jpg"
+      ],
+      "atSec": 577.2
+    },
+    {
+      "id": "T-F3",
+      "severity": "P1",
+      "title": "XP text format XP: n/m",
+      "result": "PASS",
+      "expected": "",
+      "actual": "\"XP: 145/400\" fill=0.362",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#gameSnapshotFinal"
+      ],
+      "atSec": 577.2
+    },
+    {
+      "id": "T-F7",
+      "severity": "P1",
+      "title": "! marker before accept, ? marker after 8 kills",
+      "result": "PASS",
+      "expected": "",
+      "actual": "'!' rgb(255, 209, 0) before accept; '?' present after objectives complete",
+      "skipReason": "",
+      "evidence": [
+        "03_dialogue_willem.jpg",
+        "03b_mcbride_turnin.jpg"
+      ],
+      "atSec": 577.2
+    },
+    {
+      "id": "T-E1",
+      "severity": "P0",
+      "title": "Quest chain rows 1–2 accept/turn-in + gates",
+      "result": "FAIL",
+      "expected": "rows 1–2 of §E complete accept→(progress→completable)→turn-in; level gates respected",
+      "actual": "#1 A Threat Within: accept→1 progress→completable→turnIn xp40 | #2 Kobold Camp Cleanup: accept→3 progress→no-completable→NO-turnIn Level gate check: OK (no L4/L5 offers at low level)",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#recEvents"
+      ],
+      "atSec": 577.2
+    },
+    {
+      "id": "T-G3",
+      "severity": "P1",
+      "title": "Long path walk to mine + south gate, no softlock",
+      "result": "FAIL",
+      "expected": "mine entrance then south gate reached, no errors, guards present",
+      "actual": "mine entrance not reached (closest 33.0 m); south gate not reached (closest 76.7 m)",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#posTrail"
+      ],
+      "atSec": 814.4
+    },
+    {
+      "id": "T-B10",
+      "severity": "P2",
+      "title": "South gate end-card with guards + banners (L5 gate)",
+      "result": "FAIL",
+      "expected": "game.phase endcard or 'Goldshire awaits' overlay",
+      "actual": "phase=play text=\"\"",
+      "skipReason": "",
+      "evidence": [
+        "10_endcard_gate.jpg"
+      ],
+      "atSec": 814.4
+    },
+    {
+      "id": "T-B9",
+      "severity": "P2",
+      "title": "Vineyards rows + barn + Defias (L4 gate)",
+      "result": "SKIP",
+      "expected": "",
+      "actual": "",
+      "skipReason": "feature-missing/gated: L4 not reached this run (level 0) — plan allows SKIP for §B9",
+      "evidence": [],
+      "atSec": 814.4
+    },
+    {
+      "id": "T-G4",
+      "severity": "P2",
+      "title": "Reload boots clean again",
+      "result": "PASS",
+      "expected": "",
+      "actual": "reloaded clean in 6605ms, 0 new errors",
+      "skipReason": "",
+      "evidence": [
+        "harness.log"
+      ],
+      "atSec": 821
+    },
+    {
+      "id": "T-A3",
+      "severity": "P0",
+      "title": "FPS ≥10 sustained (60-frame rolling windows)",
+      "result": "FAIL",
+      "expected": "",
+      "actual": "feature-missing: no rAF frame stream to sample — not enough rAF frames for a 60-frame window",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#fpsWindows"
+      ],
+      "atSec": 821
+    },
+    {
+      "id": "T-A6",
+      "severity": "P2",
+      "title": "Draw/material budget (warn, never fail)",
+      "result": "FAIL",
+      "expected": "calls ≤140, textures ≤40, materials ≤24 (design §1)",
+      "actual": "395 draw calls, 147298 tris, 386 geometries, 49 textures, 142 materials — over: draw calls 395>140, textures 49>40, materials 142>24 (warn, never blocks)",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#renderer"
+      ],
+      "atSec": 821.1
+    },
+    {
+      "id": "T-D5",
+      "severity": "P1",
+      "title": "Flee line + aggro-0 defensive law",
+      "result": "FAIL",
+      "expected": "mob.flee {line: /Yiieeeee|me run/} and no kobold aggro before the first player swing",
+      "actual": "no mob.flee with the Classic flee line",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#recEvents"
+      ],
+      "atSec": 821.1
+    },
+    {
+      "id": "T-F8",
+      "severity": "P2",
+      "title": "Chat channel colours (quest yellow, system red)",
+      "result": "FAIL",
+      "expected": "quest channel yellow rgb(255,240,0)±15 and red-ish system lines",
+      "actual": "quest line colour rgb(255, 77, 74) not rgb(255,240,0)±15",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#chatLines"
+      ],
+      "atSec": 821.1
+    },
+    {
+      "id": "T-F9",
+      "severity": "P2",
+      "title": "Tooltip palette (MANUAL-FALLBACK half)",
+      "result": "PASS",
+      "expected": "",
+      "actual": "bg rgba(26, 16, 34, 0.96), border rgb(201, 161, 60), text rgb(240, 230, 200) [MANUAL-FALLBACK: human hovers a bag slot to confirm]",
+      "skipReason": "",
+      "evidence": [
+        "harness.log"
+      ],
+      "atSec": 821.1
+    },
+    {
+      "id": "T-G2",
+      "severity": "P2",
+      "title": "JS heap drift logged",
+      "result": "PASS",
+      "expected": "heap drift <+30% or <+40 MB (info only, plan says never hard-fail)",
+      "actual": "2 samples, 21 MB → 21 MB (+0.1 MB, 0.5%)",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#memoryDrift"
+      ],
+      "atSec": 821.1
+    },
+    {
+      "id": "T-V1",
+      "severity": "P1",
+      "title": "Viewport exposure: no viewpoint near-black or blown-out (σ/mean floor)",
+      "result": "FAIL",
+      "expected": "every viewpoint: mean ≥ 15% and gray σ ≥ 12 (0..255); no single over-bright surface",
+      "actual": "NEAR-BLACK Echo Ridge mine entrance (11_mine_entrance.jpg): σ=14.2 mean=7%; NEAR-BLACK kobold combat (05_combat_kobold.jpg): σ=17.0 mean=8%",
+      "skipReason": "",
+      "evidence": [
+        "report.md §4",
+        "(11_mine_entrance.jpg",
+        "(05_combat_kobold.jpg"
+      ],
+      "atSec": 838.9
+    },
+    {
+      "id": "T-V2",
+      "severity": "P1",
+      "title": "HUD/nameplate text legible at 1280×720 (font px + contrast + target name/level)",
+      "result": "FAIL",
+      "expected": "HUD/nameplate text ≥ 11px, text/bg luminance delta ≥ 45, target frame shows name+level",
+      "actual": "text below 11px: player-frame 9.5px \"1Northshire Volunteer100 / 100Warrior\", target-frame 10px \"2Kobold Vermin65 / 65\", chat-log 10.5px \"AllGeneralCombatLootNorthshire Valley — Elwynn Forest. Type \", action-bars 9.5px \"12203104305862\", xp-bar 10.5px \"XP: 40/400\", nameplate 10px (e.g. \"2Kobold Vermin\"); contrast below 45: target-frame contrast 0.5 \"2Kobold Vermin65 / 65\", nameplate contrast 0.5 (measured player-frame:9.5px c=153.3, target-frame:10px c=0.5, chat-log:10.5px c=182.7, action-bars:9.5px c=234, xp-bar:10.5px c=234, zone-label:12.5px c=182.7, quest-tracker:12px c=209, nameplate:10px)",
+      "skipReason": "",
+      "evidence": [
+        "telemetry.json#dom",
+        "05_combat_kobold.jpg",
+        "07_minimap_hud.jpg"
+      ],
+      "atSec": 838.9
+    },
+    {
+      "id": "T-C10",
+      "severity": "P1",
+      "title": "Continuous video of C1–C9 (<10 MB) + contact sheet",
+      "result": "PASS",
+      "expected": "",
+      "actual": "1600 frames, 372.1s at real 4.3 fps capture, 7.1 MB, contact sheet ok",
+      "skipReason": "",
+      "evidence": [
+        "playtest.mp4",
+        "contact_sheet.jpg"
+      ],
+      "atSec": 1057.7
+    }
+  ],
+  "harnessNotes": [
+    "[P2] walk-incomplete-plaza: Walk 'plaza' timed out before arriving",
+    "[P2] walk-incomplete-kobold-camp: Walk 'kobold-camp' timed out before arriving",
+    "[P2] walk-incomplete-to-mob: Walk 'to-mob' timed out before arriving",
+    "[P2] harness-teleport-used: Harness teleported the player (flagged, not gameplay physics)",
+    "[P2] walk-incomplete-camp-crawl: Walk 'camp-crawl' timed out before arriving",
+    "[P1] phase-timeout-C8-combat: Phase 'C8-combat' exceeded its time budget",
+    "[P2] walk-incomplete-mcbride-return: Walk 'mcbride-return' timed out before arriving",
+    "[P1] interact-failed-mcbride-turnin2: Interacting with mcbride did nothing",
+    "[P1] interact-failed-mcbride-turnin2:open: Interacting with mcbride did nothing",
+    "[P1] phase-timeout-C9-levelup: Phase 'C9-levelup' exceeded its time budget",
+    "[P2] walk-incomplete-mine: Walk 'mine' timed out before arriving",
+    "[P2] walk-incomplete-south-gate: Walk 'south-gate' timed out before arriving"
+  ]
+}
