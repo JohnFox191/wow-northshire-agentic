@@ -69,7 +69,18 @@ const BAY = DESCENT_S / Math.max(1, Math.round(DESCENT_S / 0.9));
 const LIT_LANTERN_B = 4 + 8 * Math.max(0, Math.round((TUN_LEN * 0.4 - 4 * BAY) / (8 * BAY)));
 
 /** Clear HEIGHT of the mine air; the chamber is a taller worked-out stope than the drift. */
-export const TUN_CEIL = 2.65;
+/**
+ * Crown height above the drift floor. 2.65 matched the portal's clear opening exactly, which is
+ * correct for a ducking adit but leaves no room for the follow camera: PlayerAvatar forces
+ * camDist 3.9 in a kind-2 interior and puts the eye at feet + EYE(1.55) + 0.35 + 3.9·sin(pitch)
+ * ≈ feet + 3.24 m, so at 2.65 the camera has been *above the roof* for the whole drift — the
+ * first four metres of any walk-in read as a screenful of rock (measured: frames f0030/f0034 of
+ * the round-3 after recording). 3.3 keeps it a low timbered shaft, stays under the porch's open
+ * volume (mineHillAt clears the mouth to MOUTH_FLOOR + 3.3) and under the `mineCeilAt > 4` line
+ * World uses to tell the drift from the chamber, and the portal opening is raised with it so the
+ * roof still sits just above the frame instead of a metre behind it.
+ */
+export const TUN_CEIL = 3.3;
 const CHAMBER_CEIL = 5.6;
 /** Laborer chamber analytic box (its walls are drawn at ±6.1/±5.7 — see buildTunnel) */
 const CHAMBER_HW = 6.2, CHAMBER_HD = 5.7;
@@ -254,7 +265,7 @@ export function buildMine(ctx: Ctx, mats: Mats): THREE.Group {
 
   // ---- the timbered long-house over the adit (NOTES §1.2) -------------------------------
   const py = MOUTH_FLOOR;                 // floor the threshold stands on
-  const clear = 3.2, clearH = 2.6;        // canon clear opening: 3.2 m wide × 2.6 m tall
+  const clear = 3.2, clearH = TUN_CEIL - 0.1;   // 3.2 m wide × drift-height tall: the roof lands just above the frame
   const postH = clearH + 0.5;
   const bodyD = 7.0;                      // how deep the cribbing runs back INTO the hill
   const half = clear / 2 + 0.28;          // post centreline
