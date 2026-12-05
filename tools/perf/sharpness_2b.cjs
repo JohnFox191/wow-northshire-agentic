@@ -7,7 +7,15 @@
 //
 //   node sharpness_2b.cjs <URL> <OUT_DIR>
 // env: FLOORS csv (default "0.40,0.33"), NATIVE (default 1 -> always shoot scale 1.0), POSES csv.
-const { chromium } = require('playwright-core');
+// RUNTIME DEPENDENCY (Director fleet post-mortem, 2026-12-05): this scenario cannot run
+// from a warm snapshot that lacks playwright-core — MODULE_NOT_FOUND's bare NAME read as a
+// game defect; the real cause was a skipped install step, which is load-bearing. The guard
+// below turns that crash into a self-explanatory artifact instead of a mystery stack.
+let chromium;
+try { ({ chromium } = require('playwright-core')); } catch (e) {
+  console.log(JSON.stringify({ scenario: 'sharpness_2b', ok: false, error: 'playwright-core is not resolvable (' + String((e && e.message) || e) + ') — cannot run from a snapshot that lacks it; run the install step or set NODE_PATH=/usr/local/lib/node_modules. NOT a game failure.' }));
+  process.exit(2);
+}
 const fs = require('fs');
 const path = require('path');
 const URL_ = process.argv[2] || 'http://127.0.0.1:4173/';
