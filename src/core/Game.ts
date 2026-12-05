@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { EventBus } from './EventBus';
 import { Input } from './Input';
 import type {
-  CombatView, EnemiesView, FloatersView, Game as GameContract, LootView, NpcsView, QuestsView, System,
+  CombatView, EnemiesView, FloatersView, Game as GameContract, LootView, NpcsView, QualityTier,
+  QuestsView, System,
 } from '../state/types';
 import type { World } from '../world/World';
 import type { PlayerAvatar } from '../entities/PlayerAvatar';
@@ -31,14 +32,18 @@ export class Game implements GameContract {
   loot: LootView | null = null;
   quests: QuestsView | null = null;
   floaters: FloatersView | null = null;
-  quality = { grass: true, fps: 60, lowFx: false };
+  quality = { grass: true, fps: 60, lowFx: false, tier: 'full' as QualityTier };
   aa = params.get('aa') === '1';
   headless = params.get('headless') === '1';
+  /** ?perf=1 — force the low tier from boot (Daytona perf runs) */
+  perf = params.get('perf') === '1';
   time = 0;
 
   private systems: System[] = [];
   private running = false;
   private fpsSamples: number[] = [];
+  /** render-buffer scale applied by the tier governor (1 / 0.8 / 0.65) */
+  private renderScale = 1;
 
   registerSystem(s: System): void {
     this.systems.push(s);
@@ -54,7 +59,7 @@ export class Game implements GameContract {
       stencil: false,
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1));
-    this.renderer.setSize(window.innerWidth, window.innerHeight, false);
+    this.applyViewport();
     this.renderer.setClearColor(0x8fb8d8, 1);
     this.camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 400);
     this.camera.position.set(0, 12, -30);
@@ -62,22 +67,35 @@ export class Game implements GameContract {
     window.addEventListener('resize', () => {
       this.camera.aspect = window.innerWidth / window.innerHeight;
       this.camera.updateProjectionMatrix();
-      this.renderer.setSize(window.innerWidth, window.innerHeight, false);
+      this.applyViewport();
     });
     this.input.attach(canvas);
+  }
+
+  /** Size the render BACKING STORE at the tier's scale. The canvas element stays
+   *  position:fixed;100vw/100vh (index.html) with updateStyle=false, so a smaller buffer
+   *  is simply upscaled by the compositor — no letterboxing, fewer rasterised pixels. */
+  private applyViewport(): void {
+    this.renderer.setSize(
+      Math.round(window.innerWidth * this.renderScale),
+      Math.round(window.innerHeight * this.renderScale), false);
   }
 
   start(): void {
     if (this.running) return;
     this.running = true;
     for (const s of this.systems) s.init?.(this);
+    // P0 perf (CI1 addendum): ?perf=1 forces the low tier from start — AFTER system inits, so
+    // World's own ?perf hook (setPixelRatio 0.85) cannot out-rank the governor's viewport.
+    if (this.perf) this.setTier('low');
     this.bus.emit('game.ready', undefined);
     let last = performance.now();
     const loop = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
+      const raw = (now - last) / 1000;                 // TRUE frame time…
+      const dt = Math.min(0.1, raw);                   // …physics stays clamped (anti-tunnel)
       last = now;
       this.time += dt;
-      this.sampleFps(dt);
+      this.sampleFps(raw, now);                        // governor must see the UCLAMPED delta
       for (const s of this.systems) s.update(dt, this.time);
       this.input.endFrame();
       this.renderer.render(this.scene, this.camera);
@@ -86,21 +104,46 @@ export class Game implements GameContract {
     requestAnimationFrame(loop);
   }
 
-  private sampleFps(dt: number): void {
-    if (dt <= 0) return;
-    this.fpsSamples.push(1 / dt);
-    if (this.fpsSamples.length > 60) this.fpsSamples.shift();
-    if (this.fpsSamples.length === 60) {
-      const avg = this.fpsSamples.reduce((a, b) => a + b, 0) / this.fpsSamples.length;
-      this.quality.fps = Math.round(avg);
-      // SwiftShader governor: sustained <9 fps → shed detail
-      if (avg < 9 && this.quality.grass) {
-        this.quality.grass = false;
-        this.quality.lowFx = true;
-        this.bus.emit('chat', { channel: 'system', text: 'Auto-quality: reduced (software renderer detected)' });
-        // P1-1: World/Grass/Audio react once here instead of polling game.quality every frame.
-        this.bus.emit('quality.changed', { grass: false, lowFx: true, fps: this.quality.fps });
-      }
-    }
+  /**
+   * DEAD-GOVERNOR FIX (Daytona CI1 addendum): the old sampler fed the CLAMPED dt into
+   * 1/dt, so a 2 fps frame still reported ≥10 and `avg < 9` could never fire. FPS is now
+   * measured from the raw, unclamped delta; the 30-sample window ≈ 15 s in a 2 fps
+   * SwiftShader run, and an 8 s real-time grace keeps init/first-bake stutter from tripping it.
+   * Tiers (one-way down): avg <10 → 'low' (grass off, viewport ×0.8, far 260);
+   *                      avg <5  → 'minimal' (viewport ×0.65; sway/banner/extra shaders off
+   *                                 by reading quality.lowFx/tier).
+   */
+  private sampleFps(raw: number, now: number): void {
+    if (raw <= 0 || raw > 2) return;                   // skip hidden-tab rAF pauses entirely
+    this.fpsSamples.push(1 / raw);
+    if (this.fpsSamples.length > 30) this.fpsSamples.shift();
+    if (this.fpsSamples.length < 10) return;
+    const avg = this.fpsSamples.reduce((a, b) => a + b, 0) / this.fpsSamples.length;
+    this.quality.fps = Math.round(avg);
+    if (this.fpsSamples.length < 30 || now - this.startedAt < 8000) return;
+    if (avg < 5 && this.quality.tier !== 'minimal') this.setTier('minimal');
+    else if (avg < 10 && this.quality.tier === 'full') this.setTier('low');
   }
+
+  /** Step DOWN a quality tier (never back up mid-session). Viewport scale + far plane are
+   *  applied here; scene-side consumers read quality.grass/lowFx (World polls) or listen
+   *  to 'quality.tier' / 'quality.changed'. */
+  setTier(tier: QualityTier): void {
+    const rank: Record<QualityTier, number> = { full: 0, low: 1, minimal: 2 };
+    if (rank[tier] <= rank[this.quality.tier]) return;
+    this.quality.tier = tier;
+    if (tier !== 'full') { this.quality.grass = false; this.quality.lowFx = true; }
+    this.renderScale = tier === 'minimal' ? 0.65 : tier === 'low' ? 0.8 : 1;
+    this.applyViewport();
+    this.camera.far = tier === 'full' ? 400 : 260;
+    this.camera.updateProjectionMatrix();
+    this.bus.emit('chat', { channel: 'system', text: tier === 'minimal'
+      ? 'Auto-quality: minimal (render scale 65%, far plane 260)'
+      : 'Auto-quality: reduced (render scale 80%, far plane 260)' });
+    this.bus.emit('quality.changed', { grass: this.quality.grass, lowFx: this.quality.lowFx, fps: this.quality.fps });
+    this.bus.emit('quality.tier', { tier });
+    this.fpsSamples.length = 0;                        // re-baseline the window post-change
+  }
+
+  private startedAt = performance.now();
 }
