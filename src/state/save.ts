@@ -522,7 +522,8 @@ export interface LootHostLike {
 export function makeCombatSaveHost(
   combat: CombatHostLike,
   loot: LootHostLike,
-  /** pass `{ bagCapacity: BAG_CAPACITY }` once Loot.ts exports it (§5.5); omit until then. */
+  /** B25: `{ bagCapacity: BAG_CAPACITY }` is now the caller's job - `Loot.ts` exports the constant and
+   *  `Hud.ts` renders from the same one, so capacity has exactly one owner (§5.5 resolved). */
   opts?: { bagCapacity?: number },
 ): CombatSaveHost {
   return {
