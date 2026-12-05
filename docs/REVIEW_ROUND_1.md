@@ -245,3 +245,44 @@ capacity complaint I filed, and it is a false surface: the tooltip offers an act
 perform. Approved fix (a): exempt turn-in rewards from the cap the way quest items are — Classic never
 destroys a reward you picked in a dialog you completed a quest for — leaving junk capped so the bag
 still means something. Canonical fix (b), deferred and recorded: an equip sink or a vendor-sold bag.
+
+## 10. Forma integration: a P0 boot crash found by post-merge verification, not by any lane test
+
+`forma-forge` closed its lane reporting B6 needing "only your two-line `main.ts` wiring", and sent the
+exact insertion anchor: **between `SavePrompt.init` and `game.start()`.** I applied it verbatim, `tsc`
+was 0 and the build was green — and **the shipped bundle was black.** `window.__game` was never
+assigned. The dev-server stack named it exactly:
+
+```
+TypeError: Cannot read properties of undefined (reading 'at')
+    at Ctx.y (src/world/Ctx.ts:24)      <- this.hf is undefined
+    at buildFormaProps (src/world/FormaProps.ts)
+    at src/main.ts
+```
+
+`World` is a registered system, so `World.init()` — which runs `ctx.init(mats)` and creates the
+`HeightField` that `ctx.y` reads — happens **inside `game.start()`**. The specced anchor therefore ran
+grounding before the terrain existed, and because `main.ts` is a module body the throw took the entire
+boot down. Two independent faults, both fixed:
+
+1. **Call site (mine, `src/main.ts`)** — registration moved after `game.start()`, with the reason in a
+   comment so nobody "tidies" it back.
+2. **Missing boot guard (theirs, `src/world/FormaProps.ts`)** — `ModelLibrary`'s own header promises a
+   prop that fails to load "must never reject / throw / gate boot", but the module did exactly that.
+   It now warns and returns `null` when `ctx.hf` is absent, so a wrong call site degrades to *props
+   absent* rather than *game absent*. The correct anchor stays the fix; the guard only makes the
+   failure legible. Documented as a call-site rule in `src/models/README.md`, which previously said
+   nothing about where the loader may be called.
+
+**Verification actually done on the shipped bundle** (this is the shipped-build discipline from §4
+applied by me, not by a lane): `formaProps` group present with **19 children, 98 meshes, 13,498
+triangles**, **0 console and 0 page errors**, and kobold camps A and B visibly changed — tents,
+crates, spiked torches and lean-tos where my own baseline showed two grey rock blobs and a candle
+(`playtests/forma_camps_pair.jpg`). **B6 is therefore FIXED and visually verified.** Their delivered
+gate also held: worst-pose added draw calls **full +255 → +58**, low +229 → +30, minimal +119 → +18.
+
+**What this says about the process, since it is the third time in one round.** `tsc` passing and the
+build succeeding said nothing about whether the game starts. The only evidence that mattered was
+booting the bundle and looking. My earlier note to `ui-vfx-contract` — *a lane test that passes against
+its own harness while the integrated build is untested* — applies to a Director's own two-line merge
+just as much as to a lane's 88-check selftest.

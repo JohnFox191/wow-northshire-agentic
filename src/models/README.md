@@ -55,3 +55,23 @@ and `def` macros. Re-run
 after any edit, read the printed `drawn_tris` / KB budget line, and look at the rendered PNG —
 the whole point of the toolchain is that a prop can be re-cut to a new size or tri budget in one
 command. Keep `--strict` on: a mesh that is not watertight is not shipped.
+
+## Call site (integration rule — added by the Director after a boot crash)
+
+`buildFormaProps(game)` **must be called after `game.start()`**, not before it.
+
+```ts
+game.start();                                   // runs World.init() -> ctx.init(mats)
+const formaProps = buildFormaProps(game);       // grounding reads ctx.y -> ctx.hf
+if (formaProps) game.scene.add(formaProps);
+```
+
+Why the ordering is not optional: `World` is a registered system and its `init()` — which calls
+`ctx.init(mats)` and creates the `HeightField` that `ctx.y(x, z)` reads — runs **inside**
+`game.start()`. Called earlier, `Ctx.y` throws `Cannot read properties of undefined (reading 'at')`,
+and because `main.ts` is a module body the throw kills the rest of boot: `window.__game` is never
+assigned and the player gets a black screen, not a missing prop.
+
+`buildFormaProps` now also refuses politely (`console.warn` + `return null`) when `ctx.hf` is absent,
+so a wrong call site degrades to "props absent". That guard is a safety net, not a licence to call it
+early — placement silently skipped is still a bug, it is just no longer a fatal one.
