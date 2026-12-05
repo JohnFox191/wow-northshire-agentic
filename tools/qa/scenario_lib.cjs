@@ -68,10 +68,7 @@ async function launch() {
     window.requestAnimationFrame = (cb) => raf((t) => { window.__qaFrames++; cb(t); });
   });
   const page = await ctx.newPage();
-  const errors = { page: [], console: [] };
-  page.on('pageerror', (e) => errors.page.push(String((e && e.stack) || e).split('\n').slice(0, 3).join(' | ')));
-  page.on('console', (m) => { if (m.type() === 'error') errors.console.push(String(m.text()).slice(0, 300)); });
-  page.on('crash', () => errors.page.push('PAGE CRASH (renderer died)'));
+  const errors = collectConsoleErrors(page);
   return { browser, page, errors };
 }
 
@@ -416,9 +413,38 @@ async function runWithRetry(runBody, scenario) {
   finish(summary);
 }
 
+/** Clean rAF fps window of `ms` — the simple form. When a screenshot sits INSIDE the
+ *  window (its ~1 s SwiftShader stall would dilute the number), use fpsMark +
+ *  fpsFromSegments over segments instead; that is what the combat scenarios do. */
+async function sampleFps(page, ms = 10000) {
+  const a = await fpsMark(page);
+  await page.waitForTimeout(ms);
+  const b = await fpsMark(page);
+  return fpsFromSegments([[a, b]]);
+}
+
+/** writeTelemetry(OUT, obj) — telemetry.json without printing/exiting (finish() does both). */
+function writeTelemetry(dir, obj) {
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'telemetry.json'), JSON.stringify(obj, null, 2));
+    return true;
+  } catch (e) { return false; }
+}
+
+/** Attach the error taps BEFORE navigating; returns the sink the scenario reports. */
+function collectConsoleErrors(page, sink) {
+  const errors = sink || { page: [], console: [] };
+  page.on('pageerror', (e) => errors.page.push(String((e && e.stack) || e).split('\n').slice(0, 3).join(' | ')));
+  page.on('console', (m) => { if (m.type() === 'error') errors.console.push(String(m.text()).slice(0, 300)); });
+  page.on('crash', () => errors.page.push('PAGE CRASH (renderer died)'));
+  return errors;
+}
+
 module.exports = {
   URL_, OUT, ARGS, loadPlaywright, launch, waitReady, dismissCard, waitForPlay, busTap, readBus,
   busCounts, safeEval, isErr, stateOf, findMob, nearestList, stepUpTo, targetMob, ensureAutoAttack,
-  fpsMark, fpsFromSegments, frameTarget, floaterCount, chatLines, pickIm, pixelStats, snap, finish, bail,
+  fpsMark, fpsFromSegments, sampleFps, frameTarget, floaterCount, chatLines, pickIm, pixelStats,
+  snap, finish, bail, writeTelemetry, collectConsoleErrors,
   num, median, runWithRetry,
 };
