@@ -21,7 +21,7 @@
  * cannot be loaded (refuses to certify what it could not run).
  */
 'use strict';
-console.log('NOTE: every forma/tier number this suite prints is a SENTINEL FIXTURE (111/222/3333/4444) or a card built from synthetic constants — never a live census. A fixture that reused real census values (80/53/98) was quoted as a production reading once already (2026-12-06); the sentinels make that structurally impossible.');
+console.log('NOTE: no FIXTURE emission in this suite can be lifted as a live census — every forma/tier number is a SENTINEL (111/222/3333/4444) or a synthetic card. The triple 80/53/98 inside THIS sentence is quoted HISTORY, not an emission: those are the values misquoted as a production reading on 2026-12-06, kept deliberately so a grep for them finds the incident (same ruled choice as the falsifier\'s NEAR-BLACK legacy row). Anyone quoting this triple as a census is re-enacting the misquote this line exists to warn about.');
 let failures = 0;
 const assert = (label, cond, detail) => {
   console.log(`${cond ? 'PASS' : 'FAIL'}  ${label}${detail ? '  — ' + detail : ''}`);
