@@ -78,7 +78,11 @@ block after `game.start()` with the ordering comment, and smoke on the real wiri
 
 ## 2a. Clock discipline (Director measurement rule, applied in this doc)
 
-Every timing claim here names its clock: **wall** (`performance.now`, CSS animation
+**Smoke-tool fps row on this host = `UNMEASURABLE (host)`, never FAIL and never PASS**
+(Director ruling: load ~84 SwiftShader reads 2.2→4.1 fps minutes apart on the same build).
+Lane artifacts use that exact wording; a tri-state patch request for
+`tools/gameplay_smoke.cjs:669` is routed to harness-hardening via the Director (flag-sealed,
+cloud gate untouched). Every timing claim here names its clock: **wall** (`performance.now`, CSS animation
 timings), **sim** (`__game.time`, dt-clamped — what the player experiences), **frames**
 (counted rAF, screenshot settle). **UI-2 restated with clocks**: floater rise is a 1.35 s
 **wall**-clock CSS animation while the swing cadence is a 2.0 s **sim**-clock timer, and at
