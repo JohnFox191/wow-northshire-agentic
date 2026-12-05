@@ -24,6 +24,8 @@ export class PlayerAvatar implements System {
   position = new THREE.Vector3(LANDMARKS.spawn.pos.x, 0, LANDMARKS.spawn.pos.z);
   yaw = LANDMARKS.spawn.yaw;
   moving = false;
+  /** true while standing/wading in the river (D2) — 3B/VFX may read this for splashes */
+  wading = false;
   animState: Anim = 'idle';
   object3d = new THREE.Group();
 
@@ -198,9 +200,14 @@ export class PlayerAvatar implements System {
     const sprint = inp.isDown('ShiftLeft') || inp.isDown('ShiftRight');
     const wantMove = m.lengthSq() > 0;
     this.moving = wantMove;
+    if (!wantMove) this.wading = !!game.world && game.world.inRiver(this.position.x, this.position.z);
     if (wantMove) {
       m.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), this.camYaw);
-      const speed = sprint ? RUN_SPEED : WALK_SPEED;
+      let speed = sprint ? RUN_SPEED : WALK_SPEED;
+      // D2: chest-deep water halves your stride — the river slows everyone, heroes included.
+      const ahead = this.position.clone().addScaledVector(m, Math.max(speed * dt, 0.4));
+      this.wading = !!game.world && game.world.inRiver(ahead.x, ahead.z);
+      if (this.wading) speed *= 0.55;
       const next = this.position.clone().addScaledVector(m, speed * dt);
       // axis-separated probing so you slide along walls instead of sticking
       if (game.world) {
