@@ -760,7 +760,10 @@ async function killOne(page, tag) {
   const hasTarget = await page.evaluate(() => !!window.__WOW_DEBUG__.state().target);
   if (!hasTarget) { await page.keyboard.press('Tab'); await wait(page, 700); }
   const gcdLive = await until(page, () => window.__WOW_DEBUG__.state().combat.gcd > 0.05, 8000, 120);
-  const kbPre = await page.evaluate(() => window.__WOW_DEBUG__.state().combat);
+  const kbPre = await page.evaluate(() => {
+    const c = window.__WOW_DEBUG__.state().combat;
+    return { autoAttack: c.autoAttack, gcd: c.gcd };
+  });
   await page.keyboard.press('Digit6');
   await wait(page, 140);
   const kbMid = await page.evaluate(() => {
@@ -771,8 +774,12 @@ async function killOne(page, tag) {
   await wait(page, 140);
   const kbOn = await page.evaluate(() => window.__WOW_DEBUG__.state().combat.autoAttack);
   check('the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)',
-    kbPre.auto === true && kbMid.auto === false && kbOn === true,
-    { pre: kbPre.auto, afterFirstPress: kbMid.auto, afterSecondPress: kbOn,
+    // `pre` was missing from the first two payloads because I asserted kbPre.auto on an object whose
+    // field is autoAttack — my own oracle bug, eighth of the round, and the reason the check printed
+    // FAIL while its own numbers (afterFirstPress:false, afterSecondPress:true, gcd 1.5 live) showed
+    // the fix working.
+    kbPre.autoAttack === true && kbMid.auto === false && kbOn === true,
+    { pre: kbPre.autoAttack, afterFirstPress: kbMid.auto, afterSecondPress: kbOn,
       gcdAtFirstPress: Number(kbPre.gcd.toFixed(2)), gcdAtSecondPress: Number(kbMid.gcd.toFixed(2)),
       gcdWasLive: gcdLive === true });
   if (gcdLive !== true) {

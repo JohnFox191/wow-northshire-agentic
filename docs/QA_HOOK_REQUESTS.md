@@ -137,6 +137,19 @@ keys: () => Object.fromEntries((RT.combat?.abilityStates() ?? []).map(a => [a.de
 //   return { ...p, onScreen: p.inFront && v.x >= -1 && v.x <= 1 && v.y >= -1 && v.y <= 1 };
 // i.e. add `onScreen: boolean` to the two returns declared at Runtime.ts:241-242. Purely additive;
 // existing consumers keep `inFront` with its current meaning, and the name stops being a trap.
+// ---- B13-pick (GAME-2 residual): ask the game what is under this pixel --------------------------
+// NAMING NOTE: this lane's Part B rows are *row ids* and they have now collided with the Director's
+// finding ids (their B13 = persistence). This row is therefore written B13-pick everywhere.
+// GAME-2's residual is an in-bounds, correctly projected click on a freshly killed mob that fails to
+// open the loot window 5/5 in the harness while the same click succeeds in a probe. Nothing in the
+// debug API can answer "what did the ray return at that NDC", so the remaining hypotheses
+// (rig-vs-data position during the death animation; a pick radius that a flattened rig falls outside
+// of; the corpse's `userData.pick` shape) cannot be separated by any tool anyone has. One read-only
+// wrapper around the private pick settles it in a run:
+//   pickAt(x: number, y: number): { kind: string; id: string } | null   // CSS px, same space as
+//   // enemyScreenPos/screenPos output, so a caller can feed the coordinate straight back in.
+// Additive, no state change, no new event. Owner: ui lane (`src/ui/Runtime.ts`), calls the existing
+// Combat pick path.
 ```
 
 **Determinism notes.** `frame`/`teleport`/`mobInfo`/`combatClock`/`questText`/`xpCurve` are pure reads or

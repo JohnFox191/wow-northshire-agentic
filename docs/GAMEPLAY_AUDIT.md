@@ -436,7 +436,7 @@ Three conclusions, and none of them is "green":
    contract in B, and the same-tick reads), and each one was found by probing rather than by
    re-reading the code I had already convinced myself about.
 
-## 11b. GAME-2 — `clicking a corpse opens the loot window`: **attributed. The click coordinate was outside the viewport, and `inFront` let the harness dispatch it anyway** (P2, closed as a **tooling** defect, not a gameplay one)
+## 11b. GAME-2 — `clicking a corpse opens the loot window`: **one sufficient cause found and eliminated; the residual red is real, in-bounds, and still unattributed** (P2)
 
 This was the lane's longest-lived red: it failed in every fix-tree run *and* in the `origin/main`
 control, with its two dependents (`loot window shows drops → 0`, `loot lands in the bag or purse →
@@ -492,9 +492,35 @@ WARN projection-contract: N projection(s) reported inFront from OUTSIDE the 1280
 harness gated them out via clickable(), surface fix requested as B12 …)
 ```
 
-So the causal claim is falsifiable on the next run: **if the corpse checks pass while that WARN prints a
-non-zero count, the attribution is confirmed; if they still fail with a zero count, GAME-2 is a genuine
-game defect and this section is wrong.** The requested surface fix is **B12** (`onScreen` on both
+So the causal claim was falsifiable, and **it came back mixed — reported as mixed.**
+
+**Run at `0970e24` + the three gated loops (build = gate content + GAME-KEY1, `vite preview`, another
+lane concurrently running the same harness on port 4366):**
+
+| outcome | result |
+|---|---|
+| `WARN projection-contract` printed? | **NO — `offscreenProjections = 0`** across all three gated loops |
+| `click-to-target works` | **PASS → "Young Wolf"** (it had failed 4/4 on the ungated harness two runs earlier) |
+| `clicking a corpse opens the loot window` + both dependents | **STILL FAIL**, five in-bounds clicks at the projected torso |
+| `the auto-attack toggle … while the GCD is running` | FAIL on **my own assertion bug** (`kbPre.auto` vs the real field `autoAttack`) while its own payload printed the fix working: `afterFirstPress:false, afterSecondPress:true, gcdAtSecondPress:1.5, gcdWasLive:true` |
+
+By the criterion I published in this section, a zero count plus a still-failing trio means **the viewport
+defect does not explain the harness's corpse red.** The honest scope is therefore: the `inFront`-without-
+bounds defect is real, it is *a* sufficient cause of a dead world click (measured at `x = 2634` on a
+corpse click in the probe, and it is what had been killing `click-to-target`), and it is now impossible for
+this harness to be fooled by it again — but GAME-2's residual is a second thing: **in-bounds, correctly
+projected clicks on a freshly killed mob that fail to open the window 5/5 in the harness, while the same
+kind of in-bounds click opened it in the probe (attempt 3 of 3, at a different pixel each attempt because
+the follow-camera never stops moving).** The distinguishing variable left is what the ray actually returns
+at that NDC, which no surface exposes today — requested as **B13-pick** (`gm.pickAt(x, y)` returning
+`{ kind, id, distance } | null`). Until then GAME-2 stays open, unattributed, and not blind-patched, and
+the four refutations above stand on their own instruments.
+
+Two other reds in that same run (`crate E answers with lore flavour`, `second kill for the E loot path`)
+are logged and not chased: the box was carrying another lane's concurrent harness run, and `E`-path rows
+are exactly where contention shows up first.
+
+The requested surface fix is **B12** (`onScreen` on both
 `screenPos`/`enemyScreenPos`, purely additive, keeping `inFront`'s current meaning) so no consumer has to
 re-derive viewport bounds — the ones who learned it the hard way already hand-write the clamp.
 
