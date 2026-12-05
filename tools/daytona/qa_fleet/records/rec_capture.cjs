@@ -295,61 +295,200 @@ const INIT_PROBES = () => {
       return { x: num(p.x), z: num(p.z), y: num(p.y), heightAt: num(h), gap: (h == null ? null : num(p.y - h)), isWalkable: wk };
     } catch (e) { return { err: String(e).slice(0, 120) }; }
   };
-  /** the NORTHSHIRE ABBEY gate board: find it by its authored dimensions, project its
-   *  world bbox through the live camera → how much of the SCREEN the board covers. */
+  /** The NORTHSHIRE ABBEY gate board, projected through the LIVE camera.
+   *
+   *  This does NOT hunt the scene for a mesh: `Kit.box` merges terrace/gate geometry into
+   *  batched meshes, so a per-board mesh does not reliably exist, and the two builds'
+   *  boards are different sizes anyway. Instead it projects the two boxes the SOURCE
+   *  declares, with `gy` measured live from the world heightfield:
+   *
+   *    OLD (f181f65, src/world/Abbey.ts:303)  k.box(sign, 3.6, 1.5, 0.12, {p:[0, gy+3.2, gz+0.42]})
+   *    NEW (f658ba7, src/world/Abbey.ts:314)  k.box(sign, 3.4, 1.1, 0.12, {p:[0, gy+4.7, gz+0.42]})
+   *
+   *  Both boxes are projected at every sample in BOTH builds, so the pair is directly
+   *  comparable and the claim is falsifiable from the telemetry alone: it says how much of
+   *  the 1280x720 frame each board would cover from where the camera actually stands. */
   window.__qaSign = () => {
     try {
-      const g = G(); let found = null;
-      g.scene.traverse((o) => {
-        if (found || !o.isMesh || !o.geometry) return;
-        const geo = o.geometry; geo.computeBoundingBox();
-        const bb = geo.boundingBox; if (!bb) return;
-        const sx = bb.max.x - bb.min.x, sy = bb.max.y - bb.min.y, sz = bb.max.z - bb.min.z;
-        o.updateWorldMatrix(true, false);
-        const e = o.matrixWorld.elements;                       // translation column = world position
-        const wx = e[12], wy = e[13], wz = e[14];
-        if (sx > 3.0 && sx < 4.0 && sy > 0.9 && sy < 1.4 && sz < 0.4 && Math.abs(wx) < 3 && wz > 25 && wy > 3) {
-          found = { mesh: o, x: num(wx), y: num(wy), z: num(wz), w: num(sx), h: num(sy), d: num(sz) };
+      const g = G(), D = window.__WOW_DEBUG__;
+      const gz = 28;                                            // ABBEY.gate.z
+      const gy = (g.world && g.world.heightAt) ? g.world.heightAt(0, gz) : 0.6;
+      const BOXES = {
+        old_board_f181f65: { cy: gy + 3.2, cz: gz + 0.42, hx: 1.8, hy: 0.75, hd: 0.06, w: 3.6, h: 1.5 },
+        new_board_f658ba7: { cy: gy + 4.7, cz: gz + 0.42, hx: 1.7, hy: 0.55, hd: 0.06, w: 3.4, h: 1.1 },
+      };
+      const cam = D.state().camera;
+      const out = { gate_ground_y: num(gy), camera: { x: num(cam.x), y: num(cam.y), z: num(cam.z) }, boards: {} };
+      for (const key of Object.keys(BOXES)) {
+        const b = BOXES[key];
+        const corners = [];
+        for (const dx of [-1, 1]) for (const dy of [-1, 1]) for (const dz of [-1, 1]) {
+          const sp = D.screenPos(dx * b.hx, b.cy + dy * b.hy, b.cz + dz * b.hd);
+          if (sp && sp.inFront && isFinite(sp.x) && isFinite(sp.y)) corners.push({ x: sp.x, y: sp.y });
         }
-      });
-      if (!found) return { board_found: false };
-      const geo = found.mesh.geometry, m = found.mesh.matrixWorld, e = m.elements;
-      const corners = [];
-      for (const dx of [-1, 1]) for (const dy of [-1, 1]) for (const dz of [-1, 1]) {
-        const bb = geo.boundingBox;
-        const lx = dx < 0 ? bb.min.x : bb.max.x, ly = dy < 0 ? bb.min.y : bb.max.y, lz = dz < 0 ? bb.min.z : bb.max.z;
-        // world position by hand: no THREE import exists in an addInitScript page world
-        const X = e[0] * lx + e[4] * ly + e[8] * lz + e[12];
-        const Y = e[1] * lx + e[5] * ly + e[9] * lz + e[13];
-        const Z = e[2] * lx + e[6] * ly + e[10] * lz + e[14];
-        const sp = window.__WOW_DEBUG__.screenPos(X, Y, Z);
-        if (sp && sp.inFront) corners.push({ x: sp.x, y: sp.y });
+        const dist = num(Math.hypot(cam.x - 0, cam.y - b.cy, cam.z - b.cz));
+        let coverage = null, centre_off = null, wpx = null, hpx = null;
+        if (corners.length >= 4) {
+          const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+          const xs = corners.map((c) => cl(c.x, -320, 1600)), ys = corners.map((c) => cl(c.y, -180, 900));
+          wpx = Math.max(0, Math.max.apply(null, xs) - Math.min.apply(null, xs));
+          hpx = Math.max(0, Math.max.apply(null, ys) - Math.min.apply(null, ys));
+          coverage = Math.round((wpx * hpx) / (1280 * 720) * 1000) / 10;      // % of the frame
+          centre_off = Math.round(Math.hypot((Math.max.apply(null, xs) + Math.min.apply(null, xs)) / 2 - 640,
+                                            (Math.max.apply(null, ys) + Math.min.apply(null, ys)) / 2 - 360));
+        }
+        out.boards[key] = { declared: { w: b.w, h: b.h, centre_y_above_ground: num(b.cy - gy) },
+          corners_in_front: corners.length, screen_coverage_pct: coverage,
+          screen_w_px: num(wpx), screen_h_px: num(hpx), centre_offset_px: centre_off, cam_to_board_m: dist };
       }
-      let coverage = null, centre_off = null;
-      if (corners.length >= 4) {
-        const xs = corners.map((c) => Math.max(-200, Math.min(1480, c.x)));
-        const ys = corners.map((c) => Math.max(-200, Math.min(920, c.y)));
-        const wpx = Math.max(0, Math.max.apply(null, xs) - Math.min.apply(null, xs));
-        const hpx = Math.max(0, Math.max.apply(null, ys) - Math.min.apply(null, ys));
-        coverage = Math.round((wpx * hpx) / (1280 * 720) * 1000) / 10;   // % of the viewport
-        const cx = (Math.max.apply(null, xs) + Math.min.apply(null, xs)) / 2;
-        const cy = (Math.max.apply(null, ys) + Math.min.apply(null, ys)) / 2;
-        centre_off = Math.round(Math.hypot(cx - 640, cy - 360));
-      }
-      const cam = window.__WOW_DEBUG__.state().camera;
-      const dCam = num(Math.hypot(cam.x - found.x, cam.y - found.y, cam.z - found.z));
-      return { board_found: true, board: { x: found.x, y: found.y, z: found.z, w: found.w, h: found.h, d: found.d },
-        corners_on_screen: corners.length, screen_coverage_pct: coverage, centre_offset_px: centre_off,
-        cam_to_board_m: dCam };
+      // which of the two is this build actually wearing? (the geometry is in the page)
+      const boxKey = 'declared_from_source_both_projected';
+      out.board_projection = boxKey;
+      out.primary_coverage_pct = out.boards.old_board_f181f65.screen_coverage_pct;
+      return out;
     } catch (e) { return { board_found: null, err: String(e).slice(0, 160) }; }
   };
-  /** Deputy Willem's on-screen box: the complaint was that he is HIDDEN by the board. */
+  /** Head-height census around a live mob, for the main-side double-headwear P1.
+   *
+   *  Reads `game.enemies.mobs` (the live Enemy records, each with `.object3d` = rig root)
+   *  and lists every mesh within arm's reach of that mob between 1.35 m and 2.0 m above
+   *  ITS OWN FEET, with the material colour. src/entities/builders/Human.ts:146-148 draws
+   *  the procedural bandana as THREE boxes (face mask y1.60, crown wrap y1.73, tail y1.53);
+   *  the merged Forma hood is a mounted .glb group. If both are present at once, the mob
+   *  wears two headwears — which is exactly what the row has to show. */
+  window.__qaMobHead = (kind) => {
+    try {
+      const g = G();
+      const list = (g.enemies && g.enemies.mobs) ? Array.from(g.enemies.mobs) : [];
+      const m = list.filter((q) => q.alive && (!kind || q.kind === kind))[0] || list[0];
+      if (!m || !m.object3d) return { found: false, live: list.length };
+      const root = m.object3d;
+      const rp = root.getWorldPosition ? root.getWorldPosition(new (root.position.constructor)()) : root.position;
+      const items = [];
+      const pName = (o) => { const s = []; let c = o; while (c && c !== root) { if (c.name) s.unshift(c.name); c = c.parent; } return s.join('/'); };
+      root.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const wp = o.getWorldPosition ? o.getWorldPosition(new (o.position.constructor)()) : null;
+        if (!wp) return;
+        const h = wp.y - rp.y;                                    // metres above the mob's feet
+        const r = Math.hypot(wp.x - rp.x, wp.z - rp.z);           // how far out from its spine
+        if (h < 1.3 || h > 2.05 || r > 0.5) return;
+        const col = o.material.color ? o.material.color : null;
+        const hex = col && col.getHexString ? '#' + col.getHexString() : null;
+        const rgb = col ? [col.r, col.g, col.b] : null;
+        const nm = pName(o) || (o.name || '(unnamed)');
+        items.push({ at: nm.slice(-46), h_above_feet: num(h), out: num(r), color: hex,
+          red: !!(rgb && rgb[0] > 0.42 && rgb[0] > rgb[1] * 1.7 && rgb[0] > rgb[2] * 1.7),
+          from_glb: /hood|cowl|forma|gear|mesh|_0|_1/i.test(nm) });
+      });
+      const reds = items.filter((i) => i.red);
+      const glb = items.filter((i) => /hood|cowl/i.test(i.at));
+      return { found: true, id: m.id, kind: m.kind, name: m.name, alive: !!m.alive,
+        x: num(m.pos ? m.pos.x : m.x), z: num(m.pos ? m.pos.z : m.z),
+        head_height_meshes: items.length,
+        procedural_red_bandana_boxes: reds.length,
+        forma_hood_meshes: glb.length,
+        double_headwear: !!(reds.length && glb.length),
+        crown_wrap_present: reds.some((i) => i.h_above_feet > 1.68 && i.h_above_feet < 1.80),
+        mesh_census: items.slice(0, 26) };
+    } catch (e) { return { found: null, err: String(e).slice(0, 150) }; }
+  };
+  /** §2 B/C as the fix actually defines it: the terrace walls, south parapet and gate posts
+   *  are now SOLID bands (World.buildSolids). Sampling the live isWalkable() at points
+   *  inside those bands is a direct before/after measurement — pre-fix they return true
+   *  (that is the "walks into the parapet / sinks" defect), post-fix false. */
+  window.__qaBands = () => {
+    try {
+      const w = G().world;
+      const PTS = [
+        { label: 'south-parapet-W', x: -10, z: 25.8, band: 'B(-21.85,-4.3, 24.9..26.7)' },
+        { label: 'south-parapet-E', x: 10, z: 25.8, band: 'B(4.3,21.85, 24.9..26.7)' },
+        { label: 'west-garden-wall', x: -21, z: 5, band: 'B(-21.85,-20.15, -16.85..26.85)' },
+        { label: 'east-garden-wall', x: 21, z: 5, band: 'B(20.15,21.85, -16.85..26.85)' },
+        { label: 'north-wall', x: 0, z: -16.1, band: 'B(-21.85,21.85, -16.85..-15.35)' },
+        { label: 'gate-post-E', x: 3.6, z: 28.0, band: 'B(3.1,4.1, 27.55..28.45)' },
+        { label: 'CONTROL-stair-corridor', x: 0, z: 25.8, band: 'the corridor the fix LEAVES open' },
+        { label: 'CONTROL-plaza', x: 0, z: 20, band: 'open terrace' },
+      ];
+      return PTS.map((p) => ({ label: p.label, x: p.x, z: p.z, band: p.band,
+        isWalkable: w && w.isWalkable ? !!w.isWalkable(p.x, p.z) : null,
+        heightAt: w && w.heightAt ? num(w.heightAt(p.x, p.z)) : null }));
+    } catch (e) { return { err: String(e).slice(0, 140) }; }
+  };
+  /** Sight-line obstruction, build-agnostic: cast the game's OWN raycaster through a
+   *  5x5 grid and count the rays that hit something BETWEEN the camera and the player,
+   *  above knee height. On the pre-fix build the board hangs at eye level dead-centre in
+   *  the arch, so the centre rays land on it a metre or two from the lens; the blocker
+   *  positions are recorded so the reader can see WHICH surface it was (the board is a
+   *  merged Kit.box, so there is no per-site mesh to hunt for — geometry probing is
+   *  best-effort only and reported as such). */
+  window.__qaOccl = () => {
+    try {
+      const g = window.__game, D = window.__WOW_DEBUG__;
+      const ray = g.combat && g.combat.ray;
+      const st = D.state();
+      const cam = st.camera, p = st.player;
+      const camToPlayer = Math.hypot(cam.x - p.x, cam.y - p.y, cam.z - p.z);
+      if (!ray || typeof ray.setFromCamera !== 'function') {
+        return { probe: 'unavailable', reason: 'no live THREE.Raycaster on game.combat.ray', cam_to_player_m: num(camToPlayer) };
+      }
+      const scene = g.scene;
+      let blocked = 0, total = 0; const hits = [];
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+        const nx = -0.8 + i * 0.4, ny = -0.8 + j * 0.4;                  // a 5x5 grid, centre included
+        total++;
+        try { ray.setFromCamera({ x: nx, y: ny }, g.camera); } catch (e) { continue; }
+        let hs = [];
+        try { hs = ray.intersectObject(scene, true) || []; } catch (e) { continue; }
+        if (hs.length > 8) hs = hs.slice(0, 8);                          // the nearest handful is enough
+        for (const h of hs) {
+          const pt = h.point; if (!pt) continue;
+          const dist = Math.hypot(pt.x - cam.x, pt.y - cam.y, pt.z - cam.z);
+          if (dist > camToPlayer - 0.55) continue;                      // at/behind the player: not in front
+          if (pt.y < p.y + 0.35) continue;                              // below the knee = ground/feet, not a sight-line block
+          const nm = (h.object && (h.object.name || (h.object.parent && h.object.parent.name))) || '';
+          blocked++;
+          hits.push({ ndc: [nx, ny], at: [num(pt.x), num(pt.y), num(pt.z)], dist_m: num(dist), through: String(nm).slice(0, 24) });
+          break;                                                        // one blocker per ray
+        }
+      }
+      return { probe: 'grid-5x5', cam_to_player_m: num(camToPlayer), rays_total: total, rays_blocked: blocked,
+        blocked_pct: Math.round((blocked / total) * 1000) / 10, blockers: hits.slice(0, 26) };
+    } catch (e) { return { probe: 'error', err: String(e).slice(0, 160) }; }
+  };
+  /** Deputy Willem's on-screen box AND whether anything is standing between the camera
+   *  and him: the §2 complaint is specifically that the board HIDES him, so "in bounds"
+   *  is not enough — the ray through his pixels has to reach him. */
   window.__qaWillem = () => {
     try {
-      const sp = window.__WOW_DEBUG__.npcScreenPos('willem');
+      const g = window.__game, D = window.__WOW_DEBUG__;
+      const sp = D.npcScreenPos('willem');
       if (!sp) return { willem: null };
       const inBounds = sp.inFront && sp.x > 0 && sp.x < 1280 && sp.y > 0 && sp.y < 720;
-      return { willem: { x: Math.round(sp.x), y: Math.round(sp.y), inFront: !!sp.inFront, in_bounds: inBounds } };
+      const npc = (D.npcs() || []).find((q) => q.id === 'willem') || null;
+      const out = { x: Math.round(sp.x), y: Math.round(sp.y), inFront: !!sp.inFront, in_bounds: inBounds };
+      const ray = g.combat && g.combat.ray;
+      if (npc && ray && typeof ray.setFromCamera === 'function' && sp.inFront) {
+        const cam = D.state().camera;
+        const gy = (g.world && g.world.heightAt) ? g.world.heightAt(npc.x, npc.z) : 1;
+        const wx = npc.x, wy = gy + 1.25, wz = npc.z;                 // his chest, not his feet
+        const dist = Math.hypot(cam.x - wx, cam.y - wy, cam.z - wz);
+        out.distance_m = num(dist);
+        ray.setFromCamera({ x: (sp.x / 1280) * 2 - 1, y: -((sp.y / 720) * 2 - 1) }, g.camera);
+        let hs = [];
+        try { hs = (ray.intersectObject(g.scene, true) || []).slice(0, 6); } catch (e) { /* skip */ }
+        let first = null;
+        for (const h of hs) {
+          const pt = h.point; if (!pt) continue;
+          const d = Math.hypot(cam.x - pt.x, cam.y - pt.y, cam.z - pt.z);
+          if (d > dist + 0.9) continue;                                // past him
+          first = { at: [num(pt.x), num(pt.y), num(pt.z)], dist_m: num(d), through: String((h.object && (h.object.name || (h.object.parent && h.object.parent.name))) || '').slice(0, 24) };
+          break;
+        }
+        out.first_hit = first;
+        out.occluded = !!(first && first.dist_m < dist - 0.5);
+      }
+      return { willem: out };
     } catch (e) { return { willem: null, err: String(e).slice(0, 120) }; }
   };
   /** live material/light palette (the water+lighting row's numeric before/after). */
@@ -528,6 +667,7 @@ function makeDriver(page) {
   d.ground = () => call('__qaGround');
   d.sign = () => call('__qaSign');
   d.willem = () => call('__qaWillem');
+  d.occl = () => call('__qaOccl');
   d.palette = () => call('__qaPalette');
   d.chat = () => call('__qaChat');
   d.dialogue = () => call('__qaDialogue');
@@ -536,6 +676,8 @@ function makeDriver(page) {
   d.pose = (x, z, fx, fz, pitch, dist) => call('__qaSetPose', x, z, fx, fz, pitch === undefined ? null : pitch, dist === undefined ? null : dist);
   d.cam = (yaw, pitch, dist) => call('__qaCamPose', yaw === undefined ? null : yaw, pitch === undefined ? null : pitch, dist === undefined ? null : dist);
   d.mobNear = (hint) => call('__qaMobNear', hint || null);
+  d.bands = () => call('__qaBands');
+  d.mobHead = (kind) => call('__qaMobHead', kind || null);
   d.mobById = (id) => call('__qaMobById', id);
   d.npc = (id) => call('__qaNpc', id);
   d.quests = () => call('__qaQuests');
@@ -610,16 +752,20 @@ BEAT_DEFS.sign = {
     return { start: { x: 0, z: 44 }, board: await ctx.d.sign(), willem: await ctx.d.willem() };
   },
   async act(ctx) {
-    const tr = [], cov = [], wim = [];
+    const tr = [], cov = [], wim = [], occ = [];
+    const occAt = async (label) => {
+      const o = await ctx.d.occl();
+      occ.push(Object.assign({ label, off: +ctx.rec.offset().toFixed(2), z: (await ctx.d.trace() || {}).z }, o || {}));
+    };
     const sample = async () => {
       const t = await ctx.d.trace(); if (t && !t.err) tr.push(t);
       const s = await ctx.d.sign(); if (s) cov.push(Object.assign({ off: +ctx.rec.offset().toFixed(2) }, s));
       const w = await ctx.d.willem(); if (w) wim.push(Object.assign({ off: +ctx.rec.offset().toFixed(2) }, w));
     };
-    await sample();
+    await sample(); await occAt('start-road-z44');
     // (1) northbound through the gate, re-aiming like a player steering on the road
     ctx.page.keyboard.down('KeyW');
-    let t0 = Date.now(), lastAim = 0, zStart = 44;
+    let t0 = Date.now(), lastAim = 0, zStart = 44; const probeZ = [34, 30, 26];
     while ((Date.now() - t0) / 1000 < 15) {
       const st = await ctx.d.state();
       const z = st && st.player ? st.player.z : null;
@@ -627,18 +773,22 @@ BEAT_DEFS.sign = {
       if (Date.now() - lastAim > 1600) { await ctx.d.aim(0, (z == null ? 20 : z) - 14); lastAim = Date.now(); }
       await ctx.advance(2, 4000);
       await sample();
+      if (z != null && probeZ.length && z <= probeZ[0]) { await occAt(`approach-z${probeZ.shift()}`); }
       if (z != null && z <= 21.4) break;
     }
     ctx.page.keyboard.up('KeyW');
     await ctx.advance(3);
     const passedAt = ctx.rec.offset();
+    await occAt('in-the-arch');
     // (2) hold the documented slam pose: plaza z=21 aiming at the arch (z=16)
     await ctx.d.pose(0, 21, 0, 16, 0.2, 8.0);
     await ctx.advance(6, 12000);
     const slamPose = { sign: await ctx.d.sign(), willem: await ctx.d.willem(), ground: await ctx.d.ground() };
+    await occAt('slam-pose-z21');
     const slamAt = ctx.rec.offset();
     await ctx.advance(4, 9000);
     await sample();
+    await occAt('slam-pose-hold');
     // (3) about-face and back out through the arch (the reverse corridor)
     await ctx.d.pose(0, 23, 0, 30, 0.2, 8.0);
     await ctx.advance(3);
@@ -647,82 +797,138 @@ BEAT_DEFS.sign = {
     while ((Date.now() - t1) / 1000 < 7) { await ctx.advance(2, 4000); await sample(); }
     ctx.page.keyboard.up('KeyW');
     await ctx.advance(2);
+    await occAt('back-on-road');
     const end = ctx.rec.offset();
-    const covNums = cov.map((c) => c.screen_coverage_pct).filter((v) => typeof v === 'number');
+    const keyOf = (k) => cov.map((c) => c.boards && c.boards[k] && c.boards[k].screen_coverage_pct).filter((v) => typeof v === 'number');
+    const distOf = (k) => cov.map((c) => c.boards && c.boards[k] && c.boards[k].cam_to_board_m).filter((v) => typeof v === 'number');
+    const slamBoards = (slamPose.sign && slamPose.sign.boards) || {};
+    const blockPct = occ.map((o) => o.blocked_pct).filter((v) => typeof v === 'number');
+    const slamOcc = occ.find((o) => o.label === 'slam-pose-z21') || occ[occ.length - 1];
+    const oldAt = slamBoards.old_board_f181f65 || {};
+    const newAt = slamBoards.new_board_f658ba7 || {};
+    const oldAll = keyOf('old_board_f181f65'), newAll = keyOf('new_board_f658ba7');
     return {
       marks: { start: Math.max(0, passedAt - 8), end, still: Math.min(end - 1, slamAt + 1) },
       notes: {
         route: 'road z44 → through arch → HOLD slam pose (0,21) aiming (0,16) → back out',
         trace_points: tr.length, trace: tr.slice(0, 140),
+        sight_line: occ,
+        blocked_pct_min: blockPct.length ? Math.min.apply(null, blockPct) : null,
+        blocked_pct_max: blockPct.length ? Math.max.apply(null, blockPct) : null,
+        blocked_pct_at_slam_pose: slamOcc ? slamOcc.blocked_pct : null,
+        slam_pose_blockers: slamOcc ? slamOcc.blockers : null,
         board_samples: cov.length,
-        board_found: cov.length ? cov[cov.length - 1].board_found : null,
-        coverage_pct_min: covNums.length ? Math.min.apply(null, covNums) : null,
-        coverage_pct_max: covNums.length ? Math.max.apply(null, covNums) : null,
-        coverage_pct_at_slam_pose: slamPose.sign && slamPose.sign.screen_coverage_pct,
-        cam_to_board_min_m: Math.min.apply(null, cov.map((c) => c.cam_to_board_m).filter((v) => typeof v === 'number').concat([Infinity])),
+        // Both authored boxes are projected at every sample in BOTH builds (see __qaSign),
+        // so the before/after pair is directly comparable and the numbers are checkable
+        // against src/world/Abbey.ts at each sha.
+        board_projection_note: 'coverage of the OLD board (f181f65 Abbey.ts:303, 3.6x1.5 at gy+3.2) and the NEW board (f658ba7 Abbey.ts:314, 3.4x1.1 at gy+4.7), projected from the live camera at each sample',
+        old_board_coverage_pct_at_slam_pose: oldAt.screen_coverage_pct,
+        new_board_coverage_pct_at_slam_pose: newAt.screen_coverage_pct,
+        old_board_coverage_pct_max_on_take: oldAll.length ? Math.max.apply(null, oldAll) : null,
+        new_board_coverage_pct_max_on_take: newAll.length ? Math.max.apply(null, newAll) : null,
+        old_board_centre_offset_px_at_slam: oldAt.centre_offset_px,
+        new_board_centre_offset_px_at_slam: newAt.centre_offset_px,
+        cam_to_old_board_min_m: distOf('old_board_f181f65').length ? +Math.min.apply(null, distOf('old_board_f181f65')).toFixed(2) : null,
+        slam_pose_camera: (slamPose.sign && slamPose.sign.camera) || null,
         slam_pose_probe: slamPose,
         willem_on_screen_samples: wim.filter((w) => w.willem && w.willem.in_bounds).length,
+        willem_occluded_samples: wim.filter((w) => w.willem && w.willem.occluded).length,
         willem_total_samples: wim.length,
+        willem_ray_samples: wim.filter((w) => w.willem && typeof w.willem.distance_m === 'number').length,
+        willem_slam_pose_ray: slamPose.willem && slamPose.willem.willem,
       },
     };
   },
 };
 
-// §2 parapet / wall walkway — traverse the terrace band and the east wall base.
+// §2 B/C — the terrace garden walls, the south parapet and the gate posts.
+//
+// The defect is "the walkway is not on the walkability map: the player walks into the
+// parapet, climbs a crenellation and sinks". The merged fix (f658ba7, World.buildSolids)
+// answers it by making those bands SOLID in isWalkable(). So this beat measures exactly
+// that, twice over:
+//   (1) a STATIC census — isWalkable() at points INSIDE each banded volume (the band
+//       extents are copied from the fix's own source, so the row is checkable by hand);
+//   (2) three real held-W walks INTO a band edge, including a CONTROL through the stair
+//       corridor the fix deliberately leaves open (|x| <= 4.3), so "blocked" cannot be
+//       confused with "the whole terrace became a wall".
+// Each walk also records the player's y trace, because the other half of the complaint is
+// sinking (y dropping below the terrace deck of 1.45 m), not just clipping.
 BEAT_DEFS.parapet = {
   feature: '§2 parapet / wall walkway',
   async prep(ctx) {
-    await ctx.d.pose(-9, 24.4, 9, 24.4, 0.22, 8.0);
+    // start inside the terrace, south of centre, facing the south parapet at x = -10
+    await ctx.d.pose(-10, 21, -10, 27, 0.24, 7.0);
     await ctx.advance(10);
-    return { entry: await ctx.d.ground() };
+    return { entry: await ctx.d.ground(), band_census_at_prep: await ctx.d.bands() };
   },
   async act(ctx) {
+    const census = await ctx.d.bands();
     const tr = [], ground = [];
-    const sample = async () => { const t = await ctx.d.trace(); if (t && !t.err) tr.push(t); const g = await ctx.d.ground(); if (g && !g.err) ground.push(Object.assign({ off: +ctx.rec.offset().toFixed(2) }, g)); };
-    await sample();
-    const legStart = [];
-    const walk = async (aimPt, secs, label) => {
-      await ctx.d.aim(aimPt[0], aimPt[1]);
-      await ctx.advance(2);
-      const s = await ctx.d.state();
-      legStart.push({ label, off: +ctx.rec.offset().toFixed(2),
-        at: s && s.player ? { x: +s.player.x.toFixed(1), z: +s.player.z.toFixed(1) } : null });
-      ctx.page.keyboard.down('KeyW');
-      const t0 = Date.now();
-      while ((Date.now() - t0) / 1000 < secs) { await ctx.advance(2, 4000); await sample(); }
-      ctx.page.keyboard.up('KeyW');
-      await ctx.advance(2);
-      await sample();
+    const sample = async () => {
+      const t = await ctx.d.trace(); if (t && !t.err) tr.push(t);
+      const g = await ctx.d.ground(); if (g && !g.err) ground.push(Object.assign({ off: +ctx.rec.offset().toFixed(2) }, g));
     };
-    await walk([9, 24.4], 7, 'east-along-terrace-band');
-    await walk([20.5, 6], 6, 'toward-east-wall-band');
-    await walk([0, 26.8], 4, 'back-west-to-stair-mouth');
+    await sample();
+    // axis 'z' → walking +z into a band whose near edge is `edge`; 'x' → walking -x.
+    const attempts = [];
+    const walkAt = async (spec) => {
+      await ctx.d.pose(spec.from[0], spec.from[1], spec.aim[0], spec.aim[1], 0.24, 7.0);
+      await ctx.advance(3, 9000);
+      await sample();
+      const s0 = await ctx.d.state();
+      const p0 = s0 && s0.player ? s0.player : null;
+      const start = p0 ? { x: +p0.x.toFixed(2), z: +p0.z.toFixed(2), y: +p0.y.toFixed(2) } : null;
+      ctx.page.keyboard.down('KeyW');
+      const t0 = Date.now(); const local = [];
+      while ((Date.now() - t0) / 1000 < spec.secs) {
+        await ctx.advance(2, 4000); await sample();
+        const s = await ctx.d.state();
+        const gl = ground.length ? ground[ground.length - 1] : null;   // __qaGround carries isWalkable
+        if (s && s.player) local.push({ z: +s.player.z.toFixed(2), x: +s.player.x.toFixed(2), y: +s.player.y.toFixed(2), wk: gl ? gl.isWalkable : undefined });
+      }
+      ctx.page.keyboard.up('KeyW');
+      await ctx.advance(2); await sample();
+      const along = local.map((p) => (spec.axis === 'z' ? p.z : -p.x));
+      const maxAlong = along.length ? Math.max.apply(null, along) : null;
+      const ys = local.map((p) => p.y);
+      attempts.push({
+        label: spec.label, band: spec.band, from: spec.from, aims_at: spec.aim, edge: spec.edge, axis: spec.axis,
+        start, furthest_along: maxAlong,
+        crossed_the_edge: (maxAlong != null && maxAlong >= spec.edge),
+        margin_m: maxAlong != null ? +(maxAlong - spec.edge).toFixed(2) : null,
+        min_y_in_walk: ys.length ? Math.min.apply(null, ys) : null,
+        isWalkable_false_at_player: local.filter((p) => p.wk === false).length,
+        trace: local.slice(0, 40),
+      });
+    };
+    await walkAt({ label: 'A: into south parapet (x -10)', band: 'B(-21.85,-4.3, 24.9..26.7)',
+      from: [-10, 21], aim: [-10, 27], edge: 24.9, axis: 'z', secs: 5.5 });
+    await walkAt({ label: 'B: into west garden wall (z 5)', band: 'B(-21.85,-20.15, -16.85..26.85)',
+      from: [-18, 5], aim: [-22, 5], edge: 20.15, axis: 'x', secs: 5 });
+    await walkAt({ label: 'C: CONTROL stair corridor (x 0)', band: 'the corridor the fix LEAVES open (|x| <= 4.3)',
+      from: [0, 20], aim: [0, 27], edge: 24.9, axis: 'z', secs: 5.5 });
     const end = ctx.rec.offset();
-    // traverse distance + stuck windows (movement <0.25 m across a 2 s window)
-    let dist = 0;
-    for (let i = 1; i < tr.length; i++) dist += Math.hypot(tr[i].x - tr[i - 1].x, tr[i].z - tr[i - 1].z);
-    const stuck = [];
-    const winMs = 2000;
-    for (let i = 0; i < tr.length; i++) {
-      const later = tr.filter((p) => p.t - tr[i].t <= winMs / 1000);
-      if (!later.length) continue;
-      const last = later[later.length - 1];
-      const moved = Math.hypot(last.x - tr[i].x, last.z - tr[i].z);
-      if (last.t - tr[i].t > 1.6 && moved < 0.25) stuck.push({ off: +tr[i].t.toFixed(1), moved_m: +moved.toFixed(2), at: [+tr[i].x.toFixed(1), +tr[i].z.toFixed(1)] });
-    }
+    const ys = tr.map((t) => t.y);
     const gaps = ground.map((g) => g.gap).filter((v) => typeof v === 'number');
+    const inside = (Array.isArray(census) ? census : []).filter((p) => !/CONTROL/.test(p.label));
     return {
-      marks: { start: 0, end, still: Math.min(end - 1, (legStart[1] ? legStart[1].off : 4) + 2) },
+      marks: { start: 0, end, still: Math.min(end - 1, (attempts[0] ? 5 : 4)) },
       notes: {
-        legs: legStart, trace_points: tr.length, trace: tr.slice(0, 150),
-        metres_traversed: +dist.toFixed(2),
-        stuck_windows: stuck.slice(0, 12), stuck_window_count: stuck.length,
-        player_y_min: tr.length ? Math.min.apply(null, tr.map((t) => t.y)) : null,
-        player_y_max: tr.length ? Math.max.apply(null, tr.map((t) => t.y)) : null,
+        band_census: census,
+        census_points_inside_bands: inside.length,
+        census_walkable_inside_bands: inside.filter((p) => p.isWalkable === true).length,
+        census_control_walkable: (Array.isArray(census) ? census : []).filter((p) => /CONTROL/.test(p.label) && p.isWalkable === true).length,
+        walks: attempts,
+        walks_into_a_band: attempts.slice(0, 2).filter((a) => a.crossed_the_edge).length,
+        control_reached: !!(attempts[2] && attempts[2].crossed_the_edge),
+        trace_points: tr.length, trace: tr.slice(0, 120),
+        player_y_min: ys.length ? Math.min.apply(null, ys) : null,
+        player_y_max: ys.length ? Math.max.apply(null, ys) : null,
+        deck: 1.45,
+        sank_below_deck_samples: ys.filter((v) => v < 1.0).length,
         gap_to_floor_min: gaps.length ? +Math.min.apply(null, gaps).toFixed(3) : null,
         gap_to_floor_max: gaps.length ? +Math.max.apply(null, gaps).toFixed(3) : null,
-        isWalkable_false_samples: ground.filter((g) => g.isWalkable === false).length,
-        ground_samples: ground.slice(0, 60),
       },
     };
   },
@@ -941,6 +1147,78 @@ BEAT_DEFS.silhouette = {
         auto_attack: st1 && st1.combat ? st1.combat.autoAttack : null,
         moving_samples: tr.filter((t) => t.moving).length, trace_points: tr.length, trace: tr.slice(0, 120),
         rear_view_camera: tr.length ? tr[0].cam : null,
+      },
+    };
+  },
+};
+
+// MAIN-SIDE P1 (coordinator request, msg_3f983694a090): Defias double headwear.
+// d0adb46 merged the Forma hood for defias_thug / garrick_padfoot but Enemy.ts still passes
+// `bandana`, so Human.ts:146-148 draws the three procedural boxes UNDER the hood. Filmed on
+// the shipping tree: a close head-on hold (the still), then five orbit stops and a strafe
+// walk-past so the crown wrap at y1.73 is unambiguous rather than a single-frame artifact.
+BEAT_DEFS.defias = {
+  feature: 'main-side P1: Defias double headwear (procedural bandana under the Forma hood)',
+  async prep(ctx) {
+    let mob = await ctx.d.mobNear('defias_thug');
+    if (!mob || !mob.found) mob = await ctx.d.mobNear('garrick_padfoot');
+    if (!mob || !mob.found) return { mob, framed: false };
+    await ctx.d.frame(mob.id);
+    // close head-on: player 1.3 m off its hip, camera pulled in and lifted over the shoulder
+    await ctx.d.pose(mob.x + 1.3, mob.z + 0.5, mob.x, mob.z, 0.26, 1.9);
+    await ctx.advance(12);
+    return { mob, framed: true, head_at_prep: await ctx.d.mobHead(mob.kind),
+      camera: (await ctx.d.state() || {}).camera };
+  },
+  async act(ctx) {
+    const mob = (ctx.prepResult || {}).mob;
+    const num2 = (v) => (typeof v === 'number' && isFinite(v) ? +v.toFixed(2) : null);
+    if (!mob || !mob.found) return { marks: { start: 0, end: ctx.rec.offset() }, notes: { no_mob: true, mob } };
+    const stops = [];
+    const shoot = async (label, px, pz, pitch, dist) => {
+      await ctx.d.pose(px, pz, mob.x, mob.z, pitch, dist);
+      await ctx.advance(3, 10000);
+      const head = await ctx.d.mobHead(mob.kind);
+      const st = await ctx.d.state();
+      const cam = st && st.camera;
+      stops.push({ label, off: +ctx.rec.offset().toFixed(2), player: { x: +(px).toFixed(1), z: +(pz).toFixed(1) },
+        camera: cam ? { x: num2(cam.x), y: num2(cam.y), z: num2(cam.z), to_mob_m: num2(Math.hypot(cam.x - mob.x, cam.y - 1.7, cam.z - mob.z)) } : null,
+        head });
+    };
+    // (1) the head-on close-up: this is the frame the still comes from
+    await shoot('head-on close-up', mob.x + 1.3, mob.z + 0.5, 0.26, 1.9);
+    const holdAt = ctx.rec.offset();
+    await ctx.advance(6, 15000);
+    await shoot('head-on hold', mob.x + 1.3, mob.z + 0.5, 0.26, 1.9);
+    // (2) five orbit stops at 2.4 m so the crown wrap reads from several angles
+    for (const deg of [60, 120, 180, 240, 300]) {
+      const a = deg * Math.PI / 180;
+      await shoot(`orbit ${deg}deg`, mob.x + Math.sin(a) * 2.4, mob.z + Math.cos(a) * 2.4, 0.22, 2.6);
+      await ctx.advance(2, 8000);
+    }
+    // (3) strafe past it: parallax across the frame is what makes an overlapping
+    //     crown-wrap-vs-hood read obvious rather than a single-angle illusion
+    await ctx.d.pose(mob.x - 2.6, mob.z + 1.2, mob.x, mob.z, 0.22, 2.6);
+    await ctx.advance(3, 10000);
+    ctx.page.keyboard.down('KeyD');
+    const t0 = Date.now(); const live = [];
+    while ((Date.now() - t0) / 1000 < 3.5) { await ctx.advance(2, 6000); live.push({ off: +ctx.rec.offset().toFixed(2), head: await ctx.d.mobHead(mob.kind) }); }
+    ctx.page.keyboard.up('KeyD');
+    await ctx.advance(2);
+    await shoot('after walk-past', mob.x + 0.4, mob.z - 2.8, 0.22, 2.6);
+    const censuses = [].concat(stops.map((s) => s.head), live.map((l) => l.head)).filter((h) => h && h.found);
+    return {
+      marks: { start: 0, end: ctx.rec.offset(), still: Math.min(ctx.rec.offset() - 1, holdAt) },
+      notes: {
+        subject: mob, why_this_take: 'head-on close-up, then 5 orbit stops and a strafe past; every stop re-runs the head-height mesh census',
+        orbit_stops: stops, strafe_samples: live.slice(0, 14),
+        samples_with_census: censuses.length,
+        double_headwear_in_any_sample: censuses.some((h) => h.double_headwear),
+        procedural_red_bandana_box_counts: censuses.map((h) => h.procedural_red_bandana_boxes),
+        forma_hood_mesh_counts: censuses.map((h) => h.forma_hood_meshes),
+        crown_wrap_y_band_present: censuses.some((h) => h.crown_wrap_present),
+        closest_camera_to_mob_m: Math.min.apply(null, stops.map((s) => s.camera && s.camera.to_mob_m).filter((v) => typeof v === 'number').concat([99])),
+        head_mesh_census_first_sample: censuses.length ? censuses[0].mesh_census : null,
       },
     };
   },
@@ -1292,6 +1570,7 @@ BEAT_DEFS.loot3 = {
       }
       const ctx = { page, context, d, advance, rec: null };
       out.prep = await def.prep(ctx);
+      ctx.prepResult = out.prep;                       // beats may need what prep discovered (e.g. which mob id)
       const rec = await startRec(page, context, name);
       ctx.rec = rec; out.rec = rec;
       const res = await def.act(ctx);
@@ -1350,7 +1629,7 @@ BEAT_DEFS.loot3 = {
         }
       }
       out.beat_wall_s = +((Date.now() - bStart) / 1000).toFixed(1);
-      fs.writeFileSync(path.join(OUT, `beat_${name}.json`), JSON.stringify({ beat: name, build: ready.build, url: URL_, out }, (x, k, v) => (k === 'rec' ? undefined : v), 2));
+      fs.writeFileSync(path.join(OUT, `beat_${name}.json`), JSON.stringify({ beat: name, build: ready.build, url: URL_, out }, (k, v) => (k === "rec" ? undefined : v), 2));
       if (out.ok) anyOk++;
     } catch (e) {
       out.ok = false; out.error = String((e && e.stack) || e).slice(0, 400);
@@ -1358,7 +1637,7 @@ BEAT_DEFS.loot3 = {
       out.beat_wall_s = +((Date.now() - bStart) / 1000).toFixed(1);
       try { if (out.rec) { const capd = await stopRec(out.rec); out.capture = captureFps(capd); fs.rmSync(capd.dir, { recursive: true, force: true }); } } catch (e2) { /* gone */ }
       delete out.rec;
-      try { fs.writeFileSync(path.join(OUT, `beat_${name}.json`), JSON.stringify({ beat: name, build: ready.build, url: URL_, out }, (x, k, v) => (k === 'rec' ? undefined : v), 2)); } catch (e3) { /* telemetry.json still has it */ }
+      try { fs.writeFileSync(path.join(OUT, `beat_${name}.json`), JSON.stringify({ beat: name, build: ready.build, url: URL_, out }, (k, v) => (k === "rec" ? undefined : v), 2)); } catch (e3) { /* telemetry.json still has it */ }
     }
     try { await page.evaluate(() => { const w = document.querySelector('#loot-window'); if (w) w.classList.add('hidden'); const g = document.getElementById('dialogue'); if (g) g.classList.add('hidden'); }).catch(() => {}); } catch (e) { /* ignore */ }
     delete out.rec;

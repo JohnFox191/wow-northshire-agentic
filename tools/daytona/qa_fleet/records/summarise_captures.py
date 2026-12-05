@@ -13,7 +13,7 @@ prints:
     python3 tools/daytona/qa_fleet/records/summarise_captures.py \
         [--root playtests/round3/qa-fleet/records] [--results /tmp/opencode/qa3rec]
 
-It never invents a number: a metric that the capture did not produce prints `unmeasured`.
+It never invents a number: a metric the capture did not produce prints `unmeasured`.
 """
 from __future__ import annotations
 
@@ -21,83 +21,119 @@ import argparse
 import json
 from pathlib import Path
 
-# leg dir -> (feature key, sha, leg kind)  — the pairing the INDEX row quotes
+# leg dir -> (sha, what that leg is in the pair)
 LEGS = {
-    "before-cam": ("f181f65", "before: camera/collision/Info-channel fixes NOT yet merged"),
-    "main-cam": ("f658ba7", "origin/main with fix-camera-collision-ui merged (AFTER for §2 sign/parapet, §6 notice)"),
-    "main-visual": ("f658ba7", "origin/main f658ba7 (BEFORE for §3, §4, §5 water, §5 interior)"),
-    "mine-after": ("746313f", "mine-walk-r3 tip (AFTER §2 Echo Ridge)"),
-    "atmo-after": ("fc1326a", "world-atmosphere-water tip (AFTER §5 water/lighting)"),
-    "chars-after": ("3cdbeec", "art-forma-characters tip (AFTER §4 silhouettes)"),
-    "interior-after": ("29a638a", "abbey-interior-kit tip (AFTER §5 interior)"),
+    "before-cam": ("f181f65", "BEFORE §2 sign, §2 parapet, §6 notice (pre fix-camera-collision-ui)"),
+    "main-cam": ("f658ba7", "AFTER §2 sign/parapet + §6 notice (merge with the fix); BEFORE §2 mine, §1 loot"),
+    "main-visual": ("f658ba7", "BEFORE §3 quest flow, §4 silhouettes, §5 water, §5 interior"),
+    "main-defias": ("0bb2929", "BEFORE record of the main-side double-headwear P1 (fix pending)"),
+    "mine-after": ("746313f", "AFTER §2 Echo Ridge (mine-walk-r3 tip)"),
+    "atmo-after": ("fc1326a", "AFTER §5 water/lighting (world-atmosphere-water tip)"),
+    "chars-after": ("3cdbeec", "AFTER §4 silhouettes (art-forma-characters tip, merged at d0adb46)"),
+    "interior-after": ("29a638a", "AFTER §5 interior (abbey-interior-kit tip)"),
 }
 
-# per-beat "what the motion proves" line, built only from fields the capture wrote
+
 def motion_line(beat: str, b: dict) -> str:
+    """One line per capture, built ONLY from the fields this beat actually wrote."""
     n = b.get("notes") or {}
+
     def g(k, d="unmeasured"):
         v = n.get(k, d)
         return d if v is None else v
+
     if beat == "sign":
-        cov = n.get("coverage_pct_at_slam_pose", "unmeasured")
-        return (f"held-W approach z44->arch and a hold at the slam pose (0,21): gate board covers "
-                f"{cov}% of the 1280x720 viewport there (range {g('coverage_pct_min')}–{g('coverage_pct_max')}% over "
-                f"{g('board_samples', 'n')} samples), camera-to-board min {g('cam_to_board_min_m')} m, "
-                f"Deputy Willem on screen in {g('willem_on_screen_samples')}/{g('willem_total_samples')} samples")
+        return ("held-W approach z44 -> through the arch -> HOLD the slam pose (0,21) aiming (0,16) -> back out: "
+                f"sight line {g('blocked_pct_at_slam_pose')}% blocked by geometry at that pose "
+                f"(range {g('blocked_pct_min')}-{g('blocked_pct_max')}% across the take, 5x5 ray grid through the "
+                f"game's own raycaster). OLD board (f181f65 Abbey.ts:303, 3.6x1.5 at gy+3.2) projects to "
+                f"{g('old_board_coverage_pct_at_slam_pose')}% of the 1280x720 frame there "
+                f"(max {g('old_board_coverage_pct_max_on_take')}% on the take); NEW board (f658ba7 Abbey.ts:314, "
+                f"3.4x1.1 at gy+4.7) to {g('new_board_coverage_pct_at_slam_pose')}% (max "
+                f"{g('new_board_coverage_pct_max_on_take')}%). Deputy Willem on screen in "
+                f"{g('willem_on_screen_samples')}/{g('willem_total_samples')} samples, ray to him blocked in "
+                f"{g('willem_occluded_samples')}")
     if beat == "parapet":
-        return (f"three held-W legs on the terrace/wall band traversed {g('metres_traversed')} m with "
-                f"{g('stuck_window_count')} stuck windows (>2 s under 0.25 m); player y {g('player_y_min')}–{g('player_y_max')} m, "
-                f"gap to heightAt {g('gap_to_floor_min')}–{g('gap_to_floor_max')} m")
+        return ("live `world.isWalkable()` census at points INSIDE the solid bands the fix declares "
+                f"(World.buildSolids): {g('census_walkable_inside_bands')}/{g('census_points_inside_bands')} in-band "
+                f"points walkable, {g('census_control_walkable')}/2 control points walkable; then three real held-W "
+                f"walks - {g('walks_into_a_band')}/2 band walks crossed the band edge, control corridor reached="
+                f"{g('control_reached')}; player y min {g('player_y_min')} m against the 1.45 m terrace deck, "
+                f"{g('sank_below_deck_samples')} samples below 1.0 m")
     if beat == "mine":
-        return (f"continuous walk entrance->drift->chamber: {g('waypoints_reached')}/{g('waypoints_total')} waypoints reached, "
-                f"chamber_reached={g('chamber_reached')}, {g('metres_walked')} m, max y-jump {g('max_step_y_jump_m')} m")
+        return ("closed-loop real-keyboard walk entrance->drift->chamber: "
+                f"{g('waypoints_reached')}/{g('waypoints_total')} waypoints reached, chamber_reached="
+                f"{g('chamber_reached')}, {g('metres_walked')} m, max step y-jump {g('max_step_y_jump_m')} m")
     if beat == "quest":
-        return (f"accept A Threat Within -> turn in to McBride -> Kobold Camp Cleanup in his offer list: "
-                f"kobold_offer_present={g('kobold_offer_present')} at level {g('level_after')} (start level {g('start_level')}, "
-                f"xp {json.dumps(n.get('xp_after'))}); offers seen: {str(g('offer_rows'))[:90]!r}")
+        return ("accept A Threat Within -> complete -> turn in to McBride -> re-open his offer list: "
+                f"kobold_offer_present={g('kobold_offer_present')} at level {g('level_after')} (started level "
+                f"{g('start_level')}, xp {json.dumps(n.get('xp_after'))}); offer rows seen: "
+                f"{str(g('offer_rows'))[:90]!r}")
     if beat == "silhouette":
-        return (f"rear-view idle -> held-W walk -> Tab-target auto-attack: swing_happened={g('swing_happened')}, "
-                f"fighting samples {g('fighting_samples')}, damageDealt {g('damage_dealt_start')}->{g('damage_dealt_end')}, "
-                f"anim labels {json.dumps(n.get('anim_label_histogram'))}")
+        return ("rear-view idle -> held-W walk -> Tab-target auto-attack: swing_happened="
+                f"{g('swing_happened')}, fighting samples {g('fighting_samples')}, damageDealt "
+                f"{g('damage_dealt_start')}->{g('damage_dealt_end')}, anim labels "
+                f"{json.dumps(n.get('anim_label_histogram'))}")
     if beat == "water":
         meshes = n.get("water_mesh_found") or []
         return (f"locked-pose pans at the bridge and the falls ({'; '.join(p['label'] for p in n.get('pans', []))}); "
-                f"live water meshes {meshes}, palette {json.dumps((n.get('palette_at_falls') or {}).get('meshes'))[:120]}")
+                f"live water meshes {meshes}, palette "
+                f"{json.dumps((n.get('palette_at_falls') or {}).get('meshes'))[:140]}")
     if beat == "interior":
         cen = n.get("interior_census") or {}
-        return (f"nave walk {g('nave_metres_walked')} m then pans {'/'.join(p['label'] for p in n.get('pans', []))}: "
-                f"interior named-mesh census {json.dumps(cen.get('named'))}, lights {cen.get('lights')} "
-                f"(point/spot {cen.get('sconce_lights')}), nave height {cen.get('height_at_nave_centre')}")
+        return (f"nave walk {g('nave_metres_walked')} m then pans "
+                f"{'/'.join(p['label'] for p in n.get('pans', []))}: interior named-mesh census "
+                f"{json.dumps(cen.get('named'))}, lights {cen.get('lights')} (point/spot "
+                f"{cen.get('sconce_lights')}), nave floor height {cen.get('height_at_nave_centre')}")
     if beat == "notice":
-        return (f"governor notice then forced setTier(minimal/full) then Info-tab click: tabs present "
-                f"{n.get('tabs_present')}, Auto-quality visible on the ALL tab={g('auto_quality_visible_on_all')}, "
-                f"info_tab_present={g('info_tab_present')}, lines matching Auto-quality while on ALL: "
-                f"{json.dumps(n.get('notice_lines_in_all'))[:110]}")
+        return ("watched for the governor's OWN downgrade, then forced setTier(minimal/full) through the live "
+                f"API, then clicked the Info tab: tabs present {n.get('tabs_present')}, Auto-quality text visible "
+                f"while the ALL tab is up={g('auto_quality_visible_on_all')}, info_tab_present="
+                f"{g('info_tab_present')}, visible-on-info={g('auto_quality_visible_on_info')}, lines matching "
+                f"Auto-quality in the ALL view: {json.dumps(n.get('notice_lines_in_all'))[:120]}")
     if beat == "loot3":
         s = n.get("summary") or {}
         att = n.get("attempts") or []
-        opened = ",".join("open" if a.get("window_opened") else ("oob" if not a.get("in_bounds") else ("SILENT-DROP" if a.get("silent_drop") else ("said-Empty" if a.get("said_empty") else "no-response"))) for a in att)
-        silent = s.get("silent_dropped_clicks", s.get("dropped_clicks", "unmeasured"))
-        return (f"real kill ({json.dumps((n.get('kill') or {}).get('real_damage_applied'))} dmg applied) then 3 consecutive corpse clicks "
-                f"[{opened}]: {s.get('windows_opened', 'unmeasured')}/{s.get('in_bounds_attempts', 'unmeasured')} in-bounds attempts opened the "
-                f"window, silent drops {silent}, said-empty {s.get('said_empty_count', 'unmeasured')}, "
-                f"first_attempt_opened={s.get('first_attempt_opened')}, E-key control visible="
-                f"{((n.get('control_e_key') or {}).get('visible'))}")
+        opened = ",".join(
+            "open" if a.get("window_opened") else ("oob" if not a.get("in_bounds")
+                                                   else ("SILENT-DROP" if a.get("silent_drop")
+                                                         else ("said-Empty" if a.get("said_empty") else "no-response")))
+            for a in att)
+        return (f"real kill ({json.dumps((n.get('kill') or {}).get('real_damage_applied'))} dmg applied) then 3 "
+                f"consecutive corpse clicks [{opened}]: {s.get('windows_opened', 'unmeasured')}/"
+                f"{s.get('in_bounds_attempts', 'unmeasured')} in-bounds attempts opened the window, silent drops "
+                f"{s.get('silent_dropped_clicks', s.get('dropped_clicks', 'unmeasured'))}, said-empty "
+                f"{s.get('said_empty_count', 'unmeasured')}, first_attempt_opened={s.get('first_attempt_opened')}, "
+                f"E-key control visible={((n.get('control_e_key') or {}).get('visible'))}")
+    if beat == "defias":
+        return ("head-on close-up of a live Defias thug, 5 orbit stops and a strafe past, with a head-height mesh "
+                f"census at every stop: double_headwear in any sample={g('double_headwear_in_any_sample')}, "
+                f"procedural red bandana boxes {n.get('procedural_red_bandana_box_counts')}, Forma hood meshes "
+                f"{n.get('forma_hood_mesh_counts')}, crown-wrap y-band present={g('crown_wrap_present')}, closest "
+                f"camera-to-mob {g('closest_camera_to_mob_m')} m, subject "
+                f"{json.dumps((n.get('subject') or {}).get('kind'))}")
     return f"beat {beat}: {len(json.dumps(n))} bytes of telemetry"
 
 
 def verdict_inputs(beat: str, b: dict) -> dict:
     n = b.get("notes") or {}
     if beat == "sign":
-        cov = n.get("coverage_pct_at_slam_pose")
-        willem_ok = (n.get("willem_on_screen_samples") or 0) > 0
-        return {"coverage_pct_at_slam_pose": cov, "willem_on_screen": willem_ok,
-                "board_found": n.get("board_found"),
-                "rule": "FIXED if the board covers < ~8 % of the frame at the slam pose AND Willem is on screen"}
+        return {"blocked_pct_at_slam_pose": n.get("blocked_pct_at_slam_pose"),
+                "old_board_coverage_pct_at_slam_pose": n.get("old_board_coverage_pct_at_slam_pose"),
+                "new_board_coverage_pct_at_slam_pose": n.get("new_board_coverage_pct_at_slam_pose"),
+                "willem_on_screen_samples": n.get("willem_on_screen_samples"),
+                "willem_occluded_samples": n.get("willem_occluded_samples"),
+                "rule": "FIXED if the sight line at the slam pose is (near-)unblocked and the board the build "
+                        "actually wears projects to a small fraction of the frame with Willem on screen"}
     if beat == "parapet":
-        return {"metres_traversed": n.get("metres_traversed"), "stuck_windows": n.get("stuck_window_count"),
-                "gap_to_floor_min": n.get("gap_to_floor_min"),
-                "rule": "FIXED if the route traverses without a >2 s stuck window and y stays on the deck datum"}
+        return {"census_walkable_inside_bands": n.get("census_walkable_inside_bands"),
+                "census_points_inside_bands": n.get("census_points_inside_bands"),
+                "census_control_walkable": n.get("census_control_walkable"),
+                "walks_into_a_band": n.get("walks_into_a_band"), "control_reached": n.get("control_reached"),
+                "player_y_min": n.get("player_y_min"), "sank_below_deck_samples": n.get("sank_below_deck_samples"),
+                "rule": "FIXED if no in-band point is walkable, the two control points stay walkable, and neither "
+                        "held-W walk crosses a band edge; the defect shows as in-band points walkable AND a walk "
+                        "that crosses the edge"}
     if beat == "mine":
         return {"waypoints_reached": n.get("waypoints_reached"), "waypoints_total": n.get("waypoints_total"),
                 "chamber_reached": n.get("chamber_reached"), "max_step_y_jump_m": n.get("max_step_y_jump_m"),
@@ -105,32 +141,42 @@ def verdict_inputs(beat: str, b: dict) -> dict:
     if beat == "quest":
         return {"kobold_offer_present": n.get("kobold_offer_present"), "level_after": n.get("level_after"),
                 "q1_done": n.get("q1_done"),
-                "rule": "FIXED if the offer is present while the recorded level is still 1"}
+                "rule": "FIXED if the kobold offer is present while the recorded level is still 1"}
     if beat == "silhouette":
         return {"swing_happened": n.get("swing_happened"), "fighting_samples": n.get("fighting_samples"),
                 "anim_histogram": n.get("anim_label_histogram"),
-                "rule": "read the SILHOUETTE off the frames (pauldrons/sword/shield); motion only proves idle/walk/swing states exist"}
+                "rule": "read the SILHOUETTE off the frames (pauldrons/sword/shield); the motion only proves the "
+                        "idle/walk/swing states exist"}
     if beat == "water":
         return {"palette_meshes": sorted(((n.get("palette_at_falls") or {}).get("meshes") or {}).keys()),
                 "water_mesh_found": n.get("water_mesh_found"),
-                "rule": "FIXED if the water palette reads azure/blue (not grey-green) and the falls read as layered water + foam"}
+                "rule": "FIXED if the water palette reads azure/blue (not grey-green) and the falls read as "
+                        "layered water + foam"}
     if beat == "interior":
         cen = n.get("interior_census") or {}
         return {"named_census": cen.get("named"), "sconce_lights": cen.get("sconce_lights"),
-                "rule": "FIXED if floor reads as flagstone, pews/altar visible, and sconces are lit"}
+                "rule": "FIXED if the floor reads as flagstone, pews/altar are visible and sconces are lit"}
     if beat == "notice":
         return {"auto_quality_visible_on_all": n.get("auto_quality_visible_on_all"),
                 "info_tab_present": n.get("info_tab_present"),
                 "auto_quality_visible_on_info": n.get("auto_quality_visible_on_info"),
-                "rule": "FIXED if info_tab_present and the notice is NOT visible while the All tab is up"}
+                "rule": "FIXED if info_tab_present is true and the notice is NOT visible while the All tab is up"}
     if beat == "loot3":
         s = n.get("summary") or {}
         return {"in_bounds_attempts": s.get("in_bounds_attempts"), "windows_opened": s.get("windows_opened"),
                 "silent_dropped_clicks": s.get("silent_dropped_clicks", s.get("dropped_clicks")),
                 "said_empty_count": s.get("said_empty_count"),
                 "first_attempt_opened": s.get("first_attempt_opened"),
-                "rule": "FIXED if every in-bounds attempt opened a window or SAID something (silent drop = NOT FIXED); "
-                        "a looted corpse answering 'Empty.' is shipped behaviour, not a defect"}
+                "rule": "FIXED if every in-bounds attempt opened a window or SAID something (a silent drop is "
+                        "NOT FIXED); a looted corpse answering 'Empty.' is shipped behaviour, not a defect"}
+    if beat == "defias":
+        return {"double_headwear_in_any_sample": n.get("double_headwear_in_any_sample"),
+                "procedural_red_bandana_box_counts": n.get("procedural_red_bandana_box_counts"),
+                "forma_hood_mesh_counts": n.get("forma_hood_mesh_counts"),
+                "crown_wrap_present": n.get("crown_wrap_present"),
+                "closest_camera_to_mob_m": n.get("closest_camera_to_mob_m"),
+                "rule": "NOT FIXED while a sample shows procedural bandana boxes AND a Forma hood mesh at the "
+                        "same time; the orbit stops exist so the crown wrap cannot be a one-angle artifact"}
     return {}
 
 
@@ -141,6 +187,7 @@ def main() -> int:
     a = ap.parse_args()
     root = Path(a.root)
 
+    # leg -> admissible, straight from the fleet result rows (the lane's only gate)
     admissible: dict[str, bool] = {}
     for rf in sorted(Path(a.results).glob("**/results.json")):
         try:
@@ -154,32 +201,35 @@ def main() -> int:
                 admissible[nm] = bool(sa.get("match")) and not row.get("error")
 
     rows, verdicts = [], {}
-    for leg in sorted(p for p in root.iterdir() if p.is_dir()):
-        if leg.name in ("pairs",) or leg.name.startswith("_"):
+    legs = [p for p in sorted(root.iterdir()) if p.is_dir() and p.name not in ("pairs",) and not p.name.startswith("_")]
+    for leg in legs:
+        # a leg may still be sitting in the fleet's <out>/artifacts/ drop (collect_legs.sh flattens it)
+        cand = [leg / "telemetry.json", leg / "artifacts" / "telemetry.json"]
+        tfile = next((c for c in cand if c.is_file()), None)
+        if not tfile:
             continue
-        tfile = leg / "telemetry.json"
-        if not tfile.is_file():
-            continue
+        base = tfile.parent
         t = json.loads(tfile.read_text())
         sha, kind = LEGS.get(leg.name, (t.get("page_build") or "?", "unmapped leg"))
         for beat, b in (t.get("beats") or {}).items():
-            bf = leg / f"beat_{beat}.json"
+            bf = base / f"beat_{beat}.json"
             if bf.is_file():
                 try:
                     b = {**b, **json.loads(bf.read_text()).get("out", {})}
                 except Exception:
                     pass
             v = b.get("verify") or {}
-            mp4 = f"{leg.name}/{beat}.mp4"
+            mp4 = base / f"{beat}.mp4"
             rows.append({
                 "feature": b.get("feature", beat), "beat": beat, "leg": leg.name, "sha": sha, "leg_kind": kind,
-                "page_build": t.get("page_build"), "served_assert_admissible": admissible.get(t.get("sandbox") or leg.name, "unmatched-row"),
-                "mp4": mp4 if (root / mp4).is_file() else None,
+                "page_build": t.get("page_build"),
+                "served_assert_admissible": admissible.get(leg.name, "unmatched-row"),
+                "mp4": str(mp4.relative_to(root)) if mp4.is_file() else None,
                 "bytes": v.get("size_bytes"), "duration_s": v.get("duration_s"),
                 "codec": v.get("codec"), "pix_fmt": v.get("pix_fmt"), "audio": b.get("audio"),
                 "fps_capture": (b.get("capture") or {}).get("fps_capture"),
-                "sheet": f"{leg.name}/{beat}_sheet.jpg" if (root / f"{leg.name}/{beat}_sheet.jpg").is_file() else None,
-                "still": f"{leg.name}/{beat}_still.jpg" if (root / f"{leg.name}/{beat}_still.jpg").is_file() else None,
+                "sheet": f"{leg.name}/{beat}_sheet.jpg" if (base / f"{beat}_sheet.jpg").is_file() else None,
+                "still": f"{leg.name}/{beat}_still.jpg" if (base / f"{beat}_still.jpg").is_file() else None,
                 "ok": bool(b.get("ok")), "error": b.get("error") or (b.get("encode") or {}).get("encode_error"),
                 "motion": motion_line(beat, b),
             })
@@ -190,11 +240,13 @@ def main() -> int:
     for r in rows:
         size_mb = f"{r['bytes'] / 1048576:.2f} MB" if r.get("bytes") else "—"
         print(f"| {r['feature']} | `{r['sha']}` | {r['leg']} | `{r['mp4'] or 'MISSING'}` | {size_mb} | "
-              f"{r['duration_s'] or '—'} s | {r['fps_capture'] or '—'} | `{r['sheet'] or '—'}` | `{r['still'] or '—'}` | {r['motion']} |")
+              f"{r['duration_s'] or '—'} s | {r['fps_capture'] or '—'} | `{r['sheet'] or '—'}` | "
+              f"`{r['still'] or '—'}` | {r['motion']} |")
     print()
     print("```json")
     print(json.dumps({"captures": len(rows),
                       "captures_ok": sum(1 for r in rows if r["ok"] and r["mp4"]),
+                      "inadmissible_rows": [r["leg"] for r in rows if r["served_assert_admissible"] is not True],
                       "verdict_inputs": verdicts}, indent=2))
     print("```")
     return 0

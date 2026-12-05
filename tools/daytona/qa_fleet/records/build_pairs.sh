@@ -58,3 +58,5 @@ pair silhouette "hero-silhouette"    main-visual     chars-after
 pair interior  "abbey-interior"      main-visual     interior-after
 pair loot3     "b38-corpse-loot"     main-cam        -
 pair quest     "l1-quest-flow"       main-visual     -
+# main-side P1: only a BEFORE record exists (fix pending, owner notified) — the card says so
+pair defias    "defias-double-headwear-0bb2929-before" main-defias  -
