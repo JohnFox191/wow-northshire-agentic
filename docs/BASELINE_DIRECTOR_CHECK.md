@@ -614,3 +614,48 @@ this sweep as the proof.** No third goalpost either way.
 (≈ +26; the lane's other pose reads +31) and +0.04 layers/px.** And **B24 notice accumulation is fixed with a
 real test**: 6 tier changes including 3 re-entries into known tiers produce exactly 3 distinct lines, zero
 duplicates.
+
+## HARNESS-15 — the exposure oracle was measuring a death screen, and B3 is back to `UNMEASURED`
+
+`T-V1` reported two game-side exposure FAILs at the gate build: mine entrance `σ=12.2 mean=6 %` and kobold
+combat `σ=16.1 mean=9 %`, both "NEAR-BLACK". I reproduced the numbers independently on the lane's own stills
+(`playtests/harness_b2/`): **mine `mean 7.2 %`, `σ 13.2`; combat `mean 7.7 %`, `σ 13.8`** — the oracle's math is
+fine.
+
+**Then I looked at the frame.** It is not a lighting defect and it is not the mine:
+
+> **"You have died."** — *The light still flickers. Deputy Willem would like a word with you regardless.* — `[ Release Spirit ]`
+
+That is `#death-overlay` (`src/ui/Hud.ts:191-196`), which **deliberately dims the world**, and it is present in
+*both* "near-black" frames. The avatar died to Kobold Vermin, the capture sequence never pressed Release Spirit,
+and every named still after that point is a death-state frame. **The dimming is correct game behaviour being
+scored as a renderer defect.**
+
+**HARNESS-15: no visual row asserts the game state it is measuring.** I grepped for it: there is no `isDead` /
+`#death-overlay` / `phase` precondition anywhere in the capture path (`tools/lib/tests_round1.cjs` — the only
+"dead" matches are about dead *keys*). Scope note, stated not smoothed: **every exposure or legibility verdict
+taken after the first death in a run is suspect**, not just these two — which is why I am not quietly
+re-classifying two rows and moving on.
+
+**Consequences I am applying now:**
+
+- **B3 (mine readability) is `UNMEASURABLE` at the gate build**, not `FAIL` and not `FIXED`. Its two earlier
+  `FIXED` verdicts were made on *earlier builds'* stills (Round 1 and the W1b atlas-UV fix), which is fine as
+  history but is not evidence about `a391123`. It needs one alive still.
+- **T-V1's two FAILs are withdrawn as game verdicts.** The oracle itself is good — the numbers reproduce, and
+  its healthy-pose controls (`hero-vista σ=58.8 mean=38 %`, spawn/facade σ 23–60) show the thresholds are sane.
+- **Fix required before any exposure row is trusted**: assert the state the row claims — `phase: play`,
+  `#death-overlay` hidden, no dialog/parchment open — *before* the shutter, and if it fails say
+  `UNMEASURABLE (state)` rather than scoring the frame. Cheapest possible proof that the precondition works: a
+  deliberate death-state capture that must be refused.
+
+**The standing rule, now complete, because this is the third time today.** B2 was scored at a camera pose that
+wasn't representative; T-V1 scored a frame in a state that isn't gameplay; and `probe.proj` had a stubbed
+`depth`. So: **a visual row must name its camera pose, prove that pose is reachable in normal play, *and*
+assert the game state it claims to measure.** A frame is an input like any other, and an oracle cannot rescue
+an invalid one — a point B2 already made and the project immediately re-demonstrated elsewhere.
+
+**One incidental real fact from the same frames: Kobold Vermin killed the test avatar at the mine.** That may
+be entirely correct for L1–5 Classic pacing, or it may mean the camp is over-tuned for a level-2 character. It
+is not a defect on this evidence, but it is the first death-in-combat signal the project has produced and it is
+worth one alive-scenario measurement of whether a fresh L2 can clear `kobold_camp_cleanup` without dying.

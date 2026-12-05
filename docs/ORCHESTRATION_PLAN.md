@@ -145,7 +145,7 @@ trying to be helpful.
 | 6 | `FormaProps` docstring: `null` now also when `ctx.hf` is absent | Director | comment-only, would have broken the published docs/media-only promise |
 | 7 | **B39 nameplate z-ladder** — named ladder in `ui.css` + probe asserting 0 plate/window-surface intersections | `ui-vfx-contract` | real, small, and not needed by any gate row; the widened probe is the half that keeps it from regressing |
 | 8 | Renumber `docs/QA_HOOK_REQUESTS.md` → **`HOOK-*`** (`HOOK-PROJ`, `HOOK-PICK`, `HOOK-ANCHOR`) | **done by `gameplay-data`** | their namespace fix is better than the `HR-` I proposed: the three names say what each seam is, the rule is written at the head of Part B, **and the harness's own WARN string was changed so the log can't re-introduce the wrong id** |
-| 9 | **B30 / B31 / B32 stills** (mine checkerboard walls, void cube, floating indoor marker) | QA fleet | `UNMEASURED` in Round 2; cheap single-scenario stills, and silence in a results table reads as "nothing found" |
+| 9 | **Alive + reachability-validated stills for B3, B30, B31, B32** (mine readability, checkerboard walls, void cube, floating indoor marker) | QA fleet | all four are `UNMEASURED` at the gate build — B3's earlier `FIXED` was on an earlier build, and Round 2's mine stills are **death-overlay frames** (HARNESS-15). Local host is admissible: these are pixel/geometry checks, not fps |
 
 **Post-gate item 1 also carries four VFX presentation pre-conditions** the L4 critic established at 1280 rather
 than at probe scale: live crits were never captured, the hero shot is HUD-less with a blown-out level-up
