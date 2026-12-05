@@ -36,10 +36,10 @@ import { LANDMARKS, OBJECTIVE_POINTS } from '../data/layout';
  * pack is a level-1 death sentence — the rule data/spawns.ts already states):
  *   wolfArrow (-30,-48)  sits ON the tracker arrow, 9 m roam. Two bodies, ~5 m apart.
  *   wolfFarm  (-60,24)   the farm road (ROADS.farmW runs -30,30 → -58,38 → -72,42); the pair's
- *                        home is ~15 m north of the track centreline — visible from the road,
- *                        not standing in it.
- *   wolfGate  (-44,12)   canon "just outside the gate", on the abbey's WEST flank: 44 m from the
- *                        mainS spawn road (x≈0) and 23 m from the farm track, so a recruit
+ *                        homes are 12.5 m / 18.9 m clear of the nearest road EDGE — visible from
+ *                        the track, not standing in it.
+ *   wolfGate  (-44,12)   canon "just outside the gate", on the abbey's WEST flank: 46 m / 50 m
+ *                        from the Abbey gate and 17 m / 17 m clear of any road, so a recruit
  *                        walking in from the south never has a wolf in front of the gate.
  * Wolves are `defensive` (MOB_STATS.aggro 0 — they only answer the first blow), so "away from
  * the gate" is about the walk not being blocked, not about an unprovoked attack.
@@ -54,13 +54,14 @@ import { LANDMARKS, OBJECTIVE_POINTS } from '../data/layout';
  *   the pair at the door, packId 'garrick': the shipped thug at (105.5,63.9) west of the door and
  *       Garrick at (111.6,60.9) — they answer each other at any distance, which is exactly what
  *       the wiki says of him: "Garrick was accompanied by a single Defias Thug".
- *   lane picket, NO packId, (101.8,51.5) r4 — 14 m down the vineyard lane, ~4 m off its
+ *   lane picket, NO packId, (99.0,47.2) r3 — 19 m down the vineyard lane, 6.8 m off its
  *       centreline: the body a player sees first coming from the bridge.
- *   east picket, NO packId, (122.0,68.7) r3 — the lookout on the far side of the shack.
- *       Both pickets sit > 12 m from Garrick's home and > 13 m from each other, i.e. outside the
- *       Defias 9 m sight-aggro of the fight at the door, so the camp reads as four bodies and
- *       still dies in pieces: picket, picket, then Garrick and his one linked thug. That is the
- *       fight order the quest text describes ("He will not be an easy man to reach").
+ *   east picket, NO packId, (125.2,71.4) r3 — the lookout on the far side of the shack.
+ *       Both pickets stay ≥ 14 m from the fight at the door even at the edge of their roam
+ *       circle (outside the Defias 9 m sight-aggro plus the player's own movement), so the camp
+ *       reads as four bodies and still dies in pieces: picket, picket, then Garrick and his one
+ *       linked thug. That is the fight order the quest text describes ("not an easy man to
+ *       reach"). `placement_math.cjs` recomputes those clearances off the shipped tables.
  * WHY THE LINKED PACK STAYS AT ONE THUG (measured, not guessed — this is the difference between
  * a gang and a dead quest). Live probe playtests/round3/quest-wolves-defias/probe/, Level 5,
  * real clicks + real ability keys, no gm assistance in the fight itself: Garrick + his linked
@@ -93,8 +94,8 @@ registerLoreChain({
     // ── Garrick's gang: the wiki's "single Defias Thug" at his side stays the only linked pair
     //    (see the survivability block above); the REST of the gang are the two pickets below.
     // ── lane picket: first body a player meets coming from the bridge, pullable alone
-    { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.garrickShack.x - 11, z: LANDMARKS.garrickShack.z - 9 }, radius: 4, respawn: 30 },
-    // ── east lookout on the far side of the shack, 14 m from the door fight
-    { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.garrickShack.x + 11, z: LANDMARKS.garrickShack.z + 9 }, radius: 3, respawn: 30 },
+    { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.garrickShack.x - 14, z: LANDMARKS.garrickShack.z - 13 }, radius: 3, respawn: 30 },
+    // ── east lookout on the far side of the shack, outside the door fight's 9 m sight-aggro
+    { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.garrickShack.x + 14, z: LANDMARKS.garrickShack.z + 12 }, radius: 3, respawn: 30 },
   ],
 });
