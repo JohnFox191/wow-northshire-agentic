@@ -249,6 +249,11 @@ export class PlayerAvatar implements System {
       this.position.z - Math.cos(this.camYaw) * this.camDist * cp
     );
     if (game.world) {
+      // W1b: pull the 7 m spring arm up when it would cross a building wall or the mine shell,
+      // so interiors (nave, mine drift/chamber) stay visible instead of the camera popping out
+      // through the hill or a wall. Outdoors this returns the plain anchor unchanged.
+      const a = game.world.camAnchorFor(this.position.x, this.position.y, this.position.z, target.x, target.y, target.z);
+      target.set(a.x, a.y, a.z);
       // never let the ground eat the camera
       const h = game.world.heightAt(target.x, target.z) + 0.55;
       if (target.y < h) target.y = h;

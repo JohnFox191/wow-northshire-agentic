@@ -15,8 +15,8 @@ import { buildMats, type Mats } from './Mats';
 import { Ctx } from './Ctx';
 import { HeightField, buildTerrain, bakeGroundMap, groundHeight, riverDist, riverHalf, nearestRoadInfo } from './Terrain';
 import { buildRiver, waterY, bridgeDeckAt } from './River';
-import { buildAbbey, abbeyFloor } from './Abbey';
-import { buildMine, tunnelFloor } from './Mine';
+import { buildAbbey, abbeyFloor, abbeyRoomAt, abbeyWallAt } from './Abbey';
+import { buildMine, tunnelFloor, mineRoomAt, mineHillAt } from './Mine';
 import { buildVineyard } from './Vineyard';
 import { buildDressing, type Dressing } from './Dressing';
 import { buildSky, type Sky } from './Sky';
@@ -199,7 +199,45 @@ export class World implements System {
 
   /** helpers a playtest harness / 3B can lean on */
   isOnRoad(x: number, z: number): boolean { const r = nearestRoadInfo(x, z); return r.dist < r.width * 0.5; }
-  isIndoors(x: number, z: number): boolean { return tunnelFloor(x, z) !== null; }
+  isIndoors(x: number, z: number): boolean { return tunnelFloor(x, z) !== null || abbeyRoomAt(x, 2, z) !== null; }
+
+  // ---------------------------------------------------------------- camera containment (W1b)
+  /**
+   * Which interior volume (mine drift/chamber, abbey nave) contains the point — returns the
+   * height of its floor, or null when the point is in open air. The follow camera reads this
+   * through camAnchorFor so the mine walk-in route and the nave stay VISIBLE (the spring arm
+   * otherwise pops out through the hill / a wall: V0-01/V0-02's playability half).
+   */
+  interiorAt(x: number, y: number, z: number): number | null {
+    const m = mineRoomAt(x, y, z);
+    if (m !== null) return m;
+    return abbeyRoomAt(x, y, z);
+  }
+
+  /**
+   * March the follow-camera's spring arm from the player's eye toward the desired anchor and
+   * stop just inside the first wall / solid rock / shell it reaches. Outdoors this returns the
+   * plain anchor (the march only ever stops inside geometry), so normal framing is untouched.
+   */
+  camAnchorFor(px: number, py: number, pz: number, ax: number, ay: number, az: number): { x: number; y: number; z: number } {
+    const STEPS = 22;
+    const y0 = py + 1.0;
+    let out = { x: px, y: Math.max(y0, (this.hf ? this.hf.at(px, pz) : 0) + 0.9), z: pz };
+    for (let i = 1; i <= STEPS; i++) {
+      const t = i / STEPS;
+      const x = px + (ax - px) * t;
+      const y = y0 + (ay - y0) * t;
+      const z = pz + (az - pz) * t;
+      const fl = this.interiorAt(x, y, z);
+      if (fl !== null) { out = { x, y: Math.max(y, fl + 0.7), z }; continue; }
+      if (mineHillAt(x, y, z) || abbeyWallAt(x, y, z)) break;
+      const s = this.hf ? this.hf.at(x, z) : groundHeight(x, z);
+      if (y < s - 0.25) break;
+      out = { x, y, z };
+    }
+    return out;
+  }
+
   spawnPoint(): { pos: Vec2; yaw: number } { return { pos: LANDMARKS.spawn.pos, yaw: LANDMARKS.spawn.yaw }; }
   get stats(): { buildMs: number; drawCalls: number; triangles: number } {
     const inf = this.game?.renderer.info;

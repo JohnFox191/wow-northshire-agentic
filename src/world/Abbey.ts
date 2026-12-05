@@ -405,6 +405,32 @@ export function abbeyFloor(x: number, z: number): number | null {
   return null;
 }
 
+/**
+ * Floor of the nave air space containing (x,y,z), or null — the abbey half of the W1b
+ * follow-camera containment (World.camAnchorFor): it keeps the spring arm INSIDE the great
+ * hall instead of popping through the north wall when the player looks south.
+ */
+export function abbeyRoomAt(x: number, y: number, z: number): number | null {
+  if (Math.abs(x) <= NAVE_HW + 0.15 && z >= NAVE_Z0 - 0.15 && z <= NAVE_Z1 + 0.15 &&
+      y >= FLOOR - 0.2 && y <= FLOOR + NAVE_H + 2.6) return FLOOR + 0.12;
+  return null;
+}
+
+/**
+ * True when (x,y,z) is in the abbey's solid wall/gable/roof volume around the nave — the
+ * march-stop half of the camera containment. The south portal opening is carved out so a
+ * player standing in the doorway keeps the camera in the door reveal, not in the facade.
+ */
+export function abbeyWallAt(x: number, y: number, z: number): boolean {
+  const hw = NAVE_HW + T + 0.3;
+  if (Math.abs(x) > hw || z < NAVE_Z0 - T - 0.3 || z > NAVE_Z1 + T + 1.7) return false;
+  if (y < FLOOR - 1.2 || y > FLOOR + NAVE_H + 3.6) return false;
+  if (Math.abs(x) <= NAVE_HW && z >= NAVE_Z0 && z <= NAVE_Z1) return false;   // nave air
+  // south hero portal: open arch, jambs at |x| 1.75 — the camera rides through this gap
+  if (Math.abs(x) <= 2.0 && z >= NAVE_Z1 - 0.6 && y <= FLOOR + 5.7) return false;
+  return true;
+}
+
 /** The great hall interior: visible through both open portals. */
 function buildInterior(k: Kit, ctx: Ctx, mats: Mats, terrace: number, out: THREE.Mesh[]): void {
   const plaster = lam('plaster', { color: 0xd8cdb4, vertexColors: false });

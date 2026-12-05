@@ -65,6 +65,39 @@ export function tunnelFloor(x: number, z: number): number | null {
   return MOUTH_FLOOR - TUN_DESCENT * Math.min(1, s / TUN_LEN);
 }
 
+/** interior clear height of the drift; the chamber gets a taller worked-out stope */
+export const TUN_CEIL = 2.65;
+const CHAMBER_CEIL = 5.6;
+
+/** Floor of the mine air space (drift or chamber) containing (x,y,z), or null. W1b camera fix. */
+export function mineRoomAt(x: number, y: number, z: number): number | null {
+  const inn = LANDMARKS.mineInterior;
+  if (Math.abs(x - inn.x) < 6.5 && Math.abs(z - inn.z) < 6.0) {
+    if (y >= END_FLOOR - 0.6 && y <= END_FLOOR + CHAMBER_CEIL + 0.8) return END_FLOOR;
+    return null;
+  }
+  const s = tunS(x, z);
+  if (s < 0) return null;
+  const f = MOUTH_FLOOR - TUN_DESCENT * Math.min(1, s / TUN_LEN);
+  if (y < f - 0.55 && s > 3) return null;
+  if (y > f + TUN_CEIL + 0.7) return null;
+  return f;
+}
+
+/**
+ * True when (x,y,z) sits in the solid geometry around the mine that the follow-camera must
+ * not cross: the timbered long-house over the adit (minus its open porch/portal). The rock
+ * itself needs no encoding — World.camAnchorFor breaks the march on the heightfield there.
+ */
+export function mineHillAt(x: number, y: number, z: number): boolean {
+  const dx = Math.abs(x - PORTAL_X);
+  const inHouse = dx <= 5.4 && z <= PORTAL_Z + 1.15 && z >= PORTAL_Z - 8.6 && y >= MOUTH_FLOOR - 0.4 && y <= MOUTH_FLOOR + 7.9;
+  if (!inHouse) return false;
+  // the open mouth + the porch the player walks through: |x| clear, up to lintel height
+  if (dx <= 1.95 && y <= MOUTH_FLOOR + 3.3 && z >= PORTAL_Z - 7.4) return false;
+  return true;
+}
+
 /** flattened blob of an arbitrary material (boulders, spoil lobes, ore seam) — Kit.sphereT
  *  with an explicit single-tile material so it can never hit the shared atlas. */
 function blobOf(k: Kit, mat: THREE.Material, tilePx: number, r: number, xf: { p?: number[]; s?: number[]; r?: number[] }, ws = 8, hs = 6, tint = 1): void {
