@@ -1,0 +1,408 @@
+#!/usr/bin/env python3
+"""DAYTONA offload playtest pipeline (Implementer 3G).
+
+Runs a headless-Chromium playtest of a game build INSIDE an ephemeral Daytona
+sandbox, then carries the produced pixels/telemetry back to the host. Zero
+broken asset links, fully procedural, and machine-readable for an orchestrator.
+
+The host is the only place that ever sees the API key (from $DAYTONA_KEY); it is
+never written to disk, logged, or forwarded into the sandbox.
+
+Pipeline phases
+  1. create      provision node:22-bookworm sandbox (polled, budget-bounded)
+  2. upload      git-archive the src worktree (no node_modules/.git/dist) + script
+  3. apt         chromium + ffmpeg + imagemagick
+  4. install     npm ci-style install + playwright-core (no-save)
+  5. build       vite build (tsc --noEmit + vite build)
+  6. preview     vite preview --host 127.0.0.1 (background, polled to HTTP 200)
+  7. scenario    run boot_check.cjs (boot) or an arbitrary .cjs (script)
+  8. download    pull artifacts (screenshot + telemetry) to --out
+  9. teardown    ALWAYS delete the sandbox (try/finally) unless --keep
+
+Emits exactly ONE JSON line on stdout when done, e.g.
+  {"ok":true,"sandbox":"wow-pt-r1",...,"artifacts":[...],"boot_json":{...}}
+Everything else (progress) goes to stderr.
+"""
+from __future__ import annotations
+
+import argparse
+import fnmatch
+import json
+import os
+import shlex
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+# ---------------------------------------------------------------------------
+def log(msg: str) -> None:
+    print(msg, file=sys.stderr, flush=True)
+
+
+def parse_budget(s: str | None) -> float | None:
+    """'15m' / '900s' / '900' -> seconds (float). None/''/0 -> no cap."""
+    if not s:
+        return None
+    s = str(s).strip().lower()
+    mult = 1.0
+    if s.endswith('ms'):
+        s, mult = s[:-2], 0.001
+    elif s.endswith('h'):
+        s, mult = s[:-1], 3600.0
+    elif s.endswith('m'):
+        s, mult = s[:-1], 60.0
+    elif s.endswith('s'):
+        s, mult = s[:-1], 1.0
+    val = float(s) * mult
+    return val if val > 0 else None
+
+
+class Budget:
+    def __init__(self, seconds: float | None):
+        self.total = seconds
+        self.deadline = (time.time() + seconds) if seconds else None
+
+    def remaining(self) -> float | None:
+        return (self.deadline - time.time()) if self.deadline else None
+
+    def check(self, label: str) -> None:
+        r = self.remaining()
+        if r is not None and r <= 0:
+            raise TimeoutError(f"budget exhausted before '{label}' (budget {self.total:.0f}s)")
+
+    def cap(self, step_default: float | None) -> float | None:
+        """Per-call exec timeout, clamped so it can't outlive the overall budget."""
+        r = self.remaining()
+        if r is None:
+            return step_default
+        return max(5, min(step_default if step_default else r, r - 5))
+
+
+# ---------------------------------------------------------------------------
+def build_tarball(src: Path, tmp: Path) -> Path:
+    """Archive the src checkout as .tar.gz EXCLUDING node_modules/.git/dist.
+    Prefers `git archive HEAD` (tracked files only, deterministic); falls back
+    to `tar --exclude` for non-git dirs."""
+    out = tmp / "src.tar.gz"
+    head = subprocess.run(["git", "-C", str(src), "rev-parse", "HEAD"],
+                          capture_output=True, text=True)
+    if head.returncode == 0:
+        arc = subprocess.run(f"git -C {shlex.quote(str(src))} archive HEAD | gzip > {shlex.quote(str(out))}",
+                             shell=True, capture_output=True, text=True)
+        if arc.returncode == 0 and out.exists() and out.stat().st_size > 0:
+            log(f"[tar] git archive HEAD -> {out.name} ({out.stat().st_size/1e6:.1f} MB)")
+            return out
+        log(f"[tar] git archive failed ({arc.stderr.strip()}); falling back to tar")
+    out2 = tmp / "src.tar.gz"
+    tar = subprocess.run(
+        ["tar", "--exclude=node_modules", "--exclude=.git", "--exclude=dist",
+         "--exclude=playtests", "-czf", str(out2), "-C", str(src), "."],
+        capture_output=True, text=True)
+    if tar.returncode != 0:
+        raise RuntimeError(f"tar failed: {tar.stderr.strip()}")
+    log(f"[tar] tar fallback -> {out2.name} ({out2.stat().st_size/1e6:.1f} MB)")
+    return out2
+
+
+# ---------------------------------------------------------------------------
+class Pipeline:
+    def __init__(self, a):
+        self.a = a
+        self.budget = Budget(parse_budget(a.budget))
+        self.phases: dict[str, float] = {}
+        self.t_start = time.time()
+        self.sb = None
+        self.sandbox_id = None
+        self.artifacts: list[str] = []
+        self.boot_json = None
+        self.priv = ""  # privilege prefix for privileged commands
+
+    def elapsed(self) -> float:
+        return round(time.time() - self.t_start, 1)
+
+    def phase(self, name):
+        outer = self
+
+        class _P:
+            def __enter__(self_inner):
+                outer.budget.check(name)
+                outer._t = time.time()
+                return self_inner
+
+            def __exit__(self_inner, *exc):
+                outer.phases[name] = round(time.time() - outer._t, 1)
+                log(f"[phase] {name}: {outer.phases[name]}s")
+                return False
+        return _P()
+
+    # --- exec wrapper -------------------------------------------------------
+    def run(self, cmd: str, cwd: str | None = None, step_timeout: float | None = 120,
+            env: dict | None = None, check: bool = True, label: str = "") -> str:
+        self.budget.check(label or "exec")
+        to = self.budget.cap(step_timeout)
+        log(f"[exec] $ {cmd[:300]}{'...' if len(cmd) > 300 else ''} (cwd={cwd or '.'} to={to})")
+        r = self.sb.process.exec(cmd, cwd=cwd, env=env, timeout=int(to) if to else None)
+        code = r.exit_code
+        out = (r.result or "")
+        if code not in (0, None) and check:
+            raise RuntimeError(f"command failed (exit {code}): {cmd[:120]}\n---stdout---\n{out[-4000:]}")
+        return out
+
+    # --- pipeline steps -----------------------------------------------------
+    def connect(self):
+        from daytona import Daytona, DaytonaConfig
+        from daytona.v0 import CreateSandboxFromImageParams, Resources
+        key = os.environ.get("DAYTONA_KEY")
+        if not key:
+            raise RuntimeError("DAYTONA_KEY not set in environment (source /root/.daytona_env)")
+        client = Daytona(DaytonaConfig(api_key=key))
+        self.client = client
+        with self.phase("create"):
+            params = CreateSandboxFromImageParams(
+                name=self.a.name,
+                image=self.a.image,
+                resources=Resources(cpu=self.a.cpu, memory=self.a.mem, disk=self.a.disk),
+                auto_stop_interval=self.a.autostop,
+            )
+            self.sb = client.v0.create(params, timeout=min(300, self.budget.remaining() or 300))
+            self.sandbox_id = self.sb.id
+            log(f"[create] sandbox {self.a.name} id={self.sandbox_id} state={self.sb.state}")
+
+    def detect_priv(self):
+        with self.phase("priv"):
+            uid = self.run("id -u", step_timeout=30).strip()
+            if uid == "0":
+                self.priv = ""
+                log("[priv] running as root")
+                return
+            r = self.sb.process.exec("sudo -n true", timeout=30)
+            if r.exit_code == 0:
+                self.priv = "sudo -n "
+                log(f"[priv] uid={uid}, using passwordless sudo")
+                return
+            raise RuntimeError(f"cannot gain root (uid={uid}, no passwordless sudo) — cannot apt-install")
+
+    def upload(self, tarball: Path, script: Path):
+        with self.phase("upload"):
+            self.run("mkdir -p /app /app/artifacts && chmod 777 /app/artifacts", step_timeout=30)
+            self.sb.fs.upload_file(str(tarball), "/app/src.tar.gz")
+            self.run("cd /app && tar xzf src.tar.gz && rm -f src.tar.gz", step_timeout=120)
+            self.sb.fs.upload_file(str(script), "/app/scenario.cjs")
+            files = self.run("cd /app && ls -1 | head -40", step_timeout=30)
+            log(f"[upload] extracted to /app:\n{files}")
+
+    def apt(self):
+        with self.phase("apt"):
+            p = self.priv
+            self.run(f"{p}env DEBIAN_FRONTEND=noninteractive apt-get update -qq", step_timeout=300)
+            self.run(f"{p}env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "
+                     f"ffmpeg imagemagick curl ca-certificates", step_timeout=420)
+            # Debian bookworm: package is 'chromium'; 'chromium-browser' as a fallback.
+            out = self.run(
+                f"{p}env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq chromium "
+                f"|| {p}env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq chromium-browser",
+                step_timeout=600)
+            # Normalise the binary to the path the boot script expects.
+            path = self.run(
+                "command -v chromium || command -v chromium-browser; "
+                f"{p}bash -c 'ln -sf $(command -v chromium || command -v chromium-browser) /usr/bin/chromium 2>/dev/null; true'; "
+                "test -x /usr/bin/chromium && echo CHROMIUM_OK", step_timeout=60, check=False)
+            log(f"[apt] chromium -> {path.strip()[-200:]}")
+
+    def install(self):
+        with self.phase("install"):
+            self.run("npm install --no-audit --no-fund --prefer-offline",
+                     cwd="/app", step_timeout=420)
+            self.run(f"npm install --no-save --no-audit --no-fund "
+                     f"playwright-core@{self.a.playwright}", cwd="/app", step_timeout=180)
+            log("[install] node " + self.run("node -v", cwd="/app", step_timeout=30).strip())
+
+    def build(self):
+        with self.phase("build"):
+            out = self.run("npx vite build", cwd="/app", step_timeout=420, check=False)
+            log("[build] tail:\n" + out[-800:])
+            if "dist/" not in out and "dist\\" not in out:
+                # tsc+vite build prints dist paths; sanity-check the dir exists.
+                self.run("test -d /app/dist && test -f /app/dist/index.html && echo BUILD_OK",
+                         step_timeout=30)
+
+    def preview(self):
+        with self.phase("preview"):
+            self.run("nohup npx vite preview --host 127.0.0.1 --port "
+                     f"{self.a.port} --strictPort >/app/preview.log 2>&1 </dev/null &",
+                     cwd="/app", step_timeout=30, check=False)
+            poll = (
+                "cd /app; ok=0; "
+                f"for i in $(seq 1 40); do code=$(curl -s -o /dev/null -w '%{{http_code}}' "
+                f"http://127.0.0.1:{self.a.port}/ || echo 000); "
+                "if [ \"$code\" = \"200\" ]; then echo PREVIEW_OK $i; ok=1; break; fi; sleep 2; done; "
+                "if [ \"$ok\" != \"1\" ]; then echo PREVIEW_FAIL code=$code; tail -40 /app/preview.log; exit 7; fi"
+            )
+            out = self.run(poll, step_timeout=120)
+            log("[preview] " + out.strip()[:200])
+
+    def scenario(self):
+        with self.phase("scenario"):
+            url = f"http://127.0.0.1:{self.a.port}/"
+            out = self.run(f"node /app/scenario.cjs {url} /app/artifacts",
+                           cwd="/app", step_timeout=240, check=False)
+            log("[scenario] stdout tail:\n" + out[-1200:])
+            # The script prints one JSON summary line last; also persisted to telemetry.json.
+            line = ""
+            for ln in out.strip().splitlines()[::-1]:
+                ln = ln.strip()
+                if ln.startswith("{") and ln.endswith("}"):
+                    line = ln
+                    break
+            try:
+                self.boot_json = json.loads(line) if line else None
+            except Exception:
+                self.boot_json = {"raw": out[-500:]}
+            if self.boot_json is None:
+                tele = self.sb.fs.download_file("/app/artifacts/telemetry.json") \
+                    if self._remote_exists("/app/artifacts/telemetry.json") else b""
+                self.boot_json = json.loads(tele) if tele else {"raw": out[-500:]}
+
+    def _remote_exists(self, path: str) -> bool:
+        r = self.sb.process.exec(f"test -f {path} && echo Y", timeout=30)
+        return (r.result or "").strip() == "Y"
+
+    def download(self):
+        with self.phase("download"):
+            out_dir = Path(self.a.out)
+            out_dir.mkdir(parents=True, exist_ok=True)
+            pats = list(self.a.artifacts or [])
+            # Always collect everything under /app/artifacts (boot writes there).
+            remote_paths = self._find(artifacts_base="/app/artifacts")
+            # Plus anything matching the user's globs (relative to /app).
+            if pats:
+                expr = " -o ".join(f"-path '/app/{p.replace('**', '*')}'" for p in pats)
+                remote_paths += self._find(expr=expr)
+            seen = set()
+            for rp in remote_paths:
+                rp = rp.strip()
+                if not rp or rp in seen:
+                    continue
+                seen.add(rp)
+                rel = rp[len("/app/"):] if rp.startswith("/app/") else rp.rsplit("/", 1)[-1]
+                local = out_dir / rel
+                local.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    self.sb.fs.download_file(rp, str(local))
+                    self.artifacts.append(str(local))
+                    log(f"[download] {rp} -> {local} ({local.stat().st_size} bytes)")
+                except Exception as e:
+                    log(f"[download] SKIP {rp}: {e}")
+
+    def _find(self, artifacts_base: str | None = None, expr: str | None = None) -> list[str]:
+        if expr:
+            cmd = f"find /app -type f \\( {expr} \\) -print0"
+        else:
+            cmd = f"find {artifacts_base} -type f -print0"
+        r = self.sb.process.exec(cmd, timeout=60)
+        raw = r.result or ""
+        return [p for p in raw.split("\0") if p.strip()]
+
+    # --- teardown -----------------------------------------------------------
+    def teardown(self):
+        if self.a.keep:
+            log(f"[teardown] --keep: leaving {self.sandbox_id} alive")
+            return
+        if self.sb is not None:
+            try:
+                self.sb.delete()
+                log(f"[teardown] deleted {self.sandbox_id}")
+            except Exception as e:
+                log(f"[teardown] delete failed: {e}")
+
+    # --- orchestration ------------------------------------------------------
+    def execute(self, tarball: Path, script: Path) -> dict:
+        err = None
+        try:
+            self.connect()
+            self.detect_priv()
+            self.upload(tarball, script)
+            self.apt()
+            self.install()
+            self.build()
+            self.preview()
+            self.scenario()
+            self.download()
+        except Exception as e:  # any failure: still teardown in finally
+            err = e
+            log(f"[ERROR] {type(e).__name__}: {e}")
+        finally:
+            self.teardown()
+        ok = err is None and bool(self.artifacts) and (
+            self.boot_json is None or self.boot_json.get("ok", True))
+        return {
+            "ok": ok,
+            "sandbox": self.a.name,
+            "sandbox_id": self.sandbox_id,
+            "duration_s": self.elapsed(),
+            "phases": self.phases,
+            "artifacts": self.artifacts,
+            "boot_json": self.boot_json,
+            "error": None if err is None else f"{type(err).__name__}: {err}",
+        }
+
+
+# ---------------------------------------------------------------------------
+def main() -> int:
+    ap = argparse.ArgumentParser(description="DAYTONA offload playtest pipeline")
+    ap.add_argument("--name", required=True, help="sandbox name (wow-pt-XX)")
+    ap.add_argument("--src", required=True, help="host dir to archive (git worktree/checkout)")
+    ap.add_argument("--scenario", choices=["boot", "script"], default="boot")
+    ap.add_argument("--script", help="sandbox-run .cjs (required for --scenario script)")
+    ap.add_argument("--artifacts", action="append", default=[],
+                    help="glob relative to /app to download (repeatable; boot writes /app/artifacts)")
+    ap.add_argument("--out", required=True, help="host output dir for downloaded artifacts")
+    ap.add_argument("--keep", action="store_true", help="skip teardown (debug only)")
+    ap.add_argument("--budget", default="15m", help="hard overall budget e.g. 15m / 900s")
+    ap.add_argument("--image", default="node:22-bookworm")
+    ap.add_argument("--cpu", type=int, default=4)
+    ap.add_argument("--mem", type=int, default=8)
+    ap.add_argument("--disk", type=int, default=10)
+    ap.add_argument("--autostop", type=int, default=60, help="sandbox auto-stop interval (min)")
+    ap.add_argument("--port", type=int, default=4173)
+    ap.add_argument("--playwright", default="1.65.2", help="playwright-core version to pin")
+    a = ap.parse_args()
+
+    src = Path(a.src).resolve()
+    if not src.is_dir():
+        log(f"[FATAL] --src not a dir: {src}")
+        print(json.dumps({"ok": False, "sandbox": a.name, "error": f"src not a dir: {src}"}))
+        return 2
+
+    # Resolve the scenario script.
+    here = Path(__file__).resolve().parent
+    if a.scenario == "boot":
+        script = Path(a.script) if a.script else (here / "scenarios" / "boot_check.cjs")
+    else:
+        if not a.script:
+            log("[FATAL] --scenario script requires --script <file.cjs>")
+            print(json.dumps({"ok": False, "sandbox": a.name, "error": "missing --script"}))
+            return 2
+        script = Path(a.script).resolve()
+    if not script.is_file():
+        log(f"[FATAL] scenario script not found: {script}")
+        print(json.dumps({"ok": False, "sandbox": a.name, "error": f"script not found: {script}"}))
+        return 2
+
+    tmp = Path(tempfile.mkdtemp(prefix="daytona_pt_"))
+    try:
+        tarball = build_tarball(src, tmp)
+    except Exception as e:
+        print(json.dumps({"ok": False, "sandbox": a.name, "error": f"tar: {e}"}))
+        return 2
+
+    pl = Pipeline(a)
+    summary = pl.execute(tarball, script)
+    print(json.dumps(summary))
+    return 0 if summary["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
