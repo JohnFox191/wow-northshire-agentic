@@ -1,0 +1,76 @@
+{
+  "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "fpsSamples": [
+    {
+      "t": 2,
+      "fps": 3
+    },
+    {
+      "t": 4,
+      "fps": 3
+    },
+    {
+      "t": 7,
+      "fps": 2.7
+    },
+    {
+      "t": 9,
+      "fps": 2.6
+    },
+    {
+      "t": 11,
+      "fps": 2.5
+    },
+    {
+      "t": 13,
+      "fps": 2.3
+    },
+    {
+      "t": 15,
+      "fps": 2.5
+    },
+    {
+      "t": 17,
+      "fps": 2.7
+    },
+    {
+      "t": 19,
+      "fps": 2.9
+    },
+    {
+      "t": 21,
+      "fps": 3.1
+    },
+    {
+      "t": 23,
+      "fps": 3.2
+    },
+    {
+      "t": 25,
+      "fps": 3.4
+    },
+    {
+      "t": 27,
+      "fps": 3.5
+    },
+    {
+      "t": 29,
+      "fps": 3.6
+    },
+    {
+      "t": 31,
+      "fps": 3.8
+    },
+    {
+      "t": 33,
+      "fps": 4
+    },
+    {
+      "t": 35,
+      "fps": 4.2
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": []
+}

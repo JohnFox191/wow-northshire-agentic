@@ -85,6 +85,63 @@ Everything else is either fixed and verified, or P1/P2 polish.
 attribution and, for anything event- or rate-based, `UNMEASURED` rather than `FAIL` where the
 measurement was absent — that discipline is B26's fix and I am applying it to my own table too.
 
+## 4. Acceptance results — interim fleet at frozen `ffd78fc`, and corrections to §3
+
+Wave-2/3 from `qa-fleet-interim`: **13 scenarios, 13 game verdicts, 0 fleet failures** at
+`ffd78fc`; wave-1 at `e1d91d2` yielded 4 verdicts of 9 with all five failures attributed
+fleet-reason and written as "no game verdict possible", never as a game FAIL. Teardown reconciled
+independently: 31 sandboxes created, 0 alive.
+
+### Locked-tier cost matrix — this is the B1 verdict
+
+| Tier | Effective Mpx (canvas backing store) | rAF wall fps | fps per Mpx |
+|---|---|---|---|
+| full | 0.92 | **1.6** | 1.7 |
+| low | 0.67 | **2.4** | 3.6 |
+| minimal | 0.28 | **4.0** | 14.3 |
+
+All three tiers verified lock-held with no leak. **The ≥10 fps gate is measured-below-threshold in
+every tier and is not softened.** Note `fps/Mpx` climbs 1.7 → 14.3 across tiers: the governor's
+step-down is doing real work, which is why B1's remaining distance has to come from draw calls and
+scene cost, not from the tier ladder. Also `?quality=low` ≠ one cost: `?perf=1` stacks `World`'s 0.85
+onto 0.85 for 924×520, versus 1088×612 for tier `low` alone (B22 measured FIXED).
+
+### Corrections to §3 — §3 rows below are superseded where they conflict with this section
+
+- **B2 is REOPENED, and my "FIXED (verified by me)" was a false pass.** I closed it on a parchment
+  colour change. Re-examining my own before/after pair after Group B's visual review, the giant
+  lettered `NORTHSHIRE` plane is **present in both frames**, filling the lower third at the
+  `teleport(0, 22)` plaza pose. Group B proved it by pixel inspection with a verified position and
+  the tower `inFront`, and correctly overrode a `LIKELY_FIXED` oracle. The lane that found it then
+  **withdrew its own verdict entirely** rather than keep a flattering one — its flatness-only std
+  test cannot see lettering, because lettering drives std *up*. What my fix did close is the sign's
+  white blowout; the geometry defect never moved.
+- **B19 is downgraded from FIXED to PARTIAL.** My minimap screenshot and `ui-vfx`'s forced
+  `game.time = -99999` alpha test both passed, and the blank-disc symptom genuinely does not
+  reproduce (disc 77% opaque, 154 colours). But the fleet measured **`game.time` still reading
+  −0.4285 s right after `phase: play`** at `ffd78fc`, and the disc needed **4594 ms of wall time to
+  first paint**. The clamp hides the cause; the cause is still there. That is apppended as **B28**.
+- **B25's direction is contradicted by evidence.** I wrote that `Loot.grant` *over-claims* — emitting
+  `loot.acquired` at full count while truncating. The fleet observed the opposite on a corpse: **no
+  `loot.acquired` fires at all** while money rises and the bag stays empty. So the real defect is a
+  **bus-coverage gap** plus capacity, not a lying count, and any scenario asserting on that event
+  would have reported a loot that never happened in the *other* direction. Appended as **B29**.
+- **B17 is PARTIAL, not fixed-mechanism.** Hysteresis stopped the mid-fight cascade, but the live
+  governor still steps `low → minimal` under real load — and I can see it in my own merged-build
+  shots, where two `Auto-quality: reduced … / minimal …` chat lines accumulate inside 35 s. Locked
+  tiers show zero changes, so the lock works and the governor still walks. This also keeps **B24**
+  live: those notices render in error-red and persist.
+
+### New canonical rows from the fleet
+
+**B28** (P2) `game.time` negative (−0.4285 s) immediately after `phase: play`; minimap first paint
+4594 ms wall. **B29** (P1) looting a corpse emits no `loot.acquired` while money rises and the bag
+stays empty — bus coverage gap. **B30** (P1) mine chamber walls render as raw-terrain checkerboard.
+**B31** (P1) a black void cube inside the mine. **B32** (P2) a floating indoor quest marker with
+`below_outdoor_surface` false and an empty quest log. **B33** (P2) a shared polka-dot ground-texture
+artefact at the Abbey courtyard and the mine portal yard — **visible in my own post-merge shots**, so
+it is real and cheap to check.
+
 ## 5. Round structure decision — recorded because it changes what each verdict means
 
 Round 1 is frozen at **`ffd78fc`**, and I am keeping that freeze even though five lanes are about to
