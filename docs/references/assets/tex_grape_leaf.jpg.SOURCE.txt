@@ -1,0 +1,5 @@
+File:   tex_grape_leaf.jpg (derived, 256x256 crop)
+Source: https://commons.wikimedia.org/wiki/File:Grape_leaf_leaves_green.jpg
+Author: Jon Sullivan
+License: Public domain (verified via Commons API, 2026-12-05)
+Use:    vine-leaf silhouette/vein geometry + gloss highlights for Northshire Vineyards leaf painters.

@@ -1,0 +1,5 @@
+File:   tex_stone_ashlar.jpg (derived, 256x256 crop of seamless 1k diffuse)
+Source: https://polyhaven.com/a/large_sandstone_blocks
+Author: Yonny Wibisono (polyhaven contributor)
+License: CC0 1.0 (verified on asset page, 2026-12-05)
+Use:    large ashlar blocks, mortar courses, grey-tan streak weathering = Northshire Abbey wall reference.

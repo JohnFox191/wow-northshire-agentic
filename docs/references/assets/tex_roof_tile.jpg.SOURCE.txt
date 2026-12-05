@@ -1,0 +1,5 @@
+File:   tex_roof_tile.jpg (derived, 256x256 crop of seamless 1k diffuse)
+Source: https://polyhaven.com/a/clay_roof_tiles_02
+Author: Johannes 'cpu' Dahmen (polyhaven contributor)
+License: CC0 1.0 (verified on asset page, 2026-12-05)
+Use:    terracotta barrel-tile rows w/ per-tile hue jitter -> Northshire / Goldshire roofs (shift toward #b0503a).

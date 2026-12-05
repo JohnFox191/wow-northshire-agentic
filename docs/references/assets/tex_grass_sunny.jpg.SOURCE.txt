@@ -1,0 +1,5 @@
+File:   tex_grass_sunny.jpg (derived, 256x256 crop of source)
+Source: https://commons.wikimedia.org/wiki/File:Green_grass_texture_(Unsplash).jpg
+Author: Marc Wilnauer wk25 (via Unsplash)
+License: CC0 1.0 Universal (verified via Commons API LicenseShortName "CC0", 2026-12-05)
+Use:    color/shape plate for painterly sunny grass in ProceduralTextures grass painter. NOT seamless-cropped verified; photos are not seamless - re-derive by painting, do not tile directly.

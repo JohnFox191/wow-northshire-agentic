@@ -1,0 +1,5 @@
+File:   tex_oak_bark.jpg (derived, 256x256 crop of seamless 1k diffuse)
+Source: https://polyhaven.com/a/bark_brown_01
+Author: Simon 'serac' Therriault (polyhaven contributor)
+License: CC0 1.0 (verified on asset page, 2026-12-05)
+Use:    vertical furrowed oak bark w/ burls -> Elwynn oak/pine trunks (shift toward #6b5138 / #7a5a33).

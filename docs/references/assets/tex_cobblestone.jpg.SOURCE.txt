@@ -1,0 +1,5 @@
+File:   tex_cobblestone.jpg (derived, 256x256 crop of seamless 1k diffuse)
+Source: https://polyhaven.com/a/cobblestone_01  (https://cdn.polyhaven.com/f/files/cobblestone_01/textures/cobblestone_01_diff_1k.jpg)
+Author: Johannes 'cpu' Dahmen (polyhaven contributor)
+License: CC0 1.0 (verified on asset page, https://creativecommons.org/publicdomain/zero/1.0/, 2026-12-05)
+Use:    chunky rounded stones + mortar moss = shape/silhouette reference for Abbey plaza & Goldshire road cobbles.

@@ -1,0 +1,5 @@
+File:   tex_grass_meadow.jpg (derived, 256x256 crop)
+Source: https://commons.wikimedia.org/wiki/File:Green_grass_texture_above.jpg
+Author: Kurt Kaiser
+License: CC0 1.0 Universal (verified via Commons API, 2026-12-05)
+Use:    second grass variant: sunken/dead-blade speckle over mid-green base. Plate for 'meadow w/ thatch' look.
