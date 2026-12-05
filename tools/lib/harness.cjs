@@ -25,7 +25,7 @@ const probe = require('./probe.cjs');
 const rec = require('./record.cjs');
 const { Walker, s2walk } = require('./walk.cjs');
 const { Findings, encodeVideo, buildContactSheet, measureShots } = require('./evidence.cjs');
-const { Results, writeReportFiles, parseReport, diffResults, renderDiffTable } = require('./report.cjs');
+const { Results, writeReportFiles, parseReport, diffResults, renderDiffTable, writeResultsJson } = require('./report.cjs');
 
 const BUS_NAMES = [
   'game.ready', 'game.phase', 'player.moved', 'target.changed', 'combat.swing', 'combat.hit',
@@ -93,7 +93,7 @@ class Harness {
   // ------------------------------------------------------------------ setup / teardown
   async setup() {
     if (this.flags.noServer) {
-      this.url = this.url || 'http://127.0.0.1:4173/';
+      this.url = this.url || 'http://127.0.0.1:4400/';
       this.log(`setup: --no-server, attaching to an already-running ${this.url}`);
     } else {
       try {
@@ -189,6 +189,18 @@ class Harness {
   // ------------------------------------------------------------------ phases
   async phase(name, fn, { timeoutSec = 120, note = '' } = {}) {
     const at = +((Date.now() - this.startedAt) / 1000).toFixed(1);
+    // If Chromium died mid-run (renderer crash under SwiftShader CPU pressure, OOM, host pruning),
+    // every remaining page call would just throw. Short-circuit the remaining phases to no-ops so
+    // main() races through them and reaches finalize(), which rebuilds the video from the frames
+    // already captured to disk and still ships report.md/results.json. The crash is a loud P0.
+    if (this.page && typeof this.page.isClosed === 'function' && this.page.isClosed()) {
+      if (!this._pageClosed) {
+        this._pageClosed = true;
+        this.findings.add('P0', 'browser-closed-mid-run', 'Chromium closed mid-run — the rest of the walkthrough could not be driven', `page died entering phase '${name}'; evidence is built from the ${this.recorder ? this.recorder.frames.length : 0} frames already captured.`);
+      }
+      this.phases.push({ name, status: 'skipped-browser-closed', atSec: at, durSec: 0, note: 'browser was closed' });
+      return { status: 'skipped-browser-closed', note: 'browser closed' };
+    }
     const t0 = Date.now();
     this.log(`── phase ${name} (budget ${this.budget(timeoutSec)}s) ${note}`);
     let status = 'ok';
@@ -217,13 +229,54 @@ class Harness {
   }
 
   // ------------------------------------------------------------------ shots
-  async shot(name, { phase = '', colors = [], quality = 90 } = {}) {
+  /**
+   * B23 (measurement honesty): counted-rAF settling. The game's own rAF loop pushes a timestamp
+   * into `window.__rec.fps` every composited frame, so `__rec.fps.length` IS a monotonic rendered-
+   * frame index. `settleFrames(n)` waits until n *fresh* frames have composited before we sample
+   * or screenshot — replacing wall-clock sleeps, which under variable SwiftShader fps can capture a
+   * frame that pre-dates a just-applied state change (the blank/stale-shot false negative). It is
+   * also self-adapting: at 4 fps it waits ~n/4 s, at 60 fps ~n/60 s. Falls back to the elapsed
+   * time budget if rAF ever stalls (a hung page is a bigger problem, caught elsewhere).
+   */
+  async frameIndex() {
+    if (!this.page) return null;
+    try {
+      return await this.page.evaluate(() => (window.__rec && Array.isArray(window.__rec.fps) ? window.__rec.fps.length : null));
+    } catch {
+      return null;
+    }
+  }
+  async settleFrames(n = 2, { timeoutMs = 5000 } = {}) {
+    if (!this.page) return { advanced: 0, timedOut: false };
+    const start = await this.frameIndex();
+    if (start == null) return { advanced: 0, timedOut: false };
+    const deadline = Date.now() + timeoutMs;
+    let cur = start;
+    while (cur - start < n && Date.now() < deadline) {
+      await U.sleep(Math.min(140, Math.max(30, timeoutMs / 20)));
+      const next = await this.frameIndex();
+      if (next == null) break;
+      cur = next;
+    }
+    return { advanced: cur - start, timedOut: cur - start < n };
+  }
+
+  async shot(name, { phase = '', colors = [], quality = 90, settle = 2, afterFrame = null } = {}) {
     if (!this.page) return null;
     const file = path.join(this.outDir, name);
     try {
+      // Settle on counted frames so the pixels we capture reflect current scene state, not a
+      // stale composited frame from before the driver's last change (B23 house rule).
+      if (settle > 0) await this.settleFrames(settle);
       await B.shot(this.page, this.outDir, name, { quality, log: this.log });
       this.lastShotAt = Date.now();
-      const rec2 = { name, file, bytes: U.bytesOf(file), phase, shotColors: colors, atSec: +((Date.now() - this.startedAt) / 1000).toFixed(1) };
+      const frameAtCapture = await this.frameIndex();
+      const rec2 = { name, file, bytes: U.bytesOf(file), phase, shotColors: colors, atSec: +((Date.now() - this.startedAt) / 1000).toFixed(1), frameIndex: frameAtCapture };
+      // B23 assertion: when the caller tells us the frame the triggering state change happened on,
+      // the captured frame index must be STRICTLY after it — otherwise this shot is suspect.
+      if (afterFrame != null && frameAtCapture != null && frameAtCapture <= afterFrame) {
+        this.findings.add('P1', `shot-frame-stale-${name.replace(/[^a-z0-9]+/gi, '-')}`, `${name} composited a frame at or before its triggering event`, `captured frame ${frameAtCapture} <= trigger frame ${afterFrame} — the image may pre-date the state change (B23).`);
+      }
       this.shots.push(rec2);
       return rec2;
     } catch (e) {
@@ -527,6 +580,14 @@ class Harness {
       return this.telemetry;
     }
 
+    // Account for every catalog row, even ones whose phase was skipped because the browser died
+    // mid-run — they are BLOCKED, never silently absent. (round1_playtest.cjs also calls expectAll
+    // in wrap-up; calling it here too is idempotent and covers the browser-closed path.)
+    try {
+      const { CATALOG } = require('./tests_round1.cjs');
+      this.results.expectAll(CATALOG.map(([id, severity, title]) => ({ id, severity, title })));
+    } catch {}
+
     const fps = await B.readFps(this.page).catch(() => null);
     const windows = await this.fpsWindows({ idleSeconds: this.flags.soak }).catch(() => null);
     const recFull = await this.recRead(null, { limit: 1400 }).catch(() => null);
@@ -634,8 +695,12 @@ class Harness {
 
     // ---- P0 gate + exit intent (documented in tools/README.md)
     const rc = this.results.counts();
-    const p0Bad = (rc.P0 && (rc.P0.FAIL + rc.P0.SKIP + rc.P0.BLOCKED)) || 0;
-    const p1Bad = (rc.P1 && (rc.P1.FAIL + rc.P1.SKIP + rc.P1.BLOCKED)) || 0;
+    // NOTE: coerce every term to Number and default to 0 — a missing key (BLOCKED used to be absent
+    // from the per-severity count shape) made this `5 + 0 + undefined = NaN`, and `(NaN) || 0 = 0`,
+    // silently zeroing p0Bad so 5 real P0 failures read as a met P0 gate. Never let a P0 fail hide.
+    const nz = (x) => (Number.isFinite(x) ? x : 0);
+    const p0Bad = nz(rc.P0 && rc.P0.FAIL) + nz(rc.P0 && rc.P0.SKIP) + nz(rc.P0 && rc.P0.BLOCKED);
+    const p1Bad = nz(rc.P1 && rc.P1.FAIL) + nz(rc.P1 && rc.P1.SKIP) + nz(rc.P1 && rc.P1.BLOCKED);
     const evidenceOk = video.ok && sheet.ok && this.shots.filter((s) => s.bytes > 0).length >= 5;
     telemetry.evidence = {
       video: !!video.ok,
@@ -714,6 +779,13 @@ class Harness {
     });
     telemetry.findings = findings;
     U.writeJson(path.join(this.outDir, 'telemetry.json'), telemetry);
+    // Machine-readable, versioned results (schema "wow-round-results/1") — the file the Daytona
+    // fleet and `round2 --diff-round1` consume; see docs/HARNESS_READINESS.md for the schema.
+    try {
+      writeResultsJson({ outDir: this.outDir, round: this.round, meta, results: this.results, telemetry });
+    } catch (e) {
+      this.log(`results.json write failed: ${e.message}`);
+    }
     this.telemetry = telemetry;
 
     try {
@@ -805,6 +877,17 @@ class Harness {
       counters: this.counters,
     };
     U.writeJson(path.join(this.outDir, 'telemetry.json'), telemetry);
+    try {
+      writeResultsJson({
+        outDir: this.outDir,
+        round: this.round,
+        meta: { exitIntent: this.exitIntent, startedAt: telemetry.startedAt, finishedAt: telemetry.finishedAt, durationSec: telemetry.durationSec, timeScale: this.scale, git: this.git, root: this.root, url: this.url, serverCmd: this.serverCmd, webglRenderer: telemetry.webglRenderer, harnessNotes: this.findings.items.map((f) => `[${f.severity}] ${f.id}: ${f.title}`) },
+        results: this.results,
+        telemetry: { exitCode: 2, envFailure: this.envFailure, evidence: telemetry.evidence },
+      });
+    } catch (e) {
+      this.log(`results.json (degraded) write failed: ${e.message}`);
+    }
     writeReportFiles({
       outDir: this.outDir,
       round: this.round,
@@ -850,23 +933,30 @@ class Harness {
     const turnedIn = [];
     const accepted = [];
     let level = 0;
+    // Derive kill/loot/etc. tallies from the FULL bus event list (`busEvents`), NOT the limited
+    // recCounts map (`counts`) — that map only tracks a fixed subset and does NOT include
+    // mob.died / loot.acquired, so `counts['mob.died']` was always undefined → results.json
+    // counters.kills read 0 even though the combat oracle saw real deaths. Count what is there.
+    const tally = {};
     for (const e of busEvents) {
+      tally[e.n] = (tally[e.n] || 0) + 1;
       if (e.n === 'quest.turnedIn' && e.quest) turnedIn.push(String(e.quest));
       if (e.n === 'quest.accepted' && e.quest) accepted.push(String(e.quest));
       if (e.n === 'levelup' && typeof e.level === 'number') level = Math.max(level, e.level);
     }
+    const ev = (n) => tally[n] || counts[n] || 0;
     return {
-      kills: counts['mob.died'] || 0,
+      kills: ev('mob.died'),
       questsAccepted: accepted,
       questsTurnedIn: turnedIn,
       levelReached: level,
       swingMedianMs: swing && swing.available ? swing.medianIv : 0,
       swings: swing && swing.available ? swing.swings : 0,
-      loot: counts['loot.acquired'] || 0,
-      questAccepted: counts['quest.accepted'] || 0,
-      questTurnedIn: counts['quest.turnedIn'] || 0,
-      interactNpc: counts['interact.npc'] || 0,
-      levelups: counts['levelup'] || 0,
+      loot: ev('loot.acquired'),
+      questAccepted: ev('quest.accepted'),
+      questTurnedIn: ev('quest.turnedIn'),
+      interactNpc: ev('interact.npc'),
+      levelups: ev('levelup'),
     };
   }
 }

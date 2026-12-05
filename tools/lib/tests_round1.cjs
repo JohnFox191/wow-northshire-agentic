@@ -70,6 +70,8 @@ const CATALOG = [
   ['T-G2', 'P2', 'JS heap drift logged'],
   ['T-G3', 'P1', 'Long path walk to mine + south gate, no softlock'],
   ['T-G4', 'P2', 'Reload boots clean again'],
+  ['T-V1', 'P1', 'Viewport exposure: no viewpoint near-black or blown-out (σ/mean floor)'],
+  ['T-V2', 'P1', 'HUD/nameplate text legible at 1280×720 (font px + contrast + target name/level)'],
 ];
 
 // ------------------------------------------------------------------ tiny helpers
@@ -833,6 +835,114 @@ const tests = {
     return bad.length === 0
       ? { result: 'PASS', actual: `reloaded clean in ${c.ms}ms, 0 new errors`, data: c, evidence: ['harness.log'] }
       : { result: 'FAIL', expected: 'boots clean again; a localStorage save must never break boot', actual: bad.join('; '), data: c, evidence: ['harness.log'] };
+  },
+
+  // ============================== §V VIEWPORT EXPOSURE & LEGIBILITY (NEW — Director B-class)
+  // The original §A–§G set measured content on the SPAWN frame only, so a viewpoint that renders
+  // NEAR-BLACK (Director B3, Echo-Ridge mine) or is BLOWN-OUT by a giant surface (B2) or whose HUD
+  // TEXT is unreadable at 1280×720 (B9) slipped past. These two oracles close that gap on REAL,
+  // already-captured measurements — no new fakery, every number is ImageMagick / getComputedStyle.
+  'T-V1': async (h) => {
+    const views = [
+      ['spawn', SHOTS.spawn],
+      ['abbey plaza hero vista', SHOTS.heroVista],
+      ['abbey facade', SHOTS.abbeyFacade],
+      ['river / east bridge', SHOTS.riverEast],
+      ['Echo Ridge mine entrance', SHOTS.mine],
+      ['kobold combat', SHOTS.combat],
+    ];
+    const DARK_MEAN = 0.15; // mean luminance < 15% = essentially black frame
+    const FLAT_STD = 12; // full-frame gray σ (0..255) < 12 = no scene content (flat/near-black)
+    const BLOWN_MEAN = 0.9; // mean > 90% AND low σ = a single over-bright surface filling frame
+    const measured = [];
+    const bad = [];
+    const missing = [];
+    for (const [label, name] of views) {
+      const m = metricsOf(h, name);
+      if (!m || !m.full) {
+        missing.push(label);
+        continue;
+      }
+      const sd = m.full.stddev;
+      const mean = m.full.mean;
+      const rec = `${label} (${name}): σ=${sd.toFixed(1)} mean=${(mean * 100).toFixed(0)}%`;
+      measured.push(rec);
+      if (mean < DARK_MEAN || sd < FLAT_STD) bad.push(`NEAR-BLACK ${rec}`);
+      else if (mean > BLOWN_MEAN && sd < 22) bad.push(`BLOWN-OUT ${rec}`);
+    }
+    if (!measured.length) {
+      return { ...missing('no viewpoint shot was measured', missing.join(', ') || 'no shots'), evidence: ['report.md §4'] };
+    }
+    const worst = measured.slice().sort((a, b) => {
+      const g = (s) => parseFloat(/σ=([\d.]+)/.exec(s)[1]);
+      return g(a) - g(b);
+    })[0];
+    const note = missing.length ? ` (viewpoint shots not captured this run: ${missing.join(', ')})` : '';
+    if (bad.length) {
+      return {
+        result: 'FAIL',
+        expected: `every viewpoint: mean ≥ ${DARK_MEAN * 100}% and gray σ ≥ ${FLAT_STD} (0..255); no single over-bright surface`,
+        actual: `${bad.join('; ')}${note}`,
+        data: { measured, bad },
+        evidence: evidence(['report.md §4'], bad.map((b) => /(\S+\.jpg)/.exec(b)?.[1]).filter(Boolean)),
+        visualNote: 'machine oracle flagged a near-black/blown viewpoint; confirm on the named shot',
+      };
+    }
+    return {
+      result: 'PASS',
+      actual: `${measured.length} viewpoint shots in exposure band; flattest = ${worst}${note}`,
+      data: { measured },
+      evidence: ['report.md §4'],
+    };
+  },
+
+  'T-V2': async (h, ctx) => {
+    // Prefer the snapshot the driver took WHILE a target was alive (target frame populated); else the
+    // safe pre-combat HUD snapshot; else read live.
+    const leg = (ctx && ctx.combat && ctx.combat.legibilityTargeted) || (ctx && ctx.legibilityHud) || (await probe.hudLegibility(h.ctx));
+    if (!leg) return { ...missing('HUD legibility probe unavailable'), evidence: ['telemetry.json#dom'] };
+    const FONT_FLOOR = 11; // px, smallest font you can be expected to read at 1280×720
+    const CONTRAST_FLOOR = 45; // |lum(text) − lum(bg)| on 0..255; WoW ivory-on-brown is > 100
+    const critical = ['player-frame', 'target-frame', 'chat-log', 'action-bars', 'xp-bar', 'zone-label', 'quest-tracker'];
+    const small = [];
+    const lowContrast = [];
+    const seen = [];
+    for (const id of critical) {
+      const n = leg.nodes && leg.nodes[id];
+      if (!n || !n.exists || !n.visible || !(n.textLen > 0)) continue;
+      seen.push(`${id}:${n.fontSizePx != null ? n.fontSizePx + 'px' : '?'}${n.contrast != null ? ' c=' + n.contrast : ''}`);
+      if (n.fontSizePx != null && n.fontSizePx < FONT_FLOOR) small.push(`${id} ${n.fontSizePx}px "${n.text}"`);
+      if (n.contrast != null && n.contrast < CONTRAST_FLOOR) lowContrast.push(`${id} contrast ${n.contrast} "${n.text}"`);
+    }
+    const np = leg.nameplate || {};
+    if (np.count > 0) {
+      if (np.minFont != null) seen.push(`nameplate:${np.minFont}px`);
+      if (np.minFont != null && np.minFont < FONT_FLOOR) small.push(`nameplate ${np.minFont}px (e.g. "${(np.sample || [])[0] || ''}")`);
+      if (np.minContrast != null && np.minContrast < CONTRAST_FLOOR) lowContrast.push(`nameplate contrast ${np.minContrast}`);
+    }
+    const target = leg.target || {};
+    const targetProblem = target.exists && target.text ? !(target.hasName && target.hasLevel) : false;
+    const problems = [];
+    if (small.length) problems.push(`text below ${FONT_FLOOR}px: ${small.join(', ')}`);
+    if (lowContrast.length) problems.push(`contrast below ${CONTRAST_FLOOR}: ${lowContrast.join(', ')}`);
+    if (targetProblem) problems.push(`target frame has no readable name+level: "${target.text}"`);
+    if (!seen.length) return { ...missing('no critical HUD text node was present to measure'), evidence: ['telemetry.json#dom'] };
+    if (problems.length) {
+      return {
+        result: 'FAIL',
+        expected: `HUD/nameplate text ≥ ${FONT_FLOOR}px, text/bg luminance delta ≥ ${CONTRAST_FLOOR}, target frame shows name+level`,
+        actual: `${problems.join('; ')} (measured ${seen.join(', ')})`,
+        data: leg,
+        evidence: evidence(['telemetry.json#dom'], SHOTS.combat, SHOTS.minimap),
+        visualNote: 'Director B9: confirm nameplates/HUD readability against the 1280×720 shots',
+      };
+    }
+    return {
+      result: 'PASS',
+      actual: `critical HUD text ≥ ${FONT_FLOOR}px with contrast ≥ ${CONTRAST_FLOOR}${np.count ? `; ${np.count} nameplate(s) ≥ ${np.minFont}px` : ''}; target readable=${!targetProblem}`,
+      data: leg,
+      evidence: ['telemetry.json#dom'],
+    };
   },
 };
 

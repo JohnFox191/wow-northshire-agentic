@@ -15,18 +15,26 @@ function repoRoot() {
   return path.resolve(__dirname, '..', '..');
 }
 
+/**
+ * Default preview/dev port for the fleet. 4400 (not vite's 4173) so concurrent harness lanes on a
+ * shared host never collide with each other or with a manual `vite preview` on 4173 — the Round-1
+ * fleet runs several of these at once. Override with --server-cmd/--url; --no-server still defaults
+ * to this port.
+ */
+const DEFAULT_PORT = 4400;
+
 /** Chooses a sensible default server command for the current checkout. */
 function defaultServerCmd(root = repoRoot()) {
   const hasDist = fs.existsSync(path.join(root, 'dist', 'index.html'));
   return hasDist
-    ? 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort'
-    : 'npm run dev -- --host 127.0.0.1 --port 4173 --strictPort';
+    ? `npm run preview -- --host 127.0.0.1 --port ${DEFAULT_PORT} --strictPort`
+    : `npm run dev -- --host 127.0.0.1 --port ${DEFAULT_PORT} --strictPort`;
 }
 
 function portFromCmd(cmd) {
   const m = /--port[= ](\d{2,5})/.exec(cmd || '');
   if (m) return Number(m[1]);
-  return /preview/.test(cmd || '') ? 4173 : 5173;
+  return DEFAULT_PORT;
 }
 
 /**

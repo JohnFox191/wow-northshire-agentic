@@ -134,6 +134,8 @@ const SHOTS = {
   riverEast: '08_valley_river_east.jpg',
   vineyards: '09_vineyards_defias.jpg',
   endcard: '10_endcard_gate.jpg',
+  mine: '11_mine_entrance.jpg',
+  heroVista: '00_hero_vista_abbey_plaza.jpg',
 };
 
 /**

@@ -1326,9 +1326,120 @@ async function teleport(ctx, x, z) {
   return r.value;
 }
 
+/**
+ * HUD text-legibility probe at the live viewport (Director B9: names/namesplates/chat/action-bar
+ * text illegible at 1280×720; target frame shows no readable name/level). Self-contained page eval
+ * (no __hfp dependency). For every critical HUD node it finds the SMALLEST font actually used by a
+ * text-bearing leaf, its colour and the effective background luminance, and reports the contrast.
+ * Also inspects nameplates and whether the target frame currently carries a readable name + level.
+ * Read-only; never throws (safeEval records a P2 and returns null).
+ */
+async function hudLegibility(ctx) {
+  const r = await safeEval(ctx, 'hud-legibility', () => {
+    const parseRGB = (s) => {
+      const m = /rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\s*\)/.exec(s || '');
+      return m ? { r: +m[1], g: +m[2], b: +m[3], a: m[4] == null ? 1 : +m[4] } : null;
+    };
+    const lum = (c) => (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b);
+    // effective background = first opaque ancestor colour (skips fully/partially transparent ones)
+    const bgLum = (el) => {
+      let e = el;
+      for (let i = 0; i < 8 && e; i++) {
+        const c = parseRGB(getComputedStyle(e).backgroundColor);
+        if (c && c.a > 0.5) return lum(c);
+        e = e.parentElement;
+      }
+      return 0;
+    };
+    const fontSizePx = (el) => {
+      const fs = getComputedStyle(el).fontSize;
+      const n = parseFloat(fs);
+      if (/px$/.test(fs) || !isNaN(n)) return n;
+      if (/em$/.test(fs)) return n * 16;
+      return isNaN(n) ? null : n;
+    };
+    // smallest font across text-bearing descendants of a node (the text you actually have to read).
+    // CHEAP: capped descendant scan, no per-element layout (getClientRects) — safe to call even
+    // mid-combat on a CPU-starved SwiftShader page without hanging the renderer.
+    const inspect = (el) => {
+      const cs = getComputedStyle(el);
+      let minFont = fontSizePx(el);
+      let leaf = el;
+      const kids = Array.from(el.querySelectorAll('*'));
+      const cap = kids.length > 40 ? kids.slice(0, 40) : kids;
+      for (const lf of cap) {
+        const t = (lf.textContent || '').trim();
+        if (!t) continue;
+        const f = fontSizePx(lf);
+        if (f != null && (minFont == null || f < minFont)) {
+          minFont = f;
+          leaf = lf;
+        }
+      }
+      const textColor = parseRGB(getComputedStyle(leaf).color);
+      const bg = bgLum(el);
+      const tL = textColor ? lum(textColor) : 0;
+      return {
+        fontSizePx: minFont != null ? +minFont.toFixed(1) : null,
+        color: getComputedStyle(leaf).color,
+        bgLum: +bg.toFixed(1),
+        textLum: +tL.toFixed(1),
+        contrast: textColor ? +Math.abs(tL - bg).toFixed(1) : null,
+        text: (el.textContent || '').trim().slice(0, 60),
+        textLen: (el.textContent || '').trim().length,
+        visible: cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && el.offsetHeight > 0 && el.offsetWidth > 0,
+      };
+    };
+    const ids = ['player-frame', 'target-frame', 'chat-log', 'action-bars', 'xp-bar', 'zone-label', 'quest-tracker', 'bag-bar'];
+    const nodes = {};
+    const presentIds = [];
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (!el) {
+        nodes[id] = { exists: false };
+        continue;
+      }
+      presentIds.push(id);
+      nodes[id] = { exists: true, ...inspect(el) };
+    }
+    // nameplates: mob/NPC name labels rendered above heads
+    const npEls = Array.from(document.querySelectorAll('#nameplates > *, .nameplate'));
+    const np = { count: npEls.length, fonts: [], texts: [], contrast: [] };
+    for (const el of npEls.slice(0, 12)) {
+      const info = inspect(el);
+      if (info.fontSizePx != null) np.fonts.push(info.fontSizePx);
+      np.texts.push(info.text);
+      if (info.contrast != null) np.contrast.push(info.contrast);
+    }
+    // target frame: does it carry a readable name AND a level number while something is targeted?
+    const tf = document.getElementById('target-frame');
+    const target = { exists: !!tf, hasName: false, hasLevel: false, text: '' };
+    if (tf) {
+      target.text = (tf.textContent || '').trim().slice(0, 80);
+      target.hasLevel = /\b(\d{1,2})\b/.test(target.text);
+      target.hasName = target.text.replace(/\d+/g, '').replace(/[^a-zA-Z]/g, '').length >= 3;
+    }
+    return {
+      viewport: { w: window.innerWidth, h: window.innerHeight },
+      nodes,
+      presentIds,
+      nameplate: {
+        count: np.count,
+        minFont: np.fonts.length ? Math.min(...np.fonts) : null,
+        maxFont: np.fonts.length ? Math.max(...np.fonts) : null,
+        minContrast: np.contrast.length ? Math.min(...np.contrast) : null,
+        sample: np.texts.filter(Boolean).slice(0, 4),
+      },
+      target,
+    };
+  });
+  return r.value;
+}
+
 module.exports = {
   PROBE_SOURCE,
   hudRects,
+  hudLegibility,
   xpText,
   zoneLabel,
   floaters,
