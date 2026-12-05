@@ -171,9 +171,17 @@ export class SfxBank {
         this.pluck(t, 880, 0.7, 0.12);
         break;
       case 'quest_accept': {
-        // bright harp gliss upward
-        const scale = [587.33, 659.25, 739.99, 880, 987.77, 1174.66];
-        scale.forEach((f, i) => this.pluck(t + i * 0.055, f, 0.55, 0.12));
+        // Harp gliss upward, modelled on the analysed PD reference clip (clips/NOTES_CLIPS_C §4):
+        // a real gliss is a slow shimmer whose "catch" is the dense final third — 16 plucks
+        // 17 ms apart walking a D-major scale, envelope swelling toward the tail, and the
+        // last note carrying a +30 % brighter octave partial. Time-compressed to ~0.28 s.
+        const scale = [293.66, 329.63, 369.99, 392.00, 440.00, 493.88, 554.37, 587.33,
+          659.25, 739.99, 783.99, 880.00, 987.77, 1109.23, 1174.66, 1318.51];
+        scale.forEach((f, i) => {
+          const catchUp = i / (scale.length - 1);                     // shimmer → catch
+          this.pluck(t + i * 0.017, f, catchUp > 0.75 ? 0.62 : 0.42, 0.05 + 0.075 * catchUp);
+        });
+        this.pluck(t + 15 * 0.017 + 0.01, scale[15] * 2, 0.5, 0.05);  // bright tail partial
         break;
       }
       case 'quest_turnin':
