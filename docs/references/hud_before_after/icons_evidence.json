@@ -1,0 +1,65 @@
+{
+  "lane": "icons (LANE A — procedural icon painter port + contact-sheet proof)",
+  "task_id": "task_8b8f1459dec5",
+  "worker": "ui-vfx-contract / lane A",
+  "written_at": "2026-12-05T19:08:30Z",
+  "repo_state": {
+    "branch": "ui-vfx-contract",
+    "head_at_manifest_write": "785d2ad",
+    "head_at_task_start": "97448a3",
+    "merge_base": "38cf04b",
+    "lane_files_are_committed": false,
+    "note": "The painter files this evidence was rendered from (src/art/paint/kit.ts, src/art/paint/items.ts, src/ui/icons.ts) were UNCOMMITTED in the worktree at capture time, so the SHA alone does not reproduce these images. Re-run `node tools/paint_icons_contact_sheet.cjs` against this worktree to regenerate them bit-for-bit (same code, same chromium)."
+  },
+  "build_class": "lane bundle — vite dev server serving THIS worktree's src/ (no `vite build`, no merged branch build). Nothing here is evidence about main.",
+  "harness": "own harness: tools/paint_icons_contact_sheet.cjs + tools/../lib flags identical to tools/boot_check.cjs (chromium --use-angle=swiftshader, headless, one instance, closed in finally). Port 4360 (contact sheet), 4361 (in-slot proof).",
+  "timing_claims": "none. No fps, frame-rate or duration claim is made by any artifact below; the Director ruling that host fps is inadmissible was followed.",
+  "artifacts": [
+    {
+      "file": "docs/references/icon_sheet.png",
+      "sha_produced_on": "97448a3..785d2ad (worktree, lane files uncommitted)",
+      "class": "lane bundle",
+      "clock": "wall (still capture, no timing claim)",
+      "size": "988x2199",
+      "bytes": 1034918,
+      "content": "band 1: all 30 IconKeys at 36 px (labelled, the acceptance band); band 2: the same 30 at 144 px; band 3: quality border tint q1/q2/q3 at 64 px; band 4: BLIND CHECK — 36 px, native scale, no labels."
+    },
+    {
+      "file": "/tmp/opencode/ui-vfx/icons/<key>_{36px,144px}.png + <key>_64px_q{1,2,3}.png",
+      "count": 78,
+      "class": "lane bundle",
+      "clock": "wall",
+      "content": "one PNG per canvas, written from canvas.toDataURL() inside the running game page (page.goto → await import('/src/ui/icons.ts') → paintIcon)."
+    },
+    {
+      "file": "/tmp/opencode/ui-vfx/icons/_band_blind36.png",
+      "sha_produced_on": "785d2ad (worktree, lane files uncommitted)",
+      "class": "lane bundle",
+      "clock": "wall",
+      "size": "960x243",
+      "content": "30 IconKeys at true 36 px, montage with labels suppressed — the recognisability-without-labels check."
+    },
+    {
+      "file": "/tmp/opencode/ui-vfx/icons/proof_hud_slots.png",
+      "sha_produced_on": "785d2ad (worktree, lane files uncommitted)",
+      "class": "lane bundle",
+      "clock": "wall",
+      "size": "1280x720",
+      "content": "live game, 1280x720: the real action bar bottom-centre (autoattack/charge/heroic/shout/rend/aid icons in real HUD slots, driven by Hud.ts) plus a strip of live .bag-slot cells at 40 px and 32 px built with the exact Hud/Loot call pair iconURL(key,size)+qualityBorder(q). 31 cells, 0 console errors."
+    },
+    {
+      "file": "/tmp/opencode/ui-vfx/icons/proof_hud_realbag.png",
+      "sha_produced_on": "785d2ad (worktree, lane files uncommitted)",
+      "class": "lane bundle",
+      "clock": "wall",
+      "size": "1280x720",
+      "content": "the same boot with the real B key pressed: the Bag pane opens (empty at character creation, so it proves no regression in the bag path, not icon content)."
+    }
+  ],
+  "oracle_versus_eyes": "The tool's machine oracle was FULLY GREEN on the first sheet (unmapped=[], consoleErrors=[], 78/78 canvases) while the eyes found bandana, aid, charge and generic broken. The eyes won; the green oracle verdict was withdrawn and the real defect (kit.union() painting only its last sub-shape) was fixed in code, not papered over. Acceptance for this lane is the 36 px band by eye; the JSON block the tool prints is a coverage/console check only.",
+  "known_limited": [
+    "bandana is the weakest key: after three passes it reads as a knotted red cloth with a hanging corner rather than a hazard triangle, but at 36 px it is still the least specific silhouette in the set.",
+    "pelt reads as 'small creature' as much as 'stretched hide' at 36 px; unchanged from the salvage branch's design and accepted by the lane lead.",
+    "generic is a fallback icon: brighter now, deliberately plain."
+  ]
+}
