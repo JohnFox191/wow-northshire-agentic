@@ -206,7 +206,7 @@ export interface DebugSnapshot {
   bag: { item: string; count: number }[];
   crates: { id: string; x: number; z: number; taken: boolean }[];
   money: number;
-  stats: { kills: number; questsDone: number; mobsAlive: number };
+  stats: { kills: number; crits: number; damageDealt: number; damageTaken: number; questsDone: number; mobsAlive: number };
 }
 
 declare global {
@@ -401,7 +401,7 @@ function buildSnapshot(game: Game): DebugSnapshot {
       id: c.id, x: +c.pos.x.toFixed(1), z: +c.pos.z.toFixed(1), taken: c.taken,
     })),
     money: RT.loot?.moneyCopper ?? 0,
-    stats: { kills: c?.stats.kills ?? 0, questsDone: qs?.doneCount() ?? 0, mobsAlive: enemies.filter((m) => m.alive).length },
+    stats: { kills: c?.stats.kills ?? 0, crits: c?.stats.crits ?? 0, damageDealt: c?.stats.damageDealt ?? 0, damageTaken: c?.stats.damageTaken ?? 0, questsDone: qs?.doneCount() ?? 0, mobsAlive: enemies.filter((m) => m.alive).length },
   };
   return out;
 }
