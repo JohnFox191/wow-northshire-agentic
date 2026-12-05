@@ -18,12 +18,24 @@
 const { runShell, imageMetrics, median, percentile, sleep } = require('./util.cjs');
 
 /** TEST_PLAN S1 (universal event/FPS recorder). Installed via page.addInitScript. */
-function recorderInitSource(sampleMovementMs) {
+function recorderInitSource(sampleMovementMs, { sabotageTap = false } = {}) {
   return `(() => {
-  window.__rec = { events: [], fps: [], t0: 0, phase: 'boot', marks: {}, dropped: 0, sampleMovementMs: ${sampleMovementMs} };
+  window.__rec = { events: [], fps: [], t0: performance.now(), phase: 'boot', marks: {}, dropped: 0, sampleMovementMs: ${sampleMovementMs}, tapAttached: false, tapSkipped: ${sabotageTap ? 'true' : 'false'}, fpsStarted: false };
   const ser = p => { try { return JSON.parse(JSON.stringify(p ?? null)); } catch { return String(p); } };
   window.__recMark = (name) => { try { window.__rec.marks[name] = +(performance.now() - (window.__rec.t0 || performance.now())).toFixed(1); } catch (e) {} };
+  // B26 fix #2: the FPS/frame sampler is DECOUPLED from the bus tap and starts on its own tick.
+  // Previously the requestAnimationFrame loop lived INSIDE the setInterval gated on window.__game.bus,
+  // so a missing/failed bus tap silently killed BOTH event capture AND frame capture — the P0 FPS
+  // gate then failed with "not enough rAF frames" (no measurement), indistinguishable from a slow game.
+  // A running frame stream is a liveness signal the harness can always read, tap or no tap.
+  const startRaf = () => {
+    if (window.__rec.fpsStarted) return;
+    window.__rec.fpsStarted = true;
+    (function raf(now){ try { if (window.__rec.fps.length < 300000) window.__rec.fps.push(now); } catch (e) {} requestAnimationFrame(raf); })(performance.now());
+  };
+  startRaf();
   const iv = setInterval(() => {
+    if (window.__rec.tapSkipped) { clearInterval(iv); return; }   // negative-test sabotage: never attach the tap
     const g = window.__game; if (!g?.bus) return; clearInterval(iv);
     window.__rec.t0 = performance.now();
     let lastMoved = -1e9;
@@ -41,15 +53,15 @@ function recorderInitSource(sampleMovementMs) {
       }
       r.events.push({ n, t, p: ser(p) });
     }));
-    (function raf(now){ window.__rec.fps.push(now); requestAnimationFrame(raf); })(performance.now());
+    window.__rec.tapAttached = true;
   }, 100);
 })();`;
 }
 
 /** Installs S1. Must run before page.goto. Never throws. */
-async function installRecorder(page, { sampleMovementMs = 120 } = {}, log = console.log) {
+async function installRecorder(page, { sampleMovementMs = 120, sabotageTap = false } = {}, log = console.log) {
   try {
-    await page.addInitScript({ content: recorderInitSource(sampleMovementMs) });
+    await page.addInitScript({ content: recorderInitSource(sampleMovementMs, { sabotageTap }) });
     return true;
   } catch (e) {
     log(`recorder: addInitScript failed (${e && e.message}) — bus/FPS oracles degrade`);

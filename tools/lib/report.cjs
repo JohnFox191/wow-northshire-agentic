@@ -64,6 +64,10 @@ class Results {
   skip(id, reason, patch = {}) {
     return this.record(id, { ...patch, result: 'SKIP', skipReason: reason });
   }
+  /** B26 #3: a rate/event oracle whose required input was absent (no telemetry, no frames, page dead). */
+  unmeasured(id, reason, patch = {}) {
+    return this.record(id, { ...patch, result: 'UNMEASURED', skipReason: reason });
+  }
   get(id) {
     return this.map.get(id) || null;
   }
@@ -71,7 +75,7 @@ class Results {
     return this.order.map((id) => this.map.get(id));
   }
   counts() {
-    const c = { PASS: 0, FAIL: 0, SKIP: 0, BLOCKED: 0, total: 0, P0: { PASS: 0, FAIL: 0, SKIP: 0, BLOCKED: 0 }, P1: { PASS: 0, FAIL: 0, SKIP: 0, BLOCKED: 0 }, P2: { PASS: 0, FAIL: 0, SKIP: 0, BLOCKED: 0 } };
+    const c = { PASS: 0, FAIL: 0, SKIP: 0, BLOCKED: 0, UNMEASURED: 0, total: 0, P0: { PASS: 0, FAIL: 0, SKIP: 0, BLOCKED: 0, UNMEASURED: 0 }, P1: { PASS: 0, FAIL: 0, SKIP: 0, BLOCKED: 0, UNMEASURED: 0 }, P2: { PASS: 0, FAIL: 0, SKIP: 0, BLOCKED: 0, UNMEASURED: 0 } };
     for (const r of this.list()) {
       c.total++;
       c[r.result] = (c[r.result] || 0) + 1;
@@ -504,7 +508,10 @@ function buildResultsJson({ round, meta, results, telemetry }) {
     url: meta.url,
     serverCmd: meta.serverCmd,
     webglRenderer: meta.webglRenderer,
-    p0: { total: (t.p0Gate && t.p0Gate.total) || 0, bad: (t.p0Gate && t.p0Gate.bad) || 0, met: !!(t.p0Gate && t.p0Gate.met) },
+    p0: { total: (t.p0Gate && t.p0Gate.total) || 0, bad: (t.p0Gate && t.p0Gate.bad) || 0, met: !!(t.p0Gate && t.p0Gate.met), unmeasured: (t.p0Gate && t.p0Gate.unmeasured) || 0 },
+    precondition: t.precondition || null,
+    sabotageTap: !!t.sabotageTap,
+    sentinels: t.sentinels || [], seamGaps: (t.seamGaps || []).length,
     counts: rc,
     evidence: t.evidence || { video: false, videoBytes: 0, contactSheet: false, namedShots: 0, ok: false },
     fps: { idleMean: fpsW.idleMean != null ? fpsW.idleMean : null, playMean: fpsW.playMean != null ? fpsW.playMean : null, p10: fpsW.p10 != null ? fpsW.p10 : null },

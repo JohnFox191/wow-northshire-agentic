@@ -53,6 +53,7 @@ class Harness {
       audioOff: !!argv['audio-off'],
       noServer: !!argv['no-server'],
       noScreencast: !!argv['no-screencast'],
+      sabotageTap: !!argv['sabotage-tap'], // B26 negative test: skip the bus tap to prove the precondition aborts
       combatBudget: Number(argv['combat-budget'] || (this.dry ? 40 : 120)),
       walkBudget: Number(argv['walk-budget'] || (this.dry ? 26 : 55)),
       maxFrames: Number(argv['max-frames'] || (this.dry ? 900 : 1600)),
@@ -122,8 +123,11 @@ class Harness {
     this.ctx.findings = this.findings;
     this.ctx.log = this.log; // helpers (Walker, etc.) read ctx.log — wire it so they never crash a phase
 
-    // S1 recorder + read-only probe MUST be installed before navigation (survives reloads too)
-    this.recOk = await rec.installRecorder(this.page, {}, this.log);
+    // S1 recorder + read-only probe MUST be installed before navigation (survives reloads too).
+    // B26 #1 negative-test: --sabotage-tap (or HARNESS_SABOTAGE_TAP=1) skips the bus subscription in
+    // the init script so the boot precondition can be proven to actually fire (see precondition()).
+    this.sabotageTap = !!this.flags.sabotageTap || process.env.HARNESS_SABOTAGE_TAP === '1';
+    this.recOk = await rec.installRecorder(this.page, { sabotageTap: this.sabotageTap }, this.log);
     await probe.installProbe(this.ctx);
 
     const targetUrl = this.url + (this.flags.audioOff ? (this.url.includes('?') ? '&' : '?') + 'headless=1' : '');
@@ -564,6 +568,186 @@ class Harness {
   }
 
   // ------------------------------------------------------------------ finalize
+  /**
+   * B26 boot precondition — proves the harness can MEASURE before any catalog row runs. A telemetry-
+   * less run must never produce a verdict. It refuses (returns { pass:false, ... }) unless FOUR things
+   * hold, each with its measured value written to the artifact so a refusal says WHICH leg fell over:
+   *   1. __rec present   — the S1 init script actually ran.
+   *   2. bus tap attached — the recorder subscribed to window.__game.bus (not sabotaged, bus exists).
+   *   3. events after a scripted trigger — after a scripted 400 ms KeyW (expecting 'player.moved'),
+   *      >= MIN_EVENTS bus events are captured (here MIN_EVENTS = 3) within 4 s. This is the named
+   *      "game.ready-class trigger": game.ready is emitted before __rec can subscribe (see T-A5), so
+   *      we use a deterministic scripted move and assert the bus is delivering to __rec.
+   *   4. frame-loop liveness — the DECOUPLED rAF sampler advanced >= N_FRAMES (here N_FRAMES = 3)
+   *      distinct counted rAF frames in the last 2000 ms. This is a LIVENESS bar (is the frame loop
+   *      ticking at all), NOT a perf bar — T-A3 owns fps. At ~2 fps SwiftShader, 3 frames in 2 s is
+   *      met; a hung page is not.
+   * Plus the folded assertFreshBoot save/boot-isolation contract: 'violated' blocks, the three-valued
+   * 'enforced'/'NOT-ENFORCEABLE' are both allowed (NOT-ENFORCEABLE means a pre-B13 build, not a pass).
+   * Chosen thresholds (MIN_EVENTS=3, N_FRAMES=3/2000ms) are stated here and in docs/HARNESS_READINESS.md.
+   */
+  async precondition() {
+    const MIN_EVENTS = 3;
+    const N_FRAMES = 3;
+    const EVENT_WINDOW_MS = 4000;
+    const FRAME_WINDOW_MS = 2000;
+    const c = { recPresent: false, tapAttached: false, eventCount: 0, eventCountRequired: MIN_EVENTS, rafFrames: 0, rafFramesRequired: N_FRAMES, rafWindowMs: FRAME_WINDOW_MS, eventWindowMs: EVENT_WINDOW_MS, trigger: "scripted 400ms KeyW expecting 'player.moved' (game.ready is pre-subscription, uncatchable by S1)", saveIsolation: 'unknown', saveReason: '' };
+    if (!this.page) { c.reasons = ['no page (browser did not launch)']; c.pass = false; this.preconditionChecks = c; return c; }
+    c.recPresent = await this.page.evaluate(() => !!window.__rec).catch(() => false);
+
+    // (3) scripted trigger + event count
+    if (c.recPresent) {
+      try { await this.key('KeyW'); await U.sleep(600); } catch (e) { /* sabotage/hang: fall through, event count will be low */ }
+      const deadline = Date.now() + EVENT_WINDOW_MS;
+      let evs = 0;
+      while (Date.now() < deadline) {
+        evs = await this.page.evaluate(() => (window.__rec && Array.isArray(window.__rec.events) ? window.__rec.events.length : 0)).catch(() => 0);
+        if (evs >= MIN_EVENTS) break;
+        await U.sleep(250);
+      }
+      c.eventCount = evs;
+      c.tapAttached = await this.page.evaluate(() => !!(window.__rec && window.__rec.tapAttached)).catch(() => false);
+    }
+
+    // (4) decoupled frame-loop liveness
+    const f0 = await this.frameIndex();
+    await U.sleep(FRAME_WINDOW_MS);
+    const f1 = await this.frameIndex();
+    c.rafFrames = f0 != null && f1 != null ? Math.max(0, f1 - f0) : 0;
+
+    // (5) fold-in boot/save isolation contract (three-valued; only 'violated' blocks)
+    try { const iso = await this.assertFreshBoot(this.page, { saveScenario: false }); c.saveIsolation = iso.saveIsolation; c.saveReason = iso.reason; } catch (e) { c.saveReason = 'assertFreshBoot threw: ' + (e && e.message); }
+
+    c.reasons = [];
+    if (!c.recPresent) c.reasons.push("__rec absent — S1 init script did not run, no oracle can read the bus");
+    if (!c.tapAttached) c.reasons.push("bus tap not attached — window.__game.bus missing or sabotaged (--sabotage-tap)");
+    if (c.eventCount < MIN_EVENTS) c.reasons.push(`only ${c.eventCount} bus events after the scripted trigger, need ${MIN_EVENTS} within ${EVENT_WINDOW_MS} ms`);
+    if (c.rafFrames < N_FRAMES) c.reasons.push(`only ${c.rafFrames} rAF frames in ${FRAME_WINDOW_MS} ms, need ${N_FRAMES} — the frame loop is not alive`);
+    if (c.saveIsolation === 'violated') c.reasons.push('save/boot isolation violated: ' + c.saveReason);
+    c.pass = c.recPresent && c.tapAttached && c.eventCount >= MIN_EVENTS && c.rafFrames >= N_FRAMES && c.saveIsolation !== 'violated';
+    this.preconditionChecks = c;
+    return c;
+  }
+
+  /**
+   * assertFreshBoot — boot-isolation contract of the B13 save system (verbatim from
+   * docs/QA_BOOT_HELPER.md, authored by ui-vfx-contract). Never navigates, never mutates; the caller
+   * navigates first. Three-valued saveIsolation: enforced / NOT-ENFORCEABLE (pre-B13, valid) / violated.
+   */
+  async assertFreshBoot(page, { saveScenario = false } = {}) {
+    const p = await page.evaluate(() => {
+      const dbg = window.__WOW_DEBUG__;
+      const has = !!(dbg && dbg.save && typeof dbg.save.peek === 'function');
+      if (!has) return { has: false };
+      let ignored = null, err = null;
+      try { ignored = dbg.save.peek().ignored; } catch (e) { err = String((e && e.message) || e); }
+      return { has: true, ignored, err, prompt: document.querySelector('#save-prompt') !== null };
+    });
+    if (!p.has) {
+      return saveScenario
+        ? { ok: false, reason: 'save scenario needs the save surface; __WOW_DEBUG__.save.peek missing (pre-B13 build)', saveIsolation: 'NOT-ENFORCEABLE' }
+        : { ok: true, reason: 'save-isolation: NOT-ENFORCEABLE (pre-B13 build)', saveIsolation: 'NOT-ENFORCEABLE' };
+    }
+    if (p.err) return { ok: false, reason: 'save.peek() threw: ' + p.err, saveIsolation: 'violated' };
+    if (typeof p.ignored !== 'boolean') return { ok: false, reason: 'peek().ignored not a strict boolean: ' + JSON.stringify(p.ignored), saveIsolation: 'violated' };
+    if (saveScenario) {
+      return p.ignored === false
+        ? { ok: true, reason: 'persistence armed; prompt ownership with SavePrompt', saveIsolation: 'enforced' }
+        : { ok: false, reason: 'save scenario booted but peek().ignored === true', saveIsolation: 'violated' };
+    }
+    const ok = p.ignored === true && !p.prompt;
+    return ok
+      ? { ok: true, reason: 'nosave=1 honoured: ignored===true, no #save-prompt node', saveIsolation: 'enforced' }
+      : { ok: false, reason: 'boot isolation broken: ignored=' + JSON.stringify(p.ignored) + ', #save-prompt present=' + p.prompt, saveIsolation: 'violated' };
+  }
+
+  /**
+   * B26 #1 + #3: refuse to judge. Records a P0 'harness-unmeasurable' finding, captures a proof
+   * screenshot, and writes report.md + telemetry.json + results.json carrying the four precondition
+   * checks and their measured values (a refusal must show WHY it refused), then returns exit intent
+   * UNMEASURABLE (exit code 2). The catalog is NEVER walked.
+   */
+  async finalizeUnmeasurable(checks) {
+    this.exitIntent = 'UNMEASURABLE';
+    this.findings.add('P0', 'harness-unmeasurable', 'Boot precondition failed — the run refused to produce a verdict', (checks.reasons || []).join('; '), { precondition: checks });
+    this.log(`UNMEASURABLE: boot precondition failed — ${(checks.reasons || []).join('; ')}`);
+    try { await this.shot('00_unmeasurable_abort.jpg', { settle: 1 }); } catch {}
+    const finishedAt = new Date().toISOString();
+    const telemetry = {
+      schema: 'wow-round-telemetry/1', round: this.round, status: 'UNMEASURABLE',
+      exitIntent: this.exitIntent, exitCode: 2, startedAt: new Date(this.startedAt).toISOString(), finishedAt,
+      sabotageTap: !!this.sabotageTap, precondition: checks, envFailure: this.envFailure || null,
+      url: this.url, git: this.git, webglRenderer: (this.webgl && this.webgl.renderer) || null,
+      harnessNotes: this.findings.items.map((f) => `[${f.severity}] ${f.id}: ${f.title}`),
+      tests: [], findings: this.findings.items,
+    };
+    U.writeJson(path.join(this.outDir, 'telemetry.json'), telemetry);
+    U.writeJson(path.join(this.outDir, 'results.json'), {
+      schema: 'wow-round-results/1', round: this.round, exitIntent: 'UNMEASURABLE', exitCode: 2,
+      startedAt: telemetry.startedAt, finishedAt, buildCommit: this.git && this.git.commit, branch: this.git && this.git.branch,
+      root: this.root, url: this.url, precondition: checks, sabotageTap: !!this.sabotageTap,
+      p0: { total: 0, bad: 0, met: false, unmeasured: 0 }, counts: {}, counters: {}, tests: [],
+      harnessNotes: telemetry.harnessNotes,
+    });
+    try {
+      const rep = [
+        `# Round ${this.round} — UNMEASURABLE (harness refused to judge)`, '',
+        `The B26 boot precondition did **not** pass, so the catalog was **not walked** and no per-test verdict was produced.`, '',
+        '## Precondition checks (measured)', '',
+        `| check | required | measured | pass |`, `|---|---|---|---|`,
+        `| __rec present | true | ${checks.recPresent} | ${checks.recPresent ? 'yes' : 'NO'} |`,
+        `| bus tap attached | true | ${checks.tapAttached} | ${checks.tapAttached ? 'yes' : 'NO'} |`,
+        `| bus events after trigger | >= ${checks.eventCountRequired} in ${checks.eventWindowMs} ms | ${checks.eventCount} | ${checks.eventCount >= checks.eventCountRequired ? 'yes' : 'NO'} |`,
+        `| rAF frames (liveness) | >= ${checks.rafFramesRequired} in ${checks.rafWindowMs} ms | ${checks.rafFrames} | ${checks.rafFrames >= checks.rafFramesRequired ? 'yes' : 'NO'} |`,
+        `| save/boot isolation | not violated | ${checks.saveIsolation} | ${checks.saveIsolation !== 'violated' ? 'yes' : 'NO'} |`,
+        '', `Trigger: ${checks.trigger}`, '',
+        '## Why it refused', '', ...(checks.reasons || []).map((r) => `- ${r}`), '',
+        this.sabotageTap ? '> This run had `--sabotage-tap` set (intentional negative test): the guard SHOULD trip here.' : '',
+        `Exit code: 2. Artifacts: \`telemetry.json\` (\`precondition\` block), \`results.json\`, \`00_unmeasurable_abort.jpg\`.`,
+      ].filter(Boolean).join('\n');
+      fs.writeFileSync(path.join(this.outDir, 'report.md'), rep + '\n');
+    } catch (e) { this.log(`unmeasurable report write failed: ${e.message}`); }
+    await this.teardownServer();
+    this.log.close();
+    return telemetry;
+  }
+
+  /**
+   * Drain the ui-vfx-contract sentinel ring (`__WOW_DEBUG__.sentinels`, newest-last, capped 50). This
+   * is CONTRACT-GAP DATA, not a verdict: a `seam-missing` / `seam-threw` entry means a public seam an
+   * oracle leans on was absent/threw, so any row that measured off that event is contextualised (and
+   * such rows are UNMEASURED, never a game FAIL). It never flips ok on its own — a missing optional
+   * seam is legitimate on a pre-feature build — but it turns "undefined" from a mystery into a lookup.
+   */
+  async harvestSentinels() {
+    if (!this.page) return [];
+    const ring = await this.page
+      .evaluate(() => { try { return (window.__WOW_DEBUG__ && window.__WOW_DEBUG__.sentinels) || []; } catch (e) { return []; } })
+      .catch(() => []);
+    const arr = Array.isArray(ring) ? ring : [];
+    this.seamGaps = arr.filter((s) => s && (s.reason === 'seam-missing' || s.reason === 'seam-threw'));
+    return arr;
+  }
+
+  /**
+   * Newest-last reason a named seam reported, or 'unknown' if it never appeared in the ring. Used by
+   * the bounded oracle->seam binding (docs/HARNESS_READINESS.md) so a P0 quest/combat row that could
+   * not be observed can say WHICH seam was absent instead of a bare UNMEASURED.
+   */
+  async seamState(seam) {
+    if (!this.page || !seam) return 'unknown';
+    const r = await this.page
+      .evaluate((name) => {
+        try {
+          const ring = (window.__WOW_DEBUG__ && window.__WOW_DEBUG__.sentinels) || [];
+          for (let i = ring.length - 1; i >= 0; i--) if (ring[i] && ring[i].seam === name) return { reason: ring[i].reason, seam: ring[i].seam };
+          return null;
+        } catch (e) { return null; }
+      }, seam)
+      .catch(() => null);
+    return r && r.reason ? r.reason : 'unknown';
+  }
+
   async finalize(status = 'ok') {
     this.status = status;
     if (this.safetyTimer) clearInterval(this.safetyTimer);
@@ -672,6 +856,8 @@ class Harness {
       memoryDrift: this.memoryDrift,
       fonts: this.fonts,
       audio: await probe.audioState(this.ctx).catch(() => null),
+      sentinels: await this.harvestSentinels().catch(() => []), // ui-vfx-contract seam ring — contract-gap data
+      seamGaps: this.seamGaps || [],
       renderer: endSnap && endSnap.renderer ? endSnap.renderer : null,
       sceneStats: endSnap && endSnap.sceneStats ? endSnap.sceneStats : null,
       quality: endSnap && endSnap.quality ? endSnap.quality : null,
@@ -712,14 +898,21 @@ class Harness {
       ok: evidenceOk,
     };
     telemetry.backfilledShots = backfilled;
+    const p0Un = nz(rc.P0 && rc.P0.UNMEASURED);
+    const totalUn = nz(rc.UNMEASURED);
     if (this.envFailure) this.exitIntent = `DEGRADED(${this.envFailure})`;
     else if (!evidenceOk) this.exitIntent = 'DEGRADED(evidence)';
-    else if (p0Bad) this.exitIntent = `FAIL(P0 x${p0Bad})`;
-    else if (p1Bad || rc.SKIP || rc.BLOCKED) this.exitIntent = `FOLLOW-UP(P1 x${p1Bad}, skip ${rc.SKIP})`;
+    else if (p0Bad) this.exitIntent = `FAIL(P0 x${p0Bad}${p0Un ? `; ${p0Un} P0 unmeasured` : ''})`;
+    // B26 #3: a P0 row that could not be measured is neither a pass nor a fail — the round is
+    // INCONCLUSIVE until it is actually measured. A harness that quietly stopped measuring must not
+    // be able to turn in a clean sheet.
+    else if (p0Un) this.exitIntent = `INCONCLUSIVE(${p0Un} P0 row(s) unmeasured)`;
+    else if (p1Bad || rc.SKIP || rc.BLOCKED || totalUn) this.exitIntent = `FOLLOW-UP(P1 x${p1Bad}, skip ${rc.SKIP}, unmeasured ${totalUn})`;
     else this.exitIntent = 'PASS';
 
-    telemetry.p0Gate = { total: (rc.P0 && Object.values(rc.P0).reduce((a, b) => a + b, 0)) || 0, ...((rc.P0 || {})), bad: p0Bad, met: p0Bad === 0 };
+    telemetry.p0Gate = { total: (rc.P0 && Object.values(rc.P0).reduce((a, b) => a + b, 0)) || 0, ...((rc.P0 || {})), bad: p0Bad, unmeasured: p0Un, met: p0Bad === 0 && p0Un === 0 };
     telemetry.resultCounts = rc;
+    telemetry.precondition = this.preconditionChecks || null; // B26: the boot checks that licensed this verdict
     telemetry.exitIntent = this.exitIntent;
     telemetry.exitCode = exitCode({ exitIntent: this.exitIntent, evidenceOk, envFailure: this.envFailure });
 
@@ -967,10 +1160,13 @@ function countEvents(events) {
   return c;
 }
 
-/** Documented exit codes (see tools/README.md). */
+/** Documented exit codes (see tools/README.md + docs/HARNESS_READINESS.md). */
 function exitCode({ exitIntent, evidenceOk, envFailure }) {
-  if (!evidenceOk || envFailure || String(exitIntent).startsWith('DEGRADED')) return 2;
-  if (String(exitIntent).startsWith('PASS')) return 0;
+  const intent = String(exitIntent);
+  // 2 = the run could not produce a trustworthy game verdict (evidence degraded, environment
+  // failure, OR the harness refused to judge: UNMEASURABLE precondition abort / INCONCLUSIVE P0 rows).
+  if (!evidenceOk || envFailure || intent.startsWith('DEGRADED') || intent.startsWith('UNMEASURABLE') || intent.startsWith('INCONCLUSIVE')) return 2;
+  if (intent.startsWith('PASS')) return 0;
   return 1;
 }
 

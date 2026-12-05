@@ -67,6 +67,22 @@ async function main() {
     return h.telemetry && typeof h.telemetry.exitCode === 'number' ? h.telemetry.exitCode : 3;
   }
 
+  // B26 boot precondition — prove we can MEASURE before walking a single catalog row. If it fails we
+  // emit UNMEASURABLE (report.md + telemetry.json + results.json + proof screenshot with the four
+  // checks and measured values) and exit; the catalog is never run, so a telemetry-less build can no
+  // longer produce a verdict. `--sabotage-tap` intentionally breaks the bus tap to prove the guard.
+  try {
+    const pc = await h.precondition();
+    if (!pc.pass) {
+      const t = await h.finalizeUnmeasurable(pc);
+      return t && typeof t.exitCode === 'number' ? t.exitCode : 2;
+    }
+    h.log(`precondition: PASS (events=${pc.eventCount} rAF2s=${pc.rafFrames} tap=${pc.tapAttached} save=${pc.saveIsolation}) — proceeding to catalog`);
+  } catch (e) {
+    await h.crash(e);
+    return h.telemetry && typeof h.telemetry.exitCode === 'number' ? h.telemetry.exitCode : 3;
+  }
+
   // ---------------------------------------------------------------- §A boot + environment
   await h.phase('A-boot', async () => {
     await h.click(640, 360); // gesture: boot-card dismissal / audio gate (SKILL §6)
