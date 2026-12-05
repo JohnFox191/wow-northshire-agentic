@@ -45,19 +45,28 @@ export function buildKobold(variant: KoboldVariant = 'vermin'): KoboldRig {
     body.add(prim.sphere(0.09, 6, 4), { x: 0.18 * sx, y: 0.94, z: -0.01, sx: 0.4, sy: 1.2, sz: 0.9, color: SNOUT, shade: 0.92 }); // big ears
   }
 
-  // candle-helmet: tiny pole + wooden box on the crown
-  body.add(prim.box(0.2, 0.13, 0.2), { y: 1.08, z: 0.0, color: 0x6b5138 });
-  body.add(prim.box(0.22, 0.03, 0.22), { y: 1.16, color: 0x5a340b });
-  body.add(prim.cyl(0.018, 0.018, 0.12, 5), { y: 1.03, z: 0.11, color: 0x8a744e });
-
   const bodyMesh = meshFrom(body);
 
-  // candle flame (emissive — EnemySystem lights at most 3 of these)
+  // candle-helmet: the fallback rig (a hide cap + a stub on the crown). The shipped Forma
+  // `kobold_candle_crown.glb` replaces both the cap and the flame at load time — see
+  // CharacterGear.equipKobold, which hides 'candle_prop' and the flame mesh once the asset's
+  // geometry has actually landed. They are separate meshes (not merged into the body) precisely
+  // so that swap is possible.
   const candle = new THREE.Group();
+  candle.name = 'kobold_candle';
+  const prop = new GeoMerge();
+  prop.add(prim.box(0.2, 0.13, 0.2), { y: 1.08, z: 0.0, color: 0x6b5138 });
+  prop.add(prim.box(0.22, 0.03, 0.22), { y: 1.16, color: 0x5a340b });
+  prop.add(prim.cyl(0.018, 0.018, 0.12, 5), { y: 1.03, z: 0.11, color: 0x8a744e });
+  const propMesh = meshFrom(prop);
+  propMesh.name = 'candle_prop';
+  candle.add(propMesh);
+
   const flame = new THREE.Mesh(
     new THREE.SphereGeometry(0.05, 6, 5),
     new THREE.MeshBasicMaterial({ color: 0x9dff6a, fog: false }),
   );
+  flame.name = 'flame';
   flame.position.set(0, 1.12, 0.11);
   candle.add(flame);
 

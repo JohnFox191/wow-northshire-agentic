@@ -1,0 +1,68 @@
+{
+  "url": "http://127.0.0.1:4185/",
+  "servedJs": "assets/index-BxBnz43X.js",
+  "pageBuild": "13e6586",
+  "views": [
+    {
+      "label": "10_water_close",
+      "hour": 12,
+      "player": {
+        "x": 38.5,
+        "y": -4.3,
+        "z": 18
+      },
+      "camera": {
+        "x": 35.8,
+        "y": -0.7,
+        "z": 17.4
+      },
+      "fps": 14
+    },
+    {
+      "label": "11_water_mid_bridge",
+      "hour": 12,
+      "player": {
+        "x": 36,
+        "y": -0.18,
+        "z": -9
+      },
+      "camera": {
+        "x": 32.6,
+        "y": 4.1,
+        "z": -14.6
+      },
+      "fps": 10
+    },
+    {
+      "label": "12_falls_close",
+      "hour": 12,
+      "player": {
+        "x": 31,
+        "y": 11.9,
+        "z": -113
+      },
+      "camera": {
+        "x": 31,
+        "y": 15.6,
+        "z": -106.8
+      },
+      "fps": 12
+    },
+    {
+      "label": "13_falls_wide",
+      "hour": 12,
+      "player": {
+        "x": 24,
+        "y": 5.55,
+        "z": -104
+      },
+      "camera": {
+        "x": 21.4,
+        "y": 9.7,
+        "z": -96.8
+      },
+      "fps": 16
+    }
+  ],
+  "errors": []
+}

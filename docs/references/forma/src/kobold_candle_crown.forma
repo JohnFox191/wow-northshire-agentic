@@ -1,0 +1,55 @@
+# FORMASPEC — Kobold candle-crown (QA round 3 #4: the kobold silhouette cue — glowing candle helmet)
+# Idea: scavenged hide cap strapped over the kobold crown with brass candle socket, wax stub with
+# drips, and an emissive flame; a bone skewer and iron rivets sell "scavenged". Visible from far
+# because the flame is the only warm glow at head height in Echo Ridge.
+# Datum: origin = MOUNT POINT on kobold crown (game kobold crown z=1.08 above feet, head 0.34 wide).
+# Facing: symmetric except candle leans ~7° toward forma -Y (forward).
+# Dims: cap z -0.10 .. +0.06 rim radius 0.20 (fits over 0.34-wide head); straps to -0.16;
+#       socket +0.06..+0.12; wax +0.12..+0.26; flame +0.26..+0.40.
+FUR    = (0.541, 0.435, 0.302)      # PAL.fur (cured hide)
+LEATHER= (0.420, 0.290, 0.165)      # PAL.leather
+GOLD   = (0.788, 0.631, 0.235)      # PAL.gold (brass = game gold)
+WAX    = (0.941, 0.902, 0.784)      # PAL.wax
+IRON   = (0.290, 0.306, 0.329)      # PAL.iron
+BONE   = (0.87, 0.82, 0.68)
+FLAME  = (1.0, 0.784, 0.353)
+
+# ---------------------------------------------------------------- hide cap (lathe shell, wall ~0.04)
+_cap = revolve([
+    (0, 0.06), (0.09, 0.055), (0.145, 0.035), (0.18, 0.0), (0.195, -0.05), (0.2, -0.085), (0.2, -0.1),
+    (0.158, -0.1), (0.163, -0.045), (0.14, 0.005), (0.09, 0.035), (0, 0.032)
+  ], segs=8)
+kobold_cap = _cap
+  | mat("kobold_crown_hide", color=FUR, roughness=0.92)
+
+# ---------------------------------------------------------------- chin straps hanging to z -0.16
+kobold_straps = box(0.035, 0.05, 0.11, at=(0.175, -0.02, -0.11), rot=(6, -10, 0))
+  | add(box(0.035, 0.05, 0.11, at=(-0.175, -0.02, -0.11), rot=(6, 10, 0)))
+  | mat("kobold_crown_leather", color=LEATHER, roughness=0.9)
+
+# ---------------------------------------------------------------- brass socket + drip tray (leans ~7° forward)
+kobold_socket = cyl(0.075, 0.022, segs=8, at=(0, -0.012, 0.055))
+  | add(cone(0.032, 0.055, 0.065, segs=8, at=(0, -0.012, 0), z0=0.062))
+  | rot(7, 0, 0)
+  | mat("kobold_crown_brass", color=GOLD, metallic=0.75, roughness=0.35)
+kobold_candle = cyl(0.037, 0.15, segs=8, at=(0, -0.012, 0), z0=0.115)
+  | add(box(0.035, 0.03, 0.075, at=(0.036, -0.018, 0), rot=(7, 10, 0), z0=0.12))
+  | add(box(0.03, 0.028, 0.055, at=(-0.033, -0.005, 0), rot=(7, -14, 0), z0=0.16))
+  | rot(7, 0, 0)
+  | mat("kobold_crown_wax", color=WAX, roughness=0.55)
+kobold_wick = box(0.012, 0.012, 0.03, at=(0, -0.035, 0), z0=0.25)
+  | rot(7, 0, 0)
+  | mat("kobold_crown_wax", color=WAX, roughness=0.55)
+kobold_flame = cone(0.045, 0.006, 0.14, segs=6, at=(0, -0.035, 0), z0=0.27)
+  | rot(7, 0, 0)
+  | mat("kobold_flame_glow", color=FLAME, emissive=(1.0, 0.62, 0.14), emissive_strength=2.6)
+
+# ---------------------------------------------------------------- scavenged rivets + bone skewer
+kobold_rivets = box(0.024, 0.024, 0.026, at=(0.112, -0.096, 0.018), rot=(12, 0, 38))
+  | add(box(0.024, 0.024, 0.026, at=(-0.112, -0.096, 0.018), rot=(12, 0, 38)))
+  | add(box(0.024, 0.024, 0.026, at=(0.02, 0.15, 0.022), rot=(-10, 0, 10)))
+  | mat("kobold_crown_iron", color=IRON, metallic=0.7, roughness=0.5)
+kobold_bone = cyl(0.012, 0.17, segs=6, axis=x, at=(0.08, -0.13, 0.012))
+  | mat("kobold_crown_bone", color=BONE, roughness=0.7)
+
+section(kobold_cap, -0.05)

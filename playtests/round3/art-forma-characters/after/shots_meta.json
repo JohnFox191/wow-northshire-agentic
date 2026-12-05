@@ -1,0 +1,250 @@
+{
+ "artifact": {
+  "localBundle": "assets/index-uNjNCTjZ.js",
+  "servedBundle": "assets/index-uNjNCTjZ.js",
+  "match": true
+ },
+ "shots": [
+  {
+   "label": "hero_behind",
+   "note": "hero pose",
+   "fps": 60,
+   "player": {
+    "x": 0,
+    "y": 1.45,
+    "z": 21,
+    "yaw": 3.142,
+    "moving": false,
+    "anim": "idle",
+    "hp": 100,
+    "hpMax": 100,
+    "rage": 0,
+    "level": 1,
+    "xp": 0,
+    "xpNext": 400,
+    "dead": false
+   }
+  },
+  {
+   "label": "hero_behind_close",
+   "note": "hero pose",
+   "fps": 5,
+   "player": {
+    "x": 0,
+    "y": 1.45,
+    "z": 21,
+    "yaw": 3.142,
+    "moving": false,
+    "anim": "idle",
+    "hp": 100,
+    "hpMax": 100,
+    "rage": 0,
+    "level": 1,
+    "xp": 0,
+    "xpNext": 400,
+    "dead": false
+   }
+  },
+  {
+   "label": "hero_three_quarter",
+   "note": "hero pose",
+   "fps": 7,
+   "player": {
+    "x": 0,
+    "y": 1.45,
+    "z": 21,
+    "yaw": 3.142,
+    "moving": false,
+    "anim": "idle",
+    "hp": 100,
+    "hpMax": 100,
+    "rage": 0,
+    "level": 1,
+    "xp": 0,
+    "xpNext": 400,
+    "dead": false
+   }
+  },
+  {
+   "label": "hero_behind_low",
+   "note": "hero pose",
+   "fps": 12,
+   "player": {
+    "x": 0,
+    "y": 1.45,
+    "z": 21,
+    "yaw": 3.142,
+    "moving": false,
+    "anim": "idle",
+    "hp": 100,
+    "hpMax": 100,
+    "rage": 0,
+    "level": 1,
+    "xp": 0,
+    "xpNext": 400,
+    "dead": false
+   }
+  },
+  {
+   "label": "npc_willem",
+   "note": "target Deputy Willem @2.5,25 — hero mesh hidden for unit framing",
+   "fps": 20,
+   "player": {
+    "x": 3.6,
+    "y": 1.11,
+    "z": 27.7,
+    "yaw": -2.755,
+    "moving": false,
+    "anim": "idle",
+    "hp": 100,
+    "hpMax": 100,
+    "rage": 0,
+    "level": 1,
+    "xp": 0,
+    "xpNext": 400,
+    "dead": false
+   }
+  },
+  {
+   "label": "npc_mcbride",
+   "note": "target Marshal McBride @3,-12 — hero mesh hidden for unit framing",
+   "fps": 22,
+   "player": {
+    "x": 1.9,
+    "y": 1.57,
+    "z": -9.3,
+    "yaw": 2.755,
+    "moving": false,
+    "anim": "idle",
+    "hp": 100,
+    "hpMax": 100,
+    "rage": 0,
+    "level": 1,
+    "xp": 0,
+    "xpNext": 400,
+    "dead": false
+   }
+  },
+  {
+   "label": "mob_kobold",
+   "note": "target Kobold Vermin @8,-43.3 — hero mesh hidden for unit framing",
+   "fps": 5,
+   "player": {
+    "x": 8.9,
+    "y": -0.34,
+    "z": -41,
+    "yaw": -2.769,
+    "moving": false,
+    "anim": "idle",
+    "hp": 100,
+    "hpMax": 100,
+    "rage": 0,
+    "level": 1,
+    "xp": 0,
+    "xpNext": 400,
+    "dead": false
+   }
+  },
+  {
+   "label": "mob_defias",
+   "note": "target Defias Thug @77.7,42.7 — hero mesh hidden for unit framing",
+   "fps": 9,
+   "player": {
+    "x": 76.3,
+    "y": 0.01,
+    "z": 46.1,
+    "yaw": 2.751,
+    "moving": false,
+    "anim": "idle",
+    "hp": 100,
+    "hpMax": 100,
+    "rage": 0,
+    "level": 1,
+    "xp": 0,
+    "xpNext": 400,
+    "dead": false
+   }
+  },
+  {
+   "label": "abbey_nave_south",
+   "note": "interior",
+   "fps": 10,
+   "player": {
+    "x": 0,
+    "y": 1.57,
+    "z": 9,
+    "yaw": 3.142,
+    "moving": false,
+    "anim": "idle",
+    "hp": 90,
+    "hpMax": 100,
+    "rage": 0,
+    "level": 1,
+    "xp": 0,
+    "xpNext": 400,
+    "dead": false
+   }
+  },
+  {
+   "label": "abbey_chancel",
+   "note": "interior",
+   "fps": 9,
+   "player": {
+    "x": 0,
+    "y": 1.57,
+    "z": -2,
+    "yaw": 3.142,
+    "moving": false,
+    "anim": "idle",
+    "hp": 90,
+    "hpMax": 100,
+    "rage": 0,
+    "level": 1,
+    "xp": 0,
+    "xpNext": 400,
+    "dead": false
+   }
+  },
+  {
+   "label": "abbey_nave_north",
+   "note": "interior",
+   "fps": 7,
+   "player": {
+    "x": 0,
+    "y": 1.57,
+    "z": -11,
+    "yaw": 0,
+    "moving": false,
+    "anim": "idle",
+    "hp": 90,
+    "hpMax": 100,
+    "rage": 0,
+    "level": 1,
+    "xp": 0,
+    "xpNext": 400,
+    "dead": false
+   }
+  },
+  {
+   "label": "abbey_rotunda",
+   "note": "interior",
+   "fps": 12,
+   "player": {
+    "x": 0,
+    "y": 1.57,
+    "z": 3,
+    "yaw": 2.467,
+    "moving": false,
+    "anim": "idle",
+    "hp": 90,
+    "hpMax": 100,
+    "rage": 0,
+    "level": 1,
+    "xp": 0,
+    "xpNext": 400,
+    "dead": false
+   }
+  }
+ ],
+ "errors": []
+}

@@ -833,39 +833,49 @@ export function digDecalTexture(): THREE.CanvasTexture {
   return t;
 }
 
-/** Water ripple normal-ish scroll map (used as an alpha overlay on the ribbon). */
+/** Seamless short-stroke: paints the stroke on the 3×3 wrapped lattice (like blobWrap). */
+function strokeWrap(ctx: CanvasRenderingContext2D, x: number, y: number, len: number, ang: number, lw: number, color: string, w: number, h: number): void {
+  for (const ox of [0, -w, w]) for (const oy of [0, -h, h]) stroke(ctx, x + ox, y + oy, len, ang, lw, color);
+}
+
 /**
- * D3 (DESIGN_DECISIONS): the river is a GREEN-GREY ladder sampled from canon — shallow
- * #5B6A52 → signature #455A55 → deep #374C45. No blues. Highlight ripples are pale sage,
- * never ice-blue. PAL.water/waterDeep blues are only palette.ts legacy (merge request filed).
+ * B8 (QA round 3): sunlit Classic-Elwynn AZURE river — deep channel #1f5a80/#2f6f96,
+ * sunlit shallow #6fb6cf..#8fd3e8 drifting over it, warm sand shoals showing through
+ * the flats. (D3's green-grey ladder read as a muddy wet-grass sheet; QA rekeyed it.)
+ * Tileable: blobWrap patches, ripple rows on integer x-frequencies drawn at y±h, wrapped glints.
  */
 export function waterTexture(): THREE.CanvasTexture {
-  const W_SHALLOW = 0x6f9bb0, W_SIG = 0x3a627a, W_DEEP = 0x2d4a5e;   // B8: was green sage (reads as wet grass) → river blue-cyan
+  const W_DEEP = 0x1f5a80, W_MID = 0x2f6f96, W_SHAL = 0x6fb6cf, W_SUN = 0x8fd3e8, SAND = 0xc9b083;
   const k = makeCanvas(256); const { c, w, h } = k; const R = mulberry32(809);
   c.fillStyle = css(W_DEEP); c.fillRect(0, 0, w, h);
-  // broad shallow flats drifting over the deep bed
-  for (let i = 0; i < 14; i++) blobWrap(c, R() * w, R() * h, 18 + R() * 40, rgba(mixHex(W_SHALLOW, W_SIG, R()), 0.5), w, h);
-  c.fillStyle = rgba(W_SIG, 0.55); c.fillRect(0, 0, w, h);
-  for (let i = 0; i < 40; i++) {
-    const y = R() * h;
-    c.strokeStyle = rgba(mixHex(W_SHALLOW, W_SIG, R() * 0.6), 0.6); c.lineWidth = 4 + R() * 10;
-    c.beginPath(); c.moveTo(0, y);
-    for (let px = 0; px <= w; px += 12) c.lineTo(px, y + Math.sin(px * 0.09 + i) * 4);
-    c.stroke();
+  for (let i = 0; i < 10; i++) blobWrap(c, R() * w, R() * h, 26 + R() * 50, rgba(W_MID, 0.5), w, h);                          // mid-depth body
+  for (let i = 0; i < 14; i++) blobWrap(c, R() * w, R() * h, 14 + R() * 30, rgba(mixHex(W_SHAL, W_SUN, R()), 0.42), w, h);    // sunlit azure flats
+  for (let i = 0; i < 5; i++) blobWrap(c, R() * w, R() * h, 12 + R() * 22, rgba(SAND, 0.16), w, h);                           // warm sand shoals
+  // current ripple rows: integer sine period (seamless in x), drawn at y±h (seamless in y)
+  for (let i = 0; i < 42; i++) {
+    const y = R() * h, per = 1 + ((R() * 3) | 0), f = per * Math.PI * 2 / w, ph = R() * 6.28, a = 2 + R() * 4;
+    c.strokeStyle = rgba(mixHex(W_SHAL, R() < 0.3 ? W_SUN : W_MID, R() * 0.7), 0.3 + R() * 0.32);
+    c.lineWidth = 2.5 + R() * 5.5;
+    for (const oy of [0, -h, h]) {
+      c.beginPath();
+      for (let px = 0; px <= w; px += 8) { const yy = y + oy + Math.sin(px * f + ph) * a; if (px === 0) c.moveTo(px, yy); else c.lineTo(px, yy); }
+      c.stroke();
+    }
   }
-  for (let i = 0; i < 120; i++) stroke(c, R() * w, R() * h, 8 + R() * 26, 0, 1.5, rgba(0xcfe0ee, 0.26)); // B8: cool foam glints (was sage)
+  for (let i = 0; i < 110; i++) strokeWrap(c, R() * w, R() * h, 7 + R() * 22, (R() - 0.5) * 0.3, 1.4, rgba(0xdff2fd, 0.16 + R() * 0.14), w, h); // drifting sunlit glints
   const t = toTex(k.canvas);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }
 
-/** Foam / rapid strip (alpha-tested white froth). */
+/** Foam / rapid strip (alpha-tested white-blue froth; dense so it never reads as giant blobs). */
 export function foamTexture(): THREE.CanvasTexture {
   const k = makeCanvas(128); const { c, w, h } = k; const R = mulberry32(907);
   c.clearRect(0, 0, w, h);
-  for (let i = 0; i < 90; i++) blobWrap(c, R() * w, R() * h, 4 + R() * 14, rgba(0xffffff, 0.5 + R() * 0.4), w, h);
-  for (let i = 0; i < 60; i++) stroke(c, R() * w, R() * h, 6 + R() * 18, (R() - 0.5) * 0.4, 2, rgba(0xffffff, 0.5));
-  for (let i = 0; i < 120; i++) { c.fillStyle = rgba(0xdfeef8, 0.7); c.beginPath(); c.arc(R() * w, R() * h, 1 + R() * 2.4, 0, 7); c.fill(); }
+  for (let i = 0; i < 60; i++) blobWrap(c, R() * w, R() * h, 6 + R() * 16, rgba(0xe8f6ff, 0.22 + R() * 0.3), w, h);           // soft aerated wash
+  for (let i = 0; i < 150; i++) blobWrap(c, R() * w, R() * h, 1.5 + R() * 4.5, rgba(0xffffff, 0.3 + R() * 0.55), w, h);        // fine froth bubbles
+  for (let i = 0; i < 90; i++) strokeWrap(c, R() * w, R() * h, 5 + R() * 14, R() * 3.14, 1.2 + R(), rgba(0xf4fbff, 0.3 + R() * 0.3), w, h); // current streaks (free angles, breaks tile rhythm)
+  for (let i = 0; i < 10; i++) blobWrap(c, R() * w, R() * h, 4 + R() * 12, rgba(0x7fb0cc, 0.12 + R() * 0.1), w, h);            // pale-blue shadow gaps (tinted, never grey)
   const t = toTex(k.canvas);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
@@ -1257,27 +1267,37 @@ export function signBoardTexture(lines: string[], arrow = false): THREE.CanvasTe
 }
 
 /**
- * V1-05 — waterfall veil sheet. NOTES_WATER_BRIDGES §2: a semi-transparent TAN veil (p90
- * #A38863, p97 #AB9877) with rock reading through it, segmented into ribbons, scrolling
- * streaks — NOT a white column.
+ * WATERFALL (QA round 3): layered WHITE-BLUE rushing water — wide aerated columns, streak
+ * ribbons and thin threads on period-h sinusoidal paths (seamless under the vertical scroll),
+ * pale-blue depth shadow between the streaks, translucent at the ribbon edges. No grey, no tan
+ * (the old #AB9877 key read as a flat grey strip). variant picks a different streak layout so
+ * offset ribbon layers can parallax against each other.
  */
-export function fallsVeilTexture(): THREE.CanvasTexture {
-  const k = makeCanvas(128, 256); const { c, w, h } = k; const R = mulberry32(7507);
+export function fallsVeilTexture(variant = 0): THREE.CanvasTexture {
+  const W_HI = 0xf4fcff, W_MID = 0xd2ecf9, W_AZ = 0x9ccfe6, W_DK = 0x6fa8c9;
+  const k = makeCanvas(128, 256); const { c, w, h } = k; const R = mulberry32(7507 + variant * 977);
   c.clearRect(0, 0, w, h);
-  // vertical water threads: alpha varies along the length, streaks run top→bottom
-  for (let i = 0; i < 90; i++) {
-    const x = R() * w;
-    const tone = R() < 0.35 ? 0xbaa789 : R() < 0.7 ? 0xab9877 : 0xa38863;
-    c.strokeStyle = rgba(tone, 0.25 + R() * 0.5);
-    c.lineWidth = 1.5 + R() * 6;
-    c.beginPath();
-    let y = -10 - R() * 30;
-    c.moveTo(x, y);
-    while (y < h + 20) { y += 20 + R() * 30; c.lineTo(x + (R() - 0.5) * 5, y); }
-    c.stroke();
+  // wide aerated columns: soft blobs stacked down the tile (blobWrap keeps the y seam closed)
+  for (let i = 0; i < 9; i++) {
+    const x = R() * w, r = 12 + R() * 18, col = rgba(mixHex(W_MID, W_HI, R()), 0.14 + R() * 0.12);
+    for (let y = 0; y < h; y += r * 0.7) blobWrap(c, x + Math.sin((y / h) * Math.PI * 2 * (1 + (i % 2))) * 3, y, r, col, w, h);
   }
-  for (let i = 0; i < 34; i++) blob(c, R() * w, R() * h, 6 + R() * 18, rgba(0xc4b697, 0.3)); // aerated patches
-  // thin transparent gaps at the ribbon edges so the sheet segments optically
+  // streak ribbons + thin threads: x(y) is exactly period-h → the scroll has no horizontal seam
+  const streak = (x0: number, a1: number, a2: number, p1: number, p2: number, lw: number, col: string) => {
+    for (const ox of [-w, 0, w]) {
+      c.beginPath();
+      for (let y = -24; y <= h + 24; y += 8) {
+        const x = x0 + ox + Math.sin((y / h) * Math.PI * 2 + p1) * a1 + Math.sin((y / h) * Math.PI * 4 + p2) * a2;
+        if (y === -24) c.moveTo(x, y); else c.lineTo(x, y);
+      }
+      c.strokeStyle = col; c.lineWidth = lw; c.stroke();
+    }
+  };
+  for (let i = 0; i < 30; i++) streak(R() * w, 2 + R() * 4, 1 + R() * 2, R() * 6.28, R() * 6.28, 3 + R() * 8, rgba(mixHex(W_MID, W_AZ, R()), 0.2 + R() * 0.3));
+  for (let i = 0; i < 26; i++) streak(R() * w, 1.5 + R() * 3, 1 + R() * 1.5, R() * 6.28, R() * 6.28, 1 + R() * 2.2, rgba(R() < 0.55 ? W_HI : W_AZ, 0.4 + R() * 0.35));
+  for (let i = 0; i < 12; i++) streak(R() * w, 2 + R() * 3, 1 + R() * 2, R() * 6.28, R() * 6.28, 5 + R() * 9, rgba(W_DK, 0.1 + R() * 0.08)); // tinted depth shadow
+  for (let i = 0; i < 30; i++) blobWrap(c, R() * w, R() * h, 4 + R() * 10, rgba(W_HI, 0.25 + R() * 0.3), w, h); // aeration sparkle patches
+  // thin transparent gaps at the ribbon edges so the sheet segments optically (horizontal-only fade)
   const fade = c.createLinearGradient(0, 0, w, 0);
   fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(0.16, 'rgba(0,0,0,0)');
   fade.addColorStop(0.84, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
@@ -1286,5 +1306,81 @@ export function fallsVeilTexture(): THREE.CanvasTexture {
   c.globalCompositeOperation = 'source-over';
   const t = toTex(k.canvas);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+// ---------------------------------------------------------------- water lane (B8 / WATERFALL)
+
+/**
+ * Fine ripple detail layer for the water shader (B8): a near-grey luminance map (mid = 1.0
+ * multiplier) multiplied into the azure base at a different scroll rate/angle than the ribbon
+ * texture — the two-layer drift is what makes the surface read as moving water. srgb:false:
+ * it is a multiplier channel, not colour.
+ */
+export function rippleDetailTexture(): THREE.CanvasTexture {
+  const k = makeCanvas(128); const { c, w, h } = k; const R = mulberry32(1307);
+  c.fillStyle = '#808080'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 26; i++) {  // crosshatched wave rows: integer x-period, drawn at y±h
+    const y = R() * h, per = 1 + ((R() * 2) | 0), f = per * Math.PI * 2 / w, ph = R() * 6.28, a = 1.5 + R() * 3;
+    c.strokeStyle = R() < 0.5 ? rgba(0xb4b4b4, 0.25 + R() * 0.2) : rgba(0x4e4e4e, 0.18 + R() * 0.16);
+    c.lineWidth = 1.5 + R() * 3;
+    for (const oy of [0, -h, h]) {
+      c.beginPath();
+      for (let px = 0; px <= w; px += 6) { const yy = y + oy + Math.sin(px * f + ph) * a; if (px === 0) c.moveTo(px, yy); else c.lineTo(px, yy); }
+      c.stroke();
+    }
+  }
+  for (let i = 0; i < 30; i++) blobWrap(c, R() * w, R() * h, 4 + R() * 12, rgba(R() < 0.5 ? 0xa8a8a8 : 0x626262, 0.16 + R() * 0.14), w, h);
+  const t = toTex(k.canvas, { srgb: false });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/**
+ * Sparse sun-glint specks on black (B8 specular sheen): sampled by the water shader and added
+ * emissively through a view-angle fresnel mask, scrolled slowly — a sunlit sparkle path that
+ * moves with time AND camera without turning the river into a mirror. srgb:false (additive mask).
+ */
+export function sunGlintTexture(): THREE.CanvasTexture {
+  const k = makeCanvas(128); const { c, w, h } = k; const R = mulberry32(1601);
+  c.fillStyle = '#000000'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 26; i++) {
+    const x = R() * w, y = R() * h;
+    blobWrap(c, x, y, 1.2 + R() * 2.6, rgba(0xffffff, 0.5 + R() * 0.5), w, h);
+    strokeWrap(c, x, y, 3 + R() * 7, R() < 0.5 ? 0.78 : -0.78, 0.6 + R() * 1.6, rgba(0xdff2ff, 0.35 + R() * 0.35), w, h);
+  }
+  const t = toTex(k.canvas, { srgb: false });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/**
+ * Foam churn ring for the waterfall impact (WATERFALL): a dense white-blue froth annulus with
+ * radial spray streaks, fading clear at the plane edges. ClampToEdge — one dedicated quad.
+ */
+export function foamChurnTexture(): THREE.CanvasTexture {
+  const k = makeCanvas(128); const { c, w, h } = k; const R = mulberry32(1801);
+  c.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = h / 2;
+  for (let i = 0; i < 120; i++) {  // froth ring
+    const a = R() * 6.28, r = (0.2 + R() * 0.28) * w;
+    blob(c, cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.5, 3 + R() * 7, rgba(R() < 0.75 ? 0xffffff : 0xdff0fb, 0.3 + R() * 0.45));
+  }
+  for (let i = 0; i < 40; i++) {  // radial spray
+    const a = R() * 6.28, r0 = (0.1 + R() * 0.14) * w;
+    stroke(c, cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.5, 6 + R() * 14, a + (R() - 0.5) * 0.8, 1.2 + R() * 1.4, rgba(0xf4fbff, 0.3 + R() * 0.3));
+  }
+  for (let i = 0; i < 50; i++) {  // popping bubbles
+    const a = R() * 6.28, r = R() * 0.46 * w;
+    c.fillStyle = rgba(0xffffff, 0.4 + R() * 0.5);
+    c.beginPath(); c.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.5, 1 + R() * 2.4, 0, 7); c.fill();
+  }
+  c.globalCompositeOperation = 'destination-out';  // clear edges so the ring sits ON the pool
+  const g = c.createRadialGradient(cx, cy, w * 0.2, cx, cy, w * 0.5);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.globalCompositeOperation = 'source-over';
+  const t = toTex(k.canvas);
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   return t;
 }

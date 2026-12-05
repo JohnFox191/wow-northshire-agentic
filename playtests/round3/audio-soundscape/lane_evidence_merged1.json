@@ -1,0 +1,126 @@
+{
+  "label": "merged1",
+  "at": "2026-12-05T23:30:06.426Z",
+  "url": "http://127.0.0.1:4490/?nosave=1&audio=1",
+  "servedBundle": "assets/index-bmD9I6gt.js",
+  "expectedBundle": "assets/index-bmD9I6gt.js",
+  "bundleMatch": true,
+  "recorderArmed": true,
+  "wavBytes": 3633152,
+  "sampleRate": 44100,
+  "framesCaptured": 210,
+  "captureSeconds": 42.7,
+  "rawFps": 4.89,
+  "encodedAtFps": 5,
+  "silentVideo": "1.46 MB",
+  "mux": "2.05 MB",
+  "lane": {
+    "attached": true,
+    "modules": [
+      "sfx-combat",
+      "sfx-ui",
+      "footsteps",
+      "ambient",
+      "music"
+    ],
+    "moduleErrors": {},
+    "cues": {
+      "cx_growl_aggro_kobold": 2,
+      "cx_growl_hit": 7,
+      "cx_player_hurt": 6,
+      "cx_block_clang": 3,
+      "cx_heroic_windup": 2,
+      "cx_heroic_impact": 1,
+      "cx_rage_swell": 1
+    },
+    "levels": {
+      "master": 0.85,
+      "music": 0.7,
+      "ambient": 0.6,
+      "sfx": 1
+    },
+    "muted": false,
+    "ctx": "running",
+    "rms": 0.0474,
+    "forced": true
+  },
+  "rmsTrace": [
+    {
+      "tag": "idle_gate",
+      "rms": 0.0403
+    },
+    {
+      "tag": "after_walk",
+      "rms": 0.0154
+    },
+    {
+      "tag": "swing_0",
+      "rms": 0.1313
+    },
+    {
+      "tag": "swing_1",
+      "rms": 0.03
+    },
+    {
+      "tag": "swing_2",
+      "rms": 0.0208
+    },
+    {
+      "tag": "swing_3",
+      "rms": 0.0411
+    },
+    {
+      "tag": "swing_4",
+      "rms": 0.0287
+    },
+    {
+      "tag": "swing_5",
+      "rms": 0.0469
+    },
+    {
+      "tag": "swing_6",
+      "rms": 0.0193
+    },
+    {
+      "tag": "swing_7",
+      "rms": 0.0447
+    },
+    {
+      "tag": "swing_8",
+      "rms": 0.0538
+    },
+    {
+      "tag": "swing_9",
+      "rms": 0.0398
+    },
+    {
+      "tag": "swing_10",
+      "rms": 0.0097
+    },
+    {
+      "tag": "swing_11",
+      "rms": 0.0519
+    },
+    {
+      "tag": "swing_12",
+      "rms": 0.0394
+    },
+    {
+      "tag": "swing_13",
+      "rms": 0.0504
+    },
+    {
+      "tag": "panels",
+      "rms": 0.0487
+    },
+    {
+      "tag": "after_mute",
+      "rms": 0
+    },
+    {
+      "tag": "after_unmute",
+      "rms": 0.036
+    }
+  ],
+  "consoleErrors": []
+}
