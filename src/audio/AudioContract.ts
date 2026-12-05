@@ -78,12 +78,12 @@ export interface AudioModule {
  * names are NEW voices layered beside the old bank, never replacements for it.
  */
 export type CombatCue =
-  | 'cx_block_clang'        // mob swing that glances off the shield: combat.swing{source:'mob',hit:false}
+  | 'cx_block_clang'        // a mob blow landing on steel — see VERIFIED SIGNALS (no parry event exists)
   | 'cx_crit_crunch'        // player crit impact: combat.swing{source:'player',crit:true}
   | 'cx_heroic_windup'      // Heroic Strike activation (sfx 'swing' with no combat.swing in the same frame)
   | 'cx_heroic_impact'      // the empowered swing landing (the swing after an activation)
-  | 'cx_charge_roar'        // Charge launch: sfx 'charge' / player.control{locked,reason:'charge'}
-  | 'cx_charge_thud'        // Charge landing: charge.done{reached}
+  | 'cx_charge_roar'        // Charge launch: bus `sfx` name 'charge' (Combat.ts:620)
+  | 'cx_charge_thud'        // Charge landing — scheduled ~0.5 s after the roar (charge.done never fires)
   | 'cx_battle_shout'       // Battle Shout / Intimidating Shout roar (chat 'combat' lines + sfx 'shout')
   | 'cx_rage_swell'         // rage crossing the 50 / 100 threshold: rage.changed
   | 'cx_growl_aggro_kobold' // mob.aggro{kind:kobold_*}
@@ -167,3 +167,42 @@ export const LIVE_BANK_CUES: readonly string[] = [
   'window_open', 'window_close', 'bag_rustle', 'bag_open', 'map_open', 'page_turn',
   'loot_pickup', 'boot', 'death', 'target_lock', 'bell_toll', 'quest_fanfare', 'quest_log_open',
 ];
+
+// ---------------------------------------------------------------- verified signals
+//
+// A cue with no live emit site is a DEAD cue, and a dead cue is worse than no cue: it looks
+// shipped. Every row below was counted (`grep -c "emit('<name>'"`) on commit 30a1d92, not
+// copied from the type file. Wire your cues to the LIVE column only. If the effect you want
+// needs a DEAD row, derive it from a live one (a timer, a counter, a chat line) and say so
+// in your report — do not add an emit to another lane's file.
+//
+// │ LIVE (emit sites)                          │ WHERE                        │ SHAPE
+// │ combat.swing                               │ Combat.ts:475 / Enemy.ts:259 │ player swings are ALWAYS hit:true,crit±; mob swings ALWAYS hit:true,crit:false
+// │ combat.hit                                 │ Enemy.ts:362                 │ the MOB took damage (dots route through it too)
+// │ combat.playerHit                           │ Enemy.ts:260                 │ {amount, source}
+// │ combat.fight                               │ Combat.ts:725/729            │ {inCombat}
+// │ rage.changed                               │ Combat.ts:175,737            │ {rage,max}
+// │ health.changed                             │ 3 sites                      │ {hp,max}
+// │ mob.aggro / mob.died / mob.flee            │ Enemy.ts:320 / :390 / 7 sites│ {kind,line?,pos?}
+// │ levelup                                    │ Combat.ts:702                │ {level}
+// │ xp.gained                                  │ Combat.ts:692                │ {amount,total,level}
+// │ quest.accepted / .progress / .turnedIn     │ QuestSystem.ts:151/:266/:214 │ {quest,...}
+// │ money.gained                               │ QuestSystem.ts:217/:301      │ {copper}
+// │ loot.acquired                              │ Loot.ts (1 site)             │ {item,count}
+// │ ui.toggle                                  │ BigMap:62, QuestLog:52, Loot:285 │ map/questlog/bag ONLY (no 'menu','loot','dialogue','endcard' emit exists)
+// │ chat                                       │ Combat/Loot/QuestSystem/Chat │ {channel,text} — Combat's ability text is the only shout/rend signal
+// │ sfx                                        │ Combat emitSfx + 14 UI sites  │ {name} untyped string
+// │ player.moved                               │ PlayerAvatar (1 site)        │ {pos,yaw,moving} — pos is the LIVE vector, clone before storing
+// │ target.changed, death.released, quality.changed │ 2/1/1 sites             │
+//
+// │ DEAD (declared in state/types.ts, ZERO emit sites — do not wire to these):
+// │   fx.shake · interact.focus · mob.assist · player.died · player.alive · charge.done ·
+// │   player.control · interact.object · quest.completable · quest.marker.refresh · game.ready
+//
+// Consequences already folded into the cue list above:
+//   · `cx_block_clang` cannot key off a miss (there is none): fire it on `combat.swing{source:'mob'}`
+//     for every OTHER blow (a parity counter, so a clang is guaranteed within two hits and QA can
+//     assert it) and keep `cx_player_hurt` on `combat.playerHit`.
+//   · `cx_charge_thud` cannot key off `charge.done`: schedule it 0.5 s after `cx_charge_roar`.
+//   · Footsteps key off `player.moved` (the only movement signal).
+//   · Bag sounds key off `ui.toggle{panel:'bag'}`; the map/quest-log panels have their own live cues.
