@@ -2379,3 +2379,42 @@ Two counts, two units, both true: **literal call sites 12 vs 15**, **routed soli
 neither count changes is the conclusion, and that is the only reason this correction is a footnote rather than a
 retraction: main ships their primitive byte-identically either way, and a 4–20 % fps effect cannot serve a gate that
 needs ~2×.
+
+
+## An audit that answers one question: did the check pass because of **code**, or because of **text about code**?
+
+I built `tools/prose_satisfiability_audit.py` after finding two prose-satisfied predicates in my own identity row.
+Method: copy the working tree, strip block and full-line comments, run the same check in both copies, and diff the
+verdicts. A row that moves, or **vanishes**, was being satisfied by prose.
+
+**Run against my three suites: clean.** 21/21 claims, 13/13 pins, 9/9 falsifier rows — no verdict depends on comment
+text. That is the first time today's hardest lesson has been checked systematically rather than case by case.
+
+**Run against `harness-hardening`'s PIN C4, on a sabotaged copy: it fires.** C4 counts
+`(?<!function )projectUiState\(` occurrences in `tools/lib/harness.cjs` with a whole-file regex. Delete the real call at
+line 386, leave the phrase in a comment, and the pin prints **`PASS — calls=1 inline-copy-present=false`** while the
+ledger is back to being inline — the exact state the pin exists to prevent. Strip the comment and the same run says
+`FAIL — calls=0`. That is the same defect I found in my own row an hour earlier, in a suite whose whole purpose is
+"decisions, not prose", and it survived their own sabotage demonstration (their demonstration *deleted* the field, which
+the regex-free path catches; a comment is a state their demonstration never visited).
+
+Suggested fix, their call: have `projectUiState()` **stamp its output** (a `_ledger: 'v1'` key, or any behaviour only
+the function performs) and assert the marker in the artifact. A behavioural assertion cannot be satisfied by text at all
+— which is the same reason their sentinels beat labels and my identity predicate now matches the assignment rather than
+proximity.
+
+### The audit had to be debugged against itself, and each bug was today's fault again
+
+1. It first printed **"no claim changed verdict" with exit 0 while inspecting nothing** — `tar` ran before the
+   destination existed, so the stripped copy produced 0 rows. Now it aborts if the stripped run returns under 60 % of
+   the base rows, and prints the stripped run's stderr, because a vacuous clean and a real clean look identical in the
+   summary line.
+2. Its row-name key split only on `→`, but the pin suite prints `—`, so the detail stayed in the key (`calls=1` vs
+   `calls=0`), keys never matched, and **every genuine finding was silently dropped** as "row vanished, nothing to
+   compare". A vanished row is now itself a finding.
+3. It copied `git ls-files`, which dropped untracked-but-read artifacts (`playtests/**/3b_smoke.json`, `dist/`) and
+   produced two **false** "prose-satisfied" reports about my own smoke-JSON row. It copies the working tree now.
+
+Three bugs, one pattern: each made the instrument *quieter and cleaner-looking* rather than wrong-looking — which is
+what made them survivable. The rule I'd extract, and it is the round's in one sentence: **a check must be able to prove
+it ran, not just that it found nothing.**
