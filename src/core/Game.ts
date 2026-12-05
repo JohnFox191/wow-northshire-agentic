@@ -41,11 +41,26 @@ export class Game implements GameContract {
    *  No shipped URL uses this; the ?tier-less default path keeps the live auto-governor.
    *  (Render Performance & SwiftShader FPS Lead — bench hook.) */
   tierLock = ['full', 'low', 'minimal'].includes((params.get('tier') || '').toLowerCase());
+  /**
+   * ?scale=<0..1> — FORCE the internal render-BACKING-STORE scale and FREEZE the governor.
+   * This is the perf floor-sweep bench seam (Round 2b, tools/perf/**): the CSS window stays
+   * 1280×720, only the buffer SwiftShader rasterises changes, so the harness can read the
+   * effective megapixels straight off `renderer.domElement.width×height`. Combine with
+   * `?tier=<full|low|minimal>` to pin dressing/far-plane while pixels follow `?scale`. Out of
+   * range or absent → 0 (no force), the shipped auto-governor path is untouched.
+   */
+  forceScale = (() => { const v = parseFloat(params.get('scale') || ''); return v > 0 && v <= 1 ? v : 0; })();
   time = 0;
 
   private systems: System[] = [];
   private running = false;
   private fpsSamples: number[] = [];
+  /** B24: tiers the governor has ALREADY announced in chat this session. The auto-quality
+   *  notice is emitted at most once per tier ever, so a settle cascade (full→low→minimal) or a
+   *  later combat dip that re-enters a known tier no longer stacks duplicate lines in the log.
+   *  (The informational recolour of these notices is the UI half — see
+   *  docs/PERF_NOTICE_PATCH.md; this set fixes the accumulation, which is the governor's own.) */
+  private noticeShown = new Set<QualityTier>();
   /** B17 hysteresis governor: minimum real-time ms between any two tier changes, so a
    *  transient combat dip can neither cascade multiple tiers nor flicker back and forth. */
   private lastTierChange = performance.now();
@@ -54,8 +69,11 @@ export class Game implements GameContract {
   private static readonly DROP_TO_MIN = 6;         // step DOWN low→minimal below this avg fps
   private static readonly RISE_TO_LOW = 22;        // step UP minimal→low above this avg fps
   private static readonly RISE_TO_FULL = 40;       // step UP low→full above this avg fps
-  /** render-buffer scale applied by the tier governor (1 / 0.85 / 0.55 — CSS-upscaled) */
-  private renderScale = 1;
+  /** render-buffer scale applied by the tier governor (1 / 0.85 / 0.55 — CSS-upscaled).
+   *  Public + read by the perf harness (with renderer.domElement size) to report effective Mpx;
+   *  a ?scale= bench run overrides this and freezes it (see start()). Not part of the frozen
+   *  `quality` contract — plain field, consumers must not treat it as contract surface. */
+  renderScale = 1;
   /**
    * Tier-side world knobs the frozen `quality` contract doesn't cover, so they live as
    * plain Game fields (the {grass,fps,lowFx,tier} contract shape is untouched). World /
@@ -125,6 +143,14 @@ export class Game implements GameContract {
     if (tierParam === 'full' || tierParam === 'low' || tierParam === 'minimal') {
       this.setTier(tierParam as QualityTier);
       this.tierLock = true;
+    }
+    // ?scale=<0..1> — force the internal buffer scale and freeze the governor (explicit bench
+    // intent). Applied AFTER the tier params so ?tier still sets dressing/far-plane while the
+    // pixel budget follows ?scale. tierLock stops sampleFps→setTier from clobbering it later.
+    if (this.forceScale > 0) {
+      this.renderScale = this.forceScale;
+      this.tierLock = true;
+      this.applyViewport();
     }
     this.bus.emit('game.ready', undefined);
     // B19/B22: seed `last` from the FIRST rAF timestamp, NOT construction time. rAF timestamps
@@ -199,10 +225,15 @@ export class Game implements GameContract {
     this.applyViewport();
     this.camera.far = tier === 'full' ? 400 : tier === 'low' ? 260 : 160;
     this.camera.updateProjectionMatrix();
-    this.bus.emit('chat', { channel: 'system', text:
-      tier === 'minimal' ? 'Auto-quality: minimal (render 55%, far 160, dressing thinned)'
-        : tier === 'low' ? 'Auto-quality: reduced (render 85%, far 260, dressing reduced)'
-          : 'Auto-quality: restored to full quality' });
+    // B24: announce each tier at most once per session — the settle cascade and later dips that
+    // re-enter a known tier no longer stack duplicate (currently red) lines in the chat log.
+    if (!this.noticeShown.has(tier)) {
+      this.noticeShown.add(tier);
+      this.bus.emit('chat', { channel: 'system', text:
+        tier === 'minimal' ? 'Auto-quality: minimal (render 55%, far 160, dressing thinned)'
+          : tier === 'low' ? 'Auto-quality: reduced (render 85%, far 260, dressing reduced)'
+            : 'Auto-quality: restored to full quality' });
+    }
     this.bus.emit('quality.changed', { grass: this.quality.grass, lowFx: this.quality.lowFx, fps: this.quality.fps });
     this.bus.emit('quality.tier', { tier });
     this.fpsSamples.length = 0;                        // re-baseline the window post-change

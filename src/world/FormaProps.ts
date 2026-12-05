@@ -127,6 +127,19 @@ export function buildFormaProps(game: Game): THREE.Group | null {
   group.name = 'formaProps';
   const placed: Placed[] = [];
 
+  // PERF SEAM (Round 2b, deliverable 5): `?noforms=1` places ZERO Forma props so the harness can
+  // measure the props' real per-frame cost by diffing `lastFrameCalls` with the seam off/on at an
+  // identical pose. It returns the SAME empty, named group (so the scene child still exists and
+  // `__PERF_CENSUS__` shows formaProps = 0 draws) and publishes the flag on `window` for the
+  // harness to PROVE the toggle actually took effect. No shipped URL sets it; default = props on.
+  const noforms = ['1', 'true', 'yes'].includes((new URLSearchParams(location.search).get('noforms') || '').toLowerCase());
+  (window as unknown as { __FORMA_NOFORMS?: boolean }).__FORMA_NOFORMS = noforms;
+  if (noforms) {
+    // eslint-disable-next-line no-console
+    console.log('[forma] ?noforms=1 — prop placement disabled (perf seam: props off)');
+    return group;
+  }
+
   for (const spec of PROP_TABLE) {
     // Tier gate at placement: props above the current tier are never loaded. The governor only
     // steps DOWN within a session, so such a prop can never become wanted later — skipping its
