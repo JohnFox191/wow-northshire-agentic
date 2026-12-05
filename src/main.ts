@@ -34,6 +34,7 @@ import { SaveSystem, makeCombatSaveHost } from './state/save';
 import { SavePrompt } from './ui/SavePrompt';
 import { buildFormaProps } from './world/FormaProps';
 import { buildLandmarkPacks } from './world/landmarks';
+import { AudioRoot } from './audio/AudioRoot';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const game = new Game();
@@ -70,6 +71,12 @@ game.registerSystem(new AudioEngine(game));
 // ── 3a-extras / 3b-extras append point: new systems (Grass, Tooltip, Abilities, Guards, Save,
 //    Vfx, …) register HERE, in one contiguous block, keeping world-first / audio-last.
 //    (VfxSystem merge wiring per src/vfx/NOTES_INTEGRATION.md goes to the orchestrator.)
+
+// audio-soundscape lane (L2): mounts the lane's procedural modules (combat earcons, UI/quest
+// earcons, surface footsteps, world ambience, music bed) into AudioEngine's existing context.
+// Registered right after AudioEngine on purpose — it attaches only once RT.audio has opened a
+// context on the first user gesture, and it owns zero audio nodes of its own.
+game.registerSystem(new AudioRoot(game));
 
 // ── B13 persistence (ui-vfx-contract, Director-applied): six statements in the append block.
 //    ?nosave=1 makes the system ignore any existing save, never create #save-prompt, and never
