@@ -14,7 +14,7 @@ import { VALLEY, RIVER_PATH, ROADS, LANDMARKS } from '../data/layout';
 import { buildMats, type Mats } from './Mats';
 import { Ctx } from './Ctx';
 import { HeightField, buildTerrain, bakeGroundMap, groundHeight, riverDist, riverHalf, nearestRoadInfo } from './Terrain';
-import { buildRiver, waterY } from './River';
+import { buildRiver, waterY, bridgeDeckAt } from './River';
 import { buildAbbey } from './Abbey';
 import { buildMine, tunnelFloor } from './Mine';
 import { buildVineyard } from './Vineyard';
@@ -72,13 +72,15 @@ export class World implements System {
     game.scene.add(this.scene);
     game.scene.fog = new THREE.FogExp2(PAL.fog, 0.0052);
 
-    // ---- lights: warm low sun from the SW, cool sky fill, no shadow maps
-    const sun = new THREE.DirectionalLight(PAL.sunTint, 2.05);
+    // ---- lights: warm low sun from the SW, cool sky fill, no shadow maps.
+    // Rebalanced toward Classic's ambient-dominant look: with Lambert saturate, a too-strong
+    // sun left sun-averted tree cards / canopy caps near black (only 0.28× ambient).
+    const sun = new THREE.DirectionalLight(PAL.sunTint, 1.35);
     sun.position.set(-95, 62, -84);
     sun.target.position.set(6, 0, 4);
     game.scene.add(sun, sun.target);
-    game.scene.add(new THREE.HemisphereLight(PAL.skyZenith, PAL.grassShadow, 0.62));
-    game.scene.add(new THREE.AmbientLight(0xbfd4e6, 0.42));
+    game.scene.add(new THREE.HemisphereLight(PAL.skyZenith, PAL.grassShadow, 0.95));
+    game.scene.add(new THREE.AmbientLight(0xcfdbe8, 0.5));
 
     // ---- terrain
     const [ground, paved] = bakeGroundMap(this.hf);
@@ -103,6 +105,19 @@ export class World implements System {
     this.scene.add(this.ctx.clouds);
 
     this.buildNav();
+
+    // D10 perf: ?perf=1 forces a 0.85 render scale (Game.ts is frozen — hook lands here).
+    if (new URLSearchParams(location.search).get('perf') === '1') {
+      game.renderer.setPixelRatio(0.85);
+      game.renderer.setSize(window.innerWidth, window.innerHeight, false);
+    }
+    // D10 perf: bake world-matrices once, then stop re-composing the static forest every
+    // frame. Animated pieces (banners/veils/grass/flicker) move vertices, not matrices,
+    // and anything that does set its own matrix still recomputes its own world matrix —
+    // freezing the root only removes the per-frame full-subtree multiply.
+    this.scene.updateMatrixWorld(true);
+    this.scene.matrixWorldAutoUpdate = false;
+
     this.buildMs = performance.now() - t0;
     // eslint-disable-next-line no-console
     console.log(`[world] built in ${this.buildMs.toFixed(0)} ms · ${(this.game.renderer.info.render.triangles / 1000).toFixed(0)}k tris`);
@@ -140,8 +155,21 @@ export class World implements System {
   heightAt(x: number, z: number): number {
     const t = tunnelFloor(x, z);
     if (t !== null) return t;
-    return this.hf ? this.hf.at(x, z) : groundHeight(x, z);
+    const g = this.hf ? this.hf.at(x, z) : groundHeight(x, z);
+    const d = bridgeDeckAt(x, z);
+    return d !== null && d + 0.05 > g ? d : g;
   }
+
+  /**
+   * D2 (DESIGN_DECISIONS): the river is WADE-able everywhere — inRiver answers true in the
+   * channel (not over a bridge deck); PlayerAvatar multiplies speed by 0.55 while wading.
+   */
+  inRiver(x: number, z: number): boolean {
+    if (bridgeDeckAt(x, z) !== null) return false;
+    return riverDist(x, z) < riverHalf(z) + 0.35;
+  }
+
+  isWet(x: number, z: number, y: number): boolean { return this.inRiver(x, z) && y < waterY(x, z) + 0.25; }
 
   isWalkable(x: number, z: number): boolean {
     const b = VALLEY.bounds;
@@ -172,20 +200,16 @@ export class World implements System {
   // ---------------------------------------------------------------- nav grid
   private buildNav(): void {
     this.nav = new Uint8Array(NAV_N * NAV_N);
-    const bridges: Array<[number, number, number, number]> = [
-      [LANDMARKS.riverBridgeE.x - 8, LANDMARKS.riverBridgeE.x + 8, LANDMARKS.riverBridgeE.z - 6, LANDMARKS.riverBridgeE.z + 6],
-      [LANDMARKS.sRoadSouthBridge.x - 8, LANDMARKS.sRoadSouthBridge.x + 8, LANDMARKS.sRoadSouthBridge.z - 7, LANDMARKS.sRoadSouthBridge.z + 7],
-    ];
     for (let j = 0; j < NAV_N; j++) {
       const z = -VALLEY.extent / 2 - NAV_STEP + j * NAV_STEP;
       for (let i = 0; i < NAV_N; i++) {
         const x = -VALLEY.extent / 2 - NAV_STEP + i * NAV_STEP;
-        this.nav[j * NAV_N + i] = this.cellWalkable(x, z, bridges) ? 1 : 0;
+        this.nav[j * NAV_N + i] = this.cellWalkable(x, z) ? 1 : 0;
       }
     }
   }
 
-  private cellWalkable(x: number, z: number, bridges: Array<[number, number, number, number]>): boolean {
+  private cellWalkable(x: number, z: number): boolean {
     const b = VALLEY.bounds;
     if (x < b.minX + 1 || x > b.maxX - 1 || z < b.minZ + 1 || z > b.maxZ - 1) return false;
     // rim walls
@@ -193,13 +217,7 @@ export class World implements System {
     if (out > 34) return false;
     // tunnel and chamber are always walkable (interior)
     if (tunnelFloor(x, z) !== null) return true;
-    // river blocks unless a bridge crosses here
-    const rd = riverDist(x, z);
-    if (rd < riverHalf(z) + 0.9) {
-      let onBridge = false;
-      for (const [x0, x1, z0, z1] of bridges) if (x > x0 && x < x1 && z > z0 && z < z1) onBridge = true;
-      if (!onBridge) return false;
-    }
+    // D2: the river no longer blocks — wading is allowed anywhere (bridges stay faster).
     // solid walls
     for (const [x0, x1, z0, z1] of WALLS) if (x > x0 && x < x1 && z > z0 && z < z1) return false;
     // cliffs
