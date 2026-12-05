@@ -201,11 +201,36 @@ export class NpcSystem implements System {
   byId(id: string): NpcHandle | undefined { return this.npcs.find((n) => n.id === id); }
 
   /** nearest NPC to a point, within radius (used by the E/F interact key). */
+  /** nearest NPC to a point, within radius (fallback for callers without a facing). */
   nearest(x: number, z: number, radius = 4.5): NpcRuntime | null {
     let best: NpcRuntime | null = null, bd = radius;
     for (const n of this.npcs) {
       const d = dist2D(x, z, n.pos.x, n.pos.z);
       if (d < bd) { bd = d; best = n; }
+    }
+    return best;
+  }
+
+  /**
+   * Which NPC the interact key (E/F) should act on. Pure "nearest" is wrong in this
+   * valley: Stormwind Infantry patrol right past Deputy Willem's gate post, so a
+   * recruit walking up the road to answer the call had the quest swallowed by a guard
+   * who happened to be one metre nearer. Classic's Interact resolves to the unit you
+   * are FACING (and a quest-bearing NPC wins ties), so score by view direction first,
+   * then a small bonus for having a quest to offer or turn in, then distance.
+   */
+  interactTarget(x: number, z: number, facing: number, radius = 4.5): NpcRuntime | null {
+    const fx = Math.sin(facing), fz = Math.cos(facing);
+    let best: NpcRuntime | null = null, bestScore = Infinity;
+    for (const n of this.npcs) {
+      const dx = n.pos.x - x, dz = n.pos.z - z;
+      const d = Math.hypot(dx, dz);
+      if (d > radius) continue;
+      const dot = d > 0.01 ? (dx / d) * fx + (dz / d) * fz : 1;
+      const facingCost = dot > 0.55 ? 0 : dot > 0 ? 2.5 : 8;      // ahead / on the flank / behind
+      const quest = RT.quests?.markerList().some((m) => m.npcId === n.id) ? 1.2 : 0;
+      const score = facingCost + d - quest;
+      if (score < bestScore) { bestScore = score; best = n; }
     }
     return best;
   }

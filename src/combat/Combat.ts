@@ -108,6 +108,7 @@ export class CombatSystem implements System {
     });
 
     const cv = game.renderer.domElement;
+    cv.addEventListener('mousedown', this.onDown);
     cv.addEventListener('click', this.onLeftClick);
     cv.addEventListener('auxclick', this.onRightClick);
   }
@@ -179,11 +180,31 @@ export class CombatSystem implements System {
    * canvas directly instead of stealing someone else's events.
    */
   private ownClicks: { button: 0 | 2; x: number; y: number }[] = [];
+  private downInfo = new Map<number, { x: number; y: number; t: number }>();
+  private onDown = (e: MouseEvent): void => {
+    this.downInfo.set(e.button, { x: e.clientX, y: e.clientY, t: performance.now() });
+  };
+
+  /**
+   * A right-button DRAG *is* the camera orbit (PlayerAvatar reads the same mouse motion),
+   * so it must not also register as right-click-attack: otherwise every orbit in the kobold
+   * camp selects — and with auto-attack on, chases — whatever the swing passed over, and
+   * the recruit never gets to finish a fight. Only a press-and-release that stayed put is
+   * a click.
+   */
+  private isCleanClick(e: MouseEvent): boolean {
+    const d = this.downInfo.get(e.button);
+    this.downInfo.delete(e.button);
+    if (!d) return true;                                  // synthetic click with no press: allow
+    const moved = Math.hypot(e.clientX - d.x, e.clientY - d.y);
+    return moved <= 9 && performance.now() - d.t <= 900;
+  }
+
   private onLeftClick = (e: MouseEvent): void => {
-    if (e.button === 0) this.ownClicks.push({ button: 0, x: e.clientX, y: e.clientY });
+    if (e.button === 0 && this.isCleanClick(e)) this.ownClicks.push({ button: 0, x: e.clientX, y: e.clientY });
   };
   private onRightClick = (e: MouseEvent): void => {
-    if (e.button === 2) this.ownClicks.push({ button: 2, x: e.clientX, y: e.clientY });
+    if (e.button === 2 && this.isCleanClick(e)) this.ownClicks.push({ button: 2, x: e.clientX, y: e.clientY });
   };
 
   private handleKeys(): void {
@@ -203,7 +224,8 @@ export class CombatSystem implements System {
     if (crate) { RT.loot?.harvestCrate(crate); return; }
     const corpse = RT.enemy?.nearestCorpse(p.position.x, p.position.z, 3.4);
     if (corpse) { RT.loot?.openLoot(corpse); return; }
-    const npc = RT.npc?.nearest(p.position.x, p.position.z, 4.5);
+    // facing-aware: answering a quest call must not be stolen by a guard on patrol
+    const npc = RT.npc?.interactTarget(p.position.x, p.position.z, p.yaw, 4.5);
     if (npc) RT.npc?.interact(npc.id);
   }
 
