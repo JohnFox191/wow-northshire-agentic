@@ -1,0 +1,95 @@
+{
+ "url": "http://127.0.0.1:4331/?nosave=1",
+ "tag": "after",
+ "views": [
+  {
+   "label": "A_plaza_z22",
+   "px": 0,
+   "pz": 22,
+   "py": 1.45,
+   "cx": 0,
+   "cy": 6.4,
+   "cz": 27.9
+  },
+  {
+   "label": "A_plaza_z21",
+   "px": 0,
+   "pz": 21,
+   "py": 1.45,
+   "cx": 0,
+   "cy": 6.4,
+   "cz": 27.9
+  },
+  {
+   "label": "A_plaza_z20",
+   "px": 0,
+   "pz": 20,
+   "py": 1.45,
+   "cx": 0,
+   "cy": 4.8,
+   "cz": 27.3
+  },
+  {
+   "label": "A_gate_walk_n",
+   "px": 0,
+   "pz": 24,
+   "py": 1.45,
+   "cx": 0,
+   "cy": 4.8,
+   "cz": 31.3
+  },
+  {
+   "label": "B_parapet_s",
+   "px": 0,
+   "pz": 25.7,
+   "py": 1.45,
+   "cx": 1.3,
+   "cy": 2.9,
+   "cz": 25.7
+  },
+  {
+   "label": "B_wall_band_e",
+   "px": 20.9,
+   "pz": 4,
+   "py": 1.45,
+   "cx": 20.9,
+   "cy": 2.5,
+   "cz": 4
+  },
+  {
+   "label": "B_wall_band_w",
+   "px": -20.9,
+   "pz": 8,
+   "py": 1.45,
+   "cx": -20.9,
+   "cy": 2.5,
+   "cz": 8
+  },
+  {
+   "label": "B_stair_lip",
+   "px": 0,
+   "pz": 26.6,
+   "py": 1.45,
+   "cx": 0,
+   "cy": 4.8,
+   "cz": 33.9
+  },
+  {
+   "label": "B_north_band",
+   "px": -10,
+   "pz": -16.1,
+   "py": 1.45,
+   "cx": -10,
+   "cy": 2.5,
+   "cz": -16.1
+  }
+ ],
+ "errors": [],
+ "chat": {
+  "afterSetTier_visibleAll": "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.\nL: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu\nA Threat Within — speak with Deputy Willem at the gate.",
+  "afterInfo_visibleTab": "Auto-quality: minimal (render 40%, far 160, dressing thinned)",
+  "autoQualityInAll": false,
+  "infoTabPresent": true
+ },
+ "plateCount": 4
+}
