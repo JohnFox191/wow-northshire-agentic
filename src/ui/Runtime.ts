@@ -201,6 +201,12 @@ export interface DebugSnapshot {
   fps: number;
   phase: string;
   /** B20: the GM day/night clock (0–24). Defaults to 12 (noon). Stable key, additive. */
+  /** The hour LAST POSED through `gm.setTimeOfDay`, initialised to noon — NOT a running clock.
+   *  B20/B28 made the sky a *posed* state (`Sky.setTimeOfDay(t01)`), there is no self-advancing
+   *  day cycle, so this value only moves when someone asks for it. A driver that reads the bare
+   *  name `timeOfDay` and waits for it to advance will wait forever: one of my own probes
+   *  reported a false "clock not advancing" CHECK exactly that way. Name ≠ semantics; if you need
+   *  the real sky state, read pixels. */
   timeOfDay: number;
   /** B27: all four fields the __game.quality governor holds. `fps` is the GOVERNOR's own
    *  last sampled fps (Game.sampleFps), not a debug-side measurement — no debug-only rAF

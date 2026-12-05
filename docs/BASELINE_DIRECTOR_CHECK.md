@@ -736,3 +736,28 @@ evidence a failing row exists to carry.
 `GIT_SHA=8b1095f`, `BUILD_CLASS=merged main + post-gate batch`, on this host. **The `fps` row is not evidence
 here** and now cannot be mistaken for it: it printed 10, 12 and 13 fps on the same build within minutes, and the
 row only becomes adjudicable with `FPS_ADMISSIBLE=1` in a low-load sandbox.
+
+## Post-merge regression sweep — and my third false CHECK, on the day clock
+
+`src/ui/Runtime.ts` was both **merged** (ui-vfx, 19 commits) **and** edited by me (`gm.keys()`), and it is the
+file that owns the B20/B28 clock seam and the B38 `enemyScreenPos` seam. So I re-ran the rows I had already
+closed, on the shipped bundle. **`B20/B28` hours contract PASS · `B38` seam PASS (all four nearest units
+`inFront` + on-window) · 0 page + 0 console errors.** No merge regression.
+
+One row came back `CHECK`, and it was mine again:
+
+- **What I asserted:** "`timeOfDay` should advance while playing." **What it is:** `state().timeOfDay` is
+  `gmHour`, a module-level debug variable initialised to `12` that only changes when `gm.setTimeOfDay()` is
+  called (`Runtime.ts:294/342/594`). B20/B28 made the sky a **posed** state (`Sky.setTimeOfDay(t01)`); the game
+  has no self-advancing day/night cycle, so a probe that waits for it to move waits forever.
+- **Third instance of the same class in one day.** B38 (wrong height basis), the bag-cap regex (unsatisfiable
+  pattern), the whole-log chat match (unattributable window), and now **an expectation the seam never promised**.
+  In every case the instrument was right and I had asked it the wrong question.
+- **The trap is the name.** `timeOfDay` reads like a clock. A post-gate **type-doc-only** fix now says so in the
+  interface (`Runtime.ts`), and the build proves it changed nothing: the bundle hash is **identical** before and
+  after (`index-CL1HlZJF.js`) because a comment is erased by the bundler. *That is a cheap, general way to prove a
+  doc edit is inert — compare the artifact hash.*
+
+I deliberately did **not** add a running clock, change the field's name, or weaken the row. A live day/night cycle
+is not in the gate, not in the README, and adding one post-gate would be exactly the kind of scope creep that
+turns a documented outcome into an undocumented one.
