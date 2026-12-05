@@ -12,7 +12,11 @@
    world but under #screen-flash (40); the toast (37) reads over both effects.
    ========================================================================= */
 
-/* ---------------------------------------------------------------- floating combat text */
+/* ---------------------------------------------------------------- floating combat text
+   NO CSS animation here (that was UI-2's split clock): the old `.rise`/`crit-pop` ran on
+   the WALL clock and could finish while the SIM-clock slot was still alive on a dt-clamped
+   host. The rise, fade and crit punch are now computed in FloatingText.update() from SIM
+   life — this file only skins the nodes. transform/opacity are written per frame there. */
 .floater {
   position: absolute; font-size: 15px; font-weight: bold; pointer-events: none;
   transform: translate(-50%, -50%);
@@ -27,18 +31,6 @@
 .floater.taken { color: #e05a4e; } /* Classic reads damage-taken as RED, not purple */
 .floater.xp { color: #a3e0a3; font-size: 12.5px; }
 .floater.miss { color: #a0a0a0; }
-.floater.rise { animation: float-up 1.35s ease-out forwards; }
-.floater.crit.rise { animation: float-up 1.35s ease-out forwards, crit-pop .18s ease-out; }
-@keyframes float-up {
-  0% { opacity: 0; margin-top: 6px; }
-  18% { opacity: 1; }
-  100% { opacity: 0; margin-top: -46px; }
-}
-/* punchy but brief (180 ms) size punch so a crit "lands"; settles to the base transform */
-@keyframes crit-pop {
-  0% { transform: translate(-50%, -50%) scale(1.65); }
-  100% { transform: translate(-50%, -50%) scale(1); }
-}
 
 /* ---------------------------------------------------------------- hit feedback vignette */
 .vignette { position: absolute; inset: 0; pointer-events: none; z-index: 35; opacity: 0; }

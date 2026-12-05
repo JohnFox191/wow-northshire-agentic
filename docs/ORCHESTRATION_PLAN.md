@@ -178,6 +178,11 @@ like what it was trying to avoid.
 Lanes never push; only I own `main`. So the merge risk is computed up front with a file-overlap check
 (`merge-base` → `diff --name-only` both sides → `comm -12`), not discovered at the end:
 
+> **METRIC CORRECTION, accepted from `qa-fleet-interim`: filename intersection is the wrong quantity. The number
+> that predicts a conflict is *paths changed on both sides with different bytes*, plus *code paths touched*.
+> On their branch both are **0**, and 33 byte-identical duplicated artifacts were deleted (17 MB off the merge)
+> rather than namespaced as I instructed. My "16 overlaps" above over-counted exactly the way they say.**
+
 | branch | files | overlap | disposition |
 |---|---|---|---|
 | `harness-hardening @ e9ee491` | 42 | **0** | clean merge expected |

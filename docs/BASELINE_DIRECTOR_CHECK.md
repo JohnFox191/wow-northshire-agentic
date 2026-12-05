@@ -932,3 +932,79 @@ boot `phase: play`, 0 page errors, 25 NPCs, forma props counted **from the root 
 A guard that only ever agrees with me is not a guard. `docs/BASELINE_DIRECTOR_CHECK.md` is now the register;
 `tools/verify_readme_claims.cjs` is the check; and the standing rule for any sentence containing *is on main / is
 shipped / already merged / reports X* is: **run the command, then write the sentence.**
+
+
+## Landing UI-2, and three fleet rulings I had to reconcile against my own — including one where I was wrong
+
+### UI-2 is merged, and the instrument caught me doing the thing I have written about four times
+
+`src/combat/FloatingText.ts` + `src/ui/vfx.css` from `ui-vfx-contract` are on `main`: slots keyed by target+kind
+with the next damage event **reusing** the live slot, and the CSS `rise`/`crit-pop`/`float-up` rules **deleted** —
+the rise, fade and punch are now computed in `update()` from **sim** life, so a floater cannot outlive its own
+animation because there is only one clock. Verified on the shipped bundle (`index-Bm-He70L.js`): boot `phase: play`,
+**0 page + 0 console errors**, forma props unregressed (98 meshes / 13,498 tris / 19 children, counted from
+`game.scene`), B39 still PASS under paint, and the acceptance probe reproduces the claim on **my** build — **six hits
+on one target key → 1 visible number** (pool 40, 0 errors).
+
+**Then the suite came back 79/85 and I did it again.** Six failures in the corpse-loot / second-kill / crate-E chain,
+so I ran a controlled A/B — revert the two files, rebuild, same host, same suite → **85/85**, and concluded **UI-2
+caused it**. Then I re-ran UI-2: **85/85.** Two runs of the same build disagreeing means **my "A/B" was n=1 against
+n=1** — I had written the round's own lesson ("an oracle only proves what it samples") and then drawn a causal
+conclusion from one sample per arm. The failure cluster (`kills: 1`, `damageTaken: 105`) is the shape of a run where
+the player dies mid-suite, which is exactly the **L2 survivability** question the QA fleet is measuring and a known
+sensitivity of these rows on a loaded host. So: **UI-2 is not causal, the suite is not deterministic on this host,
+and "85/85" must always be quoted with its run count.** Standing rule added: **an A/B needs n ≥ 2 per arm**, and a
+single run may only ever *raise* a question.
+
+### B38 — the fleet kept it open, their mechanism test refuted mine, and they are right
+
+I closed B38 as "harness defect: absolute vs terrain-relative pick height" after my own smoke tool's corpse clicks
+began passing. The fleet's chain trace: **14 pick-confirmed clicks across 6 sandboxes → 4 opened, 6 legitimate
+"Empty." (`Loot.ts:150` requires `looted && copper <= 0 && drops == 0`), and 4 dropped between queue drain and
+`openLoot`**, with an aim-height sweep at 0.02 / 0.25 / 0.6 m **refuting the sphere-centre mechanism** I had
+assumed. So two things are both true and I had collapsed them into one: **my tool's projection bug was real** (fixing
+it made my rows pass), **and a game-side drop path also exists** — ~4/14 of pick-confirmed clicks never reach
+`openLoot`. **B38 is RE-OPENED** with their rate attached. The error was mine and it has a name: **I fixed my
+instrument and read that as fixing the world.** A row turning green proves the row, not the defect.
+
+### The camera-pitch finding: their measurement was exact, their inference wrong, and the gap is a seam
+
+The fleet reported the follow camera's pitch **pinned at −14.09°** with height fixed at 3.04 m, and that commanded
+elevations 0/15/45/70° all yield −14.09° — from which they concluded sky-side art is never rendered to a player.
+I checked the code and drove a real drag:
+
+```
+camPitch = 0.2 rad, clamped [0.03, 1.15]   ← PlayerAvatar.ts:36, :126
+adjusted ONLY when `inp.rmbHeld`, from `d.dy` (vertical mouse delta)   ← exactly WoW's RMB-hold camera
+the __WOW_DEBUG__ seam exposes yaw (`face`) and nothing for pitch
+
+elevation above the player, measured on the shipped bundle:
+  default                    14.09°   (camY-player 3.37 m, horiz 7.25 m)   ← their number, to the hundredths
+  after RMB drag  ↓          46.11°   (camY-player 7.06 m, horiz 5.30 m)
+  after RMB drag  ↑           4.42°   (camY-player 2.12 m, horiz 7.40 m)
+  after LMB vertical drag     4.42°   (unchanged — yaw-only, exactly as the code says)
+```
+
+**So pitch is not pinned: it moves 4.42° → 46.11° under a right-button drag, and their 14.09° is precisely the
+default.** What they actually found is a **seam gap** — `__WOW_DEBUG__` can command yaw and cannot command pitch, so
+*any harness-driven pose is yaw-only over the default tilt*. That is a genuine, valuable finding, and it correctly
+invalidates "every pose aimed at X" for seam-driven QA — but it does not invalidate what a player sees, because a
+player holds RMB. Two consequences, filed honestly:
+
+- **`HOOK-CAMPITCH`** (seam request, not a defect): expose pitch and `camDist` on `__WOW_DEBUG__`, the same way
+  `HOOK-KEYS` removed keycode guessing. Until then, every visual-QA elevation claim is unmeasurable, not falsified.
+- **B34's `NOT-OBSERVABLE-IN-GAME` verdict is downgraded to `NOT-OBSERVABLE-BY-SEAM`.** Sky-side art is reachable by
+  dragging up; whether players *find* that is a fair UX question, and RMB-hold is canonical for this game, so I am
+  not calling it a defect either.
+
+And the correction cuts both ways: the fleet's own discipline is why this is resolvable at all — they published the
+number to two decimals, which is what let me reproduce it exactly and show it was the default rather than a clamp.
+
+### Their namespace correction is better than my instruction
+
+I told the QA fleet to namespace the 16 overlapping `playtests/` paths. They compared, found all 33 candidate files
+**byte-identical** to `main` with nothing unique to their branch, and **deleted them — 17 MB of duplicate binaries
+off the merge.** They also pointed out that the metric I should have used is neither "16" nor "482" but **paths
+changed on both sides with different bytes = 0**, and that **code paths touched = 0**. Accepted; their metric is the
+one the pre-flight table should have been using, and mine was measuring filename intersection instead of semantic
+conflict.
