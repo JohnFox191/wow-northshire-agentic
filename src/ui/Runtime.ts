@@ -10,7 +10,7 @@
  * It also installs `window.__WOW_DEBUG__`, the playtest-inspection surface.
  */
 import * as THREE from 'three';
-import type { Game, NpcHandle } from '../state/types';
+import type { Game, NpcHandle, QualityTier } from '../state/types';
 import type { NpcSystem } from '../entities/Npc';
 import type { EnemySystem, MobState } from '../entities/Enemy';
 import type { CombatSystem } from '../combat/Combat';
@@ -201,7 +201,10 @@ export interface DebugSnapshot {
   phase: string;
   /** B20: the GM day/night clock (0–24). Defaults to 12 (noon). Stable key, additive. */
   timeOfDay: number;
-  quality: { grass: boolean; lowFx: boolean };
+  /** B27: all four fields the __game.quality governor holds. `fps` is the GOVERNOR's own
+   *  last sampled fps (Game.sampleFps), not a debug-side measurement — no debug-only rAF
+   *  loop may exist, it would perturb what B1 measures. */
+  quality: { grass: boolean; fps: number; tier: QualityTier; lowFx: boolean };
   player: {
     x: number; y: number; z: number; yaw: number; moving: boolean; anim: string;
     hp: number; hpMax: number; rage: number; level: number; xp: number; xpNext: number;
@@ -493,7 +496,7 @@ function buildSnapshot(game: Game): DebugSnapshot {
     version: '0.1.0-gameplay-3b',
     fps: game.quality.fps,
     phase: RT.phase,
-    quality: { grass: game.quality.grass, lowFx: game.quality.lowFx },
+    quality: { grass: game.quality.grass, fps: game.quality.fps, tier: game.quality.tier, lowFx: game.quality.lowFx },
     player: {
       x: +px.toFixed(2), y: +(p?.position.y ?? 0).toFixed(2), z: +pz.toFixed(2),
       yaw: +(p?.yaw ?? 0).toFixed(3), moving: !!p?.moving, anim: p?.animState ?? 'none',

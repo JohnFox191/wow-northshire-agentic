@@ -66,6 +66,20 @@ See `docs/SAVE_WIRING_REQUEST.md` (ported SaveSystem + SavePrompt card + exact o
 main.ts/types.ts patch). Round-1 `save_load_roundtrip.cjs` turns green only after the
 integration lane applies that patch — selftest proof lives in `tools/save_selftest.cjs`.
 
+## 4a. Debug-surface contract (B27 lesson, lead + lane F)
+
+The debug surface is a contract with the people grading this lane. Rules now enforced:
+
+- **B27 fix (Runtime.ts)**: `__WOW_DEBUG__.state().quality` passes through ALL FOUR governor
+  fields `{ grass, fps, tier, lowFx }`. `fps` is the **governor's own last-sampled fps**
+  (`Game.sampleFps`) — the debug surface never runs its own rAF sampler (that would perturb B1).
+  An absent field must be impossible to mistake for a passing one.
+- Every `gm.*` wrapper feature-checks its target and returns a falsy/`0`/`false` sentinel when
+  the public seam is missing (never throws); missing seams are listed in LANE_F_REPORT.md.
+- `save.peek().ignored` is a strict boolean (never `undefined`) — the fleet fresh-boot contract.
+- New snapshot keys are additive and stable (`timeOfDay` added by lane F); removal requires the
+  Director (frozen contract).
+
 ## 5. Icons
 
 Contact sheet: `docs/references/icon_sheet.png` (36px + 144px, all keys, post-port).
