@@ -36,7 +36,13 @@
  * Usage: node l2_v2.cjs <url> [runs]
  */
 const fs = require('fs');
-const { chromium } = require('playwright-core');
+// Resolved with a fallback so the probe runs both where playwright-core is a local dependency (the fleet
+// sandboxes) and where it is only installed globally (this dev host): the bare specifier matches the
+// convention of tools/qa/probe_surface.cjs, the absolute path matches tools/gameplay_smoke.cjs.
+const pw = (() => { try { return require('playwright-core'); }
+  catch (e) { return require('/usr/local/lib/node_modules/playwright-core'); } })();
+const { chromium } = pw;
+let __browser;   // OPS hygiene: the browser is closed in a finally on EVERY path
 const RAW = process.argv[2] || 'http://127.0.0.1:4173/';
 const RUNS = Number(process.argv[3] || 3);
 const URL0 = RAW + (RAW.includes('?') ? '&' : '?') + 'nosave=1';
@@ -345,7 +351,7 @@ async function driveInPage(opts) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ARGS });
+  const browser = __browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ARGS });
   const all = [];
   for (let i = 0; i < RUNS; i++) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
@@ -389,6 +395,4 @@ async function driveInPage(opts) {
   console.log('  bandage charges use : ' + JSON.stringify(all.map((r) => r.phases && r.phases.camp && r.phases.camp.chargesUsed)));
   console.log('  camp sim-seconds    : ' + JSON.stringify(all.map((r) => r.phases && r.phases.camp && r.phases.camp.simSeconds)));
   console.log('  evidence: ' + OUT);
-  await browser.close();
-  process.exit(0);
-})().catch((e) => { console.log('PROBE ERROR ' + e.message); process.exit(1); });
+})().catch((e) => { console.log('PROBE ERROR ' + e.message); process.exitCode = 1; }).finally(async () => { try { if (__browser) await __browser.close(); } catch (e) {} });

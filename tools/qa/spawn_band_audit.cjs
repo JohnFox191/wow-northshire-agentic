@@ -24,13 +24,19 @@
  *
  * Usage: node spawn_band_audit.cjs <url>
  */
-const { chromium } = require('playwright-core');
+// Resolved with a fallback so the probe runs both where playwright-core is a local dependency (the fleet
+// sandboxes) and where it is only installed globally (this dev host): the bare specifier matches the
+// convention of tools/qa/probe_surface.cjs, the absolute path matches tools/gameplay_smoke.cjs.
+const pw = (() => { try { return require('playwright-core'); }
+  catch (e) { return require('/usr/local/lib/node_modules/playwright-core'); } })();
+const { chromium } = pw;
+let __browser;   // OPS hygiene: the browser is closed in a finally on EVERY path
 const RAW = process.argv[2] || 'http://127.0.0.1:4173/';
 const URL0 = RAW + (RAW.includes('?') ? '&' : '?') + 'nosave=1';
 (async () => {
   const ping = await fetch(RAW).then((r) => r.status).catch(() => 0);
   if (ping !== 200) { console.log(`ABORT: ${RAW} returned ${ping} - server is not up`); process.exit(2); }
-  const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--headless', '--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--remote-allow-origins=*'] });
+  const browser = __browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--headless', '--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--remote-allow-origins=*'] });
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   await page.goto(URL0, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__WOW_DEBUG__ && window.__game && window.__game.world, null, { timeout: 90000 });
@@ -89,5 +95,4 @@ const URL0 = RAW + (RAW.includes('?') ? '&' : '?') + 'nosave=1';
   console.log(`\nmob spawns inside a solid band / off-nav: ${r.mobs.stranded.length} of ${r.mobs.checked}`);
   for (const m of r.mobs.stranded) console.log(`  ${m.id} (${m.kind}) at ${m.x},${m.z}`);
   console.log('\nfull: ' + JSON.stringify({ bandCount: r.bandCount, npcs: r.npcs }));
-  await browser.close();
-})().catch((e) => { console.log('PROBE ERROR ' + e.message); process.exit(1); });
+})().catch((e) => { console.log('PROBE ERROR ' + e.message); process.exitCode = 1; }).finally(async () => { try { if (__browser) await __browser.close(); } catch (e) {} });
