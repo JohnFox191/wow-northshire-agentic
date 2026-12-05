@@ -186,9 +186,11 @@ export const QUESTS: QuestDef[] = [
     offerText:
       'You have done more in this valley than most volunteers manage in a season, <name>. Marshal Dughan commands the garrison at Goldshire, south down the post road, past the guarded gate and over the bridge. Carry my documents to him — he will want to hear of the kobolds, the wolves, and these so-called Defias. Go on now. The valley is safer for your staying in it.',
     goalText: 'Carry Marshal McBride\'s Documents south past the gates to Goldshire.',
-    // [A] — auto-completes at the south gate trigger (turnIn: 'self')
+    // [V] first sentence is the cache canon say-line from Report_to_Goldshire.txt:
+    // "You are dismissed, <name>." (deck CD1 P1-1) — rest [A], auto-completes at the
+    // south gate trigger (turnIn: 'self'), so Dughan's send-off reads as the delivery's coda.
     completionText:
-      'The documents are delivered. Northshire Valley is secured, and Goldshire has word of every threat in it. Marshal Dughan sends his thanks — and his warning that your work in Elwynn is only beginning.',
+      'You are dismissed, <name>. The documents are delivered. Northshire Valley is secured, and Goldshire has word of every threat in it. Marshal Dughan sends his thanks — and his warning that your work in Elwynn is only beginning.',
   },
 ];
 
