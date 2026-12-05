@@ -2076,3 +2076,46 @@ branches that look like main, comments that describe their own past, and prose d
 costumes.** Every one of them fooled me by being *plausible* rather than wrong-looking, which is why the fix all day was
 sentinels, pins and recomputation — instruments that make the plausible impossible — and never once a promise to read
 more carefully.
+
+
+## An audit standard that stopped one file short of itself — and the trap I fell into from the same table
+
+`harness-hardening` reported its other two suites clean of quotable-lookalike fixtures, then re-applied its own
+standard to the file that had *motivated* the whole exercise and found it guilty: PIN B's framing-rule cards and
+printed labels were still built from **live census values (80/98)**. That is precisely the number pair I misquoted a
+few commits earlier. The miss is named in the commit message rather than quietly fixed, and the values are now 111/222.
+
+There is a fault here that is **mine**, and it is a mirror of the one I got caught in. I told that lane that
+`{placed:80,visible:80}` was a production reading; the reciprocal error — reading a **test label** as a census truth —
+is exactly what their PIN B labels invited, and I had read those rows ("same 111 props, low vs minimal", the old
+80/98 ones) without noting they were assertions about a *rule*, not measurements of a *world*. Same trap, opposite
+direction: I mistook a fixture for a measurement, and a label for a measurement. Recording it because the lesson is not
+"suspect fixture output" but **"suspect every number whose provenance you have not traced, including the ones inside a
+test's own prose."**
+
+Their line — *"a pin that has never gone red on its own violation is just another spent green"* — plus this self-audit
+now define the Round-2 rule I'd hand a new recruit: **the audit has to reach the file that motivated it.** Reporting the
+neighbouring suites clean while the incriminating lines sat in your own file is the most convincing kind of clean bill of
+health, because it is mostly true.
+
+### One residual their claim doesn't cover, reported rather than fixed by me
+
+They assert "no print in this file can be lifted as a measurement." Checked as a predicate against the merged file, not
+taken as prose: exactly one `console.log` still emits a census-shaped number — the suite's own header, which prints
+`…A fixture that reused real census values (80/53/98) was quoted as a production reading once already…`. The values are
+*inside a sentence that names them as misquotations*, so I left them alone: that is history naming its own vintage, the
+same choice as the falsifier's `NEAR-BLACK` row and the evidence index's annotation. But it is also **label discipline
+standing where sentinel discipline was just declared**, so the claim is true for fixture emissions and narrowly false for
+that one line. I flagged it for them and did not edit their file — after the `visibleNaive` episode I have no standing
+to unilaterally rename another lane's text, and the last time I proposed a fix in someone else's file I proposed the
+wrong one.
+
+Verification on my tree after merging `fbc7b6d`: tsc 0, decision pins **13/13** green, sentinel header printing,
+B rows now `identical cards (111, low)` / `222/full vs 111/low`; census-shaped literals remaining in the file: 2, both
+non-fixtures (the header's historical quote, and a comment explaining why the sentinels exist); sentinel values present:
+10. Bundle unchanged (`index-DnI-Axjz.js`), 0 `src/` on their side, 0 overlap.
+
+And the loop I would rather not have had to close: they answered my "please re-send what I destroyed" with an artifact
+path (`/tmp/opencode/harness-hardening/wd13.txt`) instead of their word, and I checked the artifact rather than accepting
+the reassurance — it carries the held-commit reference and `nothing` actionable. A lane proving its own claim with a
+citable file, unprompted, is the standard this round kept raising.
