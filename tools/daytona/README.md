@@ -140,6 +140,11 @@ uploaded file — they inline their helpers, because the pipeline ships exactly 
   **and** ≥8 frames **and** real player swings **and** a `combat.hit` with `amount>0`
   **and** a kill-or-hp-drop **and** a non-zero frame-to-frame **motion** score **and** a
   clean console — a valid mp4 of a frozen canvas cannot pass.
+  Measured on the v0.1 build: 43 frames / 21.5 s / 398 KB with **40 damage floaters** on
+  screen at the peak — plus the honest gameplay finding that a level-1 warrior lands only
+  **6-9 swings in 25 s** at SwiftShader frame rates, which does **not** down a 65 hp
+  kobold, so the third still is then written as a labelled `end_of_combat_window` frame
+  instead of a fake kill shot.
 - **`video_quest_dialogue`** — the Deputy Willem beat on tape: the screencast starts
   *before* the approach, so the clip contains the held-W walk, the world-click/E that
   opens `#dialogue`, the offer row, the stone **Accept** click and a closing pan to the
@@ -147,6 +152,8 @@ uploaded file — they inline their helpers, because the pipeline ships exactly 
   `willem_dialogue`, `quest_accepted` stills. `ok` also requires content: the panel
   actually visible and the quest actually active, with `real_ui_path` (report-only)
   separating "a mouse click accepted it" from "the debug surface did".
+  Measured on the v0.1 build: 26 frames / 13 s / 897 KB, panel opened by a real world
+  click, `quest.accepted` fired off the stone button — `real_ui_path: true`.
 - **`mine_interior`** — the Echo Ridge Mine, walked. Exterior from the road and from the
   portal yard (`mine_exterior.jpg`, `mine_portal_close.jpg`), then **held W through the
   five `TUN_PATH` waypoints** into the chamber (`mine_interior.jpg`,
@@ -339,3 +346,22 @@ Capture the single stdout JSON line as the run's verdict; the screenshot under
   `CreateSandboxFromImageParams` and `CreateSandboxFromSnapshotParams`.
 - `Image.base(img).run_commands(cmd, …)` generates a Dockerfile (each command = one
   `RUN`); passing it as `image=` makes Daytona build+register it as a snapshot.
+
+## Combat scenarios (SA-A) — `combat_wolves`, `kobold_candle_flee`, `defias_vineyard`
+
+The three L3 gameplay-verification scenarios live in `scenarios/` and are driven
+purely through `window.__game.bus` + `window.__WOW_DEBUG__` + real key/mouse events:
+
+| scenario | what it proves | PASS oracle |
+|---|---|---|
+| `combat_wolves` | teleport → Tab-target → auto-attack → kill a wolf, ~20 s of combat | ≥1 player `combat.swing`, ≥1 `combat.hit` with amount>0, `mob.died` or a measured hp drop, 3 jpgs, 0 page errors |
+| `kobold_candle_flee` | the two lore voice lines + the ≤22 % break-and-run at kobold camp A | swing+hit, "You no take candle!" (bus `mob.aggro` **or** chat), "Yiieeeee! Me run!" (`mob.flee`/chat), 2 jpgs, 0 page errors |
+| `defias_vineyard` | the HOSTILE camp at LANDMARKS.vineyard (78,52) aggros on sight and can be fought | a Defias targeted AND (≥1 hit or swing), 2 jpgs, 0 page errors |
+
+Each prints ONE JSON line, writes `telemetry.json` + jpgs into `OUT_DIR`, samples a
+segment-honest rAF `combat_fps` during the fight, retries the whole run once if the
+browser dies, and degrades (never crashes) when `__WOW_DEBUG__` is missing. Shared
+plumbing: `tools/qa/scenario_lib.cjs` (canonical copy — each scenario embeds it, since
+the pipeline uploads exactly one file as `/app/scenario.cjs`). Run them as a fleet with
+`tools/daytona/matrix/round2_combat.yaml`; locally-verified numbers and frames are in
+`playtests/scenario_smoke_sa_a/`.

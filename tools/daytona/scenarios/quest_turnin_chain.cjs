@@ -34,6 +34,10 @@ const OUT = process.argv[3] || '/app/artifacts';
 fs.mkdirSync(OUT, { recursive: true });
 
 const WARMUP = parseInt(process.env.WARMUP || '2500', 10) || 2500;
+// The follow-camera lerps into place over its first frames; at SwiftShader frame rates a
+// screenshot taken too early can catch it still under the terrain, so every shot
+// settles first. (See after_reload.jpg in round 1: the camera was mid-lerp.)
+const SETTLE = parseInt(process.env.CAMERA_SETTLE || '1800', 10) || 1800;
 const READY_TIMEOUT = parseInt(process.env.READY_TIMEOUT || '60000', 10) || 60000;
 const STAND_R = parseFloat(process.env.STAND_R || '3.2') || 3.2;
 const Q1 = process.env.QUEST_1 || 'a_threat_within';
@@ -193,6 +197,7 @@ const TRACKER = () => {
 
   const bus = () => page.evaluate(() => ({ events: window.__busEvents || [], counts: window.__busCounts || {} }));
   const shot = async (name) => {
+    await page.waitForTimeout(SETTLE);
     const file = path.join(OUT, `${name}.jpg`);
     await page.screenshot({ path: file, type: 'jpeg', quality: 90 });
     const st = pixelStats(im, file);

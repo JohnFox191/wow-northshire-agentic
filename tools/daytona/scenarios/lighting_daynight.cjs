@@ -54,9 +54,18 @@ const SETTLE_FRAMES = parseInt(process.env.LIGHT_SETTLE_FRAMES || '5', 10) || 5;
 const NIGHT_HOURS = parseFloat(process.env.LG_NIGHT_HOURS || '22');
 const DAY_HOURS = parseFloat(process.env.LG_DAY_HOURS || '12');
 
+// Detection RUNS the binary rather than asking the shell where it lives: ImageMagick 6
+// (the sandbox's version) ships `convert` and no `magick`, so a naive probe for
+// `magick` must not be treated as "no imagemagick", and a failed lookup must never be
+// mistaken for "there to measure with". Whether the tool exists at all depends on the
+// sandbox's provisioning path (see docs/QA_SCENARIO_AUTHOR_C.md finding 4), so its
+// absence is reported in the telemetry instead of silently dropping the stats.
 function pickIm() {
   for (const bin of ['magick', 'convert']) {
-    try { execSync(`command -v ${bin}`, { stdio: 'ignore' }); return bin; } catch { /* next */ }
+    try {
+      execSync(`${bin} -version`, { stdio: ['ignore', 'ignore', 'ignore'] });
+      return bin;
+    } catch { /* next */ }
   }
   return null;
 }

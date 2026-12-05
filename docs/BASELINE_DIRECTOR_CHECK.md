@@ -31,6 +31,70 @@ Genuine CDP run by the Level-1 Director (playwright-core + `/usr/bin/chromium`, 
 Positive: zero runtime errors, boot→play works, the vineyard barn now sits off the water with a
 readable maroon/cream façade and trellis rows (`03`, `07`), the minimap/frame/quest tracker/chat
 shell are present and Classic-shaped, and the farm rows read as cultivated land.
+**Content authenticity verified by driving the build (QA L3):** the camp-A kobold shouted both lore
+lines — *"You no take candle!"* then *"Yiieeeee! Me run!"* — captured from both the event bus and the
+chat log, with the flee break firing at ≤22% HP; a young wolf died in 5 swings for +40 xp; the
+vineyard `defias_thug_24` was targetable 4.7 m from the barn; the loot purse delta exactly matched the
+`money.gained` payload; quest acceptance went through the real stone-button UI path.
+
+## Findings B14-B18 (from driving the build, routed to lanes)
+
+| # | Sev | Finding | Owner |
+|---|---|---|---|
+| B14 | **P1** | `Digit1` **toggles auto-attack and auto-attack ships ON**, so blindly pressing `1` *stops* combat. Classic has auto-attack always on and slot 1 = an ability (Charge here). The HUD tooltip, the harness and the player all assume slot 1 = Charge. | `gameplay-data` |
+| B15 | **P1** | `__WOW_DEBUG__.aimAt()` sets **yaw only**; teleport does not re-seat camera pitch, so a scenario can frame pure sky. QA had to write an orbit-until-framed workaround reporting `framing.{initial,final}`. Needs a `teleport(x, z, opts)` / `frame(target)` hook. | `harness-hardening` (hook request) → Director applies |
+| B16 | **P1** | Nameplates **overlap each other and are occluded by world geometry at melee range** (kobold camp A + vineyard trellis). Classic draws unit frames in screen space, never occluded. | `ui-vfx-contract` |
+| B17 | **P0-adjacent** | The auto-quality governor drops **full→low/minimal mid-fight**, so every reported "combat fps" is a degraded-tier number. Requires tier-per-sample reporting plus governor hysteresis/minimum dwell — quality flicker during combat is itself player-visible. | `perf-render` |
+| B18 | **P2** | Teleporting onto `LANDMARKS.vineyard` instantly pulls the whole camp (3 thugs, 12 m aggro). Hostile Defias are correct lore; the radius is probably wider than Classic. | `gameplay-data` |
+
+Ops facts for fleet runs: `Game.ts` clamps `dt` to 0.1 s, so a 20 s scripted fight costs **30-75 s of
+wall time** at 2-8 fps — allow `scenario_timeout ~420 s`. Warm snapshot `wow-pt-warm-08007833a9` exists.
+
+## Findings B19-B23 (QA Scenario Author C, validated in 4 concurrent Daytona sandboxes)
+
+| # | Sev | Finding | Owner |
+|---|---|---|---|
+| B19 | **P1** | **`game.time` starts negative** — the first rAF timestamps precede the loop's `performance.now()` seed, so `Minimap`/`Hud` accumulators begin in debt and the **minimap disc is fully transparent for 4.6 s in-sandbox / 12.2 s locally** after the boot card. Player-visible, and it makes any fixed-sleep minimap sample a false blank. | `ui-vfx-contract` (+ `Game.ts` seed in `perf-render`) |
+| B20 | **P1** | **No day/night or XP control exists** anywhere: `setTime`/`setDayNight`/`setTimeOfDay`/`setSunAngle`/`setLighting` absent from `__WOW_DEBUG__`, its `gm` block, `__game`, `world`, `sky` and all 18 systems; no `gm.grantXp` either — so `lighting_daynight` and level-up cannot be driven honestly. | `ui-vfx-contract` (`src/ui/Runtime.ts`) |
+| B21 | **P2** | `KeyC` opens **nothing** — it is contractually the **character panel**. Bind it or drop the claim from HUD/tooltips. | `ui-vfx-contract` (binding) + `gameplay-data` (intent) |
+| B22 | **P1** | **`?quality=low` changes nothing** while `?perf=1` genuinely halves pixel cost (**0.281 vs 0.389 effective Mpx, idle 4.5 vs 2.4 fps**). The documented entry point is not wired to `setTier`. | `perf-render` |
+| B23 | **P1** | **A screenshot can composite a frame rendered *before* a state change**, so fixed-sleep settling (`fps_bench`, `boot_check`) is a latent false-negative. House rule: settle on **counted rAF frames** after the triggering bus event and assert the shot's frame index is strictly later. | `harness-hardening` + all QA |
+
+Also confirmed: the auto-quality governor still steps `full→low/minimal` mid-run (B17, pre-hysteresis
+build), and `perf_tiers` reports `merge_gate.pass: false` at **2.4 idle / 3.5 walk fps** — matching
+`FLEET_ROUND1_RESULTS.md`, i.e. the known gate rather than a new regression.
+`run_playtest`'s `WARM_OK` probe does not check ImageMagick, so on the warm path `boot_check` computes
+its rendered gate **from zeros** — every warm-path pixel oracle is meaningless until that is fixed.
+
+## W1b before/after — Director's own re-shoot (first-hand, `playtests/director_baseline` vs `playtests/director_baseline_w1b`, pair sheet `playtests/compare_pairs.jpg`)
+
+Re-ran the identical 7-scene CDP script against current `main` after `world-fix-1` (W1b) + `exterior-fin`
+landed. Verdicts below are from looking at the images, not from a changelog.
+
+| Finding | Verdict after W1b | What the pixels actually show |
+|---|---|---|
+| **B3** mine entrance | **FIXED** | Was an unreadable near-black slab (std 0.075); now a legible timbered portal: stone arch, timber frame, flagstone floor, a warm lamp glow at right, player framed in the mouth. std 0.089. This is the largest single visual win so far. |
+| **B2** Abbey plaza hero shot | **PARTIAL** | The giant near-camera `NORTHSHI…` lettered plane is **gone** — that defect is dead. But the shot is still a close-up of a pale wall with a dark doorway, because `teleport(0, 22)` lands the camera looking straight into the façade with no pitch/distance re-seat. Residual cause is **B15**, not the texture. |
+| **B7** Abbey proportions | **PARTIAL** | Stone now has real ashlar coursing and the banner/lancet treatment reads better, but from the spawn vista the rose window still dominates a small gable — the "seated rotunda" is not legible from the demo's main approach angle. |
+| **B4** atmosphere | **OPEN** | Both frames are the same flat grey-green wash; no warm key light, no golden hour, weak near/far value separation. W1b did not touch this. |
+| **B1** FPS | **OPEN, and now self-evident** | Same script, current main: 4.5, 3.7, 3.7, 3.6, 3.6, 3.5, 3.9, 4.0, 4.1, 4.2, 4.6, 5.0, 5.4, 5.5, 5.5, 5.4 → p50 ≈ **4.1**. Two of the three after-frames carry a red chat line **"Auto-quality: reduced (render scale 80%, far plane 260)"** — the governor is working, which means those numbers are *low-tier* numbers (B17) and the player is being told about it in the combat log. |
+
+New finding from the re-shoot: **B24 (P2)** — the auto-quality downgrade announces itself as a **red chat
+line** (`Auto-quality: reduced (render scale 80%, far plane 260)`) that appears in the default General
+tab. One notice is fine; the same line persisting across scenes reads as an error state to a player, and
+red is reserved in Classic for errors/death. Either demote it to yellow/system colour with a once-per-tier
+rule, or make it silent with a minimap-adjacent indicator. Also observed working as intended: lore bark
+*"Defias Thug: This land belongs to the Defias Brotherhood now!"*.
+
+## Harvested: another lane's Round-1 harness run (preserved before it could be clobbered)
+
+`playtests/harvested_main_round1/` — 19 screenshots + `report.md` + telemetry from a `tools/round1_playtest.cjs`
+acceptance run (18:10→18:27, 1027 s wall, video 9.72 MB @ 4 fps / 1610 frames / crf 28, contact sheet
+1.42 MB, 0 console + 0 page errors, 1 failed request). It was left **untracked in the shared main
+worktree**, i.e. one `git clean` away from being lost, so I copied it out rather than committing in-place.
+Two of its results matter to me: **T-A2 FAIL** was `net::ERR_CONNECTION_REFUSED` on the preview server —
+collateral damage from the bare-`pkill` incident, i.e. a *fleet* failure masquerading as a game failure —
+and **T-C2 FAIL** (walk & turn feel) is a genuine gameplay item for `gameplay-data`.
 
 ## How this feeds Phase 4/5
 
