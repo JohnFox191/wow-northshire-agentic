@@ -22,7 +22,28 @@ import { uni } from './Kit';
 import { makeCanvas, css, rgba, mulberry32, blobWrap, toTex } from './ProceduralTextures';
 import type { Mats } from './Mats';
 
-export interface Sky { group: THREE.Group; drift: (dt: number) => void }
+export interface DayState {
+  sunDir: [number, number, number];   // unit vector, world space (x,y,z), y = elevation
+  sunColour: number;                   // sRGB hex
+  sunIntensity: number;
+  ambientColour: number;
+  ambientIntensity: number;
+  hemiSky: number;
+  hemiGround: number;
+  hemiIntensity: number;
+  fogColour: number;
+}
+export interface Sky {
+  group: THREE.Group;
+  drift: (dt: number) => void;
+  /** B20: pose the sky + sun to a time of day. t01 in [0,1] (0 = midnight, 0.25 sunrise,
+   *  0.5 noon, 0.75 sunset). Deterministic + cheap: retints one dome texture, moves/tints two
+   *  sprites + the cloud material. Nothing calls this by default, so the shipped default stays
+   *  the fixed B4 golden-day pose. Scene LIGHTS (directional/hemi/ambient/fog) are posed by
+   *  World.setTimeOfDay, which snapshots its own construction lights so golden hour is a
+   *  provable no-op — Sky only owns the visual dome/sun/bloom/cloud. */
+  setTimeOfDay: (t01: number) => void;
+}
 
 /** cloud layers: card count + angular drift speed (rad/s), exactly as the two Groups did */
 const CLOUD_LAYERS: ReadonlyArray<{ n: number; spd: number }> = [
@@ -113,11 +134,50 @@ export function buildSky(mats: Mats): Sky {
   clouds.instanceMatrix.needsUpdate = true;
   g.add(clouds);
 
+  // ---- B20: named day/night poses. goldenHour is SNAPSHOTTED from the shipped construction
+  // state (B4 warm key), so setTimeOfDay(GOLDEN_T) is a pixel-equivalent no-op by construction.
+  const GOLDEN_T = 0.22;
+  const gold = {
+    sunP: sun.position.clone(), sunC: (sun.material as THREE.SpriteMaterial).color.getHex(), sunO: (sun.material as THREE.SpriteMaterial).opacity,
+    bloomP: bloom.position.clone(), bloomC: (bloom.material as THREE.SpriteMaterial).color.getHex(), bloomO: (bloom.material as THREE.SpriteMaterial).opacity,
+    domeTint: 0xffffff, cloudC: cloudMat.color.getHex(),
+  };
+  const noon = {
+    sunP: new THREE.Vector3(24, 216, -72), sunC: 0xfff6e2, sunO: 1.0, bloomP: new THREE.Vector3(20, 205, -60), bloomC: 0xffeccf, bloomO: 0.3,
+    domeTint: 0xe3f0ff, cloudC: 0xffffff,
+  };
+  const night = {
+    sunP: new THREE.Vector3(-72, -144, -120), sunC: 0x30405f, sunO: 0.0, bloomP: new THREE.Vector3(-70, -140, -118), bloomC: 0x30405f, bloomO: 0.0,
+    domeTint: 0x2a3550, cloudC: 0x2a3450,
+  };
+  const KEYS: Array<[number, typeof gold]> = [[0, night], [GOLDEN_T, gold], [0.5, noon], [0.78, gold], [1, night]];
+
   let t = 0;
   const spin = [new THREE.Matrix4(), new THREE.Matrix4()];
   const m = new THREE.Matrix4();
+  const vTmp = new THREE.Vector3();
+
   return {
     group: g,
+    setTimeOfDay: (t01: number) => {
+      const u = Math.max(0, Math.min(1, t01));
+      let A = KEYS[0]!, B = KEYS[KEYS.length - 1]!, f = 0;
+      for (let i = 0; i < KEYS.length - 1; i++) {
+        if (u >= KEYS[i]![0] && u <= KEYS[i + 1]![0]) { A = KEYS[i]!; B = KEYS[i + 1]!; f = (u - A[0]) / Math.max(1e-6, B[0] - A[0]); break; }
+      }
+      const P = A[1], Q = B[1];
+      const cmix = (a: number, b: number, k: number) => (k <= 0 ? a : k >= 1 ? b : mix(a, b, k));   // exact at endpoints
+      const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+
+      sun.position.copy(vTmp.lerpVectors(P.sunP, Q.sunP, f));
+      (sun.material as THREE.SpriteMaterial).color.setHex(cmix(P.sunC, Q.sunC, f));
+      (sun.material as THREE.SpriteMaterial).opacity = lerp(P.sunO, Q.sunO, f);
+      bloom.position.copy(vTmp.lerpVectors(P.bloomP, Q.bloomP, f));
+      (bloom.material as THREE.SpriteMaterial).color.setHex(cmix(P.bloomC, Q.bloomC, f));
+      (bloom.material as THREE.SpriteMaterial).opacity = lerp(P.bloomO, Q.bloomO, f);
+      (dome.material as THREE.MeshBasicMaterial).color.setHex(cmix(P.domeTint, Q.domeTint, f));
+      cloudMat.color.setHex(cmix(P.cloudC, Q.cloudC, f));
+    },
     drift: (dt: number) => {
       t += dt;
       spin[0]!.makeRotationY(t * CLOUD_LAYERS[0]!.spd);

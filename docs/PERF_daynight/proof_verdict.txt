@@ -1,0 +1,22 @@
+B20 setTimeOfDay proof — run: node tools/perf/daynight_proof.cjs http://127.0.0.1:4391/
+RESULT: golden-hour no-op=true  determinism=true  driver-works=true  => PROVEN
+
+Method (headless Chromium, SwiftShader, built dist, game started):
+  boot  = construction scene-light state (this IS the B4 golden hour)
+  A     = snapshot after world.setTimeOfDay(0.22)   -> must equal boot   (no-op)
+  B     = snapshot after world.setTimeOfDay(0.50)   -> must differ from A (driver works)
+  A2    = snapshot after world.setTimeOfDay(0.22)   -> must equal A       (determinism)
+Only ambient/hemisphere/directional lights + fog are compared (PointLights flicker per
+frame and are excluded). Object traversal order is stable within a page, so byte-equal
+JSON arrays prove byte identity.
+
+Golden-hour APPLIED state reproduced by setTimeOfDay(0.22) == construction EXACTLY:
+  DirectionalLight  colour 0xffe2b2 @ 1.42   position (-95,62,-84)  target (6,0,4)
+  HemisphereLight   sky 0xc9c9cf / ground 0x6b713a @ 0.82
+  AmbientLight      0xe9e0d2 @ 0.6
+  fog               0xd8cdb6
+=> pixel-equivalent no-op by construction (golden keyframe is a snapshot, not hand-entered).
+
+Mean luminance of the day/night stills (spawn vista):  night 0.058 | golden 0.209 | noon 0.249.
+Residual golden boot-vs-call pixel AE (~4.9%) is live torch/cloud/water animation between
+frames, not lighting — mean luminance matches to 4 decimals and the numeric state is byte-equal.
