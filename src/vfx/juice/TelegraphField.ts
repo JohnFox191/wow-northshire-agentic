@@ -71,7 +71,9 @@ void main() {
   float shape = mix(glowShape, wedgeShape, vMask);
   float a = vA * shape;
   if (a <= 0.006) discard;
-  gl_FragColor = vec4(vC * (0.8 + 0.9 * a), a);
+  // (0.8 + 0.45a), not a big additive ramp: additive amber over saturated green grass blows out to
+  // a pale lime wedge, which reads as a friendly pickup, not as "about to be hit".
+  gl_FragColor = vec4(vC * (0.8 + 0.45 * a), a);
   #include <colorspace_fragment>
 }
 `;
@@ -262,8 +264,10 @@ export class TelegraphField {
       // The timer: the wedge shortens toward the mob and gets brighter/narrower as it goes.
       const len = 1.75 * (1 - 0.46 * prog);
       const halfGrow = 0.55 * (1 - 0.22 * prog);
-      const a0 = 0.16 + 0.62 * prog * prog;
-      this._c.setRGB(0.92 + 0.08 * prog, 0.44 + 0.24 * prog, 0.13 + 0.16 * prog);
+      const a0 = 0.14 + 0.46 * prog * prog;
+      // RED-amber, not gold: the kobolds carry green candle light and the hero's own effects are
+      // gold, so the one colour that must not borrow from either is the enemy's "about to hit".
+      this._c.setRGB(0.95 + 0.05 * prog, 0.30 + 0.26 * prog, 0.08 + 0.08 * prog);
 
       for (let i = 0; i <= SEG; i++) {
         const u = i / SEG;
@@ -297,8 +301,8 @@ export class TelegraphField {
         this.pos[v * 3] = mx + rX * GA[ci * 2] * size;
         this.pos[v * 3 + 1] = gy + GA[ci * 2 + 1] * size;
         this.pos[v * 3 + 2] = mz + rZ * GA[ci * 2] * size;
-        this.alpha[v] = 0.2 + 0.42 * prog;
-        this.col[v * 3] = 1.0; this.col[v * 3 + 1] = 0.72; this.col[v * 3 + 2] = 0.3;
+        this.alpha[v] = 0.16 + 0.34 * prog;
+        this.col[v * 3] = 1.0; this.col[v * 3 + 1] = 0.44; this.col[v * 3 + 2] = 0.16;
       }
       any = true;
     }
