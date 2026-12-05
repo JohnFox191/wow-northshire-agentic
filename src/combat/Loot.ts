@@ -140,7 +140,7 @@ export class LootSystem implements System {
     this.lootMob = m;
     const win = this.lootWin;
     win.innerHTML = '';
-    el('div', 'loot-title', win, `Loot: ${m.name}`);
+    el('div', 'loot-title', win, m.name); // deck CD1 P3: Classic loot header is the mob name alone, no 'Loot:' prefix
     const row = el('div', 'loot-row', win);
     if (m.copper > 0) {
       const tile = el('button', 'loot-tile', row);
