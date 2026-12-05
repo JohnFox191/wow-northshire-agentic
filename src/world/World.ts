@@ -18,7 +18,7 @@ import { buildAbbey, abbeyFloor, abbeyRoomAt, abbeyWallAt } from './Abbey';
 import { buildMine, tunnelFloor, mineRoomAt, mineCeilAt, mineHillAt } from './Mine';
 import { buildVineyard, BARN_RECT, BARN_CLEAR } from './Vineyard';
 import { buildDressing, type Dressing } from './Dressing';
-import { buildSky, type Sky } from './Sky';
+import { buildSky, type Sky, type DayState } from './Sky';
 
 /** solid wall bands: buildings are solid, their interiors are not, doorways are gaps */
 const WALLS: Array<[number, number, number, number]> = [
@@ -42,6 +42,25 @@ const WALLS: Array<[number, number, number, number]> = [
 const NAV_STEP = 2;
 const NAV_N = Math.ceil(VALLEY.extent / NAV_STEP) + 2;
 
+// ---- B20 day/night scene-light keyframes. The goldenHour anchor is a SNAPSHOT of the shipped
+// construction lights (taken in init), so setTimeOfDay(GOLDEN_T) is identity BY CONSTRUCTION,
+// not by tuning. noon/night are hand-authored and only apply away from golden hour.
+interface LightPose { sunP: THREE.Vector3; sunT: THREE.Vector3; sunC: number; sunI: number;
+  hemiSky: number; hemiGround: number; hemiI: number; ambC: number; ambI: number; fogC: number; }
+const NOON_POSE: LightPose = { sunP: new THREE.Vector3(24, 210, -70), sunT: new THREE.Vector3(0, 0, 0),
+  sunC: 0xfff4dc, sunI: 1.72, hemiSky: 0xbcd6ef, hemiGround: 0x6f7638, hemiI: 0.95, ambC: 0xf0ecdf, ambI: 0.66, fogC: 0xe7dfcc };
+const NIGHT_POSE: LightPose = { sunP: new THREE.Vector3(-70, -140, -118), sunT: new THREE.Vector3(0, 0, 0),
+  sunC: 0x2a3350, sunI: 0.12, hemiSky: 0x1e2740, hemiGround: 0x241a10, hemiI: 0.28, ambC: 0x2a3350, ambI: 0.2, fogC: 0x2a3040 };
+export const GOLDEN_T = 0.22;
+const _dp = new THREE.Vector3(); const _dt = new THREE.Vector3();
+const hexMix = (a: number, b: number, k: number): number => {
+  if (k <= 0) return a; if (k >= 1) return b;
+  const r = Math.round(((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * k);
+  const g = Math.round(((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * k);
+  const bl = Math.round((a & 255) + ((b & 255) - (a & 255)) * k);
+  return (r << 16) | (g << 8) | bl;
+};
+
 export class World implements System {
   name = 'world';
   game!: Game;
@@ -63,6 +82,12 @@ export class World implements System {
   private buildMs = 0;
   /** last dressing density tier the scene-side applied (avoids redundant setTier calls) */
   private dressLevel: 0 | 1 | 2 = 0;
+  /** B20: scene lights kept as fields so setTimeOfDay can pose them with the sky */
+  private sun!: THREE.DirectionalLight;
+  private hemi!: THREE.HemisphereLight;
+  private amb!: THREE.AmbientLight;
+  /** B20: exact snapshot of the shipped (B4 golden-hour) scene lights, taken in init */
+  private goldenPose!: LightPose;
 
   // ---------------------------------------------------------------- lifecycle
   init(game: Game): void {
@@ -90,8 +115,24 @@ export class World implements System {
     sun.position.set(-95, 62, -84);
     sun.target.position.set(6, 0, 4);
     game.scene.add(sun, sun.target);
-    game.scene.add(new THREE.HemisphereLight(0xc9c9cf, 0x6b713a, 0.82));
-    game.scene.add(new THREE.AmbientLight(0xe9e0d2, 0.6));
+    this.sun = sun;
+    this.hemi = new THREE.HemisphereLight(0xc9c9cf, 0x6b713a, 0.82);
+    game.scene.add(this.hemi);
+    this.amb = new THREE.AmbientLight(0xe9e0d2, 0.6);
+    game.scene.add(this.amb);
+    // B20: snapshot the shipped (B4 golden-hour) scene-light state. setTimeOfDay(GOLDEN_T)
+    // reproduces these EXACT values, so calling it at golden hour is a pixel-equivalent no-op
+    // by construction — the property the Director requires. If a future edit turns golden hour
+    // into a hand-entered keyframe instead of this snapshot, the provability is lost.
+    {
+      const fog0 = game.scene.fog as THREE.FogExp2;
+      this.goldenPose = {
+        sunP: sun.position.clone(), sunT: sun.target.position.clone(),
+        sunC: sun.color.getHex(), sunI: sun.intensity,
+        hemiSky: this.hemi.color.getHex(), hemiGround: this.hemi.groundColor.getHex(), hemiI: this.hemi.intensity,
+        ambC: this.amb.color.getHex(), ambI: this.amb.intensity, fogC: fog0.color.getHex(),
+      };
+    }
 
     // ---- terrain
     const [ground, paved] = bakeGroundMap(this.hf);
@@ -136,6 +177,43 @@ export class World implements System {
     this.buildMs = performance.now() - t0;
     // eslint-disable-next-line no-console
     console.log(`[world] built in ${this.buildMs.toFixed(0)} ms · ${(this.game.renderer.info.render.triangles / 1000).toFixed(0)}k tris · vineyard barn clear of river by ${BARN_CLEAR.river} m / road by ${BARN_CLEAR.road} m`);
+  }
+
+  /** B20: pose the whole scene (sky dome, sun disc, directional/hemisphere/ambient, fog) to a
+   *  time of day — t01 in [0,1] (0 midnight, 0.25 sunrise, 0.5 noon, 0.75 sunset). Cheap,
+   *  deterministic, and PUBLIC so the ui-vfx lane exposes `gm.setTimeOfDay` on top of it. Not
+   *  called at boot, so the shipped default remains the fixed B4 golden-day pose. */
+  setTimeOfDay(t01: number): DayState {
+    const u = Math.max(0, Math.min(1, t01));
+    const KEYS: Array<[number, LightPose]> = [[0, NIGHT_POSE], [GOLDEN_T, this.goldenPose], [0.5, NOON_POSE], [0.78, this.goldenPose], [1, NIGHT_POSE]];
+    let A = KEYS[0]!, B = KEYS[KEYS.length - 1]!, f = 0;
+    for (let i = 0; i < KEYS.length - 1; i++) {
+      if (u >= KEYS[i]![0] && u <= KEYS[i + 1]![0]) { A = KEYS[i]!; B = KEYS[i + 1]!; f = (u - A[0]) / Math.max(1e-6, B[0] - A[0]); break; }
+    }
+    const P = A[1], Q = B[1];
+    const lp = (a: number, b: number) => a + (b - a) * f;
+    this.sun.position.copy(_dp.lerpVectors(P.sunP, Q.sunP, f));
+    this.sun.target.position.copy(_dt.lerpVectors(P.sunT, Q.sunT, f));
+    this.sun.target.updateMatrixWorld();
+    this.sun.color.setHex(hexMix(P.sunC, Q.sunC, f));
+    this.sun.intensity = lp(P.sunI, Q.sunI);
+    this.hemi.color.setHex(hexMix(P.hemiSky, Q.hemiSky, f));
+    this.hemi.groundColor.setHex(hexMix(P.hemiGround, Q.hemiGround, f));
+    this.hemi.intensity = lp(P.hemiI, Q.hemiI);
+    this.amb.color.setHex(hexMix(P.ambC, Q.ambC, f));
+    this.amb.intensity = lp(P.ambI, Q.ambI);
+    const fogColour = hexMix(P.fogC, Q.fogC, f);
+    const fog = this.game.scene.fog as THREE.FogExp2 | null;
+    if (fog && 'color' in fog) fog.color.setHex(fogColour);
+    this.sky.setTimeOfDay(t01);
+    const dir = _dp.copy(this.sun.position).sub(this.sun.target.position).normalize();
+    return {
+      sunDir: [dir.x, dir.y, dir.z],
+      sunColour: this.sun.color.getHex(), sunIntensity: this.sun.intensity,
+      ambientColour: this.amb.color.getHex(), ambientIntensity: this.amb.intensity,
+      hemiSky: this.hemi.color.getHex(), hemiGround: this.hemi.groundColor.getHex(), hemiIntensity: this.hemi.intensity,
+      fogColour,
+    };
   }
 
   update(dt: number, now: number): void {

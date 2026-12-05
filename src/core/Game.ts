@@ -208,5 +208,9 @@ export class Game implements GameContract {
     this.fpsSamples.length = 0;                        // re-baseline the window post-change
   }
 
+  /** B20: stable game-level hook for day/night (delegates to world.setTimeOfDay); the ui-vfx
+   *  lane wraps gm.setTimeOfDay on top of this. No-op until the world exists / is driven. */
+  setTimeOfDay(t01: number): void { this.world?.setTimeOfDay(t01); }
+
   private startedAt = performance.now();
 }
