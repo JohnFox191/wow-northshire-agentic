@@ -168,7 +168,7 @@ export class Hud implements System {
       });
       s.addEventListener('mouseleave', () => this.hideTooltip());
     }
-    this.moneyEl = el('div', 'money', host, '0 copper');
+    this.moneyEl = el('div', 'money', host, '0 Copper');
     const b = el('button', 'bag-toggle clickable', host, 'B');
     b.title = 'Bags (B)';
     b.addEventListener('click', () => RT.loot?.toggleBag());
