@@ -143,6 +143,14 @@ trying to be helpful.
 | 4 | **Smoke-tool tri-state fps gate** (`tools/gameplay_smoke.cjs:669`) | Director applies, design by `ui-vfx-contract` | harness change mid-run could disturb the runner. Design adopted as specified: `--fps-unmeasurable=<reason>` converts **only** that row to a third result, counted separately; CI/cloud never pass the flag, so forgetting it on a saturated host yields an honest **FAIL**, never a fake pass. **The flag is the seal that makes a silent relabel impossible — stricter, not looser.** Negative test required both ways before it lands |
 | 5 | `Hud.ts` renders from `BAG_CAPACITY` | `ui-vfx-contract` | live edit during the freeze; capacity is 6 so nothing is wrong today, it is drift prevention |
 | 6 | `FormaProps` docstring: `null` now also when `ctx.hf` is absent | Director | comment-only, would have broken the published docs/media-only promise |
+| 7 | **B39 nameplate z-ladder** — named ladder in `ui.css` + probe asserting 0 plate/window-surface intersections | `ui-vfx-contract` | real, small, and not needed by any gate row; the widened probe is the half that keeps it from regressing |
+
+**Post-gate item 1 also carries four VFX presentation pre-conditions** the L4 critic established at 1280 rather
+than at probe scale: live crits were never captured, the hero shot is HUD-less with a blown-out level-up
+pillar, the flame tint washes to white-candle grain at presentation size, and non-crit sparks are invisible.
+Probe-scale measurements stay valid *as probe-scale measurements* — which is the distinction the critic was
+making, and the reason two of its claims were rejected with evidence (rage is amber, not blue; the tracker's
+"No quests" line was capture order, with the smoke rows passing).
 
 **Explicitly declined, with numbers, so Round 3 does not re-propose it:** the `lowFx` flame cap (B37 — peak
 vfx draw calls are **7** at every tier against ~193 per-pose / ~600 scene-total on a **fill-rate**-bound

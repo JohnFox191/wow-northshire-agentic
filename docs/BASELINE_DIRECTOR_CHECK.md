@@ -334,3 +334,21 @@ resample, click only once the point has stopped moving (Δ ≤ 3 px) — will op
 four clicks. **If it passes, B38 closes as a harness race and the click path is exonerated**; if it fails, the
 mechanism is wrong and B38 reverts to a game-side P1 with the survivor hypothesis deleted. No threshold or
 expected value was changed to get there, so a real inability to acquire a target still fails the check.
+
+### B39 (P2) — enemy nameplates render **over** open quest-log / dialogue / loot windows
+
+Found by `ui-vfx-contract`'s independent L4 visual critic pass (`fd32da6`, `L4_VISUAL_CRITIC.md`) — a check
+that graded the evidence at presentation size rather than trusting the lanes' own probe-scale grading — and
+**confirmed at full resolution by eye before it was believed.** No explicit z-ladder exists, so nameplates win
+by DOM order and sit on top of parchment.
+
+**Why the lanes missed it, which is the useful part:** their stack probe tested **always-on chrome** (minimap,
+quest tracker, chat) and never window-layer surfaces. An oracle only proves what it samples, and the sample set
+was the surfaces that are *always there* rather than the ones that *actually overlap a nameplate*. The fix
+therefore ships with the oracle widened, not just the CSS: a named z-ladder comment in `ui.css` plus a probe
+asserting **zero plate-rect intersections with every window surface — quest log, dialogue, and loot** — and a
+living-state quest-log retake. Stricter, not looser, in the same commit as the fix.
+
+**Kept out of the gate by agreement** (the lane voted no, I agree — attributability again). It is post-gate
+item 7. Round 2 photographing a nameplate on parchment is **B39's known before-state, not a new finding**, and
+still worth capturing: it is the cleanest available "before" for the fix.
