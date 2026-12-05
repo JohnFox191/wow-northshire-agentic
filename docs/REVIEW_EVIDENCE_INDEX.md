@@ -9,6 +9,11 @@ Oracle-by-oracle verdicts, exit-code semantics, the `results.json` schema, B26, 
 | dir | what | exit | notes |
 |---|---|---|---|
 | `harness_dry/` | full 49-row run on the delta build | `FAIL(P0 x5)` (1) | 21 named shots + 8 safety shots, `contact_sheet.jpg`, 8.4 MB `playtest.mp4`, `results.json`/`telemetry.json`/`report.md` |
+| `harness_b2/` | **gate-baseline run** (merge of `origin/main` a391123-generation + this lane's B2 work; `?nosave=1` boot, `save=enforced`) | `FAIL(P0 x5)` (1) | first GEOMETRIC B2 verdict: T-V3 hero camera 1.19 m from the 3.6×1.5 m NORTHSHIRE slab, 63 % of frame, 100 % of lower third, `inFrontOfTower=true` (`results.json→tests[T-V3].data`); 7.9 MB video, contact sheet, `12_b2_sign_pose.jpg` shows the loom |
+| `harness_b3/` | 4-pose T-V3 + plane attribution verification (`?nosave=1`, pre-gate code — deliberately: it isolates the geometry change) | `FAIL(P0 x4)` (1) | every sign slab now NAMED (`abbey_13`, `blockade_1`, `props_7/8/9/10`) with `player`/`camDist`/`center` per observation; B2-band pose: 67 % frame, 100 % lower third, **derived worst band player z ≈ 20.4–21.5**; new capture rig (14 m approach) puts the board at 2 % — hero frame finally honest; its T-V1 frames are ALSO death screens (second reproduction of HARNESS-15) |
+| `harness_b4_sab/` | **HARNESS-15 negative test** (`--sabotage-death`: re-kill loop via shipped damage seam) | `FAIL(P0 x10)` (1) + console line `sabotage-death: capture gate TRIPPED` | 14 `death-state-capture-*` P1 findings in `results.json→harnessNotes`, T-A7 FAIL (release refused → row fails honestly), every graded capture flagged — the guard is proven to fire, so its silence elsewhere means something |
+| `harness_b4/` | full 55-row gated run: death-state gate + T-A7 + pose-rule stills + survivability | `FAIL(P0 x4)` (1) | **first-ever ALIVE mine measurement: σ=28.6 mean=22 % PASS with eyes agreement — B3 was the death overlay all along**; `05_combat_kobold.jpg` `revivedDuringCapture:true` (the gate revived the wolf-killed player, then captured); 23/23 graded shots carry `uiState` ledgers, 0 deadState; T-V3 B2-band still FAIL (66 % frame, worstPlayerZ 20.4–21.5); chamber rows UNMEASURED (avatar-unreachable, named); T-D7 UNMEASURED at L1 (auto-arms at L2) |
+| `harness_b2_sab/` | B26 negative test **re-proven on the gate build** | `UNMEASURABLE` (2) | tests=0, `tapAttached:false, rafFrames:7` (decoupling holds), `save=enforced`, `sabotageTap:true`, proof shot |
 | `harness_sabotage/` | **B26 negative test** `--sabotage-tap` | `UNMEASURABLE` (2) | catalog NOT walked; `report.md` + `results.json` carry the 4 precondition checks + measured values; `00_unmeasurable_abort.jpg` is the proof screenshot |
 | `harness_v2/` | B26 authoritative run (precondition PASS) | see `report.md` | reproduces the table; oracle-throws now surface as `UNMEASURED`, P0-UNMEASURED ⇒ `INCONCLUSIVE` |
 
@@ -49,6 +54,20 @@ Aggregate contact sheets: `contact_sheet.jpg` (named shots), `contact_sheet_shot
 4. **HUD text sub-legible at 1280×720** — T-V2: HUD fonts 9.5–10.5 px, target-frame & nameplate contrast Δ0.5 (ivory-on-ivory). Catches B9.
 5. **Hostile nameplate ivory (rgb 240,230,200) not red** — `05_combat_kobold.jpg`, T-F6.
 6. **Quest chat line red (255,77,74) not yellow** — T-F8. Relates B18.
+
+## B2 geometry evidence (`harness_b3/`) — std is BANNED for this defect
+
+Per the Director's reopening of B2 (his own false pass: the lettered `NORTHSHIRE` plane defeats σ —
+lettering drives std UP), the B2 verdict comes **only** from the T-V3 geometry row:
+
+- Four first-class poses, worst-observation-wins: hero-capture rig (moved to the 14 m approach —
+  rig moved, **not** the sign), B2 band `teleport(0,22)` (camera at z≈29.25 = 0.83 m past the board;
+  `camDist` 7.4 means the player is **not** the camera — B40), approach-14 m, and the actual spawn.
+- `results.json → tests[T-V3].data.observations[]`: per-pose `player`, `camera`, `camDist`, per-plane
+  `center`, identity label and derived `playerBand` (worst-coverage player z band). No std anywhere.
+- Every plane is attributed to a call site — see the **B2 plane register** in
+  [`HARNESS_READINESS.md`](./HARNESS_READINESS.md) (`Abbey.ts:303`, `Dressing.ts:525` ×2, `River.ts:271`).
+- If the sign's material/texture signature disappears the row prints **NOT-ENFORCEABLE … require eyes** (`notEnforceable:true` in results.json) — the diff prints `NEEDS EYES 👁 (not a fix)`, never `FIXED ✅`.
 
 ## Not-game / environment (do NOT read as defects)
 - T-A3 FPS, T-C2 walk displacement, T-C8/C9 combat-count, T-D1 swing cadence, T-E1 row-2, T-G3 long-walk — all load-coupled at 73–84 (inadmissible) or clock-caveated (wall vs sim). See the *Measurement clocks & admissibility* table in `HARNESS_READINESS.md`.

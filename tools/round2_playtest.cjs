@@ -26,7 +26,7 @@
 const path = require('node:path');
 const fs = require('node:fs');
 const { spawn } = require('node:child_process');
-const { parseReport, diffResults, renderDiffTable, readResultsJson } = require('./lib/report.cjs');
+const { parseReport, diffResults, renderDiffTable, readResultsJson, framingCheck } = require('./lib/report.cjs');
 
 const HELP = `round2_playtest.cjs — re-run the acceptance catalog and diff vs round 1
 
@@ -136,7 +136,15 @@ async function main() {
   // --- diff vs round 1 (prefer results.json, fall back to report.md) ----------------------------
   const base = fs.existsSync(baselineRef) ? loadRound(baselineRef) : null;
   if (base && base.found && base.results.size) {
+    // ADOPTED RULE (Director 2026-12-05, from the harness-hardening pose card): compare
+    // meta.poseFacts.forma.visible — NOT file names — before treating any still pair as
+    // same-framing. A commit-graph difference says code COULD behave differently; it never says
+    // what a frame contained. Three states: a run without a pose card is UNKNOWN, never assumed
+    // equal (an absent field must be loud).
+    const framing = framingCheck(base.meta, current.meta);
+    console.log(`\nFRAMING CHECK: ${framing.state} — ${framing.why}`);
     const diff = diffResults(current.results, base);
+    diff.framing = framing;
     const table = renderDiffTable(diff);
     console.log('\n' + table + '\n');
     const jsonPath = path.join(outDir, 'diff.json');
@@ -149,7 +157,7 @@ async function main() {
     try {
       const existing = fs.readFileSync(mdPath, 'utf8');
       if (!/## Round-2 vs Round-1 diff/.test(existing)) {
-        fs.writeFileSync(mdPath, existing.replace(/\s*$/, '\n\n') + `\n\n## Round-2 vs Round-1 diff\n\n_(${current.path} vs ${base.path})_\n\n\`\`\`\n${table}\n\`\`\`\n`);
+        fs.writeFileSync(mdPath, existing.replace(/\s*$/, '\n\n') + `\n\n## Round-2 vs Round-1 diff\n\n_(${current.path} vs ${base.path})_\n\n**FRAMING CHECK: ${framing.state}** — ${framing.why}\n\n\`\`\`\n${table}\n\`\`\`\n`);
         console.log(`round2: appended diff section to ${mdPath}`);
       }
     } catch (e) {

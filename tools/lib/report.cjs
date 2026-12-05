@@ -16,7 +16,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { yamlScalar, yamlBlock, humanSize, readTextSafe } = require('./util.cjs');
 
-const RESULTS = ['PASS', 'FAIL', 'SKIP', 'BLOCKED'];
+const RESULTS = ['PASS', 'FAIL', 'SKIP', 'BLOCKED', 'UNMEASURED'];
 
 class Results {
   constructor({ round = 1, log = console.log } = {}) {
@@ -46,11 +46,14 @@ class Results {
       visualNote: r.visualNote != null ? r.visualNote : (prev && prev.visualNote) || '',
       data: r.data != null ? r.data : (prev && prev.data) || null,
       manual: !!r.manual || !!(prev && prev.manual),
+      // NOT-ENFORCEABLE flag: the row could not be measured by its oracle and REQUIRES human eyes.
+      // It must never be laundered into a "FIXED" verdict by the round-2 auto-diff.
+      notEnforceable: r.notEnforceable != null ? !!r.notEnforceable : !!(prev && prev.notEnforceable),
       atSec: r.atSec != null ? r.atSec : (prev && prev.atSec) || null,
     };
     if (!this.map.has(id)) this.order.push(id);
     this.map.set(id, row);
-    const tag = row.result === 'PASS' ? 'PASS ' : row.result === 'SKIP' ? 'SKIP ' : 'FAIL ';
+    const tag = row.result === 'PASS' ? 'PASS ' : row.result === 'SKIP' ? 'SKIP ' : row.result === 'UNMEASURED' ? 'UNMSR' : row.result === 'BLOCKED' ? 'BLK ' : 'FAIL ';
     this.log(`${tag} ${id.padEnd(6)} [${row.severity}] ${row.title}${row.result !== 'PASS' ? ` — ${row.skipReason || row.actual || row.result}` : ''}`);
     return row;
   }
@@ -207,7 +210,7 @@ function renderReport({ round, meta, results, extraFindings, phases, shots, tele
   L.push('| test | sev | result | title | evidence |');
   L.push('|---|---|---|---|---|');
   for (const r of results.list()) {
-    const mark = r.result === 'PASS' ? '✅ PASS' : r.result === 'SKIP' ? `⏭ SKIP` : r.result === 'BLOCKED' ? '🚧 BLOCKED' : '❌ FAIL';
+    const mark = r.result === 'PASS' ? '✅ PASS' : r.result === 'SKIP' ? `⏭ SKIP` : r.result === 'BLOCKED' ? '🚧 BLOCKED' : r.result === 'UNMEASURED' ? '⚠️ UNMEASURED' : '❌ FAIL';
     L.push(`| ${r.id} | ${r.severity} | ${mark} | ${String(r.title).replace(/\|/g, '/')} | ${(r.evidence || []).join(', ').replace(/\|/g, '/') || '—'} |`);
   }
   L.push('');
@@ -326,7 +329,7 @@ function parseReport(mdPath) {
     if (f.test && f.test !== 'HARNESS') out.results.set(f.test, { result: f.result, severity: f.severity, title: f.title });
   }
   // the catalog table is the authoritative per-test list (PASSes are not in the YAML)
-  for (const m of txt.matchAll(/^\|\s*(T-[A-G]-?\w*)\s*\|\s*(P[0-2])\s*\|\s*(?:[^\p{L}\p{P}\s]*)\s*(PASS|FAIL|SKIP|BLOCKED)\b/gmu)) {
+  for (const m of txt.matchAll(/^\|\s*(T-[A-Z][0-9]+)\s*\|\s*(P[0-2])\s*\|\s*(?:[^\p{L}\p{P}\s]*)\s*(PASS|FAIL|SKIP|BLOCKED|UNMEASURED)\b/gmu)) {
     out.results.set(m[1], { result: m[3], severity: m[2], title: out.results.get(m[1]) ? out.results.get(m[1]).title : '' });
   }
   const runBlock = /^run:\n((?:[ ]{2}\S.*\n?)*)/m.exec(txt);
@@ -414,11 +417,20 @@ function diffResults(current, baseline) {
     const c = get(id);
     const wasOk = b.result === 'PASS';
     const isOk = c && c.result === 'PASS';
+    const unmeasuredNow = c && (c.result === 'UNMEASURED' || c.result === 'BLOCKED' || c.result === 'SKIP');
     let verdict;
     if (wasOk && isOk) verdict = 'STILL PASS';
+    // B2 lesson (Director, 2026-12-05): a flip to PASS is only a FIX if the new PASS is a real
+    // measurement. Rows flagged NOT-ENFORCEABLE/manual never launder a guess into "FIXED ✅";
+    // they demand eyes. And "we could not measure this round" is NOT "still failing" — it is
+    // its own verdict so a reader never infers a game state that was never observed.
+    else if (!wasOk && isOk && (c.notEnforceable || c.manual)) verdict = 'NEEDS EYES 👁 (not a fix)';
     else if (!wasOk && isOk) verdict = 'FIXED ✅';
+    else if (wasOk && c && !isOk && unmeasuredNow) verdict = 'MEASUREMENT LOST ⚠';
+    else if (wasOk && !isOk && !c) verdict = 'NOT RE-TESTED';
     else if (wasOk && c && !isOk) verdict = 'REGRESSED ❌';
     else if (!c) verdict = 'NOT RE-TESTED';
+    else if (unmeasuredNow) verdict = 'NO MEASUREMENT ⚠ (not fixed)';
     else verdict = 'STILL FAILING';
     rows.push({ id, baseline: b.result, current: c ? c.result : '—', verdict, severity: (c && c.severity) || b.severity });
   }
@@ -509,11 +521,16 @@ function buildResultsJson({ round, meta, results, telemetry }) {
     buildClass: (() => { const b = (meta.git && meta.git.branch) || ''; if (b === 'main' || b === 'master') return 'merged-SHA'; return meta.git && meta.git.commit ? 'branch-build' : 'lane-bundle'; })(),
     root: meta.root,
     url: meta.url,
+    bootUrl: meta.bootUrl || meta.url || '',
     serverCmd: meta.serverCmd,
     webglRenderer: meta.webglRenderer,
     p0: { total: (t.p0Gate && t.p0Gate.total) || 0, bad: (t.p0Gate && t.p0Gate.bad) || 0, met: !!(t.p0Gate && t.p0Gate.met), unmeasured: (t.p0Gate && t.p0Gate.unmeasured) || 0 },
     precondition: t.precondition || null,
-    sabotageTap: !!t.sabotageTap,
+    sabotageTap: !!(t.sabotageTap || meta.sabotageTap),
+    sabotageDeath: !!(t.sabotageDeath || meta.sabotageDeath),
+    // poseFacts must survive the projection or framingCheck() sees UNKNOWN forever — the same
+    // field-drop bug class the sabotage artifact caught in the telemetry shots projection.
+    poseFacts: meta.poseFacts || null,
     sentinels: t.sentinels || [], seamGaps: (t.seamGaps || []).length,
     counts: rc,
     evidence: t.evidence || { video: false, videoBytes: 0, contactSheet: false, namedShots: 0, ok: false },
@@ -538,6 +555,8 @@ function buildResultsJson({ round, meta, results, telemetry }) {
       skipReason: r.skipReason || '',
       evidence: (r.evidence || []).slice(0, 6),
       atSec: r.atSec != null ? r.atSec : null,
+      notEnforceable: !!r.notEnforceable,
+      data: r.data != null ? r.data : null,
     })),
     harnessNotes: (meta.harnessNotes || []).slice(0, 80),
   };
@@ -554,6 +573,25 @@ function writeResultsJson({ outDir, round, meta, results, telemetry }) {
  * Reads results.json into a diffResults()-compatible { found, round, path, results: Map }.
  * Returns { found:false } when absent/corrupt so callers fall back to parseReport().
  */
+
+/** ADOPTED RULE (Director 2026-12-05): before treating any still pair across rounds as
+ * same-framing, compare meta.poseFacts.forma.visible — NOT file names, NOT commit-graph diffs.
+ * Three states by design: a run without the pose card is UNKNOWN (an absent field must be loud),
+ * never silently equal. Unit-tested in tools/tests_smoke_tristate.cjs's sibling discipline: this
+ * function is pure and returns {state, why}. */
+function framingCheck(baseMeta, curMeta) {
+  const f1 = (baseMeta && baseMeta.poseFacts) || null;
+  const f2 = (curMeta && curMeta.poseFacts) || null;
+  const desc = (f, m) => f ? `tier=${f.tier}${f.urlTier ? '(' + f.urlTier + ')' : ''} visible=${f.forma && f.forma.visible} build=${m && m.buildCommit ? String(m.buildCommit).slice(0, 7) : '?'}` : 'NO POSE CARD';
+  if (!f1 || !f2) {
+    return { state: 'UNKNOWN', why: `framing equality cannot be asserted: round1 ${f1 ? 'has' : 'LACKS'} a poseFacts card, round2 ${f2 ? 'has' : 'LACKS'} one — artifacts predating the card predate the rule; treat any still pair as UNVERIFIED framing, not same-framing` };
+  }
+  if (f1.forma && f2.forma && f1.forma.visible === f2.forma.visible && f1.tier === f2.tier) {
+    return { state: 'SAME FRAMING', why: `forma.visible ${f1.forma.visible} == ${f2.forma.visible} at tier ${f1.tier} (builds ${(baseMeta.buildCommit || '?').slice(0, 7)} vs ${(curMeta.buildCommit || '?').slice(0, 7)} — different builds may still frame identically; THIS is what licenses visual diffing)` };
+  }
+  return { state: 'DIFFERENT FRAMING', why: `round1 [${desc(f1, baseMeta)}] vs round2 [${desc(f2, curMeta)}] — visual before/afters are NOT comparable as the same pose until a human reconciles the frames; verdict diffs on machine rows remain valid` };
+}
+
 function readResultsJson(p) {
   const txt = readTextSafe(p, '');
   const out = { path: p, found: false, round: null, results: new Map(), meta: null, summary: '' };
@@ -574,4 +612,4 @@ function readResultsJson(p) {
   return out;
 }
 
-module.exports = { Results, buildFindings, renderReport, renderRunBlock, renderFindingsBlock, parseReport, parseYamlFindings, diffResults, renderDiffTable, writeReportFiles, buildResultsJson, writeResultsJson, readResultsJson };
+module.exports = { Results, buildFindings, renderReport, renderRunBlock, renderFindingsBlock, parseReport, parseYamlFindings, diffResults, renderDiffTable, writeReportFiles, buildResultsJson, writeResultsJson, readResultsJson, framingCheck };
