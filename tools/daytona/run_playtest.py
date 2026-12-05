@@ -253,35 +253,55 @@ class Pipeline:
 
     def install(self):
         with self.phase("install"):
-            # Robust install: npm occasionally exits "Exit handler never called"
-            # on warm node:22 images; retry once with a clean node_modules.
-            install_cmd = "npm install --no-audit --no-fund --no-progress --prefer-offline"
-            r = self.sb.process.exec(install_cmd, cwd="/app", timeout=self.budget.cap(420) and int(self.budget.cap(420)))
-            out = (r.result or "")
-            ok = self.sb.process.exec("test -f /app/node_modules/.bin/vite && echo VITE_OK", cwd="/app", timeout=30)
-            has_vite = "VITE_OK" in ((ok.result or ""))
-            if r.exit_code not in (0, None) and not has_vite:
-                log(f"[install] first npm install failed (exit {r.exit_code}), retrying clean")
-                self.run("rm -rf /app/node_modules /root/.npm/_cacache/tmp || true", step_timeout=60, check=False)
-                r2 = self.sb.process.exec("npm install --no-audit --no-fund --no-progress", cwd="/app", timeout=self.budget.cap(420) and int(self.budget.cap(420)))
-                ok2 = self.sb.process.exec("test -f /app/node_modules/.bin/vite && echo VITE_OK", cwd="/app", timeout=30)
-                if r2.exit_code not in (0, None) and "VITE_OK" not in ((ok2.result or "")):
-                    raise RuntimeError(f"npm install failed (exit {r2.exit_code}): {(r2.result or out)[-2000:]}")
-                log("[install] retry produced usable node_modules despite npm exit")
-            elif r.exit_code not in (0, None) and has_vite:
-                log(f"[install] npm exited {r.exit_code} but node_modules present; continuing")
-            elif "Exit handler never called" in out and not has_vite:
-                log("[install] npm exit-handler bug and no vite; retrying clean")
-                self.run("rm -rf /app/node_modules /root/.npm/_cacache/tmp || true", step_timeout=60, check=False)
-                self.run("npm install --no-audit --no-fund --no-progress", cwd="/app", step_timeout=420)
-            # ensure playwright
-            pw = self.sb.process.exec(f"npm install --no-save --no-audit --no-fund --no-progress playwright-core@{self.a.playwright}", cwd="/app", timeout=self.budget.cap(240) and int(self.budget.cap(240)))
-            if pw.exit_code not in (0, None):
-                # sometimes same npm bug; verify package exists
-                chk = self.sb.process.exec("test -d /app/node_modules/playwright-core && echo PW_OK", cwd="/app", timeout=30)
-                if "PW_OK" not in ((chk.result or "")):
-                    raise RuntimeError(f"playwright-core install failed: {(pw.result or '')[-1000:]}")
-                log("[install] playwright-core install had npm exit issue but package exists")
+            # 8-wide fleet bug (measured 2026-12-05): `npm install` intermittently
+            # dies with "Exit handler never called!" (npm/cli#4064) and under a
+            # concurrent fleet it now hit 8/10 sandboxes. npm's EXIT CODE is a
+            # terrible oracle here — the crash can leave a COMPLETE tree (exit is a
+            # cosmetic post-install handler miss) OR a partial one. So gate ONLY on
+            # the binary we actually need (node_modules/.bin/vite), retry up to 4x,
+            # and `npm cache clean` between attempts (the crash can poison the
+            # cache, which is why a plain rm-rf-node_modules retry kept re-crashing).
+            # --prefer-offline dropped: the warm snapshot caches APT, not this
+            # project's npm deps, so it never hits and only added a failure mode.
+            def _present(check: str, flag: str) -> bool:
+                return flag in (self.sb.process.exec(check, cwd="/app", timeout=30).result or "")
+
+            def _npm(cmd: str, cap: float) -> int:
+                to = int(self.budget.cap(cap) or cap)
+                r = self.sb.process.exec(cmd, cwd="/app", timeout=to)
+                return r.exit_code
+
+            vite_present = ("test -f /app/node_modules/.bin/vite && echo VITE_OK", "VITE_OK")
+            have = _present(*vite_present)
+            last_exit = None
+            for attempt in range(1, 5):
+                if have:
+                    break
+                if attempt > 1:  # clean the poisoned cache + partial tree, then desync
+                    self.run("npm cache clean --force >/dev/null 2>&1 || true; "
+                             "rm -rf /app/node_modules", step_timeout=120, check=False)
+                    # small staggered sleep so a fleet doesn't hammer the registry
+                    # on the same retry tick (this crash is partly contention-driven)
+                    self.run(f"sleep {attempt * 2}", step_timeout=30, check=False)
+                last_exit = _npm("npm install --no-audit --no-fund --no-progress --no-optional", 300)
+                have = _present(*vite_present)
+                log(f"[install] npm attempt {attempt}/4: exit={last_exit} vite={'yes' if have else 'no'}")
+            if not have:
+                raise RuntimeError(f"npm install never produced node_modules/.bin/vite after 4 attempts "
+                                   f"(last npm exit {last_exit})")
+
+            # playwright-core (no-save) — same accept-on-presence + retry pattern.
+            pw_present = ("test -d /app/node_modules/playwright-core && echo PW_OK", "PW_OK")
+            have_pw = _present(*pw_present)
+            for attempt in range(1, 4):
+                if have_pw:
+                    break
+                _npm(f"npm install --no-save --no-audit --no-fund --no-progress "
+                     f"playwright-core@{self.a.playwright}", 240)
+                have_pw = _present(*pw_present)
+                log(f"[install] playwright attempt {attempt}/3: present={'yes' if have_pw else 'no'}")
+            if not have_pw:
+                raise RuntimeError("playwright-core never installed after 3 attempts")
             log("[install] node " + self.run("node -v", cwd="/app", step_timeout=30).strip())
 
     def build(self):
