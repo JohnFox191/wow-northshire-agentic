@@ -161,11 +161,13 @@ export function pillarGradientTexture(): THREE.Texture {
   const { c, g } = k;
   g.clearRect(0, 0, 8, 128);
   const grd = g.createLinearGradient(0, 128, 0, 0); // bottom -> top
-  grd.addColorStop(0.0, 'rgba(255,248,208,1)');
-  grd.addColorStop(0.12, 'rgba(255,225,120,0.95)');
-  grd.addColorStop(0.4, 'rgba(255,205,60,0.62)');
-  grd.addColorStop(0.72, 'rgba(255,186,40,0.24)');
-  grd.addColorStop(1.0, 'rgba(255,170,30,0)');
+  // Stay in saturated gold/amber: additive blending stacks the pillar's two faces, so a
+  // near-white base clips straight to a colourless blast-pipe instead of a golden column.
+  grd.addColorStop(0.0, 'rgba(255,226,120,0.92)');
+  grd.addColorStop(0.12, 'rgba(255,206,72,0.86)');
+  grd.addColorStop(0.4, 'rgba(255,188,44,0.54)');
+  grd.addColorStop(0.72, 'rgba(255,170,32,0.2)');
+  grd.addColorStop(1.0, 'rgba(255,158,24,0)');
   g.fillStyle = grd;
   g.fillRect(0, 0, 8, 128);
   // faint horizontal energy striations
@@ -175,6 +177,59 @@ export function pillarGradientTexture(): THREE.Texture {
     g.fillRect(0, y, 8, 3);
   }
   return finish(c, 'pillar');
+}
+
+/**
+ * Soft golden shockwave band for the level-up ring (64 x 64, alpha-only usage). Mapped planar
+ * onto a flat RingGeometry, so the radial gradient reads as a ground ring; the shader-free
+ * MeshBasicMaterial keeps it to two triangles instead of a 500-tri torus whose tube would
+ * inflate with the scale.
+ */
+export function shockRingTexture(): THREE.Texture {
+  const k = ctx2d(64, 64);
+  if (!k) return fallback('shockring');
+  const { c, g } = k;
+  const S = 64;
+  const rnd = mulberry32(0x1e7a1e);
+  g.clearRect(0, 0, S, S);
+  const cx = S / 2, cy = S / 2;
+  g.globalCompositeOperation = 'lighter';
+  // Radial band: transparent centre, faint inner glow, bright crest at 0.8 of the half-extent,
+  // feathered to nothing at the quad edge. (r0 must stay < r1 — canvas gradients with an
+  // inverted radius fill the disc instead of the ring.)
+  const grd = g.createRadialGradient(cx, cy, 0, cx, cy, S * 0.5);
+  grd.addColorStop(0.0, 'rgba(255,214,80,0)');
+  grd.addColorStop(0.52, 'rgba(255,214,80,0.06)');
+  grd.addColorStop(0.68, 'rgba(255,232,140,0.5)');
+  grd.addColorStop(0.8, 'rgba(255,246,196,1)');
+  grd.addColorStop(0.9, 'rgba(255,210,70,0.42)');
+  grd.addColorStop(1.0, 'rgba(255,190,50,0)');
+  g.fillStyle = grd;
+  g.beginPath();
+  g.arc(cx, cy, S * 0.5, 0, Math.PI * 2);
+  g.fill();
+  // eight soft spokes so the ring has a bit of Stormwind "sunburst" character
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.19;
+    const lg = g.createLinearGradient(cx, cy, cx + Math.cos(a) * S * 0.5, cy + Math.sin(a) * S * 0.5);
+    lg.addColorStop(0, 'rgba(255,240,190,0)');
+    lg.addColorStop(0.72, 'rgba(255,240,190,0.5)');
+    lg.addColorStop(1, 'rgba(255,220,120,0)');
+    g.strokeStyle = lg;
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.moveTo(cx + Math.cos(a) * S * 0.3, cy + Math.sin(a) * S * 0.3);
+    g.lineTo(cx + Math.cos(a) * S * 0.49, cy + Math.sin(a) * S * 0.49);
+    g.stroke();
+  }
+  // grain so it never looks like a vector sticker
+  for (let i = 0; i < 90; i++) {
+    const a = rnd() * Math.PI * 2;
+    const r = S * (0.24 + rnd() * 0.25);
+    g.fillStyle = `rgba(255,${230 + Math.floor(rnd() * 25)},180,${(0.04 + rnd() * 0.06).toFixed(3)})`;
+    g.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1.6, 1.6);
+  }
+  return finish(c, 'shockring');
 }
 
 /** Draws one flame frame (teardrop) into g, bottom-anchored at (cx, baseY). */
