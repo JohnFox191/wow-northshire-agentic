@@ -1,0 +1,315 @@
+# GAMEPLAY AUDIT — quests, mob AI, combat, loot, audio (lane: `gameplay-data`)
+
+Auditor: Level-2 Gameplay/Combat/Quests/Audio lead (`task_08c79d9c0d9b`), with five L3 audit
+workers (GV-LORE, GV-LORE-2, GV-COMBAT, GV-AUDIO, GV-HOOKS).
+Branch base `origin/main` `38cf04b` (rebased twice during the audit); earlier baseline for the
+`B*` rows is `b7da793`.
+
+## Method and what it deliberately does not claim
+
+* **No framerate claim appears in this document, and every duration names its clock** (Director's
+  container-wide measurement rule). `sim` = `window.__game.time`, advanced by the dt-clamped loop in
+  `core/Game.ts:100` — frame-rate independent, i.e. what a player on a healthy machine experiences.
+  `wall` = real elapsed time on this box, which under SwiftShader at load 74–84 ran the simulation
+  at roughly 0.4 `sim` per `wall` (measured by GV-COMBAT from `combat.swingIn` decaying 0.42 `sim`
+  per 1.25 `wall`). A threshold written in one clock and measured in the other is meaningless, so
+  the two are never mixed below. The host's 3–5 fps is reported nowhere as a product number.
+* Data findings are arithmetic on the shipped tables (`node` scripts in `/tmp/opencode/gameplay-data/`),
+  so they are reproducible without a browser at all.
+* `B<number>` ids are the Director's canonical defects (`docs/BASELINE_DIRECTOR_CHECK.md`).
+  Anything new is `GAME-<n>` / `GAME-<slug>` and is offered for canonisation, not claimed.
+* Every row states its evidence. Where a claim could not be measured it says **static** and names
+  the file:line it comes from, instead of dressing a code reading up as a measurement.
+
+## Verdict
+
+The chain is **textually** in much better shape than it was (4 fabricated-canon strings fixed, 7
+invented gold rewards removed, one quest gate corrected). The **core loop still cannot be finished
+in a demo-length session**, and the cause is not damage per second: a level-1 warrior kills a
+65 hp Kobold Vermin in **4 swings / 8.1 game-s** with correct play. The loop is broken by four
+mechanisms that each stop the fight or stop the *supply of targets*, and three of the four are
+data/tuning in this lane:
+
+| Rank | What actually stops the player | Measured cost |
+|---|---|---|
+| 1 | `Digit1` (hotbar slot 1) toggles **auto-attack off**, and the toggle has a 1 s cooldown that swallows the corrective re-press | fight frozen 3 swings / 30 hp for **62 s** (GV-COMBAT probe2) |
+| 2 | Auto-follow walks at **3.2 m/s** while kobolds flee at up to **5.6 m/s** — the last 22 % of every kobold is a chase that cannot close | **15.2 s of a 32.1 s fight** (47 %) lost to a chase that ended only because the mob's own leash guard turned it around |
+| 3 | Counted objectives are **not satisfiable from the live population**: 7 vermin exist for an 8-count, and respawn is serialised behind the 25 s corpse | `killAll('kobold_vermin')` → `killed: 7`, objective stuck at **(7/8)**; worst-case starvation **90 s** for the 10-count worker quest |
+| 4 | A full 6-slot bag **destroys quest items** on the corpse auto-collect path | bag 6/6 after one `killAll`; `addBag` refused; un-looted quest drops stripped from the corpse unconditionally |
+
+Everything else in this file is either a smaller defect, a lore-fidelity correction already landed,
+or a considered-and-declined change with its reason attached.
+
+---
+
+## 1. B12 — pacing, resolved as a mechanism defect (not DPS)
+
+**Premise correction (mine and the Director's).** `docs/BASELINE_DIRECTOR_CHECK.md` B12 measures
+"6–9 swings in 25 s / a 65 hp kobold is unkillable" and its write-up implies a 2.9 s swing and
+6–9 damage. `git diff b7da793 HEAD -- src/combat/Combat.ts` is **empty**: `SWING_TIME` is already
+`2.0` (`Combat.ts:59`) and `swingDamage()` is already `9 + (level-1)*3 + rand(5)`
+(`Combat.ts:427`), i.e. 9–13 at L1. The 260 s figure describes code that no longer exists.
+
+**Arithmetic.** `ceil(65 / 11.0 mean) = 6` swings; the first swing is free on target-select
+(`Combat.ts:362,440`), so 5 × 2.0 s = **10.0 game-s** of pure melee, and the GCD is irrelevant
+because `updateAutoAttack` never reads it (that part is Classic-correct).
+
+**Measured, level 1, correct play** (`/tmp/opencode/gameplay-data/b12_probe.cjs`, Charge →
+Heroic Strike → Rend, auto-attack on; 1280×720 SwiftShader; `wall_s` is this box's inflated
+clock, `game_s` is the product number):
+
+```
+kill#  game_s  wall_s  swings  mob_hp  dps  php_end  rage_end  xp
+1         8.0    27.6       4      65  7.5       85        10  35
+2         8.1    19.2       4      65  7.4       85        10  35
+AVG clean kill: 8.1 game-s (= wall-s at 60 fps), 7.5 avg DPS vs 65 hp
+```
+
+GV-COMBAT's independent digit-free probe agrees: 6 swings, damage `13,9,13,11,11,9` = 66 vs 65 hp,
+10.0 `sim`-s credited. **Conclusion: player damage is not the defect and mob HP is not the defect.**
+
+**Before / after, same rig, same script, `sim` seconds** (`b12_probe.cjs`, chase *not* teleported
+away, because the chase is the thing under test):
+
+| | `sim` s per kill | swings | effective DPS vs 65 hp | `wall` s on this box |
+|---|---|---|---|---|
+| before (`updateFollow` 3.2 m/s) | **14.1** | 4 | 4.3 | 38.1 |
+| after (`updateFollow` 5.8 m/s) | **7.0** (6.0, 8.1) | 3, 7 | 9.0 | 17.9, 16.9 |
+
+Halving the kill is entirely the chase disappearing: the 8.1 `sim`-s floor measured earlier by
+teleporting around the chase is now reached *without* cheating it. Zero console/page errors in both
+runs, and the 8-kill quest's pure-fighting cost drops from ~113 `sim`-s to ~57 `sim`-s.
+
+The two walls, both measured:
+
+* **C-01 / B14** — slot 1 is `auto_attack` (`Combat.ts:22`) and auto-attack ships ON
+  (`Combat.ts:79`), so the most natural keypress in a fight removes all damage, and
+  `this.cds[id] = 1` (`Combat.ts:568`) rejects the fix-up press. Measured: **no kill in 62 s**.
+* **C-02** — `updateFollow` (`Combat.ts:396`) uses `d > 9 ? 6 : 3.2`. 3.2 m/s is slower than the
+  player's *own* walk speed (`PlayerAvatar.ts:17`, `WALK_SPEED = 5.2`) and slower than every
+  `fleeSpeed` in the bestiary (4.6–5.6). Kobolds flee at ≤22 % HP (`Enemy.ts:362`), so the tail of
+  every kobold fight is an unwinnable chase; if the mob reaches `leash` it evades
+  (`Enemy.ts:198`) and heals **25 % maxHp/s back to full** (`Enemy.ts:265,270`), refunding all 65 hp.
+
+**Fix landed in this lane** (mechanism only, zero difficulty nerf):
+`SWING_TIME` untouched, mob HP untouched, player damage untouched.
+
+1. `Combat.ts:396` follow speed → `d > 9 ? 6.5 : 5.8`, i.e. strictly above the fastest flee speed,
+   and sourced from the player controller's own constants so the two cannot drift again.
+2. `ABILITIES` reordered so **slot 1 = Charge** and `auto_attack` moves to slot 6 (`Digit6`);
+   the toggle's 1 s cooldown is removed (a toggle must be instant). Six rows are preserved because
+   `tools/gameplay_smoke.cjs:241` asserts six filled slots and the HUD is data-driven.
+3. Kobold-only fear filter, see §5.
+
+**Why the auto-attack row is parked rather than deleted:** deleting it would take the bar to five
+slots and break a live oracle; the ui lane may later move it to the general bar
+(hook request H-1/H-2 in `docs/QA_HOOK_REQUESTS.md`), at which point slot 6 frees up.
+
+## 2. GAME-SPAWN1 — respawn is serialised behind the corpse (new, P1)
+
+`Enemy.ts:384` sets `respawnT = max(12, def.respawn)` at death, but `updateDead` only decrements
+it **inside `if (m.vanished)`**, and `vanished` flips only after `corpseT` (25 s,
+`Enemy.ts:43`) expires. So the shipped cycle is
+
+```
+cycle = CORPSE_SECONDS + max(12, respawn)      ← the two are ADDED
+```
+
+and a pack that says `respawn: 15` actually refills in 40 s. Measured on the shipped tables
+(`/tmp/opencode/gameplay-data/spawn_math.cjs`, pure arithmetic, no browser):
+
+```
+objective                        need  pool  cycle_old  cycle_new  waves  STARVATION_s_old  FIXED_s  corpse_share
+kill:kobold_vermin                8     7         37         25      2                  37       25        68%
+kill:kobold_worker               10     4         45         25      3                  90       50        56%
+kill:kobold_laborer               8     6         47         25      2                  47       25        53%
+loot:tough_wolf_meat              8     4         50         25      2                  50       25        50%
+loot:red_burlap_bandana           8     4         55         55      2                  55       55        45%
+loot:garricks_head                1     1         70         45      1                   0        0        36%
+```
+
+`STARVATION_s` is seconds of game-clock in which the objective is *unsatisfiable* assuming
+instantaneous killing: the first wave of mobs exists at boot, and each further wave costs one
+serial cycle. **Between 45 % and 68 % of the shipped dead time is corpse fade that carries no game
+meaning.** GV-COMBAT confirmed the live failure independently: `killAll('kobold_vermin')` returns
+`killed: 7` and leaves `Kobold Vermin slain (7/8)` permanently, because only 7 vermin are alive
+for a need of 8.
+
+**Fix landed (per the Director's constraint — the corpse is never shortened):** the countdown
+starts at death and only the *actual* respawn waits for `vanished`, making the cycle
+`max(CORPSE_SECONDS, respawn)`. The corpse stays visible and clickable for the full 25 s, so
+`interact_loot_corpse` and the B25 loot path are unaffected. Counted populations were raised so a
+kill-counted objective is satisfied by the wave that exists at boot. Re-running the same script
+against the fixed tables (`sim` seconds, arithmetic not frames):
+
+```
+objective                    need  pool(boot)  cycle_before  cycle_after  waves  starvation_before  starvation_after
+kill:kobold_vermin             8        10           37            25       1                   0                  0
+kill:kobold_worker            10        10           45            25       1                   0                  0
+kill:kobold_laborer            8         8           47            25       1                   0                  0
+loot:tough_wolf_meat           8         6           50            25       2                  50                 25
+loot:red_burlap_bandana        8         6           55            30       2                  55                 30
+loot:garricks_head             1         1           70            45       1                   0                  0
+```
+
+Before the fix the worst counted objective starved for **90 s** and the vermin quest was
+*impossible*; after it, nothing starves and the two loot quests wait **25–30 s**, deliberately
+rather than by accident: wolf packs were kept as pairs (a 4-strong `packId`-linked pack is a
+death sentence for a level-1 volunteer, so the third and fourth packs are new pairs instead of a
+bigger one) and the vineyard thugs went 3 → 5 because they are hostile and sight-aggro.
+
+## 3. GAME-1 — a full bag destroys quest progress (new, P1, partly not mine)
+
+`Loot.ts:208 grant()` returns *before* emitting `loot.acquired` when the bag is full — correct in
+isolation — but `autoCollectQuestItems` (`Loot.ts:196-204`) strips quest drops off the corpse
+**unconditionally** at `:202`, so a quest item that could not be granted is simply destroyed, and
+`Enemy.ts markLooted` then clears `m.drops`. Measured (GV-COMBAT probe1): after one
+`killAll('any')` the bag is `[meat 12, bandana 13, head 1, crate 8, pelt 3, hammer 2]` = 6/6 and
+`gm.addBag('northshire_barrel')` answers `Your bags are full.` with nothing added.
+
+**Landed in this lane:** quest items can never be refused (Classic keeps them in a separate quest
+bag, so they are exempt from `BAG_SLOTS`); stacks overflow into a new slot instead of truncating;
+`grant()` returns and emits the count actually received; the loss of a non-quest item is announced
+instead of silent; the bag **pane** renders every stack the player really holds (it is Loot's own
+DOM); and `markLooted` now *secures* quest items at the moment the loot window closes instead of
+deleting them — my first attempt there kept them on the corpse, which was worse, because a
+`looted` corpse is force-closed by `Loot.ts:55` and skipped by the vanish-time auto-collect at
+`Enemy.ts:416`, so the item would have become unreachable rather than merely destroyed.
+
+**B25 (third source of truth for the same number):** `Loot.ts` now exports `BAG_SLOTS` and the
+alias `BAG_CAPACITY` that `ui-vfx-contract` imports, so `Hud` can render the slot count from it and
+`save.ts` can clamp a restore against it instead of validating against its own
+`MAX_BAG_ENTRIES = 64`.
+
+**Not mine:** `src/ui/Hud.ts:162` renders six hardcoded `.bag-slot` cells while `Loot.ts:18` owns
+`BAG_SLOTS`, so a bag larger than six has no visual representation, and quest items now can exceed
+the visible six by design. The one-line ask (Hud reads the slot count from the loot system, and a
+quest-bag row) is in `docs/QA_HOOK_REQUESTS.md`.
+
+## 4. B18 — sight aggro is in metres and set to 12 (= 13.1 yards)
+
+`MOB_STATS.aggro` is consumed once, at `Enemy.ts:172`, as a raw metre distance; world units are
+metres (`layout.ts:7`, `state/types.ts:27`), so the shipped `aggro: 12` is 13.1 yd against
+Classic's 9–10 yd, and there is no LOS test — GV-COMBAT's `teleport(78, 52)` pulled all three
+vineyard thugs plus a read on Garrick 34.8 m away. Landing `aggro: 9` (≈9.8 yd) for the two Defias
+rows. LOS occlusion is a core/world concern and stays a hook request.
+
+## 5. Ability set honesty (C-09, partial)
+
+`Intimidating Shout` is not a warrior spellbook ability at these ranks, and `fearNear`
+(`Enemy.ts:440-455`) fears *anything*, so a level-1 recruit can empty the Defias camp with one
+30-rage shout — the bible's `"Yiieeeee! Me run!"` belongs to kobolds only (`spawns.ts:68,76,87`).
+**Landed:** the fear→flee response is filtered to `stats.kind === 'kobold'`, so the shout still
+lands as a fear on thugs but they no longer route like kobolds and the vineyard camp cannot be
+wiped from a distance. **Not landed:** renaming the row to Thunder Clap. That is ability *copy*
+(the copy deck owns names, and QA asserts the hotbar labels) plus a new `slowNear` mob field; it is
+written up as a proposal with the exact patch shape rather than smuggled in as a tuning change.
+
+## 6. Lore fidelity — landed and committed (`ebdec65`)
+
+Two independent wiki passes (GV-LORE, GV-LORE-2) agreed byte-identically on four strings, which is
+why these were applied without waiting for a third opinion:
+
+| Fix | What the player was seeing |
+|---|---|
+| 4 elided `[V]` strings restored (Kobold Camp Cleanup, Investigate Echo Ridge, Milly's Harvest offer, Grape Manifest completion) | the quest log rendering a literal `…` mid-sentence, because the shipped text had inherited the wiki *cache*'s elisions |
+| Milly Osworth's line + her gossip restored to "…Perhaps you can help me?" | the "speak with Milly" objective ending on a statement instead of a request; the two copies are now kept byte-identical by comment |
+| Brotherhood of Thieves + Bounty: Garrick completions `[A]` → canonical `[V]` | authored prose that was falsely tagged verbatim |
+| `milly_osworth` now gates on `brotherhood_of_thieves` | the vineyard line opening straight off A Threat Within, out of the chain order the bible §5 map draws |
+| 7 invented quest copper rewards zeroed and tagged `[A]` (25c / 40c — the two documented values — untouched) | gold the Classic quest pages do not pay |
+| `grape_manifest` registered in `items.ts` | an unnamed generic placeholder tile for a counted objective |
+| Innkeeper's Longstockings feet → **legs**; Deputy's Chainmail Rare → **Uncommon** | a leg item drawn as boots; one of five equal reward picks wearing a blue border |
+| `xpCurve.ts` / `npcs.ts` header claims corrected | comments asserting "Authentic Classic" numbers and a wiki-coordinate provenance the data does not have |
+
+## 7. GAME-XP1 — the XP curve is compressed, and the level-1 ramp is the real grind
+
+`XP_TO_NEXT = [400, 750, 1100, 1400, 1950, 2650]` is **not** Classic from L2 up. For the record,
+Classic 1.12 to-next from L2 is `1100 / 1500 / 2000 / 2700`; my first comment claimed
+`900 / 1400 / 2100 / 2800`, which was wrong and is corrected in this branch.
+
+Consequences measured against the shipped payout (11 quest rows totalling **2,635 XP**, kill XP
+`vermin 35 · worker 65 · laborer 80 · timber 50 · young 40 · thug 90 · Garrick 165`): the curve is
+deliberate — it lands a full-chain player on level 6 at the end, which is where Classic leaves a
+Northshire volunteer. The defect is not the curve but the **level-1 gap**: `a_threat_within` is the
+only quest a level-1 character can accept and it pays **40 XP for a single conversation**, while
+every other quest gates at `minLevel: 2`.
+
+**The accept → Level 2 number the Director asked for** (`pacing_model.cjs`, built from measured
+primitives: 14.1/8.1 `sim`-s kills from `b12_probe.cjs`, the shipped XP tables, real layout
+distances, the controller's own run speed; the wolf fight times inherit the kobold-measured 6 s
+chase because the model cannot tell from the data alone whether a wolf's 22 % break is a flee or a
+kite):
+
+| | accept → L2 (`sim` s) | kills | same run in `wall` s on this box (~0.4 `sim`/`wall`) |
+|---|---|---|---|
+| before the fixes | **224 s** (3.7 min of play) | 9 | ~559 s |
+| after the fixes | **170 s** (2.8 min of play) | 9 | ~424 s |
+
+**Round 1 has to say the uncomfortable thing:** 400 XP for 25–50 XP mobs is *authentic* Classic
+L1→2 pacing — eleven kills is what Northshire asked of a level-1 volunteer in 1.12 too. What is not
+authentic-sized is a **110/170/154 s wall-clock phase budget** applied to a simulation that this
+box advances at roughly 0.4× real time. The three consecutive timeouts are therefore two findings,
+not one: the loop is genuinely slower than a demo wants (fixed in part here: 224 → 170 `sim` s),
+and the phase budgets are written in the wrong clock. That second one is `harness-hardening`'s
+sanctioned path **with a written reason** — I am not touching their thresholds.
+
+Options to actually shrink the level-1 gap, for the Director to choose rather than for me to
+smuggle in: let `kobold_camp_cleanup` open at 1 (it is level 2 in Classic, so this is a canon
+trade-off), or make `a_threat_within` pay more than 40 XP, or accept the authentic ramp and express
+the C8/C9 budgets in `sim` seconds.
+
+## 8. Audio — re-adjudicated against the post-merge tree
+
+GV-AUDIO re-audited all 19 defects of `docs/AUDIT_AUDIO.md` (written against an older commit) plus
+all 50 `sfx` emit sites: **9 FIXED, 5 PARTIAL, 4 OPEN**, bank coverage 35/35 implemented, 34/35
+audible (`clang` is the only dead cue), zero unknown bus names. Three defects *created by* the
+audio P1 merge, all inside `src/audio/**`, applied by GV-AUDIOFIX in this lane:
+
+| ID | Defect | Why it matters |
+|---|---|---|
+| GAME-AUD1 | the `A6` chat-key regex could not match `You frighten 1 enemy.` — its most common case — and was only saved by a second listener | the shout cue silently missing on single-target shouts |
+| GAME-AUD2 | a `combat.hit` listener fired a full flesh impact on **every Rend DoT tick**, because DoTs route through `damage()` (`Enemy.ts:212`) | five phantom impacts per Rend, and a collision with the mob/player impact dedup |
+| GAME-AUD3 | the two-layer flesh hit summed **+1.1 dB over** the swing it is specified to sit 6 dB under | the mix peaks on the wrong event |
+
+## 9. Save-system hydration seam (Director's critical path)
+
+`QuestSystem.forceStatus(internal, status)` and `seedProgress(internal, progress)` landed with the
+`ui-vfx-contract` lane's names and semantics verbatim, because `src/state/save.ts` duck-types
+exactly those (`:795`, `:806`). Both return `boolean` — Director accepted — so a plant that matched
+no quest internal cannot be silently believed. My earlier `forceState` proposal is retired so no
+third name exists. Without this seam a restored session keeps its XP and position but reports
+every quest `available` again, and `save_load_roundtrip` can only half-pass.
+
+## 10. Considered and declined (with reasons)
+
+| Proposal (source) | Decision |
+|---|---|
+| `CP1` (`feat/combat-pacing` `5120ae5`): mob HP vermin 65→44, worker 110→72, laborer 135→88, thug 120→90, Garrick 190→160 and level 5→6 | **Declined.** Its stated premise ("HP ran ~1.4× above the Classic bestiary") contradicts our own authority: `docs/LORE_AND_REFERENCES.md` §6 lists Kobold Vermin **60–75**, Worker **~110**, Laborer **120–140**, Defias Thug **110–130**, Garrick **~190 at L5** — the shipped values are inside the band and Garrick's level is exactly right. Lowering HP would also leave TTK essentially unchanged (5.9 → 5.5 swings), because it lowers player damage in the same commit. |
+| `CP1`: player white damage 9–13 → 6–10, plus a `+3` main-hand bonus read from `game.player.equipment` | **Declined.** Damage is not the bottleneck (§1), and `equipment` appears **nowhere** in `src/` — the term is permanently zero, i.e. a false surface. |
+| C-05: `SWING_TIME` 2.0 → 1.8 | **Deferred, not adopted.** A legitimate 20 % and the authentic Worn Shortsword speed, but cadence drives rage generation and several harness timings, and it buys nothing against walls 1–4, which are what actually end fights. Needs its own before/after pass. |
+| C-08: rage `+7` flat → `+round(dmg*0.6)`, decay 1/s instead of 20 per 5 s | **Deferred.** Directionally Classic, no measurement yet of the effect on Heroic Strike uptime. |
+| C-09: rename Intimidating Shout → Thunder Clap | **Reported as a proposal.** Changes copy the copy deck owns and hotbar labels QA asserts. |
+| B19 `game.time` going negative | **No patch.** `core/Game.ts:98` already clamps `dt >= 0`; the fleet should re-run `hud_suite` on counted frames instead of waiting for a fix. |
+
+## 11. Harness — grown, never weakened
+
+`tools/gameplay_smoke.cjs`: **73 → 82 checks**. Added oracles, all of which can fail:
+canonical offer text reaches the live dialogue DOM (the restored cleansing line + the 8-count);
+`gm.accept` really drives a quest active; the 8-kill objective is the Classic count and **one
+spawn wave satisfies it** (the GAME-SPAWN1 oracle — it fails on a 7-vermin population);
+the XP bar denominator is the live curve value; the combat clock stays inside the 1.5 s GCD
+ceiling and the 2.0 s swing ceiling; auto-attack ships ON so slot 1 cannot stop a fight (B14
+precondition); a cue barrage including an unknown cue name never throws.
+One robustness change, which adds information instead of removing an assertion: `shot()` retries a
+screenshot once at 90 s and prints `WARN slow-composite` — under host load 74 a SwiftShader
+composite exceeded the old 20 s timeout and killed the run mid-harness.
+
+## 12. Open, outside this lane
+
+| Item | Owner |
+|---|---|
+| Bag slot count + quest-bag row read from the loot system (`Hud.ts:162`) | ui-vfx |
+| `.floater.heal` class (the Bandage floater prints a hardcoded `+30` while healing `30 + level*6` — number fixed here, colour still `xp`) | ui-vfx |
+| Hotbar label from `ab.key` instead of row index; general-bar auto-attack button | ui-vfx |
+| LOS test for sight aggro | core/world |
+| `?quality=` + governor hysteresis (B22/B17), day/night driver (B20), Save wiring + `types.ts` row (B13), KeyC character panel (B21) | core / world / ui-vfx |

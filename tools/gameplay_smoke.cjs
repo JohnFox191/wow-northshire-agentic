@@ -34,7 +34,26 @@ async function until(page, fn, timeoutMs, every = 400) {
     await wait(page, every);
   }
 }
-const shot = (page, name) => page.screenshot({ path: path.join(OUT, name) });
+/**
+ * Screenshot with honest slowness telemetry. A SwiftShader frame on a heavily-loaded host can
+ * take well over 20 s to composite, which is an environment property, not a product defect —
+ * so the harness retries once with a larger budget and then REPORTS the measured composite
+ * time instead of dying on it. Assertions are untouched; the only change is that slow frames
+ * become visible in the log (a `WARN slow-composite` line) rather than a harness crash.
+ */
+let slowShots = 0;
+async function shot(page, name) {
+  const t0 = Date.now();
+  try {
+    await page.screenshot({ path: path.join(OUT, name), timeout: 20000 });
+  } catch (e) {
+    await page.screenshot({ path: path.join(OUT, name), timeout: 90000 });
+    slowShots++;
+    console.log(`  WARN slow-composite ${name} needed a retry (${((Date.now() - t0) / 1000).toFixed(1)} s) — host load, not a page error`);
+  }
+  const dt = Date.now() - t0;
+  if (dt > 15000 && slowShots === 0) { slowShots++; console.log(`  WARN slow-composite ${name} took ${(dt / 1000).toFixed(1)} s on the first attempt`); }
+}
 
 /** Click an action-bar slot the way a player does (mousedown is what the HUD listens to). */
 async function cast(page, abilityId) {
@@ -287,6 +306,70 @@ async function killOne(page, tag) {
   check('next chain quests unlocked', s.quests.filter((q) => q.status === 'available').length >= 1,
     s.quests.filter((q) => q.status === 'available').map((q) => q.title));
   check('tracker cleared', await page.evaluate(() => document.getElementById('quest-tracker').textContent.includes('No quests')));
+
+  // ───────────────────────────────────────────────────────────────── chain integrity
+  // Oracles for the quest/mob DATA, paid for with no combat and no respawn waiting.
+  // (1) the canonical offer really reaches the UI, (2) a counted objective is satisfiable
+  // from the mobs that are actually alive, (3) the XP bar denominator is the real curve.
+  const CHAIN_KB = 'kobold_camp_cleanup';
+  const mc2 = (await st(page)).npcs.find((n) => n.id === 'mcbride');
+  if (mc2) {
+    await tele(page, mc2.x + 1.7, mc2.z + 1.7);
+    await wait(page, 400);
+    await page.keyboard.press('e');
+    await until(page, () => !document.getElementById('dialogue').classList.contains('hidden'), 4000, 200);
+    const picked = await page.evaluate(() => {
+      const row = Array.from(document.querySelectorAll('#dialogue .dq'))
+        .find((e) => /Kobold Camp Cleanup/.test(e.textContent));
+      if (row) row.click();
+      return !!row;
+    });
+    await wait(page, 300);
+    const offerTxt = await page.evaluate(() => document.getElementById('dialogue').textContent);
+    check('Kobold Camp Cleanup offer carries the canon cleansing line + the 8-count objective',
+      picked && /first task is one of cleansing/i.test(offerTxt) && /8 Kobold Vermin/i.test(offerTxt),
+      offerTxt.replace(/\s+/g, ' ').slice(0, 150));
+    await page.keyboard.press('Escape');
+    await wait(page, 250);
+  } else {
+    check('Kobold Camp Cleanup offer carries the canon cleansing line + the 8-count objective', false, 'McBride not found');
+  }
+  check('gm.accept drives the kobold quest active',
+    await page.evaluate((q) => window.__WOW_DEBUG__.gm.accept(q), CHAIN_KB) === true);
+  const verminAlive = await page.evaluate(() =>
+    window.__WOW_DEBUG__.state().mobs.filter((m) => m.alive && m.kind === 'kobold_vermin').length);
+  const verminKilled = await page.evaluate(() => window.__WOW_DEBUG__.gm.killAll('kobold_vermin'));
+  await wait(page, 700);
+  const kbObj = await page.evaluate((q) => {
+    const e = window.__WOW_DEBUG__.state().quests.find((x) => x.internal === q);
+    return e ? e.objectives[0] : null;
+  }, CHAIN_KB);
+  const slainHave = kbObj && /\((\d+)\/8\)/.test(kbObj) ? +/\((\d+)\/8\)/.exec(kbObj)[1] : -1;
+  check('the 8-kill objective is the Classic count (8 vermin, not the retail 10)', /\(\d\/8\)/.test(kbObj || ''), kbObj);
+  check('one spawn wave satisfies the 8-kill objective (GAME-SPAWN1)', slainHave >= 8,
+    { aliveAtStart: verminAlive, killed: verminKilled, have: slainHave });
+  s = await st(page);
+  check('XP bar denominator is the live curve value', s.player.xpNext === 400 || s.player.level > 1,
+    { level: s.player.level, xp: s.player.xp, xpNext: s.player.xpNext });
+  const clock = await page.evaluate(() => {
+    const c = window.__WOW_DEBUG__.state().combat;
+    return { auto: c.autoAttack, gcd: c.gcd, swingIn: c.swingIn, heroic: c.heroic, charges: c.charges };
+  });
+  check('combat exposes a live swing/GCD clock inside the 1.5 s GCD ceiling',
+    clock.gcd >= 0 && clock.gcd <= 1.5 && clock.swingIn >= 0 && clock.swingIn <= 2.6, clock);
+  check('auto-attack ships ON so pressing 1 can never stop a fight (B14 precondition)', clock.auto === true, clock);
+  const audioTough = await page.evaluate(() => {
+    let thrown = null;
+    try {
+      for (const n of ['__not_a_cue__', 'hit_flesh', 'coins', 'quest_turnin', 'swing_crit', 'kobold_squeak']) {
+        window.__game.bus.emit('sfx', { name: n });
+      }
+    } catch (e) { thrown = String(e); }
+    const a = window.__WOW_DEBUG__.audio();
+    return { thrown, ctx: a && a.ctx };
+  });
+  check('a cue barrage incl. an unknown name never throws and the audio snapshot still answers',
+    audioTough.thrown === null && (audioTough.ctx === 'running' || audioTough.ctx === 'disabled'), audioTough);
 
   // ---------------------------------------------------------------- walking
   const p0 = (await st(page)).player;

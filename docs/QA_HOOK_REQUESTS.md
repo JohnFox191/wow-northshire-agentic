@@ -235,6 +235,32 @@ disc paints on the first counted frames instead of trusting a fixed sleep; the o
   `declare module '../state/types' { interface BusEvents { 'daynight.time': { hour: number }; 'save.written': { bytes: number; key: string } } }`
   — lowercase.dotted, declared once, flagged in the track report.
 
-**Explicitly not asked for:** a debug hook that "fixes" B12 by weakening a combat gate. B12 is a DPS /
-cadence defect and this lane is fixing it in `src/combat/Combat.ts`; `combatClock` exists so the fix is
-measurable, not so the scenario can be padded.
+**Explicitly not asked for:** a debug hook that "fixes" B12 by weakening a combat gate. *(Corrected
+after measurement: B12 is **not** a DPS/cadence defect — a level-1 warrior downs a 65 hp kobold in
+4 swings / 8.1 `sim`-s. It is the slot-1 auto-attack toggle, an auto-follow that cannot catch
+anything that runs, respawn serialised behind the corpse, and a bag that eats quest items. All four
+were fixed in lane; `combatClock` still exists so the fix is measurable, not so a scenario can be
+padded. See `docs/GAMEPLAY_AUDIT.md` §1–§3.)*
+
+## F. Contract change the harness lane must absorb (B14)
+
+`Digit1` no longer toggles auto-attack — slot 1 is **Charge**, and the toggle moved to `Digit6`
+(`src/combat/Combat.ts`, `ABILITIES`). The toggle's 1 s cooldown is also gone, so a corrective
+re-press is never swallowed.
+
+`tools/round1_playtest.cjs:657` recovers a stalled fight with `if (!aaOn) await h.key(KEYS.attack)`,
+where `KEYS.attack` is `Digit1`. After this change that press **casts Charge instead of restoring
+auto-attack**, so the recovery path silently stops recovering. Two one-line options, their call:
+press `Digit6`, or drive it the way `tools/gameplay_smoke.cjs:172` already does — click the slot by
+`[data-ability="auto_attack"]`, which is order-independent and immune to future re-shuffles.
+
+Nothing else in the contract moved: still six slots (`tools/gameplay_smoke.cjs:241` still passes),
+same `data-ability` ids, and `state().combat.autoAttack` still ships `true`.
+
+## G. Adopted from another lane, in this lane's files
+
+`src/combat/Combat.ts` now emits the swing line into the chat log
+(`You hit X for N.` / `You crit X for N.`, channel `combat`) exactly as
+`/tmp/opencode/ui-vfx/hud-panels/CROSS_FILE_DIFFS.md` §2 specifies, because the player-damage path
+is the only place that knows source, target and crit together. That is the missing half of their
+T-D3 / T-F8 work.

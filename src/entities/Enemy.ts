@@ -49,7 +49,10 @@ const ATTACK_RANGE = 2.2;
  * States: idle/wander → chase → attack → return(evade) → dead; `flee` for kobolds ≤22 % HP
  * and for anything feared by Intimidating Shout. Defensive mobs (kobolds, wolves) only
  * aggro once struck — and shout their line on the first hit. Defias/Garrick are hostile at
- * 12 m. Same-pack wolves link at any distance; kobolds pull pack within 10 m.
+ * 9 m (measured: `MOB_STATS.aggro` is a raw METRE radius at `Enemy.ts:172`, and the world is
+ * metric, so the shipped 12 was 13.1 yd against Classic's 9-10 yd — see B18). Same-pack wolves
+ * link at any distance through `packId`; **no kind-level pack chaining exists** — every
+ * `assistRadius` in data/spawns.ts is 0 by design, so a 7-mob camp does not wipe the player.
  */
 export class EnemySystem implements System {
   name = 'enemies';
@@ -396,8 +399,16 @@ export class EnemySystem implements System {
 
   private updateDead(m: Mob, dt: number): void {
     m.deathT += dt;
+    // GAME-SPAWN1 (docs/GAMEPLAY_AUDIT.md §2): the respawn countdown now runs from the moment of
+    // death. It used to tick only inside the `vanished` branch, i.e. after the whole corpse fade,
+    // so a mob's real cycle was CORPSE_SECONDS + max(12, respawn): a pack that says `respawn: 15`
+    // refilled in 40 s, which starves the 8- and 10-count kill/loot objectives (measured: only 7
+    // Kobold Vermin alive against an objective of 8, and 90 s of unsatisfiable time on the 10-count
+    // worker quest). The corpse is deliberately NOT shortened — it stays visible and clickable for
+    // the full CORPSE_SECONDS, because interact_loot_corpse and the loot path depend on it — so the
+    // cycle becomes max(CORPSE_SECONDS, respawn) rather than the sum.
+    m.respawnT -= dt;
     if (m.vanished) {
-      m.respawnT -= dt;
       if (m.respawnT <= 0) this.respawn(m);
       return;
     }
@@ -431,6 +442,13 @@ export class EnemySystem implements System {
 
   /** corpse → nothing: mark looted so no auto-collect happens */
   markLooted(m: Mob): void {
+    // GAME-1 (docs/GAMEPLAY_AUDIT.md §3): quest items are secured the moment the loot window
+    // closes. Previously `m.drops = []` here deleted a quest item the player had not clicked, and
+    // nothing could recover it — a `looted` corpse is force-closed by Loot.ts:55 and skipped by
+    // the vanish-time auto-collect at Enemy.ts:416, so the objective just vanished. grant() now
+    // exempts quest items from the bag cap, so this always succeeds. Non-quest drops keep
+    // Classic's behaviour: whatever you did not click stays behind.
+    RT.loot?.autoCollectQuestItems(m);
     m.looted = true;
     m.drops = [];
     m.copper = 0;
