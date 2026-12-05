@@ -26,7 +26,9 @@ LEGS = {
     "before-cam": ("f181f65", "BEFORE §2 sign, §2 parapet, §6 notice (pre fix-camera-collision-ui)"),
     "main-cam": ("f658ba7", "AFTER §2 sign/parapet + §6 notice (merge with the fix); BEFORE §2 mine, §1 loot"),
     "main-visual": ("f658ba7", "BEFORE §3 quest flow, §4 silhouettes, §5 water, §5 interior"),
-    "main-defias": ("0bb2929", "BEFORE record of the main-side double-headwear P1 (fix pending)"),
+    "main-defias": ("0bb2929", "BEFORE record of the main-side double-headwear P1 (fix pending at the time of filming)"),
+    "mainfix-defias": ("fe021b4", "AFTER record of the P1 at fe021b4 (closed at the builder in abd1a97) — minimal delta pair"),
+    "maintip-defias": ("16bbb15", "AFTER record at the tip 16bbb15 (>= fe021b4), the tree that also carries the audio lane"),
     "mine-after": ("746313f", "AFTER §2 Echo Ridge (mine-walk-r3 tip)"),
     "atmo-after": ("fc1326a", "AFTER §5 water/lighting (world-atmosphere-water tip)"),
     "chars-after": ("3cdbeec", "AFTER §4 silhouettes (art-forma-characters tip, merged at d0adb46)"),
@@ -106,11 +108,13 @@ def motion_line(beat: str, b: dict) -> str:
                 f"{s.get('said_empty_count', 'unmeasured')}, first_attempt_opened={s.get('first_attempt_opened')}, "
                 f"E-key control visible={((n.get('control_e_key') or {}).get('visible'))}")
     if beat == "defias":
-        return ("head-on close-up of a live Defias thug, 5 orbit stops and a strafe past, with a head-height mesh "
-                f"census at every stop: double_headwear in any sample={g('double_headwear_in_any_sample')}, "
-                f"procedural red bandana boxes {n.get('procedural_red_bandana_box_counts')}, Forma hood meshes "
-                f"{n.get('forma_hood_mesh_counts')}, crown-wrap y-band present={g('crown_wrap_present')}, closest "
-                f"camera-to-mob {g('closest_camera_to_mob_m')} m, subject "
+        return ("head-on close-up of a live Defias thug, 5 orbit stops and a strafe past, the head census re-run at "
+                f"every stop: double_headwear in any sample={g('double_headwear_in_any_sample')} (every sample="
+                f"{g('double_headwear_in_every_sample')}); procedural bandana vertexes in the head window "
+                f"{n.get('bandana_head_vertex_counts')} of the ONE merged geometry (Human.ts:146-148 bakes the boxes "
+                f"at y1.53/1.60/1.73), crown-wrap band y1.65-1.80 {n.get('crown_wrap_vertex_counts')}; Forma hood "
+                f"named child present {n.get('hood_child_present')} (names {json.dumps(n.get('hood_child_names'))}); "
+                f"closest camera-to-mob {g('closest_camera_to_mob_m')} m, subject "
                 f"{json.dumps((n.get('subject') or {}).get('kind'))}")
     return f"beat {beat}: {len(json.dumps(n))} bytes of telemetry"
 
@@ -171,12 +175,14 @@ def verdict_inputs(beat: str, b: dict) -> dict:
                         "NOT FIXED); a looted corpse answering 'Empty.' is shipped behaviour, not a defect"}
     if beat == "defias":
         return {"double_headwear_in_any_sample": n.get("double_headwear_in_any_sample"),
-                "procedural_red_bandana_box_counts": n.get("procedural_red_bandana_box_counts"),
-                "forma_hood_mesh_counts": n.get("forma_hood_mesh_counts"),
-                "crown_wrap_present": n.get("crown_wrap_present"),
+                "double_headwear_in_every_sample": n.get("double_headwear_in_every_sample"),
+                "bandana_head_vertex_counts": n.get("bandana_head_vertex_counts"),
+                "crown_wrap_vertex_counts": n.get("crown_wrap_vertex_counts"),
+                "hood_child_present": n.get("hood_child_present"),
                 "closest_camera_to_mob_m": n.get("closest_camera_to_mob_m"),
-                "rule": "NOT FIXED while a sample shows procedural bandana boxes AND a Forma hood mesh at the "
-                        "same time; the orbit stops exist so the crown wrap cannot be a one-angle artifact"}
+                "rule": "NOT FIXED while a sample shows BOTH red bandana vertexes in the head window AND the named "
+                        "gear_bandana child; FIXED when the vertex counts fall to 0 with the hood still mounted. The "
+                        "orbit stops exist so the crown wrap cannot be dismissed as a one-angle artifact."}
     return {}
 
 

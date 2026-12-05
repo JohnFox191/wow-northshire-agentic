@@ -547,14 +547,23 @@ const INIT_PROBES = () => {
       return out;
     } catch (e) { return { board_found: null, err: String(e).slice(0, 160) }; }
   };
-  /** Head-height census around a live mob, for the main-side double-headwear P1.
+  /** Head-census for the main-side double-headwear P1 — measured at the level the builders
+   *  actually work at.
    *
-   *  Reads `game.enemies.mobs` (the live Enemy records, each with `.object3d` = rig root)
-   *  and lists every mesh within arm's reach of that mob between 1.35 m and 2.0 m above
-   *  ITS OWN FEET, with the material colour. src/entities/builders/Human.ts:146-148 draws
-   *  the procedural bandana as THREE boxes (face mask y1.60, crown wrap y1.73, tail y1.53);
-   *  the merged Forma hood is a mounted .glb group. If both are present at once, the mob
-   *  wears two headwears — which is exactly what the row has to show. */
+   *  A humanoid is ONE merged BufferGeometry with baked vertex colours (geo.ts `add` pushes
+   *  transformed vertex arrays into an accumulating buffer), so there is no per-part Object3D
+   *  to count and a mesh traversal finds nothing. The procedural bandana is therefore counted
+   *  as VERTEXES: Human.ts:146-148 writes boxes at y1.60 / y1.73 / y1.53 in the mob's bandana
+   *  red (0xa83232, 0xc03434) with shade factors 1/0.92/0.8. The Forma hood, by contrast, IS a
+   *  real named child — CharacterGear.ts:73 mounts it as `gear_bandana` — so the two halves of
+   *  "double headwear" are read by two different, each-checkable probes:
+   *
+   *    procedural bandana present  → red vertexes in the head window
+   *    Forma hood present          → a descendant named gear_bandana (or *hood*)
+   *
+   *  That is what makes the pair unarguable: after fe021b4 the vertex count must fall to 0
+   *  while the named hood stays, and both numbers are in the telemetry.
+   */
   window.__qaMobHead = (kind) => {
     try {
       const g = G();
@@ -562,34 +571,50 @@ const INIT_PROBES = () => {
       const m = list.filter((q) => q.alive && (!kind || q.kind === kind))[0] || list[0];
       if (!m || !m.object3d) return { found: false, live: list.length };
       const root = m.object3d;
-      const rp = root.getWorldPosition ? root.getWorldPosition(new (root.position.constructor)()) : root.position;
-      const items = [];
-      const pName = (o) => { const s = []; let c = o; while (c && c !== root) { if (c.name) s.unshift(c.name); c = c.parent; } return s.join('/'); };
+      const named = [];
+      root.traverse((o) => { if (o !== root && o.name) named.push(String(o.name)); });
+      const hoodNames = named.filter((n) => /gear_bandana|hood|cowl/i.test(n));
+      // red-ish vertex scan over every merged body geometry in local space (feet at y=0)
+      let redHead = 0, redTotal = 0, scanned = 0; const bands = {}; let redYMin = null, redYMax = null;
       root.traverse((o) => {
-        if (!o.isMesh || !o.material) return;
-        const wp = o.getWorldPosition ? o.getWorldPosition(new (o.position.constructor)()) : null;
-        if (!wp) return;
-        const h = wp.y - rp.y;                                    // metres above the mob's feet
-        const r = Math.hypot(wp.x - rp.x, wp.z - rp.z);           // how far out from its spine
-        if (h < 1.3 || h > 2.05 || r > 0.5) return;
-        const col = o.material.color ? o.material.color : null;
-        const hex = col && col.getHexString ? '#' + col.getHexString() : null;
-        const rgb = col ? [col.r, col.g, col.b] : null;
-        const nm = pName(o) || (o.name || '(unnamed)');
-        items.push({ at: nm.slice(-46), h_above_feet: num(h), out: num(r), color: hex,
-          red: !!(rgb && rgb[0] > 0.42 && rgb[0] > rgb[1] * 1.7 && rgb[0] > rgb[2] * 1.7),
-          from_glb: /hood|cowl|forma|gear|mesh|_0|_1/i.test(nm) });
+        if (!o.isMesh || !o.geometry) return;
+        const pos = o.geometry.attributes && o.geometry.attributes.position;
+        const col = o.geometry.attributes && o.geometry.attributes.color;
+        if (!pos || !col) return;
+        scanned++;
+        const n = Math.min(pos.count, col.count);
+        for (let i = 0; i < n; i++) {
+          const cr = col.itemSize >= 3 ? col.getComponent(i, 0) : (col.getX ? col.getX(i) : 0);
+          const cg = col.itemSize >= 3 ? col.getComponent(i, 1) : 0;
+          const cb = col.itemSize >= 3 ? col.getComponent(i, 2) : 0;
+          if (!(cr > 0.45 && cr > cg * 1.9 && cr > cb * 1.9 && cg < 0.3 && cb < 0.3)) continue;
+          redTotal++;
+          const y = pos.getY(i);
+          if (y < 1.44 || y > 1.90) continue;                          // the head window only
+          redHead++;
+          const band = (Math.round(y * 10) / 10).toFixed(1);
+          bands[band] = (bands[band] || 0) + 1;
+          if (redYMin === null || y < redYMin) redYMin = y;
+          if (redYMax === null || y > redYMax) redYMax = y;
+        }
       });
-      const reds = items.filter((i) => i.red);
-      const glb = items.filter((i) => /hood|cowl/i.test(i.at));
-      return { found: true, id: m.id, kind: m.kind, name: m.name, alive: !!m.alive,
+      const crown = Object.keys(bands).filter((b) => +b >= 1.65 && +b <= 1.80)
+        .reduce((s, b) => s + bands[b], 0);
+      return {
+        found: true, id: m.id, kind: m.kind, name: m.name, alive: !!m.alive,
         x: num(m.pos ? m.pos.x : m.x), z: num(m.pos ? m.pos.z : m.z),
-        head_height_meshes: items.length,
-        procedural_red_bandana_boxes: reds.length,
-        forma_hood_meshes: glb.length,
-        double_headwear: !!(reds.length && glb.length),
-        crown_wrap_present: reds.some((i) => i.h_above_feet > 1.68 && i.h_above_feet < 1.80),
-        mesh_census: items.slice(0, 26) };
+        merged_geometries_scanned: scanned, named_children: named.slice(0, 16),
+        forma_hood_child_present: hoodNames.length > 0, hood_child_names: hoodNames.slice(0, 6),
+        bandana_red_vertexes_in_head_window: redHead,
+        bandana_red_vertexes_total_on_body: redTotal,
+        bandana_red_y_min: num(redYMin), bandana_red_y_max: num(redYMax),
+        bandana_red_y_bands: bands,
+        crown_wrap_vertexes_y_1_65_to_1_80: crown,
+        // Human.ts draws the boxes at y1.60 (face mask), y1.73 (crown wrap), y1.53 (tail),
+        // so those three bands lighting up together IS the procedural bandana.
+        face_mask_and_crown_and_tail: !!(bands['1.5'] && bands['1.6'] && bands['1.7']),
+        double_headwear: !!(redHead > 0 && hoodNames.length > 0),
+      };
     } catch (e) { return { found: null, err: String(e).slice(0, 150) }; }
   };
   /** §2 B/C as the fix actually defines it: the terrace walls, south parapet and gate posts
@@ -1439,15 +1464,19 @@ BEAT_DEFS.defias = {
         at: s.off, cx: s.head_screen.x, cy: s.head_screen.y, half: 110, label: s.label,
       })),
       notes: {
-        subject: mob, why_this_take: 'head-on close-up, then 5 orbit stops and a strafe past; every stop re-runs the head-height mesh census',
+        subject: mob, why_this_take: 'head-on close-up, then 5 orbit stops and a strafe past; every stop re-runs the head census',
+        how_it_is_measured: 'the bandana is baked VERTEXES in one merged geometry (Human.ts:146-148, boxes at y1.53/1.60/1.73) and the Forma hood is a named child (CharacterGear.ts:73 gear_bandana), so "two headwears" = red head vertexes AND the named hood present together',
         orbit_stops: stops, strafe_samples: live.slice(0, 14),
         samples_with_census: censuses.length,
         double_headwear_in_any_sample: censuses.some((h) => h.double_headwear),
-        procedural_red_bandana_box_counts: censuses.map((h) => h.procedural_red_bandana_boxes),
-        forma_hood_mesh_counts: censuses.map((h) => h.forma_hood_meshes),
-        crown_wrap_y_band_present: censuses.some((h) => h.crown_wrap_present),
+        double_headwear_in_every_sample: censuses.length > 0 && censuses.every((h) => h.double_headwear),
+        bandana_head_vertex_counts: censuses.map((h) => h.bandana_red_vertexes_in_head_window),
+        crown_wrap_vertex_counts: censuses.map((h) => (h && typeof h.crown_wrap_vertexes_y_1_65_to_1_80 === 'number' ? h.crown_wrap_vertexes_y_1_65_to_1_80 : null)),
+        hood_child_present: censuses.map((h) => h.forma_hood_child_present),
+        hood_child_names: censuses.length ? censuses[0].hood_child_names : null,
+        named_children_first_sample: censuses.length ? censuses[0].named_children : null,
+        bandana_y_bands_first_sample: censuses.length ? censuses[0].bandana_red_y_bands : null,
         closest_camera_to_mob_m: Math.min.apply(null, stops.map((s) => s.camera && s.camera.to_mob_m).filter((v) => typeof v === 'number').concat([99])),
-        head_mesh_census_first_sample: censuses.length ? censuses[0].mesh_census : null,
       },
     };
   },
