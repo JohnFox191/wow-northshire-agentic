@@ -1,0 +1,660 @@
+{
+ "scenario": "kobold_candle_flee",
+ "url": "http://127.0.0.1:4299/",
+ "landmark": {
+  "name": "koboldCampA",
+  "x": -14,
+  "z": -72
+ },
+ "ready": {
+  "game": true,
+  "bus": true,
+  "debug": true,
+  "version": "0.1.0-ci1",
+  "debug_keys": [
+   "state",
+   "player",
+   "quests",
+   "mobs",
+   "npcs",
+   "teleport",
+   "aimAt",
+   "screenPos",
+   "gm",
+   "enemyScreenPos",
+   "npcScreenPos",
+   "audio",
+   "nearestList"
+  ],
+  "waited_ms": 377
+ },
+ "card": {
+  "present": true,
+  "method": "boot-go"
+ },
+ "phase": {
+  "phase": "play",
+  "play": true
+ },
+ "bus_tapped": true,
+ "bus_events_watched": [
+  "combat.swing",
+  "combat.hit",
+  "mob.died",
+  "mob.aggro",
+  "mob.flee",
+  "mob.assist",
+  "xp.gained",
+  "loot.acquired",
+  "money.gained",
+  "chat",
+  "combat.playerHit",
+  "combat.fight"
+ ],
+ "search_log": [
+  {
+   "where": "global→koboldCampA bias",
+   "found": true,
+   "detail": [
+    "kobold_vermin_6:kobold_vermin@-14.6,-74.4 hp65 d126.4",
+    "kobold_vermin_7:kobold_vermin@-13.1,-67.2 hp65 d119.2",
+    "kobold_vermin_4:kobold_vermin@-3,-61.7 hp65 d114.1",
+    "kobold_vermin_5:kobold_vermin@8,-61.8 hp65 d115.5",
+    "kobold_vermin_3:kobold_vermin@-10.6,-47.2 hp65 d99.2",
+    "kobold_vermin_1:kobold_vermin@8.9,-50.2 hp65 d104.3"
+   ]
+  }
+ ],
+ "mob": {
+  "id": "kobold_vermin_6",
+  "name": "Kobold Vermin",
+  "kind": "kobold_vermin",
+  "level": 2,
+  "hp": 65,
+  "state": "idle",
+  "x": -14.6,
+  "z": -74.4,
+  "dist": 126.4,
+  "alive": true,
+  "n_matching": 7,
+  "all": [
+   "kobold_vermin_6:kobold_vermin@-14.6,-74.4 hp65 d126.4",
+   "kobold_vermin_7:kobold_vermin@-13.1,-67.2 hp65 d119.2",
+   "kobold_vermin_4:kobold_vermin@-3,-61.7 hp65 d114.1",
+   "kobold_vermin_5:kobold_vermin@8,-61.8 hp65 d115.5",
+   "kobold_vermin_3:kobold_vermin@-10.6,-47.2 hp65 d99.2",
+   "kobold_vermin_1:kobold_vermin@8.9,-50.2 hp65 d104.3"
+  ]
+ },
+ "engagement": {
+  "teleported_to": {
+   "x": -14.5,
+   "z": -71.8
+  },
+  "player": {
+   "x": -14.55,
+   "z": -71.8
+  }
+ },
+ "shots": {
+  "camp": {
+   "file": "kobold_camp.jpg",
+   "exists": true,
+   "bytes": 127582,
+   "pixels": {
+    "std": 0.0724712,
+    "min": 0,
+    "max": 0.999161,
+    "mean": 0.189407,
+    "spread": 0.999
+   }
+  },
+  "flee": {
+   "file": "kobold_flee.jpg",
+   "exists": true,
+   "bytes": 127374,
+   "pixels": {
+    "std": 0.0785357,
+    "min": 0,
+    "max": 1,
+    "mean": 0.19409,
+    "spread": 1
+   },
+   "at_ms": 8003,
+   "mob_state_at_shot": "flee",
+   "mob_hp_at_shot": 9,
+   "candle_already_seen": true
+  }
+ },
+ "state_before": {
+  "player": {
+   "x": -12,
+   "y": -0.33,
+   "z": 52,
+   "yaw": 3.142,
+   "moving": false,
+   "anim": "idle",
+   "hp": 100,
+   "hpMax": 100,
+   "rage": 0,
+   "level": 1,
+   "xp": 0,
+   "xpNext": 400,
+   "dead": false
+  },
+  "stats": {
+   "kills": 0,
+   "crits": 0,
+   "damageDealt": 0,
+   "damageTaken": 0,
+   "questsDone": 0,
+   "mobsAlive": 26
+  },
+  "mobs_alive": 26,
+  "version": "0.1.0-gameplay-3b"
+ },
+ "framing": {
+  "initial": {
+   "x": 639,
+   "y": 748,
+   "inFront": true,
+   "name": "Kobold Vermin",
+   "alive": true
+  },
+  "framed": true,
+  "final": {
+   "x": 639,
+   "y": 317,
+   "inFront": true,
+   "name": "Kobold Vermin",
+   "alive": true
+  },
+  "orbits": 1,
+  "trail": [
+   {
+    "orbit": 1,
+    "x": 639,
+    "y": 317,
+    "inFront": true
+   }
+  ]
+ },
+ "targeting": {
+  "method": "Tab",
+  "tabs": 1,
+  "target": {
+   "id": "kobold_vermin_6",
+   "name": "Kobold Vermin",
+   "kind": "kobold_vermin",
+   "hp": 52,
+   "maxHp": 65,
+   "x": -14.6,
+   "z": -74.4
+  },
+  "click": null
+ },
+ "auto_attack": {
+  "digit1_presses": 0,
+  "auto_attack_before": true,
+  "auto_attack_after": true,
+  "fighting_after": true,
+  "combat_after": {
+   "autoAttack": true,
+   "fighting": true,
+   "gcd": 0,
+   "charges": 2,
+   "heroic": false,
+   "rageMax": 100,
+   "swingIn": 1.77,
+   "range": 1.9
+  },
+  "target_after": {
+   "id": "kobold_vermin_6",
+   "name": "Kobold Vermin",
+   "kind": "kobold_vermin",
+   "hp": 52,
+   "maxHp": 65,
+   "x": -14.6,
+   "z": -73.7
+  }
+ },
+ "target_locked": true,
+ "ok": true,
+ "lore": {
+  "candle_regex": "no take candle",
+  "flee_regex": "yiieeeee|me run",
+  "candle_seen": true,
+  "candle_sources": [
+   "bus.mob.aggro",
+   "chat"
+  ],
+  "candle_lines": [
+   "You no take candle!",
+   "Kobold Vermin: You no take candle!"
+  ],
+  "candle_first_at_ms": 5162,
+  "flee_seen": true,
+  "flee_sources": [
+   "bus.mob.flee",
+   "chat"
+  ],
+  "flee_lines": [
+   "Yiieeeee! Me run!",
+   "Kobold Vermin: Yiieeeee! Me run!"
+  ],
+  "flee_line_matched": true,
+  "flee_first_at_ms": 13507,
+  "flee_event_without_line": false,
+  "flee_other_lines": [],
+  "flee_mob_hp_at_shot": 9,
+  "flee_mob_state_at_shot": "flee",
+  "flee_hp_fraction_of_first_observed": 0.17,
+  "chat_log_tail": [
+   "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+   "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+   "A Threat Within — speak with Deputy Willem at the gate.",
+   "Kobold Vermin: You no take candle!",
+   "Auto-quality: reduced (render scale 80%, far plane 260)",
+   "Kobold Vermin: Yiieeeee! Me run!"
+  ]
+ },
+ "candle_seen": true,
+ "flee_seen": true,
+ "combat": {
+  "window_ms": 14305,
+  "bus_counts": {
+   "combat.fight": 1,
+   "combat.swing": 7,
+   "mob.aggro": 1,
+   "chat": 3,
+   "combat.hit": 4,
+   "combat.playerHit": 3,
+   "mob.flee": 1
+  },
+  "swings_player": 4,
+  "swings_mob": 3,
+  "swing_median_ms": 2852,
+  "swing_median_note": "wall-clock between swings. Game.ts:95 clamps dt to 0.1 s, so at SwiftShader frame rates the 2.0 s swing timer lands every ~3x that in wall time.",
+  "casts": {
+   "heroic": 3,
+   "rend": 0
+  },
+  "swing_intervals_ms": [
+   3080,
+   2852,
+   2412
+  ],
+  "hits": 4,
+  "hit_amount_median": 14.5,
+  "hit_amounts": [
+   13,
+   9,
+   18,
+   16
+  ],
+  "crits": 0,
+  "mob_aggros": 1,
+  "mob_flees": 1,
+  "mob_died": 0,
+  "died_kinds": [],
+  "xp_events": 0,
+  "xp_total": 0,
+  "loot_items": [],
+  "player_hits_taken": 3,
+  "target_mob_hp_start": 52,
+  "target_mob_hp_min": 9,
+  "mob_state_timeline": [
+   {
+    "t": 511,
+    "hp": 52,
+    "state": "attack",
+    "dist": 1.9,
+    "target": "Kobold Vermin 52",
+    "fighting": true,
+    "player_hp": 95,
+    "rage": 7,
+    "dmg_dealt": 13
+   },
+   {
+    "t": 1029,
+    "hp": 52,
+    "state": "attack",
+    "dist": 1.9,
+    "target": "Kobold Vermin 52",
+    "fighting": true,
+    "player_hp": 95,
+    "rage": 7,
+    "dmg_dealt": 13
+   },
+   {
+    "t": 1537,
+    "hp": 52,
+    "state": "attack",
+    "dist": 1.9,
+    "target": "Kobold Vermin 52",
+    "fighting": true,
+    "player_hp": 95,
+    "rage": 7,
+    "dmg_dealt": 13
+   },
+   {
+    "t": 2047,
+    "hp": 52,
+    "state": "attack",
+    "dist": 1.9,
+    "target": "Kobold Vermin 52",
+    "fighting": true,
+    "player_hp": 95,
+    "rage": 7,
+    "dmg_dealt": 13
+   },
+   {
+    "t": 2561,
+    "hp": 52,
+    "state": "attack",
+    "dist": 1.9,
+    "target": "Kobold Vermin 52",
+    "fighting": true,
+    "player_hp": 95,
+    "rage": 7,
+    "dmg_dealt": 13
+   },
+   {
+    "t": 3090,
+    "hp": 43,
+    "state": "attack",
+    "dist": 1.9,
+    "target": "Kobold Vermin 43",
+    "fighting": true,
+    "player_hp": 90,
+    "rage": 14,
+    "dmg_dealt": 22
+   },
+   {
+    "t": 3792,
+    "hp": 43,
+    "state": "attack",
+    "dist": 1.9,
+    "target": "Kobold Vermin 43",
+    "fighting": true,
+    "player_hp": 90,
+    "rage": 4,
+    "dmg_dealt": 22
+   },
+   {
+    "t": 4321,
+    "hp": 43,
+    "state": "attack",
+    "dist": 1.9,
+    "target": "Kobold Vermin 43",
+    "fighting": true,
+    "player_hp": 90,
+    "rage": 4,
+    "dmg_dealt": 22
+   },
+   {
+    "t": 4838,
+    "hp": 43,
+    "state": "attack",
+    "dist": 1.9,
+    "target": "Kobold Vermin 43",
+    "fighting": true,
+    "player_hp": 90,
+    "rage": 4,
+    "dmg_dealt": 22
+   },
+   {
+    "t": 5351,
+    "hp": 43,
+    "state": "attack",
+    "dist": 1.9,
+    "target": "Kobold Vermin 43",
+    "fighting": true,
+    "player_hp": 90,
+    "rage": 4,
+    "dmg_dealt": 22
+   },
+   {
+    "t": 5882,
+    "hp": 25,
+    "state": "attack",
+    "dist": 1.9,
+    "target": "Kobold Vermin 25",
+    "fighting": true,
+    "player_hp": 86,
+    "rage": 16,
+    "dmg_dealt": 40
+   },
+   {
+    "t": 6411,
+    "hp": 25,
+    "state": "attack",
+    "dist": 1.9,
+    "target": "Kobold Vermin 25",
+    "fighting": true,
+    "player_hp": 86,
+    "rage": 6,
+    "dmg_dealt": 40
+   },
+   {
+    "t": 6922,
+    "hp": 25,
+    "state": "attack",
+    "dist": 1.9,
+    "target": "Kobold Vermin 25",
+    "fighting": true,
+    "player_hp": 86,
+    "rage": 6,
+    "dmg_dealt": 40
+   },
+   {
+    "t": 7437,
+    "hp": 25,
+    "state": "attack",
+    "dist": 1.9,
+    "target": "Kobold Vermin 25",
+    "fighting": true,
+    "player_hp": 86,
+    "rage": 6,
+    "dmg_dealt": 40
+   },
+   {
+    "t": 7987,
+    "hp": 9,
+    "state": "flee",
+    "dist": 1.9,
+    "target": "Kobold Vermin 9",
+    "fighting": true,
+    "player_hp": 86,
+    "rage": 13,
+    "dmg_dealt": 56
+   },
+   {
+    "t": 9118,
+    "hp": 9,
+    "state": "flee",
+    "dist": 4.4,
+    "target": "Kobold Vermin 9",
+    "fighting": true,
+    "player_hp": 86,
+    "rage": 3,
+    "dmg_dealt": 56
+   },
+   {
+    "t": 9633,
+    "hp": 9,
+    "state": "flee",
+    "dist": 5,
+    "target": "Kobold Vermin 9",
+    "fighting": true,
+    "player_hp": 86,
+    "rage": 3,
+    "dmg_dealt": 56
+   },
+   {
+    "t": 10154,
+    "hp": 9,
+    "state": "flee",
+    "dist": 5.6,
+    "target": "Kobold Vermin 9",
+    "fighting": true,
+    "player_hp": 86,
+    "rage": 3,
+    "dmg_dealt": 56
+   },
+   {
+    "t": 10670,
+    "hp": 9,
+    "state": "flee",
+    "dist": 6,
+    "target": "Kobold Vermin 9",
+    "fighting": true,
+    "player_hp": 86,
+    "rage": 3,
+    "dmg_dealt": 56
+   },
+   {
+    "t": 11181,
+    "hp": 9,
+    "state": "flee",
+    "dist": 6.7,
+    "target": "Kobold Vermin 9",
+    "fighting": true,
+    "player_hp": 86,
+    "rage": 3,
+    "dmg_dealt": 56
+   },
+   {
+    "t": 11704,
+    "hp": 9,
+    "state": "flee",
+    "dist": 7.3,
+    "target": "Kobold Vermin 9",
+    "fighting": true,
+    "player_hp": 86,
+    "rage": 3,
+    "dmg_dealt": 56
+   },
+   {
+    "t": 12223,
+    "hp": 9,
+    "state": "flee",
+    "dist": 7.8,
+    "target": "Kobold Vermin 9",
+    "fighting": true,
+    "player_hp": 86,
+    "rage": 3,
+    "dmg_dealt": 56
+   },
+   {
+    "t": 12732,
+    "hp": 9,
+    "state": "flee",
+    "dist": 8.5,
+    "target": "Kobold Vermin 9",
+    "fighting": true,
+    "player_hp": 86,
+    "rage": 3,
+    "dmg_dealt": 56
+   },
+   {
+    "t": 13247,
+    "hp": 9,
+    "state": "flee",
+    "dist": 8.7,
+    "target": "Kobold Vermin 9",
+    "fighting": true,
+    "player_hp": 86,
+    "rage": 3,
+    "dmg_dealt": 56
+   },
+   {
+    "t": 13763,
+    "hp": 9,
+    "state": "flee",
+    "dist": 8.6,
+    "target": "Kobold Vermin 9",
+    "fighting": true,
+    "player_hp": 86,
+    "rage": 3,
+    "dmg_dealt": 56
+   },
+   {
+    "t": 14274,
+    "hp": 9,
+    "state": "flee",
+    "dist": 8.5,
+    "target": "Kobold Vermin 9",
+    "fighting": true,
+    "player_hp": 86,
+    "rage": 3,
+    "dmg_dealt": 56
+   }
+  ],
+  "polls": 26,
+  "floaters_at_end": 40
+ },
+ "combat_fps": 8.3,
+ "combat_fps_measured_s": 14.3,
+ "combat_fps_frames": 119,
+ "state_after": {
+  "player": {
+   "x": -14.97,
+   "y": -0.3,
+   "z": -88.99,
+   "yaw": -3.117,
+   "moving": true,
+   "anim": "run",
+   "hp": 86,
+   "hpMax": 100,
+   "rage": 3,
+   "level": 1,
+   "xp": 0,
+   "xpNext": 400,
+   "dead": false
+  },
+  "stats": {
+   "kills": 0,
+   "crits": 0,
+   "damageDealt": 56,
+   "damageTaken": 14,
+   "questsDone": 0,
+   "mobsAlive": 26
+  },
+  "bag": [],
+  "money": 0,
+  "target": {
+   "id": "kobold_vermin_6",
+   "name": "Kobold Vermin",
+   "kind": "kobold_vermin",
+   "hp": 9,
+   "maxHp": 65,
+   "x": -15.2,
+   "z": -97.5
+  },
+  "quality": {
+   "grass": false,
+   "lowFx": true
+  },
+  "fps": 11
+ },
+ "checks": {
+  "swing_ge_1": true,
+  "hit_ge_1": true,
+  "candle_line_seen": true,
+  "flee_line_seen": true,
+  "zero_page_errors": true,
+  "evidence_frames": true
+ },
+ "artifacts": [
+  "kobold_camp.jpg",
+  "kobold_flee.jpg"
+ ],
+ "errors": {
+  "page": [],
+  "console": []
+ },
+ "duration_s": 25.2,
+ "attempt": 1,
+ "total_wall_s": 25.8
+}

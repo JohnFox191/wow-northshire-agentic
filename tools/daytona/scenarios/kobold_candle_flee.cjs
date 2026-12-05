@@ -70,12 +70,12 @@ async function launch() {
   page.on('crash', () => errors.page.push('PAGE CRASH (renderer died)'));
   return { browser, page, errors };
 }
-async function waitReady(page, timeout = 45000) {
+async function waitReady(page, timeout = parseInt(process.env.GAME_WAIT_MS || '45000', 10) || 45000) {
   const r = { game: false, bus: false, debug: false, version: null, debug_keys: [], waited_ms: 0 };
   const t0 = Date.now();
   try { await page.waitForFunction(() => !!(window.__game && window.__game.bus), null, { timeout }); r.game = true; r.bus = true; }
   catch (e) { r.game_error = String(e).slice(0, 160); }
-  try { await page.waitForFunction(() => !!(window.__WOW_DEBUG__ && window.__WOW_DEBUG__.state), null, { timeout: 15000 }); r.debug = true; }
+  try { await page.waitForFunction(() => !!(window.__WOW_DEBUG__ && window.__WOW_DEBUG__.state), null, { timeout: Math.min(timeout, 15000) }); r.debug = true; }
   catch (e) { r.debug_error = String(e).slice(0, 160); }
   const v = await safeEval(page, () => (window.__northshire && window.__northshire.version) || null);
   if (!isErr(v)) r.version = v;
@@ -110,7 +110,8 @@ async function waitForPlay(page, timeout = 15000) {
     r.play = true;
   } catch (e) { r.phase_error = String(e).slice(0, 160); }
   const s = await safeEval(page, () => (window.__WOW_DEBUG__ && window.__WOW_DEBUG__.state().phase) || null);
-  if (!isErr(s)) r.phase = s;
+  if (isErr(s) || !s) r.no_surface = true;            // nothing to read: say so, don't fake 'play'
+  else r.phase = s;
   return r;
 }
 async function busTap(page, events) {
@@ -254,6 +255,34 @@ async function ensureAutoAttack(page) {
     target_after: after ? after.target : null,
   };
 }
+/** Make sure the mob is actually IN the frame before an evidence shot. aimAt only
+ *  sets yaw, so after a teleport onto steep ground the follow-cam can be staring at
+ *  empty sky (measured at koboldCampA: the whole camp frame came back sky). RMB drag
+ *  IS the game's orbit control, so orbit it like a player would, up to 3 times, and
+ *  record what the camera did — an unframed shot is reported, never quietly shipped. */
+async function frameTarget(page, want) {
+  const vp = page.viewportSize() || { width: 1280, height: 720 };
+  const read = () => safeEval(page, (id) => {
+    const d = window.__WOW_DEBUG__;
+    return d && d.enemyScreenPos ? d.enemyScreenPos(id) : null;
+  }, want.id);
+  const framed = (s) => !isErr(s) && !!s && s.inFront && s.x > vp.width * 0.12 && s.x < vp.width * 0.88
+    && s.y > vp.height * 0.15 && s.y < vp.height * 0.85;
+  const first = await read();
+  let sp = first;
+  const trail = [];
+  for (let k = 0; k < 3 && !framed(sp); k++) {
+    await page.mouse.move(Math.round(vp.width / 2), Math.round(vp.height / 2));
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.move(Math.round(vp.width / 2), Math.round(vp.height / 2 + (k % 2 ? -110 : 110)), { steps: 8 });
+    await page.mouse.up({ button: 'right' });
+    await page.waitForTimeout(700);
+    sp = await read();
+    trail.push(isErr(sp) ? 'eval_error' : { orbit: k + 1, x: sp && sp.x, y: sp && sp.y, inFront: !!(sp && sp.inFront) });
+  }
+  return { initial: isErr(first) ? null : first, framed: framed(sp),
+    final: isErr(sp) ? null : sp, orbits: trail.length, trail };
+}
 const fpsMark = (page) => safeEval(page, () => ({ f: window.__qaFrames || 0, t: performance.now() }));
 function fpsFromSegments(segs) {
   let f = 0, s = 0;
@@ -302,7 +331,9 @@ function finish(summary, code) {
 // ───────────────────────── end of inline helper mirror ─────────────────────────
 
 const SCENARIO = 'kobold_candle_flee';
-const TIMEOUT_MS = (parseFloat(process.env.FLEE_TIMEOUT_SECONDS || '35') || 35) * 1000;
+// 60 s of WALL time, not 60 s of game time: Game.ts clamps dt to 0.1 s, so at the
+// 2-5 fps SwiftShader gives us the fight clock runs ~3× slower than the wall clock.
+const TIMEOUT_MS = (parseFloat(process.env.FLEE_TIMEOUT_SECONDS || '60') || 60) * 1000;
 const FPS_MIN_S = parseFloat(process.env.FPS_MIN_SECONDS || '10') || 10;
 const WARMUP = parseInt(process.env.WARMUP || '2500', 10) || 2500;
 const CAMP_A = { name: 'koboldCampA', x: -14, z: -72 };   // LANDMARKS.koboldCampA
@@ -411,11 +442,7 @@ async function runBody(browser, page, errors, attempt) {
   const p0 = out.state_before && out.state_before.player;
   out.engagement = await stepUpTo(page, out.mob, p0 ? { x: p0.x, z: p0.z } : null, 2.6);
   await page.waitForTimeout(1000);
-  const onscreen = await safeEval(page, (id) => {
-    const d = window.__WOW_DEBUG__;
-    return d && d.enemyScreenPos ? d.enemyScreenPos(id) : null;
-  }, out.mob.id);
-  out.target_onscreen_before_fight = isErr(onscreen) ? null : onscreen;
+  out.framing = await frameTarget(page, out.mob);
   out.shots.camp = await snap(page, 'kobold_camp');
   out.targeting = await targetMob(page, out.mob, 4);
   out.auto_attack = await ensureAutoAttack(page);
@@ -428,24 +455,41 @@ async function runBody(browser, page, errors, attempt) {
   const startedAt = Date.now();
   const deadline = startedAt + TIMEOUT_MS;
   const polls = [];
+  const casts = { heroic: 0, rend: 0 };
   let lines = null, fleeShot = null, killShot = null, reEngaged = false, hpStart = null, hpMin = null;
 
-  while (Date.now() < deadline || (fpsFromSegments(segs).measured_s < FPS_MIN_S && Date.now() < deadline + 10000)) {
+  // The fps sample must include the segment we are STILL in, otherwise measured_s
+  // only ever grows at a screenshot and the loop fights on for no reason.
+  const measuredSoFar = async () => {
+    const m = await fpsMark(page);
+    return fpsFromSegments(segs.concat([[mark, m]])).measured_s;
+  };
+  while (Date.now() < deadline || ((await measuredSoFar()) < FPS_MIN_S && Date.now() < deadline + 10000)) {
     await page.waitForTimeout(500);
     lines = await loreLines(page) || lines;
     const st = await safeEval(page, (id) => {
       const d = window.__WOW_DEBUG__; if (!d || !d.state) return null;
       const s = d.state();
       const m = (s.mobs || []).find((x) => x.id === id) || null;
-      return { player: { x: s.player.x, z: s.player.z, hp: s.player.hp, level: s.player.level, dead: s.player.dead },
+      return { player: { x: s.player.x, z: s.player.z, hp: s.player.hp, level: s.player.level, rage: s.player.rage, dead: s.player.dead },
         combat: s.combat, target: s.target, mob: m, stats: s.stats };
     }, out.mob.id);
     if (!isErr(st) && st) {
       polls.push({ t: Date.now() - startedAt, hp: st.mob ? st.mob.hp : null, state: st.mob ? st.mob.state : (st.mob === null ? 'gone/corpse' : null),
         dist: st.mob ? st.mob.dist : null, target: st.target ? `${st.target.name} ${st.target.hp}` : null,
-        fighting: st.combat ? st.combat.fighting : null, player_hp: st.player.hp, dmg_dealt: st.stats.damageDealt });
+        fighting: st.combat ? st.combat.fighting : null, player_hp: st.player.hp, rage: st.player.rage, dmg_dealt: st.stats.damageDealt });
       const mhp = st.mob ? st.mob.hp : null;
       if (typeof mhp === 'number') { if (hpStart === null) hpStart = mhp; if (hpMin === null || mhp < hpMin) hpMin = mhp; }
+      // The warrior's own rotation, gated on the game's rage readout, so a 65 hp
+      // kobold actually reaches its 22 % break inside the wall-clock budget:
+      // Heroic Strike (10 rage) + an early Rend (8 rage). NEVER Digit1 (it toggles
+      // auto-attack OFF) and NEVER Digit4 (Intimidating Shout frights mobs — that
+      // would manufacture the very break we are trying to observe).
+      const rage = typeof st.player.rage === 'number' ? st.player.rage : 0;
+      if (st.target && !st.player.dead) {
+        if (rage >= 10) { await page.keyboard.press('Digit3'); casts.heroic++; }
+        else if (rage >= 8 && casts.rend < 2 && Date.now() - startedAt > 2500) { await page.keyboard.press('Digit5'); casts.rend++; }
+      }
     }
     const cnt = await busCounts(page);
     const c = isErr(cnt) ? {} : (cnt || {});
@@ -469,7 +513,7 @@ async function runBody(browser, page, errors, attempt) {
 
     const killed = (c['mob.died'] || 0) > 0;
     const bothLines = !!(lines && lines.candle.seen && lines.flee.seen);
-    const enoughFps = fpsFromSegments(segs).measured_s >= FPS_MIN_S;
+    const enoughFps = (await measuredSoFar()) >= FPS_MIN_S;
     // stop once the story is on tape AND the fps sample is worth reporting
     if (bothLines && fleeShot && (killed || elapsed > 14000) && (enoughFps || Date.now() >= deadline)) break;
   }
@@ -489,7 +533,7 @@ async function runBody(browser, page, errors, attempt) {
   const endState = await safeEval(page, () => {
     const d = window.__WOW_DEBUG__; if (!d || !d.state) return null;
     const s = d.state();
-    return { player: s.player, stats: s.stats, bag: s.bag, money: s.money, target: s.target };
+    return { player: s.player, stats: s.stats, bag: s.bag, money: s.money, target: s.target, quality: s.quality, fps: s.fps };
   });
   const rows = (bus && bus.rows) || {};
   const counts = (bus && bus.counts) || {};
@@ -520,6 +564,12 @@ async function runBody(browser, page, errors, attempt) {
     flee_line_matched: fleev.matched !== false, flee_first_at_ms: fleev.t,
     flee_event_without_line: !!(finalLines && finalLines.flee_event_no_line),
     flee_other_lines: (finalLines && finalLines.flee_other_lines) || [],
+    // Proves the break was the 22 % HP rule and not a Fear: the scenario never
+    // presses Digit4 (Intimidating Shout) and never uses the mine candles.
+    flee_mob_hp_at_shot: fleeShot.mob_hp_at_shot !== undefined ? fleeShot.mob_hp_at_shot : null,
+    flee_mob_state_at_shot: fleeShot.mob_state_at_shot !== undefined ? fleeShot.mob_state_at_shot : null,
+    flee_hp_fraction_of_first_observed: (fleeShot.mob_hp_at_shot != null && hpStart)
+      ? Math.round((fleeShot.mob_hp_at_shot / hpStart) * 100) / 100 : null,
     chat_log_tail: isErr(chats) ? [] : chats,
   };
   out.candle_seen = !!candle.seen;         // flat copies: the fleet matrix reads these directly
@@ -530,6 +580,9 @@ async function runBody(browser, page, errors, attempt) {
     swings_player: swingRows.length,
     swings_mob: (rows['combat.swing'] || []).length - swingRows.length,
     swing_median_ms: median(gaps),
+    swing_median_note: 'wall-clock between swings. Game.ts:95 clamps dt to 0.1 s, so at '
+      + 'SwiftShader frame rates the 2.0 s swing timer lands every ~3x that in wall time.',
+    casts,
     swing_intervals_ms: gaps.slice(0, 30),
     hits: hitRows.length,
     hit_amount_median: median(hitRows.map((r) => r.amount)),
