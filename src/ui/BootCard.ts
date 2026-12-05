@@ -37,7 +37,7 @@ export class BootCard implements System {
     row('Tab / Click', 'target · Right-click attacks');
     row('1 – 6', 'abilities · E interacts');
     row('L  M  B  H', 'quests · map · bags · hide UI');
-    const go = el('button', 'boot-go clickable', card, 'Click to begin');
+    const go = el('button', 'boot-go clickable', inner, 'Click to begin');
     go.addEventListener('click', (e) => { e.stopPropagation(); this.begin(); });
     card.addEventListener('click', () => this.begin());
   }

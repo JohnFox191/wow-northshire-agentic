@@ -136,6 +136,8 @@ export class Hud implements System {
         }
         this.slotEls.push(slot);
       }
+      // Classic 1.12 ships a single bar — the second row only appears once it has spells
+      if (!r.querySelector('.slot.filled')) r.classList.add('bar-row-empty');
     }
   }
 
