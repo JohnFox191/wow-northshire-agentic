@@ -45,6 +45,27 @@ const r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
 // assertFreshBoot — verbatim from docs/QA_BOOT_HELPER.md (author ui-vfx-contract),
 // relayed by the Director. Inlined because fleet uploads exactly one .cjs per
 // sandbox. Three-valued saveIsolation; NOT-ENFORCEABLE (pre-B13) is not a failure.
+// drainSentinels — canonical copy from tools/qa/scenario_lib.cjs, inlined because the
+// fleet uploads exactly one .cjs per sandbox. It was CALLED here without being DEFINED
+// (abbey_plaza and bridge_shot died with a TDZ ReferenceError at the df5088e smoke wave,
+// perf_locked silently degraded to harvest-failed) — that is a harness bug in this lane,
+// and force-present beats a silent gap: no ring, no pass-by-silence.
+async function drainSentinels(page) {
+  try {
+    const r = await page.evaluate(() => {
+      const d = window.__WOW_DEBUG__;
+      if (!d || !Array.isArray(d.sentinels)) return { present: false, rows: [] };
+      return { present: true, rows: d.sentinels.map((s) => ({ ok: !!(s && s.ok), reason: s && s.reason, seam: s && s.seam, fellBackTo: s && s.fellBackTo || null })) };
+    });
+    if (!r.present) return { sentinels: 'NOT-ENFORCEABLE (no __WOW_DEBUG__.sentinels at this SHA)', sentinel_rows: [] };
+    const bad = (r.rows || []).filter((x) => x && (!x.ok || x.reason === 'seam-missing' || x.reason === 'seam-threw'));
+    return {
+      sentinels: bad.length ? 'GAPS (' + bad.length + ' of ' + r.rows.length + ')' : (r.rows.length ? 'clean' : 'present-and-empty'),
+      sentinel_rows: r.rows, sentinel_gaps: bad,
+    };
+  } catch (e) { return { sentinels: 'harvest-failed: ' + String((e && e.message) || e).slice(0, 120), sentinel_rows: [] }; }
+}
+
 async function assertFreshBoot(page, opts) {
   const o = opts || {};
   const p = await page.evaluate(() => {

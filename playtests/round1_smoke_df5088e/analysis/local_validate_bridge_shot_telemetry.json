@@ -1,0 +1,198 @@
+{
+  "scenario": "bridge_shot",
+  "ok": true,
+  "url": "http://127.0.0.1:4617/?nosave=1",
+  "viewport": "1280x720",
+  "landmark": {
+    "riverBridgeE": [
+      40,
+      -6
+    ],
+    "river_note": "channel runs just west of x=42 at z=-6; RIVER_WIDTH 9"
+  },
+  "b8_adjudication": {
+    "hint": "SUSPECTED_B8_PERSISTS",
+    "reason": "every sampled band is green-dominant (g>b) with no blue water sheen — crossing reads as land",
+    "shot_to_look_at": "bridge_water_side.jpg",
+    "baseline_shot": "playtests/director_baseline/04_east_bridge.jpg",
+    "bands_water_side": {
+      "full": {
+        "mean": 0.239,
+        "std": 0.107,
+        "min": 0,
+        "max": 1,
+        "spread": 1
+      },
+      "top": {
+        "r": 0.319,
+        "g": 0.345,
+        "b": 0.197,
+        "std": 0.108,
+        "blue_minus_green": -0.148
+      },
+      "middle": {
+        "r": 0.233,
+        "g": 0.234,
+        "b": 0.112,
+        "std": 0.072,
+        "blue_minus_green": -0.121
+      },
+      "bottom": {
+        "r": 0.138,
+        "g": 0.181,
+        "b": 0.064,
+        "std": 0.076,
+        "blue_minus_green": -0.117
+      }
+    }
+  },
+  "boot_isolation_reason": "nosave=1 honoured; no #save-prompt",
+  "save_isolation": "enforced",
+  "sentinels": "present-and-empty",
+  "sentinel_rows": [],
+  "sentinel_gaps": [],
+  "checks": {
+    "water_side_screenshot": true,
+    "wide_screenshot": true,
+    "zero_page_errors": true,
+    "zero_console_errors": true
+  },
+  "drive": [
+    {
+      "what": "boot_to_play",
+      "ok": true,
+      "info": {
+        "phase": "play"
+      }
+    },
+    {
+      "what": "webgl2",
+      "ok": true,
+      "info": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    {
+      "what": "b8_heuristic",
+      "ok": true,
+      "info": {
+        "hint": "SUSPECTED_B8_PERSISTS",
+        "reason": "every sampled band is green-dominant (g>b) with no blue water sheen — crossing reads as land"
+      }
+    }
+  ],
+  "screenshots": [
+    {
+      "at": "from_w_bank_across",
+      "file": "bridge_water_side.jpg",
+      "exists": true,
+      "bytes": 192636,
+      "bands": {
+        "full": {
+          "mean": 0.239,
+          "std": 0.107,
+          "min": 0,
+          "max": 1,
+          "spread": 1
+        },
+        "top": {
+          "r": 0.319,
+          "g": 0.345,
+          "b": 0.197,
+          "std": 0.108,
+          "blue_minus_green": -0.148
+        },
+        "middle": {
+          "r": 0.233,
+          "g": 0.234,
+          "b": 0.112,
+          "std": 0.072,
+          "blue_minus_green": -0.121
+        },
+        "bottom": {
+          "r": 0.138,
+          "g": 0.181,
+          "b": 0.064,
+          "std": 0.076,
+          "blue_minus_green": -0.117
+        }
+      }
+    },
+    {
+      "at": "from_s_looking_north",
+      "file": "bridge_along.jpg",
+      "exists": true,
+      "bytes": 196043,
+      "bands": {
+        "full": {
+          "mean": 0.211,
+          "std": 0.121,
+          "min": 0,
+          "max": 1,
+          "spread": 1
+        },
+        "top": {
+          "r": 0.296,
+          "g": 0.313,
+          "b": 0.203,
+          "std": 0.153,
+          "blue_minus_green": -0.11
+        },
+        "middle": {
+          "r": 0.161,
+          "g": 0.187,
+          "b": 0.091,
+          "std": 0.051,
+          "blue_minus_green": -0.096
+        },
+        "bottom": {
+          "r": 0.147,
+          "g": 0.165,
+          "b": 0.095,
+          "std": 0.08,
+          "blue_minus_green": -0.07
+        }
+      }
+    },
+    {
+      "at": "from_e_road_wide",
+      "file": "bridge_wide.jpg",
+      "exists": true,
+      "bytes": 182951,
+      "bands": {
+        "full": {
+          "mean": 0.276,
+          "std": 0.167,
+          "min": 0,
+          "max": 1,
+          "spread": 1
+        },
+        "top": {
+          "r": 0.437,
+          "g": 0.443,
+          "b": 0.363,
+          "std": 0.205,
+          "blue_minus_green": -0.08
+        },
+        "middle": {
+          "r": 0.184,
+          "g": 0.225,
+          "b": 0.103,
+          "std": 0.05,
+          "blue_minus_green": -0.123
+        },
+        "bottom": {
+          "r": 0.146,
+          "g": 0.206,
+          "b": 0.071,
+          "std": 0.08,
+          "blue_minus_green": -0.135
+        }
+      }
+    }
+  ],
+  "webgl_renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "page_errors": [],
+  "page_error_count": 0,
+  "console_errors": [],
+  "console_error_count": 0,
+  "total_s": 21.4
+}

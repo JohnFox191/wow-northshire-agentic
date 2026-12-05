@@ -151,13 +151,27 @@ def main() -> int:
                     vids.append(probe_video(tgt))
             err = r.get("error")
             verdict = "PASS" if r.get("ok") else "FAIL"
+            # Failure attribution is DERIVED, never defaulted. A bare FAIL in a QA table is
+            # read downstream as "the game is broken", so a scenario that THREW its own code,
+            # or never reached a page, must not inherit "game". Two rows at df5088e were
+            # labelled game by the previous version of this file and they were my bug: the
+            # ReferenceError lived in the scenario TELEMETRY, not in the fleet row's error.
+            evidence = " ".join(str(x) for x in (err, (boot or {}).get("error")) if x).lower()
             reason_class = "game"
-            if err:
-                e = str(err).lower()
-                if "npm install" in e or "connection refused" in e or "conflict" in e or "timeout" in e:
+            if evidence:
+                e = evidence
+                if ("npm install" in e or "connection refused" in e or "conflict" in e
+                        or "timeout" in e or "sandbox" in e or "provision" in e):
                     reason_class = "fleet"
+                elif ("referenceerror" in e or "typeerror" in e or "syntaxerror" in e
+                      or "is not defined" in e or "before initialization" in e):
+                    reason_class = "harness (scenario code threw)"
                 elif "assertionerror" in e or "oracle" in e:
                     reason_class = "game"
+            elif not boot:
+                # no error string AND no telemetry at all: the scenario never rendered, so it
+                # has no game verdict to give and cannot be blamed on the game.
+                reason_class = "fleet (no telemetry produced)"
             rows.append({
                 "wave": label, "sha": shas.get(label), "scenario": scenario,
                 "verdict": verdict, "duration_s": r.get("duration_s"),
@@ -188,7 +202,10 @@ def main() -> int:
         "n_fail": sum(1 for r in rows if r["verdict"] == "FAIL"),
         "save_isolation_values": sorted({r["save_isolation"] for r in rows}),
         "videos": [v for _, v in vids],
-        "video_gate_ok": bool(vids) and not bad_vids,
+        # Three-valued on purpose. A wave with no video scenario is NOT a failed video gate:
+        # reporting False there invites someone to "fix" a gate that never applied, and the
+        # Round-1 gate (>=1 genuine playtest.mp4) is satisfied in the round1_interim wave.
+        "video_gate": ("fail" if bad_vids else "pass" if vids else "n/a (no video scenario in this wave)"),
         "bad_videos": bad_vids, "undersized_shots": bad_imgs,
         "rows": rows,
     }
@@ -196,7 +213,7 @@ def main() -> int:
         Path(a.json_out).write_text(json.dumps(summary, indent=2))
 
     print(f"rows={summary['n_rows']} pass={summary['n_pass']} fail={summary['n_fail']}")
-    print(f"videos={len(vids)} video_gate_ok={summary['video_gate_ok']}")
+    print(f"videos={len(vids)} video_gate={summary['video_gate']}")
     for s, v in vids:
         print(f"  {s}: {v['file']} {v['codec']}/{v['pix_fmt']} {v['mb']}MB frames={v['frames']} dur={v['duration_s']}s -> {'OK' if (v['h264'] and v['yuv420p'] and v['under_15mb']) else 'NOT-DELIVERABLE'}")
     if bad_imgs:

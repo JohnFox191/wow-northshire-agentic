@@ -1,0 +1,214 @@
+{
+ "selftest": {
+  "planted_12px": {
+   "expect_fundamental_px": 24.0,
+   "recovered_px": 23.9,
+   "strength_planted": 3146.59,
+   "strength_noise_only": 283.96,
+   "passes": true
+  },
+  "planted_20px": {
+   "expect_fundamental_px": 40.0,
+   "recovered_px": 41.0,
+   "strength_planted": 2089.66,
+   "strength_noise_only": 283.96,
+   "passes": true
+  },
+  "planted_34px": {
+   "expect_fundamental_px": 68.0,
+   "recovered_px": 66.2,
+   "strength_planted": 2688.63,
+   "strength_noise_only": 283.96,
+   "passes": true
+  }
+ },
+ "calibrated": true,
+ "rows": [
+  {
+   "file": "/tmp/opencode/qa-fleet-interim/director_shots/playtests/director_post_merge/01_spawn_vista.jpg",
+   "label": "01_spawn_vista.jpg",
+   "ground": {
+    "crop": "860x180",
+    "label": "ground",
+    "std": 22.376,
+    "peak_wavelength_px": 36.0,
+    "periodicity_strength": 38.34,
+    "directional_contrast_at_peak": 7.84
+   },
+   "ground_phase_surrogate": {
+    "crop": "860x180",
+    "label": "ground_phase_randomised",
+    "std": 21.904,
+    "peak_wavelength_px": 36.0,
+    "periodicity_strength": 28.86,
+    "directional_contrast_at_peak": 5.9
+   },
+   "sky_control": {
+    "crop": "860x110",
+    "label": "crop",
+    "std": 39.818,
+    "peak_wavelength_px": 55.0,
+    "periodicity_strength": 38.04,
+    "directional_contrast_at_peak": 2.75
+   },
+   "ground_over_sky": 1.01,
+   "ground_over_blur": 1.33,
+   "verdict": "no significant ground lattice"
+  },
+  {
+   "file": "/tmp/opencode/qa-fleet-interim/director_shots/playtests/director_post_merge/02_abbey_plaza.jpg",
+   "label": "02_abbey_plaza.jpg",
+   "ground": {
+    "crop": "860x180",
+    "label": "ground",
+    "std": 36.02,
+    "peak_wavelength_px": 35.9,
+    "periodicity_strength": 45.75,
+    "directional_contrast_at_peak": 7.65
+   },
+   "ground_phase_surrogate": {
+    "crop": "860x180",
+    "label": "ground_phase_randomised",
+    "std": 34.864,
+    "peak_wavelength_px": 35.9,
+    "periodicity_strength": 45.75,
+    "directional_contrast_at_peak": 7.65
+   },
+   "sky_control": {
+    "crop": "860x110",
+    "label": "crop",
+    "std": 4.346,
+    "peak_wavelength_px": 54.6,
+    "periodicity_strength": 54.59,
+    "directional_contrast_at_peak": 1.91
+   },
+   "ground_over_sky": 0.84,
+   "ground_over_blur": 1.0,
+   "verdict": "no significant ground lattice"
+  },
+  {
+   "file": "/tmp/opencode/qa-fleet-interim/director_shots/playtests/director_post_merge/05_mine_entrance.jpg",
+   "label": "05_mine_entrance.jpg",
+   "ground": {
+    "crop": "860x180",
+    "label": "ground",
+    "std": 26.426,
+    "peak_wavelength_px": 22.5,
+    "periodicity_strength": 26.56,
+    "directional_contrast_at_peak": 10.82
+   },
+   "ground_phase_surrogate": {
+    "crop": "860x180",
+    "label": "ground_phase_randomised",
+    "std": 25.865,
+    "peak_wavelength_px": 22.5,
+    "periodicity_strength": 23.51,
+    "directional_contrast_at_peak": 9.58
+   },
+   "sky_control": {
+    "crop": "860x110",
+    "label": "crop",
+    "std": 6.68,
+    "peak_wavelength_px": 11.0,
+    "periodicity_strength": 34.12,
+    "directional_contrast_at_peak": 26.72
+   },
+   "ground_over_sky": 0.78,
+   "ground_over_blur": 1.13,
+   "verdict": "no significant ground lattice"
+  },
+  {
+   "file": "playtests/round1_interim/after_ffd78fc/abbey_plaza/abbey_plaza_hero.jpg",
+   "label": "abbey_plaza_hero.jpg",
+   "ground": {
+    "crop": "860x180",
+    "label": "ground",
+    "std": 31.887,
+    "peak_wavelength_px": 13.8,
+    "periodicity_strength": 36.98,
+    "directional_contrast_at_peak": 20.62
+   },
+   "ground_phase_surrogate": {
+    "crop": "860x180",
+    "label": "ground_phase_randomised",
+    "std": 31.239,
+    "peak_wavelength_px": 13.8,
+    "periodicity_strength": 26.33,
+    "directional_contrast_at_peak": 14.66
+   },
+   "sky_control": {
+    "crop": "860x110",
+    "label": "crop",
+    "std": 29.984,
+    "peak_wavelength_px": 54.9,
+    "periodicity_strength": 30.27,
+    "directional_contrast_at_peak": 2.48
+   },
+   "ground_over_sky": 1.22,
+   "ground_over_blur": 1.4,
+   "verdict": "no significant ground lattice"
+  },
+  {
+   "file": "playtests/round1_interim/after_ffd78fc/mine_interior/mine_interior.jpg",
+   "label": "mine_interior.jpg",
+   "ground": {
+    "crop": "860x180",
+    "label": "ground",
+    "std": 21.722,
+    "peak_wavelength_px": 15.0,
+    "periodicity_strength": 29.68,
+    "directional_contrast_at_peak": 16.26
+   },
+   "ground_phase_surrogate": {
+    "crop": "860x180",
+    "label": "ground_phase_randomised",
+    "std": 20.915,
+    "peak_wavelength_px": 15.0,
+    "periodicity_strength": 29.25,
+    "directional_contrast_at_peak": 16.27
+   },
+   "sky_control": {
+    "crop": "860x110",
+    "label": "crop",
+    "std": 5.454,
+    "peak_wavelength_px": 55.0,
+    "periodicity_strength": 43.53,
+    "directional_contrast_at_peak": 1.6
+   },
+   "ground_over_sky": 0.68,
+   "ground_over_blur": 1.01,
+   "verdict": "no significant ground lattice"
+  },
+  {
+   "file": "playtests/round1_interim/after_ffd78fc/video_spawn/spawn_vista_01.jpg",
+   "label": "spawn_vista_01.jpg",
+   "ground": {
+    "crop": "860x180",
+    "label": "ground",
+    "std": 21.001,
+    "peak_wavelength_px": 36.0,
+    "periodicity_strength": 28.06,
+    "directional_contrast_at_peak": 5.21
+   },
+   "ground_phase_surrogate": {
+    "crop": "860x180",
+    "label": "ground_phase_randomised",
+    "std": 20.546,
+    "peak_wavelength_px": 36.0,
+    "periodicity_strength": 28.08,
+    "directional_contrast_at_peak": 5.21
+   },
+   "sky_control": {
+    "crop": "860x110",
+    "label": "crop",
+    "std": 43.919,
+    "peak_wavelength_px": 53.3,
+    "periodicity_strength": 34.05,
+    "directional_contrast_at_peak": 1.96
+   },
+   "ground_over_sky": 0.82,
+   "ground_over_blur": 1.0,
+   "verdict": "no significant ground lattice"
+  }
+ ]
+}

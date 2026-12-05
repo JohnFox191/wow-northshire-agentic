@@ -311,6 +311,26 @@ class Pipeline:
             # cache, which is why a plain rm-rf-node_modules retry kept re-crashing).
             # --prefer-offline dropped: the warm snapshot caches APT, not this
             # project's npm deps, so it never hits and only added a failure mode.
+            #
+            # CORRECTION (same day, own control run): I used to call this crash
+            # "partly contention-driven". A sequential `--parallel 1` re-run on the
+            # PRE-FIX tooling still failed 4/4 attempts at 380.6 s, so contention is
+            # NOT the cause — the 8-wide burst EXPOSED a property of the warm
+            # snapshot's npm state. Consequence: the staggered sleep below is a
+            # registry courtesy, not a fix, and the thing that actually works is
+            # accept-on-vite-presence + cache clean between attempts.
+            #
+            # FLEET-2 is only PARTIALLY fixed and the failure mode is still expensive:
+            # two sandboxes logged attempts 1/4..4/4 with exit=1 vite=no and burned
+            # 791.0 s and 726.0 s of install wall before raising. Accept-on-vite cannot
+            # synthesise a tree npm never wrote. So: a hard INSTALL_DEADLINE_S budget
+            # (default 420 s) makes a poisoned replica fail EARLY, which is what the
+            # fleet wants anyway — the correct response to a poisoned sandbox is to
+            # re-queue that scenario under a FRESH NAME (per-name/replica state, proven
+            # in wave 3), not to keep grinding the same one.
+            install_cap = float(os.environ.get("INSTALL_DEADLINE_S", "420"))
+            install_t0 = time.time()
+
             def _present(check: str, flag: str) -> bool:
                 return flag in (self.sb.process.exec(check, cwd="/app", timeout=30).result or "")
 
@@ -322,21 +342,31 @@ class Pipeline:
             vite_present = ("test -f /app/node_modules/.bin/vite && echo VITE_OK", "VITE_OK")
             have = _present(*vite_present)
             last_exit = None
+            attempts_used = 0
             for attempt in range(1, 5):
                 if have:
                     break
+                spent = time.time() - install_t0
+                if attempt > 1 and spent > install_cap:
+                    raise RuntimeError(
+                        f"npm install abandoned after {attempt - 1} attempt(s) at {spent:.1f} s wall "
+                        f"(INSTALL_DEADLINE_S={install_cap:.0f}): last npm exit {last_exit}, vite absent. "
+                        f"FLEET-2: treat as a poisoned sandbox replica — re-queue this scenario under a "
+                        f"FRESH SANDBOX NAME rather than retrying this one.")
                 if attempt > 1:  # clean the poisoned cache + partial tree, then desync
                     self.run("npm cache clean --force >/dev/null 2>&1 || true; "
                              "rm -rf /app/node_modules", step_timeout=120, check=False)
-                    # small staggered sleep so a fleet doesn't hammer the registry
-                    # on the same retry tick (this crash is partly contention-driven)
+                    # courtesy backoff so a fleet doesn't hammer the registry on the
+                    # same retry tick — NOT the fix (see the correction above)
                     self.run(f"sleep {attempt * 2}", step_timeout=30, check=False)
+                attempts_used = attempt
                 last_exit = _npm("npm install --no-audit --no-fund --no-progress --no-optional", 300)
                 have = _present(*vite_present)
-                log(f"[install] npm attempt {attempt}/4: exit={last_exit} vite={'yes' if have else 'no'}")
+                log(f"[install] npm attempt {attempt}/4: exit={last_exit} vite={'yes' if have else 'no'} "
+                    f"elapsed={time.time() - install_t0:.1f}s")
             if not have:
-                raise RuntimeError(f"npm install never produced node_modules/.bin/vite after 4 attempts "
-                                   f"(last npm exit {last_exit})")
+                raise RuntimeError(f"npm install never produced node_modules/.bin/vite after {attempts_used} "
+                                   f"attempts ({time.time() - install_t0:.1f} s wall, last npm exit {last_exit})")
 
             # playwright-core (no-save) — same accept-on-presence + retry pattern.
             pw_present = ("test -d /app/node_modules/playwright-core && echo PW_OK", "PW_OK")

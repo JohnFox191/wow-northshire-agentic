@@ -1,0 +1,6 @@
+[
+  { "name": "qa-day-v-abbey2",  "scenario": "abbey_plaza", "src": "/tmp/opencode/qa-fleet-interim/src_df5088e", "out": "abbey_plaza",   "budget": "14m", "scenario_timeout": 380 },
+  { "name": "qa-day-v-bridge2", "scenario": "bridge_shot",  "src": "/tmp/opencode/qa-fleet-interim/src_df5088e", "out": "bridge_shot",   "budget": "14m", "scenario_timeout": 380 },
+  { "name": "qa-day-v-perf2",   "scenario": "perf_locked",  "src": "/tmp/opencode/qa-fleet-interim/src_df5088e", "out": "perf_locked",   "budget": "20m", "scenario_timeout": 660 },
+  { "name": "qa-day-v-boot2",   "scenario": "boot",         "src": "/tmp/opencode/qa-fleet-interim/src_df5088e", "out": "boot",          "budget": "12m", "scenario_timeout": 300 }
+]

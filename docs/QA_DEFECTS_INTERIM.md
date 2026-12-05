@@ -2,8 +2,12 @@
 
 Companion to `docs/QA_FLEET_INTERIM.md`. Every row here is a **measurement with an artifact**, not an
 impression. `B<n>` references are canonical (`docs/BASELINE_DIRECTOR_CHECK.md`, Director-assigned only);
-genuinely-new items are **candidates described in one line** for the Director to append as B28+, never
-self-numbered. Fleet bugs are kept in `QA_FLEET_INTERIM.md` §5 under `FLEET-*` and are **not** game defects.
+genuinely-new items were **candidates described in one line** for the Director to number, never
+self-numbered. **He has since assigned them** (`docs/REVIEW_ROUND_1.md` §4 on `main`): **B28** negative
+`game.time` seed · **B29** corpse loot emits no `loot.acquired` · **B30** mine checkerboard ·
+**B31** mine black void cube · **B32** indoor floating quest marker · **B33** the shared polka-dot ground
+artefact. This file keeps its Round-1 measurements frozen and only relabels those references; the
+`df5088e` re-measurement of all of them lives in **`docs/QA_SMOKE_DF5088E.md`**. Fleet bugs are kept in `QA_FLEET_INTERIM.md` §5 under `FLEET-*` and are **not** game defects.
 
 Attribution legend: **game** = the shipped code is wrong · **fleet** = my harness/sandbox failed ·
 **harness** = an oracle/contract measurement problem.
@@ -47,9 +51,10 @@ Attribution legend: **game** = the shipped code is wrong · **fleet** = my harne
 - **Evidence:** `before_e1d91d2/abbey_plaza/*.jpg`, `after_ffd78fc/abbey_plaza/*.jpg` (hero, wide, shipped),
   `telemetry.json` → `b2_adjudication` (**treat as refuted**); `report_interim_b.json`.
 
-### New visual defects observed in the mine chamber at `e1d91d2` (candidates for B28+) · attribution **game**
+### New visual defects observed in the mine chamber at `e1d91d2` — now **B30 / B31 / B32** · attribution **game**
 Three findings from Group B's walk-in probe (on foot, `why_the_walk_failed: null`, 6 laborers present) that
-B3's luminance measurement does not capture, sent here as one-line candidates rather than self-numbered:
+B3's luminance measurement does not capture. Submitted unnumbered; the Director has assigned them
+**B30** (raw-terrain checkerboard), **B31** (black void cube), **B32** (floating indoor quest marker):
 1. *Interior walls render as a **checkerboard of raw terrain tiles*** — atlas/UV correctness did not finish
    the job; evidence `before_e1d91d2/mine_interior/mine_interior.jpg`, `mine_portal_close.jpg`.
 2. *A **black void cube** is visible inside the chamber* — an untextured/zero-material box;
@@ -81,7 +86,7 @@ B3's luminance measurement does not capture, sent here as one-line candidates ra
   blank-disc symptom did **not** reproduce at `ffd78fc`.
 - **But:** `game.time` still reads **−0.4285 s** immediately after phase `play`, and the minimap needed
   **4594 ms `wall`** to first paint after the boot card dismissed.
-- **Candidate for the Director (this lane's tag QA-FLEET-1):** *severity P3, area core loop seeding —
+- **Now B28** (Director-assigned; he filed it P2, my measurement suggested P3) — *area core loop seeding —
   `game.time` is negative right after `play` even though `dt` is clamped `>= 0`; the clamp fixes the frame
   delta but not the accumulated seed, so anything that integrates or gates on absolute `game.time` near boot
   still sees a negative value. Evidence: `playtests/round1_interim/after_ffd78fc/hud_suite/telemetry.json`
@@ -126,7 +131,7 @@ B3's luminance measurement does not capture, sent here as one-line candidates ra
   going to pick one silently: either corpse loot legitimately grants money only (in which case
   `loot.acquired` is simply not the right event for this interaction), or the loot event is missing from
   this path, which is a bus-coverage gap rather than a lying one.
-- **Candidate for the Director (tag QA-FLEET-2):** *severity P2, area loot bus coverage — looting a corpse
+- **Now B29** (Director-assigned, **P1** — he rated it above my P3/P2 suggestion) — *area loot bus coverage — looting a corpse
   produces money and opens the loot window but emits no `loot.acquired` and adds nothing to the bag; any
   quest or telemetry oracle that waits on that event will stall or silently under-count. Evidence:
   `playtests/round1_interim/before_e1d91d2/loot/telemetry.json` (`loot_events`, `checks`),
@@ -172,3 +177,17 @@ trusting a scenario's own `ok` flag:
   and `playtests/round1_interim/before_after.jpg` (3 defect pairs, 860×801, 232 KB), both built with an
   explicit `-font DejaVu-Sans` because the container has ImageMagick 6 and no default font path.
 - **Teardown:** see `QA_FLEET_INTERIM.md` §6.
+
+---
+
+## 4. Reference note added after the Director's numbering pass
+
+`B33` (the shared polka-dot ground artefact at the Abbey courtyard and the mine yard) is **not**
+measured in this file — it was confirmed visually by the Director on his own post-merge shots.
+`docs/QA_SMOKE_DF5088E.md` §5.2 records the oracle this lane built for it (`tools/qa/dot_pattern.py`,
+self-tested against planted lattices, plus HUD-free `tools/qa/ground_probe.cjs` captures at
+`ffd78fc` and `df5088e`), the fact that it **did not** find a periodic lattice in those crops, the
+false positive I refused to report because it landed on HUD/sign lettering, a temporal test that
+found frame instability but no periodic structure, and the recommended decisive test instead: an
+assert on the ground material's texture filtering (`magFilter`/`minFilter`/mipmaps), which is a
+mechanism check rather than a periodicity guess.
