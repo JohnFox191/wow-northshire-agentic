@@ -108,7 +108,7 @@ export const MOB_STATS: Record<MobKind, MobStats> = {
       { item: 'red_burlap_bandana', chance: 1, count: 1 },
       { item: 'kobold_scalp', chance: 0.1, count: 1 },
     ],
-    aggroLine: 'That\'s what ya get!', aggroSfx: 'defias_grunt',
+    aggroLine: 'This land belongs to the Defias Brotherhood now!', aggroSfx: 'defias_grunt',
     kind: 'humanoid',
   },
   garrick_padfoot: {

@@ -179,7 +179,8 @@ export const QUESTS: QuestDef[] = [
     objectives: [{ counter: 'travel:south_gate', text: 'Carry Marshal McBride\'s Documents to Goldshire', need: 1 }],
     xp: 230, rewardMoney: 1200,
     rewardChoices: [
-      it('pikeman_shield'), it('goldshire_jacket'), it('deputies_chainmail'), it('northshire_barrel'),
+      it('pikeman_shield'), it('pikeman_trousers'), it('goldshire_jacket'),
+      it('deputies_chainmail'), it('innkeepers_longstockings'), it('northshire_barrel'),
     ],
     // [A]
     offerText:
