@@ -1,0 +1,1252 @@
+{
+  "scenario": "abbey_gate",
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "startedUtc": "2026-12-05T23:22:04.919Z",
+  "elapsedS": 69,
+  "rows": [
+    {
+      "view": "abbey",
+      "condition": "low:scale=0.65",
+      "hide": null,
+      "servedBundle": "./assets/index-C7Obz-1G.js",
+      "pageBuildSha": "74a7761",
+      "nodressApplied": [],
+      "fps_mean": 4.2,
+      "fps_best": 4.2,
+      "fps_samples": [
+        4.2
+      ],
+      "frame_ms": {
+        "p50": 233.4,
+        "p95": 350,
+        "worst": 366.7,
+        "pctOver250": 40,
+        "n": 20
+      },
+      "tier": "low",
+      "governorFps": 60,
+      "renderScale": 0.65,
+      "buffer": "832x468",
+      "effectiveMpx": 0.39,
+      "far": 260,
+      "lastFrameCalls": 537,
+      "lastFrameTris": 100874,
+      "sceneDraws": 811,
+      "sceneTris": 153707,
+      "byTopLevel": [
+        {
+          "child": "Group",
+          "draws": 420,
+          "tris": 97514,
+          "objects": 560,
+          "instances": 2243
+        },
+        {
+          "child": "Group",
+          "draws": 181,
+          "tris": 26780,
+          "objects": 254,
+          "instances": 181
+        },
+        {
+          "child": "Group",
+          "draws": 90,
+          "tris": 14100,
+          "objects": 119,
+          "instances": 90
+        },
+        {
+          "child": "formaProps",
+          "draws": 80,
+          "tris": 11680,
+          "objects": 96,
+          "instances": 80
+        },
+        {
+          "child": "Group",
+          "draws": 19,
+          "tris": 1312,
+          "objects": 28,
+          "instances": 19
+        },
+        {
+          "child": "Group",
+          "draws": 11,
+          "tris": 1672,
+          "objects": 12,
+          "instances": 11
+        },
+        {
+          "child": "player",
+          "draws": 8,
+          "tris": 568,
+          "objects": 18,
+          "instances": 8
+        },
+        {
+          "child": "Group",
+          "draws": 2,
+          "tris": 81,
+          "objects": 10,
+          "instances": 5
+        }
+      ],
+      "lod": {
+        "terrain": {
+          "cells": 64,
+          "shownCells": 64,
+          "instances": 64,
+          "shownInstances": 0,
+          "draws": 64,
+          "tris": 28800
+        },
+        "oakTrunk": {
+          "cells": 19,
+          "shownCells": 19,
+          "instances": 150,
+          "shownInstances": 150,
+          "draws": 19,
+          "tris": 4200
+        },
+        "oakLimb": {
+          "cells": 19,
+          "shownCells": 12,
+          "instances": 750,
+          "shownInstances": 585,
+          "draws": 12,
+          "tris": 11700
+        },
+        "oakCanopy": {
+          "cells": 19,
+          "shownCells": 19,
+          "instances": 150,
+          "shownInstances": 150,
+          "draws": 19,
+          "tris": 1302
+        },
+        "pineCrown": {
+          "cells": 19,
+          "shownCells": 19,
+          "instances": 210,
+          "shownInstances": 127,
+          "draws": 19,
+          "tris": 1624
+        },
+        "pineTrunk": {
+          "cells": 19,
+          "shownCells": 19,
+          "instances": 210,
+          "shownInstances": 127,
+          "draws": 19,
+          "tris": 3048
+        },
+        "grass": {
+          "cells": 52,
+          "shownCells": 16,
+          "instances": 1700,
+          "shownInstances": 286,
+          "draws": 16,
+          "tris": 1144
+        },
+        "bush": {
+          "cells": 25,
+          "shownCells": 18,
+          "instances": 150,
+          "shownInstances": 65,
+          "draws": 18,
+          "tris": 260
+        },
+        "rock": {
+          "cells": 26,
+          "shownCells": 24,
+          "instances": 150,
+          "shownInstances": 79,
+          "draws": 24,
+          "tris": 6320
+        },
+        "cropRow": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 308,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 0
+        },
+        "props_0": {
+          "cells": 10,
+          "shownCells": 10,
+          "instances": 10,
+          "shownInstances": 0,
+          "draws": 10,
+          "tris": 4788
+        },
+        "props_1": {
+          "cells": 2,
+          "shownCells": 2,
+          "instances": 2,
+          "shownInstances": 0,
+          "draws": 2,
+          "tris": 240
+        },
+        "props_2": {
+          "cells": 9,
+          "shownCells": 9,
+          "instances": 9,
+          "shownInstances": 0,
+          "draws": 9,
+          "tris": 1072
+        },
+        "props_3": {
+          "cells": 5,
+          "shownCells": 5,
+          "instances": 5,
+          "shownInstances": 0,
+          "draws": 5,
+          "tris": 144
+        },
+        "props_4": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 40
+        },
+        "props_5": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 36
+        },
+        "props_6": {
+          "cells": 3,
+          "shownCells": 3,
+          "instances": 3,
+          "shownInstances": 0,
+          "draws": 3,
+          "tris": 276
+        },
+        "props_7": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 12
+        },
+        "props_8": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 12
+        },
+        "props_9": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 12
+        },
+        "props_10": {
+          "cells": 2,
+          "shownCells": 2,
+          "instances": 2,
+          "shownInstances": 0,
+          "draws": 2,
+          "tris": 12
+        },
+        "props_11": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 12
+        }
+      },
+      "coverage": {
+        "coverageTotal": 18.771,
+        "coverageMeshes": 18.333,
+        "coverageInstanced": 0.438,
+        "meshCount": 659,
+        "culled": 193,
+        "instTotal": 1693,
+        "instVisibleEst": 427,
+        "top": [
+          {
+            "name": "bankDressing_0",
+            "layers": 1
+          },
+          {
+            "name": "bankDressing_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_0",
+            "layers": 1
+          },
+          {
+            "name": "abbey_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_2",
+            "layers": 1
+          },
+          {
+            "name": "abbey_12",
+            "layers": 1
+          },
+          {
+            "name": "abbey_16",
+            "layers": 1
+          },
+          {
+            "name": "skyDome",
+            "layers": 1
+          }
+        ]
+      },
+      "screenshot": "gate_abbey_low_0.65.png",
+      "errors": []
+    },
+    {
+      "view": "approach",
+      "condition": "low:scale=0.65",
+      "hide": null,
+      "servedBundle": "./assets/index-C7Obz-1G.js",
+      "pageBuildSha": "74a7761",
+      "nodressApplied": [],
+      "fps_mean": 4,
+      "fps_best": 4,
+      "fps_samples": [
+        4
+      ],
+      "frame_ms": {
+        "p50": 249.9,
+        "p95": 333.4,
+        "worst": 416.6,
+        "pctOver250": 42.1,
+        "n": 19
+      },
+      "tier": "low",
+      "governorFps": 60,
+      "renderScale": 0.65,
+      "buffer": "832x468",
+      "effectiveMpx": 0.39,
+      "far": 260,
+      "lastFrameCalls": 553,
+      "lastFrameTris": 105878,
+      "sceneDraws": 804,
+      "sceneTris": 152733,
+      "byTopLevel": [
+        {
+          "child": "Group",
+          "draws": 413,
+          "tris": 96540,
+          "objects": 560,
+          "instances": 2145
+        },
+        {
+          "child": "Group",
+          "draws": 181,
+          "tris": 26780,
+          "objects": 254,
+          "instances": 181
+        },
+        {
+          "child": "Group",
+          "draws": 90,
+          "tris": 14100,
+          "objects": 119,
+          "instances": 90
+        },
+        {
+          "child": "formaProps",
+          "draws": 80,
+          "tris": 11680,
+          "objects": 96,
+          "instances": 80
+        },
+        {
+          "child": "Group",
+          "draws": 19,
+          "tris": 1312,
+          "objects": 28,
+          "instances": 19
+        },
+        {
+          "child": "Group",
+          "draws": 11,
+          "tris": 1672,
+          "objects": 12,
+          "instances": 11
+        },
+        {
+          "child": "player",
+          "draws": 8,
+          "tris": 568,
+          "objects": 18,
+          "instances": 8
+        },
+        {
+          "child": "Group",
+          "draws": 2,
+          "tris": 81,
+          "objects": 10,
+          "instances": 5
+        }
+      ],
+      "lod": {
+        "terrain": {
+          "cells": 64,
+          "shownCells": 64,
+          "instances": 64,
+          "shownInstances": 0,
+          "draws": 64,
+          "tris": 28800
+        },
+        "oakTrunk": {
+          "cells": 19,
+          "shownCells": 19,
+          "instances": 150,
+          "shownInstances": 150,
+          "draws": 19,
+          "tris": 4200
+        },
+        "oakLimb": {
+          "cells": 19,
+          "shownCells": 11,
+          "instances": 750,
+          "shownInstances": 560,
+          "draws": 11,
+          "tris": 11200
+        },
+        "oakCanopy": {
+          "cells": 19,
+          "shownCells": 19,
+          "instances": 150,
+          "shownInstances": 150,
+          "draws": 19,
+          "tris": 1272
+        },
+        "pineCrown": {
+          "cells": 19,
+          "shownCells": 19,
+          "instances": 210,
+          "shownInstances": 127,
+          "draws": 19,
+          "tris": 1624
+        },
+        "pineTrunk": {
+          "cells": 19,
+          "shownCells": 19,
+          "instances": 210,
+          "shownInstances": 127,
+          "draws": 19,
+          "tris": 3048
+        },
+        "grass": {
+          "cells": 52,
+          "shownCells": 14,
+          "instances": 1700,
+          "shownInstances": 224,
+          "draws": 14,
+          "tris": 896
+        },
+        "bush": {
+          "cells": 25,
+          "shownCells": 16,
+          "instances": 150,
+          "shownInstances": 56,
+          "draws": 16,
+          "tris": 224
+        },
+        "rock": {
+          "cells": 26,
+          "shownCells": 22,
+          "instances": 150,
+          "shownInstances": 77,
+          "draws": 22,
+          "tris": 6160
+        },
+        "cropRow": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 308,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 0
+        },
+        "props_0": {
+          "cells": 10,
+          "shownCells": 10,
+          "instances": 10,
+          "shownInstances": 0,
+          "draws": 10,
+          "tris": 4788
+        },
+        "props_1": {
+          "cells": 2,
+          "shownCells": 2,
+          "instances": 2,
+          "shownInstances": 0,
+          "draws": 2,
+          "tris": 240
+        },
+        "props_2": {
+          "cells": 9,
+          "shownCells": 9,
+          "instances": 9,
+          "shownInstances": 0,
+          "draws": 9,
+          "tris": 1072
+        },
+        "props_3": {
+          "cells": 5,
+          "shownCells": 5,
+          "instances": 5,
+          "shownInstances": 0,
+          "draws": 5,
+          "tris": 144
+        },
+        "props_4": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 40
+        },
+        "props_5": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 36
+        },
+        "props_6": {
+          "cells": 3,
+          "shownCells": 3,
+          "instances": 3,
+          "shownInstances": 0,
+          "draws": 3,
+          "tris": 276
+        },
+        "props_7": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 12
+        },
+        "props_8": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 12
+        },
+        "props_9": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 12
+        },
+        "props_10": {
+          "cells": 2,
+          "shownCells": 2,
+          "instances": 2,
+          "shownInstances": 0,
+          "draws": 2,
+          "tris": 12
+        },
+        "props_11": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 12
+        }
+      },
+      "coverage": {
+        "coverageTotal": 16.3,
+        "coverageMeshes": 15.513,
+        "coverageInstanced": 0.787,
+        "meshCount": 659,
+        "culled": 178,
+        "instTotal": 1657,
+        "instVisibleEst": 531,
+        "top": [
+          {
+            "name": "terrain_-1_0",
+            "layers": 1
+          },
+          {
+            "name": "terrain_0_0",
+            "layers": 1
+          },
+          {
+            "name": "riverWater",
+            "layers": 1
+          },
+          {
+            "name": "bankDressing_0",
+            "layers": 1
+          },
+          {
+            "name": "bankDressing_1",
+            "layers": 1
+          },
+          {
+            "name": "skyDome",
+            "layers": 1
+          },
+          {
+            "name": "vfx.particles",
+            "layers": 1
+          },
+          {
+            "name": "abbey_0",
+            "layers": 0.764
+          }
+        ]
+      },
+      "screenshot": "gate_approach_low_0.65.png",
+      "errors": []
+    },
+    {
+      "view": "abbey",
+      "condition": "adaptive:scale=governor",
+      "hide": null,
+      "servedBundle": "./assets/index-C7Obz-1G.js",
+      "pageBuildSha": "74a7761",
+      "nodressApplied": [],
+      "fps_mean": 6.8,
+      "fps_best": 6.8,
+      "fps_samples": [
+        6.8
+      ],
+      "frame_ms": {
+        "p50": 150,
+        "p95": 216.7,
+        "worst": 216.7,
+        "pctOver250": 0,
+        "n": 33
+      },
+      "tier": "minimal",
+      "governorFps": 8,
+      "renderScale": 0.4,
+      "buffer": "512x288",
+      "effectiveMpx": 0.15,
+      "far": 160,
+      "lastFrameCalls": 475,
+      "lastFrameTris": 86794,
+      "sceneDraws": 811,
+      "sceneTris": 144445,
+      "byTopLevel": [
+        {
+          "child": "Group",
+          "draws": 420,
+          "tris": 88252,
+          "objects": 560,
+          "instances": 1858
+        },
+        {
+          "child": "Group",
+          "draws": 181,
+          "tris": 26780,
+          "objects": 254,
+          "instances": 181
+        },
+        {
+          "child": "Group",
+          "draws": 90,
+          "tris": 14100,
+          "objects": 119,
+          "instances": 90
+        },
+        {
+          "child": "formaProps",
+          "draws": 80,
+          "tris": 11680,
+          "objects": 96,
+          "instances": 80
+        },
+        {
+          "child": "Group",
+          "draws": 19,
+          "tris": 1312,
+          "objects": 28,
+          "instances": 19
+        },
+        {
+          "child": "Group",
+          "draws": 11,
+          "tris": 1672,
+          "objects": 12,
+          "instances": 11
+        },
+        {
+          "child": "player",
+          "draws": 8,
+          "tris": 568,
+          "objects": 18,
+          "instances": 8
+        },
+        {
+          "child": "Group",
+          "draws": 2,
+          "tris": 81,
+          "objects": 10,
+          "instances": 5
+        }
+      ],
+      "lod": {
+        "terrain": {
+          "cells": 64,
+          "shownCells": 64,
+          "instances": 64,
+          "shownInstances": 0,
+          "draws": 64,
+          "tris": 28800
+        },
+        "oakTrunk": {
+          "cells": 19,
+          "shownCells": 19,
+          "instances": 150,
+          "shownInstances": 150,
+          "draws": 19,
+          "tris": 4200
+        },
+        "oakLimb": {
+          "cells": 19,
+          "shownCells": 12,
+          "instances": 750,
+          "shownInstances": 585,
+          "draws": 12,
+          "tris": 11700
+        },
+        "oakCanopy": {
+          "cells": 19,
+          "shownCells": 19,
+          "instances": 150,
+          "shownInstances": 150,
+          "draws": 19,
+          "tris": 1302
+        },
+        "pineCrown": {
+          "cells": 19,
+          "shownCells": 19,
+          "instances": 210,
+          "shownInstances": 66,
+          "draws": 19,
+          "tris": 882
+        },
+        "pineTrunk": {
+          "cells": 19,
+          "shownCells": 19,
+          "instances": 210,
+          "shownInstances": 66,
+          "draws": 19,
+          "tris": 1584
+        },
+        "grass": {
+          "cells": 52,
+          "shownCells": 16,
+          "instances": 1700,
+          "shownInstances": 143,
+          "draws": 16,
+          "tris": 572
+        },
+        "bush": {
+          "cells": 25,
+          "shownCells": 18,
+          "instances": 150,
+          "shownInstances": 24,
+          "draws": 18,
+          "tris": 96
+        },
+        "rock": {
+          "cells": 26,
+          "shownCells": 24,
+          "instances": 150,
+          "shownInstances": 0,
+          "draws": 24,
+          "tris": 0
+        },
+        "cropRow": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 308,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 0
+        },
+        "props_0": {
+          "cells": 10,
+          "shownCells": 10,
+          "instances": 10,
+          "shownInstances": 0,
+          "draws": 10,
+          "tris": 4788
+        },
+        "props_1": {
+          "cells": 2,
+          "shownCells": 2,
+          "instances": 2,
+          "shownInstances": 0,
+          "draws": 2,
+          "tris": 240
+        },
+        "props_2": {
+          "cells": 9,
+          "shownCells": 9,
+          "instances": 9,
+          "shownInstances": 0,
+          "draws": 9,
+          "tris": 1072
+        },
+        "props_3": {
+          "cells": 5,
+          "shownCells": 5,
+          "instances": 5,
+          "shownInstances": 0,
+          "draws": 5,
+          "tris": 144
+        },
+        "props_4": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 40
+        },
+        "props_5": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 36
+        },
+        "props_6": {
+          "cells": 3,
+          "shownCells": 3,
+          "instances": 3,
+          "shownInstances": 0,
+          "draws": 3,
+          "tris": 276
+        },
+        "props_7": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 12
+        },
+        "props_8": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 12
+        },
+        "props_9": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 12
+        },
+        "props_10": {
+          "cells": 2,
+          "shownCells": 2,
+          "instances": 2,
+          "shownInstances": 0,
+          "draws": 2,
+          "tris": 12
+        },
+        "props_11": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 12
+        }
+      },
+      "coverage": {
+        "coverageTotal": 18.66,
+        "coverageMeshes": 18.302,
+        "coverageInstanced": 0.358,
+        "meshCount": 632,
+        "culled": 183,
+        "instTotal": 1480,
+        "instVisibleEst": 358,
+        "top": [
+          {
+            "name": "bankDressing_0",
+            "layers": 1
+          },
+          {
+            "name": "bankDressing_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_0",
+            "layers": 1
+          },
+          {
+            "name": "abbey_1",
+            "layers": 1
+          },
+          {
+            "name": "abbey_2",
+            "layers": 1
+          },
+          {
+            "name": "abbey_12",
+            "layers": 1
+          },
+          {
+            "name": "abbey_16",
+            "layers": 1
+          },
+          {
+            "name": "skyDome",
+            "layers": 1
+          }
+        ]
+      },
+      "screenshot": "gate_abbey_adaptive_gov.png",
+      "errors": []
+    },
+    {
+      "view": "approach",
+      "condition": "adaptive:scale=governor",
+      "hide": null,
+      "servedBundle": "./assets/index-C7Obz-1G.js",
+      "pageBuildSha": "74a7761",
+      "nodressApplied": [],
+      "fps_mean": 8.6,
+      "fps_best": 8.6,
+      "fps_samples": [
+        8.6
+      ],
+      "frame_ms": {
+        "p50": 116.6,
+        "p95": 166.6,
+        "worst": 166.7,
+        "pctOver250": 0,
+        "n": 42
+      },
+      "tier": "minimal",
+      "governorFps": 2,
+      "renderScale": 0.4,
+      "buffer": "512x288",
+      "effectiveMpx": 0.15,
+      "far": 160,
+      "lastFrameCalls": 453,
+      "lastFrameTris": 91084,
+      "sceneDraws": 804,
+      "sceneTris": 152733,
+      "byTopLevel": [
+        {
+          "child": "Group",
+          "draws": 413,
+          "tris": 96540,
+          "objects": 560,
+          "instances": 2145
+        },
+        {
+          "child": "Group",
+          "draws": 181,
+          "tris": 26780,
+          "objects": 254,
+          "instances": 181
+        },
+        {
+          "child": "Group",
+          "draws": 90,
+          "tris": 14100,
+          "objects": 119,
+          "instances": 90
+        },
+        {
+          "child": "formaProps",
+          "draws": 80,
+          "tris": 11680,
+          "objects": 96,
+          "instances": 80
+        },
+        {
+          "child": "Group",
+          "draws": 19,
+          "tris": 1312,
+          "objects": 28,
+          "instances": 19
+        },
+        {
+          "child": "Group",
+          "draws": 11,
+          "tris": 1672,
+          "objects": 12,
+          "instances": 11
+        },
+        {
+          "child": "player",
+          "draws": 8,
+          "tris": 568,
+          "objects": 18,
+          "instances": 8
+        },
+        {
+          "child": "Group",
+          "draws": 2,
+          "tris": 81,
+          "objects": 10,
+          "instances": 5
+        }
+      ],
+      "lod": {
+        "terrain": {
+          "cells": 64,
+          "shownCells": 64,
+          "instances": 64,
+          "shownInstances": 0,
+          "draws": 64,
+          "tris": 28800
+        },
+        "oakTrunk": {
+          "cells": 19,
+          "shownCells": 19,
+          "instances": 150,
+          "shownInstances": 150,
+          "draws": 19,
+          "tris": 4200
+        },
+        "oakLimb": {
+          "cells": 19,
+          "shownCells": 11,
+          "instances": 750,
+          "shownInstances": 560,
+          "draws": 11,
+          "tris": 11200
+        },
+        "oakCanopy": {
+          "cells": 19,
+          "shownCells": 19,
+          "instances": 150,
+          "shownInstances": 150,
+          "draws": 19,
+          "tris": 1272
+        },
+        "pineCrown": {
+          "cells": 19,
+          "shownCells": 19,
+          "instances": 210,
+          "shownInstances": 127,
+          "draws": 19,
+          "tris": 1624
+        },
+        "pineTrunk": {
+          "cells": 19,
+          "shownCells": 19,
+          "instances": 210,
+          "shownInstances": 127,
+          "draws": 19,
+          "tris": 3048
+        },
+        "grass": {
+          "cells": 52,
+          "shownCells": 14,
+          "instances": 1700,
+          "shownInstances": 224,
+          "draws": 14,
+          "tris": 896
+        },
+        "bush": {
+          "cells": 25,
+          "shownCells": 16,
+          "instances": 150,
+          "shownInstances": 56,
+          "draws": 16,
+          "tris": 224
+        },
+        "rock": {
+          "cells": 26,
+          "shownCells": 22,
+          "instances": 150,
+          "shownInstances": 77,
+          "draws": 22,
+          "tris": 6160
+        },
+        "cropRow": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 308,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 0
+        },
+        "props_0": {
+          "cells": 10,
+          "shownCells": 10,
+          "instances": 10,
+          "shownInstances": 0,
+          "draws": 10,
+          "tris": 4788
+        },
+        "props_1": {
+          "cells": 2,
+          "shownCells": 2,
+          "instances": 2,
+          "shownInstances": 0,
+          "draws": 2,
+          "tris": 240
+        },
+        "props_2": {
+          "cells": 9,
+          "shownCells": 9,
+          "instances": 9,
+          "shownInstances": 0,
+          "draws": 9,
+          "tris": 1072
+        },
+        "props_3": {
+          "cells": 5,
+          "shownCells": 5,
+          "instances": 5,
+          "shownInstances": 0,
+          "draws": 5,
+          "tris": 144
+        },
+        "props_4": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 40
+        },
+        "props_5": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 36
+        },
+        "props_6": {
+          "cells": 3,
+          "shownCells": 3,
+          "instances": 3,
+          "shownInstances": 0,
+          "draws": 3,
+          "tris": 276
+        },
+        "props_7": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 12
+        },
+        "props_8": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 12
+        },
+        "props_9": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 12
+        },
+        "props_10": {
+          "cells": 2,
+          "shownCells": 2,
+          "instances": 2,
+          "shownInstances": 0,
+          "draws": 2,
+          "tris": 12
+        },
+        "props_11": {
+          "cells": 1,
+          "shownCells": 1,
+          "instances": 1,
+          "shownInstances": 0,
+          "draws": 1,
+          "tris": 12
+        }
+      },
+      "coverage": {
+        "coverageTotal": 16.275,
+        "coverageMeshes": 15.493,
+        "coverageInstanced": 0.782,
+        "meshCount": 632,
+        "culled": 168,
+        "instTotal": 1657,
+        "instVisibleEst": 527,
+        "top": [
+          {
+            "name": "terrain_-1_0",
+            "layers": 1
+          },
+          {
+            "name": "terrain_0_0",
+            "layers": 1
+          },
+          {
+            "name": "riverWater",
+            "layers": 1
+          },
+          {
+            "name": "bankDressing_0",
+            "layers": 1
+          },
+          {
+            "name": "bankDressing_1",
+            "layers": 1
+          },
+          {
+            "name": "skyDome",
+            "layers": 1
+          },
+          {
+            "name": "vfx.particles",
+            "layers": 1
+          },
+          {
+            "name": "abbey_0",
+            "layers": 0.764
+          }
+        ]
+      },
+      "screenshot": "gate_approach_adaptive_gov.png",
+      "errors": []
+    }
+  ]
+}

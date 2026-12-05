@@ -1,0 +1,104 @@
+# perf-abbey-lod — Round 3: cutting the Abbey frame's ROOT draw cost
+
+Task `task_c64eed59b215` · lane branch `perf-abbey-lod` · final head `91a708e` (content commits
+`43f858b` + `ff6a1d9` + tooling `91a708e`) · base `origin/main f658ba7`.
+
+## 1. What was wrong (measured, falsifiable)
+
+`node tools/perf/abbey_gate.cjs "" <out>` with `VIEWS=abbey CONDITIONS='full:1.0'` on the BASE
+dist asserts the served bundle before measuring and reads per-frame submissions. At the Abbey
+gate hero pose (x0 z34, looking at the facade — the view QA recorded 10–25 fps on):
+
+| | base `f658ba7` | lane head | how |
+|---|---|---|---|
+| triangles submitted / frame (`?tier=low&scale=0.65`) | **144 k** | **101 k** | frustum+distance culling, LOD swap, single-winding cards |
+| leaf/grass cards | every quad DUPLICATED (`Kit.twoSided()` under an already-`DoubleSide` material) | single winding, identical pixels | `DrawBudget.crossCards/mergeCards` |
+| valley-wide `InstancedMesh`es | `frustumCulled=false` (union sphere = whole map) → ~2/3 of the foliage rasterised off-frustum | chunked into grid cells, per-cell frustum + distance cull | `chunkInstanced` |
+| terrain | ONE 400×400 m mesh, 28 800 tris, always submitted | 80 m cells, per-cell culled | `chunkMesh` |
+| oak canopy beyond 46 m / pines beyond 46 m | full 4-card + cap geometry | 2 crossed cards (+cap) / single spire: 8→5 and 42→7 tris | per-cell `lo` meshes |
+| oak limbs / grass / bushes / rocks / crops | drawn at any distance | culled at 48 / 42 / 66 / 96 / 140 m | category `cullDist` |
+| tier thinning | `mesh.count = k` keeps the FIRST k instances — empties one end of the map, strips the player's OWN surroundings | keeps near-field full, thins the far band per cell | `densityFrac` |
+
+## 2. Framerate — measured in ONE Daytona sandbox, arms INTERLEAVED (the only trustworthy rig:
+this host drifts ±30 % under a FIXED artifact — same bundle, same pose, 5.7 vs 3.7 fps minutes
+apart, load 100–126 at hour; every local number below is load-stamped instead of hidden).
+
+`tools/perf/daytona_ab.py` (`ab2`), A = base dist (`index-DZO_FiHz.js`), B = lane head
+(`index-BvIl5S-a.js`), 4 vCPU sandbox, arms alternated A,B,A,B, 8 s samples, per-arm bundle
+asserted before every sample:
+
+| pose | condition | A fps | B fps | Δ | arms overlap? |
+|---|---|---|---|---|---|
+| abbey | low · scale 0.65 | 4.1, 4.1 → 4.1 | 4.7, 4.6 → **4.7** | **+14.6 %** | no — separated |
+| approach | low · 0.65 | 4.0, 3.9 → 4.0 | 4.7, 4.7 → **4.7** | **+17.5 %** | no |
+| abbey | full · 1.0 | 2.1, 2.1 → 2.1 | 2.6, 2.6 → **2.6** | **+23.8 %** | no |
+| approach | full · 1.0 | 2.0, 2.0 → 2.0 | 2.8, 2.9 → **2.8** | **+40 %** | no |
+| abbey | adaptive (governor's own choice) | 5.9, 5.7 → 5.8 | 6.7, 6.6 → **6.7** | **+15.5 %** | no |
+| approach | adaptive | 7.4, 8.6 → 8.0 | 9.7, 9.2 → **9.5** | **+18.8 %** | no |
+
+Within-arm spread ≤ 8 %; every arm separated. Raw: `daytona_ab2/ab_results.json` (also
+`/tmp/opencode/abbey-gate/daytona_ab2/`).
+
+**The ≥10 fps-at-0.65 bar is NOT met by this lane alone, and the cost model says no dressing-
+side change can meet it**: the hide-ladder below attributes the Abbey hero frame's fill, and
+the two biggest terms — the Abbey building's own 8.8 layers/px of geometry and the ~44 ms CPU
+floor every frame pays — are outside this lane's files. That is a quantified hand-off
+(`docs/NOTE_ART_LANE_TRIS_BUDGET.md`), not a shrug: the frame got 15–40 % faster, honestly,
+with the look unchanged.
+
+## 3. Where the Abbey frame's cost actually is (hide-ladder, lane head, `?tier=low&scale=0.65`,
+per-frame geometry census — layers/px are exact, not fps noise)
+
+| system | layers/px of 17.5 | fps floor when hidden (local, load ~110 — stamp matters) |
+|---|---|---|
+| **abbey building** | **8.8** | +2 fps under a saturated host |
+| terrain (chunked) | 3.4 | |
+| river + vineyard + mine | 2.4 | |
+| dressing (this lane, post-LOD) | 1.9 (was ~7.2 on main) | |
+| sky dome | 1.0 | |
+| formaProps, roads | ≈ 0 | |
+| everything hideable hidden | 1.16 | 22.5 fps (= ~44 ms/frame CPU floor) |
+
+Read: at scale 0.65 the frame is fill-rate bound on ~17 full-screen alpha/Lambert passes; the
+building alone is half of it. Halving the building's fill (single-winding dome/glass — same
+`gl_FrontFacing` argument as §1 — plus skipping inner roof/wall skins behind opaque outer ones)
+is worth more at this pose than everything else combined. That number, the exact file:line
+sites, and the working single-winding pattern are in the art-lane note.
+
+## 4. Look — same-pose pairs (base left, lane head right)
+
+* `pair_abbey_full.png`, `pair_approach_full.png` — `?tier=full&scale=1.0`, identical content
+  on both arms: **pixel-equivalent** (this is the geometry-equivalence pair).
+* `pair_canopy_full.png` — standing under the nearest oak, camera pitched up into the leaves
+  (`canopy` pose added to the gate probe; tree (17.2,34.7) found in the LIVE scene on both
+  arms — single-winding cards read identically from below, no holes, no dark shell).
+* `pair_abbey_low_0.65.png`, `pair_canopy_low_0.65.png` — tier-low pairs: the ONLY visible
+  differences are (a) wind phase (wind runs on wall-clock, unfixable in a still) and (b) the
+  far-band thinning subset; near-field foliage is denser than base at low tier, by design
+  (base's `count=k` thinning stripped the player's immediate surroundings; `off-props` /
+  `off-cards` isolation pairs are identical between arms).
+* `base_shots/`, `new_shots/`, `final_shots/`, `canopy_new(F)/` — the individual 1280×720
+  frames with their `gate_results.json` (bundle+SHA asserted before each capture).
+
+## 5. Draw-call honesty
+
+Chunking ADDED draw calls at the old cell size and the canopy pose proved it costs real time
+(535 draws / 2.5 fps vs base's 89 / 3.7). Cells were re-budgeted to 90 m (55 m for trees, the
+one category whose culled triangles outweigh the calls): the abbey pose now submits 526 vs
+base's 458 draws for 30 % fewer triangles and the Daytona arms say the net is +15–40 %. A
+cell also never submits both LODs, and per-cell cull distance is additionally bounded by the
+camera's own far plane (the tier governor's `far` tightening now culls geometry too).
+
+## 6. Reproduce
+
+```
+export NODE_PATH=/usr/local/lib/node_modules
+# bundle-asserted gate (serves its OWN dist, refuses before measuring on mismatch):
+SEC=7 SAMPLES=2 EXPECT_SHA=<sha> DIST=dist PORT=4711 VIEWS=abbey,approach \
+  CONDITIONS='adaptive:*;low:0.65;full:1.0' node tools/perf/abbey_gate.cjs "" out/
+# interleaved two-dist A/B, local:
+node tools/perf/abbey_ab.cjs <distA> <distB> out/
+# interleaved two-dist A/B + smoke in ONE Daytona sandbox (protocol-compliant teardown):
+source /root/.daytona_env && python3 tools/perf/daytona_ab.py --base <distA> --new <distB> --out out/
+python3 tools/perf/daytona_ab.py --mode smoke --base <any> --new <dist> --out out/   # gameplay_smoke on the dist
+```
