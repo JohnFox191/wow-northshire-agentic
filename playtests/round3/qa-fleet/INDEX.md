@@ -21,13 +21,33 @@ game-side result.
 
 | # | Lane / head | Player-visible claim | Review file | Status |
 |---|---|---|---|---|
-| P1-1 | `combat-feel-abilities` @ `66741b5` | Every damage / hit-taken / heal number disappears: 4 live `RT.floaters` call sites on main become 1 (`Enemy.ts:418`, the +N XP death floater) and the replacement `src/ui/combatText.ts` is a `does nothing` skeleton | [`docs/QA_ROUND3_REVIEWS/combat-feel-abilities-2026-12-06.md`](../../../docs/QA_ROUND3_REVIEWS/combat-feel-abilities-2026-12-06.md) | **HELD** by Director: sequence after `ccaf-numbers` lands a real `CombatText`. Gate on the lane head: (a) `git grep -n 'RT\.floaters\|CombatText\.' <head> -- src/` shows the four ported sites or floaters routed through `CombatText` with those sites intact, (b) a smoke assertion that a landed hit produces a visible number, (c) before/after still of a kobold hit showing numbers. |
-| P1-2 | `art-forma-characters` @ `82dc498` | Two heads of headwear on every Defias: `gearForMob` sets `bandanaHood:true` for `defias_thug` **and** `garrick_padfoot` while `Enemy.ts` still passes `bandana` to `buildHuman`, so `builders/Human.ts:146-148` draws three procedural boxes (mask y1.60, crown wrap y1.73, tail y1.53) under the un-hidden Forma hood | [`docs/QA_ROUND3_REVIEWS/art-forma-characters-2026-12-06.md`](../../../docs/QA_ROUND3_REVIEWS/art-forma-characters-2026-12-06.md) | Open with owner. Their own kobold crown mount (`CharacterGear.ts:~91`) already shows the `hideOnLoad` fix. |
+| P1-1 **CLOSED at `4dec7c7`** (gate (a) verified by me: `git grep -n 'RT\.floaters' 4dec7c7 -- src/` = 3 lines, none a spawn — `FloatingText.ts:46` registration + 2 comments; `src/ui/combatText.ts` subscribes `combat.hit` :43, `combat.playerHit` :49, `player.healed` :54, `mob.died` :60 + `xp.gained` :66 and spawns on each; registered in `src/feel/FeelHost.ts:57`) | `combat-feel-abilities` @ `66741b5` → `4dec7c7` | Every damage / hit-taken / heal number disappears: 4 live `RT.floaters` call sites on main become 1 (`Enemy.ts:418`, the +N XP death floater) and the replacement `src/ui/combatText.ts` is a `does nothing` skeleton | [`docs/QA_ROUND3_REVIEWS/combat-feel-abilities-2026-12-06.md`](../../../docs/QA_ROUND3_REVIEWS/combat-feel-abilities-2026-12-06.md) | **HELD** by Director: sequence after `ccaf-numbers` lands a real `CombatText`. Gate on the lane head: (a) `git grep -n 'RT\.floaters\|CombatText\.' <head> -- src/` shows the four ported sites or floaters routed through `CombatText` with those sites intact, (b) a smoke assertion that a landed hit produces a visible number, (c) before/after still of a kobold hit showing numbers. |
+| P1-2 **ON MAIN, UNOWNED** (lane worker `ctx_6ec9efc1dd45` is `succeeded`, its mailbox is dead — escalated to the Director for an assignee; `hero-forma-kit` / `npc-forma-kit` / `ccaf-gear` are all still live) | `art-forma-characters` @ `82dc498`, merged at `d0adb46` | Two heads of headwear on every Defias: `gearForMob` sets `bandanaHood:true` for `defias_thug` **and** `garrick_padfoot` while `Enemy.ts` still passes `bandana` to `buildHuman`, so `builders/Human.ts:146-148` draws three procedural boxes (mask y1.60, crown wrap y1.73, tail y1.53) under the un-hidden Forma hood | [`docs/QA_ROUND3_REVIEWS/art-forma-characters-2026-12-06.md`](../../../docs/QA_ROUND3_REVIEWS/art-forma-characters-2026-12-06.md) | Open with owner. Their own kobold crown mount (`CharacterGear.ts:~91`) already shows the `hideOnLoad` fix. |
 
 Measured field the fleet carries for P1-1: `floaters_seen` = max over a few counted rAF frames of
 `document.querySelectorAll('#floaters > *').length` after a landed swing (renderer
 `src/combat/FloatingText.ts`, host `#floaters`, children `.floater`, life 1.35 s).
 Expected ≥ 1 on `origin/main`; `floaters_seen = 0` **is** the damage-feedback regression.
+
+### B38 corpse-loot: what the fleet measured, and where my own causal read was wrong
+
+| Tree | opens / empties / silents of 15 | Note |
+|---|---|---|
+| `f658ba7` (integrated) | **15 / 0 / 0** | First clean sweep on an integrated tree — looked like closure. It was aim luck, see below. |
+| `mine-walk-r3` @ `746313f` | 12 / 0 / **3** | Every silent: canvas-received in-bounds click, `Combat.pick` read the corpse at the same nx/ny, no chat line, no window; real `E` at 2.2 m reopened loot on all 3. |
+| `9c9f845` (lane artifact, screen-centre aimed) | 5 opens / **24 silent of 29** | Deliberate centre aim, router type recorded at the failed pixel: `{"type":"self","id":"player"}` on a corpse 2.9 m away. |
+
+**Root cause (`fix-loot-quests-mine` @ `2733e37`):** `Combat.pick()` tested the hero's own 0.65 m
+torso sphere *first* and returned the moment the ray touched it, and from a third-person follow
+camera the hero is always nearer along the ray than anything in front of him. Any click inside that
+band resolved to self, bandaged twice silently (the old self branch only called `useAbility` when
+charges > 0), then did nothing — so `handleClicks` consumed the queue and `openLoot` never ran.
+**My fleet's "all three silents were mid-fight" correlation was coincidence, not cause**: the defect
+is aim-position dependent, not fight dependent, which is exactly why the 15/15 sweep looked clean.
+The lane fix ports the fix as a depth-ordered candidate pass with self last, a body-size corpse
+volume, travel-based press classification, no silent exits in the corpse path, `E` looting the
+selected corpse, and a gold glimmer over loitable corpses in range. New sweep target: 15/15 with 0
+silent on `2733e37`, plus the empty and out-of-range messages actually appearing.
 
 ### Review flags I refuted rather than forwarded
 
