@@ -16,7 +16,11 @@ export class EventBus {
   emit<E extends EventName>(name: E, payload: BusEvents[E]): void {
     const set = this.map.get(name);
     if (!set) return;
-    for (const cb of set) {
+    // Snapshot iteration (AUDIT P2-1, CI1 re-apply): an emit sees a STABLE listener list. A
+    // handler that subscribes during the emit (QuestSystem accepting a quest while handling
+    // 'quest.accepted') no longer fires twice in one emit, and an unsubscribe can no longer
+    // skip a neighbour. One small array per emit buys determinism for the whole codebase.
+    for (const cb of [...set]) {
       try { (cb as (p: BusEvents[E]) => void)(payload); }
       catch (e) { console.error(`[bus] handler for "${name}" threw:`, e); }
     }
