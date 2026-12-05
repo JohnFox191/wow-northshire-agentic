@@ -90,6 +90,11 @@ async function boot(page, url, errors, pageErrors) {
   await page.goto(url, { waitUntil: 'load', timeout: 90000 });
   await page.waitForFunction(() => !!window.__WOW_DEBUG__, null, { timeout: 90000 });
   const build = await page.evaluate(() => (window.__northshire || {}).build || null);
+  const bundle = await page.evaluate(() => {
+    const s = Array.from(document.querySelectorAll('script[src]'))
+      .map((e) => e.getAttribute('src')).find((u) => /assets\/index-.*\.js$/.test(u || ''));
+    return s ? s.split('/').pop() : null;
+  });
   await page.waitForTimeout(400);
   for (let i = 0; i < 8; i++) {
     const gone = await page.evaluate(() => {
@@ -109,7 +114,7 @@ async function boot(page, url, errors, pageErrors) {
   }
   await page.waitForTimeout(1400);
   const st = await page.evaluate(READ);
-  return { build, cleared: !st.modal, phase: st.phase };
+  return { build, bundle, cleared: !st.modal, phase: st.phase };
 }
 
 /** Fixed fight anchor, shared by both arms (the second arm inherits the first arm's coordinates). */
@@ -318,6 +323,17 @@ async function fight(page, snap, opts) {
   });
   await probeCtx.close();
   if (!gl) throw new Error('WebGL2 unavailable — environment failure, no evidence from this run is valid');
+  // The whole A/B is only honest if I can name the bytes both arms ran. The pipeline archives git
+  // HEAD but has no .git in the sandbox, so the baked SHA comes out 'unknown' unless the launcher
+  // exports BUILD_SHA — refuse rather than report an artifact I cannot identify.
+  const EXPECT_SHA = (process.env.EXPECT_BUILD_SHA || '').trim();
+  if (!bA.build || bA.build === 'unknown') {
+    throw new Error(`served artifact does not self-identify (build="${bA.build}" bundle=${bA.bundle}); `
+      + 'run the pipeline with EXPECT_BUILD_SHA/BUILD_SHA exported');
+  }
+  if (EXPECT_SHA && bA.build !== EXPECT_SHA) {
+    throw new Error(`served build ${bA.build} != tested HEAD ${EXPECT_SHA}`);
+  }
 
   const fpsSamples = [];
 
@@ -414,7 +430,10 @@ async function fight(page, snap, opts) {
     url: URL0,
     buildCommit: bA.build,
     buildCommitJuiceOff: bB.build,
-    sameArtifactBothArms: !!(bA.build && bA.build === bB.build),
+    sameArtifactBothArms: !!(bA.build && bA.build === bB.build && bA.bundle && bA.bundle === bB.bundle),
+    servedBundle: bA.bundle, servedBundleJuiceOff: bB.bundle,
+    bundleIdentityAsserted: !!(bA.bundle && bA.bundle === bB.bundle && bA.build && bA.build !== 'unknown'),
+    expectedBuildSha: EXPECT_SHA || null,
     bootCardsCleared: { after: bA.cleared, before: bB.cleared },
     webglRenderer: gl,
     viewport: '1280x720',
@@ -433,6 +452,7 @@ async function fight(page, snap, opts) {
   fs.writeFileSync(path.join(ART, 'telemetry.json'), JSON.stringify(tele, null, 2));
   console.log(JSON.stringify({
     ok: true, build: bA.build, sameArtifact: tele.sameArtifactBothArms,
+    bundle: bA.bundle, buildIdentity: bA.build !== 'unknown',
     renderer: String(gl).slice(0, 64),
     after: Object.keys(resA.done), before: Object.keys(resB.done),
     castsAfter: feelA.casts, telegraphsAfter: feelA.telegraphs, impactsAfter: feelA.impacts,
@@ -441,6 +461,9 @@ async function fight(page, snap, opts) {
       casts: feelB.casts, telegraphs: feelB.telegraphs, impacts: feelB.impacts, trail: feelB.trailSamples,
     },
     video: video && { fps: video.framerateUsed, frames: video.framesCaptured, seconds: video.captureSeconds, bytes: video.bytes },
+    bundleAfter: bA.bundle, bundleBefore: bB.bundle,
+    bundleIdentityAsserted: !!(bA.bundle && bA.bundle === bB.bundle && bA.build && bA.build !== 'unknown'),
+    expectedBuildSha: EXPECT_SHA || null,
     fpsMedianAfter: tele.fpsMedianAfter, consoleErrors: errors.length, pageErrors: pageErrors.length,
   }));
 })().catch((e) => {
