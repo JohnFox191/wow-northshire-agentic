@@ -989,6 +989,74 @@ had printed. Evidence files are rotated from now on, never deleted.
 death tail is pursuers that economy creates. What is left is a balance ruling on H-10, which is the Director's
 to make, not mine.
 
+## 11j. Spawn-band audit — every NPC and mob spawn asked of the world's own predicate
+
+Forwarded from `fix-camera-collision-ui` (merged `f658ba7`): the terrace garden walls / south parapet / gate
+posts are now **solid in `World.isWalkable`** (`World.ts:368-382`, a fine `solidBands` test in front of the 2 m
+nav grid, because "the 2 m nav grid cannot express a 0.7 m wall"), NPC `trainee1` sits in the nave-wall nav
+cell, and I was asked to re-check this lane's spawn table against the new bands. Re-pulled `origin/main`
+(explicitly `origin/main`, per the base-hygiene broadcast — the local `main` ref is stale) and audited.
+
+The instrument is `spawn_band_audit.cjs`, and the discipline is the point: it calls
+**`window.__game.world.isWalkable(x, z)`** — the same predicate `PlayerAvatar.ts:208-209` uses to move the
+player, `Npc.ts:140` for NPC steps and `Enemy.ts:295-302` for mob steps. It does not re-implement the bands or
+the nav grid. A harness that recomputes geometry in its own terms is how B38 was once closed falsely.
+
+### Before the fix (baseline `f658ba7`)
+
+| what | result |
+|---|---|
+| NPC spawns (25) | **1 unwalkable: `trainee1` (Wounded Trainee) at (-7, 15)**, 13/24 ring probes open |
+| NPC spawns hard to reach (≤2/24 standable at 1.0-2.0 m) | 0 |
+| mob spawns (41 live) | **2 unwalkable: `defias_thug_36` (80.3, 44.4), `kobold_laborer_26` (9.8, -130.2)** |
+
+Both mobs are **frozen, not passing through**: `stick_probe.cjs` sampled every 700 ms for 24 s → **34/34 samples
+unwalkable for both, positions unchanged to the decimetre**, one of them running a `wander` state it can never
+act on, because `stepTowards` refuses any target the world calls unwalkable. And `census.cjs` shows it is not a
+whole-population effect but a lattice effect: `kobold_laborer 1/8`, `defias_thug 1/6`, every other kind 0.
+
+The `defias_thug_36` case is the worse one and it is not a quest counter — with **0 of 24 ring probes walkable
+at 1.5 m** and outdoors, no player can stand within its 2.2 m attack range, so the mob is effectively
+*unexistable*: it cannot be seen at melee distance, cannot be killed, cannot loot. Its spawn entry is
+`count: 5, center: LANDMARKS.vineyard (78, 52), radius: 15`, i.e. the camp is right, the index-derived point
+fell in the river-side cell.
+
+### What I fixed, and the measurement that changed the fix mid-flight
+
+1. **`src/data/npcs.ts` — `trainee1` (-7, 15) → (-6, 15).** The audit's own nudge search returned "1.0 m east"
+   as the nearest accepted point, so the fix is the game's number, not my guess. He is still in the courtyard
+   with the other trainees; the audit now reads `spawnWalkable: true, ringOpen: 15`.
+2. **`src/entities/Enemy.ts` — spawn points are validated at placement.** `walkableNear()` slides a spawn to
+   the nearest point `isWalkable` accepts within 6 m, refusing `inRiver` cells and giving up rather than
+   dragging a mob out of its designed camp. One call site, because `pos`, `home` and `wander` are all clones of
+   the same rig transform — so `home` (leash, evade-regen, respawn return) is fixed by the same line, and
+   respawns inherit it for free.
+
+My **first** version of that guard exempted interiors wholesale, on the theory that mine floors are outside the
+nav grid by design (`World.isIndoors` / `tunnelFloor`). `indoors_census.cjs` refuted it in the same sitting:
+**75 of 88 sampled indoor points in the mine are walkable**, and **9 probes within 2 m of the rock-embedded
+labourer are walkable *and* indoors** — so "indoors" was not an excuse, and my exemption would have protected
+the exact mob the guard exists to free. The shipped rule is therefore **same-volume**: a mine mob slides onto
+the mine floor beside it, an outdoor mob stays outdoors, nobody gets teleported through a wall.
+
+### After the fix, same instruments
+
+```
+NPCs whose OWN spawn point is unwalkable: 0        (25 checked; trainee1 now walkable, ring 15/24)
+NPCs hard to reach (<=2 of 24 standable): 0
+mob spawns inside a solid band / off-nav: 0 of 41  (kobold_laborer 8/8, defias_thug 6/6 walkable)
+```
+
+Reproducing the audit is one command (`spawn_band_audit.cjs`), and it is offered as the fleet's regression
+guard for exactly the hazard `f658ba7` introduced: **any future solid band can strand a spawn that was legal
+when it was placed**, and only a predicate-level sweep catches that — a screenshot will not, because an NPC
+inside a wall still renders.
+
+Two things I did not do, deliberately. I did not touch `World.ts` (outside this lane's fence) even though
+`isIndoors`-aware nav for the mine would be the deeper fix; and I did not add a debug counter for
+"how many spawns got nudged" — the correct home for that is the `HOOK-SNAP` request already filed, and a
+counter I invent inside `Enemy.ts` would be a second source of truth for something the world already knows.
+
 ## 12. Open, outside this lane
 
 Two rows in this table were **my own mis-specifications**, corrected here rather than left for
