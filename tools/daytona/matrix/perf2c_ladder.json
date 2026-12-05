@@ -17,7 +17,7 @@
       "SETTLE": "3500",
       "WARMUP": "4500",
       "EXPECTED_BUNDLE": "index-CL1HlZJF.js",
-      "BUILD_SHA": "df47f6a1b90b080b638a117d6a188b403e059063",
+      "BUILD_SHA": "0b7021cc4db7f94c2e98162cd9357b126eff894a",
       "BUILD_CLASS": "branch build (perf-2c-overdraw, src == merged main @ 5cafd86)",
       "SNAPSHOT_ID": "wow-pt-warm-08007833a9"
     }
@@ -40,7 +40,7 @@
       "SETTLE": "3500",
       "WARMUP": "4500",
       "EXPECTED_BUNDLE": "index-CL1HlZJF.js",
-      "BUILD_SHA": "df47f6a1b90b080b638a117d6a188b403e059063",
+      "BUILD_SHA": "0b7021cc4db7f94c2e98162cd9357b126eff894a",
       "BUILD_CLASS": "branch build (perf-2c-overdraw, src == merged main @ 5cafd86)",
       "SNAPSHOT_ID": "wow-pt-warm-08007833a9"
     }
