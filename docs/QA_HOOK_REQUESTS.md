@@ -178,20 +178,37 @@ gm.pauseDayNight(): void;              // freeze so a screenshot is stable
 *Owner:* `perf-render` (`src/world/Sky.ts`, fog, light). *Unblocks:* a real night preset instead of QA's
 synthetic dim.
 
-### C5 · bag bar is hardcoded to 6 slots — **GAME-1** (P1, new: found by this lane auditing the 8-count quests)
-`src/ui/Hud.ts:162` builds exactly six `.bag-slot` cells while `src/combat/Loot.ts:18` enforces
-`BAG_SLOTS = 6`. Three concurrent quest stacks (8 Tough Wolf Meat, 8 Red Burlap Bandana, 8 Crate of
-Milly's Harvest) plus reward gear and kobold trinkets is 4+ stack slots *minimum*, so Classic-authentic
-play (a 6×4 bag) needs the number to come from one place:
+### C5 · bag bar renders exactly 6 cells — **GAME-1** (P1, found by this lane auditing the 8-count quests; **re-scoped twice, this is the current wording**)
+`src/ui/Hud.ts:162` builds six `.bag-slot` cells and `refreshBag()` (`Hud.ts:323`) iterates
+`this.bagSlots.length`, so **bag entries beyond the sixth are never painted**. Two earlier paragraphs of
+this ask are now dead and I am replacing rather than appending, because stale asks get implemented:
+
+- ~~"This lane will then raise `Loot.BAG_SLOTS`"~~ — **decided against.** 6 is the canon anchor
+  (vanilla's general inventory; extra capacity in Classic comes from purchasable bags this build does not
+  model). See `docs/GAMEPLAY_AUDIT.md` §13.
+- ~~"`grant()` silently truncates a stack while emitting `loot.acquired` with the full count"~~ —
+  **fixed** in this lane: overflow spills into the next free slot, the event carries the count that
+  actually arrived, and a genuine refusal is announced (`Loot.ts:276`).
+
+**What is still live, and B35 made it sharper.** `BAG_SLOTS = 6` is a cap on *general* stacks only:
+quest items are exempt, and since `a391123` turn-in rewards are exempt too. So `LootSystem.bag` can
+legitimately hold 7, 8 or more entries — the merged harness measures 7 and 8 — while the bag window
+still renders 6. Nothing is lost (state and quest counters see all of them, which is why the quest
+system keeps working), but the player cannot see or click the overflow, and `Hud.ts` never tells them
+the bag is bigger than it looks. The ask is therefore a **two-region bag**, not a bigger number:
+
 ```diff
 -    for (let i = 0; i < 6; i++) {
-+    const n = RT.loot?.bagSlots ?? 6;
++    // 6 general cells + a quest/reward region for the stacks that are exempt from the cap.
++    // `Loot.bagSlots` is the general count (6); `Loot.exemptSlots` is how many follow.
++    const n = RT.loot ? RT.loot.bagSlots + RT.loot.exemptSlots : 6;
 +    for (let i = 0; i < n; i++) {
 ```
-This lane will then raise `Loot.BAG_SLOTS` (and mirror it into `tools/gameplay_smoke.cjs`'s slot-count
-assertion, which currently pins the literal 6). Also requested while you are in there: `Loot.grant()`
-silently truncates a stack that would overflow `def.stack` while still emitting `loot.acquired` with the
-full count — Classic says "Your bags are full." and keeps the item on the corpse.
+
+`Loot.grant()` already computes the exemption (`def.questItem === true || opts?.reward === true`), so
+exposing the split is a getter, not a rule change. If a second region is unwanted, the minimum honest
+version is `max(BAG_SLOTS, bag.length)` cells plus a label — but an invisible seventh stack is not an
+option, because that is the reward the player just paid a quest for.
 
 ### C6 · `KeyC` opens nothing — **B21** (P2) — plus our lane's intent
 Bind `KeyC` to a **read-only Character Info** panel showing exactly what the combat model owns: level,
@@ -320,3 +337,30 @@ loudly instead of quietly:
 Not mine to apply (`src/ui/**` is outside this lane) and no data field is needed for it. If a
 canonical source is wanted later, the right place is the mob-stats table in `src/data/`, which I own
 — but only the day a second Beast or a third family actually ships, not before.
+
+## H-7. `src/main.ts:77` — the save-restore bag clamp is still the 64 ceiling, and the naive fix now destroys rewards
+`lastRestore` on a real restore reports `capacitySource: 'ceiling'`, `bagClampedTo: 64` (runtime probe,
+`docs/GAMEPLAY_AUDIT.md` §9). Cause: `getBagCapacity()` (`save.ts:550-553`) duck-types **instance**
+members — `loot.bagCapacity ?? loot.bagSlots ?? loot.BAG_SLOTS` — and `LootSystem` publishes none of
+them. `docs/SAVE_WIRING_REQUEST.md` §5.5 asks Loot.ts to "export the real number": this lane did
+(`export const BAG_CAPACITY`, merged), **but that does not close this seam**, because a module-level
+export is not an instance member. Only the caller can finish it:
+
+```diff
+-save.injectCombat(makeCombatSaveHost(combat, loot));
++save.injectCombat(makeCombatSaveHost(combat, loot, { bagCapacity: ??? }));
+```
+
+**Do not pass `6`.** That is the tempting one-liner and after `a391123` it is a data-loss machine:
+state legitimately holds more than six stacks (quest items were always exempt; turn-in rewards are too),
+so clamping the restore to six would silently drop the seventh and eighth stacks at load time — the same
+class of loss B35 just removed from `grant()`, moved to a place where the player sees it even later.
+Three honest shapes, in ascending order of work:
+1. pass a headroom number (`BAG_CAPACITY + 8`) and keep `capacitySource: 'host'` honest about being a
+   ceiling-for-now — cheapest, strictly better than today's 64, no loss;
+2. have `LootSystem` expose `generalSlotsUsed` and clamp **only** non-exempt entries, which is what the
+   number actually means now;
+3. per-class capacity in the save schema, which is the right answer if bags ever become purchasable.
+Owner: whoever owns `src/main.ts` and `src/state/save.ts`. Not this lane — and deliberately not landed
+during the Round 2 freeze, since it changes restore behaviour under a running acceptance gate.
+

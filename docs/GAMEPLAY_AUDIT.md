@@ -330,11 +330,33 @@ rather than trusting the request document:
 | `QuestSaveHost` interface it duck-types against | `save.ts:238-249` | **typechecked, not eyeballed**: the interface copied verbatim + `export const host: QuestSaveHost = quests` compiles under `--strict` against this branch's `QuestSystem` (probe: §14). My `boolean` returns are assignable to their `void` members |
 | the `QuestStatus` union both sides speak | `src/state/types.ts:83` on both branches | byte-identical: `'available' \| 'active' \| 'completable' \| 'done'` |
 
-**What this is not:** it is a *type-level and call-site* proof on a pre-rebase base, not a runtime
-save/load roundtrip on the merged tree — and per this round's `B26` lesson that distinction is the
-point of stating it. Their `tools/save_selftest.cjs` bundles its own entry, so an 88/88 there has
-never exercised `src/main.ts`; the merged-build roundtrip still has to run after integration. What
-the table does remove is the specific B13 blocker: no adapter, no rename, no shim.
+**The runtime half is now done, on the merged build** (`4a199b9`, `vite preview`, **default** context —
+no `?nosave=1`, no `?headless=1`, because `SavePrompt` deliberately builds no DOM in either
+(`SavePrompt.ts:143`)). Probe: `/tmp/opencode/gameplay-data/save_seam_roundtrip2.cjs` +
+`save_blob_dump.cjs`, both re-runnable, both clearing `localStorage` on exit.
+
+| step | measured |
+|---|---|
+| session A accepts `a_threat_within`, burst write fires | blob is `active: [{"quest":"a_threat_within","progress":{}}]` |
+| reload, dismiss the boot card | `#save-prompt` attaches **+11 ms** later — it *defers* until `#boot-card.done` (`SavePrompt.ts:13`) |
+| before the click | `has:true, applied:false, reads:1, writes:0`, quest reads `available` ("restoring is an explicit decision", `save.ts:99`) |
+| `adopt()` anti-clobber guard (`save.ts:656`) | **holds** — fresh-session autosaves re-serialise the adopted snapshot, the blob still carries the quest |
+| click `#save-resume` | `applied:true`, state `a_threat_within:active`, tracker prints `A Threat Within·Speak with Marshal McBride`, `hostQuests:true`, `hostQuestAuthoritative:true`, `lastRestore.dropped: []`, **0 console errors** |
+| which setter was used | `lastRestore.seams = { xp: setXpAndLevel, hp: setHp, money: setMoney, bag: setBag, **quests: forceStatus** }` |
+| named sentinels | `CombatSaveHost.setXpAndLevel:handled`, `.bagCapacity:handled`, `.setBag:handled`; **no `seam-missing`, no `seam-threw`** in either ring |
+
+So the specific B13 blocker is closed at runtime, not just in types: no adapter, no rename, no shim.
+
+**One thing that only a runtime probe could see**, and it is about capacity rather than quests: the
+same `peek()` reports `capacitySource: 'ceiling'` and `bagClampedTo: 64`. `getBagCapacity()`
+(`save.ts:550-553`) reads **instance** members — `loot.bagCapacity ?? loot.bagSlots ?? loot.BAG_SLOTS`
+— and `LootSystem` exposes none of them, so the restore clamps at a 64-stack storage ceiling instead of
+the bag the player can see. My `export const BAG_CAPACITY` does **not** close that seam: it is a
+module-level constant, and the seam duck-types the object. And it must not be "fixed" by passing `6`
+now that B35 has landed, because state legitimately holds more than six stacks (the merged harness
+measures 7 and 8); clamping restore to 6 would rebuild, at load time, the exact destroy-the-player's-
+items path B35 removed. The correct shape is capacity-per-class, and it is a hook request, not a
+one-liner: see `docs/QA_HOOK_REQUESTS.md` **H-7**.
 
 ## 10. Considered and declined (with reasons)
 
@@ -552,6 +574,29 @@ in `b29_probe.cjs`, 0 of 3 here, differences between the rigs include which corp
 to leave nearest), and the **click**-path failure is the stable one (5 of 5 harness runs on both
 trees). Isolating either now needs a `pick()` trace of what the ray actually returns, which is
 collision work outside this lane, and §11b's verdict stands: reported, unattributed, not blind-patched.
+
+## 11f. Two more instrument bugs of my own, both caught before they became findings
+
+The round's stated theme is that an absence observed by one tool is a hypothesis, so these are recorded
+here rather than quietly deleted.
+
+1. **A regex that could never match** (the fifth self-inflicted oracle bug, in the B35 checks). I wrote
+   `/bags are full[^.]*Wolfskin Bracers/i` against a refusal line I had not read. The shipped string is
+   `Your bags are full. ${left} × ${def.name} could not be carried.` (`Loot.ts:276`) — there is a full
+   stop immediately after "full", and `[^.]*` cannot cross it, so the oracle failed on a refusal that
+   had actually been announced correctly. Fixed by matching the shipped sentence exactly, which is also
+   *stronger*: it now asserts the count and the `×`. The run's data was right all along (`before:6,
+   after:6` — the cap held).
+2. **A field-name guess that manufactured a defect.** My first save probe printed on-disk
+   `active: ""` and computed "anti-clobber guard held = **false**". `SaveQuestEntry` is
+   `{ quest, progress }` (`save.ts`), my mapper read `q.internal`, got `undefined`, and
+   `Array.prototype.join` renders `undefined` as the empty string. The blob had carried the quest the
+   whole time — the very same run hydrated it on Resume two lines later, which is the only reason I
+   checked instead of filing it. `save_blob_dump.cjs` prints raw JSON precisely so this class of error
+   cannot hide behind a summary.
+
+Both are the same failure mode as B29 (withdrawn as a non-defect) and the `.floater.heal` ask (§12):
+**the instrument's blind spot looks exactly like the thing it failed to see.**
 
 ## 12. Open, outside this lane
 
