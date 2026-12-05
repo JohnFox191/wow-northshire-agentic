@@ -112,6 +112,61 @@ export class PlayerAvatar implements System {
     this.camYaw = this.yaw;
   }
 
+  // ---------------------------------------------------------------- obstruction fade (QA R3 §2 A)
+  /**
+   * Thin sign boards ("NORTHSHIRE" gate board, dressing waymarks) that sit BETWEEN the
+   * follow camera and the player — or press right up against the camera — fade to a ghost
+   * instead of filling the screen with blurry letters and hiding the person behind them.
+   * Boards are discovered by shape (unlit, texture-mapped, wide/short/thin boxes = the
+   * road-sign recipe), so no world-build file needed registering them; boards farther than
+   * the player along the sight axis are never touched — you can still walk up and READ a
+   * waymark. Opacity eases, so crossing a board reads as glass, not a pop.
+   */
+  private boards: Array<{ mat: THREE.Material; c: THREE.Vector3; op: number }> = [];
+  private boardScansLeft = 4;
+  private nextBoardScan = 0;   // first scan on the FIRST update — the abbey/dressing are built synchronously before systems run
+  private boardTick = 0;
+
+  private collectBoards(): void {
+    const box = new THREE.Box3(); const sz = new THREE.Vector3();
+    this.game.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!(m as unknown as { isMesh?: boolean }).isMesh) return;
+      const mat = m.material as THREE.MeshBasicMaterial;
+      if (!mat || !mat.isMeshBasicMaterial || !mat.map) return;   // unlit + textured only
+      box.setFromObject(m); box.getSize(sz);
+      if (sz.z > 0.4 || sz.x < 2.2 || sz.x > 4.2 || sz.y < 0.8 || sz.y > 2.1) return;
+      if (this.boards.some((b) => b.mat === mat)) return;   // scans repeat; register once
+      this.boards.push({ mat, c: box.getCenter(new THREE.Vector3()), op: 1 });
+    });
+  }
+
+  private updateBoardFade(dt: number): void {
+    if (this.boardScansLeft > 0 && this.t >= this.nextBoardScan) {
+      this.boardScansLeft--; this.nextBoardScan = this.t + 3;
+      this.collectBoards();
+    }
+    if (!this.boards.length) return;
+    this.boardTick += dt;
+    const rate = this.boardTick >= 0.1 ? this.boardTick : 0;
+    if (!rate) return;
+    this.boardTick = 0;
+    const fwd = new THREE.Vector3(); this.game.camera.getWorldDirection(fwd);
+    const eye = new THREE.Vector3(this.position.x, this.position.y + EYE, this.position.z);
+    const eyeD = eye.distanceTo(this.game.camera.position);
+    for (const b of this.boards) {
+      const v = b.c.clone().sub(this.game.camera.position);
+      const d = v.length();
+      const cos = v.dot(fwd) / Math.max(d, 1e-4);
+      const target = d < 2.3 || (cos > 0.965 && d < eyeD * 0.85) ? 0.08 : 1;
+      b.op += (target - b.op) * Math.min(1, rate * 6);
+      const mat = b.mat as THREE.MeshBasicMaterial;
+      mat.opacity = b.op;
+      mat.transparent = b.op < 0.985;
+      mat.depthWrite = b.op > 0.6;
+    }
+  }
+
   // ---------------------------------------------------------------- per frame
   update(dt: number, now: number): void {
     const { game } = this;
@@ -205,9 +260,17 @@ export class PlayerAvatar implements System {
     // critically damped follow (frame-rate independent)
     const k = 1 - Math.pow(0.0015, Math.max(0, dt));
     this.camPos.lerp(target, k);
+    // QA R3 §2 (A): if a teleport or the damped lerp left the camera INSIDE a sign-board /
+    // wall stop volume, walk it back along the arm to the first free point.
+    if (game.world) {
+      const esc = game.world.camEscape(this.camPos.x, this.camPos.y, this.camPos.z,
+        this.position.x, this.position.y, this.position.z);
+      this.camPos.set(esc.x, esc.y, esc.z);
+    }
     this.camLook.lerp(new THREE.Vector3(this.position.x, this.position.y + EYE, this.position.z), 1 - Math.pow(0.0009, dt));
     game.camera.position.copy(this.camPos);
     game.camera.lookAt(this.camLook);
+    this.updateBoardFade(dt);
 
     game.bus.emit('player.moved', { pos: this.position, yaw: this.yaw, moving: this.moving });
     void now;
