@@ -140,6 +140,11 @@ uploaded file — they inline their helpers, because the pipeline ships exactly 
   **and** ≥8 frames **and** real player swings **and** a `combat.hit` with `amount>0`
   **and** a kill-or-hp-drop **and** a non-zero frame-to-frame **motion** score **and** a
   clean console — a valid mp4 of a frozen canvas cannot pass.
+  Measured on the v0.1 build: 43 frames / 21.5 s / 398 KB with **40 damage floaters** on
+  screen at the peak — plus the honest gameplay finding that a level-1 warrior lands only
+  **6-9 swings in 25 s** at SwiftShader frame rates, which does **not** down a 65 hp
+  kobold, so the third still is then written as a labelled `end_of_combat_window` frame
+  instead of a fake kill shot.
 - **`video_quest_dialogue`** — the Deputy Willem beat on tape: the screencast starts
   *before* the approach, so the clip contains the held-W walk, the world-click/E that
   opens `#dialogue`, the offer row, the stone **Accept** click and a closing pan to the
@@ -147,6 +152,8 @@ uploaded file — they inline their helpers, because the pipeline ships exactly 
   `willem_dialogue`, `quest_accepted` stills. `ok` also requires content: the panel
   actually visible and the quest actually active, with `real_ui_path` (report-only)
   separating "a mouse click accepted it" from "the debug surface did".
+  Measured on the v0.1 build: 26 frames / 13 s / 897 KB, panel opened by a real world
+  click, `quest.accepted` fired off the stone button — `real_ui_path: true`.
 - **`mine_interior`** — the Echo Ridge Mine, walked. Exterior from the road and from the
   portal yard (`mine_exterior.jpg`, `mine_portal_close.jpg`), then **held W through the
   five `TUN_PATH` waypoints** into the chamber (`mine_interior.jpg`,
