@@ -1,0 +1,11 @@
+[
+  {
+    "name": "qa3-lore-quests-vendor-r3",
+    "script": "../playtests/round3/npcs-vendor-trainer/drive.cjs",
+    "out": "npcs-vendor-trainer",
+    "budget": "22m",
+    "scenario_timeout": 430,
+    "env": { "DRIVER_BUDGET_S": "390", "REC_EVERY": "2" },
+    "_why": "lore-quests-npcs / npcs-vendor-trainer round-3 evidence: Brother Danil's buy/sell panes, the provisions tray and Well Fed pip, Llane Beshere's rank ladder + the Simple Letter, NPC say-chatter and the three new militia patrol loops, recorded as 1280x720 stills plus a buy-eat-train screencast. Detached scenario path + 430 s cap because the run drives a whole Abbey economy with real clicks at SwiftShader frame rates; the driver's own DRIVER_BUDGET_S=390 stops it inside that cap and it rewrites telemetry.json after every phase so a cut-off run still reports what it measured."
+  }
+]

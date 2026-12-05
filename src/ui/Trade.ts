@@ -43,9 +43,8 @@ const CSS = `
 #trade-window { z-index: 27; }
 #trade-window .trade-body { overflow-y: auto; padding: 6px 9px 9px; font-size: 12.5px; }
 #trade-window .trade-purse {
-  position: sticky; top: -6px; z-index: 2; margin: -6px -9px 4px; padding: 5px 9px;
-  display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: bold; color: #2f2408;
-  background: linear-gradient(180deg, rgba(238,225,182,.98), rgba(224,208,158,.96));
+  display: flex; align-items: center; gap: 6px; padding: 5px 9px; font-size: 13px; font-weight: bold;
+  color: #2f2408; background: linear-gradient(180deg, rgba(238,225,182,.98), rgba(224,208,158,.96));
   border-bottom: 1px solid rgba(107,83,38,.55);
 }
 #trade-window .trade-purse .purse-coin { width: 16px; height: 16px; background-size: contain; flex: 0 0 16px; }
@@ -118,6 +117,9 @@ export class TradeUi implements System {
   private pip = { rate: 0, until: 0 };
   /** purse/bag/level signature — repaints an open window when something outside it changed them */
   private purseSignature = '';
+  /** the purse read-out in the window frame (never inside the scrolling row list) */
+  private purseHost!: HTMLElement;
+  private purseAmount!: HTMLElement;
 
   init(game: Game): void {
     this.game = game;
@@ -139,6 +141,15 @@ export class TradeUi implements System {
     this.winTitle = el('div', 'pane-title', this.win, 'Merchant');
     const x = el('button', 'pane-close clickable', this.win, '✕');
     x.addEventListener('click', () => this.close());
+    // The purse lives in the window frame, NOT inside the scrolling list: a sticky row inside the
+    // scroller floats over the first row and swallows its clicks (my own driver proved that the
+    // hard way — the bread row was unreachable behind it).
+    this.purseHost = el('div', 'trade-purse hidden', this.win);
+    this.purseHost.id = 'trade-purse';
+    const coin = el('span', 'purse-coin', this.purseHost);
+    coin.style.backgroundImage = `url(${iconURL('coin', 32)})`;
+    this.purseAmount = el('span', 'purse-amount', this.purseHost, '');
+    this.purseAmount.id = 'trade-purse-amount';
     this.winBody = el('div', 'trade-body', this.win);
 
     // Provisions tray: a labelled frame, not a strip of icons nobody can read at 720p.
@@ -197,6 +208,7 @@ export class TradeUi implements System {
     this.npcId = null;
     this.mode = null;
     this.win.classList.add('hidden');
+    this.purseHost?.classList.add('hidden');
     this.game.bus.emit('sfx', { name: 'window_close' });
   }
 
@@ -207,31 +219,27 @@ export class TradeUi implements System {
 
   private render(): void {
     if (!this.npcId || !this.mode) return;
-    const loot = RT.loot;
     const keepScroll = this.winBody.scrollTop;      // a re-render must not throw the reader back to the top
     this.winBody.innerHTML = '';
-    if (loot) this.purseBar(this.winBody);
+    this.updatePurse();
     if (this.mode === 'vendor') this.renderVendor(this.npcId);
     else this.renderTrainer(this.npcId);
     this.winBody.scrollTop = keepScroll;
     this.purseSignature = this.purseSignatureNow();
   }
 
+  /** The window's own answer to "did that click actually cost me anything?", in the frame, not the list. */
+  private updatePurse(): void {
+    const loot = RT.loot;
+    if (!this.purseHost || !this.purseAmount || !loot) return;
+    this.purseAmount.textContent = fmtMoney(loot.moneyCopper);
+    this.purseHost.classList.remove('hidden');
+  }
+
   private purseSignatureNow(): string {
     const loot = RT.loot;
     if (!loot) return '';
     return `${loot.moneyCopper}|${loot.bag.map((b) => `${b.item}x${b.count}`).join(',')}|${RT.combat?.level ?? 0}`;
-  }
-
-  /** Sticky purse line: the window's own answer to "did that click actually cost me anything?" */
-  private purseBar(parent: HTMLElement): void {
-    const loot = RT.loot!;
-    const bar = el('div', 'trade-purse', parent);
-    bar.id = 'trade-purse';
-    const coin = el('span', 'purse-coin', bar);
-    coin.style.backgroundImage = `url(${iconURL('coin', 32)})`;
-    const txt = el('span', 'purse-amount', bar, fmtMoney(loot.moneyCopper));
-    txt.id = 'trade-purse-amount';
   }
 
   private flashPurse(): void {

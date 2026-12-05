@@ -180,11 +180,14 @@ registerVendorStock('danil', [
 /**
  * What eating or drinking them does. Classic food/drink are a small instant plus the Well Fed
  * trickle; wiki item 159 is a MANA drink and this hero has no mana pool, so both of Danil's
- * staples give the health trickle instead. Tuned against the Level-1 pool (100 HP): a hunk of
- * bread is about half a health bar, one Bandage's worth, and cheaper than a Bandage.
+ * staples give the health trickle instead. The scale is set by the engine, not by taste: a Level-3
+ * warrior's pool is 144 and out-of-combat regen is (maxHp × 0.02 + 1.2) ≈ 4.1 health a second, so
+ * a ration that trickles slower than plain regeneration is never worth buying. The hunk of bread
+ * therefore out-heals regen outright (5 a second on top of it) and the drink roughly matches it:
+ * a hunk is ~95 health of recovery for 25 copper — cheaper than a Bandage, and it is food.
  */
-registerConsumable('tough_hunk_of_bread', { kind: 'food', heal: 12, hpPerSec: 2.5, seconds: 15 });
-registerConsumable('refreshing_spring_water', { kind: 'drink', heal: 8, hpPerSec: 1.8, seconds: 12 });
+registerConsumable('tough_hunk_of_bread', { kind: 'food', heal: 20, hpPerSec: 5, seconds: 15 });
+registerConsumable('refreshing_spring_water', { kind: 'drink', heal: 12, hpPerSec: 3.5, seconds: 12 });
 
 /**
  * Llane Beshere, hall-of-arms porch (lore §4 — warrior trainer). Rank 1 is what every volunteer
