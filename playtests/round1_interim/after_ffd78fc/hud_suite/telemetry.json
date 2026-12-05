@@ -1,0 +1,505 @@
+{
+  "scenario": "hud_suite",
+  "ok": true,
+  "gates": {
+    "minimap_canvas_non_blank": true,
+    "xp_text_ok": true,
+    "zone_label_ok": true,
+    "no_page_errors": true
+  },
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "viewport": "1280x720",
+  "ready": {
+    "phase": "play",
+    "ready_ms": 0.3
+  },
+  "game_version": "0.1.0-ci1",
+  "minimap_first_paint_ms": 4594,
+  "minimap_wait_ms": 19.9,
+  "frame_accumulators": {
+    "at_ready": {
+      "game_time": -0.42849999694824215,
+      "minimap_acc": -0.428,
+      "hud_acc": -0.428,
+      "fps_game": 9,
+      "phase": "play"
+    },
+    "after_paint": {
+      "game_time": 0.40490000305175755,
+      "minimap_acc": 0,
+      "hud_acc": 0,
+      "fps_game": 8,
+      "phase": "play"
+    },
+    "negative_acc_observed": true
+  },
+  "minimap_paint_timeline": [
+    {
+      "t_ms": 0,
+      "opaque": 0,
+      "acc": -0.428
+    },
+    {
+      "t_ms": 541,
+      "opaque": 0,
+      "acc": -0.228
+    },
+    {
+      "t_ms": 1048,
+      "opaque": 0,
+      "acc": -0.028
+    },
+    {
+      "t_ms": 3064,
+      "opaque": 0,
+      "acc": 0
+    },
+    {
+      "t_ms": 4594,
+      "opaque": 17322,
+      "acc": 0
+    }
+  ],
+  "zone_label": "Elwynn forest",
+  "zone_label_visible": true,
+  "xp_text": "XP: 0/400",
+  "xp_text_node": "XP: 0/400",
+  "xp_fill_pct": "0%",
+  "xp_matches_debug_state": true,
+  "player_frame_text": "1Northshire Volunteer100 / 100Warrior",
+  "action_bar_slots": 29,
+  "chat_lines": 7,
+  "bag_slots": 7,
+  "minimap": {
+    "exists": true,
+    "cw": 150,
+    "ch": 150,
+    "css_w": 150,
+    "css_h": 150,
+    "opaque": 17322,
+    "pixels": 22500,
+    "opaque_frac": 0.77,
+    "distinct_colours": 154,
+    "mean_lum": 0.458,
+    "min_lum": 0.227,
+    "max_lum": 1,
+    "lum_spread": 0.773,
+    "blank": false
+  },
+  "bigmap_canvas_closed_at_spawn": {
+    "exists": true,
+    "cw": 560,
+    "ch": 560,
+    "css_w": 0,
+    "css_h": 0,
+    "opaque": 0,
+    "pixels": 313600,
+    "opaque_frac": 0,
+    "distinct_colours": 0,
+    "mean_lum": 0,
+    "min_lum": 0,
+    "max_lum": 0,
+    "lum_spread": 0,
+    "blank": true
+  },
+  "game_canvas": {
+    "exists": true,
+    "cw": 1280,
+    "ch": 720,
+    "css_w": 1280,
+    "css_h": 720,
+    "opaque": 921600,
+    "pixels": 921600,
+    "opaque_frac": 1,
+    "distinct_colours": 386,
+    "mean_lum": 0.255,
+    "min_lum": 0.037,
+    "max_lum": 1,
+    "lum_spread": 0.963,
+    "blank": false
+  },
+  "hud_rects": {
+    "#player-frame": {
+      "exists": true,
+      "x": 10,
+      "y": 10,
+      "w": 196,
+      "h": 66,
+      "visible": true,
+      "hidden_class": false,
+      "display": "flex",
+      "opacity": "1",
+      "z_index": "auto",
+      "children": 2,
+      "canvases": 0,
+      "text_len": 37,
+      "text_head": "1Northshire Volunteer100 / 100Warrior"
+    },
+    "#target-frame": {
+      "exists": true,
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "hidden_class": true,
+      "display": "none",
+      "opacity": "1",
+      "z_index": "auto",
+      "children": 2,
+      "canvases": 0,
+      "text_len": 0,
+      "text_head": ""
+    },
+    "#minimap-wrap": {
+      "exists": true,
+      "x": 1092,
+      "y": 8,
+      "w": 178,
+      "h": 188,
+      "visible": true,
+      "hidden_class": false,
+      "display": "block",
+      "opacity": "1",
+      "z_index": "auto",
+      "children": 5,
+      "canvases": 1,
+      "text_len": 16,
+      "text_head": "Elwynn forest+−N"
+    },
+    "#quest-tracker": {
+      "exists": true,
+      "x": 1042,
+      "y": 238,
+      "w": 226,
+      "h": 35,
+      "visible": true,
+      "hidden_class": false,
+      "display": "block",
+      "opacity": "1",
+      "z_index": "auto",
+      "children": 2,
+      "canvases": 0,
+      "text_len": 16,
+      "text_head": "QuestsNo quests."
+    },
+    "#chat-log": {
+      "exists": true,
+      "x": 10,
+      "y": 540,
+      "w": 340,
+      "h": 168,
+      "visible": true,
+      "hidden_class": false,
+      "display": "flex",
+      "opacity": "1",
+      "z_index": "auto",
+      "children": 3,
+      "canvases": 0,
+      "text_len": 260,
+      "text_head": "AllGeneralCombatLootNorthshire Valley — Elwynn Forest. Type /help for commands, or just wa"
+    },
+    "#action-bars": {
+      "exists": true,
+      "x": 523,
+      "y": 640,
+      "w": 234,
+      "h": 46,
+      "visible": true,
+      "hidden_class": false,
+      "display": "block",
+      "opacity": "1",
+      "z_index": "auto",
+      "children": 2,
+      "canvases": 0,
+      "text_len": 14,
+      "text_head": "12203104305862"
+    },
+    "#xp-bar": {
+      "exists": true,
+      "x": 330,
+      "y": 696,
+      "w": 620,
+      "h": 12,
+      "visible": true,
+      "hidden_class": false,
+      "display": "block",
+      "opacity": "1",
+      "z_index": "auto",
+      "children": 2,
+      "canvases": 0,
+      "text_len": 9,
+      "text_head": "XP: 0/400"
+    },
+    "#bag-bar": {
+      "exists": true,
+      "x": 922,
+      "y": 666,
+      "w": 348,
+      "h": 42,
+      "visible": true,
+      "hidden_class": false,
+      "display": "flex",
+      "opacity": "1",
+      "z_index": "auto",
+      "children": 3,
+      "canvases": 0,
+      "text_len": 9,
+      "text_head": "0 copperB"
+    }
+  },
+  "overlays_at_spawn": {
+    "#bigmap": {
+      "exists": true,
+      "open": false,
+      "w": 0,
+      "h": 0,
+      "text_head": "Elwynn Forest — Northshire Valley✕+Northshire Abbey & courtyard◆Echo Ridge Mine — kobolds◇"
+    },
+    "#quest-log": {
+      "exists": true,
+      "open": false,
+      "w": 0,
+      "h": 0,
+      "text_head": "Quest LogQuests: 0/12✕"
+    },
+    "#dialogue": {
+      "exists": true,
+      "open": false,
+      "w": 0,
+      "h": 0,
+      "text_head": "✕"
+    },
+    "#loot-window": {
+      "exists": true,
+      "open": false,
+      "w": 0,
+      "h": 0,
+      "text_head": ""
+    },
+    "#bag-pane": {
+      "exists": true,
+      "open": false,
+      "w": 0,
+      "h": 0,
+      "text_head": "Bag"
+    },
+    "#esc-menu": {
+      "exists": true,
+      "open": false,
+      "w": 0,
+      "h": 0,
+      "text_head": "Northshire ValleySound: OnHide UI (H)Close menuWASD move · Shift run · Right-drag cameraTa"
+    },
+    "#endcard": {
+      "exists": true,
+      "open": false,
+      "w": 0,
+      "h": 0,
+      "text_head": ""
+    },
+    "#levelup-fx": {
+      "exists": true,
+      "open": false,
+      "w": 0,
+      "h": 0,
+      "text_head": ""
+    },
+    "#tooltip": {
+      "exists": true,
+      "open": false,
+      "w": 0,
+      "h": 0,
+      "text_head": ""
+    }
+  },
+  "panels": {
+    "map": {
+      "key": "KeyM",
+      "expected_panel": "#bigmap",
+      "screenshot": "hud_map.jpg",
+      "opened_expected": true,
+      "open_press": {
+        "attempts": 1,
+        "hold_ms": 250,
+        "verified": true
+      },
+      "newly_opened": [
+        "#bigmap"
+      ],
+      "panel_rect": {
+        "w": 712,
+        "h": 592,
+        "text_head": "Elwynn Forest — Northshire Valley✕+Northshire Abbey & courtyard◆Echo Ridge Mine — kobolds◇"
+      },
+      "panel_exists": true,
+      "panel_present_in_dom": true,
+      "panel_canvas": {
+        "exists": true,
+        "cw": 560,
+        "ch": 560,
+        "css_w": 520,
+        "css_h": 520,
+        "opaque": 313600,
+        "pixels": 313600,
+        "opaque_frac": 1,
+        "distinct_colours": 255,
+        "mean_lum": 0.39,
+        "min_lum": 0.165,
+        "max_lum": 1,
+        "lum_spread": 0.835,
+        "blank": false
+      },
+      "closed_ok": true,
+      "close_press": {
+        "attempts": 1,
+        "hold_ms": 250,
+        "verified": true
+      }
+    },
+    "questlog": {
+      "key": "KeyL",
+      "expected_panel": "#quest-log",
+      "screenshot": "hud_questlog.jpg",
+      "opened_expected": true,
+      "open_press": {
+        "attempts": 1,
+        "hold_ms": 250,
+        "verified": true
+      },
+      "newly_opened": [
+        "#quest-log"
+      ],
+      "panel_rect": {
+        "w": 660,
+        "h": 462,
+        "text_head": "Quest LogQuests: 0/12✕!A Threat WithinAvailableA Threat WithinLevel 1AvailableDeputy Wille"
+      },
+      "panel_exists": true,
+      "panel_present_in_dom": true,
+      "panel_canvas": null,
+      "closed_ok": true,
+      "close_press": {
+        "attempts": 1,
+        "hold_ms": 250,
+        "verified": true
+      }
+    },
+    "bags": {
+      "key": "KeyB",
+      "expected_panel": "#bag-pane",
+      "screenshot": "hud_bags.jpg",
+      "opened_expected": true,
+      "open_press": {
+        "attempts": 1,
+        "hold_ms": 250,
+        "verified": true
+      },
+      "newly_opened": [
+        "#bag-pane"
+      ],
+      "panel_rect": {
+        "w": 232,
+        "h": 177,
+        "text_head": "Bag"
+      },
+      "panel_exists": true,
+      "panel_present_in_dom": true,
+      "panel_canvas": null,
+      "closed_ok": true,
+      "close_press": {
+        "attempts": 1,
+        "hold_ms": 250,
+        "verified": true
+      }
+    },
+    "character": {
+      "key": "KeyC",
+      "expected_panel": null,
+      "screenshot": null,
+      "opened_expected": null,
+      "open_press": {
+        "attempts": 1,
+        "hold_ms": 250,
+        "verified": true
+      },
+      "newly_opened": [],
+      "panel_rect": null,
+      "panel_exists": null,
+      "panel_present_in_dom": null,
+      "panel_canvas": null
+    }
+  },
+  "press_log": [
+    {
+      "label": "open:map",
+      "key": "KeyM",
+      "attempt": 1,
+      "hold_ms": 250,
+      "verified": true
+    },
+    {
+      "label": "close:map",
+      "key": "KeyM",
+      "attempt": 1,
+      "hold_ms": 250,
+      "verified": true
+    },
+    {
+      "label": "open:questlog",
+      "key": "KeyL",
+      "attempt": 1,
+      "hold_ms": 250,
+      "verified": true
+    },
+    {
+      "label": "close:questlog",
+      "key": "KeyL",
+      "attempt": 1,
+      "hold_ms": 250,
+      "verified": true
+    },
+    {
+      "label": "open:bags",
+      "key": "KeyB",
+      "attempt": 1,
+      "hold_ms": 250,
+      "verified": true
+    },
+    {
+      "label": "close:bags",
+      "key": "KeyB",
+      "attempt": 1,
+      "hold_ms": 250,
+      "verified": true
+    },
+    {
+      "label": "press:character(expects nothing)",
+      "key": "KeyC",
+      "attempt": 1,
+      "hold_ms": 250,
+      "verified": true
+    }
+  ],
+  "debug": {
+    "present": true,
+    "phase": "play",
+    "level": 1,
+    "xp": 0,
+    "xp_next": 400,
+    "hp": 100,
+    "hp_max": 100,
+    "quests": 1,
+    "version": "0.1.0-gameplay-3b",
+    "game_version": "0.1.0-ci1"
+  },
+  "warnings": [],
+  "notes": [
+    "minimap took 4594 ms to first paint after the boot card was dismissed (acc started at -0.428)",
+    "ROOT CAUSE CANDIDATE: game.time is -0.42849999694824215s — NEGATIVE — right after phase 'play'. The rAF loop seeds last = performance.now(), but the first frame timestamps precede it, so dt arrives negative and every acc-gated UI throttle (Minimap.update, Hud.update) starts in debt; at SwiftShader frame rates it takes seconds to climb back above the 0.1 threshold",
+    "KeyC (character/paperdoll panel) opens nothing in this build — no such panel exists in v0.1",
+    "#target-frame is empty at spawn by design (0x0, display none) — no target selected / no quest tracked"
+  ],
+  "errors": [],
+  "duration_s": 25.1
+}
