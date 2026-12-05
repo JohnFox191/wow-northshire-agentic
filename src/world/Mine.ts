@@ -543,10 +543,17 @@ function buildTunnel(ctx: Ctx, mats: Mats, caveRock: THREE.Material, x1: number,
     // to the far side of a nav cell (see shadowFloor) still stands on visible cave floor
     const ledge = 0.25 + 0.9 * Math.min(1, Math.max(0, (sc - TAPER_S0) / (TAPER_S1 - TAPER_S0)));
     const dep = (s1 - s0) + (b ? 0.24 : 0.02);
+    // The walls overlap each other by most of a bay. Two boxes hinged at a vertex only tile
+    // perfectly if their angles match: on the OUTER side of a bend their far ends splay apart by
+    // BAY·sin(Δ/2) — up to ~0.19 m where the polyline turns hardest — and through that slit you
+    // see the empty inside of the hill, i.e. SKY: a pale blue band standing in the drift wall
+    // (measured on the fixed framing at screen x 110-140, y 210-520, and no material hide in a
+    // 177-material sweep removed it because it was never a surface). Interpenetrating the bays
+    // costs no geometry and closes the notch; the price is a shallow rib on the inner wall.
     k.box(caveRock, 2 * (hw + ledge), 0.35, dep, { p: [mx, fy - 0.175, mz], r: [0, ang, 0] }, 1.9, 0.82);
     k.box(caveRock, 2 * (hw + ledge), 0.45, dep, { p: [mx, fy + ceil + 0.225, mz], r: [0, ang, 0] }, 2.1, 0.55);
     for (const s of [-1, 1]) {
-      k.box(caveRock, 0.5, ceil + 1.4, dep, { p: [mx + nx * s * (hw + 0.25), fy + ceil / 2 - 0.45, mz + nz * s * (hw + 0.25)], r: [0, ang, 0] }, 1.9, 0.7 + s * 0.06);
+      k.box(caveRock, 0.62, ceil + 1.4, (s1 - s0) + 0.9, { p: [mx + nx * s * (hw + 0.25), fy + ceil / 2 - 0.45, mz + nz * s * (hw + 0.25)], r: [0, ang, 0] }, 1.9, 0.7 + s * 0.06);
     }
     if (b && b % 3 === 0) {   // pit props every ~2.7 m
       for (const s of [-1, 1]) k.box(timber, 0.22, ceil, 0.22, { p: [a0.x + nx * s * (hw - 0.06), fy + ceil / 2, a0.z + nz * s * (hw - 0.06)], r: [0, ang, 0] }, 1.3, 1);
