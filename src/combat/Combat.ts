@@ -508,9 +508,9 @@ export class CombatSystem implements System {
     const stepsBefore = Math.floor((1 - before) * 10);
     const stepsAfter = Math.floor((1 - after) * 10);
     if (stepsAfter > stepsBefore) this.setRage(this.playerRage + 5 * (stepsAfter - stepsBefore));
-    // combat-feel lane: the floating "damage taken" number is the text layer's job now. It reads
-    // the SAME `combat.playerHit` event that routes here; a second spawn path from Combat would
-    // draw two numbers per hit, which is the exact defect the pooled floater was built to avoid.
+    // FLOATER PORT (merge gate, qa-review @ dc9f439): main drew the red 'taken' number from here;
+    // src/ui/combatText.ts draws it now from this same `combat.playerHit` event, so there is
+    // exactly one writer of floating text and one number per hit.
     this.emitHealth();
     this.emitSfx('hit_taken');
     if (this.playerHp <= 0) this.die();

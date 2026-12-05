@@ -375,10 +375,10 @@ export class EnemySystem implements System {
     m.hp = Math.max(0, m.hp - amount);
     m.hitFlash = 1;
     m.safeT = 0;
-    // combat-feel lane: the damage number is the text layer's job now (src/ui/combatText.ts reads
-    // `combat.hit`). Spawning here too was how two numbers per swing used to appear. `overkill` is
-    // measured against the health that was there BEFORE the hit, so the layer can print a genuinely
-    // bigger number instead of guessing from the total.
+    // Every floating number now routes through src/ui/combatText.ts (the merge-gate port): the four
+    // direct RT.floaters.spawn sites main carried are gone, and this event is their replacement.
+    // combat-feel lane: `overkill` is measured against the health that was there BEFORE the hit, so
+    // the text layer can print a genuinely bigger number instead of guessing from the total.
     this.game.bus.emit('combat.hit', {
       target: m, amount: Math.round(amount), crit,
       overkill: Math.round(amount - before) > 0,
@@ -415,7 +415,8 @@ export class EnemySystem implements System {
     if (byPlayer) {
       RT.combat?.addXp(m.stats.xp);
       RT.combat?.noteKill(m.kind);
-      RT.floaters?.spawn(`+${m.stats.xp} XP`, { x: m.pos.x, y: (m.stats.kind === 'wolf' ? 0.9 : 1.6) + 0.4, z: m.pos.z }, 'xp');
+      // The '+N XP' floater main drew here now comes from combatText, which pairs this kill's
+      // mob.died (position + kind) with the xp.gained that addXp emits a line later.
     }
     if (m.candleLight) { m.candleLight.visible = false; m.candleLight.intensity = 0; m.candleLight = null; }
   }
