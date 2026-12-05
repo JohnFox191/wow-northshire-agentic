@@ -2042,3 +2042,37 @@ marked them read, and is documented with the three incidents that produced it. I
 
 Recovered again from the sender's terminal tail — the second time that path worked and the first time it worked
 *without* bothering the sender with a re-ask.
+
+
+## Fourth recurrence, and the one lesson that survived: a tool can be correct and still be misused downstream
+
+`tools/orca_mail_read.py` did its job — it printed **both** queued messages, full bodies, with character counts and a
+header saying the call marked them read. And I still lost one of them, because I piped my own non-destructive reader
+through **`head -6`**. The tool was right; the operator truncated it one hop later. The body of the second message is
+gone (the inbox view carries only truncated snippets, and it was not among its 20 entries), so for the first time the
+recovery path from a sender's terminal tail was unavailable to me: I didn't know *whose* message it had been.
+
+Which sharpens the rule from a caution into a procedure, because "print it all" clearly did not survive one pipe:
+
+1. **Run the reader, redirect to a file, read the file.** Brevity is achieved by *paging a file*, never by filtering
+   the only copy of a mutating read's output.
+2. If a body must be lost, know immediately **whose** it was — capture the senders as well as the bodies, which is why
+   the reader now prints `from:`.
+3. And a muting note on my own habits: three of my four truncation faults happened in *sweeps* — the moment I was doing
+   six checks in one command. That's when discipline is thinnest, so the queue read belongs in its own step, not
+   chained to `tsc` and a Daytona listing.
+
+The lane's own fix, meanwhile, is the part worth keeping. After I misquoted a fixture as a production reading, every
+fixture in its decision-pin suite became a **sentinel** — `placed 111 / visible 222 / tris 3333/4444` — values no live
+census can produce, plus a header naming which organ each number comes from and `[SENTINEL fixture]` tags on the detail
+prints. I re-ran it: the header prints, and A1's detail line now carries `{"placed":111,"visible":222,…}
+[SENTINEL fixture]`, so the exact misquotation I committed is **structurally impossible** rather than discouraged.
+It also audited its other two suites for the same trap and found them clean for a reason worth stealing: the visual
+falsifier's synthetics are *self-named* (`xc:black`, `xc:gray50`) and the tri-state probe's synthetic inputs are
+descriptive strings with nothing census-shaped about them.
+
+Their formulation, which is the closest thing this round produced to a theorem: **fixtures that look like measurements,
+branches that look like main, comments that describe their own past, and prose denominators are one failure wearing four
+costumes.** Every one of them fooled me by being *plausible* rather than wrong-looking, which is why the fix all day was
+sentinels, pins and recomputation — instruments that make the plausible impossible — and never once a promise to read
+more carefully.
