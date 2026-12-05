@@ -215,6 +215,8 @@ export const NPC_PATROLS: Record<string, Vec2[]> = {
 /** Ashley Blank's hunter pets (lore §4: Adele, Wilson, Yelper) — wolf model at 0.6 scale. */
 export const NPC_PETS: { id: string; name: string; owner: string; pos: Vec2; facing: number }[] = [
   { id: 'adele', name: 'Adele', owner: 'ashley', pos: { x: ASHLEY_POST.x + 1.6, z: ASHLEY_POST.z + 1.6 }, facing: 2.4 },
+  // Wilson: lore §4 third pet, missing from the shipped roster (deck CD1 P2) — settles between his siblings
+  { id: 'wilson', name: 'Wilson', owner: 'ashley', pos: { x: ASHLEY_POST.x + 0.2, z: ASHLEY_POST.z + 2.3 }, facing: 1.3 },
   { id: 'yelper', name: 'Yelper', owner: 'ashley', pos: { x: ASHLEY_POST.x - 1.7, z: ASHLEY_POST.z + 1.9 }, facing: 0.6 },
 ];
 
