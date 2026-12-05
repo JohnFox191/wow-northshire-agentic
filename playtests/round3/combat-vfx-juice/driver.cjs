@@ -149,9 +149,9 @@ async function fight(page, snap, opts) {
   const peak = { trail: 0, rings: 0, armed: 0, streaks: 0, impacts: 0, casts: 0, punches: 0 };
   const help = { hpTops: 0, ragePumps: 0, reframes: 0 };
   const seen = { crits: 0 };
-  const cues = { charge: 0, shout: 0 };
+  const cues = { charge: 0, shout: 0, close: 0 };
   let shouted = false, pulled = 0, last = null, skipped = 0, filler = 0;
-  let lastCastAt = 0, lastChargeTry = 0;
+  let lastCastAt = 0, lastChargeTry = 0, zoomedAt = 0;
 
   const fire = async (name) => {
     done[name] = true;
@@ -268,6 +268,16 @@ async function fight(page, snap, opts) {
       filler++;
       await page.keyboard.press(filler % 2 ? '2' : '4');   // alternate heroic / rend as filler
       lastCastAt = Date.now();
+    }
+    // A 6th frame at 3.4 m orbit distance, after everything else is banked: at the default 7.4 m a
+    // hammer head is a handful of pixels, and "the blade trail follows the actual weapon" is a claim
+    // that has to be checkable at close range. Same zoom, same moment, in both arms.
+    if (!zoomedAt && el > MAX_FIGHT_MS * 0.62) {
+      zoomedAt = Date.now();
+      await page.mouse.move(640, 400);
+      await page.mouse.wheel(0, -1400);
+      await page.waitForTimeout(700);
+      cues.close = Date.now();
     }
     if (el > pulled + MAX_FIGHT_MS * 0.4) {
       pulled = el;
