@@ -57,6 +57,11 @@ below is the stable view.
    (1.0 / 0.85 / **0.55** CSS-upscaled), camera far-plane (400 / 260 / 160 → more culling),
    dressing instance density (pines/bushes/rocks/crops), and a full wind-sway + banner
    freeze on `lowFx`. The old governor only scaled the viewport (capped ~1.6×, ~4.6 fps).
+   **B17 follow-up:** the governor is now a two-way **hysteresis** governor (5 s dwell, one
+   notch per change, wide dead-band full↔low↔minimal) so a transient combat dip drops at most
+   one tier and the game climbs back when the load clears — no mid-fight two-tier cascade or
+   quality flicker, and no permanent degradation. FPS is always reported **per tier** (never
+   averaged across a tier change); locked-tier numbers (`?tier=T&lock=1`) are unaffected.
 5. **Textures** (perf-tex): `puffTexture`/`glowTexture` memoised + 128²→64², `sunTexture`
    256²→128². Soft additive billboards only; tiled/hero surfaces untouched.
 
