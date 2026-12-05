@@ -45,13 +45,39 @@ export function getNoise(ctx: AudioContext): AudioBuffer {
   return buf;
 }
 
-interface VoiceBus { ctx: AudioContext; out: GainNode }
+interface VoiceBus { ctx: AudioContext; out: GainNode; reverb?: GainNode }
 
 /** One-shot helpers. `t` is the ctx time to start at. */
 export class SfxBank {
   constructor(private bus: VoiceBus) {}
 
   private get ctx(): AudioContext { return this.bus.ctx; }
+
+  /** Route a voice into the stone-vault send (abbey bell / turn-in bells). */
+  private send(node: AudioNode, level = 0.5): void {
+    if (!this.bus.reverb) return;
+    const s = this.ctx.createGain();
+    s.gain.value = level;
+    node.connect(s);
+    s.connect(this.bus.reverb);
+  }
+
+  /** Additive inharmonic bell (partials 1 / 2.76 / 5.4) — real cast-bell character. */
+  private bell(t: number, f0: number, dur: number, peak: number): void {
+    [[1, 1], [2.76, 0.45], [5.4, 0.18]].forEach(([m, a]) => {
+      const o = this.ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = f0 * m;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(peak * a, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur * (1 - 0.25 * m / 5.4));
+      o.connect(g);
+      g.connect(this.bus.out);
+      this.send(g, 0.45);
+      o.start(t); o.stop(t + dur + 0.05);
+    });
+  }
 
   private gainEnv(t: number, dur: number, peak: number, attack = 0.005): GainNode {
     const g = this.ctx.createGain();
@@ -200,8 +226,10 @@ export class SfxBank {
         break;
       }
       case 'quest_turnin':
-        this.pluck(t, 1046.5, 0.7, 0.13);
-        this.pluck(t + 0.12, 1318.5, 0.8, 0.12);
+        // A14 (spec row 11): two cast bells (880 / 1108 Hz, inharmonic partials) 150 ms
+        // apart + the coin cascade — plain plucks had no bronze character.
+        this.bell(t, 880, 1.1, 0.12);
+        this.bell(t + 0.15, 1108.7, 1.3, 0.11);
         this.coins(t + 0.2, 9);
         break;
       case 'coins':
@@ -261,7 +289,9 @@ export class SfxBank {
         this.tone(t, 'square', 760, 640, 0.07, 0.05);
         break;
       case 'bell_toll': {
-        // FM bell with a long tail (abbey bell: Neals' turn-in / hour toll)
+        // FM bell with a long tail (abbey bell: grape_manifest turn-in / hour toll).
+        // A12: layered inharmonic partial stack underneath the FM strike, and the whole
+        // toll now sends into the abbey convolver — it rings across the valley.
         const car = this.ctx.createOscillator();
         const mod = this.ctx.createOscillator();
         const modGain = this.ctx.createGain();
@@ -274,6 +304,8 @@ export class SfxBank {
         env.gain.linearRampToValueAtTime(0.3, t + 0.02);
         env.gain.exponentialRampToValueAtTime(0.0001, t + 4.2);
         car.connect(env); env.connect(this.bus.out);
+        this.send(env, 0.6);
+        this.bell(t, 262, 4.2, 0.09);          // bronze partials + hum
         car.start(t); mod.start(t);
         car.stop(t + 4.3); mod.stop(t + 4.3);
         break;

@@ -36,6 +36,7 @@ export class AudioEngine implements System {
   private musicBus!: GainNode;
   private ambBus!: GainNode;
   private sfxBus!: GainNode;
+  private reverbSend: GainNode | null = null;
   private sfxBank: SfxBank | null = null;
   private enabled = false;
   private muted = false;
@@ -48,6 +49,9 @@ export class AudioEngine implements System {
   private riverGain: GainNode | null = null;
   private windGain: GainNode | null = null;
   private choirGain: GainNode | null = null;
+  private bellTimer = 45;
+  private creakTimer = 9;
+  private musicRampEnd = 0;
   /** A3 (AUDIT_AUDIO): cues emitted before the gesture gate (e.g. `boot` from
    *  BootCard, ~60 ms before enableFromGesture) are buffered and flushed once the
    *  context exists — the boot sting is now genuinely audible without touching BootCard. */
@@ -112,12 +116,16 @@ export class AudioEngine implements System {
       this.sfxBus = this.ctx.createGain();
       this.sfxBus.gain.value = SFX_LEVEL;
       this.sfxBus.connect(this.master);
+      // A12 (spec row 3): stone-vault reverb — procedural noise-decay IR, RT60 ≈ 2.5 s.
+      // SfxBank gets a send tap so the abbey bell and turn-in bells ring in the nave.
+      this.reverbSend = isHeadless() ? null : this.makeReverb(this.ctx);
 
-      this.sfxBank = new SfxBank({ ctx: this.ctx, out: this.sfxBus });
+      this.sfxBank = new SfxBank({ ctx: this.ctx, out: this.sfxBus, reverb: this.reverbSend ?? undefined });
       this.ctx.resume().catch(() => { /* autoplay policy edge: stay silent, stay alive */ });
       if (!isHeadless()) this.startBeds();
       if (!isHeadless()) {
         this.musicBus.gain.linearRampToValueAtTime(MUSIC_LEVEL, this.ctx.currentTime + 3);
+        this.musicRampEnd = this.ctx.currentTime + 3.1;
         this.started = true;
       }
       // A3: flush cues buffered before the gate — the `boot` sting finally gets heard.
@@ -167,9 +175,26 @@ export class AudioEngine implements System {
         // gentle living breeze drift instead of the old per-frame constant re-write
         this.setSmooth(this.windGain.gain, 0.10 + 0.025 * Math.sin(ctx.currentTime * 0.055), ctx.currentTime, 1.5);
       }
-      if (this.choirGain) {
-        const near = dist2D(p.position.x, p.position.z, ABBEY.northDoor.x, ABBEY.northDoor.z) < 13 ? 0.16 : 0;
-        this.setSmooth(this.choirGain.gain, near, ctx.currentTime, 1.4);
+      // A11: valley ↔ abbey crossfade from the existing proximity data — inside the
+      // 24→10 m band the pastoral loop duckes as the choir + vault take over.
+      const abbeyD = dist2D(p.position.x, p.position.z, ABBEY.northDoor.x, ABBEY.northDoor.z);
+      const near = Math.max(0, Math.min(1, (24 - abbeyD) / 14));
+      if (this.choirGain) this.setSmooth(this.choirGain.gain, 0.18 * near, ctx.currentTime, 1.4);
+      if (this.started && this.musicRampEnd > 0 && ctx.currentTime > this.musicRampEnd) {
+        this.setSmooth(this.musicBus.gain, MUSIC_LEVEL * (1 - 0.5 * near), ctx.currentTime, 1.8);
+      }
+      // A12: the abbey bell now tolls on its own (~every 4 min while within earshot)
+      this.bellTimer -= dt;
+      if (this.bellTimer <= 0) {
+        this.bellTimer = 210 + Math.random() * 60;
+        if (abbeyD < 45) this.sfx('bell_toll');
+      }
+      // LORE §9: vineyard trellis creaks, event-driven (no persistent node)
+      this.creakTimer -= dt;
+      if (this.creakTimer <= 0) {
+        this.creakTimer = 7 + Math.random() * 7;
+        const vd = dist2D(p.position.x, p.position.z, LANDMARKS.vineyard.x, LANDMARKS.vineyard.z);
+        if (vd < 40) this.creak(vd);
       }
       // distant mine pick-strikes (audio foreshadowing of Echo Ridge)
       this.pickTimer -= dt;
@@ -199,6 +224,32 @@ export class AudioEngine implements System {
     if (rec && Math.abs(rec.v - target) < 0.01 && ctxTime - rec.t < 0.5) return;
     this.autoCache.set(param, { t: ctxTime, v: target });
     param.setTargetAtTime(target, ctxTime, tc);
+  }
+
+  /** Procedural stone-vault impulse response (spec row 3): stereo noise with a 2.4-power
+   *  exponential decay, ~12 ms pre-delay fade-in to keep the bell strike legible. */
+  private makeReverb(ctx: AudioContext): GainNode | null {
+    try {
+      const n = Math.floor(ctx.sampleRate * 2.5);
+      const ir = ctx.createBuffer(2, n, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        const atk = ctx.sampleRate * 0.012;
+        for (let i = 0; i < n; i++) {
+          d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.4) * Math.min(1, i / atk);
+        }
+      }
+      const conv = ctx.createConvolver();
+      conv.buffer = ir;
+      const send = ctx.createGain();
+      send.gain.value = 0.42;
+      send.connect(conv);
+      const wet = ctx.createGain();
+      wet.gain.value = 0.5;
+      conv.connect(wet);
+      wet.connect(this.master);
+      return send;
+    } catch { return null; }
   }
 
   private noiseSource(): AudioBufferSourceNode {
@@ -238,19 +289,37 @@ export class AudioEngine implements System {
     river.connect(rf); rf.connect(this.riverGain); this.riverGain.connect(this.ambBus);
     river.start();
 
-    // abbey interior choir pad (fades in near the north door)
+    // abbey interior choir (spec row 3 v2): 4 vibrato sine voices + breath/air layer,
+    // feeding the stone-vault convolver; fades in as the player nears the north door
     this.choirGain = ctx.createGain();
     this.choirGain.gain.value = 0;
     this.choirGain.connect(this.ambBus);
-    for (const f of [196, 293.66, 392]) {
+    if (this.reverbSend) this.choirGain.connect(this.reverbSend);
+    let vi = 0;
+    for (const f of [196, 246.94, 293.66, 392]) {
       const o = ctx.createOscillator();
       o.type = 'sine';
       o.frequency.value = f;
+      o.detune.value = (vi - 1.5) * 3;               // chord spread, like real voices
+      const vib = ctx.createOscillator();            // ±4 ¢ vibrato per voice
+      vib.frequency.value = 4.6 + vi * 0.35;
+      const vibDepth = ctx.createGain();
+      vibDepth.gain.value = 4;
+      vib.connect(vibDepth); vibDepth.connect(o.detune);
       const g = ctx.createGain();
-      g.gain.value = 0.24;
+      g.gain.value = vi === 3 ? 0.16 : 0.22;
       o.connect(g); g.connect(this.choirGain);
-      o.start();
+      o.start(); vib.start();
+      vi++;
     }
+    const air = this.noiseSource();                  // air/breath layer
+    const af = ctx.createBiquadFilter();
+    af.type = 'highpass';
+    af.frequency.value = 1600;
+    const ag = ctx.createGain();
+    ag.gain.value = 0.04;
+    air.connect(af); af.connect(ag); ag.connect(this.choirGain);
+    air.start();
   }
 
   private bird(): void {
@@ -293,6 +362,29 @@ export class AudioEngine implements System {
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
     src.connect(bp); bp.connect(g); g.connect(this.ambBus);
     src.start(t); src.stop(t + 0.2);
+  }
+
+  /** LORE §9 vineyard trellis creak: slow-rising bandpassed wood-groan, 300→600 Hz. */
+  private creak(dist: number): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const t = ctx.currentTime + 0.02;
+    const g0 = Math.max(0.015, 0.09 - dist / 600);
+    const src = ctx.createBufferSource();
+    src.buffer = getNoise(ctx);
+    src.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 7;
+    bp.frequency.setValueAtTime(320, t);
+    bp.frequency.linearRampToValueAtTime(560, t + 0.35);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(g0, t + 0.12);
+    g.gain.linearRampToValueAtTime(g0 * 0.5, t + 0.3);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+    src.connect(bp); bp.connect(g); g.connect(this.ambBus);
+    src.start(t); src.stop(t + 0.5);
   }
 
   // ---------------------------------------------------------------- music
