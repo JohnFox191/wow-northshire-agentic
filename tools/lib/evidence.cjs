@@ -135,7 +135,7 @@ function buildContactSheet({ outDir, shots, title, log, maxStripTiles = 24, stri
   const cmd1 =
     `montage ${named.map((s) => JSON.stringify(s.file)).join(' ')} ${labelShots} ` +
     `-tile ${cols}x${Math.ceil(named.length / cols)} -geometry 620x349+8+8 -background '#14100c' ` +
-    `-font-size 22 -fill '#f0e6c8' -title ${JSON.stringify(title || 'key moments')} ${JSON.stringify(sheetShots)}`;
+    `-font DejaVu-Sans -pointsize 22 -fill '#f0e6c8' -title ${JSON.stringify(title || 'key moments')} ${JSON.stringify(sheetShots)}`;
   const r1 = runShell(cmd1, { timeout: 120000 });
   if (!r1.ok) log(`contact sheet: shots montage failed: ${r1.stderr.split('\n').slice(-2).join(' / ')}`);
 
@@ -151,7 +151,7 @@ function buildContactSheet({ outDir, shots, title, log, maxStripTiles = 24, stri
       const stripCols = 8;
       const cmd2 =
         `montage ${picked.join(' ')} -label '%t' -tile ${stripCols}x${Math.ceil(picked.length / stripCols)} ` +
-        `-geometry ${stripTile}+4+4 -background '#14100c' -font-size 16 -fill '#9aa7b5' ${JSON.stringify(path.join(outDir, 'frame_strip.jpg'))}`;
+        `-geometry ${stripTile}+4+4 -background '#14100c' -font DejaVu-Sans -pointsize 16 -fill '#9aa7b5' ${JSON.stringify(path.join(outDir, 'frame_strip.jpg'))}`;
       const r2 = runShell(cmd2, { timeout: 120000 });
       if (r2.ok) strip = path.join(outDir, 'frame_strip.jpg');
       else log(`contact sheet: frame strip failed: ${r2.stderr.split('\n').slice(-2).join(' / ')}`);

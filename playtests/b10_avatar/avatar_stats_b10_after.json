@@ -1,0 +1,37 @@
+{
+  "closeup": {
+    "tris": 568,
+    "verts": 1704,
+    "meshes": 8,
+    "drawCalls": 8,
+    "materials": 2,
+    "geometries": 8,
+    "heightM": 1.95,
+    "aboveFeetM": 1.92,
+    "fps": 9,
+    "animState": "idle",
+    "tier": "minimal"
+  },
+  "vista": {
+    "tris": 568,
+    "verts": 1704,
+    "meshes": 8,
+    "drawCalls": 8,
+    "materials": 2,
+    "geometries": 8,
+    "heightM": 1.93,
+    "aboveFeetM": 1.91,
+    "fps": 6,
+    "animState": "idle",
+    "tier": "minimal"
+  },
+  "fade": {
+    "heroVertexMaterials": 1,
+    "sceneVertexColourMaterials": 70,
+    "materialsTouchedByDeath": [
+      "hero:1->0.606 [HERO]"
+    ],
+    "dead": true
+  },
+  "errors": []
+}

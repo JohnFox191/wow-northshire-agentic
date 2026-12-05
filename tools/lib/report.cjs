@@ -64,6 +64,10 @@ class Results {
   skip(id, reason, patch = {}) {
     return this.record(id, { ...patch, result: 'SKIP', skipReason: reason });
   }
+  /** B26 #3: a rate/event oracle whose required input was absent (no telemetry, no frames, page dead). */
+  unmeasured(id, reason, patch = {}) {
+    return this.record(id, { ...patch, result: 'UNMEASURED', skipReason: reason });
+  }
   get(id) {
     return this.map.get(id) || null;
   }
@@ -71,7 +75,7 @@ class Results {
     return this.order.map((id) => this.map.get(id));
   }
   counts() {
-    const c = { PASS: 0, FAIL: 0, SKIP: 0, BLOCKED: 0, total: 0, P0: { PASS: 0, FAIL: 0, SKIP: 0 }, P1: { PASS: 0, FAIL: 0, SKIP: 0 }, P2: { PASS: 0, FAIL: 0, SKIP: 0 } };
+    const c = { PASS: 0, FAIL: 0, SKIP: 0, BLOCKED: 0, UNMEASURED: 0, total: 0, P0: { PASS: 0, FAIL: 0, SKIP: 0, BLOCKED: 0, UNMEASURED: 0 }, P1: { PASS: 0, FAIL: 0, SKIP: 0, BLOCKED: 0, UNMEASURED: 0 }, P2: { PASS: 0, FAIL: 0, SKIP: 0, BLOCKED: 0, UNMEASURED: 0 } };
     for (const r of this.list()) {
       c.total++;
       c[r.result] = (c[r.result] || 0) + 1;
@@ -460,4 +464,114 @@ function writeReportFiles({ outDir, round, meta, results, extraFindings, phases,
   return { reportPath: mdPath, findings };
 }
 
-module.exports = { Results, buildFindings, renderReport, renderRunBlock, renderFindingsBlock, parseReport, parseYamlFindings, diffResults, renderDiffTable, writeReportFiles };
+// ------------------------------------------------------------------ machine-readable results.json
+/**
+ * The stable, machine-readable results contract the Daytona fleet + `round2 --diff-round1` rely on.
+ * (documented verbatim in docs/HARNESS_READINESS.md). Unlike report.md (human markdown) and
+ * telemetry.json (huge, unversioned), results.json is small, versioned and diff-stable.
+ *
+ * schema "wow-round-results/1":
+ * {
+ *   schema: "wow-round-results/1",
+ *   round: int, exitIntent: str, exitCode: int,
+ *   startedAt: iso, finishedAt: iso, durationSec: num, timeScale: num, dryRun: bool,
+ *   buildCommit: str, branch: str, root: str, url: str, serverCmd: str, webglRenderer: str,
+ *   p0: { total:int, bad:int, met:bool },
+ *   counts: { total:int, PASS,FAIL,SKIP,BLOCKED, P0:{PASS,FAIL,SKIP,BLOCKED}, P1:{…}, P2:{…} },
+ *   evidence: { video:bool, videoBytes:int, contactSheet:bool, namedShots:int, ok:bool },
+ *   fps: { idleMean:num|null, playMean:num|null, p10:num|null },
+ *   errors: { console:int, page:int, network:int },
+ *   counters: { kills:int, levelReached:int, swings:int, loot:int, questsTurnedIn:[str], questsAccepted:[str] },
+ *   teleportsUsed: int,
+ *   tests: [ { id, severity, title, result, expected, actual, skipReason, evidence:[str], atSec:num|null } ],
+ *   harnessNotes: [str]
+ * }
+ */
+function buildResultsJson({ round, meta, results, telemetry }) {
+  const t = telemetry || {};
+  const rc = results.counts();
+  const fpsW = t.fpsWindows || {};
+  const counters = t.counters || (meta.run && meta.run.counters) || {};
+  return {
+    schema: 'wow-round-results/1',
+    round,
+    exitIntent: meta.exitIntent,
+    exitCode: typeof t.exitCode === 'number' ? t.exitCode : null,
+    startedAt: meta.startedAt,
+    finishedAt: meta.finishedAt,
+    durationSec: meta.durationSec,
+    timeScale: meta.timeScale,
+    dryRun: !!t.dryRun,
+    buildCommit: meta.git && meta.git.commit,
+    branch: meta.git && meta.git.branch,
+    // Build class per the container-wide SHA/build-class policy: verdicts are meant to be produced on
+    // a merged SHA; a feature-branch build is labelled so nobody mistakes a lane artifact for a merge.
+    buildClass: (() => { const b = (meta.git && meta.git.branch) || ''; if (b === 'main' || b === 'master') return 'merged-SHA'; return meta.git && meta.git.commit ? 'branch-build' : 'lane-bundle'; })(),
+    root: meta.root,
+    url: meta.url,
+    serverCmd: meta.serverCmd,
+    webglRenderer: meta.webglRenderer,
+    p0: { total: (t.p0Gate && t.p0Gate.total) || 0, bad: (t.p0Gate && t.p0Gate.bad) || 0, met: !!(t.p0Gate && t.p0Gate.met), unmeasured: (t.p0Gate && t.p0Gate.unmeasured) || 0 },
+    precondition: t.precondition || null,
+    sabotageTap: !!t.sabotageTap,
+    sentinels: t.sentinels || [], seamGaps: (t.seamGaps || []).length,
+    counts: rc,
+    evidence: t.evidence || { video: false, videoBytes: 0, contactSheet: false, namedShots: 0, ok: false },
+    fps: { idleMean: fpsW.idleMean != null ? fpsW.idleMean : null, playMean: fpsW.playMean != null ? fpsW.playMean : null, p10: fpsW.p10 != null ? fpsW.p10 : null },
+    errors: { console: ((t.errors && t.errors.console) || []).length, page: ((t.errors && t.errors.page) || []).length, network: ((t.errors && t.errors.network) || []).length },
+    counters: {
+      kills: counters.kills || 0,
+      levelReached: counters.levelReached || 0,
+      swings: counters.swings || 0,
+      loot: counters.loot || 0,
+      questsTurnedIn: counters.questsTurnedIn || [],
+      questsAccepted: counters.questsAccepted || [],
+    },
+    teleportsUsed: (t.teleportUsed && t.teleportUsed.length) || 0,
+    tests: results.list().map((r) => ({
+      id: r.id,
+      severity: r.severity,
+      title: r.title,
+      result: r.result,
+      expected: r.expected || '',
+      actual: r.actual || '',
+      skipReason: r.skipReason || '',
+      evidence: (r.evidence || []).slice(0, 6),
+      atSec: r.atSec != null ? r.atSec : null,
+    })),
+    harnessNotes: (meta.harnessNotes || []).slice(0, 80),
+  };
+}
+
+function writeResultsJson({ outDir, round, meta, results, telemetry }) {
+  const payload = buildResultsJson({ round, meta, results, telemetry });
+  const p = path.join(outDir, 'results.json');
+  fs.writeFileSync(p, JSON.stringify(payload, null, 2) + '\n');
+  return { resultsPath: p, payload };
+}
+
+/**
+ * Reads results.json into a diffResults()-compatible { found, round, path, results: Map }.
+ * Returns { found:false } when absent/corrupt so callers fall back to parseReport().
+ */
+function readResultsJson(p) {
+  const txt = readTextSafe(p, '');
+  const out = { path: p, found: false, round: null, results: new Map(), meta: null, summary: '' };
+  if (!txt) return out;
+  let obj;
+  try {
+    obj = JSON.parse(txt);
+  } catch (e) {
+    return out;
+  }
+  if (!obj || !Array.isArray(obj.tests)) return out;
+  out.found = true;
+  out.round = obj.round;
+  out.meta = obj;
+  for (const t of obj.tests) out.results.set(t.id, { result: t.result, severity: t.severity, title: t.title });
+  const c = obj.counts || {};
+  out.summary = `round ${obj.round}: ${c.PASS || 0} PASS · ${c.FAIL || 0} FAIL · ${c.SKIP || 0} SKIP · ${c.BLOCKED || 0} BLOCKED`;
+  return out;
+}
+
+module.exports = { Results, buildFindings, renderReport, renderRunBlock, renderFindingsBlock, parseReport, parseYamlFindings, diffResults, renderDiffTable, writeReportFiles, buildResultsJson, writeResultsJson, readResultsJson };

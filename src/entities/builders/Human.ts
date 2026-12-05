@@ -1,9 +1,15 @@
 /**
  * Shared low-poly humanoid builder (lore §7 silhouette-first, §3 human = 1.9 m).
  * One merged vertex-coloured bulk + two swinging arm parts = 3 draw calls per person.
+ *
+ * The bottom of this file also owns `buildHero()` — the PLAYER avatar (B10): the same
+ * merge-into-a-few-draw-calls discipline as every other character here, plus the
+ * Stormwind blue-and-gold cloth ladder of lore §7/§8 (tabard, gold trim, belt, pauldrons,
+ * bracers, boots, scabbard) instead of the old flat-red stack of raw cubes.
  */
 import * as THREE from 'three';
-import { GeoMerge, meshFrom, prim, type Rig } from './geo';
+import { GeoMerge, charMaterial, meshFrom, prim, type Rig } from './geo';
+import { PAL } from '../../data/palette';
 import type { NpcDef } from '../../state/types';
 
 export type WeaponKind = 'none' | 'sword' | 'sword2h' | 'club' | 'dagger' | 'staff' | 'pick' | 'shovel' | 'bow' | 'lantern';
@@ -201,4 +207,177 @@ export function humanStyle(model: NpcDef['model'], seed = 0): HumanOpts {
       return { skin: SKIN, hair: seed % 2 ? HAIR_BROWN : HAIR_BLACK, shirt: shirts[seed % shirts.length], pants: 0x40382c, boots: LEATHER };
     }
   }
+}
+
+/** Hip height of the player rig, metres — PlayerAvatar's bob and the leg/torso pivots ride on this. */
+export const HERO_HIP_Y = 0.9;
+
+
+// ---------------------------------------------------------------- the hero (B10)
+
+/**
+ * The PLAYER avatar, rebuilt for director finding B10 ("crude flat-red blocky figure, no
+ * tabard detail, hard cube limbs, lower fidelity than the world"). Same house discipline as
+ * Kobold/Wolf: 8 merged parts, 554 triangles, ONE hero-local vertex-coloured Lambert (so
+ * PlayerAvatar's death fade never touches the material every NPC shares) plus the cloak's
+ * own double-sided cloth.
+ *
+ * Silhouette first (lore §7): a Northshire militia volunteer in Stormwind blue and gold —
+ * `PAL.stormwindBlue` tabard with `PAL.goldTrim` (#c9a13c) trim and the house device over a
+ * blue tunic, mail shoulder yoke, steel pauldrons with gold rims, leather bracers, knee-high
+ * boots, brass belt buckle, a scabbard off the left hip and a deep blue cloak. Every limb is
+ * a `prim.taper` chamfered loft or a bevelled box — no raw cubes — and the colours step as a
+ * cloth ladder (dark hose → mid blue tunic → bright tabard → gold → skin at the top), which
+ * is what keeps a chunky figure legible at 30 m.
+ *
+ * The rig handles PlayerAvatar already animates are unchanged: torso/head/armL/armR/legL/
+ * legR/cape/hammer, each pivoted at its joint, authored in that joint's local space.
+ */
+export interface HeroRig {
+  kind: 'hero';
+  root: THREE.Group;
+  torso: THREE.Group; head: THREE.Group;
+  armL: THREE.Group; armR: THREE.Group;
+  legL: THREE.Group; legR: THREE.Group;
+  cape: THREE.Mesh; hammer: THREE.Group;
+  /** every mesh of the hero — PlayerAvatar fades these on death */
+  meshes: THREE.Mesh[];
+  /** hero-local material (clone of the shared character Lambert) */
+  material: THREE.MeshLambertMaterial;
+  height: number;
+}
+
+const HERO_CLOTH = 0x2f4e9c;      // tunic body (PAL.bannerBlue, mid value)
+const HERO_CLOTH_HI = 0x3d63bb;   // lit sleeve/chest panels
+const HERO_TABARD = 0x2a5fcc;     // PAL.stormwindBlue — the tabard over the mail
+const HERO_CAPE = 0x24407f;       // deep blue cloak behind everything
+const HERO_TROUSER = 0x3b3a45;    // dark blue-grey hose
+const HERO_LEATHER = 0x6b4a2a;
+const HERO_LEATHER_DK = 0x3a2a18;
+
+export function buildHero(): HeroRig {
+  const gold = PAL.goldTrim, goldHi = PAL.stormwindGold, steel = PAL.stoneMid, steelHi = PAL.stoneLight;
+  const skin = PAL.skin, hair = 0x2a1d12, eye = 0x201812;
+
+  // ONE material for the whole hero: cheap state changes, and a death fade that stays local
+  const material = charMaterial().clone();
+  material.name = 'hero';
+  const meshes: THREE.Mesh[] = [];
+  const mk = (m: GeoMerge, parent: THREE.Object3D): THREE.Mesh => {
+    const mesh = new THREE.Mesh(m.build(), material);
+    parent.add(mesh);
+    meshes.push(mesh);
+    return mesh;
+  };
+
+  const root = new THREE.Group();
+
+  // ---------------------------------------------------------------- legs (pivot at the hip)
+  const legOf = (sx: number): THREE.Group => {
+    const g = new THREE.Group();
+    g.position.set(0.115 * sx, HERO_HIP_Y, 0);
+    const m = new GeoMerge();
+    m.add(prim.taper(0.185, 0.195, 0.16, 0.17, 0.46, 0.05), { y: -0.23, color: HERO_TROUSER });    // thigh
+    m.add(prim.taper(0.16, 0.17, 0.135, 0.15, 0.52, 0.04), { y: -0.62, color: HERO_LEATHER });      // knee-high boot
+    m.add(prim.box(0.165, 0.13, 0.29), { y: -0.855, z: 0.05, color: HERO_LEATHER_DK, shade: 1.12 }); // boot + toe
+    mk(m, g);
+    root.add(g);
+    return g;
+  };
+  const legL = legOf(-1);
+  const legR = legOf(1);
+
+  // ---------------------------------------------------------------- torso + hips (pivot at the hip)
+  const torso = new THREE.Group();
+  torso.position.set(0, HERO_HIP_Y, 0);
+  root.add(torso);
+  {
+    const m = new GeoMerge();
+    m.add(prim.box(0.4, 0.22, 0.27), { y: 0.1, color: HERO_TROUSER, shade: 0.92 });            // hips
+    m.add(prim.box(0.44, 0.1, 0.29), { y: 0.22, color: HERO_LEATHER_DK });                     // leather belt
+    m.add(prim.box(0.1, 0.08, 0.035), { y: 0.22, z: 0.155, color: goldHi });                   // brass buckle
+    // chest: chamfered + tapered (shoulders wider than the waist) — not a raw cube
+    m.add(prim.taper(0.4, 0.27, 0.46, 0.29, 0.42, 0.07), { y: 0.47, color: HERO_CLOTH });
+    m.add(prim.taper(0.44, 0.28, 0.5, 0.3, 0.12, 0.06), { y: 0.68, color: steel, shade: 0.95 }); // mail yoke
+    // the tabard: bright Stormwind blue over the mail, gold-trimmed, with the house device
+    m.add(prim.box(0.28, 0.44, 0.05), { y: 0.46, z: 0.147, color: HERO_TABARD });
+    m.add(prim.box(0.24, 0.3, 0.05), { y: 0.16, z: 0.148, color: HERO_TABARD, shade: 0.94 });  // skirt below the belt
+    m.add(prim.box(0.035, 0.42, 0.02), { x: 0.145, y: 0.46, z: 0.17, color: gold });            // gold trim, left
+    m.add(prim.box(0.035, 0.42, 0.02), { x: -0.145, y: 0.46, z: 0.17, color: gold });           // gold trim, right
+    m.add(prim.box(0.3, 0.035, 0.02), { y: 0.26, z: 0.17, color: gold });                      // cross bar
+    m.add(prim.box(0.105, 0.105, 0.025), { y: 0.55, z: 0.172, rz: Math.PI / 4, color: goldHi });                   // Stormwind device
+    m.add(prim.box(0.36, 0.5, 0.03), { y: 0.44, z: -0.155, color: HERO_CAPE });                 // cloak underlay
+    // scabbard hanging back off the left hip
+    m.add(prim.box(0.075, 0.46, 0.075), { x: -0.2, y: -0.06, z: -0.02, rx: -0.34, color: HERO_LEATHER_DK });
+    mk(m, torso);
+  }
+
+  // ---------------------------------------------------------------- head (pivot at the neck)
+  const head = new THREE.Group();
+  head.position.set(0, 0.62, 0);
+  torso.add(head);
+  {
+    const m = new GeoMerge();
+    m.add(prim.box(0.15, 0.11, 0.15), { y: -0.02, color: skin, shade: 0.86 });                  // neck
+    m.add(prim.taper(0.24, 0.24, 0.28, 0.27, 0.2, 0.06), { y: 0.13, color: skin });             // face, narrow at the chin
+    m.add(prim.box(0.26, 0.12, 0.25), { y: 0.26, color: skin, shade: 1.04 });                   // skull
+    m.add(prim.box(0.05, 0.06, 0.05), { y: 0.16, z: 0.14, color: skin, shade: 1.12 });          // nose
+    m.add(prim.box(0.05, 0.042, 0.03), { x: 0.058, y: 0.2, z: 0.136, color: eye });           // eyes
+    m.add(prim.box(0.05, 0.042, 0.03), { x: -0.058, y: 0.2, z: 0.136, color: eye });
+    m.add(prim.box(0.26, 0.11, 0.26), { y: 0.335, color: hair });                               // hair cap
+    m.add(prim.box(0.24, 0.16, 0.07), { y: 0.26, z: -0.112, color: hair, shade: 0.92 });        // nape
+    m.add(prim.box(0.23, 0.06, 0.05), { y: 0.3, z: 0.116, color: hair, shade: 1.15 });          // fringe
+    mk(m, head);
+  }
+
+  // ---------------------------------------------------------------- arms (pivot at the shoulder)
+  const armOf = (sx: number, withHammer: boolean): { g: THREE.Group; hammer: THREE.Group } => {
+    const g = new THREE.Group();
+    g.position.set(0.28 * sx, 0.55, 0);
+    const m = new GeoMerge();
+    // pauldron: chamfered slab + gold rim — the Stormwind read at 30 m
+    m.add(prim.taper(0.2, 0.21, 0.26, 0.27, 0.12, 0.06), { x: 0.02 * sx, y: 0.03, color: steel, shade: sx > 0 ? 1.05 : 0.95 });
+    m.add(prim.box(0.25, 0.035, 0.26), { x: 0.02 * sx, y: -0.045, color: gold, shade: 0.95 });
+    m.add(prim.taper(0.15, 0.16, 0.125, 0.135, 0.36, 0.045), { y: -0.25, color: HERO_CLOTH_HI, shade: sx > 0 ? 1 : 0.92 }); // sleeve
+    m.add(prim.box(0.135, 0.24, 0.145), { y: -0.55, color: HERO_LEATHER });                     // bracer
+    m.add(prim.box(0.12, 0.15, 0.13), { y: -0.71, color: skin, shade: 0.96 });                  // gauntlet/fist
+    mk(m, g);
+    torso.add(g);
+
+    // war hammer in the right hand: haft + steel collar + block head, pivot in the fist.
+    // Offset out and forward of the arm so the weapon breaks the silhouette from the front
+    // (dead-centre on the arm, the head vanished behind the bicep at gameplay distance).
+    const hammer = new THREE.Group();
+    hammer.position.set(0.06 * sx, -0.66, 0.13);
+    hammer.rotation.x = -0.12;
+    hammer.rotation.y = -0.18 * sx;
+    g.add(hammer);
+    if (withHammer) {
+      const h = new GeoMerge();
+      h.add(prim.taper(0.05, 0.05, 0.055, 0.055, 0.78, 0.018), { y: 0.14, color: PAL.bark });   // haft
+      h.add(prim.box(0.09, 0.07, 0.09), { y: 0.44, color: steel, shade: 1.1 });                 // collar
+      h.add(prim.box(0.26, 0.22, 0.2), { y: 0.58, color: steelHi });                             // head
+      h.add(prim.box(0.3, 0.15, 0.12), { y: 0.58, color: steel, shade: 0.82 });                 // head, dark faces
+      mk(h, hammer);
+    }
+    return { g, hammer };
+  };
+  const armL = armOf(-1, false).g;
+  const right = armOf(1, true);
+  const armR = right.g;
+  const hammer = right.hammer;
+
+  // ---------------------------------------------------------------- cloak (streamed by speed)
+  const capeGeo = new THREE.PlaneGeometry(0.56, 0.92, 2, 4);
+  const capeMat = new THREE.MeshLambertMaterial({ color: HERO_CAPE, side: THREE.DoubleSide });
+  const cape = new THREE.Mesh(capeGeo, capeMat);
+  cape.position.set(0, 0.1, -0.19);
+  cape.rotation.x = 0.07;
+  torso.add(cape);
+  meshes.push(cape);
+
+  return {
+    kind: 'hero', root, torso, head, armL, armR, legL, legR, cape, hammer,
+    meshes, material, height: 1.86,
+  };
 }

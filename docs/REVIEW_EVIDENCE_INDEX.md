@@ -1,0 +1,54 @@
+# Review Evidence Index — Round-1/Round-2 Harness Runs
+
+Machine: 1× SwiftShader (headless chromium, WebGL2), viewport 1280×720, renderer `ANGLE … SwiftShader`. **Host load average 73–84 at sample time** → FPS/wall-clock-derived results are **inadmissible** per the Director's measurement-integrity ruling; load-independent pixel/DOM/event findings stand.
+
+Oracle-by-oracle verdicts, exit-code semantics, the `results.json` schema, B26, and the measurement-clock partition are all in **[`HARNESS_READINESS.md`](./HARNESS_READINESS.md)**. This file indexes the actual artifacts.
+
+## Runs (all under `playtests/`, committed except `frames/`)
+
+| dir | what | exit | notes |
+|---|---|---|---|
+| `harness_dry/` | full 49-row run on the delta build | `FAIL(P0 x5)` (1) | 21 named shots + 8 safety shots, `contact_sheet.jpg`, 8.4 MB `playtest.mp4`, `results.json`/`telemetry.json`/`report.md` |
+| `harness_sabotage/` | **B26 negative test** `--sabotage-tap` | `UNMEASURABLE` (2) | catalog NOT walked; `report.md` + `results.json` carry the 4 precondition checks + measured values; `00_unmeasurable_abort.jpg` is the proof screenshot |
+| `harness_v2/` | B26 authoritative run (precondition PASS) | see `report.md` | reproduces the table; oracle-throws now surface as `UNMEASURED`, P0-UNMEASURED ⇒ `INCONCLUSIVE` |
+
+`results.json` in each dir is machine-readable (`wow-round-results/1`); `round2 --diff-round1 <dir>` diffs two runs.
+
+## Key screenshots (`harness_dry/`), full-res 1280×720
+
+| file | shows | verdict tie-in | σ (0–255) / mean |
+|---|---|---|---|
+| `00_hero_vista_abbey_plaza.jpg` | abbey-plaza hero vista (T-V1 healthy control) | T-V1 PASS here | 58.8 / 0.38 |
+| `01_spawn.jpg` | spawn hero shot | T-A4/T-B1 PASS | 37.2 / 0.23 |
+| `02_abbey_facade.jpg` | abbey facade — **reads flat / low stone-mass** | **T-B4 FAIL — game defect** (cf. B2/B4/B7) | 23.9 / 0.25 |
+| `03_dialogue_willem.jpg` | Willem offer dialogue + `!` | T-C4/T-B5 PASS | 48.1 / 0.27 |
+| `03b_mcbride_turnin.jpg` | McBride turn-in | T-C7 PASS | 29.8 / 0.27 |
+| `04_quest_log.jpg` | quest log — **no Accept/Complete/Abandon control** | **T-B6 FAIL — game defect** | 65.7 / 0.36 |
+| `05_combat_kobold.jpg` | kobold combat — **nameplate ivory not red; near-black frame** | **T-F6 FAIL**; T-V1 near-black | 16.2 / 0.09 |
+| `06_levelup.jpg` | post-combat (level not reached) | T-B8/T-C9 gated by combat | 16.1 / 0.08 |
+| `07_minimap_hud.jpg` | minimap + HUD | T-B3/T-F4 PASS | 36.9 / 0.24 |
+| `08_valley_river_east.jpg` | east river/bridge (water present) | T-B2 PASS | 35.2 / 0.33 |
+| `10_endcard_gate.jpg` | south-gate (low level, no endcard) | T-B10 (level-gated) | 15.2 / 0.08 |
+| `11_mine_entrance.jpg` | Echo Ridge mine — **near-black portal** | **T-V1 FAIL — catches B3** | **12.2 / 0.06** |
+
+Aggregate contact sheets: `contact_sheet.jpg` (named shots), `contact_sheet_shots.jpg`, `frame_strip.jpg`. AFK/telemetry safety shots: `safety_1_t8s.jpg … safety_8_t190s.jpg`.
+
+## Video
+`harness_dry/playtest.mp4` — 8.4 MB (< 15 MB budget; crf-escalated), H.264 yuv420p, ~400 s playback, 1600 captured screencast frames. ffprobe-verified by T-C10.
+
+## B26 negative-test proof (`harness_sabotage/`)
+- `00_unmeasurable_abort.jpg` — the frame at the moment the harness refused.
+- `results.json` → `precondition`: `recPresent:true, tapAttached:false, eventCount:0/3, rafFrames:4/3, saveIsolation:"NOT-ENFORCEABLE"`, `pass:false`, reasons `["bus tap not attached … sabotaged","only 0 bus events … need 3"]`.
+- `report.md` — the refusal table (each check's required vs measured) proving WHICH leg fell over.
+- **Read together these prove the guard trips** (sabotaged run) AND the normal run passes (`harness_v2` log: `precondition PASS (events=13 rAF2s=4 tap=true)`), i.e. B26 is closed-on-evidence.
+
+## Game defects with evidence (load-independent — these stand)
+1. **Abbey low stone-mass** — `02_abbey_facade.jpg`, T-B4 (281 stone px <800). Relates B2/B4/B7.
+2. **Quest-log missing Accept/Complete/Abandon control** — `04_quest_log.jpg`, T-B6.
+3. **Echo Ridge mine near-black** — `11_mine_entrance.jpg`, T-V1 (σ 12.2 / mean 0.06). Catches B3.
+4. **HUD text sub-legible at 1280×720** — T-V2: HUD fonts 9.5–10.5 px, target-frame & nameplate contrast Δ0.5 (ivory-on-ivory). Catches B9.
+5. **Hostile nameplate ivory (rgb 240,230,200) not red** — `05_combat_kobold.jpg`, T-F6.
+6. **Quest chat line red (255,77,74) not yellow** — T-F8. Relates B18.
+
+## Not-game / environment (do NOT read as defects)
+- T-A3 FPS, T-C2 walk displacement, T-C8/C9 combat-count, T-D1 swing cadence, T-E1 row-2, T-G3 long-walk — all load-coupled at 73–84 (inadmissible) or clock-caveated (wall vs sim). See the *Measurement clocks & admissibility* table in `HARNESS_READINESS.md`.

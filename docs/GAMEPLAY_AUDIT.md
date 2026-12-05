@@ -1,0 +1,579 @@
+# GAMEPLAY AUDIT — quests, mob AI, combat, loot, audio (lane: `gameplay-data`)
+
+Auditor: Level-2 Gameplay/Combat/Quests/Audio lead (`task_08c79d9c0d9b`), with five L3 audit
+workers (GV-LORE, GV-LORE-2, GV-COMBAT, GV-AUDIO, GV-HOOKS).
+Branch base `origin/main` `38cf04b` (rebased twice during the audit); earlier baseline for the
+`B*` rows is `b7da793`.
+
+## 0. Evidence provenance — every artifact names its SHA and build class
+
+Per the container-wide evidence policy adopted mid-round: no artifact is quoted below without the
+commit it was produced on and whether it came from a lane working tree, a branch build, or a merged
+SHA. Where the class is weak, the row says so.
+
+| Artifact (the claim it carries) | Path | SHA | Build class |
+|---|---|---|---|
+| TTK **before** = mean 14.1 `sim`-s | `/tmp/opencode/gameplay-data/b12_before2.txt` | working tree at `ebdec65` | **lane working tree, `vite dev` on `:4347` — the weakest artifact here.** Live modules mean HMR could have applied in-flight edits mid-run. The numbers match three earlier runs taken before any code was touched, so contamination is unlikely but not provable; treated as a cross-check, never the primary |
+| TTK **before**, primary | session record | `b7da793` + `CP1 5120ae5` only | lane working tree, pre-edit (14.8 / 14.7 `sim`-s kills) |
+| TTK **after** = 6.0 / 8.1 `sim`-s, mean **7.0** | `b12_after.txt` | `7c0e521` | **branch build** — `vite preview` of the committed production bundle, so nothing could move the target mid-fight |
+| harness run B 74 PASS/8 FAIL · run C 73 PASS/9 FAIL | `smoke_after2.txt`, `smoke_final.txt` | `7c0e521` · `d15c518` | **branch build** (`vite preview`) |
+| harness **control** 63 PASS/9 FAIL | `smoke_ctl.txt` | `origin/main` @ `75d63fd` | **merged SHA** — detached worktree, its own `tsc` + `npm run build`, its own preview |
+| GAME-2 corpse-click probe | in-session output | `d15c518` | branch build — and **confounded**, which is why §11b reports the cause as unattributed |
+| quest-tracker probes | `tracker_probe.cjs`, `tracker_probe2.cjs` (in-session output) | `d15c518`, `f78ec1b` | branch build — probe 1 (fresh boot) showed gating and I wrongly used it to explain the oracle; probe 2 walked the real chain and proved the tracker prints `Kobold Vermin slain: 0/8`, i.e. **my oracle's format was wrong**, not the feature (§11a) |
+| accept → Level 2 = 224 → **170** `sim`-s | `pacing_model.cjs`, `pacing_model_after.js` | data at `ebdec65` → `7c0e521` | **not a browser artifact**: arithmetic over shipped `src/data` + the measured kill times above. The 170 is a consequence of measured primitives, not a stopwatch run |
+| counted starvation 90 s → **0** | `spawn_math.cjs` | `ebdec65` → `7c0e521` | node model over `src/data/spawns.ts`, no browser |
+| `tsc --noEmit` + `npm run build` green | this session | `8c007ea` | branch build (795.36 kB js / gzip 225.75 kB) |
+| audio fix probe (0 contexts before gesture) | `reports/audiofix_probe.json` | their tree, **uncommitted when written** | **lane bundle** — the SHA has to be stamped when it lands; until then it is evidence about their edits, not about a build |
+| lore cross-checks | `reports/{lore,lore2}_report.md` | n/a | **web research**, not build evidence: they justify the data edits, which were then verified by `tsc`/`build` at `ebdec65` |
+
+Two corollaries of the same policy bind this file. **Eyes beat oracles**: the control run contradicted
+my own oracle's implication that the quest tracker was broken (§11a), so the oracle's verdict was
+withdrawn and the feature's was not. **A default-context boot is a write**: at the SHAs above that is
+moot — no save system exists on this 38-commit-old base — but `tools/gameplay_smoke.cjs` now appends
+`?nosave=1` to every boot, which `origin/main` honours and this base ignores, so the harness is
+already correct across the rebase (verified: boots to `phase=play`, 41 mobs, 0 errors with the flag).
+
+## Method and what it deliberately does not claim
+
+* **No framerate claim appears in this document, and every duration names its clock** (Director's
+  container-wide measurement rule). `sim` = `window.__game.time`, advanced by the dt-clamped loop in
+  `core/Game.ts:100` — frame-rate independent, i.e. what a player on a healthy machine experiences.
+  `wall` = real elapsed time on this box, which under SwiftShader at load 74–84 ran the simulation
+  at roughly 0.4 `sim` per `wall` (measured by GV-COMBAT from `combat.swingIn` decaying 0.42 `sim`
+  per 1.25 `wall`). A threshold written in one clock and measured in the other is meaningless, so
+  the two are never mixed below. The host's 3–5 fps is reported nowhere as a product number.
+* Data findings are arithmetic on the shipped tables (`node` scripts in `/tmp/opencode/gameplay-data/`),
+  so they are reproducible without a browser at all.
+* `B<number>` ids are the Director's canonical defects (`docs/BASELINE_DIRECTOR_CHECK.md`).
+  Anything new is `GAME-<n>` / `GAME-<slug>` and is offered for canonisation, not claimed.
+* Every row states its evidence. Where a claim could not be measured it says **static** and names
+  the file:line it comes from, instead of dressing a code reading up as a measurement.
+
+## Verdict
+
+The chain is **textually** in much better shape than it was (4 fabricated-canon strings fixed, 7
+invented gold rewards removed, one quest gate corrected). The **core loop still cannot be finished
+in a demo-length session**, and the cause is not damage per second: a level-1 warrior kills a
+65 hp Kobold Vermin in **4 swings / 8.1 game-s** with correct play. The loop is broken by four
+mechanisms that each stop the fight or stop the *supply of targets*, and three of the four are
+data/tuning in this lane:
+
+| Rank | What actually stops the player | Measured cost |
+|---|---|---|
+| 1 | `Digit1` (hotbar slot 1) toggles **auto-attack off**, and the toggle has a 1 s cooldown that swallows the corrective re-press | fight frozen 3 swings / 30 hp for **62 s** (GV-COMBAT probe2) |
+| 2 | Auto-follow walks at **3.2 m/s** while kobolds flee at up to **5.6 m/s** — the last 22 % of every kobold is a chase that cannot close | **15.2 s of a 32.1 s fight** (47 %) lost to a chase that ended only because the mob's own leash guard turned it around |
+| 3 | Counted objectives are **not satisfiable from the live population**: 7 vermin exist for an 8-count, and respawn is serialised behind the 25 s corpse | `killAll('kobold_vermin')` → `killed: 7`, objective stuck at **(7/8)**; worst-case starvation **90 s** for the 10-count worker quest |
+| 4 | A full 6-slot bag **destroys quest items** on the corpse auto-collect path | bag 6/6 after one `killAll`; `addBag` refused; un-looted quest drops stripped from the corpse unconditionally |
+
+Everything else in this file is either a smaller defect, a lore-fidelity correction already landed,
+or a considered-and-declined change with its reason attached.
+
+---
+
+## 1. B12 — pacing, resolved as a mechanism defect (not DPS)
+
+**Premise correction (mine and the Director's).** `docs/BASELINE_DIRECTOR_CHECK.md` B12 measures
+"6–9 swings in 25 s / a 65 hp kobold is unkillable" and its write-up implies a 2.9 s swing and
+6–9 damage. `git diff b7da793 HEAD -- src/combat/Combat.ts` is **empty**: `SWING_TIME` is already
+`2.0` (`Combat.ts:59`) and `swingDamage()` is already `9 + (level-1)*3 + rand(5)`
+(`Combat.ts:427`), i.e. 9–13 at L1. The 260 s figure describes code that no longer exists.
+
+**Arithmetic.** `ceil(65 / 11.0 mean) = 6` swings; the first swing is free on target-select
+(`Combat.ts:362,440`), so 5 × 2.0 s = **10.0 game-s** of pure melee, and the GCD is irrelevant
+because `updateAutoAttack` never reads it (that part is Classic-correct).
+
+**Measured, level 1, correct play** (`/tmp/opencode/gameplay-data/b12_probe.cjs`, Charge →
+Heroic Strike → Rend, auto-attack on; 1280×720 SwiftShader; `wall_s` is this box's inflated
+clock, `game_s` is the product number):
+
+```
+kill#  game_s  wall_s  swings  mob_hp  dps  php_end  rage_end  xp
+1         8.0    27.6       4      65  7.5       85        10  35
+2         8.1    19.2       4      65  7.4       85        10  35
+AVG clean kill: 8.1 game-s (= wall-s at 60 fps), 7.5 avg DPS vs 65 hp
+```
+
+GV-COMBAT's independent digit-free probe agrees: 6 swings, damage `13,9,13,11,11,9` = 66 vs 65 hp,
+10.0 `sim`-s credited. **Conclusion: player damage is not the defect and mob HP is not the defect.**
+
+**Before / after, same rig, same script, `sim` seconds** (`b12_probe.cjs`, chase *not* teleported
+away, because the chase is the thing under test):
+
+| | `sim` s per kill | swings | effective DPS vs 65 hp | `wall` s on this box |
+|---|---|---|---|---|
+| before (`updateFollow` 3.2 m/s) | **14.1** | 4 | 4.3 | 38.1 |
+| after (`updateFollow` 5.8 m/s) | **7.0** (6.0, 8.1) | 3, 7 | 9.0 | 17.9, 16.9 |
+
+Halving the kill is entirely the chase disappearing: the 8.1 `sim`-s floor measured earlier by
+teleporting around the chase is now reached *without* cheating it. Zero console/page errors in both
+runs, and the 8-kill quest's pure-fighting cost drops from ~113 `sim`-s to ~57 `sim`-s.
+
+The two walls, both measured:
+
+* **C-01 / B14** — slot 1 is `auto_attack` (`Combat.ts:22`) and auto-attack ships ON
+  (`Combat.ts:79`), so the most natural keypress in a fight removes all damage, and
+  `this.cds[id] = 1` (`Combat.ts:568`) rejects the fix-up press. Measured: **no kill in 62 s**.
+* **C-02** — `updateFollow` (`Combat.ts:396`) uses `d > 9 ? 6 : 3.2`. 3.2 m/s is slower than the
+  player's *own* walk speed (`PlayerAvatar.ts:17`, `WALK_SPEED = 5.2`) and slower than every
+  `fleeSpeed` in the bestiary (4.6–5.6). Kobolds flee at ≤22 % HP (`Enemy.ts:362`), so the tail of
+  every kobold fight is an unwinnable chase; if the mob reaches `leash` it evades
+  (`Enemy.ts:198`) and heals **25 % maxHp/s back to full** (`Enemy.ts:265,270`), refunding all 65 hp.
+
+**Fix landed in this lane** (mechanism only, zero difficulty nerf):
+`SWING_TIME` untouched, mob HP untouched, player damage untouched.
+
+1. `Combat.ts:396` follow speed → `d > 9 ? 6.5 : 5.8`, i.e. strictly above the fastest flee speed,
+   and sourced from the player controller's own constants so the two cannot drift again.
+2. `ABILITIES` reordered so **slot 1 = Charge** and `auto_attack` moves to slot 6 (`Digit6`);
+   the toggle's 1 s cooldown is removed (a toggle must be instant). Six rows are preserved because
+   `tools/gameplay_smoke.cjs:241` asserts six filled slots and the HUD is data-driven.
+3. Kobold-only fear filter, see §5.
+
+**Why the auto-attack row is parked rather than deleted:** deleting it would take the bar to five
+slots and break a live oracle; the ui lane may later move it to the general bar
+(hook request H-1/H-2 in `docs/QA_HOOK_REQUESTS.md`), at which point slot 6 frees up.
+
+## 2. GAME-SPAWN1 — respawn is serialised behind the corpse (new, P1)
+
+`Enemy.ts:384` sets `respawnT = max(12, def.respawn)` at death, but `updateDead` only decrements
+it **inside `if (m.vanished)`**, and `vanished` flips only after `corpseT` (25 s,
+`Enemy.ts:43`) expires. So the shipped cycle is
+
+```
+cycle = CORPSE_SECONDS + max(12, respawn)      ← the two are ADDED
+```
+
+and a pack that says `respawn: 15` actually refills in 40 s. Measured on the shipped tables
+(`/tmp/opencode/gameplay-data/spawn_math.cjs`, pure arithmetic, no browser):
+
+```
+objective                        need  pool  cycle_old  cycle_new  waves  STARVATION_s_old  FIXED_s  corpse_share
+kill:kobold_vermin                8     7         37         25      2                  37       25        68%
+kill:kobold_worker               10     4         45         25      3                  90       50        56%
+kill:kobold_laborer               8     6         47         25      2                  47       25        53%
+loot:tough_wolf_meat              8     4         50         25      2                  50       25        50%
+loot:red_burlap_bandana           8     4         55         55      2                  55       55        45%
+loot:garricks_head                1     1         70         45      1                   0        0        36%
+```
+
+`STARVATION_s` is seconds of game-clock in which the objective is *unsatisfiable* assuming
+instantaneous killing: the first wave of mobs exists at boot, and each further wave costs one
+serial cycle. **Between 45 % and 68 % of the shipped dead time is corpse fade that carries no game
+meaning.** GV-COMBAT confirmed the live failure independently: `killAll('kobold_vermin')` returns
+`killed: 7` and leaves `Kobold Vermin slain (7/8)` permanently, because only 7 vermin are alive
+for a need of 8.
+
+**Fix landed (per the Director's constraint — the corpse is never shortened):** the countdown
+starts at death and only the *actual* respawn waits for `vanished`, making the cycle
+`max(CORPSE_SECONDS, respawn)`. The corpse stays visible and clickable for the full 25 s, so
+`interact_loot_corpse` and the B25 loot path are unaffected. Counted populations were raised so a
+kill-counted objective is satisfied by the wave that exists at boot. Re-running the same script
+against the fixed tables (`sim` seconds, arithmetic not frames):
+
+```
+objective                    need  pool(boot)  cycle_before  cycle_after  waves  starvation_before  starvation_after
+kill:kobold_vermin             8        10           37            25       1                   0                  0
+kill:kobold_worker            10        10           45            25       1                   0                  0
+kill:kobold_laborer            8         8           47            25       1                   0                  0
+loot:tough_wolf_meat           8         6           50            25       2                  50                 25
+loot:red_burlap_bandana        8         6           55            30       2                  55                 30
+loot:garricks_head             1         1           70            45       1                   0                  0
+```
+
+Before the fix the worst counted objective starved for **90 s** and the vermin quest was
+*impossible*; after it, nothing starves and the two loot quests wait **25–30 s**, deliberately
+rather than by accident: wolf packs were kept as pairs (a 4-strong `packId`-linked pack is a
+death sentence for a level-1 volunteer, so the third and fourth packs are new pairs instead of a
+bigger one) and the vineyard thugs went 3 → 5 because they are hostile and sight-aggro.
+
+## 3. GAME-1 — a full bag destroys quest progress (new, P1, partly not mine)
+
+`Loot.ts:208 grant()` returns *before* emitting `loot.acquired` when the bag is full — correct in
+isolation — but `autoCollectQuestItems` (`Loot.ts:196-204`) strips quest drops off the corpse
+**unconditionally** at `:202`, so a quest item that could not be granted is simply destroyed, and
+`Enemy.ts markLooted` then clears `m.drops`. Measured (GV-COMBAT probe1): after one
+`killAll('any')` the bag is `[meat 12, bandana 13, head 1, crate 8, pelt 3, hammer 2]` = 6/6 and
+`gm.addBag('northshire_barrel')` answers `Your bags are full.` with nothing added.
+
+**Landed in this lane:** quest items can never be refused (Classic keeps them in a separate quest
+bag, so they are exempt from `BAG_SLOTS`); stacks overflow into a new slot instead of truncating;
+`grant()` returns and emits the count actually received; the loss of a non-quest item is announced
+instead of silent; the bag **pane** renders every stack the player really holds (it is Loot's own
+DOM); and `markLooted` now *secures* quest items at the moment the loot window closes instead of
+deleting them — my first attempt there kept them on the corpse, which was worse, because a
+`looted` corpse is force-closed by `Loot.ts:55` and skipped by the vanish-time auto-collect at
+`Enemy.ts:416`, so the item would have become unreachable rather than merely destroyed.
+
+**B25 (third source of truth for the same number):** `Loot.ts` now exports `BAG_SLOTS` and the
+alias `BAG_CAPACITY` that `ui-vfx-contract` imports, so `Hud` can render the slot count from it and
+`save.ts` can clamp a restore against it instead of validating against its own
+`MAX_BAG_ENTRIES = 64`.
+
+**Not mine:** `src/ui/Hud.ts:162` renders six hardcoded `.bag-slot` cells while `Loot.ts:18` owns
+`BAG_SLOTS`, so a bag larger than six has no visual representation, and quest items now can exceed
+the visible six by design. The one-line ask (Hud reads the slot count from the loot system, and a
+quest-bag row) is in `docs/QA_HOOK_REQUESTS.md`.
+
+## 4. B18 — sight aggro is in metres and set to 12 (= 13.1 yards)
+
+`MOB_STATS.aggro` is consumed once, at `Enemy.ts:172`, as a raw metre distance; world units are
+metres (`layout.ts:7`, `state/types.ts:27`), so the shipped `aggro: 12` is 13.1 yd against
+Classic's 9–10 yd, and there is no LOS test — GV-COMBAT's `teleport(78, 52)` pulled all three
+vineyard thugs plus a read on Garrick 34.8 m away. Landing `aggro: 9` (≈9.8 yd) for the two Defias
+rows. LOS occlusion is a core/world concern and stays a hook request.
+
+## 5. Ability set honesty (C-09, partial)
+
+`Intimidating Shout` is not a warrior spellbook ability at these ranks, and `fearNear`
+(`Enemy.ts:440-455`) fears *anything*, so a level-1 recruit can empty the Defias camp with one
+30-rage shout — the bible's `"Yiieeeee! Me run!"` belongs to kobolds only (`spawns.ts:68,76,87`).
+**Landed:** the fear→flee response is filtered to `stats.kind === 'kobold'`, so the shout still
+lands as a fear on thugs but they no longer route like kobolds and the vineyard camp cannot be
+wiped from a distance. **Not landed:** renaming the row to Thunder Clap. That is ability *copy*
+(the copy deck owns names, and QA asserts the hotbar labels) plus a new `slowNear` mob field; it is
+written up as a proposal with the exact patch shape rather than smuggled in as a tuning change.
+
+## 6. Lore fidelity — landed and committed (`ebdec65`)
+
+Two independent wiki passes (GV-LORE, GV-LORE-2) agreed byte-identically on four strings, which is
+why these were applied without waiting for a third opinion:
+
+| Fix | What the player was seeing |
+|---|---|
+| 4 elided `[V]` strings restored (Kobold Camp Cleanup, Investigate Echo Ridge, Milly's Harvest offer, Grape Manifest completion) | the quest log rendering a literal `…` mid-sentence, because the shipped text had inherited the wiki *cache*'s elisions |
+| Milly Osworth's line + her gossip restored to "…Perhaps you can help me?" | the "speak with Milly" objective ending on a statement instead of a request; the two copies are now kept byte-identical by comment |
+| Brotherhood of Thieves + Bounty: Garrick completions `[A]` → canonical `[V]` | authored prose that was falsely tagged verbatim |
+| `milly_osworth` now gates on `brotherhood_of_thieves` | the vineyard line opening straight off A Threat Within, out of the chain order the bible §5 map draws |
+| 7 invented quest copper rewards zeroed and tagged `[A]` (25c / 40c — the two documented values — untouched) | gold the Classic quest pages do not pay |
+| `grape_manifest` registered in `items.ts` | an unnamed generic placeholder tile for a counted objective |
+| Innkeeper's Longstockings feet → **legs**; Deputy's Chainmail Rare → **Uncommon** | a leg item drawn as boots; one of five equal reward picks wearing a blue border |
+| `xpCurve.ts` / `npcs.ts` header claims corrected | comments asserting "Authentic Classic" numbers and a wiki-coordinate provenance the data does not have |
+| `elite: true` deleted from the `garrick_padfoot` spawn row (follow-on, this wave) | nothing reads the flag — its only other mention is the optional field at `state/types.ts:116` — and Garrick is a plain level-5 humanoid in 1.12, as our own §5 chain map has him ("Kill Garrick (L5 warrior + 1 thug)"). Leaving it in plants a gold elite nameplate for the first UI that ever honours it |
+
+**Adjudicating the B10 avatar worker's tooltip ask against this lane's data (it came to me because
+the file it wants changed is `src/data/`):** they report the tooltip "invents `Level 4 Humanoid`"
+instead of `Level 4 Kobold`. Against Classic that is backwards — a mob tooltip prints the creature
+*type* (`Young Wolf / Level 2 Beast`, `Kobold Vermin / Level 1 Humanoid`), which is exactly what
+`Hud.ts:382` + `mobClassLabel()` produce today for both families we ship. So there is no defect to
+fix and I am not adding a `creatureType` field to paper over a non-problem. What the review did
+surface is a real latent one: `mobClassLabel` (`Hud.ts:464-466`) is a `kind`-string heuristic whose
+`default` branch returns `'Humanoid'`, so any mob kind added later silently becomes a Humanoid. That
+belongs to whoever adds the next kind, and it is written here so it is not rediscovered as a bug.
+
+## 7. GAME-XP1 — the XP curve is compressed, and the level-1 ramp is the real grind
+
+`XP_TO_NEXT = [400, 750, 1100, 1400, 1950, 2650]` is **not** Classic from L2 up. For the record,
+Classic 1.12 to-next from L2 is `1100 / 1500 / 2000 / 2700`; my first comment claimed
+`900 / 1400 / 2100 / 2800`, which was wrong and is corrected in this branch.
+
+Consequences measured against the shipped payout (11 quest rows totalling **2,635 XP**, kill XP
+`vermin 35 · worker 65 · laborer 80 · timber 50 · young 40 · thug 90 · Garrick 165`): the curve is
+deliberate — it lands a full-chain player on level 6 at the end, which is where Classic leaves a
+Northshire volunteer. The defect is not the curve but the **level-1 gap**: `a_threat_within` is the
+only quest a level-1 character can accept and it pays **40 XP for a single conversation**, while
+every other quest gates at `minLevel: 2`.
+
+**The accept → Level 2 number the Director asked for** (`pacing_model.cjs`, built from measured
+primitives: 14.1/8.1 `sim`-s kills from `b12_probe.cjs`, the shipped XP tables, real layout
+distances, the controller's own run speed; the wolf fight times inherit the kobold-measured 6 s
+chase because the model cannot tell from the data alone whether a wolf's 22 % break is a flee or a
+kite):
+
+| | accept → L2 (`sim` s) | kills | same run in `wall` s on this box (~0.4 `sim`/`wall`) |
+|---|---|---|---|
+| before the fixes | **224 s** (3.7 min of play) | 9 | ~559 s |
+| after the fixes | **170 s** (2.8 min of play) | 9 | ~424 s |
+
+**Round 1 has to say the uncomfortable thing:** 400 XP for 25–50 XP mobs is *authentic* Classic
+L1→2 pacing — eleven kills is what Northshire asked of a level-1 volunteer in 1.12 too. What is not
+authentic-sized is a **110/170/154 s wall-clock phase budget** applied to a simulation that this
+box advances at roughly 0.4× real time. The three consecutive timeouts are therefore two findings,
+not one: the loop is genuinely slower than a demo wants (fixed in part here: 224 → 170 `sim` s),
+and the phase budgets are written in the wrong clock. That second one is `harness-hardening`'s
+sanctioned path **with a written reason** — I am not touching their thresholds.
+
+Options to actually shrink the level-1 gap, for the Director to choose rather than for me to
+smuggle in: let `kobold_camp_cleanup` open at 1 (it is level 2 in Classic, so this is a canon
+trade-off), or make `a_threat_within` pay more than 40 XP, or accept the authentic ramp and express
+the C8/C9 budgets in `sim` seconds.
+
+## 8. Audio — re-adjudicated against the post-merge tree
+
+GV-AUDIO re-audited all 19 defects of `docs/AUDIT_AUDIO.md` (written against an older commit) plus
+all 50 `sfx` emit sites: **9 FIXED, 5 PARTIAL, 4 OPEN**, bank coverage 35/35 implemented, 34/35
+audible (`clang` is the only dead cue), zero unknown bus names. Three defects *created by* the
+audio P1 merge, all inside `src/audio/**`, applied by GV-AUDIOFIX in this lane:
+
+| ID | Defect | Why it matters |
+|---|---|---|
+| GAME-AUD1 | the `A6` chat-key regex could not match `You frighten 1 enemy.` — its most common case — and was only saved by a second listener | the shout cue silently missing on single-target shouts |
+| GAME-AUD2 | a `combat.hit` listener fired a full flesh impact on **every Rend DoT tick**, because DoTs route through `damage()` (`Enemy.ts:212`) | five phantom impacts per Rend, and a collision with the mob/player impact dedup |
+| GAME-AUD3 | the two-layer flesh hit summed **+1.1 dB over** the swing it is specified to sit 6 dB under | the mix peaks on the wrong event |
+
+## 9. Save-system hydration seam (Director's critical path)
+
+`QuestSystem.forceStatus(internal, status)` and `seedProgress(internal, progress)` landed with the
+`ui-vfx-contract` lane's names and semantics verbatim. Both return `boolean` — Director accepted —
+so a plant that matched no quest internal cannot be silently believed. My earlier `forceState`
+proposal is retired so no third name exists. Without this seam a restored session keeps its XP and
+position but reports every quest `available` again, and `save_load_roundtrip` can only half-pass.
+
+**Verified against merged `origin/main` (`75d63fd`), not against a proposal.** Reading the consumer
+rather than trusting the request document:
+
+| What main does | Where | Does this branch satisfy it? |
+|---|---|---|
+| `const setter = host?.forceStatus ?? host?.setStatus` | `save.ts:912` | yes — `forceStatus` exists with that exact name and argument order |
+| `const seed = host?.seedProgress ?? host?.setProgress` | `save.ts:925` | yes |
+| logs `seam-missing … host has no forceStatus(internal, status)` when absent | `save.ts:914-915` | **cannot fire on this branch** — that is the whole point of the row above |
+| drift reconciliation reads `q.status(a.quest)` / `q.activeList()` | `save.ts:1122`, `:1129` | yes — both already exist (`QuestSystem.ts:73`, `:320`) with compatible return shapes |
+| `QuestSaveHost` interface it duck-types against | `save.ts:238-249` | **typechecked, not eyeballed**: the interface copied verbatim + `export const host: QuestSaveHost = quests` compiles under `--strict` against this branch's `QuestSystem` (probe: §13). My `boolean` returns are assignable to their `void` members |
+| the `QuestStatus` union both sides speak | `src/state/types.ts:83` on both branches | byte-identical: `'available' \| 'active' \| 'completable' \| 'done'` |
+
+**What this is not:** it is a *type-level and call-site* proof on a pre-rebase base, not a runtime
+save/load roundtrip on the merged tree — and per this round's `B26` lesson that distinction is the
+point of stating it. Their `tools/save_selftest.cjs` bundles its own entry, so an 88/88 there has
+never exercised `src/main.ts`; the merged-build roundtrip still has to run after integration. What
+the table does remove is the specific B13 blocker: no adapter, no rename, no shim.
+
+## 10. Considered and declined (with reasons)
+
+| Proposal (source) | Decision |
+|---|---|
+| `CP1` (`feat/combat-pacing` `5120ae5`): mob HP vermin 65→44, worker 110→72, laborer 135→88, thug 120→90, Garrick 190→160 and level 5→6 | **Declined.** Its stated premise ("HP ran ~1.4× above the Classic bestiary") contradicts our own authority: `docs/LORE_AND_REFERENCES.md` §6 lists Kobold Vermin **60–75**, Worker **~110**, Laborer **120–140**, Defias Thug **110–130**, Garrick **~190 at L5** — the shipped values are inside the band and Garrick's level is exactly right. Lowering HP would also leave TTK essentially unchanged (5.9 → 5.5 swings), because it lowers player damage in the same commit. |
+| `CP1`: player white damage 9–13 → 6–10, plus a `+3` main-hand bonus read from `game.player.equipment` | **Declined.** Damage is not the bottleneck (§1), and `equipment` appears **nowhere** in `src/` — the term is permanently zero, i.e. a false surface. |
+| C-05: `SWING_TIME` 2.0 → 1.8 | **Deferred, not adopted.** A legitimate 20 % and the authentic Worn Shortsword speed, but cadence drives rage generation and several harness timings, and it buys nothing against walls 1–4, which are what actually end fights. Needs its own before/after pass. |
+| C-08: rage `+7` flat → `+round(dmg*0.6)`, decay 1/s instead of 20 per 5 s | **Deferred.** Directionally Classic, no measurement yet of the effect on Heroic Strike uptime. |
+| C-09: rename Intimidating Shout → Thunder Clap | **Reported as a proposal.** Changes copy the copy deck owns and hotbar labels QA asserts. |
+| B19 `game.time` going negative | **No patch.** `core/Game.ts:98` already clamps `dt >= 0`; the fleet should re-run `hud_suite` on counted frames instead of waiting for a fix. |
+
+## 11. Harness — grown, never weakened
+
+`tools/gameplay_smoke.cjs`: **73 → 84 checks**. Added oracles, all of which can fail:
+canonical offer text reaches the live dialogue DOM (the restored cleansing line, the `Objectives`
+row and the `170 XP` reward line); the tracker must show the objective as a `/8` count;
+`gm.accept` really drives a quest active; the 8-kill objective is the Classic count and **one
+spawn wave satisfies it** (the GAME-SPAWN1 oracle — it fails on a 7-vermin population);
+the XP bar denominator is the live curve value; the combat clock stays inside the 1.5 s GCD
+ceiling and the 2.0 s swing ceiling; auto-attack ships ON so slot 1 cannot stop a fight (B14
+precondition); a cue barrage including an unknown cue name never throws.
+One robustness change, which adds information instead of removing an assertion: `shot()` retries a
+screenshot once at 90 s and prints `WARN slow-composite` — under host load 74 a SwiftShader
+composite exceeded the old 20 s timeout and killed the run mid-harness.
+
+## 11a. Harness runs on this branch — the full ledger, nothing dropped
+
+| run | tree / harness | PASS | FAIL | notable |
+|---|---|---|---|---|
+| A | fix tree, grown harness with my new block running mid-file | 50 | many | **my fault**: the block parked the player inside the abbey doorway and left the dialogue open, so `WASD`, targeting, nameplate, tooltip and loot downstream were all blocked. Fixed by moving the block to the end and adding `the chain-integrity block leaves no UI or position residue` (passes) |
+| B | same, block relocated + one oracle corrected | **74** | 8 | `WASD 1.5 m`, corpse-click trio, `H` ×2, my new tracker `/8` oracle, fps oracle |
+| C | same, after the frame-fair sampling fixes in §11c | **73** | 9 | `WASD` and both `H` checks **now pass**; the flake set rotated to `tracker cleared`, `second kill for the E loot path`, `kills tracked`, `crate E answers with lore flavour`. Stable: corpse-click trio, fps, my tracker oracle |
+| D | `f78ec1b` + harness with `?nosave=1` and the frame-fair sampling | **77** | 5 | corpse-click trio, my tracker oracle, fps. Everything that rotated in C (`tracker cleared`, `second kill`, `kills tracked`, `crate E`) passed |
+| E | same tree, tracker oracle corrected (below) | **75** | 7 | **my tracker oracle now passes** (the format fix held). The rotating set came back: `second kill for the E loot path`, `kills tracked`, `crate E answers with lore flavour`, plus the stable corpse-click trio and the fps oracle |
+| control | `origin/main` `75d63fd` + the **unmodified** 73-check harness | **63** | 9 | `quest tracker lists it`, `WASD 1.3 m`, `click-to-target`, `target frame`, corpse-click trio, `Escape opens the menu`, fps |
+
+`tsc --noEmit` and `npm run build` are green in every case (795.33 kB js / gzip 225.75 kB on the fix
+tree at `f78ec1b`, 793.62 kB on the control).
+
+Three conclusions, and none of them is "green":
+
+1. **The frame-fair sampling fixes did what they claimed** — `WASD movement works` and both `H`
+   checks went from red to green between runs B and C and stayed green in D, thresholds untouched.
+2. **The remaining reds rotate between runs and mostly predate this branch.** `quest tracker lists
+   it` failing on `main` while passing here is the clearest proof that a check can be
+   timing-sensitive rather than diagnostic.
+3. **Six runs on two trees give an envelope, not a score.** Across A/B/C/D/E plus the control, only
+   two things are stable: the corpse-click trio (§11b, fails on `main` too) and the fps oracle
+   (inadmissible on this host by ruling). Everything else is a rotating cast of 3-5 members from a
+   pool of about ten — `WASD`, `H` ×2, `tracker cleared`, `second kill for the E loot path`,
+   `kills tracked`, `crate E answers with lore flavour`, `click-to-target`, `target frame`,
+   `Escape opens the menu`, `quest tracker lists it`. Two consecutive runs never failed the same set.
+   So the honest reading of "75/84" is *not* "9 failures are defects": roughly a third of this
+   harness's assertions sample the DOM a fixed 250-400 ms after an input, and one frame on this box
+   is 150-350 ms. Fixing the sampling (as §11c did for four of them, thresholds untouched) turns
+   them green and keeps them green; the ones I left alone keep rotating.
+4. **My own `/8` oracle was the one stable red I actually owned, and my first explanation for it was
+   wrong.** I wrote that it was context, because an isolated probe showed `gm.accept` returning
+   `false` at a fresh boot behind the `a_threat_within` gate. That is true at a fresh boot and
+   irrelevant to the harness, where the accept returns **`true`**. `tracker_probe2.cjs`, against the
+   same branch build, walks the real chain (`a_threat_within` → `completable` → turn-in →
+   `kobold_camp_cleanup:available` → accept `true`) and prints the tracker:
+   `QuestsKobold Camp Cleanup·Kobold Vermin slain: 0/8`. The tracker was never broken and the count
+   was never missing — **my oracle demanded the parenthesised ` (0/8)` form, which is how the debug
+   state renders objectives, while the DOM prints `: 0/8`**. An oracle that cannot pass is not a
+   test, it is noise, and it had also been reading the DOM in the same tick as the accept. Both
+   fixed in run E: predicate matches the real DOM contract and polls for up to 12 s. That is the
+   fourth self-inflicted oracle error this round (after mid-file contamination in A, the offer-panel
+   contract in B, and the same-tick reads), and each one was found by probing rather than by
+   re-reading the code I had already convinced myself about.
+
+## 11b. GAME-2 — `clicking a corpse opens the loot window` fails reproducibly (P2, **pre-existing on `main`, cause not yet isolated**)
+
+This is the one red check that is **not** a timing flake: it failed in all three fix-tree runs and in
+the `origin/main` control, together with its two dependent checks
+(`loot window shows drops → 0`, `loot lands in the bag or purse → {"bag":[],"money":0}`).
+`E on a corpse opens the loot window` passed in one of those runs, which is why this is P2 and not
+P1: no objective is blocked, but Classic's click-to-loot is not working.
+
+I tried to isolate it and **the attempt was confounded, so it proves nothing**. The probe
+(`corpse_click_probe.cjs`) took the nearest mob, which happened to be `defias_thug_39` at
+`72.5, 55.5` — inside the vineyard, among the harvest crates:
+
+```
+corpse: {"id":"defias_thug_39","alive":false,"dist":2.2,"x":72.5,"z":55.5}
+click at y=0.35: inFront=false clicked=false lootWindowOpen=false
+click at y=0.15: inFront=true  clicked=true  lootWindowOpen=false
+click at y=0.60: inFront=true  clicked=true  lootWindowOpen=false
+click at y=0.90: inFront=true  clicked=true  lootWindowOpen=false
+E on the same corpse: lootWindowOpen=false
+```
+
+`E` failed too, which contradicts the smoke run where E passed — the likely reason is the routing
+rule itself: `interactNearest` dispatches **crate > corpse > npc**, and a corpse standing in a crate
+field has its `E` consumed by a crate. So this run cannot separate "the corpse ray misses" from
+"the vineyard props stole the interaction", and I am reporting it as **unattributed** rather than
+dressing up a code reading as a measurement.
+
+What is safe to say: it reproduces on `main`, so it is not a regression from this branch; the
+click path is wired (`Combat.ts:268` → `EnemySystem.corpseAt()` → `Loot.openLoot`); and the honest
+next step is the same probe against a corpse with no props within 5 m (a wolf in the meadow), plus
+a `pick()` trace of what the ray actually returns. The fix, if the ray is the culprit, is a flat
+corpse pickable registered on death — a collision change I will not make blind inside a merge
+window.
+
+## 11c. Control experiment — the harness is timing-fragile at ~6 fps (quantified)
+
+Because eight checks were red on the fix tree, I ran the **unmodified harness against pristine
+`origin/main`** in an isolated worktree (`wt-ctl`, own build, own preview, `tsc` clean) to attribute
+rather than assume.
+
+| | checks | PASS | FAIL |
+|---|---|---|---|
+| control: `origin/main` `75d63fd` + shipped harness | 73 | **63** | 10 lines / 9 distinct |
+| this lane: `7c0e521` + grown harness | 84 | **74** | 9 lines / 8 distinct |
+
+**Five failures are identical in both trees**, i.e. they exist on `main` and are properties of the
+box and of fixed wall-clock waits, not of my changes: `WASD movement works` (1.3 m on main, 1.5 m on
+mine), the corpse-click trio (`clicking a corpse opens the loot window`, `loot window shows drops`,
+`loot lands in the bag or purse`), and `game still running smoothly` (6 fps on main, 8 fps on mine —
+an fps oracle, inadmissible here by ruling).
+
+The rest **moves between runs**, which is the actual finding: main failed
+`click-to-target works`, `target frame appears`, `Escape opens the menu` and
+`quest tracker lists it` — all four of which **passed on my tree** in the same hour. So the
+tracker is not broken (my §11a suspicion is retired: `quest tracker lists it` failing on `main`
+while passing here proves the check is timing-sensitive, not that the feature is missing), and
+`Escape`/targeting are not my regressions either. Roughly a third of this harness's assertions
+sample the page a fixed 250-400 ms after an input, and one frame on this box is 150-350 ms, so the
+sample lands before the simulation has processed the input at all.
+
+**What I did about it, in my own file, with the veto left to `harness-hardening`:** three oracles now
+poll with the file's existing `until()` helper instead of sleeping a fixed interval — `WASD` (still
+`> 2 m`, but it holds `W` and polls up to 20 s), the corpse click (re-projects and retries up to 3
+times, then polls for `.loot-window`), and `H hides the UI` / `H brings the UI back` (polled up to
+6 s, because `Input.ts:192` clears the key edge in `endFrame()`, so a press is consumed by the
+*next* frame and a 250 ms sample can legitimately miss it). **No threshold moved**: the conditions
+are byte-identical, only the sampling became fair. If the harness lane wants those reverts, they are
+three self-contained hunks, and this section is the written reason the rules require.
+
+**What the lane will not do** is present 74/84 as "green". The honest sentence for Round 2 is:
+*this harness cannot certify a build on a 6 fps renderer; it needs frame-counted waits (its own
+`until()`) or a Daytona-class runner, and both trees fail the same five checks today.*
+
+## 11d. B29 — "corpse loot emits no `loot.acquired`": adjudicated, the emit is fine (Director routed this half here)
+
+The fleet's reading was "no `loot.acquired` at all while money rises and the bag stays empty". Both
+the scenario's own text and the shipped data explain the symptom without a defect, and a probe
+confirms it — after one false start worth recording.
+
+**False start first.** My first tap wrapped `EventBus.on()`. That measures nothing: every consumer
+(`QuestSystem`, `save`, `QuestLog`) subscribes during boot, before a `page.evaluate` can run, so
+those listeners keep the original closure and my wrapper never saw them. It printed
+`loot.acquired=0` on a build where the bag was visibly filling — an instrument reading its own
+blindness. The registration-order-proof choke point is `emit()`, which every emission goes through
+and which dispatches `[...set]` on the instance (`EventBus.ts:16-27`), so wrapping the instance
+property catches everything. Re-run with that:
+
+| corpse | item tiles in the window | `loot.acquired` Δ | `money.gained` Δ |
+|---|---|---|---|
+| `garrick_padfoot` | 2 (`garricks_head`, `red_burlap_bandana`) | **+2** | +1 |
+| `timber_wolf` | 1 (`tough_wolf_meat`) | **+1** | +1 |
+| `young_wolf` | 1 (`tough_wolf_meat`) | **+1** | +1 |
+| `kobold_vermin` | **0 — the window held only a coin tile** | **+0** | +1 |
+| `kobold_worker` | 1 (`small_wooden_hammer`) | **+1** | +1 |
+
+Five item tiles produced exactly five events with exactly five payloads
+(`garricks_head`, `red_burlap_bandana`, `tough_wolf_meat`×2, `small_wooden_hammer`); five coin tiles
+produced five `money.gained`. **The only corpse that emitted nothing had no item tile to click.**
+
+That is not hypothetical: `interact_loot_corpse.cjs` kills a **kobold** at `koboldCampA`, and
+`kobold_vermin` has one drop entry — `kobold_scalp` at **`chance: 0.3`** (`src/data/spawns.ts:80`) —
+so 70% of its corpses are coin-only by design, and copper correctly emits `money.gained` and *not*
+an item event, because copper is not an item. The scenario's own oracle is
+`money.gained OR loot.acquired`, which is why it passes while its telemetry reads as a missing emit.
+The drop table also deliberately puts **every quest-relevant drop at `chance: 1`**
+(`tough_wolf_meat`, `red_burlap_bandana`, `garricks_head`) and leaves only junk RNG-gated, so a
+counted loot objective can never be starved by a dice roll.
+
+**One true finding out of it:** `bag.*` events do not exist — the bag pane repaints directly and
+emits nothing (measured: 0 across the whole run). So "the bag stays empty" is only ever readable
+from `state().bag`, never from an event, and anyone writing a loot scenario has to read state.
+
+**Harness ask (not mine to edit, `tools/daytona/**`):** report `item_tiles_seen` next to the event
+count, or take a `young_wolf`/`timber_wolf` corpse (`chance: 1`, so an item tile is guaranteed) when
+the point of the run is the item emit. As written, a single kobold corpse is a coin flip against
+its own oracle. No source change is warranted and I made none.
+
+## 11e. GAME-2's E-path — a third plausible cause, also refuted by measurement
+
+`interactNearest()` dispatches crate > corpse > npc, so a corpse lying in a crate field looked like
+the reason `E` had failed twice on `defias_thug` at `72.5, 55.5` (vineyard). Measured instead of
+assumed (`interact_priority_probe.cjs`, same branch build):
+
+```
+defias_thug    corpse=1.7m  nearestOpenCrate=4.63m   cratesWithin3.4m=0  → current rule CORPSE → window=true
+kobold_worker  corpse=1.7m  nearestOpenCrate=145.71m cratesWithin3.4m=0  → current rule CORPSE → window=true
+young_wolf     corpse=1.7m  nearestOpenCrate=143.46m cratesWithin3.4m=0  → current rule CORPSE → window=true
+```
+
+No crate is within the 3.4 m radius at any of the three, the rule already picks `CORPSE`, and **`E`
+opened the loot window 3/3 — including the very vineyard corpse that had failed under the other
+probe.** So I am *not* changing the priority rule; a "nearest-of-crate-and-corpse" patch would have
+touched a documented core contract (`Input.ts:14-16`) to fix a cause that does not exist. The
+remaining truth is narrower and less satisfying: **`E`-to-loot is intermittent** (2 of 5 rows failed
+in `b29_probe.cjs`, 0 of 3 here, differences between the rigs include which corpse `killAll` happened
+to leave nearest), and the **click**-path failure is the stable one (5 of 5 harness runs on both
+trees). Isolating either now needs a `pick()` trace of what the ray actually returns, which is
+collision work outside this lane, and §11b's verdict stands: reported, unattributed, not blind-patched.
+
+
+| Item | Owner |
+|---|---|
+| Bag slot count + quest-bag row read from the exported `BAG_CAPACITY` (`Hud.ts:162`) | ui-vfx |
+| `.floater.heal` class (the Bandage floater printed a hardcoded `+30` while healing `30 + level*6` — the number is still `xp`-coloured) | ui-vfx |
+| Hotbar label from `ab.key` instead of row index; general-bar auto-attack button | ui-vfx |
+| `KEYS.attack`/`Digit1` recovery in `tools/round1_playtest.cjs:657` must move to `Digit6` or to `[data-ability]` clicking | harness-hardening |
+| LOS test for sight aggro | core/world |
+| `?quality=` + governor hysteresis (B22/B17), day/night driver (B20), Save wiring + `types.ts` row (B13), KeyC character panel (B21) | core / world / ui-vfx |
+| Phase budgets for C7/C8/C9 are wall-clock numbers applied to a `sim`-clock loop (one authentic level is ~170 `sim`-s ≈ 424 `wall`-s here) — re-express in `sim` seconds or raise them, **with a written reason**, which is the only sanctioned path | harness-hardening |
+
+## 13. Reproduction
+
+```
+node /tmp/opencode/gameplay-data/spawn_math.cjs      # starvation arithmetic on the shipped tables
+node /tmp/opencode/gameplay-data/pacing_model.cjs    # accept -> Level 2, before and after
+node /tmp/opencode/gameplay-data/b12_probe.cjs <url> kobold_vermin 2 40   # live TTK in sim seconds
+npx vite preview --port <43xx> --host 127.0.0.1 --strictPort
+node tools/gameplay_smoke.cjs http://127.0.0.1:<port>/
+```
+
+The §9 seam proof, from a scratch directory with `node_modules` symlinked in (the file is
+`/tmp/opencode/gameplay-data/seam_assignability.ts`, and its `QuestSaveHost` block is a verbatim
+copy of `git show origin/main:src/state/save.ts | sed -n '238,249p'`):
+
+```
+ln -sfn <worktree>/node_modules node_modules
+npx --prefix <worktree> tsc --noEmit --skipLibCheck --strict --target ES2020 \
+    --module esnext --moduleResolution bundler seam_assignability.ts   # -> exit 0
+```
+

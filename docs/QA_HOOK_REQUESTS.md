@@ -1,0 +1,322 @@
+# QA Hook Requests — gameplay lane → integration lane
+
+**Owner:** `gameplay-data` lane (Gameplay / Combat / Quests / Audio Lead), task `task_08c79d9c0d9b`.
+**Branch:** `gameplay-data` (based on `origin/main`). **Status: REQUESTS OPEN — nothing here is applied by us.**
+**Why it matters now:** the Round-1 Daytona fleet has scenarios that pass *vacuously* or cannot run at all
+until these hooks exist (`docs/ORACLE_AUDIT.md`, `docs/BASELINE_DIRECTOR_CHECK.md` B13/B15/B17/B20/B22/B23).
+
+Read-the-fine-print rule of this doc: **Part A is work this lane is doing in its own files right now.**
+Part B is one paste-able patch to a file we are not allowed to edit. Part C is the only genuinely
+cross-lane core work. Every item lists the exact signature, the owning file, and which QA scenario it
+unblocks.
+
+---
+
+## Part A — lane-owned API we are ADDING (so the wiring below is a one-liner)
+
+These live in files this lane owns (`src/entities/**`, `src/combat/**`, `src/quests/**`, `src/audio/**`).
+They are **purely additive public methods** — no existing signature changes, no `state/types.ts` rows.
+The integration lane only needs to call them from `src/ui/Runtime.ts` (Part B).
+
+| # | New public API | File | Unblocks |
+|---|---|---|---|
+| A1 | `PlayerAvatar.reseatCamera(): void` — snap `camPos`/`camLook` to the follow target and reset `camPitch` to the 0.2 default (kills the "teleport then photograph pure sky / under-terrain" artefact) | `src/entities/PlayerAvatar.ts` (`camYaw/camPitch/camPos/camLook` are `private`, `:33-37`) | **B15**, every vista/video scenario |
+| A2 | `PlayerAvatar.faceToward(x: number, z: number): void` — set `yaw` **and** `camYaw` together | same | B15, `interact_loot_corpse` framing |
+| A3 | `CombatSystem.setLevel(level: number): { level: number; xp: number; xpNext: number }` — clamp to `[1, MAX_LEVEL]`, set XP to the curve prefix-sum floor so it does **not** fabricate a `levelup` emit | `src/combat/Combat.ts` | **B20**, `levelup_fx` honest oracle |
+| A4 | `QuestSystem.forceState(internal: string, state: 'locked'\|'available'\|'active'\|'completable'\|'done'): boolean` — writes the private `states`/`progress` maps coherently (setting `completable` fills every objective to `need`) and emits the matching bus event (`quest.accepted` / `quest.completable`) so the HUD/tracker refresh | `src/quests/QuestSystem.ts` (`states`/`progress` are `private`, `:44-45`) | `quest_turnin_chain`, `quest_accept` (drive the **real** Complete-stone button instead of `gm.turnIn`) |
+| A5 | `EnemySystem.spawn(kind: MobKind, x: number, z: number, opts?: { level?: number; hp?: number; packId?: string; elite?: boolean }): string \| null` and `EnemySystem.despawn(id: string): boolean` — public wrappers over the `private spawnMob` (`:89`); `despawn` removes the rig from the scene and the `mobs` array (no corpse, no loot, no respawn timer) | `src/entities/Enemy.ts` | **B18** isolation (stand ONE Defias thug instead of pulling the camp), `kobold_candle_flee`, mob-state probes |
+| A6 | `AudioEngine.debugState()` gains `lastCue: string \| null`, `lastCueAt: number`, `buses: { master: number; music: number; amb: number; sfx: number }`, `nodes: number` (existing keys unchanged) | `src/audio/AudioEngine.ts:151` | audio oracles (AUDIT_AUDIO A3/A10): "the cue actually fired", bus-level assertions |
+| A7 | `LootSystem.snapshot(): LootSnapshot` / `LootSystem.restore(s: LootSnapshot): void` — bag + purse, deterministic order | `src/combat/Loot.ts` | **B13** save/load (the Save system in Part C-3 consumes this) |
+| A8 | `QuestSystem.snapshot()` / `restore()` — already requested as P1-1 in `docs/AUDIT_CONTRACT.md:109`; we will implement it on the same shape as A7 | `src/quests/QuestSystem.ts` | B13 |
+| A9 | `CombatSystem.snapshot()` / `restore()` — level, xp, hp, rage, kills, cooldowns | `src/combat/Combat.ts` | B13 |
+
+---
+
+## Part B — the one patch we cannot apply: `src/ui/Runtime.ts`
+
+`Runtime.ts` is deletion-safe and self-declared ui-lane-owned (`:6-8`), and `installDebugApi` already
+merges with `Object.assign(prev, mine)` (`:356`), so **every row below is a pure addition inside the
+`mine` object** plus matching lines in the `declare global` block (`:212-238`). It calls only Part A /
+already-public methods. Governor exposure: `tsc --noEmit` only — no `state/types.ts`, no `main.ts`, no bus
+events.
+
+```ts
+// ---- B1 (fixes B15): re-seating teleport + first-class framing ------------------
+teleport: (x: number, z: number, opts?: { face?: string | { x: number; z: number }; seat?: boolean }) => {
+  const p = game.player; if (!p) return;
+  const h = game.world ? game.world.heightAt(x, z) : 0;
+  p.position.set(x, h, z); p.object3d.position.copy(p.position);
+  if (opts?.face) {
+    const t = typeof opts.face === 'string'
+      ? (RT.enemy?.find(opts.face)?.pos ?? RT.npc?.byId(opts.face)?.pos)
+      : opts.face;
+    if (t) (p as unknown as { faceToward?: (x: number, z: number) => void }).faceToward?.(t.x, t.z);
+  }
+  if (opts?.seat !== false) (p as unknown as { reseatCamera?: () => void }).reseatCamera?.();   // A1
+},
+frame: (target: string | { x: number; z: number }, opts?: { pitch?: number; margin?: number }) => {
+  const t = typeof target === 'string'
+    ? (RT.enemy?.find(target)?.pos ?? RT.npc?.byId(target)?.pos) : target;
+  if (!t) return { framed: false, onScreen: false, camYaw: 0, camPitch: 0, screenX: 0, screenY: 0 };
+  // orbit+re-seat until the anchor lands in the lower-middle band; returns the report so
+  // scenarios delete their hand-rolled framing.{initial,final} workaround
+  …   // uses aimAt() + projectToScreen(), ≤ 12 candidate angles, deterministic order
+},
+```
+
+```ts
+// ---- B2 (fixes B20): honest XP/level control ------------------------------------
+grantXp: (n: number) => {
+  const c = RT.combat; if (!c) return { level: 0, xp: 0, xpNext: 0, leveled: false };
+  const before = c.level; c.addXp(Math.max(0, n));            // addXp is already public
+  return { level: c.level, xp: c.xp, xpNext: c.xpToNext, leveled: c.level > before };
+},
+setLevel: (n: number) => (RT.combat as unknown as { setLevel?: (l: number) => unknown })?.setLevel?.(n) ?? null,  // A3
+// ---- B3: quest-state isolation -------------------------------------------------
+forceQuest: (internal: string, state: string) =>
+  (RT.quests as unknown as { forceState?: (i: string, s: never) => boolean })?.forceState?.(internal as never, state as never) ?? false,   // A4
+// ---- B4: bestiary control ----------------------------------------------------
+spawnNamedMob: (kind: string, x: number, z: number, opts?: Record<string, unknown>) =>
+  (RT.enemy as unknown as { spawn?: (k: never, x: number, z: number, o?: unknown) => string | null })?.spawn?.(kind as never, x, z, opts) ?? null,   // A5
+despawnMob: (id: string) =>
+  (RT.enemy as unknown as { despawn?: (id: string) => boolean })?.despawn?.(id) ?? false,                                              // A5
+```
+
+```ts
+// ---- B5 (fixes B23): counted-frame settling, the house rule for every shot ----
+frameCount: (): number => { window.__wowFrameCount = (window.__wowFrameCount ?? 0); return window.__wowFrameCount; },
+settle: async (frames = 4): Promise<number> => { /* resolve after N *real* rAF ticks, return the index */ },
+// `installDebugApi` should start the counter once (rAF self-reschedule, no game-loop change).
+```
+
+```ts
+// ---- B6: mob-AI oracle (flee / leash / pack link, all already on the Mob type) --
+mobInfo: (id: string) => {
+  const m = RT.enemy?.find(id); if (!m) return null;
+  return { id: m.id, kind: m.kind, name: m.name, level: m.level, hp: Math.round(m.hp), maxHp: m.maxHp,
+    state: m.state, aggroed: m.aggroed, alive: m.alive, x: +m.pos.x.toFixed(1), z: +m.pos.z.toFixed(1),
+    homeDist: +dist2D(m.pos.x, m.pos.z, m.home.x, m.home.z).toFixed(1),
+    leash: m.stats.leash, assistRadius: m.stats.assistRadius, packId: m.def.packId,
+    fleeLine: m.stats.fleeLine ?? null, aggro: m.stats.aggro };
+},
+// ---- B7: combat clock (so a scenario can wait for GCD clear, and B12 is measurable)
+combatClock: () => ({
+  gcdRemaining: RT.combat?.gcdRemaining ?? -1, swingIn: RT.combat?.swingIn ?? -1,
+  rage: Math.round(RT.combat?.playerRage ?? -1),
+  abilities: (RT.combat?.abilityStates() ?? []).map(a => ({
+    id: a.def.id, key: a.def.key, cdRemaining: +a.cdRemaining.toFixed(2), cdTotal: a.cdTotal,
+    charges: a.charges, usable: a.usable, reason: a.reason })),
+}),
+// ---- B8: verbatim quest copy for text-fidelity assertions ----------------------
+questText: (internal: string) => {
+  const q = RT.quests?.def?.(internal); if (!q) return null;
+  return { id: (q as { id?: number }).id ?? null, title: q.title, offer: q.offerText ?? null,
+    goal: q.goalText ?? null, progress: q.progressText ?? null, completion: q.completionText ?? null,
+    objectives: q.objectives.map(o => ({ text: o.text, need: o.need, counter: o.counter })),
+    xp: q.xp, money: q.rewardMoney ?? 0, rewards: (q.rewardChoices ?? []).map(r => r.id) };
+},
+// ---- B9: XP curve exposure (HUD denominator oracle) ----------------------------
+xpCurve: () => import('../data/xpCurve').then(m => ({ toNext: m.XP_TO_NEXT, maxLevel: m.MAX_LEVEL })),
+// ---- B10: the type hole — `audio` is installed (Runtime.ts:332) but NOT declared
+// in the `declare global` block (:212-238). Add `audio(): …` there so tsc consumers can call it.
+```
+
+**Determinism notes.** `frame`/`teleport`/`mobInfo`/`combatClock`/`questText`/`xpCurve` are pure reads or
+pure placements — no RNG, no time dependence, safe to call immediately before a screenshot. `setLevel`
+must not emit `levelup`. `forceQuest(…,'completable')` must fill objective progress so the tracker and the
+turn-in button agree.
+
+---
+
+## Part C — genuinely core-owned (we cannot do these; they need the owning lane)
+
+### C1 · `?quality=low` is a documented entry point that does nothing — **B22** (P1)
+`src/core/Game.ts` parses only `aa` / `headless` / `perf` (`:36-39`); grep for `quality=` across `src/`
+returns nothing.
+```diff
+- if (this.perf) this.setTier('low');
++ const q = params.get('quality');                       // ?quality=low|minimal
++ if (this.perf) this.setTier('low');
++ else if (q === 'low' || q === 'minimal') this.setTier(q as QualityTier);
+```
+*Owner:* `perf-render`. *Unblocks:* `perf_tiers`, any locked-tier cost matrix.
+
+### C2 · auto-quality governor flickers full→low mid-fight — **B17** (P0-adjacent)
+Needs hysteresis + minimum dwell (the Round-1 protocol in `docs/ORCHESTRATION_PLAN.md` proposes the
+thresholds) **and** a per-sample tier read:
+```ts
+debugQuality(): { tier: QualityTier; renderScale: number; fps: number; samples: number[];
+                  steppedThisWindow: boolean };   // pure Runtime.ts reporting once Game exposes tier
+```
+*Owner:* `perf-render` (governor) + `ui-vfx-contract` (the reporting line in Part B). *Unblocks:* honest
+"combat fps" numbers; today every combat benchmark silently reports a degraded tier.
+
+### C3 · no persistence at all — **B13** (P1)
+No Save system among the 18 registered systems; `localStorage` is empty before **and** after reload.
+This lane supplies the state halves (A7/A8/A9). The core lane supplies:
+```ts
+// new src/state/Save.ts
+class SaveSystem implements System {
+  snapshotToStorage(key?: string): { ok: boolean; bytes: number; keys: string[] };  // default 'northshire.save.v1'
+  restoreFromStorage(key?: string): { ok: boolean; level: number; xp: number; x: number; z: number;
+                                      quests: Record<string, string> };
+  clear(key?: string): boolean;
+}
+```
+plus (a) registration in `src/main.ts` (**FROZEN** — orchestrator), (b) optionally a structural
+`save?: SaveView` row on the `Game` view in `src/state/types.ts` (**must ride the AUDIT_CONTRACT 8-step
+ordered patch**, step 1 = `state/types.ts`), and (c) the `gm.saveNow/loadNow/clearSave` wrappers in Part B.
+*Unblocks:* `save_load_roundtrip.cjs`, which "exits 1 honestly and turns green without edits once a Save
+system registers" (`docs/QA_DEFECTS.md` / QA-B).
+
+### C4 · no day/night, so `lighting_daynight` shrinks its own evidence set — **B20** (P1)
+`src/world/Sky.ts` bakes a static gradient; nothing animates it. Needs a small driver +
+```ts
+gm.setTimeOfDay(hour: number): { hour: number; sunElevation: number; skyMean: number };
+gm.pauseDayNight(): void;              // freeze so a screenshot is stable
+```
+*Owner:* `perf-render` (`src/world/Sky.ts`, fog, light). *Unblocks:* a real night preset instead of QA's
+synthetic dim.
+
+### C5 · bag bar is hardcoded to 6 slots — **GAME-1** (P1, new: found by this lane auditing the 8-count quests)
+`src/ui/Hud.ts:162` builds exactly six `.bag-slot` cells while `src/combat/Loot.ts:18` enforces
+`BAG_SLOTS = 6`. Three concurrent quest stacks (8 Tough Wolf Meat, 8 Red Burlap Bandana, 8 Crate of
+Milly's Harvest) plus reward gear and kobold trinkets is 4+ stack slots *minimum*, so Classic-authentic
+play (a 6×4 bag) needs the number to come from one place:
+```diff
+-    for (let i = 0; i < 6; i++) {
++    const n = RT.loot?.bagSlots ?? 6;
++    for (let i = 0; i < n; i++) {
+```
+This lane will then raise `Loot.BAG_SLOTS` (and mirror it into `tools/gameplay_smoke.cjs`'s slot-count
+assertion, which currently pins the literal 6). Also requested while you are in there: `Loot.grant()`
+silently truncates a stack that would overflow `def.stack` while still emitting `loot.acquired` with the
+full count — Classic says "Your bags are full." and keeps the item on the corpse.
+
+### C6 · `KeyC` opens nothing — **B21** (P2) — plus our lane's intent
+Bind `KeyC` to a **read-only Character Info** panel showing exactly what the combat model owns: level,
+class ("Warrior"), HP/Rage with maxima, XP `have/next` against `xpCurve()`, and the six
+`abilityStates()` as the known-ability list. **Do not render equipment/paperdoll slots** — `ItemDef`
+carries `equip` but there is **no equipping system**, so a paperdoll would be another false surface
+(same class of defect as B21). Drop any "equipment" claim from HUD/tooltips until one lands.
+
+### C7 · B19 (`game.time` starts negative) — **no patch requested**
+`src/core/Game.ts:98` already clamps `dt = Math.max(0, Math.min(0.1, raw))` (the W1b fix that cites this
+exact bug), so `game.time` cannot go negative on this branch. Re-run `hud_suite` to confirm the minimap
+disc paints on the first counted frames instead of trusting a fixed sleep; the optional tidy-up is seeding
+`last` from the first rAF timestamp rather than `performance.now()` (`Game.ts:92`).
+
+---
+
+## Part D — scenario → hook map (what is vacuous until each lands)
+
+| Fleet scenario | Today it actually proves | Needs |
+|---|---|---|
+| `levelup_fx` | that a self-emitted bus event paints a flash (self-fulfilling) | B2 `grantXp` / A3 `setLevel` |
+| `save_load_roundtrip` | that *some* localStorage key exists | C3 + A7/A8/A9 |
+| `lighting_daynight` | one day shot + a QA-injected synthetic dim | C4 |
+| `perf_tiers`, `fps_bench` | tier-unknown fps; `?quality=low` no-op | C1 + C2 |
+| `video_spawn_vista`, abbey/mine stills | a frame that may be pure sky (QA orbits until framed) | A1/A2 + B1 |
+| `quest_accept`, `quest_turnin_chain` | the `gm` path, not the stone-button UI | A4 + B3 |
+| `defias_vineyard`, `kobold_candle_flee` | whatever mobs happen to be alive | A5 + B4 |
+| combat kill-gates | that a fight *can* end (B12) | B7 `combatClock` (measurement) + our DPS fix (cause) |
+| text fidelity | DOM text after a `gm.accept` bypass | B8 `questText` |
+| every screenshot | a settled frame (fixed sleeps can composite a pre-change frame, **B23**) | B5 `settle` |
+
+## Part E — contract safety summary
+
+* **Zero-risk (Part B rows + the `audio` declaration fix):** additions to the deletion-safe
+  `src/ui/Runtime.ts`, calling public methods only; governor exposure = `tsc --noEmit`.
+* **Lane-side (Part A):** additive public methods in files this lane owns; no `types.ts` rows, no bus
+  events, no `main.ts` edits.
+* **Contract path (C3 only):** `state/types.ts` view row → `docs/AUDIT_CONTRACT.md` 8-step ordered patch.
+* **Sanctioned escape hatch** if a core lane wants to broadcast before the contract patch
+  (`types.ts:19-23`): declare from your own file, e.g.
+  `declare module '../state/types' { interface BusEvents { 'daynight.time': { hour: number }; 'save.written': { bytes: number; key: string } } }`
+  — lowercase.dotted, declared once, flagged in the track report.
+
+**Explicitly not asked for:** a debug hook that "fixes" B12 by weakening a combat gate. *(Corrected
+after measurement: B12 is **not** a DPS/cadence defect — a level-1 warrior downs a 65 hp kobold in
+4 swings / 8.1 `sim`-s. It is the slot-1 auto-attack toggle, an auto-follow that cannot catch
+anything that runs, respawn serialised behind the corpse, and a bag that eats quest items. All four
+were fixed in lane; `combatClock` still exists so the fix is measurable, not so a scenario can be
+padded. See `docs/GAMEPLAY_AUDIT.md` §1–§3.)*
+
+## F. Contract change the harness lane must absorb (B14)
+
+`Digit1` no longer toggles auto-attack — slot 1 is **Charge**, and the toggle moved to `Digit6`
+(`src/combat/Combat.ts`, `ABILITIES`). The toggle's 1 s cooldown is also gone, so a corrective
+re-press is never swallowed.
+
+`tools/round1_playtest.cjs:657` recovers a stalled fight with `if (!aaOn) await h.key(KEYS.attack)`,
+where `KEYS.attack` is `Digit1`. After this change that press **casts Charge instead of restoring
+auto-attack**, so the recovery path silently stops recovering. Two one-line options, their call:
+press `Digit6`, or drive it the way `tools/gameplay_smoke.cjs:172` already does — click the slot by
+`[data-ability="auto_attack"]`, which is order-independent and immune to future re-shuffles.
+
+Nothing else in the contract moved: still six slots (`tools/gameplay_smoke.cjs:241` still passes),
+same `data-ability` ids, and `state().combat.autoAttack` still ships `true`.
+
+## G. Adopted from another lane, in this lane's files
+
+`src/combat/Combat.ts` now emits the swing line into the chat log
+(`You hit X for N.` / `You crit X for N.`, channel `combat`) exactly as
+`/tmp/opencode/ui-vfx/hud-panels/CROSS_FILE_DIFFS.md` §2 specifies, because the player-damage path
+is the only place that knows source, target and crit together. That is the missing half of their
+T-D3 / T-F8 work.
+
+## H-5. `src/ui/Dialogue.ts:117` — the offer panel never shows *how many*
+
+Discovered while writing the smoke oracle for this lane. The offer/turn-in conversation renders
+each objective as bare `o.text`:
+
+```ts
+      for (const o of def.objectives) el('div', 'qd-obj', this.body, o.text);
+```
+
+so accepting **Kobold Camp Cleanup** shows `Kobold Vermin slain` with no number, and the player
+learns it was eight kills only from the tracker after committing. Classic states the requirement in
+the objective itself. One-line ask, additive and safe:
+
+```ts
+      for (const o of def.objectives)
+        el('div', 'qd-obj', this.body, o.need > 1 ? `${o.text}: 0/${o.need}` : o.text);
+```
+
+`tools/gameplay_smoke.cjs` now pins the observable consequence instead of the missing one: it
+asserts the offer panel contains `Objectives` + `Kobold Vermin slain` + `170 XP`, and separately
+polls the tracker for `Kobold Vermin slain: N/8` (measured DOM format from `tracker_probe2.cjs`:
+`QuestsKobold Camp Cleanup·Kobold Vermin slain: 0/8` — the parenthesised ` (N/8)` form exists only
+in the debug-state string, so an oracle written against that would never pass on the DOM). When
+this patch lands, add the offer-side count assertion and the gap closes.
+
+## H-6. `src/ui/Hud.ts:464-466` — `mobClassLabel()` defaults to `'Humanoid'`, so the next mob kind is silently mistyped
+
+Surfaced while adjudicating the B10 avatar worker's tooltip complaint (which itself was wrong
+against canon: a Classic mob tooltip prints the creature **type** — `Young Wolf / Level 2 Beast`,
+`Kobold Vermin / Level 1 Humanoid` — which is what `Hud.ts:382` already prints, so there is no
+defect today and I did not add a `creatureType` field to fix a non-problem). The real latent defect
+is the heuristic's tail:
+
+```ts
+  if (kind.includes('wolf')) return 'Beast';
+  if (kind.includes('kobold')) return 'Humanoid';
+  return 'Humanoid';
+```
+
+Every kind that is not literally named `*wolf*` or `*kobold*` becomes a Humanoid. That is correct by
+luck for the current Defias rows and wrong for the obvious next additions — a spider, a bat, a
+murloc, a ghoul, or the `young_wolf_*` renaming that drops the substring. One line, and it fails
+loudly instead of quietly:
+
+```ts
+  const CLASS_BY_KIND: Record<string, string> = { wolf: 'Beast', kobold: 'Humanoid', human: 'Humanoid' };
+  const hit = Object.entries(CLASS_BY_KIND).find(([k]) => kind.includes(k));
+  if (hit) return hit[1];
+  console.warn(`[tooltip] no creature type for kind "${kind}"`);
+  return 'Humanoid';
+```
+
+Not mine to apply (`src/ui/**` is outside this lane) and no data field is needed for it. If a
+canonical source is wanted later, the right place is the mob-stats table in `src/data/`, which I own
+— but only the day a second Beast or a third family actually ships, not before.
