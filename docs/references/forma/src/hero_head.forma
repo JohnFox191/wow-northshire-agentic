@@ -1,0 +1,45 @@
+# FORMASPEC — hero_head : bare-headed warrior head (no helmet — the hair silhouette must read)
+# Idea: a stylized heroic head that reads at 25 m as five dark/light events: a wide JAW under a
+#   narrow chin, a protruding nose block, a brow ridge shading two dark eye plates, a dark brown
+#   hair cap that covers crown + nape (shifted back so it never grows over the face) with a
+#   fringe lip over the brow and side locks, and a beard wedge hanging off the chin.
+# Datum: origin = the NECK PIVOT (top of the torso collar). Built UPWARD. Forma Z-up -> glb Y-up:
+#   glTF_x=forma_x, glTF_y=forma_z, glTF_z=-forma_y, so the FACE (nose, chin, fringe) is at
+#   forma -Y = game +Z forward, and the nape / back of the hair is at forma +Y.
+# Dims: z = -0.020 (neck root, sinks into the collar) .. +0.328 (hair crown). Skull 0.240 wide,
+#   0.320 tall, centred near z=+0.13. LEFT-RIGHT symmetric about x=0.
+SKIN = (0.851, 0.627, 0.400)       # PAL.skin
+EYE = (0.125, 0.094, 0.071)        # 0x201812 dark eye blocks
+HAIR = (0.165, 0.114, 0.071)        # PAL.hairDark (cap, nape, fringe, beard)
+
+# octagonal (rounded-rect) section, CCW: kw = half width, kd = half depth (flat face at -Y)
+def sec(kw, kd) = [( kw, kd * 0.5), ( kw * 0.72, kd), (-kw * 0.72, kd), (-kw, kd * 0.5),
+                   (-kw, -kd * 0.5), (-kw * 0.72, -kd), ( kw * 0.72, -kd), (kw, -kd * 0.5)]
+
+# ---------------------------------------------------------------- skull: narrow chin -> wide jaw -> brow -> crown
+hero_head_skin = loft([(-0.020, sec(0.058, 0.064)), (0.030, sec(0.072, 0.078)),
+                       ( 0.070, sec(0.092, 0.088)), (0.130, sec(0.108, 0.104)),
+                       ( 0.190, sec(0.120, 0.114)), (0.232, sec(0.120, 0.112)),
+                       ( 0.272, sec(0.100, 0.096)), (0.300, sec(0.056, 0.058))], segs = 8)
+  | add(cyl(0.056, 0.110, segs = 8, z0 = -0.024))
+  | add(box(0.150, 0.026, 0.026, at = (0, -0.106, 0.200)))
+  | add(box(0.046, 0.060, 0.082, at = (0, -0.110, 0.140)))
+  | mat("head_skin", color = SKIN, metallic = 0.0, roughness = 0.78)
+
+# ---------------------------------------------------------------- two dark eye plates, tucked under the brow
+hero_head_eyes = box(0.048, 0.030, 0.034, at = [(0.050, -0.100, 0.176), (-0.050, -0.100, 0.176)])
+  | mat("head_eyes", color = EYE, metallic = 0.0, roughness = 0.6)
+
+# ---------------------------------------------------------------- hair: crown cap (set back so the face stays clear)
+_hair_cap = loft([(0.150, sec(0.128, 0.122)), (0.215, sec(0.129, 0.121)), (0.260, sec(0.114, 0.108)),
+                  ( 0.298, sec(0.080, 0.080)), (0.328, sec(0.032, 0.034))], segs = 8)
+  | move(0, 0.030, 0)
+hero_head_hair = _hair_cap
+# nape mass + fringe lip over the brow + side locks + beard wedge and chin tip
+  | add(box(0.162, 0.046, 0.115, at = (0, 0.092, 0.152)))
+  | add(box(0.178, 0.030, 0.046, at = (0, -0.098, 0.250)))
+  | add(box(0.034, 0.100, 0.128, at = (0.098, -0.014, 0.152)))
+  | add(box(0.034, 0.100, 0.128, at = (-0.098, -0.014, 0.152)))
+  | add(box(0.088, 0.056, 0.062, at = (0, -0.084, 0.046)))
+  | add(box(0.056, 0.048, 0.042, at = (0, -0.094, 0.022)))
+  | mat("head_hair", color = HAIR, metallic = 0.0, roughness = 0.9)

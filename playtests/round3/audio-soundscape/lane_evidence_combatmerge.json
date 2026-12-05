@@ -1,0 +1,102 @@
+{
+  "label": "combatmerge",
+  "at": "2026-12-05T23:28:11.062Z",
+  "url": "http://127.0.0.1:4490/?nosave=1&audio=1",
+  "servedBundle": "assets/index-FWS4_Gh7.js",
+  "expectedBundle": "assets/index-FWS4_Gh7.js",
+  "bundleMatch": true,
+  "recorderArmed": true,
+  "wavBytes": 0,
+  "sampleRate": 44100,
+  "framesCaptured": 249,
+  "captureSeconds": 41.1,
+  "rawFps": 6.04,
+  "encodedAtFps": 6,
+  "silentVideo": "1.19 MB",
+  "mux": "1.19 MB",
+  "lane": {
+    "attached": true,
+    "modules": [
+      "sfx-combat",
+      "sfx-ui",
+      "footsteps",
+      "ambient",
+      "music"
+    ],
+    "moduleErrors": {},
+    "cues": {},
+    "levels": {
+      "master": 0.85,
+      "music": 0.7,
+      "ambient": 0.6,
+      "sfx": 1
+    },
+    "muted": false,
+    "ctx": "running",
+    "rms": 0.0388,
+    "forced": true
+  },
+  "rmsTrace": [
+    {
+      "tag": "idle_gate",
+      "rms": 0.0444
+    },
+    {
+      "tag": "after_walk",
+      "rms": 0.0266
+    },
+    {
+      "tag": "swing_0",
+      "rms": 0.0434
+    },
+    {
+      "tag": "swing_1",
+      "rms": 0.0197
+    },
+    {
+      "tag": "swing_2",
+      "rms": 0.0215
+    },
+    {
+      "tag": "swing_3",
+      "rms": 0.036
+    },
+    {
+      "tag": "swing_4",
+      "rms": 0.0428
+    },
+    {
+      "tag": "swing_5",
+      "rms": 0.045
+    },
+    {
+      "tag": "swing_6",
+      "rms": 0.0243
+    },
+    {
+      "tag": "swing_7",
+      "rms": 0.0098
+    },
+    {
+      "tag": "swing_8",
+      "rms": 0.0366
+    },
+    {
+      "tag": "swing_9",
+      "rms": 0.0344
+    },
+    {
+      "tag": "panels",
+      "rms": 0.0527
+    },
+    {
+      "tag": "after_mute",
+      "rms": 0
+    },
+    {
+      "tag": "after_unmute",
+      "rms": 0.0377
+    }
+  ],
+  "consoleErrors": []
+}
