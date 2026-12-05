@@ -25,12 +25,16 @@ export type RemapFn = (m: THREE.Material) => THREE.Material;
 
 /**
  * Build a draw-call-merged COPY of a template: every plain visible single-material Mesh is
- * baked into world space, bucketed by material, and merged into one Mesh per material
- * (forma props are 24-40 primitives each; SwiftShader is draw-bound, so per-material merge
- * turns a 40-node pack into its ~8 materials' worth of draws). The source template is left
- * untouched (unmerged consumers — node-group filtering per README rule 4 — keep their trees).
- * InstancedMesh / hidden / multi-material meshes are carried across as matrix-baked copies.
- * Any merge failure (attribute mismatch) falls back to a plain deep clone: never worse.
+ * baked into world space, bucketed by material NAME + colour + emissive identity (forma
+ * re-exports duplicate entries for one recipe — colour-verified dedupe banks the difference),
+ * and merged into one Mesh per bucket. The big
+ * packs carry the win (kobold_camp_pack 89 pre-merge draws → 8; defias_camp 29 → 8;
+ * mine_lift_frame 24 → 7; L3G full-tier census 373 → 107); the small abbey/farm props were
+ * already few-mesh and cost ~1 draw either way — but never more than unmerged. The source
+ * template is left untouched (unmerged consumers — node-group filtering per README rule 4 —
+ * keep their trees). InstancedMesh / hidden / multi-material meshes are carried across as
+ * matrix-baked copies. Any merge failure (attribute mismatch) falls back to a plain deep
+ * clone: never worse.
  */
 function mergedCopy(base: THREE.Group): THREE.Group {
   const out = new THREE.Group();
@@ -44,14 +48,23 @@ function mergedCopy(base: THREE.Group): THREE.Group {
     mergeable.add(m);
   });
   if (mergeable.size < 2) return base.clone(true);
-  const buckets = new Map<number, { mat: THREE.Material; geos: THREE.BufferGeometry[] }>();
+  const buckets = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[] }>();
   for (const mesh of mergeable) {
     const g = mesh.geometry.clone();
     g.applyMatrix4(mesh.matrixWorld); // bake: the merged root sits at the template origin
-    const mat = mesh.material as THREE.Material;
-    const b = buckets.get(mat.id) ?? { mat, geos: [] };
+    const mat = mesh.material as THREE.MeshStandardMaterial;
+    // Bucket key = name + base colour + emissive identity. forma re-exports the same recipe
+    // under duplicate material entries (mine_lift_frame ships 13 objects / 7 names) whose
+    // baseColorFactor is IDENTICAL — only metallic/roughness drift ±0.15 (invisible under the
+    // flat MeshLambert rebind, and these materials are replaced at integration). Keying on the
+    // visible parameters banks those draws (full tier 107 → ~96, L4-verify N2) while a true
+    // colour/emissive difference always keeps its own bucket.
+    const col = mat.color ? `${mat.color.r.toFixed(3)},${mat.color.g.toFixed(3)},${mat.color.b.toFixed(3)}` : 'nc';
+    const em = mat.emissive ? `e${mat.emissive.r.toFixed(2)},${mat.emissive.g.toFixed(2)},${mat.emissive.b.toFixed(2)}@${mat.emissiveIntensity ?? 1}` : 'ne';
+    const key = `${mat.name || `n${mat.id}`}|${col}|${em}`;
+    const b = buckets.get(key) ?? { mat, geos: [] };
     b.geos.push(g);
-    buckets.set(mat.id, b);
+    buckets.set(key, b);
   }
   const merged: THREE.Mesh[] = [];
   let ok = true;

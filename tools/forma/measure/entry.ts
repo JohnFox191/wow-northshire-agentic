@@ -82,7 +82,17 @@ game.registerSystem(new AudioEngine(game));
 // ───────────────────────────────────────────── part 2 — harness surface
 
 type Tier = 'full' | 'low' | 'minimal';
-type AnyAvatar = PlayerAvatar & { camYaw: number; object3d: THREE.Object3D };
+/** Structural view of the avatar's private camera rig fields (the harness pokes exactly what
+ *  __WOW_DEBUG__ pokes). NOT an intersection with PlayerAvatar: its camYaw is private, and
+ *  `PlayerAvatar & { camYaw }` collapses to `never` under strict TS (L4-verify N4). */
+interface AnyAvatar {
+  position: THREE.Vector3;
+  yaw: number;
+  camYaw: number;
+  object3d: THREE.Object3D;
+  camDist?: number;
+  camPitch?: number;
+}
 
 /** The real (prototype) setTier, so the harness can still step tiers deliberately. */
 const realSetTier = Object.getPrototypeOf(game).setTier as (t: Tier) => void;

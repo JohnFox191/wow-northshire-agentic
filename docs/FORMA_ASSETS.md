@@ -122,7 +122,8 @@ Phase-5). Re-run `node tools/forma/audit_props.cjs` any time to reproduce the ta
 **Status at full-set pass (2026-12-05, lead closing run):** `node tools/forma/audit_props.cjs`
 (the playwright/GLTFLoader harness) run over the settled `public/models/` set returns
 **18 files, ALL PASS, exit 0, 0 console/page errors.** All 12 batch-2 props have landed; the
-six previously-`NOT SHIPPED` rows above now carry harness-measured numbers (the lead re-ran
+six rows that were placeholders at the audit lane's closing pass now carry harness-measured
+numbers (the lead re-ran
 the harness over the fully-landed set and folded the rows in, as planned below). In addition,
 the L4 critic lane independently re-rendered every batch-2 asset from its `.forma` source and
 SHA-256-verified each shipped `.glb` byte-identical to a fresh `--strict` rebuild
@@ -143,3 +144,11 @@ opening 4.24 m wide × 2.90 m high.
   `/tmp/opencode/forma-forge/renders-existing/<name>-{iso,quad}.png` (verdicts above); the
   batch-2 per-prop renders ship in `tools/forma/renders/` (committed) plus the critic's own
   36-PNG re-render pass at `/tmp/opencode/forma-forge/critic/`.
+* **Rebind caveat (integration, L4-verify N8):** all 18 `.glb` export POSITION+NORMAL only —
+  zero `TEXCOORD_0`, zero images (by design: no image textures in this renderer). The
+  `→ atlasTex / roofTex` hints in the material-scheme columns therefore describe the *colour
+  family* to rebind to; the actual Phase-5 step is a flat-colour `MeshLambertMaterial` swap
+  (via the `remap` hook in `ModelLibrary.place`). True atlas/texture rebinding additionally
+  requires authoring UVs (forma `unwrap()` / planar projection pass) — deliberately not in
+  this batch's scope, and every draw-merge bucket succeeds precisely because the attribute
+  sets are uniformly `position+normal`.

@@ -118,9 +118,10 @@ export function buildFormaProps(game: Game): THREE.Group | null {
     placed.push(rec);
 
     // Async fill-in — a missing .glb resolves null and the prop simply never appears.
-    // merge:true places from the per-material merged template: forma packs are 24-40
-    // primitives, SwiftShader is draw-bound (L3G census: +245 calls unmerged), so world
-    // dressing always draws a prop as one mesh per material.
+    // merge:true places from the per-material merged template: the multi-part packs
+    // (kobold_camp_pack 89 pre-merge draws, defias_camp 29, mine_lift_frame 24) collapse to
+    // their material counts — SwiftShader is draw-bound (L3G census: 373 → 107 full-tier),
+    // and single-draw props pay nothing for the option.
     void ModelLibrary.place(`/models/${spec.url}.glb`, new THREE.Vector3(x, y, z), spec.rotY, 1, undefined, { merge: true }).then((obj) => {
       if (!obj) return;
       obj.name = spec.tag;

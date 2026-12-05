@@ -115,6 +115,7 @@ window.__AUDIT_ERR__ = null;
         if (!root) throw new Error('parsed gltf has no scene');
         const geoTris = new Map();
         const matSet = new Set();
+        const matObjSet = new Set();
         let drawn = 0, nodeCount = 0;
         root.traverse((o) => {
           nodeCount++;
@@ -125,7 +126,11 @@ window.__AUDIT_ERR__ = null;
           drawn += t;
           if (o.geometry && !geoTris.has(o.geometry.uuid)) geoTris.set(o.geometry.uuid, countTris(o.geometry));
           const mm = Array.isArray(o.material) ? o.material : [o.material];
-          for (const m of mm) if (m && m.name) matSet.add(m.name);
+          for (const m of mm) {
+            if (!m) continue;
+            matObjSet.add(m.uuid);
+            if (m.name) matSet.add(m.name);
+          }
         });
         let uniq = 0;
         for (const v of geoTris.values()) uniq += v;
@@ -135,6 +140,8 @@ window.__AUDIT_ERR__ = null;
         entry.nodes = nodeCount;
         entry.mats = [...matSet].sort();
         entry.mat_count = matSet.size;
+        entry.mat_objects = matObjSet.size; // distinct material objects (forma can re-export a
+        // recipe under duplicate entries with the same name: mats is names, mat_objects is objects)
         entry.ok = true;
         log(f.name + ': ' + entry.tris_drawn + ' drawn tris');
       } catch (e) {
@@ -237,7 +244,7 @@ function fmtRow(r) {
   const drawn = String(r.ok ? r.tris_drawn : '—').padStart(9);
   const uniq = String(r.ok ? r.tris_unique : '—').padStart(10);
   const meshes = String(r.ok ? r.meshes : '—').padStart(6);
-  const mats = String(r.ok ? r.mat_count : '—').padStart(5);
+  const mats = String(r.ok ? (r.mat_objects > r.mat_count ? `${r.mat_count}/${r.mat_objects}` : r.mat_count) : '—').padStart(7);
   const kb = r.ok ? (r.kb.toFixed(1) + ' KB').padStart(10) : '—'.padStart(10);
   let status;
   if (!r.ok) status = 'FAIL(parse)';
@@ -279,7 +286,7 @@ async function main() {
     // --- print table -----------------------------------------------------------
     const header =
       'name'.padEnd(22) + ' | ' + 'tris_drawn'.padStart(9) + ' | ' + 'tris_unique'.padStart(10) +
-      ' | ' + 'meshes'.padStart(6) + ' | ' + 'mats'.padStart(5) + ' | ' + 'KB'.padStart(10) + ' | status';
+      ' | ' + 'meshes'.padStart(6) + ' | ' + 'mats*'.padStart(7) + ' | ' + 'KB'.padStart(10) + ' | status';
     const sep = '-'.repeat(header.length);
     console.log('');
     console.log(`GLB AUDIT  (limits: <= 4000 drawn tris, <= 300 KB)   server :${port}   ${results.length} file(s)`);
@@ -304,6 +311,7 @@ async function main() {
       console.log('    → ' + bits.join('  '));
     }
     console.log(sep);
+    console.log('mats* = distinct material NAMES; name/objects when forma re-exports a recipe under duplicate entries (e.g. 7/13).');
 
     if (auditErr) { console.log('PAGE FATAL: ' + auditErr); anyFail = true; }
 
