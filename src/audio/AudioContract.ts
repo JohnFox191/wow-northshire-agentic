@@ -61,6 +61,16 @@ export interface AudioRig {
   riverDist(x: number, z: number): number;
   /** walkable-ground height at (x,z) — use it to avoid triggering on mid-air positions. */
   groundY(x: number, z: number): number;
+  /**
+   * The pastoral loop's scheduling grid, or null until it is really running. Use it to
+   * PHASE-LOCK a new voice to the loop (schedule at `grid.nextBarAt + k*grid.bar`) instead
+   * of free-running a second clock, which is how procedural music turns into mush.
+   */
+  musicGrid(): { beat: number; bar: number; nextBarAt: number; barIndex: number } | null;
+  /** The three chord tones sounding in bar `barIndex` (D–Bm–G–A cycle) — harmonise with these. */
+  chordAt(barIndex: number): readonly number[];
+  /** GM hour of day 0–24 (12 when nothing has posed one). Gate night-only beds on this. */
+  hour(): number;
 }
 
 /** A lane module: attached once when the AudioContext exists, then ticked every frame. */

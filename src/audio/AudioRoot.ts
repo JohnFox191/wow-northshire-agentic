@@ -120,6 +120,9 @@ export class AudioRoot implements System {
       mark: (cue: LaneCue) => this.mark(cue),
       riverDist: (x, z) => (this.game.world?.distToRiver?.(x, z) ?? 999),
       groundY: (x, z) => (this.game.world?.heightAt?.(x, z) ?? 0),
+      musicGrid: () => engine.laneMusicGrid(),
+      chordAt: (i) => engine.laneChord(i),
+      hour: () => this.hour(),
     };
     this.rig = rig;
 
@@ -133,9 +136,28 @@ export class AudioRoot implements System {
     this.attached = true;
   }
 
+  /**
+   * GM hour of day, cached ~1 s. Core keeps it module-private and only surfaces it through
+   * the debug snapshot (which builds a whole telemetry object), so the lane reads it at most
+   * once a second instead of per call. 12 (noon) when nothing has ever posed a time of day —
+   * which is exactly right: a bed gated on "night" stays silent on a noon build.
+   */
+  private hourCache = 12;
+  private hourAge = 99;
+  private hour(): number {
+    if (this.hourAge > 1) {
+      this.hourAge = 0;
+      const dbg = window.__WOW_DEBUG__ as { snapshot?: () => { timeOfDay?: number } } | undefined;
+      try {
+        const h = dbg?.snapshot?.().timeOfDay;
+        if (typeof h === 'number' && Number.isFinite(h)) this.hourCache = h;
+      } catch { /* snapshot not installed yet: keep the last hour */ }
+    }
+    return this.hourCache;
+  }
+
   /** Cue telemetry — the only way QA can tell "synthesised" from "actually fired". */
-  private mark(cue: LaneCue): void {
-    if (!LANE_CUES.has(cue) && !this.warned.has(cue)) {
+  private mark(cue: LaneCue): void {    if (!LANE_CUES.has(cue) && !this.warned.has(cue)) {
       this.warned.add(cue);
       console.warn(`[audio] module fired an unregistered cue "${cue}" (add it to AudioContract)`);
     }
@@ -144,6 +166,7 @@ export class AudioRoot implements System {
 
   update(dt: number, now: number): void {
     if (!this.attached) { this.tryAttach(); return; }
+    this.hourAge += dt;
     if (this.kit && this.rig) {
       for (const m of MODULES) {
         if (!m.update) continue;
