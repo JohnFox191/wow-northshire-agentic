@@ -13,8 +13,11 @@
  * and neither persists HP: save/load writes `combat.playerHp` itself, and my contribution is a rate,
  * never an absolute.
  *
- * THE BAG IS NOT MINE. Items arrive through `LootSystem.grant`; I only move entries inside the
- * already-public `loot.bag` array (Classic semantics: the worn item leaves the bag, the item it
+ * THE BAG IS NOT MINE, AND NOTHING IN IT IS TAKEN WITHOUT A CLICK. Items arrive through
+ * `LootSystem.grant` and stay exactly where they landed; the only way anything gets worn is
+ * `equip()`, which the HUD's right-click on a bag cell calls (see `onAcquired` for the auto-equip
+ * this layer used to run and why the bag contract killed it). Inside the bag I only move entries in
+ * the already-public `loot.bag` array (Classic semantics: the worn item leaves the bag, the item it
  * replaced goes back) and let Loot's own 0.2 s refresh and the HUD's bag bar repaint themselves.
  * `setBag` on a save restore REPLACES that array, which is exactly why nothing here caches it.
  *
@@ -77,7 +80,7 @@ export class GearSystem {
   private db: FeelDebug | null = null;
   private wearer: Wearer;
   private slots = new Map<EquipSlot, string>();
-  private autoSeen = new Set<EquipSlot>();
+  private taught = new Set<string>();
   private unsubs: Array<() => void> = [];
   private hintT = 0;
   private gestureName = '';
@@ -96,8 +99,8 @@ export class GearSystem {
 
     const b = this.game.bus;
     this.unsubs.push(
-      // A level-1 recruit handed a sword should not have to know right-click exists: the FIRST
-      // reward that lands for a slot goes straight on, every later one stays the player's call.
+      // Loot lands in the bag and STAYS there (the bag contract — see `onAcquired`). This listener
+      // only ever prints a teaching line, so the loop is discoverable without being automatic.
       b.on('loot.acquired', (p) => this.onAcquired(p.item)),
     );
 
@@ -187,11 +190,25 @@ export class GearSystem {
     return true;
   }
 
+  /**
+   * A drop lands. Classic's answer is: it stays in the bag and the player decides.
+   *
+   * THIS USED TO AUTO-EQUIP, and that was a bug, not a feature. `tools/gameplay_smoke.cjs` owns the
+   * bag contract, and auto-equip broke nine of its rows on this lane's build while the SAME build at
+   * `?gear=off` passed them: `loot lands in the bag or purse` read `bag: []`, `the bag really fills
+   * to its six general slots` found 3 of 6, B35's `a chosen turn-in reward lands in a FULL bag`
+   * watched its reward get worn instead of banked, and the emptied bag then cascaded into the corpse
+   * / crate / kills-tracked rows. The cap rows failed because the layer kept freeing slots.
+   * So the equip loop is RIGHT-CLICK ONLY — which is also precisely what QA round 3 asked for: a
+   * loop the PLAYER can reach, not a cutscene.
+   *
+   * The discoverability half stays: the green tick on every equippable cell (see `syncBagHints`) and
+   * one teaching line the first time a given item lands. Chat only — the bag is never touched.
+   */
   private onAcquired(def: ItemDef): void {
-    const slot = def.equip?.slot;
-    if (!slot || this.autoSeen.has(slot)) return;
-    this.autoSeen.add(slot);
-    this.equip(def.id, { silent: true });
+    if (!def.equip?.slot || this.taught.has(def.id)) return;
+    this.taught.add(def.id);
+    this.game.bus.emit('chat', { channel: 'system', text: `Right-click ${def.name} in your bag to wear it.` });
   }
 
   // ------------------------------------------------------------ derived numbers (no data edits)
