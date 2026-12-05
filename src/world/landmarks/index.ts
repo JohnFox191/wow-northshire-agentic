@@ -23,10 +23,12 @@ export function buildLandmarkPacks(game: Game): THREE.Group | null {
   const group = new THREE.Group();
   group.name = 'landmarkPacks';
 
-  // Same perf seam as FormaProps: ?noforms=1 measures prop cost by placing nothing.
-  const noforms = ['1', 'true', 'yes'].includes(
-    (new URLSearchParams(location.search).get('noforms') || '').toLowerCase());
-  if (noforms) return group;
+  // Same perf seam as FormaProps: ?noforms=1 places nothing at all. ?noland=1 disables
+  // ONLY these round-3 landmark packs (shipped formaProps dressing stays), so one build
+  // yields honest before/after pairs at an identical pose in a single playtest run.
+  const qs = new URLSearchParams(location.search);
+  const truthy = (k: string) => ['1', 'true', 'yes'].includes((qs.get(k) || '').toLowerCase());
+  if (truthy('noforms') || truthy('noland')) return group;
 
   for (const build of [buildAbbeyYard, buildVineyards, buildMineProps, buildRoadMarkers]) {
     try {
