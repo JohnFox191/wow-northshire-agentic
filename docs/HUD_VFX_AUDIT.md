@@ -110,8 +110,27 @@ timings), **sim** (`__game.time`, dt-clamped — what the player experiences), *
 **wall**-clock CSS animation while the swing cadence is a 2.0 s **sim**-clock timer, and at
 ~0.1 s dt-clamp (≈2× wall:sim divergence on this host) the floaters' visual lifetime
 overruns the next swing's sim arrival — the mush is a clock mismatch, not particle lag.
-Fix direction for lane E: despawn/replace old floaters on the NEXT damage event rather than
-pure wall-clock expiry, and label the effect timings in code comments.
+
+> **DIRECTOR CORRECTION to the fix direction, before anyone codes against it** (read the file:
+> `src/combat/FloatingText.ts`). The sentence "rather than pure wall-clock expiry" is **wrong about
+> the code**, and it would send an implementer to the wrong line:
+> - **Expiry is ALREADY sim-driven.** `LIFE = 1.35` (`:7`) is decremented by **sim dt** — `s.life -= dt`
+>   (`:64`). There is no wall-clock expiry to remove.
+> - **The wall-clock half is the CSS `rise` animation** (duration declared in CSS seconds), restarted
+>   imperatively at `:56-58`. So on a dt-clamped host the *animation* finishes in wall time while the
+>   *slot* is still alive in sim time → the number freezes at the top of its rise and sits there,
+>   overlapping the next hit. That is the mush, and it is a **two-clock disagreement**, not a lifetime bug.
+> - **There is no identity key at all.** Slot choice is a bare round-robin cursor
+>   (`const slot = this.slots[this.cursor]; this.cursor = (this.cursor + 1) % POOL`, `:41-42`) and it
+>   **never consults `slot.used` before overwriting** — so once the cursor wraps, a new hit silently
+>   steals a floater that is still on screen. That is the other half of the mush, and it is also why
+>   stacked crits can clobber the *oldest visible* number rather than the newest.
+>
+> So the fix is three parts, in order of value: **(1)** key a slot by target+kind and *reuse* it on the
+> next damage event for the same key (restarting the rise and replacing the text) instead of
+> round-robining onto a live one; **(2)** make the two clocks agree — drive the rise from sim time, or
+> scale the CSS duration by the measured wall:sim ratio — so a floater cannot outlive its own animation;
+> **(3)** name both clocks in the code comments, which is the part this audit already got right.
 
 ## 3. Structural work already landed by this lane (pre-grading)
 
