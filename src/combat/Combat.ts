@@ -20,7 +20,7 @@ export interface AbilityDef {
 /** Plan §4 hotbar, bottom row left→right. Warrior of the Northshire militia. */
 export const ABILITIES: AbilityDef[] = [
   { key: '1', code: 'Digit1', id: 'auto_attack', name: 'Auto-Attack', icon: 'autoattack', rage: 0, cd: 1, desc: 'Toggle auto-attack on your current target.' },
-  { key: '2', code: 'Digit2', id: 'charge', name: 'Charge', icon: 'charge', rage: 0, cd: 10, desc: 'Leap to an enemy up to 18 yards away and stun it for 1.5 sec.' },
+  { key: '2', code: 'Digit2', id: 'charge', name: 'Charge', icon: 'charge', rage: 20, cd: 10, desc: 'Leap to an enemy up to 18 yards away and stun it for 1.5 sec. Requires 20 Rage.' },
   { key: '3', code: 'Digit3', id: 'heroic_strike', name: 'Heroic Strike', icon: 'heroic', rage: 10, cd: 0.8, desc: 'Next melee attack causes an additional 6 damage.' },
   { key: '4', code: 'Digit4', id: 'intimidating_shout', name: 'Intimidating Shout', icon: 'shout', rage: 30, cd: 30, desc: 'Cry out, frightening all enemies within 8 yards for 3 sec.' },
   { key: '5', code: 'Digit5', id: 'rend', name: 'Rend', icon: 'rend', rage: 8, cd: 6, desc: 'Wound the target, causing 3 damage every 1 sec for 5 sec.' },
@@ -151,6 +151,7 @@ export class CombatSystem implements System {
     this.handleKeys();
     this.handleClicks();
     this.updateCharge(dt);
+    this.updateFollow(dt);
     this.updateAutoAttack(dt);
     this.hoverT -= dt;
     if (this.hoverT <= 0) { this.hoverT = 0.125; this.hoverPick(); }
@@ -318,6 +319,57 @@ export class CombatSystem implements System {
 
   // ---------------------------------------------------------------- auto attack
 
+  /**
+   * Classic's AutoInteractFollow: with a live target selected and Auto-Attack on, the
+   * warrior walks to stay in melee range unless the player is steering with WASD.
+   * Without this the whole L1-5 melee loop breaks the moment a kobold decides to run
+   * ("Yiieeeee! Me run!") — a stationary player can never finish it, and the wolves'
+   * kiting makes the same dead end. Runs at player run-speed past 9 m, walks the
+   * last stretch, and respects the world's walkability like the player controller does.
+   */
+  private followActive = false;
+
+  private updateFollow(dt: number): void {
+    const p = this.game.player;
+    const t = this.target;
+    let stepped = false;
+    if (p && t && t.alive && this.autoAttack && !this.charge.active) {
+      const inp = this.game.input;
+      const steering = inp.isDown('KeyW') || inp.isDown('KeyA') || inp.isDown('KeyS') || inp.isDown('KeyD');
+      if (!steering) {
+        const dx = t.pos.x - p.position.x, dz = t.pos.z - p.position.z;
+        const d = Math.hypot(dx, dz);
+        if (d <= 30 && d > AUTO_RANGE * 0.86) {
+          const speed = d > 9 ? 6 : 3.2;
+          const step = Math.min(speed * dt, d - AUTO_RANGE * 0.7);
+          if (step > 0) {
+            const w = this.game.world;
+            const nx = p.position.x + (dx / d) * step;
+            const nz = p.position.z + (dz / d) * step;
+            p.yaw = Math.atan2(dx, dz);
+            if (!w || w.isWalkable(nx, nz)) {
+              p.position.set(nx, w ? w.heightAt(nx, nz) : p.position.y, nz);
+            } else {
+              // river / ridge in the way: slide sideways, same trick the mob AI uses
+              const sx = p.position.x + (dz / d) * step, sz = p.position.z - (dx / d) * step;
+              if (w.isWalkable(sx, sz)) p.position.set(sx, w.heightAt(sx, sz), sz);
+            }
+            p.object3d.position.copy(p.position);
+            p.object3d.rotation.y = p.yaw;
+            stepped = true;
+          }
+        }
+      }
+    }
+    if (stepped) {
+      p!.moving = true;
+      p!.animState = 'run';
+    } else if (this.followActive && p && !p.moving) {
+      p.animState = 'idle';
+    }
+    this.followActive = stepped;
+  }
+
   /** One-hander white damage: 9-13 at L1 up to 24-28 at L6 (Classic's STR gains + reward gear). */
   swingDamage(): number { return 9 + (this.level - 1) * 3 + Math.floor(Math.random() * 5); }
 
@@ -470,6 +522,7 @@ export class CombatSystem implements System {
         this.charge.from.copy(p.position);
         this.charge.to.set(t.pos.x + (dx / d) * 1.9, p.position.y, t.pos.z + (dz / d) * 1.9);
         this.charge.mob = t;
+        this.setRage(this.playerRage - def.rage);
         this.cds[id] = def.cd;
         this.emitSfx('charge');
         break;
