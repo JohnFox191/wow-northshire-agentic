@@ -20,6 +20,12 @@ clamped `1/dt`, which floors at 10). **Basis: Daytona cloud SwiftShader (Subzero
 CSS 1280×720 window fixed — `renderScale` shrinks the internal BUFFER, not the window.** Host fps
 was never used (the host sat at load ~38–84).
 
+*SHA lineage note:* the branch was rebased onto `main` twice during this round (cleanly, zero file
+overlap), so SHAs cited from telemetry (`f95b1d6`, `0ddea52`, `621f61c`, `0ed49b1`, `5f4f807`,
+`263db29`) are the **measured branch tips as they existed at measurement time**; their rebased
+successors carry identical trees under new SHAs on the current branch head line. Each number is
+bound to the SHA printed in its own `telemetry.json`, not to the current branch head.
+
 ---
 
 ## 1. renderScale floor sweep (deliverable 1) — `f95b1d6`, Daytona wall-rAF, 2 samples/pose
