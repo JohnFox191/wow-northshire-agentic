@@ -1,0 +1,39 @@
+# FORMASPEC — Mail-NPC leather belt + gold buckle + shoulder baldric with pouch (QA round 3 #4)
+# Idea: gives Marshal McBride / Deputy Willem a waist line and a diagonal baldric line that breaks
+# the boxy mail torso. Gold buckle plate front, thick leather strap over the left shoulder running
+# up-forward, small pouch with flap + gold stud on the RIGHT HIP (forma +X — the lead mirrors it
+# for the left-hip look).
+# Datum: origin = WAIST PIVOT (game: 1.44 shoulder / 0.95 hip => hip y=0 here).
+# Facing: FRONT = forma -Y. Belt ring z -0.05..+0.05, ellipse rx 0.24 (side) x ry 0.16 (front-back)
+# matching the game pelvis box (0.46 wide x 0.29 deep with belt). Baldric runs to z +0.5 at
+# forma -X shoulder. Pouch at forma +X.
+LEATHER = (0.420, 0.290, 0.165)     # PAL.leather
+LEATHERD= (0.353, 0.204, 0.043)     # PAL.bark (darker leather)
+GOLD    = (0.788, 0.631, 0.235)     # PAL.gold
+STEEL   = (0.557, 0.584, 0.624)     # PAL.steel
+
+# ---------------------------------------------------------------- belt ring (elliptical)
+npc_belt = cyl(0.20, 0.10, segs=10, at=(0, 0, 0))
+  | scale(1.2, 0.8, 1)
+  | mat("belt_leather", color=LEATHER, roughness=0.9)
+
+# ---------------------------------------------------------------- gold buckle + steel prong (front -Y)
+npc_buckle = box(0.095, 0.055, 0.07, at=(0, -0.155, 0))
+  | mat("belt_gold", color=GOLD, metallic=0.7, roughness=0.35)
+npc_prong = box(0.012, 0.024, 0.045, at=(0, -0.185, 0))
+  | mat("belt_steel", color=STEEL, metallic=0.7, roughness=0.4)
+
+# ---------------------------------------------------------------- baldric: over -X shoulder, up-forward to z +0.5
+npc_baldric = tube([(0.13, -0.155, -0.01), (0.06, -0.185, 0.13), (-0.045, -0.175, 0.29),
+                    (-0.16, -0.13, 0.42), (-0.225, -0.06, 0.5)], r=0.036, segs=8)
+  | mat("belt_leather", color=LEATHERD, roughness=0.9)
+
+# ---------------------------------------------------------------- pouch at forma +X hip (lead mirrors if needed)
+npc_pouch = box(0.085, 0.11, 0.115, at=(0.268, 0.015, -0.062))
+  | mat("belt_leather", color=LEATHER, roughness=0.9)
+npc_pouch_flap = box(0.092, 0.125, 0.05, at=(0.27, 0.012, -0.028))
+  | mat("belt_leather_dark", color=LEATHERD, roughness=0.9)
+npc_pouch_stud = cyl(0.011, 0.03, segs=6, axis=y, at=(0.27, -0.045, -0.05))
+  | mat("belt_gold", color=GOLD, metallic=0.7, roughness=0.35)
+
+section(npc_belt, 0.0)

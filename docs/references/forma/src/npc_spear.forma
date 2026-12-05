@@ -1,0 +1,43 @@
+# FORMASPEC — Marshal McBride / militia spear-halberd sidearm (QA round 3 #4: soldier silhouette prop)
+# Idea: tall leaf/diamond spearhead with a steel midrib, iron socket, gold lashing band, ash shaft
+# with a leather-wrapped grip and steel butt-cap. Held upright it gives McBride/Willem a 2 m+
+# heroic silhouette line instead of a grey blob.
+# Datum: origin = HAND GRIP (rig mounts in the fist). Shaft along forma +Z (up).
+# Facing: blade broad axis = forma ±Y (cuts forward); symmetric about x=0.
+# Dims: shaft z -0.55 (butt) .. +1.05, head +1.05 .. +1.45, butt-cap to -0.59. Shaft radius 0.026.
+BARK   = (0.353, 0.204, 0.043)      # PAL.bark (ash shaft)
+LEATHER= (0.420, 0.290, 0.165)      # PAL.leather
+STEEL_L= (0.737, 0.761, 0.784)      # PAL.steelLight
+STEEL  = (0.557, 0.584, 0.624)      # PAL.steel
+GOLD   = (0.788, 0.631, 0.235)      # PAL.gold
+IRON   = (0.290, 0.306, 0.329)      # PAL.iron
+
+# ---------------------------------------------------------------- shaft + leather grip with wrap ridges
+spear_shaft = cyl(0.026, 1.60, segs=6, at=(0, 0, 0.25))
+  | mat("spear_shaft", color=BARK, roughness=0.9)
+spear_grip = cyl(0.032, 0.28, segs=6, at=(0, 0, 0.02))
+  | add(cyl(0.036, 0.014, segs=6, at=(0, 0, -0.06)))
+  | add(cyl(0.036, 0.014, segs=6, at=(0, 0, 0.02)))
+  | add(cyl(0.036, 0.014, segs=6, at=(0, 0, 0.10)))
+  | mat("spear_grip", color=LEATHER, roughness=0.9)
+
+# ---------------------------------------------------------------- steel butt-cap
+spear_buttcap = cone(0.012, 0.036, 0.08, segs=6, z0=-0.59)
+  | mat("spear_steel", color=STEEL, metallic=0.7, roughness=0.4)
+
+# ---------------------------------------------------------------- head: diamond blade + midrib + socket + lashing
+_head = loft([
+    (1.045, [(0.012, 0), (0, 0.05), (-0.012, 0), (0, -0.05)]),
+    (1.14,  [(0.024, 0), (0, 0.095), (-0.024, 0), (0, -0.095)]),
+    (1.28,  [(0.017, 0), (0, 0.068), (-0.017, 0), (0, -0.068)]),
+    (1.45,  [(0.003, 0), (0, 0.012), (-0.003, 0), (0, -0.012)]),
+  ], segs=8)
+spear_head = _head
+  | add(box(0.06, 0.014, 0.30, at=(0, 0, 1.24)))
+  | mat("spear_head", color=STEEL_L, metallic=0.75, roughness=0.32)
+spear_socket = cone(0.028, 0.05, 0.09, segs=6, z0=1.01)
+  | mat("spear_iron", color=IRON, metallic=0.7, roughness=0.5)
+spear_lashing = cyl(0.043, 0.03, segs=6, at=(0, 0, 0.995))
+  | mat("spear_gold", color=GOLD, metallic=0.7, roughness=0.38)
+
+section(spear_head, 1.14)
