@@ -152,3 +152,73 @@ opening 4.24 m wide × 2.90 m high.
   requires authoring UVs (forma `unwrap()` / planar projection pass) — deliberately not in
   this batch's scope, and every draw-merge bucket succeeds precisely because the attribute
   sets are uniformly `position+normal`.
+
+## Aggregate (measured in-scene) — L3G census, PRE-FIX vs POST-FIX
+
+**Artifact provenance (SHA policy).** All numbers below come from
+`tools/forma/measure/scene_measure.cjs` — a census of the REAL game boot (`entry.ts` is a
+byte-identical 22-line copy of `src/main.ts`'s system registration; wiring is the exact
+FORMA_PLACEMENT §1 one-liner). Build class: **branch build via the scratch measure bundle —
+NOT merged main**. Each JSON self-stamps `meta.shaBuilt`: PRE baseline `c72fb63`
+(+ written derivation), POST census `540fd50e` (8b4f5fe/1d0af8c NOT in that build — stamped
+derivation inside), R4 grounding re-grade `7721ae5`. The follow-up approach-view pass was
+built at `1d0af8c`. Artifacts: `/tmp/opencode/forma-forge/measure/{result_prefix,
+result_post,result_r4}.json` + `shots_pre|post|r4/`, `compare_pre_post.{txt,csv}`.
+Clock legend lives in the key names (`_wall` host clock, `_frames` renderer frame counter,
+`_sim_s` game clock); `game.quality.fps` is deleted from every snapshot — **no fps anywhere**
+(host load averages recorded as context only, 50–115 under peers, 24 cpus).
+
+**Census method.** Median of 3 `renderer.info.render.{triangles,calls}` reads spaced 4
+rendered frames after a 10-frame settle, 7 poses × 5 tier sections, 1280×720, one headless
+Chromium (SwiftShader verified in-run). 19 placements / 12 unique `.glb` resolved COMPLETE
+with zero missing assets in every run.
+
+**Δ = what the 19 props ADD to the bare scene, worst pose (b_abbey_plaza), PRE `c72fb63` →
+POST `540fd50e` (merge pass):**
+
+| section | PRE Δcalls | POST Δcalls | Σ Δcalls over 7 poses | draw units (meshes) |
+|---|---|---|---|---|
+| full | **+255** | **+58** (−77 %) | 704 → 177 (−75 %) | 373 → 98 (−74 %) |
+| low | **+229** | **+30** (−87 %) | 639 → 99 (−85 %) | 320 → 80 |
+| minimal | **+119** | **+18** (−85 %) | 384 → 69 (−82 %) | 186 → 53 |
+| bus_minimal (bus event only) | +119 | +23 | 385 → 94 | — |
+| governor_minimal (real `setTier`) | +121 | +25 | 338 → 63 (−81 %) | — |
+
+Per-pose POST Δcalls (full tier): a +52 · b +58 · c +15 · d +13 · e +20 · f +6 · g +13 on a
+303–332-call bare base. **Triangles as placed are unchanged by the merge: 13 498 tris across
+19 instances in both runs** (the 18 960-file-total vs 13 498-placed gap is tier culling —
+`minimal` loads fewer instances). The merge moved cost into fewer draw units without deleting
+geometry, and the colour-keyed dedupe shifted no palette (per-shot mean luminance ≤ 0.4 %).
+
+**Per-asset merged draw units, measured in-scene:** pew 3 · altar 6 · candelabra 3 · well 8 ·
+haybail 2 · trough 3 · logpile 5 · lift_frame 7 · debris 7 · defias 8 · waygate 6 ·
+**kobold_camp_pack 89 → 8**.
+
+**Visually lossless (measured):** `compare -fuzz 30% -metric AE` over PRE/POST shots with an
+identical camera rig: farmstead **0**, spawn **25**, mine **69** differing pixels of
+921 600. The two camp poses (0.64 % / 0.33 %) localise to roaming wolves, campfire flicker
+phase and player idle in the diff heatmaps; b/h/i (≈0.1 %) are the pew rows genuinely
+moving, f (0.12 %) the arch re-spot.
+
+**Grounding + wall audit, R4 re-grade at `7721ae5`** (analytic OBB 9-point sampler; the
+earlier AABB numbers for rotated props were 1.5–2× pessimistic — post-mortem in the harness
+README): **5/19 flagged, all consciously accepted** — waygate (12,91) relief 41 cm / buried
+39 (re-spot verified, was ≈113+25 at the old spot); pile #1 (107,2) 40/25 → no flag; pile #2
+96/68 and kobold B 125/109 kept per the river-bank proof; mine pair 213/415 raw relief sits
+on the painted Mine.ts apron and reads correct on shot (d). **Zero wall-band intersections,
+zero FLOAT flags at any tier.** The vineyard "yellow rings" in shot (g) are NOT props:
+`defias_camp` has zero yellow materials — they are LootSystem's harvest-node rings
+(`RingGeometry` in `Wolf.ts`); `props_vs_gameplay.cjs` confirms no dressing prop covers any
+pickable node or NPC stand (nearest harvest node 4.4 m clear).
+
+**Waygate silhouette note (closed):** pose f's "reads as a slab" impression is the harness
+camera viewing the arch exactly **along its 7 m span axis** — camera→arch horizontal
+(0.82,0.52) vs span (0.83,0.55) at the old rotY — an edge-on portal is slab-shaped by
+construction. Mesh-triangle occupancy proves the walkable void is |x| < 2.12 along local +Z
+(front=+Z contract holds), and the painted road is the raw `ROADS` polyline (no spline), so
+`rotY` was snapped to the exact chord bearing **−0.661** at `1d0af8c`. Two true road-approach
+poses (built at `1d0af8c`) settle it visually: `measure/shots/custom_1_12_91_after.jpg`
+(player on the mainS road at (−2,64), 30 m south) shows the arch reading **as an arch** —
+piers, void, banners and torch posts legible, straddling the road at the bridge approach —
+and `custom_2_12_91_after.jpg` (road shoulder (−8,74)) agrees. The census-rig impression was
+a camera artifact, not a placement or model defect.
