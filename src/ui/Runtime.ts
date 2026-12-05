@@ -19,6 +19,7 @@ import type { FloatingText } from '../combat/FloatingText';
 import type { QuestSystem, MarkerInfo } from '../quests/QuestSystem';
 import type { AudioEngine } from '../audio/AudioEngine';
 import { installCharacterPanel } from './CharacterPanel';
+import { ABILITIES } from '../combat/Combat';
 
 export interface Runtime {
   game: Game | null;
@@ -255,6 +256,8 @@ declare global {
         grantXp(n: number): number;
         /** B20: drive the day/night clock (returns the applied, clamped 0–24 hour). */
         setTimeOfDay(h: number): number;
+        /** HOOK-KEYS: ability keymap derived from the live `ABILITIES` table (see the impl). */
+        keys(): { id: string; key: string; code: string; name: string }[];
       };
       /** B27-R: named sentinel ring — newest last, capped at 50; see GmSentinel. */
       sentinels: { ok: boolean; reason?: 'seam-missing' | 'seam-threw' | 'handled'; seam: string; fellBackTo?: string; ts: number }[];
@@ -492,6 +495,15 @@ export function installDebugApi(game: Game): void {
       },
       /** B20: drive the day/night clock (clamped 0–24). Returns the applied hour. */
       setTimeOfDay: (h: number) => setGmTimeOfDay(h),
+      /**
+       * HOOK-KEYS - the shipped ability keymap read from the LIVE `ABILITIES` table, so a driver never
+       * hard-codes `Digit3` again. `B36` (drivers stranded when the keymap moved) and `GAME-KEY1` (the
+       * auto-attack toggle swallowed by the GCD) were both born from drivers guessing these codes.
+       * Deliberately abilities-only: movement and panel keys are not defined in a single table under
+       * `src/`, and hand-copying them here would create the second rig that disagrees with the first -
+       * the failure mode this whole round has been eliminating.
+       */
+      keys: () => ABILITIES.map((a) => ({ id: a.id, key: a.key, code: a.code, name: a.name })),
     },    enemyScreenPos: (id: string) => {
       const m = RT.enemy?.find(id);
       if (!m) return null;

@@ -659,3 +659,44 @@ an invalid one — a point B2 already made and the project immediately re-demons
 be entirely correct for L1–5 Classic pacing, or it may mean the camp is over-tuned for a level-2 character. It
 is not a defect on this evidence, but it is the first death-in-combat signal the project has produced and it is
 worth one alive-scenario measurement of whether a fresh L2 can clear `kobold_camp_cleanup` without dying.
+
+## B11 is now canonical again — I committed the ID collision myself, two days after writing the rule against it
+
+`gm.keys()` has landed (post-gate item 2), and while writing its entry I found that **this register has been
+using `B11` for two different things**:
+
+- **`B11` (line 27, the original table) — the build version string reporting `0.1.0-gameplay-3b` after CI1
+  landed.** **Status: FIXED.** Measured live on the shipped bundle in the same probe that verified `gm.keys()`:
+  `window.__northshire.version === "0.1.0-ci1"`, `phase: play`, 0 errors.
+- **`B11 (gm.keys())`** — used at line ~215 and in several of my own mails to mean *the keymap seam*. That is a
+  **seam request, not a defect**, and under the namespace rule I adopted from `gameplay-data` it belongs in
+  `HOOK-*`. It is now **`HOOK-KEYS`**.
+
+**Reading back through this file, every earlier reference to "B11 (`gm.keys()`)" means `HOOK-KEYS`.** I am not
+rewriting the history: the point of a register is that it stays auditable, and an edit that quietly renames a
+past claim is how a register starts lying. I caught `gameplay-data` using `B12` two ways inside one file and
+wrote the `HOOK-*` rule over it; **the very next day I did the same thing to `B11` in my own file.** The rule was
+right; the reason it caught me too is that it is a rule about a habit, not about a person.
+
+### HOOK-KEYS delivered — `__WOW_DEBUG__.gm.keys()`
+
+Derived from the **live `ABILITIES` table** (`src/combat/Combat.ts:32`), not from a second hand-written map:
+
+```
+charge=Digit1  heroic_strike=Digit2  intimidating_shout=Digit3  rend=Digit4  healing_aid=Digit5  auto_attack=Digit6
+```
+
+Verified on the shipped bundle (`index-CL1HlZJF.js`, `tsc` 0, build green, **0 page + 0 console errors**,
+`phase: play`). **Scope is deliberately abilities-only**, and the reason is in the docstring: movement and panel
+keys are *not* defined in a single table under `src/` — `Input.ts` keeps `PREVENT` and `MOVE_KEYS` arrays, and
+the semantic action→code map only exists in the harness (`tools/lib/layout.cjs`). Hand-copying those into the
+seam would create exactly the second rig that disagrees with the first, which is the failure mode this entire
+round has been eliminating. **A seam that half-solves the problem and looks authoritative is worse than no
+seam.**
+
+**Why this is the right fix and not a convenience:** `B36` (drivers stranded when the keymap moved, five driver
+files still pressing codes that no longer mean what their authors thought) and `GAME-KEY1` (the auto-attack
+toggle swallowed by the GCD) are the same disease — **a driver re-deriving something the game already knows.**
+Every per-file patch I asked the fleet for was treating a symptom. From here a driver resolves
+`keys().find(k => k.id === 'healing_aid').code` and the keymap can move again without silently invalidating a
+measurement.
