@@ -28,6 +28,7 @@ const EXPECT_SHA = process.env.EXPECT_SHA || '';
 const VIEWS = {
   abbey: { x: 0, z: 34, look: [0, -6] },
   approach: { x: 2, z: 52, look: [0, 12] },
+  canopy: { x: 0, z: 30, look: [0, 10], canopy: true },
 };
 const VIEWS_ON = (process.env.VIEWS || 'abbey').split(',').map((s) => s.trim()).filter(Boolean);
 const CONDITIONS = (process.env.CONDITIONS || 'low:0.65').split(';').map((c) => {
@@ -107,10 +108,35 @@ const INIT = () => {
           await page.goto(url, { waitUntil: 'networkidle', timeout: 90000 });
           await page.waitForTimeout(2500); await page.mouse.click(640, 360); await page.waitForTimeout(900);
           const id = await page.evaluate(() => window.__id());
-          if (!arm.bundles.includes(id.bundle)) { console.log(`FATAL: arm ${arm.key} page loaded ${id.bundle}, expected one of ${arm.bundles.join(',')} — refusing.`); process.exit(2); }
-          if (EXPECT_SHA && id.build !== EXPECT_SHA) { console.log(`FATAL: arm ${arm.key} page build ${id.build} != EXPECT_SHA ${EXPECT_SHA}`); process.exit(2); }
+          if (!arm.bundles.includes(id.bundle)) { console.log(`FATAL: arm ${arm.key} page loaded ${id.bundle}, expected one of ${arm.bundles.join(',')} — refusing.`); try { await ctx.close(); } catch {} try { await browser.close(); } catch {} process.exit(2); }
+          if (EXPECT_SHA && id.build !== EXPECT_SHA) { console.log(`FATAL: arm ${arm.key} page build ${id.build} != EXPECT_SHA ${EXPECT_SHA}`); try { await ctx.close(); } catch {} try { await browser.close(); } catch {} process.exit(2); }
           await page.evaluate(([x, z]) => window.__WOW_DEBUG__ && window.__WOW_DEBUG__.teleport(x, z), [view.x, view.z]).catch(() => {});
           await page.evaluate(([x, z]) => window.__WOW_DEBUG__ && window.__WOW_DEBUG__.aimAt(x, z), view.look).catch(() => {});
+          if (view.canopy) {
+            await page.evaluate(() => {
+              const g = window.__game; if (!g || !g.scene || !g.player) return;
+              const V = g.camera.position.constructor; const M = g.camera.matrixWorld.constructor;
+              const m = new M(); const pts = [];
+              g.scene.traverse((o) => {
+                if (!o.isInstancedMesh || !o.material || !(o.material.alphaTest > 0.3) || o.count < 50) return;
+                if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+                const bs = o.geometry.boundingSphere; if (!bs || bs.radius < 1.8) return;
+                o.updateWorldMatrix(true, false);
+                for (let i = 0; i < o.count; i++) {
+                  o.getMatrixAt(i, m);
+                  const p = new V().setFromMatrixPosition(m).applyMatrix4(o.matrixWorld);
+                  pts.push({ x: p.x, z: p.z });
+                }
+              });
+              if (!pts.length) return;
+              const pl = g.player.position;
+              pts.sort((a, b) => ((a.x - pl.x) ** 2 + (a.z - pl.z) ** 2) - ((b.x - pl.x) ** 2 + (b.z - pl.z) ** 2));
+              const t = pts[0];
+              window.__WOW_DEBUG__.teleport(t.x + 2.0, t.z - 2.0);
+              window.__WOW_DEBUG__.aimAt(t.x, t.z);
+              const cam = g.player; cam.camDist = 4.2; cam.camPitch = -0.5;
+            }).catch(() => {});
+          }
           await page.waitForTimeout(3500);
           const t0 = await page.evaluate(() => ({ f: window.__fpsFrames, t: performance.now() }));
           await page.waitForTimeout(Math.round(SEC * 1000));
