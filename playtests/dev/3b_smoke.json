@@ -1,4 +1,180 @@
 {
-  "error": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4183/\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:4183/\", waiting until \"load\"\u001b[22m\n",
-  "results": []
+  "error": "Error: keyboard.up: Target page, context or browser has been closed",
+  "results": [
+    {
+      "name": "debug api + first frame",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "boot card is showing",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "phase = boot",
+      "ok": true,
+      "info": "boot"
+    },
+    {
+      "name": "starter quest available (A Threat Within)",
+      "ok": true,
+      "info": "available"
+    },
+    {
+      "name": "quest markers exist in world",
+      "ok": true,
+      "info": "1"
+    },
+    {
+      "name": "click-to-begin starts the game",
+      "ok": true,
+      "info": "play"
+    },
+    {
+      "name": "boot card dismissed",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "combat log seeded",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "action bar has 6 filled ability slots",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "player frame shows level 1 + full health",
+      "ok": false,
+      "info": ""
+    },
+    {
+      "name": "minimap disc painted",
+      "ok": false,
+      "info": ""
+    },
+    {
+      "name": "zone label reads Elwynn forest",
+      "ok": "Elwynn forest",
+      "info": ""
+    },
+    {
+      "name": "Deputy Willem exists",
+      "ok": true,
+      "info": "30.6"
+    },
+    {
+      "name": "dialogue window opens on E",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "dialogue offers A Threat Within",
+      "ok": true,
+      "info": "A Threat Within"
+    },
+    {
+      "name": "dialogue has portrait + lore text",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "quest offer shows objective + rewards",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "quest accepted → active",
+      "ok": true,
+      "info": "A Threat Within"
+    },
+    {
+      "name": "quest tracker lists it",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "dialogue closed after accept",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "turn-in marker now floats over Marshal McBride",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "Marshal McBride exists",
+      "ok": true,
+      "info": "38.6"
+    },
+    {
+      "name": "turn-in shows completion text + rewards",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "quest turned in (questsDone ≥ 1)",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "turn-in paid XP",
+      "ok": true,
+      "info": "40"
+    },
+    {
+      "name": "next chain quests unlocked",
+      "ok": true,
+      "info": "Kobold Camp Cleanup,Eagan Peltskinner"
+    },
+    {
+      "name": "tracker cleared",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "WASD movement works",
+      "ok": true,
+      "info": "2.2 m"
+    },
+    {
+      "name": "an easy mob is reachable",
+      "ok": true,
+      "info": "Young Wolf @30.1,-41.4"
+    },
+    {
+      "name": "click-to-target works",
+      "ok": true,
+      "info": "Young Wolf"
+    },
+    {
+      "name": "target frame appears",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "hostile nameplate shows over the mob",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "tooltip appears on hover",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "tooltip names the creature",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Tab targeting finds a mob",
+      "ok": true,
+      "info": "Timber Wolf"
+    }
+  ]
 }

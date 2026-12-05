@@ -358,9 +358,7 @@ export class EnemySystem implements System {
       m.state = 'flee';
       m.safeT = 0;
       m.aggroed = false;
-      // pos is a borrowed same-frame reference (types.ts P2-2) so VFX anchors the dust trail
-      // on the shout instead of guessing by kind (contract 3H merge note).
-      this.game.bus.emit('mob.flee', { kind: m.kind, line: m.stats.fleeLine, pos: m.pos });
+      this.game.bus.emit('mob.flee', { kind: m.kind, line: m.stats.fleeLine });
       this.game.bus.emit('chat', { channel: 'mob', text: `${m.name}: ${m.stats.fleeLine ?? 'Yiieeeee! Me run!'}` });
       this.emitSfx('kobold_squeak');
     }

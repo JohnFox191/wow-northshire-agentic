@@ -32,13 +32,6 @@
       <div id="tooltip" class="hidden"></div>
       <div id="bigmap" class="panel hidden"></div>
       <div id="levelup-fx" class="hidden"></div>
-      <!-- CONTRACT 3H / CI1 (AUDIT P1-5): the flash layer for hit/death feedback. Kept hidden
-           by opacity (never display:none) so its transition can run; always click-through.
-           NOTE: the audit's other three containers were already satisfied by the merged build
-           — LootSystem builds #loot-window and #bag-pane, Hud builds #esc-menu, QuestSystem
-           builds #endcard — so no static twins are declared here (duplicate ids would shadow
-           those runtime roots from getElementById). -->
-      <div id="screen-flash"></div>
       <div id="boot-card"></div>
     </div>
     <script type="module" src="/src/main.ts"></script>

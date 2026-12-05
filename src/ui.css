@@ -664,21 +664,3 @@
 
 /* small helpers */
 #hud > * { position: absolute; }
-
-/* =============================================================================
-   CONTRACT PATCH 3H — CI1 APPEND-ONLY BLOCK (docs/AUDIT_CONTRACT.md P1-4/P1-5/P2-6).
-   Audited against the MERGED 1.12 stylesheet first: the boot-card pointer-events fix,
-   the chat-log/action-bar de-collision (chat is 340 px wide there) and the loot/menu/
-   end-card window paints (.loot-window / .esc-menu / .endcard, built at runtime by
-   Loot/Hud/QuestSystem) already exist above, so this block only adds what the merged
-   build was still missing: the #screen-flash feedback layer for 'combat.playerHit' /
-   'player.died' (design pillar 5). Hidden by opacity so a transition can run;
-   always click-through, below the modals, above the HUD.
-   ============================================================================= */
-#screen-flash {
-  position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 40;
-  background: radial-gradient(circle at 50% 50%, rgba(255, 90, 60, 0) 45%, rgba(255, 60, 40, .55) 100%);
-  transition: opacity .18s ease-out;
-}
-#screen-flash.on { opacity: 1; transition: opacity .05s ease-in; }
-#screen-flash.danger { background: radial-gradient(circle at 50% 50%, rgba(120, 0, 0, 0) 30%, rgba(90, 0, 0, .8) 100%); }
