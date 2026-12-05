@@ -1,0 +1,39 @@
+# round2_combat.yaml — FLEET matrix: the three L3 combat scenarios (SA-A)
+# ---------------------------------------------------------------------------
+# combat_wolves · kobold_candle_flee · defias_vineyard — the melee loop, the two
+# kobold lore voice lines, and the hostile Defias camp. Written by scenario
+# author SA-A and SMOKE-VERIFIED against a local vite-preview of this tree
+# (all three ok:true, zero page errors; see tools/daytona/scenarios/*.cjs).
+#
+#   source /root/.daytona_env
+#   mkdir -p /tmp/opencode/qa-src && git -C . archive HEAD \
+#       index.html package.json package-lock.json src tsconfig.json vite.config.ts \
+#       | tar -x -C /tmp/opencode/qa-src
+#   python3 tools/daytona/fleet.py \
+#       --matrix tools/daytona/matrix/round2_combat.yaml \
+#       --src /tmp/opencode/qa-src \
+#       --out /tmp/opencode/fleet/round2_combat \
+#       --warm-snapshot wow-pt-warm-08007833a9 --budget 25m
+#
+# scenario_timeout is generous on purpose: Game.ts clamps dt to 0.1 s, so at the
+# 2-5 fps SwiftShader gives a sandbox, a "20 s" fight is ~40-60 s of wall time
+# (measured locally: wolves 42 s, kobold 28 s, defias 30 s at 720p, 3-4 fps).
+#
+# FLAT matrix + no `env:` blocks — parses with fleet.py's built-in mini-YAML reader.
+- name: sa-wolves
+  scenario: combat_wolves
+  out: combat_wolves
+  budget: 22m
+  scenario_timeout: 420
+
+- name: sa-kobold
+  scenario: kobold_candle_flee
+  out: kobold_candle_flee
+  budget: 22m
+  scenario_timeout: 420
+
+- name: sa-defias
+  scenario: defias_vineyard
+  out: defias_vineyard
+  budget: 22m
+  scenario_timeout: 420

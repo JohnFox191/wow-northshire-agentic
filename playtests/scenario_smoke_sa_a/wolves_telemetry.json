@@ -1,0 +1,374 @@
+{
+ "scenario": "combat_wolves",
+ "url": "http://127.0.0.1:4299/",
+ "ready": {
+  "game": true,
+  "bus": true,
+  "debug": true,
+  "version": "0.1.0-ci1",
+  "debug_keys": [
+   "state",
+   "player",
+   "quests",
+   "mobs",
+   "npcs",
+   "teleport",
+   "aimAt",
+   "screenPos",
+   "gm",
+   "enemyScreenPos",
+   "npcScreenPos",
+   "audio",
+   "nearestList"
+  ],
+  "waited_ms": 444
+ },
+ "card": {
+  "present": true,
+  "method": "boot-go"
+ },
+ "phase": {
+  "phase": "play",
+  "play": true
+ },
+ "bus_tapped": true,
+ "bus_events_watched": [
+  "combat.swing",
+  "combat.hit",
+  "mob.died",
+  "mob.aggro",
+  "mob.flee",
+  "xp.gained",
+  "loot.acquired",
+  "money.gained",
+  "levelup",
+  "chat",
+  "combat.playerHit",
+  "combat.fight",
+  "health.changed"
+ ],
+ "search_log": [
+  {
+   "where": "global",
+   "found": true,
+   "detail": [
+    "young_wolf_21:young_wolf@33.7,-38 hp52 d100.9",
+    "young_wolf_19:young_wolf@-38.6,-50.1 hp52 d105.5",
+    "timber_wolf_20:timber_wolf@38.2,-43 hp72 d107.4",
+    "timber_wolf_18:timber_wolf@-43.2,-54.5 hp72 d110.9"
+   ]
+  }
+ ],
+ "mob": {
+  "id": "young_wolf_21",
+  "name": "Young Wolf",
+  "kind": "young_wolf",
+  "level": 1,
+  "hp": 52,
+  "state": "idle",
+  "x": 33.7,
+  "z": -38,
+  "dist": 100.9,
+  "alive": true,
+  "n_matching": 4,
+  "all": [
+   "young_wolf_21:young_wolf@33.7,-38 hp52 d100.9",
+   "young_wolf_19:young_wolf@-38.6,-50.1 hp52 d105.5",
+   "timber_wolf_20:timber_wolf@38.2,-43 hp72 d107.4",
+   "timber_wolf_18:timber_wolf@-43.2,-54.5 hp72 d110.9"
+  ]
+ },
+ "engagement": {
+  "teleported_to": {
+   "x": 32.3,
+   "z": -35.1
+  },
+  "player": {
+   "x": 32.25,
+   "z": -35.15
+  }
+ },
+ "shots": {
+  "start": {
+   "file": "combat_wolves_start.jpg",
+   "exists": true,
+   "bytes": 139471,
+   "pixels": {
+    "std": 0.0731375,
+    "min": 0,
+    "max": 0.998871,
+    "mean": 0.177029,
+    "spread": 0.999
+   }
+  },
+  "mid": {
+   "file": "combat_wolves_mid.jpg",
+   "exists": true,
+   "bytes": 131902,
+   "pixels": {
+    "std": 0.0769298,
+    "min": 0,
+    "max": 0.998871,
+    "mean": 0.177263,
+    "spread": 0.999
+   },
+   "floaters_on_screen": 40
+  },
+  "kill": {
+   "file": "combat_wolves_kill.jpg",
+   "exists": true,
+   "bytes": 127092,
+   "pixels": {
+    "std": 0.0746533,
+    "min": 0,
+    "max": 0.998871,
+    "mean": 0.177589,
+    "spread": 0.999
+   },
+   "mob_died_count_at_shot": 1
+  }
+ },
+ "state_before_combat": {
+  "player": {
+   "x": -12,
+   "y": -0.33,
+   "z": 52,
+   "yaw": 3.142,
+   "moving": false,
+   "anim": "idle",
+   "hp": 100,
+   "hpMax": 100,
+   "rage": 0,
+   "level": 1,
+   "xp": 0,
+   "xpNext": 400,
+   "dead": false
+  },
+  "stats": {
+   "kills": 0,
+   "crits": 0,
+   "damageDealt": 0,
+   "damageTaken": 0,
+   "questsDone": 0,
+   "mobsAlive": 26
+  },
+  "mobs_alive": 26,
+  "mobs": 26,
+  "quality": {
+   "grass": true,
+   "lowFx": false
+  },
+  "version": "0.1.0-gameplay-3b"
+ },
+ "framing": {
+  "initial": {
+   "x": 663,
+   "y": 755,
+   "inFront": true,
+   "name": "Young Wolf",
+   "alive": true
+  },
+  "framed": true,
+  "final": {
+   "x": 642,
+   "y": 341,
+   "inFront": true,
+   "name": "Young Wolf",
+   "alive": true
+  },
+  "orbits": 1,
+  "trail": [
+   {
+    "orbit": 1,
+    "x": 642,
+    "y": 341,
+    "inFront": true
+   }
+  ]
+ },
+ "targeting": {
+  "method": "Tab",
+  "tabs": 1,
+  "target": {
+   "id": "young_wolf_21",
+   "name": "Young Wolf",
+   "kind": "young_wolf",
+   "hp": 43,
+   "maxHp": 52,
+   "x": 33.7,
+   "z": -38
+  },
+  "click": null
+ },
+ "auto_attack": {
+  "digit1_presses": 0,
+  "auto_attack_before": true,
+  "auto_attack_after": true,
+  "fighting_after": true,
+  "combat_after": {
+   "autoAttack": true,
+   "fighting": true,
+   "gcd": 0,
+   "charges": 2,
+   "heroic": false,
+   "rageMax": 100,
+   "swingIn": 1.78,
+   "range": 2.1
+  },
+  "target_after": {
+   "id": "young_wolf_21",
+   "name": "Young Wolf",
+   "kind": "young_wolf",
+   "hp": 43,
+   "maxHp": 52,
+   "x": 33.2,
+   "z": -37
+  }
+ },
+ "target_locked": true,
+ "ok": true,
+ "combat": {
+  "window_ms": 20162,
+  "bus_counts": {
+   "health.changed": 163,
+   "combat.fight": 1,
+   "combat.swing": 17,
+   "mob.aggro": 1,
+   "combat.hit": 5,
+   "combat.playerHit": 12,
+   "chat": 1,
+   "mob.died": 1,
+   "xp.gained": 1
+  },
+  "swings_player": 5,
+  "swings_mob": 12,
+  "swing_median_ms": 2796.5,
+  "swing_median_note": "wall-clock between swings. Game.ts:95 clamps dt to 0.1 s, so at SwiftShader frame rates the 2.0 s swing timer lands every ~3x that in wall time.",
+  "swing_intervals_ms": [
+   3658,
+   3093,
+   2458,
+   2500
+  ],
+  "hits": 5,
+  "hits_amount_gt0": 5,
+  "hit_amounts": [
+   9,
+   10,
+   9,
+   13,
+   13
+  ],
+  "hit_amount_median": 10,
+  "crits": 0,
+  "mob_died": 1,
+  "died_kinds": [
+   "young_wolf"
+  ],
+  "mob_aggros": 1,
+  "xp_gained_events": 1,
+  "xp_gained_total": 40,
+  "loot_events": 0,
+  "loot_items": [],
+  "money_copper": 0,
+  "player_hits_taken": 12,
+  "target_mob_hp_start": 43,
+  "target_mob_hp_min": 0,
+  "target_mob_hp_drop": 43,
+  "target_mob_final_state": {
+   "id": "young_wolf_21",
+   "name": "Young Wolf",
+   "kind": "young_wolf",
+   "level": 1,
+   "hp": 0,
+   "state": "dead",
+   "x": 33.2,
+   "z": -37,
+   "dist": 2.1,
+   "alive": false
+  },
+  "fighting_ever": true,
+  "player_hp_end": 25,
+  "player_dead_end": false,
+  "stats_before": {
+   "kills": 0,
+   "crits": 0,
+   "damageDealt": 0,
+   "damageTaken": 0,
+   "questsDone": 0,
+   "mobsAlive": 26
+  },
+  "stats_after": {
+   "kills": 1,
+   "crits": 0,
+   "damageDealt": 54,
+   "damageTaken": 75,
+   "questsDone": 0,
+   "mobsAlive": 25
+  },
+  "polls": 35
+ },
+ "combat_fps": 8.1,
+ "combat_fps_measured_s": 20.1,
+ "combat_fps_frames": 164,
+ "combat_fps_segments": 3,
+ "floaters_before_combat": 40,
+ "floaters_at_mid_shot": 40,
+ "kill_seen_at_ms": 11609,
+ "chat_log_tail": [
+  "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+  "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+  "A Threat Within — speak with Deputy Willem at the gate.",
+  "Auto-quality: reduced (render scale 80%, far plane 260)"
+ ],
+ "state_after_combat": {
+  "player": {
+   "x": 32.25,
+   "y": -2.65,
+   "z": -35.15,
+   "yaw": 2.672,
+   "moving": false,
+   "anim": "idle",
+   "hp": 25,
+   "hpMax": 100,
+   "rage": 70,
+   "level": 1,
+   "xp": 40,
+   "xpNext": 400,
+   "dead": false
+  },
+  "stats": {
+   "kills": 1,
+   "crits": 0,
+   "damageDealt": 54,
+   "damageTaken": 75,
+   "questsDone": 0,
+   "mobsAlive": 25
+  },
+  "mobs_alive": 25,
+  "bag": [],
+  "money": 0,
+  "target": null
+ },
+ "checks": {
+  "player_swing_ge_1": true,
+  "hit_amount_gt0_ge_1": true,
+  "kill_or_hp_drop": true,
+  "zero_page_errors": true,
+  "evidence_frames": true,
+  "mid_shows_floater": true,
+  "combat_fps_sampled": true
+ },
+ "artifacts": [
+  "combat_wolves_start.jpg",
+  "combat_wolves_mid.jpg",
+  "combat_wolves_kill.jpg"
+ ],
+ "errors": {
+  "page": [],
+  "console": []
+ },
+ "duration_s": 31.6,
+ "attempt": 1,
+ "total_wall_s": 32.1
+}

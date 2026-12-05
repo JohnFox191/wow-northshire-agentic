@@ -76,7 +76,7 @@ async function launch() {
 }
 
 /** True once the game (bus) and the playtest surface are both up. Records what is missing. */
-async function waitReady(page, timeout = 45000) {
+async function waitReady(page, timeout = parseInt(process.env.GAME_WAIT_MS || '45000', 10) || 45000) {
   const r = { game: false, bus: false, debug: false, version: null, waited_ms: 0 };
   const t0 = Date.now();
   try {
@@ -84,7 +84,7 @@ async function waitReady(page, timeout = 45000) {
     r.game = true; r.bus = true;
   } catch (e) { r.game_error = String(e).slice(0, 160); }
   try {
-    await page.waitForFunction(() => !!(window.__WOW_DEBUG__ && window.__WOW_DEBUG__.state), null, { timeout: 15000 });
+    await page.waitForFunction(() => !!(window.__WOW_DEBUG__ && window.__WOW_DEBUG__.state), null, { timeout: Math.min(timeout, 15000) });
     r.debug = true;
   } catch (e) { r.debug_error = String(e).slice(0, 160); }
   r.version = await safeEval(page, () => (window.__northshire && window.__northshire.version) || null);
@@ -121,7 +121,8 @@ async function waitForPlay(page, timeout = 15000) {
     r.play = true;
   } catch (e) { r.phase_error = String(e).slice(0, 160); }
   const s = await safeEval(page, () => (window.__WOW_DEBUG__ && window.__WOW_DEBUG__.state().phase) || null);
-  r.phase = s && typeof s === 'object' ? null : s;
+  if (isErr(s) || !s) r.no_surface = true;            // nothing to read: say so, don't fake 'play'
+  else r.phase = s;
   return r;
 }
 
@@ -304,6 +305,34 @@ async function ensureAutoAttack(page) {
   };
 }
 
+/** Make sure the mob is actually IN the frame before an evidence shot. aimAt only
+ *  sets yaw, so after a teleport onto steep ground the follow-cam can be staring at
+ *  empty sky (measured at koboldCampA: the whole camp frame came back sky). RMB drag
+ *  IS the game's orbit control, so orbit it like a player would, up to 3 times, and
+ *  record what the camera did — an unframed shot is reported, never quietly shipped. */
+async function frameTarget(page, want) {
+  const vp = page.viewportSize() || { width: 1280, height: 720 };
+  const read = () => safeEval(page, (id) => {
+    const d = window.__WOW_DEBUG__;
+    return d && d.enemyScreenPos ? d.enemyScreenPos(id) : null;
+  }, want.id);
+  const framed = (s) => !isErr(s) && !!s && s.inFront && s.x > vp.width * 0.12 && s.x < vp.width * 0.88
+    && s.y > vp.height * 0.15 && s.y < vp.height * 0.85;
+  const first = await read();
+  let sp = first;
+  const trail = [];
+  for (let k = 0; k < 3 && !framed(sp); k++) {
+    await page.mouse.move(Math.round(vp.width / 2), Math.round(vp.height / 2));
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.move(Math.round(vp.width / 2), Math.round(vp.height / 2 + (k % 2 ? -110 : 110)), { steps: 8 });
+    await page.mouse.up({ button: 'right' });
+    await page.waitForTimeout(700);
+    sp = await read();
+    trail.push(isErr(sp) ? 'eval_error' : { orbit: k + 1, x: sp && sp.x, y: sp && sp.y, inFront: !!(sp && sp.inFront) });
+  }
+  return { initial: isErr(first) ? null : first, framed: framed(sp),
+    final: isErr(sp) ? null : sp, orbits: trail.length, trail };
+}
 const fpsMark = (page) => safeEval(page, () => ({ f: window.__qaFrames || 0, t: performance.now() }));
 /** Sum of non-screenshot segments — a SwiftShader screenshot costs ~1 s of wall time. */
 function fpsFromSegments(segs) {
@@ -390,6 +419,6 @@ async function runWithRetry(runBody, scenario) {
 module.exports = {
   URL_, OUT, ARGS, loadPlaywright, launch, waitReady, dismissCard, waitForPlay, busTap, readBus,
   busCounts, safeEval, isErr, stateOf, findMob, nearestList, stepUpTo, targetMob, ensureAutoAttack,
-  fpsMark, fpsFromSegments, floaterCount, chatLines, pickIm, pixelStats, snap, finish, bail,
+  fpsMark, fpsFromSegments, frameTarget, floaterCount, chatLines, pickIm, pixelStats, snap, finish, bail,
   num, median, runWithRetry,
 };

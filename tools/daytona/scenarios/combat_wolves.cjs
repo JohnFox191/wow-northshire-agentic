@@ -72,12 +72,12 @@ async function launch() {
   page.on('crash', () => errors.page.push('PAGE CRASH (renderer died)'));
   return { browser, page, errors };
 }
-async function waitReady(page, timeout = 45000) {
+async function waitReady(page, timeout = parseInt(process.env.GAME_WAIT_MS || '45000', 10) || 45000) {
   const r = { game: false, bus: false, debug: false, version: null, debug_keys: [], waited_ms: 0 };
   const t0 = Date.now();
   try { await page.waitForFunction(() => !!(window.__game && window.__game.bus), null, { timeout }); r.game = true; r.bus = true; }
   catch (e) { r.game_error = String(e).slice(0, 160); }
-  try { await page.waitForFunction(() => !!(window.__WOW_DEBUG__ && window.__WOW_DEBUG__.state), null, { timeout: 15000 }); r.debug = true; }
+  try { await page.waitForFunction(() => !!(window.__WOW_DEBUG__ && window.__WOW_DEBUG__.state), null, { timeout: Math.min(timeout, 15000) }); r.debug = true; }
   catch (e) { r.debug_error = String(e).slice(0, 160); }
   const v = await safeEval(page, () => (window.__northshire && window.__northshire.version) || null);
   if (!isErr(v)) r.version = v;
@@ -112,7 +112,8 @@ async function waitForPlay(page, timeout = 15000) {
     r.play = true;
   } catch (e) { r.phase_error = String(e).slice(0, 160); }
   const s = await safeEval(page, () => (window.__WOW_DEBUG__ && window.__WOW_DEBUG__.state().phase) || null);
-  if (!isErr(s)) r.phase = s;
+  if (isErr(s) || !s) r.no_surface = true;            // nothing to read: say so, don't fake 'play'
+  else r.phase = s;
   return r;
 }
 async function busTap(page, events) {
@@ -256,6 +257,34 @@ async function ensureAutoAttack(page) {
     target_after: after ? after.target : null,
   };
 }
+/** Make sure the mob is actually IN the frame before an evidence shot. aimAt only
+ *  sets yaw, so after a teleport onto steep ground the follow-cam can be staring at
+ *  empty sky (measured at koboldCampA: the whole camp frame came back sky). RMB drag
+ *  IS the game's orbit control, so orbit it like a player would, up to 3 times, and
+ *  record what the camera did — an unframed shot is reported, never quietly shipped. */
+async function frameTarget(page, want) {
+  const vp = page.viewportSize() || { width: 1280, height: 720 };
+  const read = () => safeEval(page, (id) => {
+    const d = window.__WOW_DEBUG__;
+    return d && d.enemyScreenPos ? d.enemyScreenPos(id) : null;
+  }, want.id);
+  const framed = (s) => !isErr(s) && !!s && s.inFront && s.x > vp.width * 0.12 && s.x < vp.width * 0.88
+    && s.y > vp.height * 0.15 && s.y < vp.height * 0.85;
+  const first = await read();
+  let sp = first;
+  const trail = [];
+  for (let k = 0; k < 3 && !framed(sp); k++) {
+    await page.mouse.move(Math.round(vp.width / 2), Math.round(vp.height / 2));
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.move(Math.round(vp.width / 2), Math.round(vp.height / 2 + (k % 2 ? -110 : 110)), { steps: 8 });
+    await page.mouse.up({ button: 'right' });
+    await page.waitForTimeout(700);
+    sp = await read();
+    trail.push(isErr(sp) ? 'eval_error' : { orbit: k + 1, x: sp && sp.x, y: sp && sp.y, inFront: !!(sp && sp.inFront) });
+  }
+  return { initial: isErr(first) ? null : first, framed: framed(sp),
+    final: isErr(sp) ? null : sp, orbits: trail.length, trail };
+}
 const fpsMark = (page) => safeEval(page, () => ({ f: window.__qaFrames || 0, t: performance.now() }));
 function fpsFromSegments(segs) {
   let f = 0, s = 0;
@@ -369,6 +398,7 @@ async function runBody(browser, page, errors, attempt) {
   out.engagement = await stepUpTo(page, out.mob, p0 ? { x: p0.x, z: p0.z } : null, 3.2);
   await page.waitForTimeout(1000);
   const floatersBefore = await floaterCount(page);
+  out.framing = await frameTarget(page, out.mob);
   out.shots.start = await snap(page, 'combat_wolves_start');
   const tabbing = await targetMob(page, out.mob, 4);
   out.targeting = tabbing;
@@ -385,7 +415,13 @@ async function runBody(browser, page, errors, attempt) {
     floatersAtMid = null, killSeenAt = null;
   const startedAt = Date.now();
 
-  while (Date.now() < deadline || (fpsFromSegments(segs).measured_s < FPS_MIN_S && Date.now() < deadline + 12000)) {
+  // The fps sample must include the segment we are STILL in, otherwise measured_s
+  // only ever grows at a screenshot and the loop fights on for no reason.
+  const measuredSoFar = async () => {
+    const m = await fpsMark(page);
+    return fpsFromSegments(segs.concat([[mark, m]])).measured_s;
+  };
+  while (Date.now() < deadline || ((await measuredSoFar()) < FPS_MIN_S && Date.now() < deadline + 12000)) {
     await page.waitForTimeout(500);
     const st = await safeEval(page, (id) => {
       const d = window.__WOW_DEBUG__; if (!d || !d.state) return null;
@@ -486,6 +522,8 @@ async function runBody(browser, page, errors, attempt) {
     swings_player: swingRows.length,
     swings_mob: (rows['combat.swing'] || []).length - swingRows.length,
     swing_median_ms: median(swingGaps),
+    swing_median_note: 'wall-clock between swings. Game.ts:95 clamps dt to 0.1 s, so at '
+      + 'SwiftShader frame rates the 2.0 s swing timer lands every ~3x that in wall time.',
     swing_intervals_ms: swingGaps.slice(0, 30),
     hits: hitRows.length,
     hits_amount_gt0: hitsGt0.length,

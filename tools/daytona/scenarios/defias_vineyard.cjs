@@ -66,12 +66,12 @@ async function launch() {
   page.on('crash', () => errors.page.push('PAGE CRASH (renderer died)'));
   return { browser, page, errors };
 }
-async function waitReady(page, timeout = 45000) {
+async function waitReady(page, timeout = parseInt(process.env.GAME_WAIT_MS || '45000', 10) || 45000) {
   const r = { game: false, bus: false, debug: false, version: null, debug_keys: [], waited_ms: 0 };
   const t0 = Date.now();
   try { await page.waitForFunction(() => !!(window.__game && window.__game.bus), null, { timeout }); r.game = true; r.bus = true; }
   catch (e) { r.game_error = String(e).slice(0, 160); }
-  try { await page.waitForFunction(() => !!(window.__WOW_DEBUG__ && window.__WOW_DEBUG__.state), null, { timeout: 15000 }); r.debug = true; }
+  try { await page.waitForFunction(() => !!(window.__WOW_DEBUG__ && window.__WOW_DEBUG__.state), null, { timeout: Math.min(timeout, 15000) }); r.debug = true; }
   catch (e) { r.debug_error = String(e).slice(0, 160); }
   const v = await safeEval(page, () => (window.__northshire && window.__northshire.version) || null);
   if (!isErr(v)) r.version = v;
@@ -106,7 +106,8 @@ async function waitForPlay(page, timeout = 15000) {
     r.play = true;
   } catch (e) { r.phase_error = String(e).slice(0, 160); }
   const s = await safeEval(page, () => (window.__WOW_DEBUG__ && window.__WOW_DEBUG__.state().phase) || null);
-  if (!isErr(s)) r.phase = s;
+  if (isErr(s) || !s) r.no_surface = true;            // nothing to read: say so, don't fake 'play'
+  else r.phase = s;
   return r;
 }
 async function busTap(page, events) {
@@ -250,6 +251,34 @@ async function ensureAutoAttack(page) {
     target_after: after ? after.target : null,
   };
 }
+/** Make sure the mob is actually IN the frame before an evidence shot. aimAt only
+ *  sets yaw, so after a teleport onto steep ground the follow-cam can be staring at
+ *  empty sky (measured at koboldCampA: the whole camp frame came back sky). RMB drag
+ *  IS the game's orbit control, so orbit it like a player would, up to 3 times, and
+ *  record what the camera did — an unframed shot is reported, never quietly shipped. */
+async function frameTarget(page, want) {
+  const vp = page.viewportSize() || { width: 1280, height: 720 };
+  const read = () => safeEval(page, (id) => {
+    const d = window.__WOW_DEBUG__;
+    return d && d.enemyScreenPos ? d.enemyScreenPos(id) : null;
+  }, want.id);
+  const framed = (s) => !isErr(s) && !!s && s.inFront && s.x > vp.width * 0.12 && s.x < vp.width * 0.88
+    && s.y > vp.height * 0.15 && s.y < vp.height * 0.85;
+  const first = await read();
+  let sp = first;
+  const trail = [];
+  for (let k = 0; k < 3 && !framed(sp); k++) {
+    await page.mouse.move(Math.round(vp.width / 2), Math.round(vp.height / 2));
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.move(Math.round(vp.width / 2), Math.round(vp.height / 2 + (k % 2 ? -110 : 110)), { steps: 8 });
+    await page.mouse.up({ button: 'right' });
+    await page.waitForTimeout(700);
+    sp = await read();
+    trail.push(isErr(sp) ? 'eval_error' : { orbit: k + 1, x: sp && sp.x, y: sp && sp.y, inFront: !!(sp && sp.inFront) });
+  }
+  return { initial: isErr(first) ? null : first, framed: framed(sp),
+    final: isErr(sp) ? null : sp, orbits: trail.length, trail };
+}
 const fpsMark = (page) => safeEval(page, () => ({ f: window.__qaFrames || 0, t: performance.now() }));
 function fpsFromSegments(segs) {
   let f = 0, s = 0;
@@ -307,25 +336,34 @@ const BUS_EVENTS = ['combat.swing', 'combat.hit', 'mob.died', 'mob.aggro', 'mob.
   'xp.gained', 'loot.acquired', 'money.gained', 'chat', 'combat.playerHit', 'combat.fight',
   'player.died'];
 
-/** Pick the most ISOLATED live defias so the pull stays 1-on-1 (three thugs = a wipe at L1). */
-async function selectDefias(page) {
-  const v = await safeEval(page, () => {
+/** Pick a live defias NEAR THE VINEYARD and, among those, the most ISOLATED one, so
+ *  the pull stays a 1-on-1. Without the landmark bias "most isolated" happily picks
+ *  the thug standing at Garrick's Shack (112,60) — and then Garrick Padfoot himself
+ *  (elite, 190 hp, 10-14 dmg) walks into the fight, which is not what a level-1
+ *  vineyard spot-check should be measuring. */
+async function selectDefias(page, landmark) {
+  const v = await safeEval(page, (lm) => {
     const d = window.__WOW_DEBUG__;
     if (!d || !d.state) return null;
     const s = d.state();
-    const ms = (s.mobs || []).filter((m) => m.alive && (m.kind === 'defias_thug' || /defias/i.test(m.name)));
-    if (!ms.length) return null;
+    const all = (s.mobs || []).filter((m) => m.alive && (m.kind === 'defias_thug' || /defias/i.test(m.name)));
+    if (!all.length) return null;
+    const near = all.filter((m) => Math.hypot(m.x - lm.x, m.z - lm.z) <= 28);
+    const ms = near.length ? near : all;
     let best = null, bestScore = -1;
     for (const m of ms) {
       let nn = 1e9;
-      for (const o of ms) if (o !== m) nn = Math.min(nn, Math.hypot(o.x - m.x, o.z - m.z));
+      for (const o of all) if (o !== m) nn = Math.min(nn, Math.hypot(o.x - m.x, o.z - m.z));
       if (nn > bestScore) { bestScore = nn; best = m; }
     }
     best.isolation_m = Math.round(bestScore * 10) / 10;
-    best.n_defias_alive = ms.length;
-    best.all = ms.slice(0, 6).map((m) => `${m.id}:${m.kind}@${m.x},${m.z} hp${m.hp} d${m.dist}`);
+    best.landmark_dist_m = Math.round(Math.hypot(best.x - lm.x, best.z - lm.z) * 10) / 10;
+    best.n_defias_alive = all.length;
+    best.n_defias_within_28m = near.length;
+    best.cluster_used = near.length ? 'vineyard' : 'global';
+    best.all = all.slice(0, 6).map((m) => `${m.id}:${m.kind}@${m.x},${m.z} hp${m.hp} d${m.dist}`);
     return best;
-  });
+  }, landmark);
   return isErr(v) ? { search_error: v.__eval_error } : (v || null);
 }
 
@@ -358,7 +396,7 @@ async function runBody(browser, page, errors, attempt) {
     await safeEval(page, ([x, z]) => window.__WOW_DEBUG__ && window.__WOW_DEBUG__.teleport(x, z), [VINEYARD.x, VINEYARD.z]);
     await page.waitForTimeout(900);
     const nl = await nearestList(page, 40, 'defias|thug');
-    let mob = await selectDefias(page);
+    let mob = await selectDefias(page, VINEYARD);
     out.search_log.push({ where: 'at LANDMARKS.vineyard', found: !!mob, nearestList_defias: nl, detail: mob && mob.all ? mob.all : null });
     if (!mob) {
       mob = await findMob(page, { kinds: ['defias_thug'], name_re: 'defias', bias_x: VINEYARD.x, bias_z: VINEYARD.z });
@@ -384,13 +422,12 @@ async function runBody(browser, page, errors, attempt) {
   }
 
   // ── stand west of the loner (abbey side), camera on it, pull
+  out.fight_site = out.mob && typeof out.mob.landmark_dist_m === 'number'
+    ? (out.mob.landmark_dist_m <= 28 ? 'vineyard' : `off-landmark (${out.mob.landmark_dist_m} m from vineyard)`)
+    : null;
   out.engagement = await stepUpTo(page, out.mob, { x: out.mob.x - 12, z: out.mob.z }, 4.0);
   await page.waitForTimeout(1000);
-  const onscreen = await safeEval(page, (id) => {
-    const d = window.__WOW_DEBUG__;
-    return d && d.enemyScreenPos ? d.enemyScreenPos(id) : null;
-  }, out.mob.id);
-  out.target_onscreen_before_fight = isErr(onscreen) ? null : onscreen;
+  out.framing = await frameTarget(page, out.mob);
   out.shots.start = await snap(page, 'defias_vineyard_start');
   out.targeting = await targetMob(page, out.mob, 4);
   out.auto_attack = await ensureAutoAttack(page);
@@ -407,7 +444,13 @@ async function runBody(browser, page, errors, attempt) {
   const polls = [];
   let midShot = null, reEngaged = false, floatersAtMid = null, hpStart = null, hpMin = null;
 
-  while (Date.now() < deadline || (fpsFromSegments(segs).measured_s < FPS_MIN_S && Date.now() < deadline + 9000)) {
+  // The fps sample must include the segment we are STILL in, otherwise measured_s
+  // only ever grows at a screenshot and the loop fights on for no reason.
+  const measuredSoFar = async () => {
+    const m = await fpsMark(page);
+    return fpsFromSegments(segs.concat([[mark, m]])).measured_s;
+  };
+  while (Date.now() < deadline || ((await measuredSoFar()) < FPS_MIN_S && Date.now() < deadline + 9000)) {
     await page.waitForTimeout(500);
     const st = await safeEval(page, (id) => {
       const d = window.__WOW_DEBUG__; if (!d || !d.state) return null;
@@ -459,7 +502,7 @@ async function runBody(browser, page, errors, attempt) {
   const endState = await safeEval(page, () => {
     const d = window.__WOW_DEBUG__; if (!d || !d.state) return null;
     const s = d.state();
-    return { player: s.player, stats: s.stats, bag: s.bag, money: s.money, target: s.target };
+    return { player: s.player, stats: s.stats, bag: s.bag, money: s.money, target: s.target, quality: s.quality, fps: s.fps };
   });
   const rows = (bus && bus.rows) || {};
   const counts = (bus && bus.counts) || {};
@@ -489,6 +532,8 @@ async function runBody(browser, page, errors, attempt) {
     swings_player: swingRows.length,
     swings_mob: (rows['combat.swing'] || []).length - swingRows.length,
     swing_median_ms: median(gaps),
+    swing_median_note: 'wall-clock between swings. Game.ts:95 clamps dt to 0.1 s, so at '
+      + 'SwiftShader frame rates the 2.0 s swing timer lands every ~3x that in wall time.',
     swing_intervals_ms: gaps.slice(0, 30),
     hits_on_engaged_mob: hitRows.length,
     hits_total: allHits.length,
@@ -499,6 +544,11 @@ async function runBody(browser, page, errors, attempt) {
     aggro_lines: aggroRows.map((r) => r.line).filter(Boolean),
     defias_aggro_line_seen: aggroRows.some((r) => /defias brotherhood|people's brotherhood/i.test(r.line || '')) ||
       (rows['chat'] || []).some((r) => /brotherhood/i.test(r.text || '')),
+    // Garrick Padfoot shouts "For the People's Brotherhood!" — if that is in the tape,
+    // the elite pulled too and the fight was bigger than the 1-on-1 the scenario wants.
+    extra_pull_observed: aggroRows.some((r) => /people's brotherhood/i.test(r.line || '')) ||
+      (rows['chat'] || []).some((r) => /garrick/i.test(r.text || '')),
+    aggro_kinds: aggroRows.map((r) => r.kind),
     mob_died: (rows['mob.died'] || []).length,
     died_kinds: (rows['mob.died'] || []).map((r) => r.kind),
     xp_events: (rows['xp.gained'] || []).length,
