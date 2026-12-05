@@ -249,7 +249,7 @@ save.injectCombat({
 });
 ```
 
-### 5.2 `src/quests/QuestSystem.ts` — the quest hydration seam (**highest-value gap**)
+### 5.2 `src/quests/QuestSystem.ts` — the quest hydration seam (**APPLIED `9ed323b`; round-trip e2e-proven 21/21 with 0 errors — `docs/references/hud_before_after/panels_questhydration_restored.png`**)
 
 Without it a restored session loses its quest book: the card still says "3 quests done", the XP
 and position come back, but `status()` reports `locked`/`available` again. `save.ts` detects this,

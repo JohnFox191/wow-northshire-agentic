@@ -159,13 +159,28 @@ The debug surface is a contract with the people grading this lane. Rules now enf
 2. **`tools/gameplay_smoke.cjs` tri-state fps patch request** (harness-hardening via
    Director): flag-sealed `--fps-unmeasurable=<reason>` converts only the fps row FAIL→
    UNMEASURABLE, counted separately, cloud gate untouched — full spec sent in-thread.
-3. **QuestSystem hydration seam** — `docs/SAVE_WIRING_REQUEST.md` §5.2 verbatim 38-line
-   patch (forceStatus/seedProgress) still pending; highest-value remaining gap for save
-   restore fidelity.
-4. **Post-gate VFX wiring package** — agreed sequencing (B37): re-anchor to post-gate main,
-   shipped-bundle boot proof (forma + vfx groups, 0 console errors), flame block after
-   `game.start()` with the load-bearing ordering comment, real-wiring smoke, census JSON in
-   the same commit. ON HOLD until the gate reports.
+3. **QuestSystem hydration seam** — **CLOSED BEFORE IT WAS WORKED.** The §5.2 seam
+   (`forceStatus` / `seedProgress`) shipped in `src/quests/QuestSystem.ts` at `9ed323b` (inside
+   merge `d22a024`), `main.ts:77` injects the host, and `save.ts` calls the setters at `applyNow`
+   while listening to `quest.accepted/progress/turnedIn` for the writer side. Proven
+   end-to-end live by the lane rather than argued from a diff: real `accept` / `interactNpc` /
+   `turnIn`, partial progress seeded from the exact `mob.died` bus row, `save.request`, then a
+   genuine `page.reload` + `SavePrompt` **Resume** → **21/21 hydration oracles, 0 page + 0
+   console errors across both sessions**; the disk row really held
+   `active=[{kobold_camp_cleanup, {kill:kobold_vermin:3}}]` and the tracker came back
+   "Kobold Vermin slain 3/8" + "1 quest(s) completed". Evidence:
+   `docs/references/hud_before_after/panels_questhydration_restored.png`. The only two failures
+   in the whole effort were the probe's own missing `.boot-go` click and `?saveprompt=1` — both
+   by design, and both worth knowing before any lane re-drives this. **This is the first Round-2
+   ticket found closed before it was worked: the "pending" status was stale documentation, not
+   missing code.**
+4. **Post-gate VFX wiring package (B37)** — **DONE and boot-proved on `main`.** The lane's
+   `main.ts` patch was applied verbatim (`docs/verification/VFX_WIRING.md`): `phase: play`,
+   **0 page + 0 console errors**, `game.systems`' last entry really is `VfxSystem`, 4 flames in
+   ONE `InstancedMesh`, forma props unregressed (98 meshes / 13,498 tris), and
+   **`debugInfo().drawCalls = 2`** in a 461-call frame — which settles "is VFX a perf-gate lever"
+   with a measurement: it is not, and it never could have been. Visual proof:
+   `playtests/integration/vfx_wired_gate_torches.jpg`.
 5. **Combat chat emit** (`You hit/crit X for N.`) — routed by the Director to gameplay-data.
 
 ## 5. Icons — RESOLVED (lead re-look at fc8f429, sheet v2)
