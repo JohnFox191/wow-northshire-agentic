@@ -40,13 +40,13 @@ varying float vU;
 void main() {
   // The blade's tip travels fastest, so that is where the trail is white-hot; the grip end stays
   // a faint warm smear so the ribbon reads as a blade path and not as a flag off the shoulder.
-  float tip = pow(vU, 1.7);
-  float a = vA * (0.13 + 0.87 * tip);
-  if (a <= 0.006) discard;
-  vec3 warm = vec3(0.86, 0.66, 0.34);
-  vec3 hot = vec3(1.0, 0.985, 0.95);
+  float tip = pow(vU, 1.6);
+  float a = vA * (0.26 + 0.74 * tip);
+  if (a <= 0.008) discard;
+  vec3 warm = vec3(0.95, 0.72, 0.36);
+  vec3 hot = vec3(1.0, 0.99, 0.96);
   vec3 col = mix(warm, hot, tip);
-  gl_FragColor = vec4(col * (0.7 + 0.85 * vA), a);
+  gl_FragColor = vec4(col * (0.9 + 1.15 * vA), a);
   #include <colorspace_fragment>
 }
 `;
@@ -156,12 +156,15 @@ export class RibbonTrail {
       this.pos[o] = this.tx[i]; this.pos[o + 1] = this.ty[i]; this.pos[o + 2] = this.tz[i];
       this.pos[o + 3] = this.gx[i]; this.pos[o + 4] = this.gy[i]; this.pos[o + 5] = this.gz[i];
       const age = now - this.t0[i];
-      const k = age < 0 ? 0 : age / life;
-      // Newest sample is brightest; the tail falls off roughly like a real after-image.
-      const f = 1 - (k < 0 ? 0 : k > 1 ? 1 : k);
-      const a = hot * f * f * (0.35 + 0.65 * f);
+      let k = age / life;
+      if (k < 0) k = 0; else if (k > 1) k = 1;
+      const f = 1 - k;
+      // The newest 70 ms gets a head boost: an arc whose leading edge is not the brightest part of
+      // it reads as smoke, and smoke is not a weapon trail.
+      const head = age < 0.07 ? 1.55 : 1;
+      const a = hot * f * f * (0.55 + 0.45 * f) * head;
       this.alpha[i * 2] = a;
-      this.alpha[i * 2 + 1] = a * 0.55;
+      this.alpha[i * 2 + 1] = a * 0.38;
     }
     this.posAttr.needsUpdate = true;
     this.alphaAttr.needsUpdate = true;

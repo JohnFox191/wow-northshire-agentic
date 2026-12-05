@@ -70,10 +70,11 @@ void main() {
   float glowShape = 1.0 - smoothstep(0.25, 1.0, d);
   float shape = mix(glowShape, wedgeShape, vMask);
   float a = vA * shape;
-  if (a <= 0.006) discard;
-  // (0.8 + 0.45a), not a big additive ramp: additive amber over saturated green grass blows out to
-  // a pale lime wedge, which reads as a friendly pickup, not as "about to be hit".
-  gl_FragColor = vec4(vC * (0.8 + 0.45 * a), a);
+  if (a <= 0.01) discard;
+  // NORMAL blending, deliberately, unlike every other effect in this layer: an additive amber wedge
+  // over bright cobblestone saturates to pale yellow (measured in my own frame), which reads as a
+  // friendly pickup. Danger has to keep its hue on any ground, so it paints instead of glows.
+  gl_FragColor = vec4(vC * 1.18, a);
   #include <colorspace_fragment>
 }
 `;
@@ -169,7 +170,7 @@ export class TelegraphField {
       fragmentShader: FRAG,
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
       side: THREE.DoubleSide,
       fog: false,
       polygonOffset: true,
@@ -264,7 +265,7 @@ export class TelegraphField {
       // The timer: the wedge shortens toward the mob and gets brighter/narrower as it goes.
       const len = 1.75 * (1 - 0.46 * prog);
       const halfGrow = 0.55 * (1 - 0.22 * prog);
-      const a0 = 0.14 + 0.46 * prog * prog;
+      const a0 = 0.22 + 0.52 * prog * prog;
       // RED-amber, not gold: the kobolds carry green candle light and the hero's own effects are
       // gold, so the one colour that must not borrow from either is the enemy's "about to hit".
       this._c.setRGB(0.95 + 0.05 * prog, 0.30 + 0.26 * prog, 0.08 + 0.08 * prog);
@@ -301,7 +302,7 @@ export class TelegraphField {
         this.pos[v * 3] = mx + rX * GA[ci * 2] * size;
         this.pos[v * 3 + 1] = gy + GA[ci * 2 + 1] * size;
         this.pos[v * 3 + 2] = mz + rZ * GA[ci * 2] * size;
-        this.alpha[v] = 0.16 + 0.34 * prog;
+        this.alpha[v] = 0.20 + 0.42 * prog;
         this.col[v * 3] = 1.0; this.col[v * 3 + 1] = 0.44; this.col[v * 3 + 2] = 0.16;
       }
       any = true;

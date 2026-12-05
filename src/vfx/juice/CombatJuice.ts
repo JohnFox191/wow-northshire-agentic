@@ -266,7 +266,7 @@ export class CombatJuice {
     trail.clear();
     this.hasPrev = false;
     this.swingT = SWING_WINDOW;
-    this.swingHot = p.crit ? 1.45 : 1.05;
+    this.swingHot = p.crit ? 1.75 : 1.3;
   };
 
   /**
@@ -335,9 +335,10 @@ export class CombatJuice {
     }
     const len = Number.isFinite(top) && top > 0.2 ? Math.min(1.15, top) : 0.7;
     this.tipLocal.set(0, len, 0);
-    // The ribbon hugs the OUTER blade: starting at the fist would sweep a wide slow arc off the
-    // shoulder, which is exactly the "flag, not blade" read this layer is not allowed to give.
-    this.gripLocal.set(0, len * 0.34, 0);
+    // The ribbon spans nearly the whole weapon: starting at the fist would sweep a wide slow arc off
+    // the shoulder (the "flag, not blade" read this layer must not give), starting at the middle
+    // loses the length that makes the sweep legible at all at a gameplay camera distance.
+    this.gripLocal.set(0, len * 0.15, 0);
   }
 
   // ------------------------------------------------------------ 2 · impact read
