@@ -9,7 +9,6 @@
  */
 import * as THREE from 'three';
 import type { Game, System, Vec2 } from '../state/types';
-import { PAL } from '../data/palette';
 import { VALLEY, RIVER_PATH, ROADS, LANDMARKS } from '../data/layout';
 import { buildMats, type Mats } from './Mats';
 import { Ctx } from './Ctx';
@@ -73,19 +72,24 @@ export class World implements System {
     this.ctx.init(this.mats);
     this.hf = this.ctx.hf;
     game.scene.add(this.scene);
-    game.scene.fog = new THREE.FogExp2(PAL.fog, 0.0052);
+    game.scene.fog = new THREE.FogExp2(0xd8cdb6, 0.0052);   // B4: warm sandy haze, not cool grey
 
     // ---- lights: warm low sun from the SW, cool sky fill, no shadow maps.
     // Rebalanced toward Classic's ambient-dominant look. With MeshLambertMaterial the
     // gl_FrontFacing correction makes every visible card face point AT the camera —
     // from a south approach they are all sun-averted, so ambient IS the foliage light.
     // Ambient + green ground bounce must therefore be strong enough to read green.
-    const sun = new THREE.DirectionalLight(PAL.sunTint, 1.35);
+    // B4 (warm key / golden hour): the STRENGTHS above are kept (foliage depends on them),
+    // only the COLOURS are shifted warm — the old near-white cool ambient (0xd6e2ee) and
+    // grey-blue hemisphere/fog were washing the whole valley into flat grey-green. A warm
+    // neutral ambient at the SAME 0.6 keeps the greens reading while lifting them out of
+    // shadow-blue into golden daylight; the green ground bounce is preserved.
+    const sun = new THREE.DirectionalLight(0xffe2b2, 1.42);
     sun.position.set(-95, 62, -84);
     sun.target.position.set(6, 0, 4);
     game.scene.add(sun, sun.target);
-    game.scene.add(new THREE.HemisphereLight(PAL.skyZenith, 0x5a7a3a, 0.8));
-    game.scene.add(new THREE.AmbientLight(0xd6e2ee, 0.62));
+    game.scene.add(new THREE.HemisphereLight(0xc9c9cf, 0x6b713a, 0.82));
+    game.scene.add(new THREE.AmbientLight(0xe9e0d2, 0.6));
 
     // ---- terrain
     const [ground, paved] = bakeGroundMap(this.hf);
