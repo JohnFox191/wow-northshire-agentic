@@ -29,6 +29,9 @@ import { LevelUpFx } from './ui/LevelUpFx';
 import { BootCard } from './ui/BootCard';
 import { AudioEngine } from './audio/AudioEngine';
 import { VfxSystem } from './vfx/VfxSystem';
+// lore-quests-npcs (content round 3): lane content registry + the vendor/trainer windows.
+import { installLoreContent } from './content/install';
+import { TradeUi } from './ui/Trade';
 // B13 save chain (Director-applied per docs/SAVE_WIRING_REQUEST.md §2 — main.ts is Director-owned).
 import { SaveSystem, makeCombatSaveHost } from './state/save';
 import { SavePrompt } from './ui/SavePrompt';
@@ -70,6 +73,12 @@ game.registerSystem(new AudioEngine(game));
 // ── 3a-extras / 3b-extras append point: new systems (Grass, Tooltip, Abilities, Guards, Save,
 //    Vfx, …) register HERE, in one contiguous block, keeping world-first / audio-last.
 //    (VfxSystem merge wiring per src/vfx/NOTES_INTEGRATION.md goes to the orchestrator.)
+
+// lore-quests-npcs (content round 3): folds this lane's per-chain content files into the shared
+// data arrays, then the trade windows. MUST stay before game.start() — QuestSystem.init() reads
+// QUESTS, NpcSystem.init() reads NPCS, EnemySystem.init() reads SPAWNS, and all three run in start().
+installLoreContent();
+game.registerSystem(new TradeUi(game));
 
 // ── B13 persistence (ui-vfx-contract, Director-applied): six statements in the append block.
 //    ?nosave=1 makes the system ignore any existing save, never create #save-prompt, and never
