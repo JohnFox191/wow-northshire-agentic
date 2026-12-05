@@ -369,7 +369,7 @@ composite exceeded the old 20 s timeout and killed the run mid-harness.
 | B | same, block relocated + one oracle corrected | **74** | 8 | `WASD 1.5 m`, corpse-click trio, `H` ×2, my new tracker `/8` oracle, fps oracle |
 | C | same, after the frame-fair sampling fixes in §11c | **73** | 9 | `WASD` and both `H` checks **now pass**; the flake set rotated to `tracker cleared`, `second kill for the E loot path`, `kills tracked`, `crate E answers with lore flavour`. Stable: corpse-click trio, fps, my tracker oracle |
 | D | `f78ec1b` + harness with `?nosave=1` and the frame-fair sampling | **77** | 5 | corpse-click trio, my tracker oracle, fps. Everything that rotated in C (`tracker cleared`, `second kill`, `kills tracked`, `crate E`) passed |
-| E | same tree, tracker oracle corrected (below) | *pending* | | re-running to confirm the last self-inflicted red is gone |
+| E | same tree, tracker oracle corrected (below) | **75** | 7 | **my tracker oracle now passes** (the format fix held). The rotating set came back: `second kill for the E loot path`, `kills tracked`, `crate E answers with lore flavour`, plus the stable corpse-click trio and the fps oracle |
 | control | `origin/main` `75d63fd` + the **unmodified** 73-check harness | **63** | 9 | `quest tracker lists it`, `WASD 1.3 m`, `click-to-target`, `target frame`, corpse-click trio, `Escape opens the menu`, fps |
 
 `tsc --noEmit` and `npm run build` are green in every case (795.33 kB js / gzip 225.75 kB on the fix
@@ -382,7 +382,17 @@ Three conclusions, and none of them is "green":
 2. **The remaining reds rotate between runs and mostly predate this branch.** `quest tracker lists
    it` failing on `main` while passing here is the clearest proof that a check can be
    timing-sensitive rather than diagnostic.
-3. **My own `/8` oracle was the one stable red I actually owned, and my first explanation for it was
+3. **Six runs on two trees give an envelope, not a score.** Across A/B/C/D/E plus the control, only
+   two things are stable: the corpse-click trio (§11b, fails on `main` too) and the fps oracle
+   (inadmissible on this host by ruling). Everything else is a rotating cast of 3-5 members from a
+   pool of about ten — `WASD`, `H` ×2, `tracker cleared`, `second kill for the E loot path`,
+   `kills tracked`, `crate E answers with lore flavour`, `click-to-target`, `target frame`,
+   `Escape opens the menu`, `quest tracker lists it`. Two consecutive runs never failed the same set.
+   So the honest reading of "75/84" is *not* "9 failures are defects": roughly a third of this
+   harness's assertions sample the DOM a fixed 250-400 ms after an input, and one frame on this box
+   is 150-350 ms. Fixing the sampling (as §11c did for four of them, thresholds untouched) turns
+   them green and keeps them green; the ones I left alone keep rotating.
+4. **My own `/8` oracle was the one stable red I actually owned, and my first explanation for it was
    wrong.** I wrote that it was context, because an isolated probe showed `gm.accept` returning
    `false` at a fresh boot behind the `a_threat_within` gate. That is true at a fresh boot and
    irrelevant to the harness, where the accept returns **`true`**. `tracker_probe2.cjs`, against the
@@ -470,7 +480,72 @@ three self-contained hunks, and this section is the written reason the rules req
 *this harness cannot certify a build on a 6 fps renderer; it needs frame-counted waits (its own
 `until()`) or a Daytona-class runner, and both trees fail the same five checks today.*
 
-## 12. Open, outside this lane
+## 11d. B29 — "corpse loot emits no `loot.acquired`": adjudicated, the emit is fine (Director routed this half here)
+
+The fleet's reading was "no `loot.acquired` at all while money rises and the bag stays empty". Both
+the scenario's own text and the shipped data explain the symptom without a defect, and a probe
+confirms it — after one false start worth recording.
+
+**False start first.** My first tap wrapped `EventBus.on()`. That measures nothing: every consumer
+(`QuestSystem`, `save`, `QuestLog`) subscribes during boot, before a `page.evaluate` can run, so
+those listeners keep the original closure and my wrapper never saw them. It printed
+`loot.acquired=0` on a build where the bag was visibly filling — an instrument reading its own
+blindness. The registration-order-proof choke point is `emit()`, which every emission goes through
+and which dispatches `[...set]` on the instance (`EventBus.ts:16-27`), so wrapping the instance
+property catches everything. Re-run with that:
+
+| corpse | item tiles in the window | `loot.acquired` Δ | `money.gained` Δ |
+|---|---|---|---|
+| `garrick_padfoot` | 2 (`garricks_head`, `red_burlap_bandana`) | **+2** | +1 |
+| `timber_wolf` | 1 (`tough_wolf_meat`) | **+1** | +1 |
+| `young_wolf` | 1 (`tough_wolf_meat`) | **+1** | +1 |
+| `kobold_vermin` | **0 — the window held only a coin tile** | **+0** | +1 |
+| `kobold_worker` | 1 (`small_wooden_hammer`) | **+1** | +1 |
+
+Five item tiles produced exactly five events with exactly five payloads
+(`garricks_head`, `red_burlap_bandana`, `tough_wolf_meat`×2, `small_wooden_hammer`); five coin tiles
+produced five `money.gained`. **The only corpse that emitted nothing had no item tile to click.**
+
+That is not hypothetical: `interact_loot_corpse.cjs` kills a **kobold** at `koboldCampA`, and
+`kobold_vermin` has one drop entry — `kobold_scalp` at **`chance: 0.3`** (`src/data/spawns.ts:80`) —
+so 70% of its corpses are coin-only by design, and copper correctly emits `money.gained` and *not*
+an item event, because copper is not an item. The scenario's own oracle is
+`money.gained OR loot.acquired`, which is why it passes while its telemetry reads as a missing emit.
+The drop table also deliberately puts **every quest-relevant drop at `chance: 1`**
+(`tough_wolf_meat`, `red_burlap_bandana`, `garricks_head`) and leaves only junk RNG-gated, so a
+counted loot objective can never be starved by a dice roll.
+
+**One true finding out of it:** `bag.*` events do not exist — the bag pane repaints directly and
+emits nothing (measured: 0 across the whole run). So "the bag stays empty" is only ever readable
+from `state().bag`, never from an event, and anyone writing a loot scenario has to read state.
+
+**Harness ask (not mine to edit, `tools/daytona/**`):** report `item_tiles_seen` next to the event
+count, or take a `young_wolf`/`timber_wolf` corpse (`chance: 1`, so an item tile is guaranteed) when
+the point of the run is the item emit. As written, a single kobold corpse is a coin flip against
+its own oracle. No source change is warranted and I made none.
+
+## 11e. GAME-2's E-path — a third plausible cause, also refuted by measurement
+
+`interactNearest()` dispatches crate > corpse > npc, so a corpse lying in a crate field looked like
+the reason `E` had failed twice on `defias_thug` at `72.5, 55.5` (vineyard). Measured instead of
+assumed (`interact_priority_probe.cjs`, same branch build):
+
+```
+defias_thug    corpse=1.7m  nearestOpenCrate=4.63m   cratesWithin3.4m=0  → current rule CORPSE → window=true
+kobold_worker  corpse=1.7m  nearestOpenCrate=145.71m cratesWithin3.4m=0  → current rule CORPSE → window=true
+young_wolf     corpse=1.7m  nearestOpenCrate=143.46m cratesWithin3.4m=0  → current rule CORPSE → window=true
+```
+
+No crate is within the 3.4 m radius at any of the three, the rule already picks `CORPSE`, and **`E`
+opened the loot window 3/3 — including the very vineyard corpse that had failed under the other
+probe.** So I am *not* changing the priority rule; a "nearest-of-crate-and-corpse" patch would have
+touched a documented core contract (`Input.ts:14-16`) to fix a cause that does not exist. The
+remaining truth is narrower and less satisfying: **`E`-to-loot is intermittent** (2 of 5 rows failed
+in `b29_probe.cjs`, 0 of 3 here, differences between the rigs include which corpse `killAll` happened
+to leave nearest), and the **click**-path failure is the stable one (5 of 5 harness runs on both
+trees). Isolating either now needs a `pick()` trace of what the ray actually returns, which is
+collision work outside this lane, and §11b's verdict stands: reported, unattributed, not blind-patched.
+
 
 | Item | Owner |
 |---|---|
