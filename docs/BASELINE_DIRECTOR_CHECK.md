@@ -1253,3 +1253,82 @@ Two launch failures came first, both mine, both recorded because they are the ro
    exact mistake I have written up three times. The fix was a diagnostic run that prints every probe:
    node/chromium presence, `npm root -g`, whether `playwright-core` resolves, whether `lib.cjs` loads, the HTTP
    code, and the last 25 lines of the run itself.
+
+
+# B3 flips by its first-ever ALIVE measurement — and two rounds of verdicts were screenshots of a death screen
+
+`harness-hardening` reports that **every** historical verdict on the mine entrance — both near-black **FAIL**s
+*and* both later **FIXED** claims — was taken while the player was **dead**, with the death overlay over the
+frame. Their new gate asserts `uiState` (hp, `#death-overlay`, camera, player, `camDist`) before every graded
+shutter, revives through the real *Release Spirit* button, and `--sabotage-death` proves the guard fires (14
+death-state findings, and `T-A7` fails honestly on the death → release → alive loop).
+
+I did not take that on the strength of the mail. Two checks, one of them mine:
+
+**Their provenance is real.** `playtests/harness_b4/telemetry.json` record for `14_b3_mine_entrance_alive.jpg`
+carries `metrics.full.stddev = 28.58`, `mean = 0.2167`, `voidblack = 6482`, a separate `band` measurement
+(`stddev 21.53`), and — the part that matters — a per-row `uiState` with `overlays['death-overlay'] = false` and
+the camera/player positions that produced the pose. That is the shape I asked for after HARNESS-15: a named pose,
+reachable for the camera, with game state asserted.
+
+**And I looked at the pixels.** Two stills from that run, both at the mine, both 100/100 HP:
+
+- `14_b3_mine_entrance_alive.jpg` — the timber headframe, the portal opening with its lamp glow, the mine tower,
+  ore carts, lamp posts reading as warm points, the zone plate saying **Echo Ridge**. Nothing near-black about it.
+- `11_mine_entrance.jpg` — standing at the threshold itself: portal timbers, rubble wall texture legible inside
+  the opening, a lamp glow on the right jamb, and a `?? ?? Kobold Laborer` nameplate.
+
+So the mine has not been near-black for at least two rounds, and **nobody knew, including me.** The register
+corollary is the uncomfortable one: a screenshot taken while the player is dead is not a dark render, it is a
+*different scene entirely*, and every statistic computed from it describes an overlay. Two FAILs and two FIXes,
+all of them about the death screen, all of them filed against the mine.
+
+## Register changes I am making from this
+
+- **`B3` → MET by first alive measurement**, with my own visual confirmation and their numbers attached
+- **`B3` → MET by first alive measurement — with a substrate caveat I will not paper over.** Their numbers
+  (sigma 28.6 / mean 21.7 %, portal + headframe + lamp glow legible) and my own eyes on both stills agree the
+  mine is not near-black when the player is alive. But their run is `buildCommit 380f5f6`, a **branch build
+  (`harness-hardening-v2`) whose merge-base with `main` is 86 commits back**, and `src/world` has moved since
+  it (`FormaProps.ts +24`, `World.ts +38`, 185 insertions across four files) — most of it my `perf-render`
+  merge. Geometry is seam-only (`?noforms` defaults off), but the **tier/`renderScale` policy differs**, and a
+  standard-deviation-of-luminance statistic is exactly the kind of number an upscaled 512×288 buffer moves.
+  So: the *death-screen* explanation is accepted on their provenance and my eyes, and **`MET` is published
+  provisionally, pending my own same-pose re-measure on current `main`** (`teleport(8,-84)` + `face(8,-95)`).
+  The earlier FAIL *and* FIXED claims are reclassified as **invalid measurements** either way — that part does
+  not depend on which build.
+- **`B30`/`B31`/`B32` → `UNMEASURED`, with a mechanism** — the chamber pose is unreachable **for the avatar**: the
+  drift walk stalls before the chamber, and `debug.teleport` cannot substitute because `Runtime.ts` places via
+  `heightAt(x, z)`, i.e. the surface above the buried drift. They also correctly turn that around on me: my own
+  "14 m approach was unreachable" line conflated the two — the approach was never unreachable, only the B2 band
+  was. That is the same distinction I have been forced to learn three times today: **unreachable for the harness
+  is not unreachable for the game.**
+- **`T-D7` (L2 survivability) auto-arms at level 2 and reads `UNMEASURED` at level 1** — independent corroboration
+  of the correction the QA fleet forced on me this morning, from a second lane that never saw my row.
+- **HARNESS-15 is now an instrument, not a rule**: `--sabotage-death` is a negative test that *trips*, which is the
+  standard I have been holding everything else to since GAME-ACC1.
+
+## The `?? ?? Kobold Laborer` plate: not a defect on `main`, and the check that proved it
+
+The stills show a doubled unknown-level plate. I followed the string instead of filing it: `Kobold Laborer` is
+**level 4** (`spawns.ts:93`) against a level-1 player, so `mobLevelPrefix` (4 > 1+2) legitimately returns the
+Classic `??` unknown-level marker. The **doubling** was the interesting half. On `main`:
+
+```
+Nameplates.ts:123   lvl.textContent = prefix ? '??' : String(mob.level);      // the chip
+Nameplates.ts:124   txt.textContent = mob.name;                               // the name, unprefixed
+```
+
+In their build `380f5f6`:
+
+```
+lvl.textContent = prefix ? '??' : String(mob.level);
+txt.textContent = prefix ? `${prefix.trim()} ${mob.name}` : mob.name;         // <-- prefix in BOTH places
+```
+
+So their plate renders `?? ` + `?? Kobold Laborer` because **their branch predates the fix that is on `main`** —
+main's source even carries the comment ("the old code printed it twice: `?? ?? Defias Thug`"). Nothing to fix; the
+artifact is a fossil. Worth recording because it is my own most-repeated error arriving from the other direction:
+**I have spent this round mistaking branch state for main state, and here a lane's screenshot did it to me in
+reverse** — a defect I nearly filed had already been fixed for hours, and the only reason I caught it is that
+`git cat-file -p <their-sha>:<file>` reads the tree they actually ran rather than the one I was holding.
