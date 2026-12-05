@@ -105,11 +105,28 @@ export class TradeUi implements System {
 
   update(_dt: number, _now: number): void {
     this.renderTray();
+    // The window repaints itself when the bag or the purse moves. Without this the Sell pane is a
+    // photograph: loot something while you are standing at the wagon and the row you need to sell
+    // never appears (found by the lane's own Daytona evidence run — the sell rows were empty after
+    // gm.addBag, so a player with a fresh Candle-Singed Pelt had nothing to click).
+    if (this.npcId) this.followInventory();
     if (!this.npcId || !this.game.input) return;
     if (this.game.input.pressed('Escape')) { this.close(); return; }
     const npc = RT.npc?.byId(this.npcId);
     const p = this.game.player;
     if (npc && p && dist2D(npc.pos.x, npc.pos.z, p.position.x, p.position.z) > CLOSE_DISTANCE) this.close();
+  }
+
+  /** Cheap signature of everything the open pane prints; a change re-renders it. */
+  private invSig = '';
+  private followInventory(): void {
+    const loot = RT.loot;
+    const c = RT.combat;
+    if (!loot) return;
+    const sig = `${loot.moneyCopper}|${c?.level ?? 0}|` + loot.bag.map((b) => `${b.item}:${b.count}`).join(',');
+    if (sig === this.invSig) return;
+    this.invSig = sig;
+    this.render();
   }
 
   get isOpen(): boolean { return this.npcId !== null; }
