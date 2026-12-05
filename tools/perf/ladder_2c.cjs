@@ -88,7 +88,8 @@ const ENV_KIND = SANDBOX_ID ? 'daytona' : (RUNS_IN_SANDBOX_PATH ? 'daytona-unlab
 const BUILD = {
   sha: process.env.BUILD_SHA || 'UNKNOWN',
   sha_source: 'BUILD_SHA env, set by tools/daytona/matrix/perf2c_ladder.json from `git rev-parse HEAD` at tarball time (git is stripped from the sandbox tarball, so the tarball IS this SHA)',
-  class: process.env.BUILD_CLASS || 'branch build',
+  class: process.env.BUILD_CLASS || ((process.env.BUILD_DIRTY === 'no' ? 'clean worktree' : 'DIRTY worktree') + ' @ ' + (process.env.BUILD_BRANCH || 'unknown-branch')),
+  branch: process.env.BUILD_BRANCH || 'unknown', worktree_dirty: process.env.BUILD_DIRTY || 'unknown', dirty_paths: process.env.BUILD_DIRTY_PATHS || '',
   snapshot_id: process.env.SNAPSHOT_ID || 'unknown',
   sandbox_id: SANDBOX_ID || (RUNS_IN_SANDBOX_PATH ? 'created-by-fleet-but-not-injected' : 'none (local host)'),
   env_kind: ENV_KIND,

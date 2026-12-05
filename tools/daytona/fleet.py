@@ -64,6 +64,29 @@ def log(msg: str) -> None:
     print(f"[fleet] {msg}", file=sys.stderr, flush=True)
 
 
+def src_git_meta(src) -> dict:
+    """Build provenance, derived (never hand-filled): the exact commit `git archive HEAD` just
+    archived, whether the worktree was dirty at that moment, and the branch. Injected into every
+    scenario's env as BUILD_SHA / BUILD_SHA_SHORT / BUILD_BRANCH / BUILD_DIRTY / BUILD_DIRTY_PATHS
+    so an artifact can never publish sha=UNKNOWN or a stale sha."""
+    import subprocess
+    def git(*args):
+        try:
+            r = subprocess.run(["git", "-C", str(src), *args], capture_output=True, text=True, timeout=20)
+            return (r.stdout or "").strip() if r.returncode == 0 else ""
+        except Exception:
+            return ""
+    head = git("rev-parse", "HEAD")
+    dirty = [ln[3:] for ln in (git("status", "--porcelain").splitlines() if git("status", "--porcelain") else [])]
+    return {
+        "BUILD_SHA": head or "unknown",
+        "BUILD_SHA_SHORT": head[:12] if head else "unknown",
+        "BUILD_BRANCH": git("rev-parse", "--abbrev-ref", "HEAD") or "unknown",
+        "BUILD_DIRTY": "yes" if dirty else "no",
+        "BUILD_DIRTY_PATHS": "; ".join(dirty[:15]),
+    }
+
+
 # ---------------------------------------------------------------------------
 # Matrix loading: JSON first-class, YAML via PyYAML or a dependency-free fallback
 # that handles the simple `- key: value` list-of-mappings shape we use.
@@ -543,6 +566,7 @@ def main() -> int:
 
     # Build one tarball per UNIQUE src up front (cheap, avoids duplicate work / races).
     tars: dict[str, Path] = {}
+    metas: dict[str, dict] = {}
     import tempfile
     tmp_root = Path(tempfile.mkdtemp(prefix="daytona_fleet_"))
     for s in scenarios:
@@ -554,6 +578,14 @@ def main() -> int:
                 print(json.dumps({"ok": False, "error": f"src not a dir: {src}"}))
                 return 2
             tars[key] = build_tarball(src, tmp_root)
+            metas[key] = src_git_meta(src)
+            log(f"[build-provenance] {key} -> SHA {metas[key].get('BUILD_SHA','?')[:12]} "
+                f"branch {metas[key].get('BUILD_BRANCH','?')} dirty={metas[key].get('BUILD_DIRTY','?')}")
+    # The tarball IS this SHA, so the SHA is stamped here — at the one moment it is knowable.
+    # A lane hard-coding BUILD_SHA in a matrix file is how sha=UNKNOWN / a stale sha reaches an
+    # artifact; derived-from-git cannot go stale.
+    for sc in scenarios:
+        sc["env"] = {**(sc.get("env") or {}), **metas[str(sc["src"])]}
 
     log(f"launching {len(scenarios)} scenario(s), max {max_workers} concurrent, budget {a.budget}")
     t0 = time.time()
