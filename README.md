@@ -44,7 +44,7 @@ Northshire Abbey (rose window, bell tower, interiors), cobble roads, the Northsh
 
 ## Performance on software rasterisers — honest numbers
 
-**The original target — ≥10 fps at CSS 1280×720 on SwiftShader — is not met at the Abbey, and we have now measured why.** Round 2 failed the restated gate outright (adaptive governor: **5.5 fps idle**, **20 % of frames over 250 ms**, against ≥10 fps and ≤5 %). Round 2b then swept the only lever that has ever moved pixels, in Daytona cloud sandboxes, wall-clock `rAF`, two samples per cell, tiers lock-held:
+**The original target — ≥10 fps at CSS 1280×720 on SwiftShader — is not met at the Abbey, and we have now measured both what causes it and what does not fix it.** Round 2 failed the restated gate outright (adaptive governor: **5.5 fps idle**, **20 % of frames over 250 ms**, against ≥10 fps and ≤5 %). Round 2b then swept the only lever that has ever moved pixels, in Daytona cloud sandboxes, wall-clock `rAF`, two samples per cell, tiers lock-held:
 
 | `renderScale` | effective Mpx | Abbey exterior fps | open-field fps |
 |---|---|---|---|
@@ -63,6 +63,19 @@ So the bar **is** reachable on this hardware — in ordinary terrain, at a soft 
 | **Abbey exterior** | **5.3 / 5.4** | **415** | **13.71** |
 
 Nine objects cover the whole frame at once at the Abbey — two ground-dressing planes, seven Abbey meshes, one prop and the sky dome — and a software rasteriser has no early-Z, so occlusion cannot rescue any of them. Game logic is not the bottleneck: with rendering disabled the same build runs ≈59 fps.
+
+**But overdraw turned out not to be the cost, and we measured that rather than assuming it.** Deleting geometry the player cannot see, rung by rung, at matched pixels (Daytona SwiftShader, `tier=minimal` locked, 2 samples per rung, build `0ddea52`):
+
+| what was hidden | layers/px removed | draw calls removed | fps @ scale 0.55 | fps @ scale 0.45 |
+|---|---|---|---|---|
+| nothing (baseline: 13.71 layers/px, 410 calls, 125,848 tris) | — | — | 5.0 | 6.4 |
+| sky dome | 1.0 | 1 | 5.1 | 6.4 |
+| ground-bank dressing | 2.0 | 11 | 5.1 | 6.1 |
+| sky + banks | 3.0 | 8 | 5.1 | 6.3 |
+| sky + banks + props | 4.0 | 0–10 | 5.0 | 6.5 |
+| **all background: dressing + sky + river + forma props** | 4.6 | **~80** | **7.0** | **9.2** |
+
+Every rung that removed only *layers* moved fps by −0.3 to +0.1 — inside the two-sample noise floor. Only the rung that removed ~80 draw calls and ~42,000 triangles moved anything. So the Abbey's price is **per-call and vertex throughput**, not overdraw: the 13.71 layers/px figure is a true description of the frame and it was the wrong diagnosis. And the cure is not available at any price — with the sky, the river, all ground dressing and every Forma prop deleted (a visibly broken valley), the Abbey still runs **7.0 fps** at scale 0.55 and **9.2 fps** at 0.45, both under the bar. The remaining cost is the Abbey's own hero geometry and the terrain fill, which are the point of the screenshot.
 
 **And the stutter was never the steady-state renderer.** Classified over a 45-second window: the adaptive governor boots at `full` and takes **28.2 s** to descend `full → low → minimal`, producing **36.9 %** of frames over 250 ms, where a fixed floor of 0.40 produces **1.1 %** and steady state is 0 %. A player's first 28 seconds were the worst 28 seconds in the game, and the windows that reported "20 % stutter" were measuring the governor, not the renderer. Both halves are open and tracked as `B41` (governor boot policy) and `B42` (Abbey overdraw), with a dressing-seam experiment running to decide whether the honest ship sentence is *"met after deleting geometry nobody sees"* or *"not met — here is the sweep."* No third restatement either way.
 

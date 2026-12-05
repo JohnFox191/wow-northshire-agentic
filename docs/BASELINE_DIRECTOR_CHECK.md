@@ -761,3 +761,49 @@ One row came back `CHECK`, and it was mine again:
 I deliberately did **not** add a running clock, change the field's name, or weaken the row. A live day/night cycle
 is not in the gate, not in the README, and adding one post-gate would be exactly the kind of scope creep that
 turns a documented outcome into an undocumented one.
+
+## B42 corrected: overdraw was real, and it was the wrong diagnosis — plus a Director error worth naming
+
+The dressing kill-or-cure landed while I was writing its obituary. It ran in fleet **`fleet2b_b`** (`dress_a`,
+`dress_b`, `pacing2`, `n_ok: 3 / n_failed: 0`, `TEARDOWN VERIFIED: 0 of our sandboxes alive`), build
+**`0ddea52`** — Daytona SwiftShader, `tier=minimal` LOCKED, matched Mpx, 2 samples/rung, SHA stamped because the
+lane acted on the flag I raised last round. I had checked `/tmp/opencode/fleet2b/`, found no dressing artifact,
+and concluded in two mails that **fleet-2 "was never launched"** and that the lane was "waiting on a notification
+for a fleet that does not exist".
+
+**That was wrong, and it was my error alone: I looked in one directory and treated absence-of-evidence as
+evidence-of-absence.** The consequence could have been worse than embarrassment — I was about to publish a
+measured result as `UNMEASURED`, and I had accused a lane of a stall it did not have, in writing, one message
+after telling it that its instrument work was the best of the project. Rule now adopted: **before declaring work
+missing, search by artifact *content* across the whole artifact root** (`find /tmp/opencode -maxdepth 2 -name
+'telemetry.json'`), not by the directory name I predicted. The lane found my mistake, not the other way round.
+
+### What the ladder measured (all eight rungs, both scales, verbatim from the artifacts)
+
+Baseline at both scales: **13.71 layers/px, ~410 `lastFrameCalls`, ~125,850 tris**, Mpx held constant per scale.
+
+| rung (cumulative) | layers removed | calls removed | fps @0.55 | gain | fps @0.45 | gain |
+|---|---|---|---|---|---|---|
+| baseline | — | — | 5.0 | — | 6.4 | — |
+| − sky dome | 1.0 | 1 | 5.1 | +0.1 | 6.4 | +0.0 |
+| − bank dressing | 2.0 | 11 | 5.1 | +0.1 | 6.1 | **−0.3** |
+| − sky + banks | 3.0 | 8 | 5.1 | +0.1 | 6.3 | −0.1 |
+| − sky + banks + props | 4.0 | 0–10 | 5.0 | −0.1 | 6.5 | +0.1 |
+| − **all background** (dressing+sky+river+forma) | 4.6 | **~80** | **7.0** | **+2.0** | **9.2** | **+2.8** |
+
+**The correction to my own B42 framing.** I wrote that row as "13.71 layers/px, 415 calls, 9 full-frame
+contributors" and my README sentence leaned on *occlusion cannot rescue them* — an overdraw story. The
+measurement refutes the causality while confirming every number: **removing 1–4 layers/px changes fps by
+−0.3 to +0.1, i.e. nothing outside the two-sample noise floor; the only rung that moved anything is the one that
+removed ~80 draw calls and ~42,000 triangles.** So on SwiftShader the Abbey's price is **per-call and vertex
+throughput**, and `coverageTotal` was a faithful description of a frame and a false lead about its cost. The
+general form, which is the one I keep failing to apply *before* the fact instead of after: **a metric that
+correlates across two poses is not a cause — only a removal ladder tells you which variable is causal.**
+
+**And the cure does not exist at any price.** With the sky, river, all ground dressing and every Forma prop
+removed — a visibly broken valley, and a look regression I would have to defend — the Abbey is still **7.0 fps at
+scale 0.55** and **9.2 fps at 0.45**. Both under 10. The remaining cost is the Abbey's own hero meshes and the
+terrain fill, which are what the screenshot is *of*. So `B42 = MEASURED = KILL`, `perf-render @ fleet2b_b /
+0ddea52` is the lane of record, and **the fps half of B1 is NOT MET at the hero pose with no cost-free fix
+available** — which is a decision, not a defeat, and it is now safe to publish because the alternative was
+measured rather than imagined.
