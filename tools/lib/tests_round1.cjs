@@ -1305,7 +1305,15 @@ function exposureDefect(mean, sd) {
 function b3BlackDefects(mFull, vbPx) {
   const vbFrac = vbPx != null ? vbPx / VOIDBLACK_CROP_PX : null;
   const bad = [];
-  if (mFull.mean < DARK_MEAN || mFull.stddev < FLAT_STD) bad.push(`near-black: σ=${mFull.stddev.toFixed(1)} mean=${(mFull.mean * 100).toFixed(0)}%`);
+  if (mFull.mean < DARK_MEAN || mFull.stddev < FLAT_STD) {
+    // BRANCH-AWARE NOUN (Director ruling 2026-12-06): T-V4 answers a black-hole question and
+    // keeps that word when the MEAN floor trips — the frame truly is near-black. When ONLY the
+    // σ floor trips on a bright frame (falsifier gray50: mean 50 %, σ 0), printing "near-black"
+    // would be a false statement about the artifact in front of us, so the noun follows the
+    // branch that fired, not the row's theme. Nouns are asserted in tests_visual_oracle.cjs.
+    const noun = mFull.mean < DARK_MEAN ? 'near-black' : 'flat-contrast';
+    bad.push(`${noun}: σ=${mFull.stddev.toFixed(1)} mean=${(mFull.mean * 100).toFixed(0)}%`);
+  }
   if (vbFrac != null && vbFrac > VOIDBLACK_MAX_FRAC) bad.push(`void-black ${(vbFrac * 100).toFixed(0)}% of centre region (${vbPx}px)`);
   return bad;
 }

@@ -48,10 +48,10 @@ if (!sh(`convert -size 1280x720 xc:black JPEG:${synthBlack}`) || !sh(`convert -s
 const CASES = [
   { file: 'playtests/harness_b4/14_b3_mine_entrance_alive.jpg', label: 'B3 alive still (the PASS under test)', expect: 'clean', checkTV4: true },
   { file: 'playtests/harness_b4/05_combat_kobold.jpg', label: 'b4 combat (revived-then-captured, graded healthy)', expect: 'clean', checkTV4: false },
-  { file: 'playtests/harness_b4/11_mine_entrance.jpg', label: 'legacy-pose mine frame (its own verdict: NEAR-BLACK FAIL)', expect: 'dirty', checkTV4: true },
-  { file: 'playtests/harness_b3/11_mine_entrance.jpg', label: 'death-screen mine (HARNESS-15 class)', expect: 'dirty', checkTV4: true },
-  { file: synthBlack, label: 'synthetic xc:black', expect: 'dirty', checkTV4: true },
-  { file: synthFlat, label: 'synthetic xc:gray50 (flat = σ floor must catch what mean cannot)', expect: 'dirty', checkTV4: true },
+  { file: 'playtests/harness_b4/11_mine_entrance.jpg', label: 'legacy-pose mine frame (its own verdict: NEAR-BLACK FAIL)', expect: 'dirty', checkTV4: true, noun: 'near-black' },
+  { file: 'playtests/harness_b3/11_mine_entrance.jpg', label: 'death-screen mine (HARNESS-15 class)', expect: 'dirty', checkTV4: true, noun: 'near-black' },
+  { file: synthBlack, label: 'synthetic xc:black', expect: 'dirty', checkTV4: true, noun: 'near-black' },
+  { file: synthFlat, label: 'synthetic xc:gray50 (flat = σ floor must catch what mean cannot)', expect: 'dirty', checkTV4: true, noun: 'flat-contrast' },
 ];
 
 let failures = 0;
@@ -73,8 +73,18 @@ for (const c of CASES) {
   const tv4 = c.checkTV4 ? b3BlackDefects(m.full, vb) : [];
   const fired = ex !== null || (c.checkTV4 && tv4.length > 0);
   const ok = c.expect === 'dirty' ? fired : !fired;
+  // noun pin (Director ruling): when T-V4's floor fired, the printed noun must match the BRANCH
+  // that tripped — mean floor earns 'near-black', sigma-only on a bright frame must say
+  // 'flat-contrast'. A synonym that lies about the frame is what this pin kills.
+  let nounOk = true;
+  if (c.noun && c.checkTV4 && tv4.length) nounOk = tv4[0].startsWith(c.noun + ':');
+  else if (c.noun && c.checkTV4 && fired && !tv4.length) nounOk = true; // tripped via T-V1 only; no T-V4 string to inspect
   const nums = `σ=${m.full.stddev.toFixed(1)} mean=${(m.full.mean * 100).toFixed(0)}% voidblack=${vb == null ? '?' : vb + 'px'}`;
-  console.log(`${ok ? 'PASS' : 'FAIL'}  [${c.expect.toUpperCase().padEnd(5)}] ${c.label}: ${nums} → T-V1=${ex || 'clean'}${c.checkTV4 ? ` T-V4=${tv4.length ? tv4.join(' + ') : 'clean'}` : ''}`);
+  console.log(`${ok && nounOk ? 'PASS' : 'FAIL'}  [${c.expect.toUpperCase().padEnd(5)}] ${c.label}: ${nums} → T-V1=${ex || 'clean'}${c.checkTV4 ? ` T-V4=${tv4.length ? tv4.join(' + ') : 'clean'}` : ''}${c.noun ? ` noun-pin=${nounOk ? 'ok' : 'WRONG-WORD'}` : ''}`);
+  if (!nounOk) {
+    failures++;
+    console.log(`      → the noun printed does not match the branch that tripped — a false claim about the graded artifact (ruled 2026-12-06)`);
+  }
   if (!ok) {
     failures++;
     console.log(`      → the predicate ${c.expect === 'dirty' ? 'STAYED SILENT ON A BAD FRAME — decorative oracle' : 'FALSIFIED A FRAME THE ARTIFACT CALLED HEALTHY — the artifact or the predicate is lying'}; both readings are P0 for the harness.`);
