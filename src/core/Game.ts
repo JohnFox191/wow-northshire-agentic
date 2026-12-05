@@ -46,6 +46,14 @@ export class Game implements GameContract {
   private systems: System[] = [];
   private running = false;
   private fpsSamples: number[] = [];
+  /** B17 hysteresis governor: minimum real-time ms between any two tier changes, so a
+   *  transient combat dip can neither cascade multiple tiers nor flicker back and forth. */
+  private lastTierChange = performance.now();
+  private static readonly TIER_DWELL = 5000;      // ms between tier moves
+  private static readonly DROP_TO_LOW = 9;         // step DOWN full→low below this avg fps
+  private static readonly DROP_TO_MIN = 6;         // step DOWN low→minimal below this avg fps
+  private static readonly RISE_TO_LOW = 22;        // step UP minimal→low above this avg fps
+  private static readonly RISE_TO_FULL = 40;       // step UP low→full above this avg fps
   /** render-buffer scale applied by the tier governor (1 / 0.85 / 0.55 — CSS-upscaled) */
   private renderScale = 1;
   /**
@@ -132,7 +140,7 @@ export class Game implements GameContract {
    * 1/dt, so a 2 fps frame still reported ≥10 and `avg < 9` could never fire. FPS is now
    * measured from the raw, unclamped delta; the 30-sample window ≈ 15 s in a 2 fps
    * SwiftShader run, and an 8 s real-time grace keeps init/first-bake stutter from tripping it.
-   * Tiers (one-way down): avg <10 → 'low' (grass off, viewport ×0.8, far 260);
+   * Tiers (B17 two-way hysteresis): avg <10 → 'low' (grass off, viewport ×0.8, far 260);
    *                      avg <5  → 'minimal' (viewport ×0.65; sway/banner/extra shaders off
    *                                 by reading quality.lowFx/tier).
    */
@@ -145,18 +153,26 @@ export class Game implements GameContract {
     const avg = this.fpsSamples.reduce((a, b) => a + b, 0) / this.fpsSamples.length;
     this.quality.fps = Math.round(avg);
     if (this.fpsSamples.length < 30 || now - this.startedAt < 8000) return;
-    if (avg < 5 && this.quality.tier !== 'minimal') this.setTier('minimal');
-    else if (avg < 10 && this.quality.tier === 'full') this.setTier('low');
+    // B17 hysteresis: one notch per change, Game.TIER_DWELL minimum between changes, and a
+    // wide dead-band (RISE_* well above DROP_*) so a transient combat dip can neither cascade
+    // two tiers nor flicker, and the game climbs back once the load clears.
+    if (now - this.lastTierChange < Game.TIER_DWELL) return;
+    const t = this.quality.tier;
+    if (t === 'full' && avg < Game.DROP_TO_LOW) this.setTier('low');
+    else if (t === 'low' && avg < Game.DROP_TO_MIN) this.setTier('minimal');
+    else if (t === 'minimal' && avg > Game.RISE_TO_LOW) this.setTier('low');
+    else if (t === 'low' && avg > Game.RISE_TO_FULL) this.setTier('full');
   }
 
   /** Step DOWN a quality tier (never back up mid-session). Viewport scale + far plane are
    *  applied here; scene-side consumers read quality.grass/lowFx (World polls) or listen
    *  to 'quality.tier' / 'quality.changed'. */
   setTier(tier: QualityTier): void {
-    const rank: Record<QualityTier, number> = { full: 0, low: 1, minimal: 2 };
-    if (rank[tier] <= rank[this.quality.tier]) return;
+    if (tier === this.quality.tier) return;            // B17: both directions now (recover allowed)
+    this.lastTierChange = performance.now();           // arm the dwell for whichever way we moved
     this.quality.tier = tier;
-    if (tier !== 'full') { this.quality.grass = false; this.quality.lowFx = true; }
+    this.quality.grass = tier === 'full';
+    this.quality.lowFx = tier !== 'full';
     // Real work per tier — the fixed per-frame cost (draw calls + vertices) is what the
     // governor must attack, not just pixels. far-plane + dressing density + sway are the
     // geometry/CPU levers; renderScale is the pixel lever (the canvas stays full-viewport
@@ -167,9 +183,10 @@ export class Game implements GameContract {
     this.applyViewport();
     this.camera.far = tier === 'full' ? 400 : tier === 'low' ? 260 : 160;
     this.camera.updateProjectionMatrix();
-    this.bus.emit('chat', { channel: 'system', text: tier === 'minimal'
-      ? 'Auto-quality: minimal (render 55%, far 160, dressing thinned)'
-      : 'Auto-quality: reduced (render 85%, far 260, dressing reduced)' });
+    this.bus.emit('chat', { channel: 'system', text:
+      tier === 'minimal' ? 'Auto-quality: minimal (render 55%, far 160, dressing thinned)'
+        : tier === 'low' ? 'Auto-quality: reduced (render 85%, far 260, dressing reduced)'
+          : 'Auto-quality: restored to full quality' });
     this.bus.emit('quality.changed', { grass: this.quality.grass, lowFx: this.quality.lowFx, fps: this.quality.fps });
     this.bus.emit('quality.tier', { tier });
     this.fpsSamples.length = 0;                        // re-baseline the window post-change
