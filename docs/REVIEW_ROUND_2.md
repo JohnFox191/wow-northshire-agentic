@@ -105,12 +105,18 @@ bag invariant, **B2 as a non-defect**, and B36's blast radius narrowed so B12's 
 
 ## 6. Two precision notes I owe the reader
 
-**`88/88` is a branch-bundle figure, and its fps row is not evidence.** `gameplay-data`'s smoke suite passes
-88/88 at branch tip `aeda5fd` with `tsc` 0 and a green build. It ran as a lane bundle, and
-`tools/gameplay_smoke.cjs:669` gates `s.fps > 12` — a row that **cannot return a valid verdict on this host**
-(load ~84, where the same script has read 2.2 and 4.1 fps minutes apart). So the figure is quoted as *88/88
-functional checks, with the fps row `UNMEASURABLE (host)`*, which is exactly what post-gate item 4 fixes in
-the tool itself.
+**`88/88` is not 88 admissible, and the lane caught that themselves.** Pinned: branch tip `aeda5fd`,
+**production bundle** (`vite build` → `index-CJsPQRmn.js`, 935.86 kB, and a grep of the served asset finds
+`gcd>.02&&t.id!=="auto_attack"`, so GAME-KEY1 really was under test), **run on this host** at load 40–50. The
+smoke tool's `s.fps > 12` row printed **13 fps and passed** — by one unit, on a clock this container cannot
+supply honestly. The publishable figure is therefore **87/87 admissible checks + 1 inadmissible row that
+passed on a one-fps margin**, and I have written it that way rather than quoting the round number.
+
+**The stronger result is what the same rule did to the earlier runs.** That row printed **FAIL** at 11, 11, 11
+and 12 fps in runs F–I. So the host fps gate **manufactured four false failures and one false success** — the
+`UNMEASURABLE (host)` ruling is not a courtesy to the game, it is the only way that ledger stops lying in
+whichever direction the load happens to lean. A rule validated by numbers that cut both ways is worth more
+than a rule I simply asserted.
 
 **The two performance figures in this round answer different questions, and neither replaces the other.**
 `54.5 sim s` is a stopwatch on a short two-quest chain with a documented `addXp` top-up; `170 sim s` is a
