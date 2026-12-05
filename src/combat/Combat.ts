@@ -4,6 +4,7 @@ import type { Mob } from '../entities/Enemy';
 import * as xpMod from '../data/xpCurve';
 import { LANDMARKS } from '../data/layout';
 import { RT, clamp, dist2D, installDebugApi, readPick } from '../ui/Runtime';
+import { HITSTOP_SCALE, HITSTOP_SECONDS } from '../feel/contract';
 
 export interface AbilityDef {
   key: string;          // hotkey label
@@ -71,6 +72,13 @@ const SWING_TIME = 2.0;
 const GCD = 1.5;
 const AUTO_RANGE = 5;
 const RAGE_MAX = 100;
+
+/** combat-feel lane: reach in METRES of each cast's visual (0 = single target, no ground burst).
+ *  A visual radius only — it changes no gameplay range, which stays in the numbers above. */
+const ABILITY_FX_RADIUS: Record<string, number> = { intimidating_shout: 8, charge: 3 };
+
+/** scratch for the 'ability.cast' payload (borrowed for the frame, contract note P2-2). */
+const CAST_POS = new THREE.Vector3();
 
 /**
  * CombatSystem — Classic cadence melee: targeting (Tab / click / right-click-attack),
@@ -475,6 +483,15 @@ export class CombatSystem implements System {
     this.game.bus.emit('combat.swing', { source: 'player', hit: true, crit });
     this.emitSfx(crit ? 'swing_crit' : 'swing');
     RT.enemy?.damage(t, dmg, crit, true);
+    if (crit) {
+      // combat-feel lane: the two things a number in the log cannot give a hit — the screen kicks
+      // (FeelHost clamps every axis to ±2°, rotation only, so it can never fight the camera-
+      // collision lane) and the sim clock stutters for 75 ms. Both are requests on the bus; the
+      // lane's host owns the budget, and Game.requestHitStop owns the slow-frame refusal.
+      const side = Math.random() < 0.5 ? -1 : 1;
+      this.game.bus.emit('fx.punch', { pitch: 1.4, yaw: 0.4 * side, roll: 0.8 * side });
+      this.game.bus.emit('fx.hitstop', { seconds: HITSTOP_SECONDS, scale: HITSTOP_SCALE });
+    }
     this.stats.damageDealt += dmg;
     this.setRage(this.playerRage + 7);
   }
@@ -491,8 +508,9 @@ export class CombatSystem implements System {
     const stepsBefore = Math.floor((1 - before) * 10);
     const stepsAfter = Math.floor((1 - after) * 10);
     if (stepsAfter > stepsBefore) this.setRage(this.playerRage + 5 * (stepsAfter - stepsBefore));
-    const p = this.game.player;
-    if (p) RT.floaters?.spawn(String(Math.round(amount)), { x: p.position.x, y: p.position.y + 2.1, z: p.position.z }, 'taken');
+    // combat-feel lane: the floating "damage taken" number is the text layer's job now. It reads
+    // the SAME `combat.playerHit` event that routes here; a second spawn path from Combat would
+    // draw two numbers per hit, which is the exact defect the pooled floater was built to avoid.
     this.emitHealth();
     this.emitSfx('hit_taken');
     if (this.playerHp <= 0) this.die();
@@ -618,6 +636,10 @@ export class CombatSystem implements System {
         this.setRage(this.playerRage - def.rage);
         this.cds[id] = def.cd;
         this.emitSfx('charge');
+        // combat-feel lane: the rush trail is drawn along the real leap path, so the VFX layer gets
+        // the SAME from/to the mover interpolates on — never a guess. Both vectors are this system's
+        // own stable scratch (borrowed for the frame, contract P2-2: clone before storing).
+        this.game.bus.emit('charge.begin', { from: this.charge.from, to: this.charge.to, mob: t });
         break;
       }
       case 'heroic_strike': {
@@ -647,14 +669,28 @@ export class CombatSystem implements System {
       case 'healing_aid': {
         if (this.healingCharges <= 0) return false;
         this.healingCharges -= 1;
+        const healed = Math.min(this.playerHpMax - this.playerHp, 30 + this.level * 6);
         this.playerHp = Math.min(this.playerHpMax, this.playerHp + 30 + this.level * 6);
         this.emitHealth();
         this.cds[id] = def.cd;
         this.emitSfx('heal');
-        const p = this.game.player;
-        if (p) RT.floaters?.spawn('+30', { x: p.position.x, y: p.position.y + 2.3, z: p.position.z }, 'xp');
+        // combat-feel lane: the number and the shimmer are the text/VFX layers'. `healed` is the
+        // amount actually absorbed (a bandage on a nearly-full warrior heals less than it says),
+        // which is the honest number to print.
+        if (healed > 0.5) this.game.bus.emit('player.healed', { amount: Math.round(healed) });
         break;
       }
+    }
+    // combat-feel lane: ONE broadcast per cast that actually fired. VFX must never re-derive
+    // "did it go off" from rage maths — every early return above means it did not. `pos` is the
+    // caster's chest (borrowed for the frame); `radius` is the effect's reach in metres.
+    const caster = this.game.player;
+    if (caster && id !== 'auto_attack') {
+      CAST_POS.copy(caster.position);
+      CAST_POS.y += 1.15;
+      this.game.bus.emit('ability.cast', {
+        id, name: def.name, pos: CAST_POS, radius: ABILITY_FX_RADIUS[id] ?? 0,
+      });
     }
     this.gcd = GCD;
     return true;
@@ -681,6 +717,11 @@ export class CombatSystem implements System {
         const p2 = this.game.player;
         if (p2) p2.yaw = Math.atan2(m.pos.x - p2.position.x, m.pos.z - p2.position.z);
       }
+      // combat-feel lane: a leap has a LANDING. `charge.done` is a frozen-contract row this build
+      // never emitted, and the landing asks the vfx lane's own shake for 0.14 m plus a 1.2° kick.
+      this.game.bus.emit('charge.done', { reached: !!(m && m.alive) });
+      this.game.bus.emit('fx.shake', { magnitude: 0.14, reason: 'charge' });
+      this.game.bus.emit('fx.punch', { pitch: 1.2, yaw: 0, roll: 0 });
     }
   }
 
