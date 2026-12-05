@@ -22,7 +22,15 @@
 //   node sweep_2b.cjs <URL> <OUT_DIR>
 // env: FLOORS csv (default "0.55,0.45,0.40,0.33"), POSES csv, SAMPLES (default 2), SEC (default 12)
 //   TIER (default "minimal"), BASELINE=1 also sample the shipped adaptive (no tier/scale) path.
-const { chromium } = require('playwright-core');
+// RUNTIME DEPENDENCY (Director fleet post-mortem, 2026-12-05): this scenario cannot run
+// from a warm snapshot that lacks playwright-core — MODULE_NOT_FOUND's bare NAME read as a
+// game defect; the real cause was a skipped install step, which is load-bearing. The guard
+// below turns that crash into a self-explanatory artifact instead of a mystery stack.
+let chromium;
+try { ({ chromium } = require('playwright-core')); } catch (e) {
+  console.log(JSON.stringify({ scenario: 'sweep_2b', ok: false, error: 'playwright-core is not resolvable (' + String((e && e.message) || e) + ') — cannot run from a snapshot that lacks it; run the install step or set NODE_PATH=/usr/local/lib/node_modules. NOT a game failure.' }));
+  process.exit(2);
+}
 const fs = require('fs');
 const path = require('path');
 
