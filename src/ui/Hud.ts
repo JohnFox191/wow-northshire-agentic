@@ -168,7 +168,7 @@ export class Hud implements System {
       });
       s.addEventListener('mouseleave', () => this.hideTooltip());
     }
-    this.moneyEl = el('div', 'money', host, '0 copper');
+    this.moneyEl = el('div', 'money', host, '0 Copper');
     const b = el('button', 'bag-toggle clickable', host, 'B');
     b.title = 'Bags (B)';
     b.addEventListener('click', () => RT.loot?.toggleBag());
@@ -246,7 +246,7 @@ export class Hud implements System {
     if (this.tCast) {
       this.tCast.classList.toggle('hidden', !(t.dotLeft > 0));
       const txt = this.tCast.querySelector('.bar-text');
-      if (txt) txt.textContent = t.dotLeft > 0 ? `Rend ${t.dotLeft.toFixed(0)}s` : '';
+      if (txt) txt.textContent = t.dotLeft > 0 ? `Rend ${t.dotLeft.toFixed(0)} sec` : '';
     }
   }
   private refreshActionBar(): void {
@@ -305,7 +305,7 @@ export class Hud implements System {
     if (c.healingCharges > 0) buffs.push({ icon: 'aid', label: String(c.healingCharges), tip: `Bandage — ${c.healingCharges} uses left.` });
     if (c.fighting) buffs.push({ icon: 'autoattack', label: '', tip: 'In combat.' });
     const rend = c.target && c.target.dotLeft > 0 ? c.target : null;
-    if (rend) buffs.push({ icon: 'rend', label: String(rend.dotLeft), tip: `Rend ticking on ${rend.name}.` });
+    if (rend) buffs.push({ icon: 'rend', label: String(rend.dotLeft), tip: `Rend — ${rend.dotLeft} sec remaining on ${rend.name}.` });
     const sig = buffs.map((b) => b.icon + b.label).join('|');
     if (this.buffRow.dataset.sig === sig) return;
     this.buffRow.dataset.sig = sig;

@@ -186,7 +186,7 @@ export class QuestSystem implements System {
     RT.combat?.addXp(q.xp);
     this.game.bus.emit('chat', {
       channel: 'quest',
-      text: `You receive ${q.xp} XP${q.rewardMoney ? ` and ${fmtSilver(q.rewardMoney)}` : ''}.`,
+      text: `You receive ${q.xp} experience${q.rewardMoney ? ` and ${fmtSilver(q.rewardMoney)}` : ''}.`,
     });
     if (q.rewardChoices?.length) {
       const chosen = q.rewardChoices.find((c) => c.id === choiceItem) ?? q.rewardChoices[0];
@@ -386,7 +386,8 @@ export class QuestSystem implements System {
     el('div', 'endcard-sub', inner, '— Elwynn Forest —');
     el('div', 'endcard-rule', inner);
     el('p', 'endcard-body', inner,
-      'Northshire Valley — secured. The kobolds are broken at Echo Ridge, the wolves are thinned, and the Defias have learned what a volunteer of the Light carries in his fist. Marshal Dughan awaits in Goldshire, and he will want every word of your report.');
+      // deck CD1 P3: sentence 2 swapped to the drafted Classic-voice alt (was purple prose).
+      'Northshire Valley — secured. The kobolds are broken, the wolves thinned, the Defias scattered. Goldshire has word of every threat in this valley.');
     el('p', 'endcard-thanks', inner, `Thank you for playing the demo. ${tmpl(q.completionText)}`);
 
     const grid = el('div', 'endcard-stats', inner);

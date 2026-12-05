@@ -1,0 +1,109 @@
+{
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "assertions": [
+    {
+      "name": "xp-line: \"You receive 40 experience.\"",
+      "ok": true,
+      "detail": "You receive 40 experience."
+    },
+    {
+      "name": "xp-line: no bare \"XP\" abbreviation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "purse reads \"0 Copper\" (capitalised, no bare \"c\")",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "objective colon form present after later counters OR accept line shown",
+      "ok": true,
+      "detail": "accepted."
+    },
+    {
+      "name": "quest log panel open for screenshot",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "found live kobold_vermin",
+      "ok": true,
+      "detail": "Kobold Vermin @9,-51.9"
+    },
+    {
+      "name": "Tab-target auto-arms auto-attack",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Rend applied (target-frame cast bar shown)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "buff chip tooltip has \"sec\" duration (no \"Ns\")",
+      "ok": true,
+      "detail": "[\"Bandage — 2 uses left.\",\"In combat.\",\"Rend — 4 sec remaining on Kobold Vermin.\"]"
+    },
+    {
+      "name": "Bandage slot tooltip",
+      "ok": true,
+      "detail": "Bandage\nGlobal Cooldown"
+    },
+    {
+      "name": "target-frame debuff bar reads \"Rend N sec\"",
+      "ok": true,
+      "detail": "Rend 4 sec"
+    },
+    {
+      "name": "custom unit tooltip shown on hover",
+      "ok": true,
+      "detail": "Kobold Vermin / Level 2 Humanoid · Defensive / Attack Kobold Vermin"
+    },
+    {
+      "name": "perf=1 dropped to low tier (lowFx)",
+      "ok": true,
+      "detail": "{\"grass\":false,\"lowFx\":true}"
+    },
+    {
+      "name": "LOW tier still shows cooldown/GCD conic sweeps",
+      "ok": true,
+      "detail": "conic-gradient(rgba(10, 12, 16, 0.45) 360deg, rgba(0, 0, 0, "
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "sessionAState": {
+    "x": 11.63,
+    "y": -0.34,
+    "z": -49.42,
+    "yaw": -2.533,
+    "moving": false,
+    "anim": "attack",
+    "hp": 86,
+    "hpMax": 100,
+    "rage": 25,
+    "level": 1,
+    "xp": 40,
+    "xpNext": 400,
+    "dead": false
+  },
+  "sessionBState": {
+    "x": 11.6,
+    "y": -0.34,
+    "z": -45.3,
+    "yaw": 3.142,
+    "moving": false,
+    "anim": "idle",
+    "hp": 96,
+    "hpMax": 100,
+    "rage": 6,
+    "level": 1,
+    "xp": 0,
+    "xpNext": 400,
+    "dead": false
+  },
+  "buildCommit": "3399541"
+}

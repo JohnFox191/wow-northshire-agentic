@@ -138,18 +138,19 @@ export function fmtMoney(copper: number): string {
   const s = Math.floor((copper % 10000) / 100);
   const c = Math.floor(copper % 100);
   const parts: string[] = [];
-  if (g) parts.push(`${g} gold`);
-  if (s) parts.push(`${s} silver`);
-  if (c || !parts.length) parts.push(`${c} copper`);
+  // deck CD1 P2: Classic writes money long-form and capitalised — "25 Silver 0 Copper."
+  if (g) parts.push(`${g} Gold`);
+  if (s) parts.push(`${s} Silver`);
+  if (c || !parts.length) parts.push(`${c} Copper`);
   return parts.join(', ');
 }
 
 /** Silver-only shorthand used in the "You receive:" line. */
 export function fmtSilver(copper: number): string {
-  if (copper <= 0) return '0 silver';
-  if (copper < 100) return `${copper} copper`;
-  if (copper < 10000) return `${(copper / 100).toFixed(0)} silver`;
-  return `${(copper / 10000).toFixed(1)} gold`;
+  if (copper <= 0) return '0 Silver';
+  if (copper < 100) return `${copper} Copper`;
+  if (copper < 10000) return `${(copper / 100).toFixed(0)} Silver`;
+  return `${(copper / 10000).toFixed(1)} Gold`;
 }
 
 /** Classic `<name>` / `<class>` / `<race>` template substitution. */
