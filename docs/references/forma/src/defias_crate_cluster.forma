@@ -3,7 +3,7 @@
 # + gold coin spill. Prop language follows the Elwynn camp shots
 # (docs/references/eastvale_camp.jpg): chunky hoop barrels, pale plank crates, a side-lying barrel.
 # Datum: origin = ground at the cluster centre, +Z up in forma (exports Y-up), +X = the side a
-# player walking the camp path sees first. Footprint ~2.4 x 2.0 m, tallest 1.05 m.
+# player walking the camp path sees first. Footprint 2.82 x 2.58 m, tallest 0.82 m.
 def rect2(a, b) = [(-a, -b), (a, -b), (a, b), (-a, b)]
 
 CRATE = (0.741, 0.620, 0.420)      # pale camp plank (matches the Vineyard crate tint)

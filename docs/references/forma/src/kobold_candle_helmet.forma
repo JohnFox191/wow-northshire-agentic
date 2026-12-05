@@ -1,0 +1,54 @@
+# FORMASPEC — Kobold candle-helmet camp lantern (Echo Ridge camp dressing)
+# Idea: the kobolds balance a candle on a scavenged hide helmet; here one is spiked to a
+# forked camp post so the candle keeps burning — a small warm light marker for the mine camp,
+# readable at 15 m thanks to the emissive flame.
+# Datum: origin = ground at the post base, +Z up in forma (exports Y-up). Height ~1.05 m.
+FUR = (0.541, 0.435, 0.302)        # PAL.koboldFur (cured hide helmet)
+FUR_D = (0.36, 0.28, 0.19)
+WOOD_D = (0.353, 0.204, 0.043)     # PAL.woodDark
+IRON = (0.30, 0.31, 0.33)
+WAX = (0.941, 0.902, 0.784)        # PAL.ivory
+FLAME = (1.0, 0.784, 0.353)         # PAL.sunTint-ish, emissive
+
+# ---------------------------------------------------------------- forked camp post + perch
+lantern_post = box(0.1, 0.1, 0.82, at=(0, 0, 0.41), rot=(0, 0, 7))
+  | add(box(0.08, 0.08, 0.3, at=(0.21, 0.03, 0.92), rot=(0, 26, 0)))
+  | add(box(0.08, 0.08, 0.28, at=(-0.2, 0.05, 0.9), rot=(0, -23, 0)))
+  | mat("kobold_post", color=WOOD_D, roughness=0.95)
+lantern_perch = box(0.42, 0.15, 0.07, at=(0.0, 0.0, 0.84), rot=(0, 0, 7))
+  | add(box(0.3, 0.14, 0.06, at=(0.0, 0.0, 0.62), rot=(0, 0, 26)))
+  | mat("kobold_post", color=WOOD_D, roughness=0.95)
+lantern_stone = box(0.26, 0.24, 0.1, at=(0.02, 0.03, 0.05), rot=(0, 0, 18))
+  | mat("kobold_stone", color=(0.357, 0.376, 0.376), roughness=0.95)
+
+# ---------------------------------------------------------------- hide helmet (the lamp bowl)
+_helmet = revolve([(0.0, 0.235), (0.12, 0.23), (0.175, 0.19), (0.19, 0.11), (0.2, 0.05), (0.225, 0.025), (0.0, 0.015)], segs=10)
+kobold_helmet = _helmet | move(0.0, 0.0, 0.875)
+  | mat("kobold_helmet", color=FUR, roughness=0.9)
+kobold_helmet_brim = cyl(0.23, 0.05, segs=10, at=(0.0, 0.0, 0.9))
+  | mat("kobold_helmet_dark", color=FUR_D, roughness=0.92)
+kobold_helmet_strap = box(0.4, 0.05, 0.045, at=(0.0, 0.09, 1.02), rot=(16, 0, 7))
+  | add(box(0.05, 0.3, 0.045, at=(0.14, 0.0, 1.03), rot=(0, -16, 7)))
+  | mat("kobold_helmet_dark", color=FUR_D, roughness=0.92)
+kobold_dents = box(0.08, 0.07, 0.05, at=(-0.1, 0.09, 1.06), rot=(0, 0, 30))
+  | add(box(0.07, 0.06, 0.045, at=(0.12, -0.07, 1.05), rot=(0, 0, -22)))
+  | mat("kobold_stone", color=(0.3, 0.32, 0.3), roughness=0.9)
+
+# ---------------------------------------------------------------- candle stub, wax drip, flame
+kobold_candle = cyl(0.05, 0.16, segs=8, at=(0.0, 0.0, 1.19))
+  | add(cyl(0.065, 0.04, segs=8, at=(0.0, 0.0, 1.12)))
+  | mat("kobold_wax", color=WAX, roughness=0.6)
+kobold_wax_drip = box(0.045, 0.04, 0.09, at=(0.046, 0.02, 1.15), rot=(0, 12, 0))
+  | add(box(0.04, 0.04, 0.06, at=(-0.038, 0.035, 1.16), rot=(0, -16, 0)))
+  | mat("kobold_wax", color=WAX, roughness=0.6)
+kobold_flame = cone(0.042, 0.005, 0.14, segs=6, at=(0.0, 0.0, 1.35))
+  | mat("kobold_flame", color=FLAME, emissive=(1.0, 0.62, 0.14), emissive_strength=2.6)
+kobold_wick = box(0.012, 0.012, 0.05, at=(0.0, 0.0, 1.29))
+  | mat("kobold_iron", color=IRON, roughness=0.6)
+
+# ---------------------------------------------------------------- spare candle + drippings on the ground
+kobold_spare = cyl(0.045, 0.12, segs=8, at=(0.28, 0.17, 0.16), rot=(90, 0, 24))
+  | add(cyl(0.043, 0.09, segs=8, at=(0.36, -0.1, 0.14), rot=(84, 0, -40)))
+  | mat("kobold_wax", color=WAX, roughness=0.6)
+kobold_iron_ring = cyl(0.09, 0.03, segs=10, at=(-0.22, 0.24, 0.02))
+  | mat("kobold_iron", color=IRON, metallic=0.7, roughness=0.5)
