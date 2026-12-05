@@ -41,7 +41,7 @@ def fmt(v, suf=""):
     return str(v)
 
 def row_cells(branch: str, sha: str, tele: dict | None, phase: str, role: str,
-              served_ok: bool, html_sha: str, clock: str) -> str:
+              served_ok: bool, html_sha: str, clock: str, held_flag: bool = False) -> str:
     p = (tele or {}).get(phase) or {}
     fail = p.get("failed")
     measured = (not fail) and p.get("frames", 0) > 5 and isinstance(p.get("pct_frames_over_250ms"), (int, float))
@@ -56,6 +56,8 @@ def row_cells(branch: str, sha: str, tele: dict | None, phase: str, role: str,
         verdict = "PASS" if g.get("pass") else "FAIL"
     else:
         verdict = "measured (cost row)"
+    if held_flag and role == "gate":
+        verdict = f"HELD — {verdict} withheld (floater-deletion regression, coordinator hold; fps informational only)"
     tier_label = dict((k, lab) for k, lab, _ in PHASES)[phase]
     settled = p.get("settled_tier")
     tier = f"{tier_label} → {settled}" if settled and phase == "adaptive" else tier_label
@@ -98,10 +100,17 @@ def main() -> int:
     ap.add_argument("--dest", required=True)
     ap.add_argument("--exclude", nargs="*", default=[],
                     help="wave/row names to omit from TABLE (e.g. superseded rows with stale sha labels)")
+    ap.add_argument("--sha-branch", default=None,
+                    help="extra {sha: branch} entries for shas measured before a branch moved on")
+    ap.add_argument("--held", nargs="*", default=[],
+                    help="branches whose verdict is withheld (held-regression), fps published informational")
     a = ap.parse_args()
     excluded = set(a.exclude or [])
+    held = set(a.held or [])
     build_set = json.loads(Path(a.build_set).read_text())
     sha_to_branch = {v: ("origin/main" if k == "main" else k) for k, v in build_set.items()}
+    if a.sha_branch:
+        sha_to_branch.update(json.loads(Path(a.sha_branch).read_text()))
     dest = Path(a.dest)
     header = ("| branch | sha | tier | renderScale | fps | p50 | p95 | worst | %>250ms | megapixels | verdict | artifact html-sha | clock (UTC) |\n"
               "|---|---|---|---|---|---|---|---|---|---|---|---|---|")
@@ -142,15 +151,15 @@ def main() -> int:
                 tele_phases = tele
             gate = (tele_phases.get("adaptive") or {})
             afps = gate.get("fps") if not gate.get("failed") else None
-            adaptive_fps[branch] = (afps if isinstance(afps, (int, float)) and served_ok else None, f"{wave}/{name}")
+            adaptive_fps[f"{branch}@{(sha or '?')[:12]}"] = (afps if isinstance(afps, (int, float)) and served_ok else None, f"{wave}/{name}")
             for key, _lab, role in PHASES:
                 if key == "locked_full_noland" and key not in tele_phases:
                     continue
-                lines.append("| " + row_cells(branch, sha, tele_phases, key, role, served_ok, html_sha, clock) + " |")
+                lines.append("| " + row_cells(branch, sha, tele_phases, key, role, served_ok, html_sha, clock, branch in held) + " |")
             line = attribution_line(tele_phases, served_ok)
             g = (tele_phases.get("adaptive") or {})
             gate_pass = bool((g.get("gate") or {}).get("pass"))
-            if line and not gate_pass:
+            if line and not gate_pass and branch not in held:
                 attribution.append(f"- `{branch}` @ `{sha[:12]}` (adaptive gate FAIL/UNMEASURABLE) — {line}")
             ab = tele_phases.get("landmark_pack_ab")
             if isinstance(ab, dict):
@@ -172,7 +181,7 @@ def main() -> int:
 
     # best/worst adaptive stills
     wave_dirs = {Path(w).name: Path(w) for w in a.waves}
-    measured = {b: v for b, v in adaptive_fps.items() if v[0] is not None}
+    measured = {b: v for b, v in adaptive_fps.items() if v[0] is not None and b.split("@")[0] not in held}
     stills = {"best": None, "worst": None}
     if measured:
         best = max(measured, key=lambda b: measured[b][0])
