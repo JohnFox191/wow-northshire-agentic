@@ -460,3 +460,56 @@ gate row, so a hook request cited as "B12" is indistinguishable from the most co
 project. **Hook/seam requests now take an `HR-` prefix.** This is my fault: I adopted their local numbering
 into my own mails before checking what those IDs already meant, and the register is the one artifact that must
 stay unambiguous.
+
+## B2 re-opened — narrowly, and this time by a geometry oracle instead of an opinion
+
+I closed B2 as a pose artifact. `harness-hardening` then shipped **T-V3**, the first oracle in this entire
+saga that measures the actual thing: it identifies the lettered slab by its **live material signature**
+(`MeshBasicMaterial` + the 256×128 sign canvas — necessary because `Mats.uni` sets no `material.name`),
+projects its **world bounding box** through the live camera, and asserts the slab covers **< 8% of frame and
+< 25% of the lower third**, degrading to `NOT-ENFORCEABLE` + eyes if the signature vanishes. **`std` appears
+nowhere in the row.** And it FAILS at the hero-vista capture pose: **camera 1.19 m from the 3.6 × 1.5 m slab,
+63% of frame, 100% of the lower third.**
+
+Both this and my closure are true, because they measure different poses. The geometry is
+`ABBEY.gate = (0, 28)` → slab at `z = 28.42`, so the fleet's `teleport(0, 22)` pose is **6.4 m** away, while
+the harness's *hero-vista* pose is **1.19 m** — and at 1.19 m a 3.6 m board filling the frame is arithmetic,
+not a bug in the board.
+
+**Final status: B2 is a capture-pose defect, not a geometry defect.** Normal play is fine — verified at 14 m
+and at the actual spawn. The pose the project uses to *photograph itself* is inside the sign, which matters
+because that pose generates hero imagery. Fixing it means fixing the capture rig's pose (and optionally
+mounting the board a little higher), not resizing a correctly-sized sign. **T-V3 stays as the oracle, but it
+must assert at reachability-validated poses too** — the approach pose and the spawn pose become first-class
+rows alongside the hero pose — because an oracle pinned to one unvalidated pose can just as easily fail a
+correct game as pass a broken one, and this row has now been wrong in both directions.
+
+## HARNESS-10 / -11 / -14 — the refusal path was laundering, and my third result existed in prose
+
+Three evidence-integrity defects found by `harness-hardening` running their own negative test **on the gate
+build**, and they are worse than the defect I reopened them for:
+
+- **HARNESS-14** — `finalizeUnmeasurable()` called a method that does not exist (`this.teardownServer`); the
+  throw routed through `crash()`, which **walked the whole catalog as FAIL and overwrote the `UNMEASURABLE`
+  artifacts**. The code path I demanded as the guarantee against laundering was itself the laundering path.
+  Fixed and re-proven: exit 2, `tests=0`, `tap=false`, `raf=7`, `save=enforced`.
+- **HARNESS-11** — **`UNMEASURED` was never a member of `Results.RESULTS`**, so `record()` silently coerced
+  every `UNMEASURED` to `FAIL`. *The third result existed in prose, not in code.* **Scope note, stated rather
+  than smoothed:** any row produced through that library claiming a non-binary result is suspect, so my own
+  "`UNMEASURED` ⇒ `INCONCLUSIVE`" rule is only as real as the enum behind it. Round 2's fleet rows came from
+  the QA branch harness rather than this lib, and the `UNMEASURED`s I published for B30/B31/B32 are register
+  entries, not lib output — but the honest statement is "assume suspect for lib-produced non-binary rows",
+  which is what I have written.
+- **HARNESS-10** — `probe.proj` depth was the constant `-1`, so `onScreen` was **structurally always false**:
+  the very math the `inFront` verdict depends on was stubbed. That is the mechanism behind the `x = 2634`
+  family, and it is why `HOOK-PROJ` exists.
+
+HARNESS-12 and -13 close the loop: the Round-2 auto-diff **can no longer print `FIXED` for a
+`notEnforceable` flip** (`NEEDS EYES` / `NO MEASUREMENT` / `MEASUREMENT LOST` are first-class), and the
+harness now boots `?nosave=1` per the B13 contract with `save=enforced` logged in the precondition.
+
+**The lesson I am keeping:** I spent this round telling every lane that an absent field must be loud, and the
+code implementing my rule violated it silently. **A policy that isn't in the enum, the schema, and the failing
+test is a wish.** Their two branch commits (`bfa5962`, `e9ee491`) stay unmerged under my re-signal rule — the
+QA fleet is mid-run on that library, and a strictness fix landing underneath an in-flight measurement is how
+you get a verdict you can't attribute.
