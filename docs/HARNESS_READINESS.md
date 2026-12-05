@@ -312,6 +312,33 @@ Legend: ✅ PASS · ❌ FAIL (game finding) · ⚠️ UNMEASURED/INCONCLUSIVE (h
   doubling bug explicitly. Round-2 diffs must not refile it from `harness_b*` screenshots — check
   `git cat-file -p <sha>:<file>` before filing anything from a lane frame.
 
+### The pixel oracles, falsified (tools/tests_visual_oracle.cjs — rule: a guard whose green was
+already spent is the component that most needs a negative test)
+
+T-V1/T-V4 had earned PASSes two rounds running and had never been shown to FIRE at the predicate
+level (the death sabotage proved the capture GATE, not the thresholds). Fix shape: the thresholds
+were EXTRACTED from the inline executors into shipped pure functions (`exposureDefect`,
+`b3BlackDefects` in tests_round1.cjs — single home for DARK_MEAN/FLAT_STD/voidblack floors), the
+graded rows now CALL them, and the falsifier drives the same shipped pipeline
+(`record.measureShotS4`: real σ/mean + the real voidblack recipe) over six labeled frames. Matrix
+green (exit 0): the B3 alive still and the revived combat frame stay silent under both predicates
+(the PASSes are the claims under test); the legacy-pose FAIL frame, the death-screen mine,
+synthetic xc:black and synthetic xc:gray50 all fire. Three numbers worth keeping: gray50 fires
+**only** on the σ floor (mean=50% is legal, σ=0 is not — the floor catches what mean cannot);
+xc:black fires all three floors; and the death screen's voidblack share is only 14 % (< the 25 %
+floor) because the overlay's own lettering brightens the centre — the mean floor is what catches
+it, which is proof the multi-floor redundancy is load-bearing, not decorative. Honest rough edges
+left untouched rather than silently renamed: a flat BRIGHT frame still carries the label
+"NEAR-BLACK" (right flag, wrong noun), and the anti-re-inlining wiring guard counts call-sites so
+a future executor that re-inlines the thresholds makes this test stop covering the graded path —
+which it will then say loudly instead of laundering. Adding two executor canaries (T-V1/T-V4 on
+an empty artifact must return a verdict, never throw) immediately caught a LATENT crash that had
+survived two full runs: T-V1's local `const missing = []` shadowed the module-level `missing()`
+verdict factory, so the all-frames-missing path would have thrown a TypeError wherever
+`measured.length === 0` — unreachable in shipped runs (some frame was always measured), proven
+broken the moment the canary exercised it. Fixed by renaming the array (`notCaptured`); the
+canary keeps it dead.
+
 **Game defects the harness legitimately caught** (load-independent evidence; screenshots in `playtests/harness_dry/`): abbey low-mass (T-B4, `02_abbey_facade.jpg`), quest-log missing Accept/Complete/Abandon (T-B6, `04_quest_log.jpg`), mine near-black (T-V1, `11_mine_entrance.jpg`), HUD text sub-11 px + nameplate contrast 0.5 (T-V2), hostile nameplate ivory not red (T-F6, `05_combat_kobold.jpg`), quest chat-line red not yellow (T-F8). Combat-count (T-C8/C9/E1) and cadence/clock (T-D1) and walk/FPS (T-C2/T-A3) are **load/environment** effects, reported as such.
 
 ## Count & spec↔code reconciliation

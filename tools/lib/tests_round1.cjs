@@ -896,39 +896,37 @@ const tests = {
       ['Echo Ridge mine entrance', SHOTS.mine],
       ['kobold combat', SHOTS.combat],
     ];
-    const DARK_MEAN = 0.15; // mean luminance < 15% = essentially black frame
-    const FLAT_STD = 12; // full-frame gray σ (0..255) < 12 = no scene content (flat/near-black)
-    const BLOWN_MEAN = 0.9; // mean > 90% AND low σ = a single over-bright surface filling frame
     const measured = [];
     const bad = [];
-    const missing = [];
+    const notCaptured = []; // NOTE: was `missing` — which SHADOWED the module-level missing() factory
     const deadish = []; // HARNESS-15: frames captured in death state are NO MEASUREMENT, not evidence
     for (const [label, name] of views) {
       const srec = h.shotByName(name);
       if (srec && srec.deadState) { deadish.push(`${label} (${name})`); continue; }
       const m = metricsOf(h, name);
       if (!m || !m.full) {
-        missing.push(label);
+        notCaptured.push(label);
         continue;
       }
       const sd = m.full.stddev;
       const mean = m.full.mean;
       const rec = `${label} (${name}): σ=${sd.toFixed(1)} mean=${(mean * 100).toFixed(0)}%`;
       measured.push(rec);
-      if (mean < DARK_MEAN || sd < FLAT_STD) bad.push(`NEAR-BLACK ${rec}`);
-      else if (mean > BLOWN_MEAN && sd < 22) bad.push(`BLOWN-OUT ${rec}`);
+      const defect = exposureDefect(mean, sd);
+      if (defect === 'NEAR-BLACK') bad.push(`NEAR-BLACK ${rec}`);
+      else if (defect === 'BLOWN-OUT') bad.push(`BLOWN-OUT ${rec}`);
     }
     if (!measured.length && deadish.length) {
       return { result: 'UNMEASURED', notEnforceable: true, expected: 'live (not death-state) viewpoint frames to grade exposure against', actual: `every graded viewpoint frame was captured in death state (#death-overlay dims on purpose): ${deadish.join(', ')}`, skipReason: 'NOT-ENFORCEABLE — death-state frames are not renderer evidence (HARNESS-15); require eyes or a clean re-capture', evidence: ['report.md §4'] };
     }
     if (!measured.length) {
-      return { ...missing('no viewpoint shot was measured', missing.join(', ') || 'no shots'), evidence: ['report.md §4'] };
+      return { ...missing('no viewpoint shot was measured', notCaptured.join(', ') || 'no shots'), evidence: ['report.md §4'] };
     }
     const worst = measured.slice().sort((a, b) => {
       const g = (s) => parseFloat(/σ=([\d.]+)/.exec(s)[1]);
       return g(a) - g(b);
     })[0];
-    const note = (missing.length ? ` (viewpoint shots not captured this run: ${missing.join(', ')})` : '')
+    const note = (notCaptured.length ? ` (viewpoint shots not captured this run: ${notCaptured.join(', ')})` : '')
       + (deadish.length ? ` (HARNESS-15 death-state frames excluded as NO MEASUREMENT: ${deadish.join(', ')})` : '');
     if (bad.length) {
       return {
@@ -1086,10 +1084,7 @@ const tests = {
     const pose = rec.uiState || {};
     const poseStr = `pose mine-portal-view teleport(8,-84)+face(8,-95): camera(${pose.camera && pose.camera.x},${pose.camera && pose.camera.z}) player(${pose.player && pose.player.x},${pose.player && pose.player.z}) camDist=${pose.camDist} pitch=${pose.camPitchDeg}° hp=${pose.hp}`;
     const vb = rec.metrics.colors && rec.metrics.colors.voidblack;
-    const vbFrac = vb != null ? vb / (900 * 500) : null;
-    const bad = [];
-    if (m.mean < 0.15 || m.stddev < 12) bad.push(`near-black: σ=${m.stddev.toFixed(1)} mean=${(m.mean * 100).toFixed(0)}%`);
-    if (vbFrac != null && vbFrac > 0.25) bad.push(`void-black ${(vbFrac * 100).toFixed(0)}% of centre region (${vb}px)`);
+    const bad = b3BlackDefects(m, vb);
     const actual = `${poseStr}; σ=${m.stddev.toFixed(1)} mean=${(m.mean * 100).toFixed(0)}% voidblack=${vb == null ? '?' : vb + 'px'}`;
     if (bad.length) return { result: 'FAIL', expected: 'alive-pose mine entrance: mean ≥ 15% and σ ≥ 12 and < 25% centre void-black', actual: `${actual} — ${bad.join('; ')}`, data: { pose, metrics: { sigma: m.stddev, mean: m.mean, voidblack: vb } }, evidence: [SHOTS.mineAlive], visualNote: 'B3 verdict: machine rules out the black hole; final readability = eyes on the still' };
     return { result: 'PASS', actual: `${actual} — not a black hole (B3 history: broken σ≈19 mean≈7%, both dead-screen "measurements" void); final readability call is eyes on the still`, data: { pose, metrics: { sigma: m.stddev, mean: m.mean, voidblack: vb } }, evidence: [SHOTS.mineAlive], visualNote: eyeball('B3: timbered portal + headframe + lamp must READ; σ alone cannot grade that') };
@@ -1288,4 +1283,31 @@ async function runTest(h, id, ctx = {}) {
   return h.results.record(id, { severity: meta[1], title: meta[2], atSec: +((Date.now() - h.startedAt) / 1000).toFixed(1), ...(patch || { result: 'UNMEASURED', actual: 'oracle returned nothing — no measurement', skipReason: 'oracle produced no result' }) });
 }
 
-module.exports = { CATALOG, tests, runTest, minimapAnalysis, zoomDelta, sameQuest, panelState, yellowish, rgbNear, channel, median };
+
+/* ── PIXEL-ORACLE PREDICATES as PURE SHIPPED FUNCTIONS ───────────────────────────────
+   Extracted from the inline executors so they can be FALSIFIED (tools/tests_visual_oracle.cjs
+   drives these exact functions against labeled stills — a guard whose green has already been
+   spent is the component that most needs a negative test; rule adopted 2026-12-05). The
+   graded rows call these; the negative test calls the same. Thresholds live HERE, once. */
+const DARK_MEAN = 0.15;   // mean luminance < 15% = essentially black frame
+const FLAT_STD = 12;      // full-frame gray σ (0..255) < 12 = no scene content (flat/near-black)
+const BLOWN_MEAN = 0.9;   // mean > 90% AND low σ = a single over-bright surface filling frame
+const VOIDBLACK_CROP_PX = 900 * 500; // the centre region the voidblack recipe crops (record.cjs)
+const VOIDBLACK_MAX_FRAC = 0.25;     // B31 floor: >= 25% of the centre within fuzz of #040404 = void
+
+/** T-V1 per-frame exposure defect name, or null. */
+function exposureDefect(mean, sd) {
+  if (mean < DARK_MEAN || sd < FLAT_STD) return 'NEAR-BLACK';
+  if (mean > BLOWN_MEAN && sd < 22) return 'BLOWN-OUT';
+  return null;
+}
+/** T-V4 B3 black-hole defects: list of human-readable reasons, empty = clean. */
+function b3BlackDefects(mFull, vbPx) {
+  const vbFrac = vbPx != null ? vbPx / VOIDBLACK_CROP_PX : null;
+  const bad = [];
+  if (mFull.mean < DARK_MEAN || mFull.stddev < FLAT_STD) bad.push(`near-black: σ=${mFull.stddev.toFixed(1)} mean=${(mFull.mean * 100).toFixed(0)}%`);
+  if (vbFrac != null && vbFrac > VOIDBLACK_MAX_FRAC) bad.push(`void-black ${(vbFrac * 100).toFixed(0)}% of centre region (${vbPx}px)`);
+  return bad;
+}
+
+module.exports = { CATALOG, tests, runTest, minimapAnalysis, zoomDelta, sameQuest, panelState, yellowish, rgbNear, channel, median, exposureDefect, b3BlackDefects };
