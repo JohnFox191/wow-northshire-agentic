@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- L3G MEASUREMENT HARNESS — scratch page. Verbatim copy of index.html with ONE change:
+     the module script points at tools/forma/measure/entry.ts instead of /src/main.ts, so the
+     shipped page is never touched. Do not add anything else here. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Northshire Valley — L3G scene measure</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; padding: 0; overflow: hidden; background: #1a1410; width: 100%; height: 100%; }
+      #game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="ui-root">
+      <div id="floaters"></div>
+      <div id="markers"></div>
+      <div id="nameplates"></div>
+      <div id="hud">
+        <div id="player-frame"></div>
+        <div id="target-frame"></div>
+        <div id="buff-row"></div>
+        <div id="minimap-wrap"><canvas id="minimap" width="150" height="150"></canvas><div id="zone-label">Elwynn forest</div></div>
+        <div id="quest-tracker"></div>
+        <div id="chat-log"></div>
+        <div id="action-bars"></div>
+        <div id="xp-bar"></div>
+        <div id="bag-bar"></div>
+      </div>
+      <div id="quest-log" class="panel hidden"></div>
+      <div id="dialogue" class="panel hidden"></div>
+      <div id="tooltip" class="hidden"></div>
+      <div id="bigmap" class="panel hidden"></div>
+      <div id="levelup-fx" class="hidden"></div>
+      <div id="screen-flash"></div>
+      <div id="boot-card"></div>
+    </div>
+    <script type="module" src="/tools/forma/measure/entry.ts"></script>
+  </body>
+</html>

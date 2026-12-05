@@ -1,0 +1,318 @@
+# =====================================================================
+# KOBOLD CAMP PACK — kobold_camp_pack.forma   (forma 0.4.5)
+# Camp cluster: 2 ragged lean-to shanty tents + campfire ring +
+# leaning CANDLE RACK ("You no take candle!") + tipped barred cage +
+# stolen barrel & loot sack + dead grass tufts.
+#
+# Forma space is Z-UP metres. glTF export maps X->X, Z->Y, Y->-Z, so
+# the presentation FRONT is -Y in this file (= glTF local +Z).
+# Datum z = 0 is ground (nothing pokes below). Front (-Y) = campfire.
+# Footprint 5.8 x 4.6 (budget 6.0 x 5.0). <= 1200 tris, 8 mats.
+#
+# Palette (repo tokens, sRGB/255):
+#   kob_canvas_ochre #8a7a4a · kob_canvas_moss #6b6b4a · kob_patch #7a4a3a
+#   kob_wood #5A340B · kob_stone #8a929a · kob_char #33302c
+#   kob_wax #e8dfc0 · kob_flame (emissive)
+# =====================================================================
+
+FX = 0            # campfire centre X
+FY = -1.65        # campfire centre Y (front side)
+
+# ---------------------------------------------------------------
+# TENT A — hero shanty, dirty ochre canvas, pointy mismatched patch.
+# Asymmetric A-frame (long shallow front slope, short steep back)
+# = ramshackle lean-to. Built at local origin, yawed, then parked.
+# ---------------------------------------------------------------
+TXA = -1.50
+TYA = 0.85
+YAWA = -8
+wAF = 0.84                  # front (toward campfire) half-depth
+wAB = 0.60                  # back half-depth
+hA = 1.28                   # ridge height
+LA = 2.05                   # ridge length
+thAF = atan2(hA, wAF)                    # radians, front slope
+thAB = atan2(hA, wAB)
+slAF = sqrt(wAF*wAF + hA*hA)
+slAB = sqrt(wAB*wAB + hA*hA)
+
+kA_slopeF = box(LA, slAF + 0.02, 0.05) | rot(thAF * 180 / pi, 0, 0)
+  | move(0, -wAF/2, hA/2) | align_z0(0)
+  | rot(0, 0, YAWA) | move(TXA, TYA, 0)
+  | mat("kob_canvas_ochre", color=(0.541, 0.478, 0.290))
+
+kA_slopeB = box(LA + 0.08, slAB + 0.02, 0.05) | rot(-thAB * 180 / pi, 0, 0)
+  | move(0.03, wAB/2, hA/2) | align_z0(0)
+  | rot(0, 0, YAWA) | move(TXA, TYA, 0)
+  | mat("kob_canvas_ochre", color=(0.541, 0.478, 0.290))
+
+# ragged hem flaps: torn canvas hanging proud of the front eave
+kA_flap1 = box(0.62, 0.04, 0.40) | rot(thAF * 180 / pi + 20, 0, 4) | move(-0.52, -wAF + 0.02, 0.10)
+  | align_z0(0) | rot(0, 0, YAWA) | move(TXA, TYA, 0)
+  | mat("kob_canvas_ochre", color=(0.541, 0.478, 0.290))
+
+kA_flap2 = box(0.40, 0.04, 0.26) | rot(thAF * 180 / pi + 34, 0, -7) | move(0.70, -wAF + 0.06, 0.06)
+  | align_z0(0) | rot(0, 0, YAWA) | move(TXA, TYA, 0)
+  | mat("kob_canvas_ochre", color=(0.541, 0.478, 0.290))
+
+# gable ends in moss canvas (uneven apex = warped frame)
+kA_gableL = extrude2d([(-wAF + 0.07, 0.03), (wAB - 0.06, 0.03), (0.06, hA - 0.05)], 0, 0.05)
+  | rot(90, 0, 0) | rot(0, 0, 90) | move(-LA/2 + 0.03, 0, 0)
+  | rot(0, 0, YAWA) | move(TXA, TYA, 0)
+  | mat("kob_canvas_moss", color=(0.420, 0.420, 0.290))
+
+kA_gableR = extrude2d([(-wAF + 0.08, 0.03), (wAB - 0.05, 0.03), (-0.05, hA - 0.16)], 0, 0.05)
+  | rot(90, 0, 0) | rot(0, 0, 90) | move(LA/2 - 0.08, 0, 0)
+  | rot(0, 0, YAWA) | move(TXA, TYA, 0)
+  | mat("kob_canvas_moss", color=(0.420, 0.420, 0.290))
+
+# POINTY MISMATCHED PATCH, thick enough to proud of the front slope
+tA_pt = 0.28
+kA_patch = extrude2d([(0, 0), (0.62, 0.06), (0.24, 0.60)], -0.07, 0.07)
+  | rot(thAF * 180 / pi, 0, 0) | move(0.22, -wAF * (1 - tA_pt) + 0.03, hA * tA_pt + 0.03)
+  | rot(0, 0, YAWA) | move(TXA, TYA, 0)
+  | mat("kob_patch", color=(0.478, 0.290, 0.227))
+
+# warped ridge: two poles with a kink where they meet
+kA_ridge1 = cyl(0.055, 1.05, segs=5, axis=x) | move(-0.50, 0.03, hA + 0.04)
+  | rot(0, 0, YAWA) | move(TXA, TYA, 0)
+  | mat("kob_wood", color=(0.353, 0.204, 0.043))
+
+kA_ridge2 = cyl(0.05, 1.05, segs=5, axis=x) | rot(0, 0, 4) | move(0.52, -0.03, hA - 0.05)
+  | rot(0, 0, YAWA) | move(TXA, TYA, 0)
+  | mat("kob_wood", color=(0.353, 0.204, 0.043))
+
+# bent A-frame legs at the gables: two straight segs each, kinked,
+# running from the front eave corner up to the ridge end.
+kA_poleL1 = cyl(0.05, 0.78, segs=5, z0=0) | rot(-28, 0, 0) | move(-1.03, -wAF, 0)
+  | rot(0, 0, YAWA) | move(TXA, TYA, 0)
+  | align_z0(0)
+  | mat("kob_wood", color=(0.353, 0.204, 0.043))
+kA_poleL2 = cyl(0.045, 0.85, segs=5, z0=0) | rot(-38, 0, 0) | move(-1.03, -wAF + 0.351, 0.663)
+  | rot(0, 0, YAWA) | move(TXA, TYA, 0)
+  | mat("kob_wood", color=(0.353, 0.204, 0.043))
+
+kA_poleR1 = cyl(0.05, 0.78, segs=5, z0=0) | rot(-25, 0, 0) | move(1.08, -wAF + 0.05, 0)
+  | rot(0, 0, YAWA) | move(TXA, TYA, 0)
+  | align_z0(0)
+  | mat("kob_wood", color=(0.353, 0.204, 0.043))
+kA_poleR2 = cyl(0.045, 0.88, segs=5, z0=0) | rot(-42, 0, 0) | move(1.08, -wAF + 0.360, 0.680)
+  | rot(0, 0, YAWA) | move(TXA, TYA, 0)
+  | mat("kob_wood", color=(0.353, 0.204, 0.043))
+
+# ---------------------------------------------------------------
+# TENT B — smaller moss shanty, LEANING (asymmetric frame + 3 deg
+# tilt about a hinge on the front eave, rear propped by a stick)
+# ---------------------------------------------------------------
+TXB = 1.62
+TYB = 0.95
+YAWB = 14
+wBF = 0.76
+wBB = 0.48
+hB = 1.06
+LB = 1.72
+LEANB = 3                    # deg; hinge line sits forward of every part
+HB = wBF + 0.25              # hinge offset (front of footprint) -> nothing sinks
+thBF = atan2(hB, wBF)
+thBB = atan2(hB, wBB)
+slBF = sqrt(wBF*wBF + hB*hB)
+slBB = sqrt(wBB*wBB + hB*hB)
+
+kB_slopeF = box(LB, slBF + 0.02, 0.05) | rot(thBF * 180 / pi, 0, 0) | move(0, -wBF/2, hB/2)
+  | align_z0(0) | move(0, HB, 0) | rot(LEANB, 0, YAWB) | move(0, -HB, 0) | move(TXB, TYB, 0)
+  | mat("kob_canvas_moss", color=(0.420, 0.420, 0.290))
+
+kB_slopeB = box(LB + 0.05, slBB + 0.16, 0.05) | rot(-thBB * 180 / pi, 0, 0) | move(-0.02, wBB/2 + 0.07, hB/2)
+  | align_z0(0) | move(0, HB, 0) | rot(LEANB, 0, YAWB) | move(0, -HB, 0) | move(TXB, TYB, 0)
+  | mat("kob_canvas_moss", color=(0.420, 0.420, 0.290))
+
+kB_gableL = extrude2d([(-wBF + 0.06, 0.03), (wBB - 0.05, 0.03), (0.04, hB - 0.04)], 0, 0.05)
+  | rot(90, 0, 0) | rot(0, 0, 90) | move(-LB/2 + 0.02, 0, 0)
+  | move(0, HB, 0) | rot(LEANB, 0, YAWB) | move(0, -HB, 0) | move(TXB, TYB, 0)
+  | mat("kob_canvas_ochre", color=(0.541, 0.478, 0.290))
+
+kB_gableR = extrude2d([(-wBF + 0.07, 0.03), (wBB - 0.05, 0.03), (-0.05, hB - 0.15)], 0, 0.05)
+  | rot(90, 0, 0) | rot(0, 0, 90) | move(LB/2 - 0.07, 0, 0)
+  | move(0, HB, 0) | rot(LEANB, 0, YAWB) | move(0, -HB, 0) | move(TXB, TYB, 0)
+  | mat("kob_canvas_ochre", color=(0.541, 0.478, 0.290))
+
+kB_ridge = cyl(0.05, 1.80, segs=5, axis=x) | rot(0, 0, -3) | move(0, 0.02, hB + 0.03)
+  | move(0, HB, 0) | rot(LEANB, 0, YAWB) | move(0, -HB, 0) | move(TXB, TYB, 0)
+  | mat("kob_wood", color=(0.353, 0.204, 0.043))
+
+# warped A-frame legs at both gables (one bent, one straight)
+kB_legL = cyl(0.048, slBF + 0.08, segs=5, z0=0) | rot(-thBF * 180 / pi, 0, 0) | move(-LB/2 - 0.04, -wBF, 0)
+  | move(0, HB, 0) | rot(LEANB, 0, YAWB) | move(0, -HB, 0) | move(TXB, TYB, 0)
+  | align_z0(0)
+  | mat("kob_wood", color=(0.353, 0.204, 0.043))
+kB_legR1 = cyl(0.048, 0.74, segs=5, z0=0) | rot(-26, 0, 0) | move(LB/2 + 0.03, -wBF + 0.03, 0)
+  | move(0, HB, 0) | rot(LEANB, 0, YAWB) | move(0, -HB, 0) | move(TXB, TYB, 0)
+  | align_z0(0)
+  | mat("kob_wood", color=(0.353, 0.204, 0.043))
+kB_legR2 = cyl(0.044, 0.72, segs=5, z0=0) | rot(-44, 0, 0) | move(LB/2 + 0.03, -wBF + 0.37, 0.59)
+  | move(0, HB, 0) | rot(LEANB, 0, YAWB) | move(0, -HB, 0) | move(TXB, TYB, 0)
+  | mat("kob_wood", color=(0.353, 0.204, 0.043))
+
+# stick wedged under the sagging rear eave
+kB_prop = cyl(0.055, 1.10, segs=5, z0=0) | rot(17, 0, 0) | align_z0(0)
+  | move(0.15, wBB + 0.02, 0)
+  | move(0, HB, 0) | rot(LEANB, 0, YAWB) | move(0, -HB, 0) | move(TXB, TYB, 0)
+  | align_z0(0)
+  | mat("kob_wood", color=(0.353, 0.204, 0.043))
+
+kB_flap = box(0.46, 0.04, 0.34) | rot(thBF * 180 / pi + 26, 0, -6) | move(0.28, -wBF + 0.04, 0.08)
+  | align_z0(0) | move(0, HB, 0) | rot(LEANB, 0, YAWB) | move(0, -HB, 0) | move(TXB, TYB, 0)
+  | mat("kob_canvas_moss", color=(0.420, 0.420, 0.290))
+
+# ---------------------------------------------------------------
+# CAMPFIRE RING — ash disc + 7 stone chunks + 3 charred logs + flame
+# ---------------------------------------------------------------
+kf_ash = cyl(0.55, 0.07, segs=8, at=(FX, FY, 0.035))
+  | mat("kob_char", color=(0.270, 0.251, 0.227))
+
+_stone = box(0.25, 0.21, 0.17) | mat("kob_stone", color=(0.541, 0.573, 0.604))
+kf_stones = inst(_stone,
+  at=[(FX + 0.56, FY + 0.02, 0.115), (FX + 0.44, FY + 0.35, 0.112), (FX + 0.08, FY + 0.55, 0.120),
+      (FX - 0.34, FY + 0.44, 0.114), (FX - 0.56, FY + 0.06, 0.118), (FX - 0.42, FY - 0.34, 0.112),
+      (FX + 0.05, FY - 0.56, 0.116)],
+  rot=[(4, 6, 8), (-5, 3, 52), (3, -4, 88), (6, 5, 130), (-4, -6, 165), (5, 4, 210), (-3, 5, 300)])
+
+_log = cyl(0.088, 0.80, segs=5, axis=x) | mat("kob_char", color=(0.270, 0.251, 0.227))
+kf_logs = inst(_log,
+  at=[(FX + 0.18, FY - 0.07, 0.165), (FX - 0.14, FY + 0.16, 0.155), (FX + 0.02, FY + 0.22, 0.235)],
+  rot=[(0, 6, 16), (0, -8, 122), (7, 0, 252)])
+
+# fire that reads OVER the stone ring from 15 m: fat main flame +
+# two lean-to tongues, all sharing the kobold emissive recipe.
+kf_flame = cone(0.20, 0.0, 0.62, segs=6, z0=0.10) | move(FX, FY, 0)
+  | mat("kob_flame", color=(1, 0.8, 0.4), emissive=(1, 0.75, 0.35), emissive_strength=2.0)
+
+kf_flame2 = cone(0.15, 0.0, 0.50, segs=5, z0=0.09) | rot(0, 15, 0) | move(FX + 0.21, FY - 0.12, 0)
+  | mat("kob_flame", color=(1, 0.8, 0.4), emissive=(1, 0.75, 0.35), emissive_strength=2.0)
+
+kf_flame3 = cone(0.10, 0.0, 0.34, segs=4, z0=0.09) | rot(-11, 0, 0) | move(FX - 0.19, FY + 0.13, 0)
+  | mat("kob_flame", color=(1, 0.8, 0.4), emissive=(1, 0.75, 0.35), emissive_strength=2.0)
+
+# ---------------------------------------------------------------
+# CANDLE RACK — the signature bit ("You no take candle!"). Leaning
+# stolen post + footstone + a WIDE 0.62 m cross-arm carrying 4 candles
+# shoulder to shoulder so the lit cluster reads as a MASS at 512 px,
+# a short lower arm, and one candle fallen in the dirt — still lit.
+# Candle bases >= 1.58 m, flames 1.86 .. 2.2 m.
+# ---------------------------------------------------------------
+RX = 2.02
+RY = -1.20
+
+kr_post = cyl(0.072, 1.95, segs=5, z0=0) | rot(5, -5, 0) | align_z0(0) | move(RX, RY, 0)
+  | mat("kob_wood", color=(0.353, 0.204, 0.043))
+
+kr_foot = box(0.34, 0.32, 0.17) | rot(3, -4, 22) | move(RX, RY, 0.095)
+  | align_z0(0)
+  | mat("kob_stone", color=(0.541, 0.573, 0.604))
+
+# wide cross-arm (0.62 m span) + short lower arm (0.46 m)
+kr_arm = cyl(0.052, 0.62, segs=6, axis=x) | rot(0, 0, 6) | move(RX + 0.02, RY + 0.01, 1.62)
+  | mat("kob_wood", color=(0.353, 0.204, 0.043))
+kr_arm2 = cyl(0.046, 0.46, segs=5, axis=x) | rot(0, 0, -12) | move(RX - 0.03, RY - 0.02, 1.34)
+  | mat("kob_wood", color=(0.353, 0.204, 0.043))
+# 4 stolen candles packed along the arm + 1 fallen (still burning)
+_cand = cyl(0.065, 0.32, segs=6, z0=0) | mat("kob_wax", color=(0.910, 0.875, 0.753))
+kr_candles = inst(_cand,
+  at=[(RX - 0.26, RY + 0.03, 1.59), (RX - 0.07, RY + 0.04, 1.61), (RX + 0.13, RY + 0.02, 1.59),
+      (RX + 0.28, RY - 0.01, 1.60), (RX + 0.42, RY - 0.30, 0.065)],
+  rot=[(6, -6, 4), (6, -6, -7), (6, -6, 9), (6, -6, -3), (84, 0, 38)])
+
+_flk = cone(0.105, 0.0, 0.24, segs=5, z0=0) | mat("kob_flame", color=(1, 0.8, 0.4), emissive=(1, 0.75, 0.35), emissive_strength=2.0)
+kr_flames = inst(_flk,
+  at=[(RX - 0.29, RY, 1.87), (RX - 0.10, RY + 0.01, 1.89), (RX + 0.10, RY - 0.01, 1.87),
+      (RX + 0.25, RY - 0.04, 1.88), (RX + 0.17, RY - 0.50, 0.085)],
+  rot=[(0, 8, 0), (0, -6, 0), (0, 10, 0), (0, -12, 0), (0, 6, 0)])
+
+# ---------------------------------------------------------------
+# WOOD CAGE — barred 0.92 x 1.12 x 1.18 kobold cage TIPPED over onto
+# its side in the grass (frame tipped by rot=(88, 0, 22) off vertical)
+# with its barred door panel swung open and lying in front of it.
+# Instance positions are the standing frame's local points pushed
+# through that same rotation, so the cage is one rigid tipped body.
+# ---------------------------------------------------------------
+# barred frame tipped onto its side: every member carries the same
+# rot=(88, 0, 22), positions are the standing frame pushed through it.
+_cbase = box(0.816, 0.960, 0.048) | mat("kob_wood", color=(0.353, 0.204, 0.043))
+kc_base = inst(_cbase,
+  at=[(-2.041, -1.272, 0.501)],
+  rot=[(88, 0, 22)])
+
+_cpost = box(0.072, 0.072, 0.960) | mat("kob_wood", color=(0.353, 0.204, 0.043))
+kc_post = inst(_cpost,
+  at=[(-2.198, -1.844, 0.077),
+      (-2.210, -1.815, 0.956),
+      (-1.531, -1.574, 0.077),
+      (-1.542, -1.546, 0.956)],
+  rot=[(88, 0, 22)])
+
+_crx = box(0.784, 0.072, 0.072) | mat("kob_wood", color=(0.353, 0.204, 0.043))
+kc_railX = inst(_crx,
+  at=[(-2.029, -1.301, 0.061),
+      (-1.697, -2.124, 0.092),
+      (-2.041, -1.273, 0.941),
+      (-1.708, -2.096, 0.972)],
+  rot=[(88, 0, 22)])
+
+_cry = box(0.072, 0.944, 0.072) | mat("kob_wood", color=(0.353, 0.204, 0.043))
+kc_railY = inst(_cry,
+  at=[(-2.369, -1.422, 0.501),
+      (-2.036, -2.245, 0.532),
+      (-1.701, -1.152, 0.501),
+      (-1.369, -1.975, 0.532)],
+  rot=[(88, 0, 22)])
+
+_cbar = box(0.044, 0.044, 0.848) | mat("kob_wood", color=(0.353, 0.204, 0.043))
+kc_bar = inst(_cbar,
+  at=[(-2.043, -1.781, 0.077),
+      (-1.865, -1.709, 0.077),
+      (-1.687, -1.637, 0.077),
+      (-1.995, -1.728, 0.956),
+      (-1.757, -1.633, 0.956)],
+  rot=[(88, 0, 22)])
+
+_cbarS = box(0.044, 0.044, 0.848) | mat("kob_wood", color=(0.353, 0.204, 0.043))
+kc_barS = inst(_cbarS,
+  at=[(-2.204, -1.830, 0.516),
+      (-1.537, -1.560, 0.516)],
+  rot=[(88, 0, 22)])
+# barred door panel, hinged open, lying flat in the grass in front
+kc_doorRail1 = box(0.56, 0.05, 0.05) | rot(0, 4, 22) | move(-2.26, -2.06, 0.075)
+  | mat("kob_wood", color=(0.353, 0.204, 0.043))
+kc_doorRail2 = box(0.56, 0.05, 0.05) | rot(0, -3, 19) | move(-2.22, -2.50, 0.075)
+  | mat("kob_wood", color=(0.353, 0.204, 0.043))
+_doorBar = box(0.05, 0.05, 0.46) | mat("kob_wood", color=(0.353, 0.204, 0.043))
+kc_doorBars = inst(_doorBar,
+  at=[(-2.36, -2.28, 0.085), (-2.18, -2.32, 0.085), (-2.00, -2.36, 0.085)],
+  rot=[(84, 0, 22), (84, 0, 17), (84, 0, 26)])
+
+# ---------------------------------------------------------------
+# STOLEN LOOT — one barrel + one loot sack dumped by tent A
+# ---------------------------------------------------------------
+kl_barrel = cyl(0.25, 0.68, segs=8, z0=0) | move(-0.42, -0.52, 0)
+  | mat("kob_wood", color=(0.353, 0.204, 0.043))
+kl_hoop1 = cyl(0.275, 0.10, segs=8, z0=0.07) | move(-0.42, -0.52, 0)
+  | mat("kob_char", color=(0.270, 0.251, 0.227))
+kl_hoop2 = cyl(0.275, 0.10, segs=8, z0=0.50) | move(-0.42, -0.52, 0)
+  | mat("kob_char", color=(0.270, 0.251, 0.227))
+
+kl_sack = cone(0.27, 0.16, 0.56, segs=6, z0=0) | rot(5, 7, 18) | align_z0(0) | move(0.92, -0.92, 0)
+  | mat("kob_canvas_moss", color=(0.420, 0.420, 0.290))
+kl_sackTie = box(0.26, 0.11, 0.08) | rot(5, 7, 18) | move(0.92, -0.92, 0.57)
+  | mat("kob_wood", color=(0.353, 0.204, 0.043))
+
+# ---------------------------------------------------------------
+# DEAD GRASS TUFTS around the camp
+# ---------------------------------------------------------------
+CX = -2.05        # cluster anchor for the grass scattered round the cage
+CY = -1.20
+_tuft = cone(0.06, 0.0, 0.36, segs=3, z0=0) | mat("kob_canvas_moss", color=(0.420, 0.420, 0.290))
+kg_tufts = inst(_tuft,
+  at=[(CX - 0.72, CY - 0.35, 0.02), (CX + 0.66, CY - 0.55, 0.02), (CX - 0.30, CY + 0.80, 0.02),
+      (RX + 0.42, RY - 0.45, 0.02), (RX - 0.55, RY + 0.35, 0.02), (FX + 0.88, FY + 0.30, 0.02),
+      (FX - 0.82, FY - 0.25, 0.02), (0.60, -2.02, 0.02)],
+  rot=[(0, 14, 10), (0, -16, 40), (0, 11, 70), (0, -13, 100), (0, 15, 140), (0, -11, 200),
+        (0, 13, 250), (0, -15, 300)])

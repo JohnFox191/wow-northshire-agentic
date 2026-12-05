@@ -1,0 +1,160 @@
+# =====================================================================
+# DEFIAC CAMP — defias_camp.forma  (forma 0.4.5)
+# Defias Brotherhood hideout in the vineyards east of Northshire
+# (lore LORE sec.2: Garrick Padfoot's shack E of the vineyards; quest
+# flavour = the SHARPENED STAKE / vineyard crates).
+# Parts: patched slant tent on a plank ridge with a LOW OPENING and a
+# bedroll outside, one stout hooped barrel, one sharpened ash stake
+# driven in at an angle in front, one vineyard crate, and a 3 m
+# BANNER POLE with a tattered RED banner (the 200 m read).
+#
+# Forma space is Z-UP metres. glTF export maps X->X, Z->Y, Y->-Z, so
+# the presentation FRONT is -Y here (= glTF local +Z): tent opening +
+# stake side. Datum z = 0 = ground. Footprint 4.3 x 3.3 (budget 4.6x3.6).
+# <= 900 tris, 8 materials.
+#
+# Palette (repo tokens, sRGB/255):
+#   defias_canvas #6a5a42 · defias_canvasLight #8a7a5a · defias_wood #8a5a2b
+#   defias_woodLight #a08050 · defias_iron #6B6F74 · defias_red #A83232
+#   defias_dark #4a3a2c · defias_grass #4f6b34
+# =====================================================================
+
+# ---------------------------------------------------------------
+# SLANT TENT — patched canvas on a plank ridge. The front slope is a
+# single canvas sheet hinged up at the ridge, so a low dark opening
+# runs under the front eave (facing +Z in glTF), with a flap rolled
+# to one side of it.
+# ---------------------------------------------------------------
+TX = -0.10
+TY = 0.52
+YAW = -6
+wF = 0.80                    # front half-depth
+wB = 0.60                    # back half-depth
+hT = 1.12                    # ridge height
+LT = 2.15                    # ridge length
+OPEN = 0.32                  # height of the low opening at the front eave
+thF = atan2(hT, wF)
+thB = atan2(hT, wB)
+slF = sqrt(wF*wF + hT*hT)
+slB = sqrt(wB*wB + hT*hT)
+
+dT_slopeB = box(LT, slB + 0.02, 0.05) | rot(-thB * 180 / pi, 0, 0) | move(0, wB/2, hT/2)
+  | align_z0(0) | rot(0, 0, YAW) | move(TX, TY, 0)
+  | mat("defias_canvas", color=(0.416, 0.353, 0.259))
+
+# front sheet: from t=OPEN fraction up the front slope, lapped over the ridge
+_F0 = OPEN / hT
+_Cz = hT * _F0 + (1.02 / 2) * sin(thF)
+_Cy = -wF * (1 - _F0) + (1.02 / 2) * cos(thF)
+dT_slopeF = box(LT + 0.04, 1.02, 0.05) | rot(thF * 180 / pi, 0, 0) | move(-0.02, _Cy, _Cz)
+  | rot(0, 0, YAW) | move(TX, TY, 0)
+  | mat("defias_canvas", color=(0.416, 0.353, 0.259))
+
+# dark interior seen through the low opening
+dT_inner = box(LT - 0.10, 0.05, 0.44) | rot(thF * 180 / pi - 18, 0, 0)
+  | move(0.02, -wF * 0.66, 0.19) | align_z0(0)
+  | rot(0, 0, YAW) | move(TX, TY, 0)
+  | mat("defias_dark", color=(0.290, 0.227, 0.173))
+
+# flap hung over the left half of the opening
+dT_flap = box(0.56, 0.04, 0.46) | rot(0, 0, -5) | move(-0.52, -wF + 0.06, 0.23)
+  | align_z0(0) | rot(0, 0, YAW) | move(TX, TY, 0)
+  | mat("defias_canvas", color=(0.416, 0.353, 0.259))
+
+# gable ends
+dT_gableL = extrude2d([(-wF + 0.07, 0.03), (wB - 0.06, 0.03), (0.05, hT - 0.05)], 0, 0.05)
+  | rot(90, 0, 0) | rot(0, 0, 90) | move(-LT/2 + 0.03, 0, 0)
+  | rot(0, 0, YAW) | move(TX, TY, 0)
+  | mat("defias_canvas", color=(0.416, 0.353, 0.259))
+
+dT_gableR = extrude2d([(-wF + 0.08, 0.03), (wB - 0.05, 0.03), (-0.04, hT - 0.14)], 0, 0.05)
+  | rot(90, 0, 0) | rot(0, 0, 90) | move(LT/2 - 0.08, 0, 0)
+  | rot(0, 0, YAW) | move(TX, TY, 0)
+  | mat("defias_canvas", color=(0.416, 0.353, 0.259))
+
+# PLANK RIDGE: two boards lapped along the ridge
+dT_ridge1 = box(1.12, 0.26, 0.065) | rot(0, 0, 1) | move(-0.52, 0.02, hT + 0.05)
+  | rot(0, 0, YAW) | move(TX, TY, 0)
+  | mat("defias_wood", color=(0.541, 0.353, 0.169))
+dT_ridge2 = box(1.10, 0.24, 0.065) | rot(0, 0, -3) | move(0.55, -0.02, hT + 0.03)
+  | rot(0, 0, YAW) | move(TX, TY, 0)
+  | mat("defias_wood", color=(0.541, 0.353, 0.169))
+
+# PATCHED canvas: mismatched lighter patch stitched on the back slope
+dT_patch = box(0.56, 0.045, 0.46) | rot(-thB * 180 / pi, 0, 5)
+  | move(-0.44, wB * 0.46, hT * 0.54)
+  | rot(0, 0, YAW) | move(TX, TY, 0)
+  | mat("defias_canvasLight", color=(0.541, 0.478, 0.353))
+
+# corner frame poles past both gables
+dT_poleL = cyl(0.05, slF + 0.12, segs=5, z0=0) | rot(thF * 180 / pi - 90, 0, 0)
+  | move(-LT/2 - 0.04, -wF, 0) | align_z0(0) | rot(0, 0, YAW) | move(TX, TY, 0)
+  | mat("defias_wood", color=(0.541, 0.353, 0.169))
+dT_poleR = cyl(0.05, slB + 0.10, segs=5, z0=0) | rot(90 - thB * 180 / pi, 0, 0)
+  | move(LT/2 + 0.04, wB, 0) | align_z0(0) | rot(0, 0, YAW) | move(TX, TY, 0)
+  | mat("defias_wood", color=(0.541, 0.353, 0.169))
+
+# bedroll outside the opening
+dT_bedroll = cyl(0.13, 0.80, segs=6, axis=x) | rot(0, 0, 9) | move(0.66, -wF - 0.26, 0.13)
+  | align_z0(0) | rot(0, 0, YAW) | move(TX, TY, 0)
+  | mat("defias_dark", color=(0.290, 0.227, 0.173))
+dT_bedStrap = box(0.11, 0.31, 0.05) | rot(0, 0, 9) | move(0.60, -wF - 0.26, 0.27)
+  | rot(0, 0, YAW) | move(TX, TY, 0)
+  | mat("defias_canvasLight", color=(0.541, 0.478, 0.353))
+
+# ---------------------------------------------------------------
+# STOUT BARREL — staves (octagon) + two iron hoops
+# ---------------------------------------------------------------
+dBarrel = cyl(0.26, 0.74, segs=8, z0=0) | move(1.44, -0.52, 0)
+  | mat("defias_wood", color=(0.541, 0.353, 0.169))
+dBarrelHoop1 = cyl(0.286, 0.11, segs=8, z0=0.09) | move(1.44, -0.52, 0)
+  | mat("defias_iron", color=(0.420, 0.435, 0.455))
+dBarrelHoop2 = cyl(0.286, 0.11, segs=8, z0=0.54) | move(1.44, -0.52, 0)
+  | mat("defias_iron", color=(0.420, 0.435, 0.455))
+
+# ---------------------------------------------------------------
+# SHARPENED STAKE — 1.4 m ash stake with a whittled conical point,
+# driven into the ground at an angle dead in front (quest flavour)
+# ---------------------------------------------------------------
+dStake = cyl(0.068, 1.06, segs=6, z0=0) | add(cone(0.068, 0.0, 0.38, segs=6, z0=1.04))
+  | rot(17, 0, -10) | align_z0(0) | move(0.30, -1.52, 0)
+  | mat("defias_woodLight", color=(0.627, 0.502, 0.314))
+
+# ---------------------------------------------------------------
+# VINEYARD CRATE — open-slat crate tipped beside the tent
+# ---------------------------------------------------------------
+dCrate = box(0.62, 0.50, 0.44, z0=0) | cut(box(0.52, 0.40, 0.42, z0=0.08))
+  | rot(0, 0, 16) | move(1.16, 0.90, 0)
+  | mat("defias_wood", color=(0.541, 0.353, 0.169))
+dCrateSlat = box(0.68, 0.06, 0.06) | rot(0, 0, 16) | move(1.16, 0.90, 0.30)
+  | mat("defias_wood", color=(0.541, 0.353, 0.169))
+
+# ---------------------------------------------------------------
+# BANNER POLE — 3 m pole, cross-arm near the top, tattered RED
+# banner with a torn, notched bottom edge (the 200 m read).
+# ---------------------------------------------------------------
+BX = -1.55
+BY = -0.72
+
+dBannerPole = cyl(0.062, 3.0, segs=6, z0=0) | rot(-2, 3, 0) | align_z0(0) | move(BX, BY, 0)
+  | mat("defias_wood", color=(0.541, 0.353, 0.169))
+dBannerFoot = box(0.36, 0.34, 0.14) | rot(3, -2, 18) | move(BX, BY, 0.07)
+  | align_z0(0) | mat("defias_iron", color=(0.420, 0.435, 0.455))
+dBannerArm = cyl(0.045, 0.90, segs=5, axis=x) | rot(0, 0, 4) | move(BX + 0.12, BY, 2.64)
+  | mat("defias_wood", color=(0.541, 0.353, 0.169))
+
+# banner cloth: 0.74 x 1.16, bottom edge cut into hanging points
+_notch = extrude2d([(-0.15, 0), (0.15, 0), (0, 0.34)], -0.25, 0.25) | rot(90, 0, 0)
+dBanner = box(0.80, 0.045, 1.24)
+  | cut(_notch, at=[(-0.27, 0, -0.82), (0.02, 0, -0.78), (0.29, 0, -0.86)])
+  | rot(0, 0, 4) | move(BX + 0.20, BY - 0.05, 2.00)
+  | mat("defias_red", color=(0.659, 0.196, 0.196))
+
+# ---------------------------------------------------------------
+# GRASS / WEEDS
+# ---------------------------------------------------------------
+_tuft = cone(0.07, 0.0, 0.42, segs=3, z0=0) | mat("defias_grass", color=(0.310, 0.420, 0.204))
+dTufts = inst(_tuft,
+  at=[(BX + 0.44, BY - 0.36, 0.02), (0.66, -1.66, 0.02), (-0.44, -1.52, 0.02),
+      (1.78, -0.94, 0.02), (-1.28, 0.62, 0.02), (0.30, 1.26, 0.02)],
+  rot=[(0, 14, 12), (0, -16, 46), (0, 12, 92), (0, -13, 138), (0, 15, 205), (0, -11, 268)])

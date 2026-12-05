@@ -1,0 +1,36 @@
+# northshire_haybail — single round hay bale lying on its side along local X,
+# three twine bands + dried-grass ribs, settled flat on its bottom.
+# Northshire farmstead dressing (LORE 6: haystacks/hay bales as prop punctuation).
+# CONVENTION: forma is Z-up; game +Z (front) == forma -Y. Datum z0=0 = ground.
+# Rebuild (repo root):
+#  /usr/local/bin/forma eval --scene --strict --critique \
+#    --out public/models/northshire_haybail.glb \
+#    --render tools/forma/renders/northshire_haybail-quad.png --view quad --size 512 \
+#    tools/forma/src/northshire_haybail.forma
+#  then: --view iso --size 512 --render tools/forma/renders/northshire_haybail-iso.png
+S = 10                                          # segs (contract <= 10)
+R = 0.75                                        # bale radius
+L = 1.60                                        # bale length along X
+AZ = 0.72                                       # axis height
+FL = 0.06                                       # how deep the bottom is settled
+_flat = box(4.0, 4.0, 1.0, at=(0, 0, FL - 0.5)) # through-cut: flat settled bottom
+
+farm_hay_bale = cyl(R, L, segs=S, axis=x, at=(0, 0, AZ))
+  | cut(_flat) | move(0, 0, -FL)
+  | mat("farm_hay", color=(0.761, 0.631, 0.353))
+
+# three twine bands, proud of the hay by ~0.03
+farm_hay_twine = cyl(0.78, 0.09, segs=S, axis=x, at=(-0.50, 0, AZ))
+  | add(cyl(0.78, 0.09, segs=S, axis=x, at=(0.00, 0, AZ)))
+  | add(cyl(0.78, 0.09, segs=S, axis=x, at=(0.50, 0, AZ)))
+  | cut(_flat) | move(0, 0, -FL)
+  | mat("farm_twine", color=(0.604, 0.541, 0.353))
+
+# dried-grass ribs lying on the flat facets so the barrel reads as compressed hay
+RR = 0.728
+farm_hay_ribs = box(1.54, 0.30, 0.06) | rot(-18, 0, 0) | move(0, 0.225, 1.412)
+  | add(box(1.54, 0.30, 0.06) | rot(18, 0, 0) | move(0, -0.225, 1.412))
+  | add(box(1.54, 0.30, 0.06) | rot(-54, 0, 0) | move(0, 0.589, 1.148))
+  | add(box(1.54, 0.30, 0.06) | rot(54, 0, 0) | move(0, -0.589, 1.148))
+  | cut(_flat) | move(0, 0, -FL)
+  | mat("farm_twine", color=(0.604, 0.541, 0.353))

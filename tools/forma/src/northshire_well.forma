@@ -1,0 +1,86 @@
+# northshire_well — stone-lined bucket well: stone curb + cap lip, timber posts,
+# winch drum + rope + bucket, steep two-slope shingle roof (peak faces the front).
+# Northshire farmstead / Elwynn world dressing (LORE 6: wells & haystacks as prop
+# punctuation). Front (winch + bucket) = +Z. Datum y=0 = curb bottom.
+# CONVENTION: forma is Z-up; game front (+Z) == forma -Y. Op-level rot() spins about
+# the world origin, so rotated pieces are built at origin then moved.
+# Rebuild (from repo root):
+#  /usr/local/bin/forma eval --scene --strict --critique \
+#    --out public/models/northshire_well.glb \
+#    --render tools/forma/renders/northshire_well-quad.png --view quad --size 512 \
+#    tools/forma/src/northshire_well.forma
+#  then: --view iso --size 512 --render tools/forma/renders/northshire_well-iso.png
+S = 10                                  # cyl segs (contract <= 10)
+
+# ---------------- stone curb ----------------
+RO = 1.05                               # curb outer radius
+RI = 0.85                               # bore radius
+CH = 0.95                               # curb height
+_bore = cyl(RI, 2.2, segs=S, z0=-0.3)
+well_stone_curb = cyl(RO, CH, segs=S, z0=0)
+  | cut(_bore)
+  # protruding masonry blocks so the curb reads as stone, not a drum
+  | add(box(0.58, 0.12, 0.42, at=(0, -1.04, 0.24)))
+  | add(box(0.58, 0.12, 0.42, at=(-0.91, -0.53, 0.24), rot=(0, 0, -60)))
+  | add(box(0.58, 0.12, 0.42, at=(0.91, -0.53, 0.24), rot=(0, 0, 60)))
+  | mat("well_stone", color=(0.541, 0.573, 0.604))
+
+# stone cap lip — the bucket rests on this
+_lipc = cyl(0.87, 1.4, segs=S, z0=0.4)
+well_stone_lip = cyl(1.18, 0.14, segs=S, z0=0.95)
+  | cut(_lipc)
+  | mat("well_stoneLight", color=(0.737, 0.761, 0.784))
+
+# water, low inside the bore
+well_water = cyl(0.82, 0.10, segs=S, z0=0.52)
+  | mat("well_water", color=(0.227, 0.420, 0.541), roughness=0.25)
+
+# ---------------- timber frame (dark): posts carry the roof ----------------
+PX = 1.02                               # posts on +/-X of the curb
+well_timber = box(0.17, 0.17, 1.56, at=(PX, 0, 1.66))
+  | add(box(0.17, 0.17, 1.56, at=(-PX, 0, 1.66)))                   # posts -> eaves
+  | add(cyl(0.07, 2.30, segs=5, axis=x, at=(0, 0, 2.20)))           # axle / crossbeam
+  | add(cyl(0.16, 0.34, segs=8, axis=x, at=(0, 0, 2.20)))           # winch drum
+  | add(box(0.05, 0.05, 0.28, at=(0.21, 0.10, 2.30)))               # crank arm
+  | add(cyl(0.045, 0.16, segs=5, at=(0.21, 0.10, 2.48)))            # crank grip
+  | add(box(0.07, 2.22, 0.16, at=(1.10, 0, 2.31)))                  # eave fascia +X
+  | add(box(0.07, 2.22, 0.16, at=(-1.10, 0, 2.31)))                 # eave fascia -X
+  | add(cyl(0.20, 0.06, segs=8, at=(0, -1.03, 1.31)))               # bucket hoop
+  | mat("well_woodDark", color=(0.353, 0.204, 0.043))
+
+# ---------------- bucket on the lip, front (+Z == forma -Y) ----------------
+well_bucket = cone(0.15, 0.20, 0.36, segs=S, z0=1.09)
+  | move(0, -1.03, 0)
+  | mat("well_wood", color=(0.541, 0.353, 0.169))
+
+# rope: single line from the winch drum down to the bucket rim
+well_rope = cyl(0.03, 1.33, segs=5) | rot(125.8, 0, 0) | move(0, -0.515, 1.83)
+  | mat("well_rope", color=(0.541, 0.478, 0.333))
+
+# ------- steep two-slope shingle roof, ridge runs front/back: dominant read ------
+# eaves at x=+/-(1.07) z=2.36, ridge z=2.93 -> 28 deg pitch; peak faces the front
+well_roof_shingles = box(1.26, 2.20, 0.09) | rot(0, -28, 0) | move(-0.535, 0, 2.645)
+  | add(box(1.26, 2.20, 0.09) | rot(0, 28, 0) | move(0.535, 0, 2.645))
+  | mat("well_roofTile", color=(0.690, 0.314, 0.227))
+
+# shingle courses + ridge cap (mutually disjoint: keeps the boolean cheap)
+well_roof_trim = box(0.10, 2.04, 0.055) | rot(0, -28, 0) | move(-0.505, 0, 2.718)
+  | add(box(0.10, 2.04, 0.055) | rot(0, -28, 0) | move(-0.901, 0, 2.507))
+  | add(box(0.10, 2.04, 0.055) | rot(0, 28, 0) | move(0.505, 0, 2.718))
+  | add(box(0.10, 2.04, 0.055) | rot(0, 28, 0) | move(0.901, 0, 2.507))
+  | add(box(0.19, 2.30, 0.11, at=(0, 0, 2.975)))                              # ridge cap
+  | mat("well_roofTileDark", color=(0.490, 0.220, 0.149))
+
+# bargeboards on the gable edges
+well_roof_barge = box(1.16, 0.09, 0.22) | rot(0, -28, 0) | move(-0.535, -1.07, 2.645)
+  | add(box(1.16, 0.09, 0.22) | rot(0, 28, 0) | move(0.535, -1.07, 2.645))
+  | add(box(1.16, 0.09, 0.22) | rot(0, -28, 0) | move(-0.535, 1.07, 2.645))
+  | add(box(1.16, 0.09, 0.22) | rot(0, 28, 0) | move(0.535, 1.07, 2.645))
+  | mat("well_roofTileDark", color=(0.490, 0.220, 0.149))
+
+# solid gable ends so the peak reads solid from front and back
+well_roof_gables = extrude2d([(-1.13, 2.26), (1.13, 2.26), (0, 3.00)], z0=-0.06, z1=0)
+  | rot(90, 0, 0) | move(0, -1.12, 0)
+  | add(extrude2d([(-1.13, 2.26), (1.13, 2.26), (0, 3.00)], z0=-0.06, z1=0)
+      | rot(90, 0, 0) | move(0, 1.06, 0))
+  | mat("well_roofTileDark", color=(0.490, 0.220, 0.149))
