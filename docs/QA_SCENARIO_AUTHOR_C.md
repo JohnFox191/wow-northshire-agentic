@@ -51,6 +51,29 @@ Tunables (matrix `env:`): `HUD_MM_WAIT_MS`, `HUD_HOLD_MS`, `HUD_PRESS_TRIES`,
 `LU_FX_WAIT_MS`, `LU_XP_PAD`, `LIGHT_SETTLE_FRAMES`, `LIGHT_SYNTHETIC=0`, `SKY_CROP`,
 `PT_IDLE`, `PT_WALK`, `PT_TIER3=0`, `PT_VIEWPORT`.
 
+`run_playtest.py` hard-codes the scenario phase to 240 s. Measured in-sandbox at the
+settings used below: `hud_suite` 27.6 s, `levelup_fx` 21.9 s, `lighting_daynight` 20.2 s,
+`perf_tiers` 100.3 s (`PT_IDLE=8 PT_WALK=6`) — all inside the cap, but `perf_tiers` at
+its default 15 s + 10 s per tier lands close to it, so give it a matrix
+`scenario_timeout` (480) or pass the two env vars above. telemetry.json is rewritten
+after every sample, so a truncated run still reports what it finished.
+
+## Daytona validation (four concurrent sandboxes, `run_playtest.py --scenario script`)
+
+All four green end-to-end in the cloud against this branch, one sandbox each
+(`qa-c-hud` / `qa-c-level` / `qa-c-light` / `qa-c-perf`, all torn down by the runner):
+
+| sandbox | scenario s | verdict | what it said |
+|---|---|---|---|
+| `qa-c-hud` | 27.6 | ok | minimap `opaque_frac 0.77`, 154 colours, **first paint 4614 ms** with `game_time -0.30 s` at phase `play`; map/quest-log/bag panels open *and close*; big-map canvas 255 colours; `KeyC` opens nothing |
+| `qa-c-level` | 21.9 | ok | `__game.combat.addXp`, level 1→2, `levelup {level:2}`, `.lu-pillar/.lu-ring/.lu-sparkles` animations live (`pillar/0`, `ring/0.2`, `sparkle/0`), settled shot captured |
+| `qa-c-light` | 20.2 | ok | **no time control**; sky `0.414 → 0.110` under the QA-injected night and back to `0.401`; canvas delta `-0.304` vs JPEG `-0.175`, `stale_screenshot_suspected: false`; 2–5 frames per settle window |
+| `qa-c-perf` | 100.3 | ok | governor dropped **full → minimal** on the default tier mid-run; `?perf=1` recognised (707×397 backing store, 0.281 vs 0.389 effective Mpx, idle 4.5 vs 2.4 fps); `?quality=low` recognised by nothing (identical 1280×720 at boot); walks moved 17.8 / 24.4 / 18.8 m, none `walk_unverified`; worst idle 2.4 fps, worst walk 3.5 fps → `merge_gate.pass: false`, consistent with `FLEET_ROUND1_RESULTS.md` |
+
+Renderer inside the sandbox: `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))`.
+`pickIm()` returned `convert` in these (apt-path) sandboxes — the ImageMagick
+availability question in finding 4 is about the warm-snapshot path only.
+
 ## Measured results on this branch (local SwiftShader, 1280×720)
 
 `hud_suite` — ok, 35 s: `xp_text "XP: 0/400"` (matches `__WOW_DEBUG__` exactly),
