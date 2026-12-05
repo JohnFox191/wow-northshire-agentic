@@ -13,11 +13,13 @@
  * heightfield under the abbey is ~0.9 m and would sink it).
  *
  * TIER AWARENESS (perf lane — SwiftShader ≥10 fps gate): each instance carries a `minTier`
- * ('minimal' = always, 'low' = full+low, 'full' = full only). Props above the current
- * `game.quality.tier` are skipped at placement, and `game.bus.on('quality.tier')` toggles the
- * `.visible` of already-placed instances when the governor steps the tier DOWN — it NEVER reloads.
- * Because the governor only ever steps down within a session (state/types.ts), a prop that is
- * above the tier at placement can never become wanted later, so skipping its load is free headroom.
+ * ('minimal' = always, 'low' = full+low, 'full' = full only). Placement is gated on the tier AT
+ * BOOT (boot cost = what the pacing verdict was measured on); `game.bus.on('quality.tier')` then
+ * (a) toggles `.visible` of already-placed instances on any change and (b) on a tier UPGRADE
+ * lazily places the rows the new tier unlocks, exactly once each (B41v6). The old premise —
+ * "the governor only steps down, so skipping a load is free headroom" — died with B17's two-way
+ * hysteresis; with boot-at-low it silently cost every machine that earned `full` its 18 full-tier
+ * props (measured 80/15 vs 98/19). Nothing is ever un-placed or reloaded.
  *
  * CALL ORDER — READ THIS BEFORE MOVING THE CALL SITE. `buildFormaProps(game)` MUST be called
  * AFTER `game.start()`, not before, and the reason is not visible from this file: `World` is
@@ -140,15 +142,22 @@ export function buildFormaProps(game: Game): THREE.Group | null {
     return group;
   }
 
-  for (const spec of PROP_TABLE) {
-    // Tier gate at placement: props above the current tier are never loaded. The governor only
-    // steps DOWN within a session, so such a prop can never become wanted later — skipping its
-    // load is pure headroom and part of the SwiftShader ≥10 fps budget.
-    if (!shownAt(spec.minTier, game.quality.tier)) continue;
-
+  // B41v6 (Director placement question, answered): placement is gated on the tier AT BOOT for the
+  // boot cost, and lazily EXTENDED to exactly once per row when a tier PROMOTION unlocks it.
+  // The old premise — "the governor only steps down, so an unplaced prop can never become wanted"
+  // — died with B17's two-way hysteresis and became a permanent loss with B41v5's boot-at-low: a
+  // machine that earned `full` never created the 18 full-tier abbey props (80/15 vs 98/19 meshes,
+  // measured). Boot placement is left byte-identical (that is the pacing substrate the MET verdict
+  // was measured on); promotion pays its ~18 async loads only on the machine that climbed, seconds
+  // after it proved it could afford them.
+  const done: (Placed | null)[] = PROP_TABLE.map(() => null);
+  const place = (i: number): void => {
+    if (done[i]) return;
+    const spec = PROP_TABLE[i];
     const { x, z } = spec;
     const y = (spec.y === 'ground' ? world.ctx.y(x, z) : spec.y) + (spec.yOff ?? 0);
     const rec: Placed = { obj: null, minTier: spec.minTier };
+    done[i] = rec;
     placed.push(rec);
 
     // Async fill-in — a missing .glb resolves null and the prop simply never appears.
@@ -159,19 +168,27 @@ export function buildFormaProps(game: Game): THREE.Group | null {
     void ModelLibrary.place(`/models/${spec.url}.glb`, new THREE.Vector3(x, y, z), spec.rotY, 1, undefined, { merge: true }).then((obj) => {
       if (!obj) return;
       obj.name = spec.tag;
-      // Honour the tier as it is NOW: the governor may have stepped down mid-load.
+      // Honour the tier as it is NOW: the governor may have stepped down (or up) mid-load.
       obj.visible = shownAt(spec.minTier, game.quality.tier);
       group.add(obj);
       rec.obj = obj;
     });
-  }
+  };
 
-  // Governor stepped the tier down: never reload — just hide the instances now above the tier.
-  // 'minimal' props (always placed) stay visible at every tier; higher-tier props vanish as it drops.
+  const bootRank = TIER_RANK[game.quality.tier];
+  PROP_TABLE.forEach((spec, i) => { if (TIER_RANK[spec.minTier] <= bootRank) place(i); });
+
+  // Governor tier change: hide what is now above the tier (never un-place), and on an UPGRADE
+  // lazily place the rows the new tier unlocks — the Abbey gets its full-tier dressing back the
+  // moment the session earns the tier it was authored for.
+  let lastRank = bootRank;
   game.bus.on('quality.tier', (p) => {
+    const rank = TIER_RANK[p.tier];
     for (const h of placed) {
       if (h.obj) h.obj.visible = shownAt(h.minTier, p.tier);
     }
+    if (rank > lastRank) PROP_TABLE.forEach((spec, i) => { if (TIER_RANK[spec.minTier] <= rank) place(i); });
+    lastRank = Math.max(lastRank, rank);   // unlock is monotonic: place once, forever known
   });
 
   return group;
