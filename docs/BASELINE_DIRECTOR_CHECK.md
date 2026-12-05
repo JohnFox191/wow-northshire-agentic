@@ -544,3 +544,73 @@ that is the capture rig, not the game; (b) split or relocate the board off the c
 the gate posts, or rotate the plane), (c) the systemic version — **the camera has no collision**, so it will
 sit inside any prop it passes, and this is the first time that showed up as a visible defect rather than a
 footnote. (c) is the honest fix and the biggest.
+
+## Round 2b measurements — the perf failure now has a cause, a location, and a number
+
+Provenance, stated as completely as the artifact allows: four Daytona SwiftShader runs (`sweep`, `overdraw`,
+`pacing`, `sharpness`) on branch `perf-render` (seams commit `f95b1d6`: `?scale=`, `?noforms=`, notice
+de-accumulation), `tier=minimal` LOCKED where locked, wall-clock `rAF`, CSS 1280×720 fixed, warm snapshot,
+2 samples per cell. **The four `telemetry.json` files carry a `basis` string but no SHA field — flagged to the
+lane, because I will be quoting these tables for the rest of the project's life and an unlabelled table is
+exactly the kind of artifact this round has been eliminating.** Artifacts: `/tmp/opencode/fleet2b/*` (moving to
+`playtests/perf2b/` on the branch with the assembler's tables).
+
+### B1, restated with its two halves separated
+
+**Pacing sub-gate (≤5 % of frames > 250 ms): ACHIEVABLE NOW, on the same hardware.**
+
+| mode (45 s window, wall `rAF` from frame 0) | % >250 ms | stalls by class | time to settle |
+|---|---|---|---|
+| adaptive, governor live | **36.9 %** | BOOT 6, SETTLE 2, STEADY 50 | **28 166 ms** |
+| `?tier=minimal` locked | 1.7 % | BOOT 3, SETTLE 0, STEADY 1 | 6 000 ms |
+| `?scale=0.4` fixed floor | **1.1 %** | BOOT 3, SETTLE 0, STEADY 0 | 6 000 ms (512×288) |
+
+**B41 (new, P1) — the quality governor is the worst first-impressions defect in the game.** It boots at `full`
+(1280-wide buffer) and descends `full @0 s → low @17.1 s → minimal @27.2 s`, so the **first ~28 seconds of play
+run at 1.6–2.4 fps while strobing**, and steady state afterwards passes at **0 %** stalls. Round 2's headline
+"20 % of frames >250 ms" and this "36.9 %" are the same event over different windows: a measurement window that
+includes the descent measures the governor, not the renderer. Fix is a boot policy, not a renderer: seed the
+first decision from a startup probe, or start low and *upgrade* on earned fps.
+
+**fps sub-gate (≥10 fps at CSS 1280×720): NOT MET at the hero location; MET in ordinary terrain.**
+
+| renderScale | Mpx | abbey exterior fps | open field fps |
+|---|---|---|---|
+| 1.0 (native, published unsoftened) | 0.922 | **3.0 / 3.1** | 4.6 / 5.0 |
+| 0.55 | 0.279 | 5.1 / 5.2 | 7.7 / 7.8 |
+| 0.45 | 0.187 | 6.0 / 6.0 | 8.9 / 9.4 |
+| 0.40 | 0.148 | 6.5 / 6.3 | 9.5 / 9.7 |
+| **0.33** | 0.100 | **6.7 / 6.8 — `passes_fps: false`** | **10.7 / 10.2 — passes** |
+
+**My own working model is dead**: `fps ≈ 0.98/Mpx + 0.53` predicted ≈10 at 0.10 Mpx and the measurement is
+**6.7** — it was a fit to one pose and 33 % optimistic. Every conclusion I drew from it inherits that error.
+
+### B42 (new, P2) — the abbey exterior renders 13.7 layers per pixel, and they are named
+
+At matched 0.2788 Mpx, identical framebuffer (278 784 px):
+
+| pose | fps | `lastFrameCalls` | culled | layers/px |
+|---|---|---|---|---|
+| mine chamber | **9.0 / 9.2** | **56** | 514 | 2.25 |
+| open field | 8.1 / 8.2 | 223 | 322 | 1.47 |
+| abbey exterior | **5.3 / 5.4** | **415** | **125** | **13.71** |
+
+Nine objects at **full-frame** coverage at the abbey: `bankDressing_0`, `bankDressing_1`, `abbey_0`, `abbey_1`,
+`abbey_2`, `abbey_12`, `abbey_16`, `props_2`, `skyDome`. SwiftShader has no early-Z, so each is a full-screen
+rasterisation that occlusion cannot rescue. **Two causal levers, not one:** mine-vs-open-field proves *calls*
+matter (4× fewer calls, higher fps despite *higher* coverage), and abbey-vs-everything is *overdraw*. That also
+corrects a conclusion I had closed: W1c's −168 draws buying nothing did not prove draws are free, it proved the
+wrong 168 were removed.
+
+**The kill-or-cure test now running**: a dressing seam (`?nodress=`) re-measured at matched Mpx. If
+13.71 → ~4 layers/px moves 5.3 → 8–9 fps, B1's honest statement becomes *met after removing invisible
+full-frame geometry, at a fixed floor of 0.45–0.55* — and that costs no sharpness for any player on any
+machine, unlike a 0.33 buffer. If coverage falls and fps does not move, **B1 ships documented as NOT MET with
+this sweep as the proof.** No third goalpost either way.
+
+### Closed by these measurements
+
+**The `+58` props cost is now measurable and is smaller: `?noforms` gives 415 → 389 draws at abbey/minimal
+(≈ +26; the lane's other pose reads +31) and +0.04 layers/px.** And **B24 notice accumulation is fixed with a
+real test**: 6 tier changes including 3 re-entries into known tiers produce exactly 3 distinct lines, zero
+duplicates.

@@ -60,6 +60,25 @@ quietly move a goalpost either. **Round 2b** is therefore a focused, pre-registe
 **If Round 2b cannot reach the bar, the project ships documented as not meeting it.** I would rather publish
 that than move a goalpost in code, and the README already says so.
 
+### Round 2b interim — read from the lane's telemetry before its report
+
+The sweep, the pacing A/B and the coverage decomposition are in `docs/BASELINE_DIRECTOR_CHECK.md`; the short
+version is that **the failure now has a location and a cause instead of an adjective**:
+
+- **Pacing passes today at a fixed floor** (`?scale=0.4`: **1.1 %** of frames >250 ms vs the gate's 5 %) — the
+  adaptive governor's **28-second** `full → low → minimal` descent is what manufactures the stalls (**B41**),
+  and steady state is 0 %.
+- **≥10 fps is met in ordinary terrain at floor 0.33 (10.7 / 10.2) and never at the abbey exterior (6.7 / 6.8)**
+  — and the lane recorded `passes_fps: false` at its own best floor rather than calling it a win.
+- **The abbey renders 13.71 layers per pixel vs 1.47 in an open field at identical pixels**, from nine named
+  full-frame objects, on a rasteriser with no early-Z (**B42**). Mine chamber, with 56 draw calls instead of
+  415, runs 9.0 fps at the same Mpx.
+- **My `fps ≈ 0.98/Mpx + 0.53` model is retracted**: it predicted ≈10 at 0.10 Mpx and measurement says 6.7.
+
+So the honest ship sentence is now either *"met after deleting invisible full-frame geometry, at a fixed floor
+of 0.45–0.55"* — which costs no sharpness — or *"not met, here is the sweep"*. The dressing-seam A/B decides
+which, and I will publish whichever it is.
+
 ## 3. B2: five published verdicts, and the last one was mine and also wrong
 
 The fleet's `FIXED` and my reopened `BROKEN` were both wrong about the cause, and my follow-up "it is not a
