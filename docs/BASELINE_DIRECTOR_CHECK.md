@@ -700,3 +700,39 @@ toggle swallowed by the GCD) are the same disease — **a driver re-deriving som
 Every per-file patch I asked the fleet for was treating a symptom. From here a driver resolves
 `keys().find(k => k.id === 'healing_aid').code` and the keymap can move again without silently invalidating a
 measurement.
+
+## My own smoke suite produced four false FAILs — the B38 lesson, applied to me
+
+Landing post-gate item 4 (the `--fps-unmeasurable` tri-state) meant running `tools/gameplay_smoke.cjs` on the
+integrated build for the first time in this configuration. It came back **81/85 with four failures**. Every one
+of the four was my instrument. Final state on `main` @ `8b1095f` + these fixes:
+**85/85 admissible checks passed · 1 `UNMEASURABLE` · 0 console errors**, JSON self-describing
+(`{pass:85, fail:0, unmeasurable:1, total:86, admissible:85, fps_admissible:false, build:{sha, buildClass}}`).
+
+| row | what it looked like | what it was |
+|---|---|---|
+| corpse click → loot window → drops → lands in bag (**3 rows**) | game defect, *again* | **my tool was still projecting `screenPos(x, 0.35, z)`** — an **absolute** height against a **terrain-relative** pick sphere. The exact B38 defect, in my own primary suite, three rounds after the register explained it. Fixed to use the shipped `enemyScreenPos` seam + a two-sample ≤3 px settle guard |
+| `M closes the big map` | key-routing regression from the merge | a **fixed 250 ms wait** on a host at ~10 fps — roughly two frames. Direct probe: `KeyM` → `panel`, `KeyM` again → `panel hidden`. Now polls the state |
+| `vendor trash refused at the cap, and the loss is announced` | B35 regression | my regex `/bags are full[^.]*Wolfskin Bracers/` — the shipped line is **two sentences**, and `[^.]*` cannot cross a full stop. **Unsatisfiable against anything the game can print** |
+| `chosen turn-in reward lands in a FULL bag` | B35 regression, `received: true` **and** `destroyed: true` | **introduced by my own fix above**: a whole-log text search matched `could not be carried` left in the 80-line rolling chat buffer by the *earlier* bag-cap check. Now scoped to the characters this action emits |
+
+**Two of those are worth stating as general rules, because I have now been the victim of both myself:**
+
+1. **A `received: true, destroyed: true` pair is an instrument fault, not a game state.** Contradictory
+   green-and-red on the same object should stop a run, not be reported.
+2. **Scope a text assertion to what the action emitted.** Reading a rolling log wholesale matches messages this
+   action did not send — the same error family as B38 (re-deriving geometry instead of using the seam) and the
+   sample-set rule the ui-vfx lane generalised: *choose the window from what can be attributed to the subject,
+   not from everything that happens to be on screen.*
+
+And the fix that let me find any of this: the tri-state itself. `check()` now carries
+`{ok, fail, unmeasurable, state, reason}` explicitly, because the original aggregation was
+`results.filter(r => !r.ok)` — **`!null` is true**, so a third state written as `null` would have been silently
+counted as a FAIL. That is HARNESS-11 in my own file, one line deep: *the third result existed in prose, not in
+code.* Also fixed: `String(info)` was writing `[object Object]` into the results JSON, throwing away the precise
+evidence a failing row exists to carry.
+
+**Publishable figure, with its provenance:** `85/85 admissible · 1 UNMEASURABLE (fps, host) · 0 console errors`,
+`GIT_SHA=8b1095f`, `BUILD_CLASS=merged main + post-gate batch`, on this host. **The `fps` row is not evidence
+here** and now cannot be mistaken for it: it printed 10, 12 and 13 fps on the same build within minutes, and the
+row only becomes adjudicable with `FPS_ADMISSIBLE=1` in a low-load sandbox.
