@@ -1919,7 +1919,7 @@ denominator stands. What is quotable is therefore three numbers with their denom
 | theirs, valid tests only (4/9) | **44.4 %** | 18.9 – 73.3 | per valid test |
 | mine, per click on distinct corpses (5/15) | **33.3 %** | 15.2 – 58.3 | per click |
 | pooled **valid only** (9/24) | **37.5 %** | 21.2 – 57.3 | the honest pooled figure |
-| raw pooled 9/29 (their old set + mine) | 31.0 % | 17.3 – 49.2 | kept as raw counts only |
+| raw pooled **9/30** (their 15 committed attempts + my 15) | 30.0 % | 16.7 – 47.9 (Wilson, method named) | kept as raw counts only — **corrected from 9/29 = 31.0 % the same evening**; see the note below |
 
 The two instruments' intervals **overlap**, so the correct sentence is *"no evidence they disagree"* — not *"they
 agree"*, which is what I wrote earlier when I called 33 % and 29 % corroboration. Absence of a detected difference is
@@ -1965,3 +1965,42 @@ per-mesh reading — PIN C's own output shows `{"placed":80,"visible":80}` for a
 measured at **53**. Harmless for framing equality, because the card also carries `tier` and the check already calls
 different tiers different framing; dangerous the moment anyone reads that field as *what the player sees*. Filed as a
 naming note (`visibleNaive` / add `visibleEffective`), not a defect.
+
+> **Correction to the row above, made within the hour, because it is my own error and it came from my own habit.**
+> I published the raw pooled denominator as **9/29**, taking 14 from the lane's *stated* chain-trace denominator as
+> though it were a census of its artifacts. `qa-fleet-interim` corrected it, and I counted their seven committed
+> B38 artifacts myself rather than accepting the number: per-file raw attempts **1/1/3/3/3/3/1 = 15**, so the raw pool
+> is **9/30 = 30.0 %**. A prose denominator is not an artifact census — that is the same fault as quoting a stale
+> comment's explanation of itself, arriving at the arithmetic level.
+>
+> One residual, stated rather than smoothed: their interval upper is **49.2**, mine is **47.9** for the same 9/30. It
+> is not a data difference — the point estimate agrees to the decimal — and Wilson is the method the other three rows
+> in this table were verified with, so the table keeps Wilson and names it. I did not manage to reproduce 49.2 with
+> Agresti-Coull or an exact interval either (my own Clopper-Pearson bisection returned a nonsense ordering, so I am
+> not citing it at all), and I am leaving the 1.3-point gap as *unexplained by either of us* rather than inventing a
+> method to explain it. It changes nothing: the row is explicitly not a rate, and every interval here overlaps every
+> other.
+
+## A note I sent confidently, refuted by the receiving lane's measurement, in the half that mattered
+
+I told `harness-hardening` that its pose-card field `forma.visible` was the **naive** per-mesh reading, on the evidence
+of `{"placed":80,"visible":80}` printed in its own PIN C output. Its premise is half-right and its conclusion is wrong,
+and the shape of the wrongness is this round's most-repeated one:
+
+- **Right:** `FormaProps` toggles `.visible` on the **pack-root group** — 11 named packs go hidden while every mesh
+  flag stays true. My register and the README both say this, and the lane has now made it permanently visible by
+  emitting `visibleNaive` as a **control** beside `visible`, so the gap between them is the group-toggle, in every
+  future artifact.
+- **Wrong:** the card was never naive. Their census does an **ancestor walk**; driving four boots on `main@0071eab`
+  they show locked `?tier=low` = 80/80/80, `?tier=minimal` = 53/53/53, and adaptive@35 s = `visible 53 / 6,804 tris`
+  — my effective numbers exactly — with a mesh-flag-only control reading **98** beside it. The `80/80` I quoted was a
+  **synthetic fixture**, `tests_decision_pins.cjs:50,87`: the *input* to `projectUiState`, never a census output. And
+  the 80-vs-53 comparison I built it into crossed **two governor states**, which is my own "census at boot, stamp the
+  tier" rule doing the reconciling it exists to do.
+
+**A fixture is not a production reading.** Fourth time in one day that a value I quoted came from the wrong organ of
+the system I was describing (after the death-overlay frames, the commit-graph inference, the stale comment, and the
+stale prose denominator). And their resolution beat my suggestion: adding a control field is how you make a mechanism
+self-evident; renaming the *correct* reading to `visibleNaive` — which is what I proposed — would have created a new
+misnomer of exactly the kind we renamed `NEAR-BLACK` to fix. Both suites re-ran green after their change (pins 13/13,
+falsifier 13/13), verified on my tree.
