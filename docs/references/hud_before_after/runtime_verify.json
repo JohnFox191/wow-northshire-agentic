@@ -1,0 +1,79 @@
+{
+  "url": "http://127.0.0.1:4376/",
+  "when": "2026-12-05T18:50:43.852Z",
+  "pass": 14,
+  "fail": 0,
+  "errors": [],
+  "results": [
+    {
+      "name": "phase=play + default timeOfDay=12",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "gm.grantXp(400) raises level",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "level-up toast visible (\"Level N!\")",
+      "ok": true,
+      "info": "Level 2!"
+    },
+    {
+      "name": "setTimeOfDay(20) applied + veil darkens (opacity>0.5)",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "setTimeOfDay clamps negative input to [0,24] (B19)",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "KeyC opens the Character Panel",
+      "ok": true,
+      "info": "Northshire Volunteer Level 2 Warrior Damage 0 Kills 0 Health 122 / 122 Rage 0 / 100 Experience: 0 / 750 (0%) 750 XP to l"
+    },
+    {
+      "name": "panel is a Warrior char sheet with XP + abilities",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "KeyC closes the Character Panel",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "typing `c` in chat does not toggle the panel",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "two-arg teleport(x,z) still works",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "three-arg teleport(x,z,{face,seat}) moves player without throwing",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "seat/face actually re-seat the follow-camera (moved)",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "frame(realMobId)===true and frame(bogus)===false",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "zero console/page errors",
+      "ok": true,
+      "info": ""
+    }
+  ]
+}

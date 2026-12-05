@@ -1,0 +1,115 @@
+# HUD & VFX AUDIT — ui-vfx-contract lane (Round 1)
+
+Auditor: HUD/VFX/Icons & Save lane lead (task_066619895180).
+Base at audit start: `origin/main b7da793` → synced `38cf04b` → `4a3965a`.
+Rubric: `docs/LORE_AND_REFERENCES.md` §8 (HUD Spec), `docs/TEST_PLAN_ROUND1.md` §F (T-F1..F9),
+Director baseline `docs/BASELINE_DIRECTOR_CHECK.md` B9/B13/B16/B25 (reference-only; new
+findings in this doc use `UI-n` IDs per the container naming rule).
+
+Grades: **PASS** = matches Classic reference at 1280×720 · **P1** = visibly off / B9-class
+legibility failure, must fix this round · **P2** = polish, fix if cheap.
+"Before" shots: `docs/references/hud_before_after/audit_before_*.png` (lead, PNG, lossless —
+more forgiving than the director's JPEGs). Owner tags: C = frames lane, D = panels lane,
+E = VFX lane, A = icons lane, F = runtime lane, L = lead.
+
+Evidence protocol per row: before → after PNG at 1280×720, compared side-by-side against
+`docs/references/hud_*.png|jpg` with vision; T-F oracles re-run through `tools/gameplay_smoke.cjs`.
+
+## 1. HUD elements
+
+| Element | Classic §8 target | Baseline grade | Findings (UI-n) | Owner | After |
+|---|---|---|---|---|---|
+| Player frame portrait ring | 64px circular portrait, gold filigree ring | **P2** | 54px portrait, plain double ring reads acceptable; face portrait is crude but legible. No click-to-cast behavior (P2, out of budget) | C | ⧖ |
+| Player health/rage bars + text | green `#1f8a2e`, name strip small serif, bar text legible | **PASS** | 100/100 white text on green reads; rage amber ✓; Warrior class strip ✓ | C | ⧖ |
+| Target frame name+level+classification+colour | name + `?? ` level prefix, grey-brown flange, hostile red | **P1** | Name + `?? ` badge + 111/120 red bar legible; **no classification line** (beast/humanoid…) and 11.5px name is small for B9 acceptance | C | ⧖ |
+| Cast bar | purple text ≥ readable | **P1** | `.tf-cast .bar-text` 8.5px — below legibility floor at 720p | C | ⧖ |
+| XP bar (segmented) | full-width 8-12px strip, royal-blue fill, `XP: n/m` FRIZ-outlined text, above action bars | **P2** | Segments + blue fill + `XP: 0/400` ✓; strip sits BELOW the action bar (Classic: flush above); text 10.5px OK | C | ⧖ |
+| Action bars, hotkey labels + cooldown sweep | 2×10 36px slots, `1–6` labels, grey radial sweep, GCD flash | **P1** | Row-0 6 slots ✓ but: hotkey labels 9.5px (B9); cooldown = dark tint + number only, **no sweep**; row-1 empties render as black squares merging into the XP strip (reads as mush at a glance) | C+E | ⧖ |
+| Minimap frame + N label + zone text | parchment disc, gold filigree bezel, letter N, +/− buttons, `Elwynn forest` | **P1** | Bezel ✓ +/− ✓ zone plate ✓; player arrow ✓; **letter N not visible** in either baseline shot; disc is satellite-green, not painted parchment (art P2); `+`/`−` sit half outside the 178px wrap (P2) | D | ⧖ |
+| Buff/debuff row | 32px icons, duration bottom-right | **P1** | **UI-1**: at boot, with zero combat state, one stray green/red-cross buff icon sits under the minimap (looks like the First Aid bandage rendered as a permanent buff). Buff icons also 30px. | C (renders) / D (row CSS) | ⧖ |
+| Quest tracker (right, under minimap) | gold "Quests", white objectives, green check+text | **P2** | Structure + colours match (audit_before_questtracker/questlog show `A Threat Within` + objective); 12px text with double-shadow is legible in PNG, borderline after JPEG compression — bump to 12.5–13px | D | ⧖ |
+| Combat log formatting ("You crit for X") | Classic lines + channel colours, system red | **P2** | Lines present (mob shout italic tan, quest gold, system red ✓). Font 11.5px (B9: bump ~13px). Verify swing/crit sentence shape: `You hit X for N.` / `You crit X for N!` | D | ⧖ |
+| Chat tabs / font / scrolling | ~30% width translucent, tabs, scroll | **PASS*** | All/General/Combat/Loot tabs + Say input ✓; auto-scroll to bottom needs explicit check (D to assert); *font size folded into row above | D | ⧖ |
+| Loot window | brown-purple window, item quality colours | **ungraded (base)** | Not triggerable in lead baseline without a kill chain; D captures before/after around a real kill (gameplay-data fixed kill pacing B12 separately) | D | ⧖ |
+| Bags (bag-bar 6 slots + bag pane B) | 6 slots bottom-right; pane B | **P1** | **B25 half (P1)**: Hud hardcodes 6 `.bag-slot` cells; `Loot.ts` truncates overflow silently while `loot.acquired` emits full count — HUD must render the count the loot system reports. Bag pane grid 62px cells fine. | C | ⧖ |
+| Tooltip | `#20142a` fill, 1px gold border, ivory text | **PASS** | Palette matches T-F9 in existing captures; untouched by split | L | ✔ |
+| Nameplates (mob name + level + hp tick) | red `#ff2e2e`, ~19m, level prefix | **P1 (B9/B16)** | Legible in lossless PNG but thin 11.5px — in the director's JPEG shots it smears; needs outline/backplate + de-overlap for stacked mobs + occlusion proof | C | ⧖ |
+| NPC labels | readable, quest-giver highlighted | **P1 (B9)** | Same family as nameplates; questee bold ✓ in CSS | C | ⧖ |
+| Quest markers `!`/`?` | 45px yellow/grey, bob, glow, through hills | **PASS** | T-F7 oracular; visible in empty shot (yellow `!` at abbey) | C | ✔ |
+| Death / Esc menu / End card | stone/ parchment | **PASS (frame-level)** | Skins survived the ui.css split rule-for-rule (verified programmatically) | D | ⧖ |
+
+## 2. VFX layer (baseline mostly ungraded pending E-lane effect shots)
+
+| Effect | Baseline grade | Finding | Owner | After |
+|---|---|---|---|---|
+| Swing arc | **P1** | `audit_before_combat_*.png` shows no visible swing arc at any frame — swings are invisible | E | ⧖ |
+| Hit impact burst | **P1** | No impact particles visible during the 4-swing window; only floating numbers (and those came late/sporadically) | E | ⧖ |
+| Crit flash / floating crit text | **P2** | `.floater.crit` gold 21px defined; not observed firing in short window — needs a forced-crit proof shot | E | ⧖ |
+| Level-up shaft (GL pillar + DOM) | **PASS-*** | T-B8 passed in QA harvest (gold px proof on main); re-verify after vfx lane touches it | E | ⧖ |
+| Camp flames | **P2** | Abbey-plaza braziers show static quads in QA shots; animation amplitude/tier behaviour to verify | E | ⧖ |
+| Flee trails (kobold rout) | **P2** | QA fleet proved the flee break fires; no trail evidence either way | E | ⧖ |
+| Screen flash (hit/death) | **P2** | `.vignette.flash` + `#screen-flash.on` wired via 3H block; verify ≤200ms punch on `combat.playerHit` | E | ⧖ |
+| **UI-2**: floating combat text cadence | **P1** | Damage numbers appear only after several swings batch (SwiftShader frame starvation + queue?): at 4fps p50 a 1.35s rise animation on a queued number misreads as lag. E-lane to stagger/despawn old floaters under low FPS | E | ⧖ |
+
+## 2a. Clock discipline (Director measurement rule, applied in this doc)
+
+Every timing claim here names its clock: **wall** (`performance.now`, CSS animation
+timings), **sim** (`__game.time`, dt-clamped — what the player experiences), **frames**
+(counted rAF, screenshot settle). **UI-2 restated with clocks**: floater rise is a 1.35 s
+**wall**-clock CSS animation while the swing cadence is a 2.0 s **sim**-clock timer, and at
+~0.1 s dt-clamp (≈2× wall:sim divergence on this host) the floaters' visual lifetime
+overruns the next swing's sim arrival — the mush is a clock mismatch, not particle lag.
+Fix direction for lane E: despawn/replace old floaters on the NEXT damage event rather than
+pure wall-clock expiry, and label the effect timings in code comments.
+
+## 3. Structural work already landed by this lane (pre-grading)
+
+- **CSS split** (`3512aba`, rule-for-rule verified): `src/ui.css` (frames/bars/nameplates) +
+  `src/ui/hud2.css` (side panels) + `src/ui/vfx.css` (feedback layer) so four lanes can iterate
+  concurrently without merge collisions. Loaded ui.css → hud2.css (via Chat.ts) → vfx.css (via
+  LevelUpFx.ts).
+- **UI-3 (P2)**: the `.boot-inner`/endcard parchment and panel family predate this audit and
+  pass; no regression allowed during restyles.
+
+## 4. Save/UI contract (B13)
+
+See `docs/SAVE_WIRING_REQUEST.md` (ported SaveSystem + SavePrompt card + exact ordered
+main.ts/types.ts patch). Round-1 `save_load_roundtrip.cjs` turns green only after the
+integration lane applies that patch — selftest proof lives in `tools/save_selftest.cjs`.
+
+## 4a. Debug-surface contract (B27 lesson, lead + lane F)
+
+The debug surface is a contract with the people grading this lane. Rules now enforced:
+
+- **B27 fix (Runtime.ts)**: `__WOW_DEBUG__.state().quality` passes through ALL FOUR governor
+  fields `{ grass, fps, tier, lowFx }`. `fps` is the **governor's own last-sampled fps**
+  (`Game.sampleFps`) — the debug surface never runs its own rAF sampler (that would perturb B1).
+  An absent field must be impossible to mistake for a passing one.
+- **Named sentinels per seam (B27-R, Director ruling)**: primitive gm returns stay
+  (`false`/`0` for existing consumers), but every wrapper also records a typed artifact on
+  `__WOW_DEBUG__.sentinels` (ring, newest last, capped 50):
+  `{ ok:false, reason:'seam-missing', seam:'CombatSystem.addXp' | 'QuestSystem.accept' |
+  'QuestSystem.turnIn' | 'NpcSystem.interact' | 'CombatSystem.playerHp' |
+  'CombatSystem.onPlayerHit' | 'LootSystem.grant' | 'EnemySystem.kill' | 'EnemySystem.aggro' |
+  'Sky.setTimeOfDay' }`, with `fellBackTo:'ui-veil'` on the day/night fallback; successful
+  calls record `{ ok:true, reason:'handled', seam }`. QA reads the ring to learn *which*
+  public API is genuinely missing instead of guessing from a null.
+- `save.peek().ignored` is a strict boolean (never `undefined`) — the fleet fresh-boot contract.
+- New snapshot keys are additive and stable (`timeOfDay` added by lane F); removal requires the
+  Director (frozen contract).
+
+## 5. Icons
+
+Contact sheet: `docs/references/icon_sheet.png` (36px + 144px, all keys, post-port).
+Baseline verdict (pre-port, audit_before shots): current glyphs read as grey silhouettes —
+`autoattack` looks like a pickaxe, `charge`/`rend`/`shout` are abstract smudges at 36px,
+no quality borders on loot tiles. **P1 → A lane porting `feat/icons-3e` painters + slot
+treatment.**
+
+## 6. Sign-off status
+
+- [ ] every P1 row has an after-PNG beating the director baseline shot at 1280×720
+- [ ] T-F1..F9 green in `node tools/gameplay_smoke.cjs <lane preview>` + verifier build
+- [ ] icon contact sheet judged by lead + L4 visual critic
+- [ ] save selftest green; SAVE_WIRING_REQUEST.md sent to Director
+- [ ] `npx tsc --noEmit && npm run build` green at lane head

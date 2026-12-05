@@ -18,21 +18,35 @@ export function bakeValleyMap(): MapBake {
   const g = c.getContext('2d');
   if (!g) return { canvas: c, size: MAP_M };
 
-  // --- meadow base ---
+  // --- meadow base: warm sunlit yellow-green core fading to cool shaded edge ---
   const grad = g.createRadialGradient(OX, OZ, 20, OX, OZ, 230);
-  grad.addColorStop(0, '#5d8b3a');
-  grad.addColorStop(0.55, '#4a7a2e');
-  grad.addColorStop(1, '#31441f');
+  grad.addColorStop(0, '#6f9243');
+  grad.addColorStop(0.55, '#4f7d31');
+  grad.addColorStop(1, '#293b1c');
   g.fillStyle = grad;
   g.fillRect(0, 0, MAP_M, MAP_M);
 
-  // mottle: hand-painted grass variation
   let seed = 1337;
   const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  for (let i = 0; i < 2600; i++) {
+
+  // macro "brushstrokes": large soft sunlit meadows + shaded thickets so the disc reads
+  // as hand-painted terrain rather than a flat fill once it is scaled down to 150 px.
+  for (let i = 0; i < 46; i++) {
+    const x = OX + (rnd() * 2 - 1) * 195, y = OZ + (rnd() * 2 - 1) * 185;
+    const r = 26 + rnd() * 44;
+    const rg = g.createRadialGradient(x, y, 0, x, y, r);
+    const lit = rnd() > 0.5;
+    rg.addColorStop(0, lit ? 'rgba(150,170,86,.30)' : 'rgba(34,55,22,.30)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+
+  // fine mottle: hand-painted grass variation (two-tone, higher contrast than the base)
+  for (let i = 0; i < 3200; i++) {
     const x = rnd() * MAP_M, y = rnd() * MAP_M;
-    const r = 1 + rnd() * 5;
-    g.fillStyle = rnd() > 0.55 ? 'rgba(147,164,75,.20)' : 'rgba(49,68,31,.22)';
+    const r = 1 + rnd() * 5.5;
+    g.fillStyle = rnd() > 0.5 ? 'rgba(162,180,92,.24)' : 'rgba(37,56,24,.26)';
     g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
   }
 

@@ -1,3 +1,4 @@
+import './hud2.css'; // side panels & windows skin (split from ui.css; loaded after it)
 import type { Game, System, BusEvents } from '../state/types';
 import { PLAYER_NAME, RT, byId, el } from './Runtime';
 
@@ -143,6 +144,14 @@ export class Chat implements System {
     this.game.bus.emit('sfx', { name: 'window_open' });
   }
 
+  /** Extra emphasis class for a chat line: crits jump off the scroll (lore §8 "crits
+   *  emphasised"); a plain "You hit X for N." line stays readable as-is. */
+  private lineClass(channel: Channel, text: string): string {
+    let cls = `chat-line ch-${channel}`;
+    if (/\bcrit/i.test(text)) cls += ' crit';
+    return cls;
+  }
+
   private push(channel: Channel, text: string): void {
     const last = this.lines[this.lines.length - 1];
     if (last && last.channel === channel && last.text === text) return;   // no "Me run!" spam
@@ -150,7 +159,7 @@ export class Chat implements System {
     if (this.lines.length > MAX_LINES) this.lines.shift();
     const def = TABS.find((t) => t.id === this.tab)!;
     if (def.show.includes(channel)) {
-      el('div', `chat-line ch-${channel}`, this.body, text);
+      el('div', this.lineClass(channel, text), this.body, text);
       while (this.body.children.length > MAX_LINES) this.body.removeChild(this.body.firstChild!);
       this.body.scrollTop = this.body.scrollHeight;
     }
@@ -162,7 +171,7 @@ export class Chat implements System {
     const def = TABS.find((t) => t.id === this.tab)!;
     for (const l of this.lines) {
       if (!def.show.includes(l.channel)) continue;
-      el('div', `chat-line ch-${l.channel}`, this.body, l.text);
+      el('div', this.lineClass(l.channel, l.text), this.body, l.text);
     }
     this.body.scrollTop = this.body.scrollHeight;
   }

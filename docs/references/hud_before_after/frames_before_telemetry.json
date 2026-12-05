@@ -1,0 +1,84 @@
+{
+  "url": "http://127.0.0.1:4367/",
+  "errors": [],
+  "tel": {
+    "empty": {
+      "npPlateColor": "rgb(240, 230, 200)",
+      "npVisibleCount": 0,
+      "npNameFontPx": null,
+      "npNameText": null,
+      "npLvlFontPx": null,
+      "npcLabelFontPx": null,
+      "npcLabelText": null,
+      "ufNameFontPx": "11.5px",
+      "barTextFontPx": "10px",
+      "tfNameFontPx": "11.5px",
+      "tfLevelFontPx": "10px",
+      "tfText": null,
+      "slotKeyFontPx": "9.5px",
+      "xpTextFontPx": "10.5px",
+      "xpText": "XP: 0/400",
+      "cdSlotWithSweep": null
+    },
+    "labels": {
+      "npPlateColor": "rgb(240, 230, 200)",
+      "npVisibleCount": 0,
+      "npNameFontPx": null,
+      "npNameText": null,
+      "npLvlFontPx": null,
+      "npcLabelFontPx": "12px",
+      "npcLabelText": "Deputy Willem",
+      "ufNameFontPx": "11.5px",
+      "barTextFontPx": "10px",
+      "tfNameFontPx": "11.5px",
+      "tfLevelFontPx": "10px",
+      "tfText": null,
+      "slotKeyFontPx": "9.5px",
+      "xpTextFontPx": "10.5px",
+      "xpText": "XP: 0/400",
+      "cdSlotWithSweep": null
+    },
+    "combat": {
+      "npPlateColor": "rgb(240, 230, 200)",
+      "npVisibleCount": 1,
+      "npNameFontPx": "11.5px",
+      "npNameText": "2Kobold Vermin",
+      "npLvlFontPx": "10px",
+      "npcLabelFontPx": null,
+      "npcLabelText": null,
+      "ufNameFontPx": "11.5px",
+      "barTextFontPx": "10px",
+      "tfNameFontPx": "11.5px",
+      "tfLevelFontPx": "10px",
+      "tfText": "2Kobold Vermin52 / 65",
+      "slotKeyFontPx": "9.5px",
+      "xpTextFontPx": "10.5px",
+      "xpText": "XP: 0/400",
+      "cdSlotWithSweep": {
+        "bg": "conic-gradient(rgba(10, 12, 16, 0.45) 264deg, rgba(0, 0, 0, 0) 0deg)",
+        "text": ""
+      }
+    },
+    "questlog": {
+      "npPlateColor": "rgb(240, 230, 200)",
+      "npVisibleCount": 1,
+      "npNameFontPx": "11.5px",
+      "npNameText": "2Kobold Vermin",
+      "npLvlFontPx": "10px",
+      "npcLabelFontPx": null,
+      "npcLabelText": null,
+      "ufNameFontPx": "11.5px",
+      "barTextFontPx": "10px",
+      "tfNameFontPx": "11.5px",
+      "tfLevelFontPx": "10px",
+      "tfText": "2Kobold Vermin52 / 65",
+      "slotKeyFontPx": "9.5px",
+      "xpTextFontPx": "10.5px",
+      "xpText": "XP: 0/400",
+      "cdSlotWithSweep": {
+        "bg": "conic-gradient(rgba(6, 8, 10, 0.76) 285deg, rgba(0, 0, 0, 0) 0deg)",
+        "text": "10"
+      }
+    }
+  }
+}
