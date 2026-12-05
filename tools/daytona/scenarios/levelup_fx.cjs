@@ -28,6 +28,7 @@
 // CombatSystem.addXp (true) or the FX was faked by an event (false).
 // ---------------------------------------------------------------------------
 const { chromium } = require('playwright-core');
+const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -44,6 +45,26 @@ const READY_MS = parseInt(process.env.LU_READY_MS || '30000', 10) || 30000;
 const FX_WAIT_MS = parseInt(process.env.LU_FX_WAIT_MS || '20000', 10) || 20000;
 // Extra xp on top of (xpNext - xp) so a single grant cannot land just short.
 const XP_PAD = parseInt(process.env.LU_XP_PAD || '100', 10) || 100;
+
+// ── pixel evidence helpers ───────────────────────────────────────────────────
+// #levelup-fx is a DOM overlay, so the WebGL canvas cannot prove it drew — only
+// the composited screenshot can. Compare the full-frame luminance of the FX
+// frame against the settled post-FX frame: a golden pillar/ring is bright.
+function pickIm() {
+  for (const bin of ['magick', 'convert']) {
+    try { execSync(`command -v ${bin}`, { stdio: 'ignore' }); return bin; } catch { /* next */ }
+  }
+  return null;
+}
+const r3 = (v) => (v == null ? null : Math.round(v * 1000) / 1000);
+function imMean(file, im) {
+  if (!im || !fs.existsSync(file)) return null;
+  try {
+    const s = execSync(`${im} ${file} -colorspace Gray -format "%[fx:mean] %[fx:standard_deviation]" info:`)
+      .toString().trim().split(/\s+/).map((x) => parseFloat(x) || 0);
+    return { mean: r3(s[0]), std: r3(s[1]) };
+  } catch { return null; }
+}
 
 const boot = async (page, url) => {
   await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
@@ -65,7 +86,7 @@ const boot = async (page, url) => {
 
 // Reads the level/xp the HUD and the debug surface agree (or disagree) about.
 const STATE_PROBE = () => {
-  const out = { level: null, xp: null, xp_next: null, xp_text: null, fx_visible: false, fx_class: null, toast_text: null, toast_visible: false };
+  const out = { level: null, xp: null, xp_next: null, xp_text: null, fx_visible: false, fx_class: null, toast_text: null, toast_visible: false, frames: window.__luFrames || 0 };
   try {
     const st = window.__WOW_DEBUG__ && window.__WOW_DEBUG__.state ? window.__WOW_DEBUG__.state() : null;
     if (st && st.player) { out.level = st.player.level; out.xp = st.player.xp; out.xp_next = st.player.xpNext; }
@@ -156,7 +177,16 @@ const GRANT = (pad) => {
       '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
       '--enable-webgl', '--ignore-gpu-blocklist'],
   });
-  const page = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
+  const ctx = await browser.newContext({ viewport: { width: W, height: H } });
+  // Count the game's real frames: at SwiftShader frame rates the compositor can
+  // serve a frame rendered BEFORE the level-up, so the first sighting gets a
+  // second, frame-settled shot as the definitive image.
+  await ctx.addInitScript(() => {
+    window.__luFrames = 0;
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) => raf((t) => { window.__luFrames++; cb(t); });
+  });
+  const page = await ctx.newPage();
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -167,14 +197,20 @@ const GRANT = (pad) => {
   const grant = await page.evaluate(GRANT, XP_PAD);
   const grantAt = Date.now();
 
-  // Poll for the FX and shoot the first frame it is on screen.
+  // Poll for the FX: shoot the FIRST frame it is on screen, then a second shot
+  // once >=2 genuinely new game frames have been composited (the honest one).
   let fxFirstSeenMs = null, fxSeen = false, toastSeen = false, peak = null;
+  let framesAtSight = null, settledShot = false;
   const poll = [];
   while (Date.now() - grantAt < FX_WAIT_MS) {
     const s = await page.evaluate(STATE_PROBE);
     if (s.fx_visible && !fxSeen) {
-      fxSeen = true; fxFirstSeenMs = Date.now() - grantAt;
+      fxSeen = true; fxFirstSeenMs = Date.now() - grantAt; framesAtSight = s.frames;
       await page.screenshot({ path: path.join(OUT, 'levelup.jpg'), type: 'jpeg', quality: 90 });
+    }
+    if (fxSeen && !settledShot && s.fx_visible && s.frames - (framesAtSight || 0) >= 2) {
+      settledShot = true;
+      await page.screenshot({ path: path.join(OUT, 'levelup_settled.jpg'), type: 'jpeg', quality: 90 });
     }
     if (s.toast_visible && !toastSeen) {
       toastSeen = true;
@@ -193,6 +229,18 @@ const GRANT = (pad) => {
   await page.screenshot({ path: path.join(OUT, 'levelup_after.jpg'), type: 'jpeg', quality: 88 });
 
   const finalState = await page.evaluate(STATE_PROBE);
+  // Pixel proof that the moment actually reached the screen (the FX is a DOM
+  // overlay, so only the composited screenshot can show it).
+  const im = pickIm();
+  const pixel_evidence = {
+    imagemagick: im,
+    levelup_first_sight: imMean(path.join(OUT, 'levelup.jpg'), im),
+    levelup_settled: imMean(path.join(OUT, 'levelup_settled.jpg'), im),
+    levelup_toast: imMean(path.join(OUT, 'levelup_toast.jpg'), im),
+    levelup_after: imMean(path.join(OUT, 'levelup_after.jpg'), im),
+  };
+  pixel_evidence.fx_minus_baseline_mean = (pixel_evidence.levelup_settled || pixel_evidence.levelup_first_sight) && pixel_evidence.levelup_after
+    ? r3(((pixel_evidence.levelup_settled || pixel_evidence.levelup_first_sight).mean) - pixel_evidence.levelup_after.mean) : null;
   const events = grant.events || [];
   const levelupEvents = events.filter((e) => e.ev === 'levelup');
   const xpEvents = events.filter((e) => e.ev === 'xp.gained');
@@ -219,7 +267,9 @@ const GRANT = (pad) => {
     level_after: levelAfter, xp_after: finalState.xp, xp_next_after: finalState.xp_next,
     xp_text_after: finalState.xp_text,
     levelup_events: levelupEvents, xp_events: xpEvents.slice(0, 12), n_xp_events: xpEvents.length,
-    fx_first_seen_ms: fxFirstSeenMs, fx_final_state: { visible: peak ? peak.fx_visible : null, class_name: finalState.fx_class, toast_text: finalState.toast_text },
+    fx_first_seen_ms: fxFirstSeenMs, fx_settled_shot: settledShot,
+    pixel_evidence,
+    fx_final_state: { visible: peak ? peak.fx_visible : null, class_name: finalState.fx_class, toast_text: finalState.toast_text },
     state_surface: grant.surface,
     poll: poll.slice(0, 200),
     errors,
