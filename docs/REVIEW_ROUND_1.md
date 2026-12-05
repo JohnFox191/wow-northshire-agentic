@@ -76,6 +76,28 @@ Everything else is either fixed and verified, or P1/P2 polish.
 attribution and, for anything event- or rate-based, `UNMEASURED` rather than `FAIL` where the
 measurement was absent — that discipline is B26's fix and I am applying it to my own table too.
 
+## 5. Round structure decision — recorded because it changes what each verdict means
+
+Round 1 is frozen at **`ffd78fc`**, and I am keeping that freeze even though five lanes are about to
+land fixes for findings Round 1 is still reporting as open. The reason is honesty, not convenience:
+`ffd78fc` already has B2/B3/B4/B17/B19/B22 verified and the fleet is staged against it, so wave-2
+produces a **measured before-snapshot** that pairs cleanly with my baseline shots and with Round 2.
+If I let the freeze slide to catch each merge, every row in §3 becomes "partially fixed on a later
+commit" and nothing is measurable.
+
+Consequences I am accepting out loud:
+
+- **Round 1 is a measurement round, not the acceptance gate.** Most of §3 will read "fix in flight"
+  at publication. That is expected, and it is stated here so nobody mistakes Round 1 for a failed
+  ship gate.
+- **Round 2 is the acceptance gate**, run on the merged post-fix SHA, and it must be able to mark
+  B1 and quest-chain completion FIXED or say precisely why they are not.
+- **An integration smoke wave sits between them.** Five lanes landing in one hour on a rendering
+  budget that is currently ≈ zero headroom is exactly when a regression hides. So immediately after
+  integration I run a small wave (hero shot, abbey, mine, kobold camp, `perf_locked`, one
+  quest-chain run) against the merged SHA — before Round 2 — to catch a fix that broke something
+  else. Round 2 then re-measures the full matrix.
+
 ## 6. What Round 1 must report honestly even if the fixes land
 
 - **Persistence ships or it does not.** Until B13 merges, no save exists; a several-minute quest
