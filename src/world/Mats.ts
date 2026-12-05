@@ -72,7 +72,10 @@ export function buildMats(): Mats {
     glowCold: uni('glowCold', { map: glowTexture(), color: 0x9ec8ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
     rose: uni('rose', { map: roseWindowTexture(), color: 0xffffff }),
     banner: lam('banner', { map: bannerTexture(), side: THREE.DoubleSide }),
-    sign: (lines: string[], arrow = false) => uni('sign' + lines.join('|') + arrow, { map: signTexture(lines, arrow) }),
+    // B2 fix (Director): the gate/board parchment map is near-white, so any sign that fills
+    // the frame blows out to a white plane. Multiply by a warm tan so it reads as aged
+    // parchment timber in sunlight instead of a blown highlight. Ivory text stays legible.
+    sign: (lines: string[], arrow = false) => uni('sign' + lines.join('|') + arrow, { map: signTexture(lines, arrow), color: 0xcbb48a }),
     decal: lam('decal', { map: digDecalTexture(), transparent: true, depthWrite: false, polygonOffset: true } as object) as THREE.MeshLambertMaterial,
     silhouette: uni('silhouette', { color: 0x6f8ea8, fog: true }),
     sun: uni('sun', { map: sunTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }),
