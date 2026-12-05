@@ -24,7 +24,6 @@ import { ABILITIES } from '../combat/Combat';
 export type HoverKind = 'npc' | 'mob' | 'crate';
 
 let tipEl: HTMLElement | null = null;
-let shown = '';
 
 function mobClassLabel(kind: string): string {
   if (kind.includes('wolf')) return 'Beast';
@@ -68,7 +67,7 @@ export function installTooltip(game: Game): void {
     tipEl.id = 'tooltip';
   }
   tipEl.classList.add('hidden');
-  shown = '';
+  source = '';
   bindAbilitySlots();
 }
 
@@ -90,22 +89,35 @@ function bindAbilitySlots(): void {
 }
 
 /** Position near the cursor (same anchor math Hud always used) and reveal. */
-export function showTooltipHtml(html: string): void {
+/**
+ * Who is showing right now. This is the whole point of the field: `refreshHoverTooltip()`
+ * runs on Hud's 10 Hz tick and hides a STALE TOOLTIP when the world raycast finds nothing —
+ * and it must only ever hide a tooltip IT owns. The base build stamped every tooltip 'unit'
+ * (Hud.ts `tooltipShown = 'unit'` inside showTooltip), so the first tick after a bag-cell
+ * mouseenter hid the item tooltip again: two consecutive evidence rows failed red with a
+ * visible-then-instantly-cleared tooltip. Hovering a DOM cell now owns the surface.
+ */
+type TipSource = '' | 'unit' | 'dom';
+let source: TipSource = '';
+
+function showTooltipHtml(html: string, from: TipSource): void {
   if (!tipEl) return;
   if (tipEl.innerHTML !== html) tipEl.innerHTML = html;
   tipEl.classList.remove('hidden');
+  source = from;
   const g = RT.game;
   const m = g?.input.mouseNDC ?? { x: 0, y: 0 };
+  const w = tipEl.offsetWidth || 260;
+  const h = tipEl.offsetHeight || 120;
   const x = (m.x * 0.5 + 0.5) * window.innerWidth + 16;
   const y = (-m.y * 0.5 + 0.5) * window.innerHeight + 14;
-  tipEl.style.left = `${Math.min(window.innerWidth - 290, x)}px`;
-  tipEl.style.top = `${Math.min(window.innerHeight - 170, y)}px`;
-  shown = 'unit';
+  tipEl.style.left = `${Math.max(4, Math.min(window.innerWidth - w - 8, x))}px`;
+  tipEl.style.top = `${Math.max(4, Math.min(window.innerHeight - h - 8, y))}px`;
 }
 
 export function hideTooltip(): void {
   tipEl?.classList.add('hidden');
-  shown = '';
+  source = '';
 }
 
 export function isTooltipVisible(): boolean {
@@ -116,7 +128,7 @@ export function tooltipText(): string {
   return tipEl?.innerText ?? '';
 }
 
-export function showUnitTooltip(kind: HoverKind, id: string): void {
+function showUnitTooltipInternal(kind: HoverKind, id: string): void {
   if (kind === 'npc') {
     const n = RT.npc?.byId(id);
     if (!n) return hideTooltip();
@@ -128,7 +140,7 @@ export function showUnitTooltip(kind: HoverKind, id: string): void {
       <div class="tt-sep"></div>
       <div class="tt-interact">Talk to ${def.name}</div>
       ${quest ? `<div class="tt-quest">${quest.kind === 'offer' ? 'A quest awaits.' : 'Wants to speak with you.'}</div>` : ''}
-    `);
+    `, 'unit');
   } else if (kind === 'mob') {
     const m = RT.enemy?.find(id);
     if (!m) return hideTooltip();
@@ -138,9 +150,9 @@ export function showUnitTooltip(kind: HoverKind, id: string): void {
       <div class="tt-sub">Level ${lvl} ${mobClassLabel(m.kind)}${m.stats.aggression === 'hostile' ? ' · Attacks on sight' : ' · Defensive'}</div>
       <div class="tt-sep"></div>
       <div class="tt-interact attack">Attack ${m.name}</div>
-    `);
+    `, 'unit');
   } else {
-    showTooltipHtml('<div class="tt-name">Harvest Crate</div><div class="tt-sub">Milly Osworth\'s grapes</div><div class="tt-sep"></div><div class="tt-interact">Open Crate</div>');
+    showTooltipHtml('<div class="tt-name">Harvest Crate</div><div class="tt-sub">Milly Osworth\'s grapes</div><div class="tt-sep"></div><div class="tt-interact">Open Crate</div>', 'unit');
   }
 }
 
@@ -152,7 +164,7 @@ export function showItemTooltip(itemId: string): void {
     ${d.equip?.stats ? `<div class="tt-stat">${d.equip.stats}</div>` : ''}
     ${d.desc ? `<div class="tt-desc">${d.desc}</div>` : ''}
     ${d.questItem ? '<div class="tt-quest">Quest Item</div>' : ''}
-  `);
+  `, 'dom');
 }
 
 export function showAbilityTooltip(abilityId: string): void {
@@ -162,14 +174,23 @@ export function showAbilityTooltip(abilityId: string): void {
     <div class="tt-item">${ab.name}</div>
     <div class="tt-sub">Rage ${ab.rage}${ab.cd > 0 ? ` · ${ab.cd} sec cooldown` : ''}</div>
     <div class="tt-desc">${ab.desc}</div>
-  `);
+  `, 'dom');
 }
 
 /** 10 Hz world-hover repaint, driven by Hud.update (RT.hover is the throttled raycast). */
+export function showUnitTooltip(kind: HoverKind, id: string): void {
+  showUnitTooltipInternal(kind, id);
+}
+
+/**
+ * 10 Hz world-hover repaint, driven by Hud.update (RT.hover is the throttled raycast).
+ * A DOM-owned tooltip (bag cell / action slot) is NEVER cleared here — the mouseleave
+ * handler that put it up is the only thing allowed to take it down.
+ */
 export function refreshHoverTooltip(): void {
   const h = RT.hover;
-  if (!h) { if (shown === 'unit') hideTooltip(); return; }
-  showUnitTooltip(h.type, h.id);
+  if (!h) { if (source === 'unit') hideTooltip(); return; }
+  showUnitTooltipInternal(h.type, h.id);
 }
 
 /** Test/QA hook so a driver can open a panel tooltip without a trusted mouse move. */
