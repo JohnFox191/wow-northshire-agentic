@@ -111,7 +111,7 @@ rows with harness numbers.
 | `mine_debris` | shuttered adit (planked) + rubble wedge + tipped ore cart (spoil tipple) | 1 078 | 54.5 | forma PBR flat (`mine_rock`,`mine_spoil`,`mine_timber`,`mine_timber_wx`,`mine_ore`,`mine_iron`,`mine_dark`); no emissive → rock/spoil→`atlasTex`, timber→`plank`, ore pale→`plank` light | FormaProps → `mineEntrance` (minimal) | LORE §2 old/shuttered workings + spoil beside the Echo Ridge portal |
 | `defias_camp` | vineyard bandit camp: patched tent + barrel + sharpened stake + tattered red banner pole | 442 | 37.0 | forma PBR flat (`defias_canvas`,`defias_canvasLight`,`defias_dark`,`defias_grass`,`defias_iron`,`defias_red`,`defias_wood`,`defias_woodLight`); no emissive → canvas/wood→`plank`/`plankDark`, red→`mats.banner` red uni, grass→`mats.grassT` | FormaProps → `vineyard` + `garrickShack`, 2× (minimal/full) | LORE §2 Garrick Padfoot's shack E of vineyards / Defias camp; §6 Defias Thug; quest "sharpened stake" |
 | `waygate_arch` | Northshire→Goldshire road arch: 2 stone piers + lintel + 2 lantern posts + fingerpost (clear opening 4.24×2.90 m, verified from exported mesh) | 728 | 43.3 | forma PBR flat (`gate_stone`,`gate_stoneDark`,`gate_banner`,`gate_gold`,`gate_wood`,`gate_flame`); `gate_flame` emissive → `uni()`, stone→`atlasTex`, wood→`plankDark`, banner→blue uni | FormaProps → `sRoadSouthBridge`→`southGate` road (minimal) | LORE §2 south road to Goldshire via the guarded pass gate (~38/88 map%) |
-| `kobold_camp_pack` | kobold camp cluster: 2 slant tents + campfire ring + stolen-candle rack + tipped barred cage | 1 064 | 64.5 | forma PBR flat (`kob_wood`,`kob_canvas_ochre`,`kob_canvas_moss`,`kob_patch`,`kob_char`,`kob_stone`,`kob_wax`,`kob_flame`); `kob_flame` emissive → `uni()`, wood/canvas→`plank`, stone/char→`atlasTex`. NOTE: ships under the `kob_` prefix (not `kobold_*`) — 8 mats, ≤1200 target met | FormaProps → `koboldCampA` + `koboldCampB`, 2× (minimal/low) | LORE §6 Kobold bestiary (mine camps); Director baseline B6 — kobold camp A was empty dressing (P0 fix) |
+| `kobold_camp_pack` | kobold camp cluster: 2 slant tents + campfire ring + stolen-candle rack + tipped barred cage | 1 136 | 66.7 | forma PBR flat (`kob_wood`,`kob_canvas_ochre`,`kob_canvas_moss`,`kob_patch`,`kob_char`,`kob_stone`,`kob_wax`,`kob_flame`); `kob_flame` emissive → `uni()`, wood/canvas→`plank`, stone/char→`atlasTex`. NOTE: ships under the `kob_` prefix (not `kobold_*`) — 8 mats, ≤1200 target met | FormaProps → `koboldCampA` + `koboldCampB`, 2× (minimal/low) | LORE §6 Kobold bestiary (mine camps); Director baseline B6 — kobold camp A was empty dressing (P0 fix) |
 
 ---
 
@@ -124,9 +124,10 @@ six previously-`NOT SHIPPED` rows above now carry harness-measured numbers (the 
 the harness over the fully-landed set and folded the rows in, as planned below). In addition,
 the L4 critic lane independently re-rendered every batch-2 asset from its `.forma` source and
 SHA-256-verified each shipped `.glb` byte-identical to a fresh `--strict` rebuild
-(11/12 graded ship; `kobold_camp_pack` graded 3 — one re-craft of its candle rack + campfire
-flame is in flight and will replace its row's numbers at final consolidation).
-The L3B lane also mesh-verified the waygate clearances from the exported geometry: lane
+(11/12 graded ship; `kobold_camp_pack` graded 3 — its ordered re-craft of the candle rack +
+campfire flame **landed after the grade** (lead-verified iso/front reads at 512 px: ~0.5 m lit
+candle cluster, flame mass over the ring), replacing the file with the numbers shown in its
+row). The L3B lane also mesh-verified the waygate clearances from the exported geometry: lane
 opening 4.24 m wide × 2.90 m high.
 
 * **Authoritative source:** `node tools/forma/audit_props.cjs` — 18 files, all PASS,
