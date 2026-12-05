@@ -60,7 +60,7 @@ explicit abbey height. Facing follows the asset contract (rotY 0 = front faces s
 | `northshire_haybail` | F.x+2 (-70) | F.z-6 (36) | 0.4 | ground | low | Harvest hay bail at the Westbrook farm plots (L:30) |
 | `northshire_haybail` | F.x+8.5 (-63.5) | F.z+0.5 (42.5) | 1.9 | ground | full | Second hay bail stacked by the yard |
 | `northshire_trough` | F.x+4.5 (-67.5) | F.z+6.5 (48.5) | 3.1416 | ground | low | Livestock water trough beside the farm yard |
-| `eastvale_log_pile` | E.x-6 (112) | E.z+4.5 (-1.5) | 0 | ground | low | Felled logs closing the Eastvale road — `eastBlockade` (118,-6) (L:20,78) |
+| `eastvale_log_pile` | E.x−11 (107) | E.z+8 (2) | 0 | ground | low | Felled logs beside the Eastvale road — `eastBlockade` (118,-6) (L:20,78). Moved from (112,−1.5): the shoulder at (107,2) measures 40 cm heightfield relief vs 104 cm at the old spot |
 | `eastvale_log_pile` | RB.x-4.5 (35.5) | RB.z-6 (-12) | -0.5 | ground | full | Timber pile by the east river crossing `riverBridgeE` (40,-6) (L:45,70) |
 | `mine_lift_frame` | M.x+7 (15) | M.z-1.5 (-96.5) | -1.5708 | ground | **minimal** | Winding/lift frame beside the Echo Ridge Mine portal `mineEntrance` (8,-95) (L:74) |
 | `mine_debris` | M.x-13.5 (-5.5) | M.z-3.5 (-98.5) | 2.66 | ground | **minimal** | Spoil/timber debris from the mine mouth (digging scratches, L:75) |
@@ -120,12 +120,15 @@ Per the shared asset contract (ASSET_CONTRACT §5-6) and `src/models/README.md`,
   (currently unused — the waygate was re-SPOTTED flat rather than sunk; see its row):
   outdoor props on `ctx.y(x,z)`, abbey interior props on the nave slab `1.57`,
   terrace props on the terrace top `1.45`.
-- **Grounding reservations (L3G relief audit, lead `HeightField` probe):** the mine pair
-  (`mine_lift_frame`, `mine_debris`) sits where the raw heightfield relief reaches 2.1–4.1 m —
-  Mine.ts paints a flat gravel apron over that grade and the L3G shots show both props reading
-  correctly, so they stay anchored to the apron; the POST grounding audit re-grades them and flat
-  pockets exist at (14,−88)/(2.5,−88) (~12–30 cm) if a future shot ever shows otherwise.
-  `kobold_camp_pack`(B), `eastvale_log_pile` ×2 sit at ≤ ~1 m raw relief on soft meadow ground.
+- **Grounding residuals (L3G OBB relief audit + lead `HeightField` probes):** the mine pair
+  (`mine_lift_frame`, `mine_debris`) sits where raw heightfield relief reaches 2.1–4.1 m —
+  Mine.ts paints a flat gravel apron over that grade and the L3G shots show both props read
+  correctly, so they stay anchored to the apron; flat pockets exist at (14,−88)/(2.5,−88)
+  (~12–30 cm) if a future shot ever shows otherwise. `eastvale_log_pile`#1 was re-spotted to
+  (107,2) (40 cm). `eastvale_log_pile`#2 (35.5,−12) and `kobold_camp_pack`#B (30,−78) keep
+  ~1 m of raw relief: their flatter pockets ((39,−12)/(34,−82)) measure 2–7 cm but sit INSIDE
+  the river's bank envelope (≤ 5 m of channel centre), so a seated camp would be a wet camp —
+  documented residual, graded visually by L3G as readable.
 - **Facing**: the "front"/presentation side faces local **+Z**; `rotY = 0` in game = front faces
   south (+Z). `+π/2` → east (+X), `-π/2` → west, `π` → north. The table's `rotY` values are exactly
   what `ModelLibrary.place()` writes to `object.rotation.y`.

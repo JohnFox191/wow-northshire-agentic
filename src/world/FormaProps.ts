@@ -72,7 +72,7 @@ const PROP_TABLE: readonly PropSpec[] = [
   { url: 'northshire_haybail', x: F.x + 8.5,   z: F.z + 0.5,  rotY: 1.9,    y: 'ground', minTier: 'full',    tag: 'second hay bail stacked by the yard' },
   { url: 'northshire_trough',  x: F.x + 4.5,   z: F.z + 6.5,  rotY: 3.1416, y: 'ground', minTier: 'low',     tag: 'livestock water trough beside the farm yard' },
   // ---- East road / Eastvale blockade — felled timber closing the road ----
-  { url: 'eastvale_log_pile',  x: E.x - 6.0,   z: E.z + 4.5,  rotY: 0,      y: 'ground', minTier: 'low',     tag: 'felled logs closing the Eastvale road (eastBlockade 118,-6)' },
+  { url: 'eastvale_log_pile',  x: E.x - 11.0,  z: E.z + 8.0,  rotY: 0,      y: 'ground', minTier: 'low',     tag: 'felled logs beside the Eastvale road — `eastBlockade` (118,-6); moved (112,-1.5)→(107,2): road shoulder measures 40 cm relief vs 104 cm at the old spot (lead HeightField probe)' },
   { url: 'eastvale_log_pile',  x: RB.x - 4.5,  z: RB.z - 6.0, rotY: -0.5,   y: 'ground', minTier: 'full',    tag: 'timber pile by the east river crossing (riverBridgeE 40,-6)' },
   // ---- Echo Ridge Mine (north mine road) — winding gear and spoil ----
   { url: 'mine_lift_frame',    x: M.x + 7.0,   z: M.z - 1.5,  rotY: -1.5708, y: 'ground', minTier: 'minimal', tag: 'winding/lift frame beside the mine portal (mineEntrance 8,-95)' },
