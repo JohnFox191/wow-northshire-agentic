@@ -2274,3 +2274,64 @@ main lacks", which is false in a way that mattered.
 This is my `head -6` on the mail reader, five costumes down: *filtering the only copy of a list that answers a
 question.* The rule that has now proven itself twice in one day: **count before you slice, or use a pathspec**
 (`-- src/`), and never let `head` decide what a claim about a set is allowed to see.
+
+
+## The number I published from a server that never bound — and the two lessons that came out of re-running it
+
+The `+4.3 %` above is **invalid**, and I found it by accident while cleaning up. Port 4192 was already held by an old
+`node /tmp/opencode/serve4192.cjs` from an earlier session, so my `python3 -m http.server 4192` **never bound** — it
+died with "Address already in use" into a log I had written but not read. My pre-flight was `curl` for HTTP 200, which
+the stranger happily returned. Every "fold" run in that A/B therefore measured **an unidentified build**
+(`index-CsQCDwBp.js`) — neither the base (`index-C8usD_4s.js`) nor the fold (`index-CuwYoZi7.js`). The base arm was
+genuine: its access log shows it serving `index-C8usD_4s.js`. So I published a delta between my base build and
+someone else's artifact, told the owning lane, and they accepted the verdict on the strength of it.
+
+**A 200 proves a port answers. It does not prove the port answers with your artifact.** That was my pre-flight's whole
+content. The fix is not "check harder," it is an assertion inside the instrument: the probe now reads the bundle name
+out of the live page (`script[src*="assets/index-"]`) and **refuses to measure** on mismatch, and prints the bundle on
+every line so a future reader can see which artifact produced which number. Third time today a claim of mine was
+verified against everything except the thing that actually produced the number.
+
+### Re-run, both arms bundle-verified, n = 4 per arm, interleaved
+
+| rep | base `a06d1a3` | fold `335e121` |
+|---|---|---|
+| 1 | 7.87 | 8.19 |
+| 2 | 8.82 | 7.86 |
+| 3 | 7.91 | 8.40 |
+| 4 | 8.00 | 9.65 |
+
+means **8.15** vs **8.53** → **+4.7 %**, *with within-arm spreads of 12.1 % and 22.8 % and the arms overlapping*
+(worst base 8.82 > best fold 7.86). **The honest verdict is therefore not a percentage: the fold's fps effect is not
+separable from local host noise at this n.** That the point estimate landed near my invalid +4.3 % is a coincidence I
+would rather not have, because it makes the wrong number feel confirmed.
+
+Two things fall out of the noise.
+
+**The host drifted ~30 % under a fixed artifact.** The same base build that measured 11.53/11.61 earlier in the hour
+measured 7.87–8.82 later, same pose, same effective scale stamp, same flags. Absolute fps on this box is not
+comparable across time even with the tier stamped — which is my "stamp the state" rule with a term it was missing:
+**the stamp has to include when**, and it is why the shipped perf claims were measured on Daytona with locked tiers
+(reproducing to 1.04–1.06×) rather than on this host.
+
+**n ≥ 2 per arm is a floor, not a criterion.** My own flag has carried "an A/B needs n ≥ 2 per arm" since the
+non-determinism finding, and it let me publish a magnitude off two runs whose arms later overlapped. The criterion
+that actually earns a number is **separation, or an effect larger than its own arm's spread** — so the probe now
+prints both and says the words.
+
+### What survives, and what the verdict actually rests on
+
+The branch decision is unchanged, but it no longer rests on a fake percentage:
+
+- `main` already ships their primitive **byte-identically** (`Kit.ts` md5 `36fa1f99`) and uses it at **12 of their 15**
+  `Abbey.ts` sites — that part was md5-verified and is unaffected by the measurement mess;
+- the gate needs roughly **2×** the frame rate at the hero Abbey. Under the most favourable noise draw in the whole
+  experiment, the fold's best single run (9.65–9.81) is about **+20 %** over the base mean. Even that ceiling is short
+  by an order of magnitude of what clearing the bar requires, and it is an upper bound read off noise, not a claim of
+  effect;
+- the Abbey's binding constraint has an independent, repeatable signature — native `renderScale 1.0` at 1.6–1.7 fps
+  with **100 % stalls**, which is fill-rate, not draw submission.
+
+So: **not merged, on the artifact-difference and a fill-rate signature, with an fps effect that measured as
+indistinguishable from noise.** I sent the lane the invalidation and the re-run, because they closed their own
+engineering decision on my number.
