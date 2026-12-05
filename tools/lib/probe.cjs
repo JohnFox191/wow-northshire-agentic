@@ -1211,10 +1211,11 @@ function probeLibrary() {
           let root = null;
           for (const c of g.scene.children) if (c && c.name === 'formaProps') { root = c; break; }
           if (root) {
-            let meshes = 0, visible = 0, trisPlaced = 0, trisVisible = 0;
+            let meshes = 0, visible = 0, visibleNaive = 0, trisPlaced = 0, trisVisible = 0;
             root.traverse((o) => {
               if (!o.isMesh) return;
               meshes++;
+              if (o.visible === true) visibleNaive++; // mesh's OWN flag only — the control reading
               let v = o.visible, q = o.parent;
               while (v && q) { v = q.visible; q = q.parent; }
               const geo = o.geometry;
@@ -1224,10 +1225,15 @@ function probeLibrary() {
               trisPlaced += t;
               if (v) { visible++; trisVisible += t; }
             });
-            // placed vs visible distinguishes the two build classes: a governor@placement build
-            // (main@fa5c00c+) has placed==visible per tier (adaptive/low = 80); a visibility-toggling
-            // or pre-governor build shows placed 98 > visible 80. The frame's truth is visible.
-            out.forma = { placed: meshes, visible, trisPlaced, trisVisible };
+            // THREE readings, each earning its keep (measured main@0071eab, tier_census.cjs):
+            //  · locked ?tier=X: placed==visible==visibleNaive==effective (53/53/53, 80/80/80).
+            //  · adaptive after the governor steps: visible(ANCESTOR-WALKED)==effective 53 while
+            //    naive==98 — FormaProps toggles .visible on the PACK ROOT (a Group), so 11 named
+            //    groups read hidden while every mesh flag stays true. visibleNaive==visible only
+            //    when no group hides anything; their gap IS the group-toggle, artifact-visible.
+            //  framingCheck compares `visible` (the EFFECTIVE count) — deliberately: it is what
+            //    the player sees. trisPlaced vs trisVisible keep the placement-vs-toggle class split.
+            out.forma = { placed: meshes, visible, visibleNaive, trisPlaced, trisVisible };
           }
         }
       } catch (e) { /* facts are card sugar; never block the state read */ }
