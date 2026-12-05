@@ -103,47 +103,40 @@ rows with harness numbers.
 | `abbey_pew_row` | joined row of 3 carved-end church benches (nave monks' stalls) | 992 | 47.7 | forma PBR flat (`abbey_stone`,`abbey_wood`,`abbey_wood_dark`); no emissive → wood→`plank`, stone→`atlasTex` | FormaProps (ModelLibrary) → Abbey nave, 3× (nave slab y1.57; minimal/low) | LORE §3 Abbey — cruciform nave, ground-floor great hall + benches |
 | `abbey_altar` | stone mensa altar + 2 front steps + candlestand (chancel end of the liturgy axis) | 272 | 17.5 | forma PBR flat (`abbey_stone`,`abbey_cloth`,`abbey_iron`,`abbey_gold`,`abbey_wax`,`abbey_flame`); `abbey_flame` emissive → `uni()`, stone→`atlasTex`, cloth→`plank` | FormaProps → Abbey chancel (nave y1.57; minimal) | LORE §3 Abbey liturgy axis / side-altar chapel (transept) |
 | `abbey_candelabra` | floor-standing 5-branch candle stand (nave wall + terrace processional) | 772 | 35.3 | forma PBR flat (`abbey_iron`,`abbey_wax`,`abbey_flame`); `abbey_flame` emissive → `uni()`, iron→`atlasTex` | FormaProps → Abbey nave wall + terrace, 2× (full/low) | LORE §3 Holy Light rig — hall sconces + entrance lamps |
-| `northshire_well` | stone-lined bucket well, crossbeam + hanging bucket + shingle roof (farmstead) | 704 | 39.5 | forma PBR flat (`well_stone`,`well_stoneLight`,`well_wood`,`well_woodDark`,`well_roofTile`,`well_roofTileDark`,`well_rope`,`well_water`); no emissive → stone→`atlasTex`, roofTile→`roofTex`, wood/water→`plank` | FormaProps → `farmPlots` (Westbrook farmstead; minimal) | LORE §7 world dressing (wells/haystacks punctuation); Elwynn farmsteads |
-| `northshire_haybail` | single round hay bale, 3 twine bands (farm harvest dressing) | NOT SHIPPED | — | **not measured — no `.glb` @ inspect**; design (L3B): `farm_hay`,`farm_twine` | FormaProps → `farmPlots`, 2× (low/full) | LORE §7 world dressing (haystacks / farm punctuation) |
-| `northshire_trough` | livestock feed/water trough on two trestle legs (farm yard) | NOT SHIPPED | — | **not measured — no `.glb` @ inspect**; design (L3B): `farm_wood`,`farm_woodDark` | FormaProps → `farmPlots` (low) | LORE §7 farmstead dressing |
-| `eastvale_log_pile` | stacked sawn logs + axe block (Eastvale road blockade) | 392 | 29.1 | forma PBR flat (`mine_wood`,`mine_bark`,`mine_timber`,`mine_iron`); no emissive → wood→`plank`, iron→`atlasTex`. NOTE: ships under the `mine_*` prefix (built in the mine lane), not `eastvale_*` | FormaProps → `eastBlockade` + `riverBridgeE`, 2× (low/full) | LORE §2 east road closed / Eastvale blockade (felled logs) |
-| `mine_lift_frame` | Echo Ridge timber headframe with cage + twin sheaves + gable roof (winding gear) | NOT SHIPPED | — | **not measured — no `.glb` @ inspect**; design (L3C): `mine_timber`,`mine_iron`,`mine_roofTile` | FormaProps → `mineEntrance` (minimal) | LORE §2 Echo Ridge Mine — tin mine above Northshire |
-| `mine_debris` | shuttered adit (planked) + rubble wedge + tipped ore cart (spoil tipple) | NOT SHIPPED | — | **not measured — no `.glb` @ inspect**; design (L3C): `mine_rock`,`mine_spoil`,`mine_wood`,`mine_iron` | FormaProps → `mineEntrance` (minimal) | LORE §2 old/shuttered workings + spoil beside the Echo Ridge portal |
-| `defias_camp` | vineyard bandit camp: patched tent + barrel + sharpened stake + tattered red banner pole | NOT SHIPPED | — | **not measured — no `.glb` @ inspect**; design (L3D): `defias_canvas`,`defias_wood`,`defias_woodLight`,`defias_iron`,`defias_red` | FormaProps → `vineyard` + `garrickShack`, 2× (minimal/full) | LORE §2 Garrick Padfoot's shack E of vineyards / Defias camp; §6 Defias Thug; quest "sharpened stake" |
-| `waygate_arch` | Northshire→Goldshire road arch: 2 stone piers + lintel + 2 lantern posts + fingerpost | NOT SHIPPED | — | **not measured — no `.glb` @ inspect**; design (L3B): `gate_stone`,`gate_banner`,`gate_gold`,`gate_wood`,`gate_flame` | FormaProps → `sRoadSouthBridge`→`southGate` road (minimal) | LORE §2 south road to Goldshire via the guarded pass gate (~38/88 map%) |
-| `kobold_camp_pack` | kobold camp cluster: 2 slant tents + campfire ring + stolen-candle rack + tipped barred cage | 1 112 | 61.5 | forma PBR flat (`kob_wood`,`kob_canvas_ochre`,`kob_canvas_moss`,`kob_patch`,`kob_char`,`kob_stone`,`kob_wax`,`kob_flame`); `kob_flame` emissive → `uni()`, wood/canvas→`plank`, stone/char→`atlasTex`. NOTE: ships under the `kob_` prefix (not `kobold_*`) — 8 mats, ≤1200 target met | FormaProps → `koboldCampA` + `koboldCampB`, 2× (minimal/low) | LORE §6 Kobold bestiary (mine camps); Director baseline B6 — kobold camp A was empty dressing (P0 fix) |
+| `northshire_well` | stone-lined bucket well, crossbeam + hanging bucket + shingle roof (farmstead) | 768 | 41.8 | forma PBR flat (`well_stone`,`well_stoneLight`,`well_wood`,`well_woodDark`,`well_roofTile`,`well_roofTileDark`,`well_rope`,`well_water`); no emissive → stone→`atlasTex`, roofTile→`roofTex`, wood/water→`plank` | FormaProps → `farmPlots` (Westbrook farmstead; minimal) | LORE §7 world dressing (wells/haystacks punctuation); Elwynn farmsteads |
+| `northshire_haybail` | single round hay bale, 3 twine bands (farm harvest dressing) | 208 | 11.8 | forma PBR flat (`farm_hay`,`farm_twine`); no emissive → hay→`mats.hay`, twine→`plank` | FormaProps → `farmPlots`, 2× (low/full) | LORE §7 world dressing (haystacks / farm punctuation) |
+| `northshire_trough` | livestock feed/water trough on two trestle legs (farm yard) | 380 | 20.6 | forma PBR flat (`farm_wood`,`farm_woodDark`,`farm_hay` heap); no emissive → wood→`plank`/`plankDark`, hay→`mats.hay` | FormaProps → `farmPlots` (low) | LORE §7 farmstead dressing |
+| `eastvale_log_pile` | stacked sawn logs + axe block (Eastvale road blockade) | 396 | 29.3 | forma PBR flat (`mine_wood`,`mine_bark`,`mine_timber`,`mine_iron`); no emissive → wood→`plank`, iron→`atlasTex`. NOTE: ships under the `mine_*` prefix (built in the mine lane), not `eastvale_*` | FormaProps → `eastBlockade` + `riverBridgeE`, 2× (low/full) | LORE §2 east road closed / Eastvale blockade (felled logs) |
+| `mine_lift_frame` | Echo Ridge timber headframe with cage + twin sheaves + gable roof (winding gear) | 1 388 | 82.9 | forma PBR flat (`mine_timber`,`mine_timber_d`,`mine_timber_wx`,`mine_roofTile`,`mine_iron`,`mine_rope`,`mine_dark`); no emissive → timber→`plank`/`plankDark`, roofTile→`roofTex`, iron/rope/dark→`atlasTex` | FormaProps → `mineEntrance` (minimal) | LORE §2 Echo Ridge Mine — tin mine above Northshire |
+| `mine_debris` | shuttered adit (planked) + rubble wedge + tipped ore cart (spoil tipple) | 1 078 | 54.5 | forma PBR flat (`mine_rock`,`mine_spoil`,`mine_timber`,`mine_timber_wx`,`mine_ore`,`mine_iron`,`mine_dark`); no emissive → rock/spoil→`atlasTex`, timber→`plank`, ore pale→`plank` light | FormaProps → `mineEntrance` (minimal) | LORE §2 old/shuttered workings + spoil beside the Echo Ridge portal |
+| `defias_camp` | vineyard bandit camp: patched tent + barrel + sharpened stake + tattered red banner pole | 442 | 37.0 | forma PBR flat (`defias_canvas`,`defias_canvasLight`,`defias_dark`,`defias_grass`,`defias_iron`,`defias_red`,`defias_wood`,`defias_woodLight`); no emissive → canvas/wood→`plank`/`plankDark`, red→`mats.banner` red uni, grass→`mats.grassT` | FormaProps → `vineyard` + `garrickShack`, 2× (minimal/full) | LORE §2 Garrick Padfoot's shack E of vineyards / Defias camp; §6 Defias Thug; quest "sharpened stake" |
+| `waygate_arch` | Northshire→Goldshire road arch: 2 stone piers + lintel + 2 lantern posts + fingerpost (clear opening 4.24×2.90 m, verified from exported mesh) | 728 | 43.3 | forma PBR flat (`gate_stone`,`gate_stoneDark`,`gate_banner`,`gate_gold`,`gate_wood`,`gate_flame`); `gate_flame` emissive → `uni()`, stone→`atlasTex`, wood→`plankDark`, banner→blue uni | FormaProps → `sRoadSouthBridge`→`southGate` road (minimal) | LORE §2 south road to Goldshire via the guarded pass gate (~38/88 map%) |
+| `kobold_camp_pack` | kobold camp cluster: 2 slant tents + campfire ring + stolen-candle rack + tipped barred cage | 1 064 | 64.5 | forma PBR flat (`kob_wood`,`kob_canvas_ochre`,`kob_canvas_moss`,`kob_patch`,`kob_char`,`kob_stone`,`kob_wax`,`kob_flame`); `kob_flame` emissive → `uni()`, wood/canvas→`plank`, stone/char→`atlasTex`. NOTE: ships under the `kob_` prefix (not `kobold_*`) — 8 mats, ≤1200 target met | FormaProps → `koboldCampA` + `koboldCampB`, 2× (minimal/low) | LORE §6 Kobold bestiary (mine camps); Director baseline B6 — kobold camp A was empty dressing (P0 fix) |
 
 ---
 
 ## Verification (final audit status)
 
-**Status at this closing pass (2026-12-05, closing run):** `node tools/forma/audit_props.cjs`
+**Status at full-set pass (2026-12-05, lead closing run):** `node tools/forma/audit_props.cjs`
 (the playwright/GLTFLoader harness) run over the settled `public/models/` set returns
-**12 files, ALL PASS, exit 0, 0 console/page errors, 0.7 s.** Those harness rows are the
-authoritative numbers and match the landed batch-2 + existing-6 figures in the tables above
-exactly. The requested `18 .glb / 18 PASS` could still not be reported: at this inspection
-`public/models/` held **12 `.glb`** (6 existing + 6 landed batch-2: `abbey_pew_row`,
-`abbey_altar`, `abbey_candelabra`, `northshire_well`, `eastvale_log_pile`, `kobold_camp_pack`)
-and **6 batch-2 props had no `.glb` yet** — `northshire_haybail`, `northshire_trough`,
-`mine_lift_frame`, `mine_debris`, `defias_camp`, `waygate_arch` — exactly the six still marked
-`NOT SHIPPED`. The lead re-runs the harness over a fully-landed set to fold those rows in.
+**18 files, ALL PASS, exit 0, 0 console/page errors.** All 12 batch-2 props have landed; the
+six previously-`NOT SHIPPED` rows above now carry harness-measured numbers (the lead re-ran
+the harness over the fully-landed set and folded the rows in, as planned below). In addition,
+the L4 critic lane independently re-rendered every batch-2 asset from its `.forma` source and
+SHA-256-verified each shipped `.glb` byte-identical to a fresh `--strict` rebuild
+(11/12 graded ship; `kobold_camp_pack` graded 3 — one re-craft of its candle rack + campfire
+flame is in flight and will replace its row's numbers at final consolidation).
+The L3B lane also mesh-verified the waygate clearances from the exported geometry: lane
+opening 4.24 m wide × 2.90 m high.
 
-* **Authoritative source:** `tools/forma/audit_props.cjs` Run (closing) — 12 files, all PASS,
-  exit 0, 0 page errors. Every landed `.glb` is within budget (≤ 4000 drawn tris, ≤ 300 KB).
+* **Authoritative source:** `node tools/forma/audit_props.cjs` — 18 files, all PASS,
+  exit 0, 0 page errors. Every `.glb` is within budget (≤ 4000 drawn tris, ≤ 300 KB).
 * **Cross-validation:** an independent glTF-JSON reader
   (`/tmp/opencode/forma-forge/audit/read_glb.cjs`, drawn-tri formula `indices.count/3` per node
-  instance, `filesize/1024`) reproduced the harness numbers **exactly** for all 12 files, and the
+  instance, `filesize/1024`) reproduced the harness numbers **exactly**, and the
   existing 6 were earlier cross-checked by `forma load()` face counts
   (`2584 / 1168 / 1680 / 492 / 2136 / 2340`). Three independent measurements agree.
-* The named source `/tmp/opencode/forma-forge/audit-b-run.txt` did **not** exist at hand-off
-  and there were no crafter `results/*.json` / batch-2 preview renders anywhere — so no number
-  was taken from any crafter claim; every figure is read from the shipped `.glb` bytes.
 * Forma **quad+iso 512** studio renders for the existing 6 are vision-checked at
-  `/tmp/opencode/forma-forge/renders-existing/<name>-{iso,quad}.png` (verdicts above). The
-  **batch-2 per-prop 4-view renders are the critic/crafter deliverable**
-  (`results/*.json` + `docs/references/forma/renders/<name>-{quad,iso}.png`) — none existed here,
-  so this audit lane does not claim them.
-
-**Repro for the definitive final (run once all 12 land):**
-`node tools/forma/audit_props.cjs` → prints the full table for every `public/models/*.glb`
-and exits 0 iff all parse and are within budget; fold its rows over the `NOT SHIPPED` cells.
+  `/tmp/opencode/forma-forge/renders-existing/<name>-{iso,quad}.png` (verdicts above); the
+  batch-2 per-prop renders ship in `tools/forma/renders/` (committed) plus the critic's own
+  36-PNG re-render pass at `/tmp/opencode/forma-forge/critic/`.
