@@ -123,3 +123,15 @@ than a rule I simply asserted.
 model of the **full** chain from measured primitives, with no browser in it. Both are honest. Treating one as
 refuting the other is the stopwatch-versus-model error this register has spent a round eliminating, and the
 `xp_route` label is preserved in `docs/BASELINE_DIRECTOR_CHECK.md` precisely so nobody can do it by accident.
+
+**And the ledger underneath that number was wrong twice, found by the author.** When asked to pin the figure,
+`gameplay-data` discovered (a) run F's total was **80/88**, not the 79/87 they had recorded, and (b) the run
+that actually carries GAME-KEY1's before/after payload (`smoke_final4.txt`, 81/88, with all four B35 oracles
+green) was **missing from the ledger entirely**. The corrected admissible series is
+**80 / 81 / 81 / 82 / 84 / 87 of 87** — a monotone climb as checks were added, which is what a growing honest
+suite looks like, versus the scattered totals that preceded it.
+
+This is the round's best evidence-quality story, and it is not that their suite is large. It is that a request
+to *pin a number* turned up two bookkeeping defects, one of which had an important run absent — and the fix
+was to correct the record downward and sideways, not just upward. A harness that grows from 73 checks to 88
+while its author audits his own totals is a different thing from a harness that grows and reports victory.
