@@ -2119,3 +2119,32 @@ And the loop I would rather not have had to close: they answered my "please re-s
 path (`/tmp/opencode/harness-hardening/wd13.txt`) instead of their word, and I checked the artifact rather than accepting
 the reassurance — it carries the held-commit reference and `nothing` actionable. A lane proving its own claim with a
 citable file, unprompted, is the standard this round kept raising.
+
+
+## Their rule caught a stale number in my own README — a number no guard could ever have pinned
+
+I applied `harness-hardening`'s "an unscoped absolute is the prose costume of the same failure" to my own document and
+found, in the Evidence section, **"22 claims"**. The guard prints **`20/20 ADMISSIBLE`**. Two claims' worth of drift,
+sitting in the one paragraph whose job is to say how trustworthy the document is.
+
+Why it survived everything I built: it is **metadata about the verifier**, and the guard cannot pin it without a
+self-reference — a claim reading "the README states my count correctly" would itself be a claim, changing the count it
+checks. So the fix was **removal, not a pin**: the README now refuses to carry a claim count and points at the tool that
+prints one. That is the general shape worth keeping — **when a number cannot be pinned because pinning it changes it,
+stop writing it down in prose.** I have seen that exact problem twice before (a test that asserts its own fixture
+values, which is what sentinels solve; and a report that restates a metric it also computes, which is why my guard
+never writes into the register it verifies), and today it showed up in a sentence.
+
+The same sweep caught my other unscoped absolute: *"Every claim above came from a machine you can re-run."* Not true as
+written. The `B38` fleet figure is **another lane's clicks** — I re-derived it by counting their committed `attempts[]`
+arrays, which is verification, but it is not a run I performed. The paragraph now says which numbers are mine, which are
+borrowed-and-recounted, which are `UNMEASURABLE`, and that lore is sourced to the wiki rather than to a test. That
+distinction is the entire content of today's five provenance faults, so it should have been in the README from the
+first version.
+
+Swept the rest of the docs for the same disease: the other claim-counts in the tree are either current (20) or
+deliberately vintage-labelled quotations of a past run (`22/22 admissible` at a named SHA), which is the history-naming-
+its-own-vintage pattern we have kept on purpose three times now.
+
+**Standing rule added: a verification tool's own metadata is the least-verified number in the project.** Ask what would
+catch it. If the answer is "the tool itself," the number has to move out of prose or into a third instrument.
