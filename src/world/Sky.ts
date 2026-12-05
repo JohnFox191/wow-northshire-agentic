@@ -55,7 +55,10 @@ export function buildSky(mats: Mats): Sky {
   bloom.scale.set(300, 180, 1);
   g.add(bloom);
 
-  // ---- cloud cards: two layers of stretched puffs, very slow
+  // ---- cloud cards: two layers of stretched puffs, very slow. PERF(B1): each layer is
+  // now ONE InstancedMesh (was 12 + 8 separate Meshes = 20 draws) — identical geometry,
+  // material and per-card transform, but one draw per layer. drift() rotates the two
+  // instanced meshes exactly as the two layer Groups used to, so the parallax is unchanged.
   const cloudTex = makeCanvas(128);
   const cc = cloudTex.c;
   cc.clearRect(0, 0, 128, 128);
@@ -64,23 +67,26 @@ export function buildSky(mats: Mats): Sky {
   const ct = toTex(cloudTex.canvas);
   ct.wrapS = ct.wrapT = THREE.ClampToEdgeWrapping;
   const cloudMat = uni('cloudCard', { map: ct, color: 0xf7fbff, transparent: true, opacity: 0.55, depthWrite: false, fog: false });
-  const layers: THREE.Group[] = [];
+  const layers: THREE.InstancedMesh[] = [];
+  const cm = new THREE.Matrix4(); const cq = new THREE.Quaternion(); const ce = new THREE.Euler(); const cv = new THREE.Vector3(); const cs = new THREE.Vector3();
   for (let L = 0; L < 2; L++) {
-    const layer = new THREE.Group();
     const n = L === 0 ? 12 : 8;
     const geo = new THREE.PlaneGeometry(1, 1);
+    const inst = new THREE.InstancedMesh(geo, cloudMat, n);
     for (let i = 0; i < n; i++) {
-      const m = new THREE.Mesh(geo, cloudMat);
       const ang = (i / n) * Math.PI * 2 + L * 0.7;
       const rr = 150 + L * 60 + (i % 3) * 22;
-      m.position.set(Math.cos(ang) * rr, 70 + L * 34 + (i % 4) * 9, Math.sin(ang) * rr);
-      m.scale.set(60 + (i % 5) * 26, 16 + (i % 3) * 8, 1);
-      m.rotation.x = -Math.PI / 2 + 0.12;
-      m.rotation.z = ang;
-      layer.add(m);
+      ce.set(-Math.PI / 2 + 0.12, 0, ang);            // matches the old rotation.x / rotation.z
+      cq.setFromEuler(ce);
+      cm.compose(cv.set(Math.cos(ang) * rr, 70 + L * 34 + (i % 4) * 9, Math.sin(ang) * rr), cq,
+        cs.set(60 + (i % 5) * 26, 16 + (i % 3) * 8, 1));
+      inst.setMatrixAt(i, cm);
     }
-    g.add(layer);
-    layers.push(layer);
+    inst.instanceMatrix.needsUpdate = true;
+    inst.frustumCulled = false;                       // huge sky shell, always "in view" like before
+    inst.renderOrder = 0;
+    g.add(inst);
+    layers.push(inst);
   }
   let t = 0;
   return {
