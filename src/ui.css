@@ -218,17 +218,48 @@
   text-shadow: 0 1px 0 #000, 0 0 4px #000, 1px 0 0 #000, -1px 0 0 #000; letter-spacing: .04em; z-index: 2;
 }
 
-/* ---------------------------------------------------------------- projected layers */
+/* ============================================================== Z-LADDER ====
+ * The ONE place the whole stacking order is written down (LANE C, L4 z-order
+ * finding). Everything below lives inside #ui-root (z-index:10, above the #game
+ * canvas), so these numbers are siblings inside that one stacking context.
+ * Pick a number inside your tier's range only; never invent one in a component.
+ *
+ *   0        world canvas        #game (below #ui-root itself)
+ *   4        projected world     #floaters (damage numbers), #markers (quest pings)
+ *   5        NAMEPLATES          #nameplates — `isolation:isolate` makes the plate
+ *                                tie-break z (.np 1 / .np.targeted 2) INTERNAL to
+ *                                tier 5, so a plate can never escape its tier
+ *   12       HUD chrome          #hud > * : unit frames, buff row, minimap, zone
+ *                                label, quest tracker, chat, action bars, XP strip,
+ *                                bag bar  (set on the CHILDREN, never on #hud, so
+ *                                no HUD child gets sealed inside this tier)
+ *   20-29    WINDOWS             .panel = #quest-log / #dialogue / #bigmap (22);
+ *                                CharacterPanel 20, #bag-pane 24, #loot-window 26
+ *                                (those three are other lanes' files — listed so
+ *                                the band reads complete)
+ *   30       TOOLTIP             #tooltip (always above every window)
+ *   35-50    screen fx + modals  vignette 35, #levelup-fx 36, .levelup-toast 37,
+ *                                .death-overlay/#screen-flash 40, .esc-menu 44,
+ *                                .endcard 46, #boot-card 50  (vfx/hud2 lanes)
+ *   52       SAVE PROMPT         #save-prompt — must stay last (lane B owns it)
+ *
+ * Why the explicit rungs: nameplates are a screen-space layer (B16: world
+ * geometry never clips them), so the ONLY thing allowed to sit over a plate is
+ * something further up this ladder. With `z-index: auto` on the windows that
+ * order was left to DOM order + `isolation` alone, and the L4 critic caught a red
+ * Kobold Vermin plate sitting on the open quest-log parchment. Windows are now
+ * 22 > plates 5, and the plate tie-break cannot leak.
+ * ======================================================================== */
 #floaters, #markers, #nameplates { position: absolute; inset: 0; pointer-events: none; }
-/* B16: unit nameplates are a screen-space layer — world geometry never hides them
-   (Classic parity), they already sit above #floaters/#markers by DOM order, and the HUD
-   panels (minimap, tracker, chat) stay ABOVE the plates because #nameplates itself keeps
-   `z-index: auto`: only the individual plates compete with each other, and the one you are
-   fighting wins that tie. (Raising #nameplates here was a real bug — plates drew over the
-   minimap bezel.) */
-#nameplates { isolation: isolate; }
+#floaters, #markers { z-index: 4; }
+#nameplates { z-index: 5; isolation: isolate; }
 #nameplates .np { z-index: 1; }
 #nameplates .np.targeted { z-index: 2; }
+/* tier 20-29: every .panel window (quest log, dialogue, big map). #loot-window
+   (26) and #bag-pane (24) already declare their own rung in hud2.css and stay
+   above the sheet windows, exactly as they did by DOM order before. */
+.panel { z-index: 22; }
+
 .qmarker {
   position: absolute; transform: translate(-50%, -100%); font-size: 46px; font-weight: bold; line-height: 1;
   color: var(--gold-bright); font-family: Georgia, serif;
@@ -323,4 +354,4 @@
 .tt-interact.attack { color: #ff6a6a; }
 
 /* small helpers */
-#hud > * { position: absolute; }
+#hud > * { position: absolute; z-index: 12; }   /* Z-LADDER tier 12 (see the ladder block) */

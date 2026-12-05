@@ -31,7 +31,10 @@ identical wiring at runtime (`import('/src/vfx/VfxSystem.ts')` + `game.registerS
 +  vfx.attachFlameAt(v3(-1.15, gy(-1.15, 28) + 2.05, 28), { scale: 0.95, phase: 0.12 });
 +  vfx.attachFlameAt(v3(1.15, gy(1.15, 28) + 2.05, 28), { scale: 0.95, phase: 0.61 });
 +  vfx.attachFlameAt(v3(9.25, gy(9.25, -94.6) + 2.0, -94.6), { scale: 1.05, phase: 0.37 });
-+  vfx.attachFlameAt(v3(1.6, gy(1.6, -1.2) + 12.4, -1.2), { scale: 1.15, phase: 0.83 });
++  // 4th dressing flame: EAST RIVER BRIDGE (40,-6), a real landmark arch. The original
++  // "bell-tower brazier (1.6,-1.2)" FAILED LIVE VERIFICATION: that point is the Abbey
++  // cloister with no bowl and no tower — a phantom from the planning list (L4 round-3 catch).
++  vfx.attachFlameAt(v3(40, gy(40, -4.6) + 0.95, -4.6), { scale: 0.9, phase: 0.83 });
 +}
 +
  // Playtest harness hooks (used by cdp-visual-evidence scripts):

@@ -78,5 +78,28 @@
     "bagRow_B25": "6 hardcoded cells → BAG_CAPACITY imported from combat/Loot drives both the bar and the pane; data-cap stamped on the row",
     "bootAuraChips_UI_1": "1 stray bandage chip → 0",
     "nameplateLayering_B16": "plates are never clipped by world geometry AND no longer paint over the minimap/tracker/chat (that was a regression I caught and fixed mid-lane)"
+  },
+  "zLadderFollowup": {
+    "task": "task_affb8c531f21 (L4 z-order finding: a red Kobold Vermin plate ON the open quest-log parchment)",
+    "fix": "src/ui.css now carries a NAMED z-ladder comment block and explicit rungs: #floaters/#markers 4 < #nameplates 5 (isolation:isolate, .np 1 / .np.targeted 2 are INTERNAL to tier 5 and cannot escape) < #hud > * 12 < .panel windows 22 (#quest-log/#dialogue/#bigmap; CharacterPanel 20, #bag-pane 24, #loot-window 26 unchanged) < #tooltip 30 < screen fx/modals 35-50 (other lanes) < #save-prompt 52 (lane B, untouched). Previously every one of those was z-index:auto and the order came from DOM order alone.",
+    "provenanceFinding": "The defect does NOT reproduce on the current committed build. At pristine HEAD fd32da6 the quest-log parchment shows 0 plate pixels out of 291,600 sampled with 6 plate rects overlapping the sheet, while the same capture with the plate layer forced to z 99 changes 27,913 px (9.57%). The L4 critic graded panels_compare_2x4.png, captured 18:48, which is inside the window my intermediate `#nameplates { z-index: 3 }` (first B16 attempt) was live in the working tree; that regression was replaced by isolation:isolate and committed at 19:46 in e2c9a92. The critic's eyes were right about the sheet and about the hole in the budget — windows carried no explicit rung. This ladder closes it structurally instead of by DOM order.",
+    "oracle": "paint, not hit-testing: #nameplates is pointer-events:none so elementFromPoint can never see a plate. For each open window the window's OWN rect is shot twice (normal, then with #nameplates visibility:hidden) and diffed inside a 6px parchment inset — the sheet is opaque, so only something painted ABOVE it can change a pixel there.",
+    "falsePassGuard": "a byte-identical clip pair is a stalled SwiftShader frame, not a clean window: the probe now refuses to record a pair unless (a) the two PNGs differ, (b) a page-side rAF counter advanced by >=2 between the shots, and (c) >=1 plate rect overlaps the rect. One before-build pair was caught identical this way (attempts: 4 before a valid pair); the negctl state must be NONZERO or none of the zeros mean anything.",
+    "results_after_ladder": { "allPass": true, "questlog": "0 changed px / 291600 with 4 plates over the sheet — PASS", "questlog_negctl": "15429 changed px (5.29%) with plates forced to z 99 — PASS (detector sensitive)", "dialogue": "0 changed px / 88776 with 1 plate over the sheet — PASS", "minimap": "0 plate rects intersect the minimap rect — PASS (geometry-only: #minimap-wrap is a circular disc in a square wrapper, so a pixel diff there would measure world motion, not plates)" },
+    "results_before_head": { "allPass": "false only because the dialogue capture came out vacuous (0 plates over the sheet) and is labelled UNMEASURABLE", "questlog": "0 changed px with 6 plates over — PASS", "questlog_negctl": "27913 changed px (9.57%) — PASS", "dialogue": "UNMEASURABLE this attempt (an earlier attempt of the same build PASSED with 1 plate over)", "minimap": "0 rects — PASS" },
+    "files_added": [
+      "frames_after_zladder_probe.json", "frames_before_zladder_probe.json",
+      "frames_after_zladder_paint.json", "frames_before_zladder_paint.json",
+      "frames_after_questlog_winclip.png + _winclip_noplates.png", "frames_after_questlog_negctl_winclip.png + _winclip_noplates.png",
+      "frames_after_dialogue_winclip.png + _winclip_noplates.png", "frames_after_minimap_winclip.png + _winclip_noplates.png",
+      "frames_before_questlog_winclip.png + _winclip_noplates.png", "frames_before_questlog_negctl_winclip.png + _winclip_noplates.png",
+      "frames_before_dialogue_winclip.png + _winclip_noplates.png", "frames_before_minimap_winclip.png + _winclip_noplates.png",
+      "frames_zladder_proof.png (fixed quest-log sheet | same sheet with the probe forcing plates to z 99 = the L4 defect)",
+      "frames_zladder_dialogue_clip.png",
+      "frames_after_questlog_open.png and frames_before_questlog_open.png RETAKEN with a LIVING player (100/100, no death overlay) and live plates projected over the sheet",
+      "frames_after_dialogue_open.png / frames_before_dialogue_open.png (living, dialogue open, plate clipped by the sheet, tooltip above it)"
+    ],
+    "classes": { "before": "pristine `git archive HEAD` @fd32da6, vite dev :4367, ladder absent", "after": "lane bundle @fd32da6 + uncommitted src/ui.css ladder, vite dev :4366 (not a production build, not main)", "clock": "wall; no fps/frame-rate claim is made anywhere in this section" },
+    "captureCaveat": "probe-only CSS (#nameplates visibility / z 99 sabotage) and gm.setHp/gm.aimAt/teleport are capture aids, never committed game code; aggroAll() is deliberately NOT used any more — 41 chasing mobs stalled the compositor and produced the byte-identical pair described above."
   }
 }
