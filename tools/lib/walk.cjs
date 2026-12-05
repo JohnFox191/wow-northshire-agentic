@@ -366,11 +366,17 @@ class Walker {
     }
   }
 
-  /** Face a specific world point without moving (used before NPC interactions / combat). */
+  /** Face a specific world point without moving (used before NPC interactions / combat).
+   *  KEYSTROKE/DRIVE orbit verified against live camYaw — NOT the debug seam: __WOW_DEBUG__
+   *  exposes no face() (Director 2026-12-05: face is a teleport OPTION, yaw-only is aimAt()), and
+   *  a silent no-op here would make every "named pose + face(target)" label a lie. A failed orbit
+   *  is now LOUD. */
   async face(tx, tz) {
     const p = await this.pos();
     if (!p || p.x == null) return false;
-    return (await this.orbitToHeading(Math.atan2(tx - p.x, tz - p.z))) !== null;
+    const r = await this.orbitToHeading(Math.atan2(tx - p.x, tz - p.z));
+    if (r === null) this.findings.add('P2', `face-failed-${Math.round(tx)}-${Math.round(tz)}`, `Could not command facing toward (${tx},${tz}) — orbit seam broken/unavailable`, 'every downstream "face(...)" pose label from here on is aspirational; the artifact must not pretend otherwise (camYaw was NOT verified to reach the target).');
+    return r !== null;
   }
 
   /** Explicit, logged state warp — only with --teleport. */

@@ -1081,7 +1081,7 @@ const tests = {
     const m = rec.metrics && rec.metrics.full;
     if (!m) return { ...missing('mine-entrance still has no σ/mean metrics'), evidence: [SHOTS.mineAlive] };
     const pose = rec.uiState || {};
-    const poseStr = `pose mine-portal-view teleport(8,-84)+face(8,-95): camera(${pose.camera && pose.camera.x},${pose.camera && pose.camera.z}) player(${pose.player && pose.player.x},${pose.player && pose.player.z}) camDist=${pose.camDist} hp=${pose.hp}`;
+    const poseStr = `pose mine-portal-view teleport(8,-84)+face(8,-95): camera(${pose.camera && pose.camera.x},${pose.camera && pose.camera.z}) player(${pose.player && pose.player.x},${pose.player && pose.player.z}) camDist=${pose.camDist} pitch=${pose.camPitchDeg}° hp=${pose.hp}`;
     const vb = rec.metrics.colors && rec.metrics.colors.voidblack;
     const vbFrac = vb != null ? vb / (900 * 500) : null;
     const bad = [];

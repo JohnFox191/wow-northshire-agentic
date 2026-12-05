@@ -333,6 +333,13 @@ class Harness {
       // Settle on counted frames so the pixels we capture reflect current scene state, not a
       // stale composited frame from before the driver's last change (B23 house rule).
       if (settle > 0) await this.settleFrames(settle);
+      // The pose card is read AT THE SHUTTER, not before the warp: PlayerAvatar's camera spring
+      // lags a teleport (measured camDist 20.9 m mid-spring where the resting value is ~8) —
+      // state recorded pre-settle would describe a transit, not the frame being graded.
+      if (gate && gateRes && gateRes.uiState && !gateRes.deadState) {
+        const stAtShutter = await probe.uiState(this.ctx).catch(() => null);
+        if (stAtShutter && stAtShutter.ok) gateRes.uiState = stAtShutter;
+      }
       await B.shot(this.page, this.outDir, name, { quality, log: this.log });
       this.lastShotAt = Date.now();
       const frameAtCapture = await this.frameIndex();
@@ -340,7 +347,7 @@ class Harness {
       // The artifact names its own state (Director ask #1): every graded shot carries the UI
       // state it was captured in; dead frames are loud (deadState) not quiet (metrics still
       // record honest pixels, but T-V1 & friends must treat deadState frames as NO MEASUREMENT).
-      if (gateRes.uiState) rec2.uiState = { hp: gateRes.uiState.hp, dead: gateRes.uiState.dead, overlays: gateRes.uiState.overlays, camera: gateRes.uiState.camera, player: gateRes.uiState.player, camDist: gateRes.uiState.camDist, gamePhase: gateRes.uiState.gamePhase };
+      if (gateRes.uiState) rec2.uiState = { hp: gateRes.uiState.hp, dead: gateRes.uiState.dead, overlays: gateRes.uiState.overlays, camera: gateRes.uiState.camera, player: gateRes.uiState.player, camDist: gateRes.uiState.camDist, camPitchDeg: gateRes.uiState.camPitchDeg, gamePhase: gateRes.uiState.gamePhase };
       if (gateRes.deadState) rec2.deadState = true;
       if (gateRes.revived) rec2.revivedDuringCapture = true;
       // B23 assertion: when the caller tells us the frame the triggering state change happened on,

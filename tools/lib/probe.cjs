@@ -1180,7 +1180,15 @@ function probeLibrary() {
       const g = game();
       if (g && g.camera && g.camera.position) out.camera = { x: +g.camera.position.x.toFixed(2), y: +g.camera.position.y.toFixed(2), z: +g.camera.position.z.toFixed(2) };
       if (g && g.player && g.player.position) out.player = { x: +g.player.position.x.toFixed(2), y: +g.player.position.y.toFixed(2), z: +g.player.position.z.toFixed(2) };
-      if (out.camera && out.player) out.camDist = +Math.hypot(out.camera.x - out.player.x, out.camera.y - out.player.y, out.camera.z - out.player.z).toFixed(2);
+      if (out.camera && out.player) {
+        out.camDist = +Math.hypot(out.camera.x - out.player.x, out.camera.y - out.player.y, out.camera.z - out.player.z).toFixed(2);
+        // Camera pitch, measured (deg below horizon of the camera->player look vector). Director
+        // 2026-12-05: teleport({seat:true}) changes pitch to ~20.6 deg and STAYS for the session
+        // (never given back), while resting pitch is ~14.1. Pose cards must show their own pitch
+        // so a silently-seated session cannot masquerade as the resting framing it names.
+        const horiz = Math.hypot(out.camera.x - out.player.x, out.camera.z - out.player.z);
+        out.camPitchDeg = +((Math.atan2(out.camera.y - out.player.y, horiz) * 180) / Math.PI).toFixed(2);
+      }
       if (g && typeof g.phase === 'string') out.gamePhase = g.phase;
       const d = debug();
       if (d && typeof d.snapshot === 'function') {

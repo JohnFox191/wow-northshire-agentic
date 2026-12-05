@@ -265,6 +265,33 @@ Legend: ✅ PASS · ❌ FAIL (game finding) · ⚠️ UNMEASURED/INCONCLUSIVE (h
 | HARNESS-14 | **the refusal path itself laundered**: `finalizeUnmeasurable` called `this.teardownServer` (does not exist); the `TypeError` routed through `crash()`, which walked the whole catalog as `FAIL` and **overwrote the UNMEASURABLE artifacts** (`FAIL(P0 x16)`) — the sabotage negative test was silently producing a fake game verdict | inline server stop (same as `finalize`), cleanup can never re-throw; sabotage negative test re-proven on the gate build (`exitIntent=UNMEASURABLE`, `tests=[]`, `tap=false raf=7`) | harness bug (fixed) — **the anti-laundering guarantee WAS the laundering path; found only by RUNNING the negative test on the gate build** |
 | HARNESS-15 | **two T-V1 exposure FAILs in `harness_b2` were literally death screens** — the avatar died (Young Wolf) during C8's kill loop, the capture sequence never pressed Release Spirit, and `#death-overlay` (Hud.ts:191-196, dims the world ON PURPOSE) stayed up through the mine shot at +600 s: correct game behaviour scored as a renderer defect, and every capture between 348 s and 600 s is suspect (the T-G3 "walk" FAIL was measured on a corpse dragged by teleports). `gameSnapshotFinal` could not show it — the T-G4 reload wiped the state (level 1/hp 100). The Director caught it with eyes; no oracle did | **state precondition before the shutter on every graded capture**: `shot()` → `ensureAlive()` → `probe.uiState` (hp + `#death-overlay`/`#esc-menu`/`#hit-vignette`); if dead, revive via the UI-canonical Release Spirit click; still-dead ⇒ capture flagged `deadState:true` + P1 finding + carried `uiState` in the shot record (artifacts name their own state); T-V1 excludes dead-state frames as NO MEASUREMENT (all-dead ⇒ UNMEASURED+eyes); death mechanic itself is now a first-class row (T-A7); `--sabotage-death` negative test (re-kill loop) must trip the gate or adds a P0 `death-state-gate-not-firing` | harness bug (fixed; negative test on `playtests/harness_b4_sab/`) — **Director's rule turned on the harness: a policy that isn't in the enum, the schema, and the failing test is a wish — game drift note: `player.died` is typed in `state/types.ts` but `Combat.die()` never emits it** |
 
+### Seam facts measured on the shipped bundle (Director 2026-12-05; they change what pose labels mean)
+
+- **`__WOW_DEBUG__.face` does not exist.** The root surface is `aimAt audio enemyScreenPos frame gm mobs
+  nearestList npcScreenPos npcs player quests save saveIgnored screenPos sentinels state teleport`.
+  `face` is a **`teleport` option** (`TeleportOpts = { face?: [x,z]; seat?: boolean }`); yaw-only is
+  `aimAt(x,z)`. The harness never used the seam for facing: `walker.face()` is a right-drag orbit
+  closed-looped on the live `camYaw` readout — and it now logs a P2 `face-failed-*` when the orbit
+  cannot verify the heading, so no pose label can quietly become aspirational.
+- **`seat: true` is sticky — and it is stickier than reported.** Mechanism (`Runtime.ts` `reseat`):
+  `opts.seat` writes `player.camPitch = 0.32` and `player.camDist = 8.2` **on the player instance**;
+  nothing ever restores them, so the session keeps them (`wheel` zoom persists the same way).
+  Reproduced independently on this lane (`/tmp/opencode/harness-hardening/seam_check.cjs`, output):
+  elevation 24.87°/camDist 7.99 resting → direct `{face,seat}` 34.19°/7.92 → **later plain teleports
+  still 30.96°/8.69**. The harness never passes `seat` (grep-verified; `probe.teleport` sends no opts),
+  but `uiState` now measures `camPitchDeg` (camera-above-player elevation — same monotonic story as
+  the Director's look-pitch numbers, not the same definition) on every graded frame: a pose card that
+  names 14.1°-resting framing and shows a seated elevation is caught by the artifact, not by luck.
+- **The camera spring lags a teleport, so pose cards must be read at the shutter.** Measured: a plain
+  `walker.teleport` read 400 ms later showed `camDist 20.9 m / pitch 9.53°` — a transit, not a pose.
+  `shot()` now re-reads `uiState` AFTER settling, immediately before the shutter.
+- Arbitrary pitch and camDist remain uncommandable ⇒ `HOOK-CAMPITCH` stands, justified by the
+  seat-stickiness measurement, NOT by the withdrawn "nothing commands pitch" sentence.
+- **`?? ?? Kobold Laborer` in this lane's artifacts is a fossil, not a defect:** this branch predates
+  main's `Nameplates.ts:123-124` dedupe (chip + unprefixed name); main's source comments the old
+  doubling bug explicitly. Round-2 diffs must not refile it from `harness_b*` screenshots — check
+  `git cat-file -p <sha>:<file>` before filing anything from a lane frame.
+
 **Game defects the harness legitimately caught** (load-independent evidence; screenshots in `playtests/harness_dry/`): abbey low-mass (T-B4, `02_abbey_facade.jpg`), quest-log missing Accept/Complete/Abandon (T-B6, `04_quest_log.jpg`), mine near-black (T-V1, `11_mine_entrance.jpg`), HUD text sub-11 px + nameplate contrast 0.5 (T-V2), hostile nameplate ivory not red (T-F6, `05_combat_kobold.jpg`), quest chat-line red not yellow (T-F8). Combat-count (T-C8/C9/E1) and cadence/clock (T-D1) and walk/FPS (T-C2/T-A3) are **load/environment** effects, reported as such.
 
 ## Count & spec↔code reconciliation
