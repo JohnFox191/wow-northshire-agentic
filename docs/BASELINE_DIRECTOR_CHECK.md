@@ -182,3 +182,39 @@ authoritative and record the gap as data, which is what `perf_locked.cjs` now do
 These are **pre-Round-1** findings: the lanes get them now instead of waiting for the fleet, and
 Round 1 must then prove each one fixed with a named screenshot. Round 1's `REVIEW_ROUND_1.md`
 inherits this table, and Round 2 must show before/after against `playtests/director_baseline/`.
+
+### B36 (P1, harness / evidence integrity) — fleet drivers stranded on a pre-rotation ability keymap
+
+**Assigned by me from `gameplay-data`'s escalation, and independently verified by me in the gate tree before
+acting on it.** My C-09 wave (`7c0e521`, on `gameplay-data`) rotated the ability table — correctly, because a
+passive toggle should not own the most-pressed key and B14 needs slot 1 to be an ability — from
+`Digit1=Auto-Attack … Digit6=Bandage` to the map now shipped at `a391123`:
+
+`Digit1=Charge · Digit2=Heroic Strike · Digit3=Intimidating Shout · Digit4=Rend · Digit5=Bandage · Digit6=Auto-Attack`
+(`src/combat/Combat.ts:33-38`)
+
+but the drivers that hardcode the *old* map were never chased, and their comments still quote it. I confirmed
+the sites myself in `qa-fleet-interim`:
+
+| site | intends | actually does |
+|---|---|---|
+| `kobold_candle_flee.cjs:490` | Heroic Strike (deliberately *without* fear interference) | **fires Intimidating Shout** — the scenario fears its own subject while measuring the kobold's scripted 22% flee break |
+| `kobold_candle_flee.cjs:491`, `ui_polish_playtest.cjs:133,196` | Rend | **applies a Bandage**; the row's `casts.rend` is fiction |
+| `interact_loot_corpse.cjs:407`, `video_combat_kobold.cjs:606-607` | Bandage at hp<35% | **toggles auto-attack OFF**, twice, then counts it as a heal → inflated TTK, failed kills |
+| `scenario_lib.cjs` + 5 scenario copies (13 sites), incl. **`core_loop.cjs:58`** | "ensure auto-attack ON" recovery | presses `Digit1` = **Charge**, which needs 20 rage and cannot restore a toggle — so once AA is off it stays off for the rest of the run |
+
+**Why this matters to the gate specifically:** `core_loop` is the row that scores **B12 (quest accept → Level
+2)**. If auto-attack is ever off, the recovery can't fix it and the run measures a zero-swing player — the
+*original* B12 failure mode, produced by the harness rather than the game. Under the freeze I am not editing
+the fleet's files or the game; the runner got the verified patch table and a defensive rule: assert
+`state().combat.autoAttack === true` after engagement and report `false` as **`UNMEASURABLE` with
+attribution `harness`**, never as a game FAIL.
+
+**Round-1 rows from the affected scenarios are evidence-tainted and must be re-derived in Round 2**, above all
+the candle-flee observation: a Shout was being fired inside an experiment designed to exclude fear, and its
+`casts.heroic` / `casts.rend` fields were fabricated. **B11 (`gm.keys()` derived from `ABILITIES`, drivers
+resolving `KEYS.heroic` by id from the live game) is approved but lands post-gate** — it changes game code,
+and the whole point of the freeze is that Round 2 measures one attributable SHA. The lesson for me is the
+same family as everything else this round: **renaming a public surface without chasing its consumers
+silently converts measurement into fiction.** `git show <old>:file` and a grep would have caught it in a
+minute, and I am adding "does anything hardcode this?" to what a rebind must answer before it merges.
