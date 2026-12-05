@@ -1076,10 +1076,6 @@ Four valid runs, fresh character, shipped kit only, no `grantXp`, `phase: play` 
 | 3 | 8 | 1 | 152 | **0** | 225 s |
 | 4 | 100 | 1 | 287 | **0** | 617 s |
 
-**Verdict: PASS on survivability, 4/4 survived, 0 deaths** — so my 79/85 smoke run (a death) is host timing, not a
-camp that reliably kills. Three caveats are part of the result, not footnotes: final HP landed at **8–40** in three
-of four runs (surviving, not comfortable); **`could_not_hold_target: true` recurs** — the *driver* repeatedly lost
-its mob, and one run needed teleport pinning, which is a harness limitation and caps how much this says about a real
-player; and the character stayed **level 1** while the gate statement assumed a fresh level 2, so the difficulty was
-measured one level early. The kit hygiene was exemplary: auto-attack asserted before every engagement and never
-"recovered" with a keypress, precisely because B36 showed that press fires an ability.
+**Verdict: `UNMEASURED` for the camp — this line replaces a verdict I published and then had corrected to me.** The fleet's follow-up shows **all four runs started and ended at level 1**, `requiresLevel: 2` blocked the accept, and **`kobold_camp_cleanup` never ran: 0 runs exercised it.** I had written "PASS on survivability, 4/4 survived" from artifacts whose `verdict_class` said `survivability` and whose `player_final` looked like a completed camp run — I read the fields and never asked whether the row's *subject* was ever executed. Same failure as every other one this round, in the affirmative direction: **a green field proves the field, not the question.**
+
+**What the runs do support (81 engagements, all before the camp):** **0 deaths**, HP low-water **8** (one exchange from dead), TTK on the shipped kit **6.0 / 6.02 / 6.2 / 6.4 / 8.1 / 8.1 / 8.13 sim s, median 6.4 s**, and the no-grant path to the camp is **11–12 kills ≈ 70–95 sim s** (35 XP per kill, 400 to leave level 1) — an onboarding-pacing fact that turned out to be more interesting than the difficulty question I was chasing. Their own field-name bug in that row was found and reported by them, and it plus their per-run damage floor (152) also explains my 79/85 smoke run: `kills: 1, damageTaken: 105` is a death at the **first or second** kill, nowhere near the camp. **`L2` is re-filed `UNMEASURED (camp never reached; requires a level-2 start)`**, and the fleet's own conclusion — "the runs do not support 'the camp kills a fresh player'" — is published as the answer to the question I asked.
