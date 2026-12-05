@@ -48,12 +48,29 @@ export class AudioEngine implements System {
     this.game = game;
     RT.audio = this;
 
-    game.bus.on('sfx', (p) => this.sfx(p.name as SfxName));
+    game.bus.on('sfx', (p) => this.sfx(p.name));
     game.bus.on('quest.turnedIn', (p) => { if (p.quest === 'grape_manifest') this.sfx('bell_toll'); });
-    game.bus.on('mob.aggro', (p) => { if (p.kind === 'timber_wolf' || p.kind === 'young_wolf') this.sfx('wolf_bark'); });
-    // mob swings are NOT doubled here: EnemySystem already emits the impact ear-cons
-    // (hit_flesh / wolf_bite) and Combat adds hit_taken — a third whoosh would mud the mix.
-    game.bus.on('death.released', () => this.sfx('levelup_soft'));
+    // A1/A2 (AUDIT_AUDIO): the old `mob.aggro`→wolf_bark and `death.released`→levelup_soft
+    // handlers are DELETED — the data-driven `aggroSfx` path (Enemy/spawns) and Combat's
+    // direct `levelup_soft` emit already fire those cues; listening here doubled them.
+    // Defense-in-depth: sfx() now collapses same-name re-fires within 80 ms (see dedup).
+
+    // A5 defensive (impact ear-con): player swings must never be silent. `combat.hit`
+    // fires for every mob-damage application; `combat.swing{source:'player'}` fires the
+    // instant the swing lands, milliseconds apart from the hit in the same frame. The
+    // 80 ms dedup collapses the pair into ONE impact, and keeps working if a deferred
+    // cross-file fix later emits hit_flesh directly from Combat.ts (dedupe wins).
+    game.bus.on('combat.swing', (p) => { if (p.source === 'player' && p.hit) this.sfx('hit_flesh', 0.05); });
+    game.bus.on('combat.hit', () => this.sfx('hit_flesh', 0.05));
+
+    // A6 defensive (intimidating_shout): Combat.ts's ability case emits no sfx (AUDIT A6,
+    // deferred cross-file ask). Its chat lines are emitted from the exact code path the
+    // missing emitSfx('shout') belongs to, so key the cue off them. The 80 ms dedup
+    // absorbs the enemy-side fear-alert 'shout' (Enemy.fearNear) and any future direct
+    // emit in Combat — one shout per cast, never zero, never twice.
+    game.bus.on('chat', (p) => {
+      if (p.channel === 'combat' && /^(You frighten \d+ enemies?\.|You shout, but no enemy cowers\.)$/.test(p.text)) this.sfx('shout');
+    });
   }
 
   /** BootCard calls this on the first click — the autoplay-policy gate. */
@@ -329,11 +346,25 @@ export class AudioEngine implements System {
 
   // ---------------------------------------------------------------- sfx
 
+  /** A1/A2 defense-in-depth: same cue name re-fired within this window = one fire.
+   *  Protects the signature ear-cons from double-emission (wolf bark, levelup_soft,
+   *  shout, and the A5 swing/impact pair) regardless of which emitter fires twice. */
+  private static readonly DEDUP_MS = 80;
+  private lastFired = new Map<string, number>();
+
+  private deduped(name: string, nowMs: number): boolean {
+    const last = this.lastFired.get(name);
+    if (last !== undefined && nowMs - last < AudioEngine.DEDUP_MS) return true;
+    this.lastFired.set(name, nowMs);
+    return false;
+  }
+
   sfx(name: SfxName, when = 0): void {
     if (!this.ctx || !this.sfxBank) {
       if (!this.enabled) return;
       return;
     }
+    if (this.deduped(name, performance.now())) return;
     try {
       this.sfxBank.play(name, when);
     } catch {
