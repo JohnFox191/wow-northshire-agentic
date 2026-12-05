@@ -1574,3 +1574,46 @@ Two things to keep, both small and both general:
   print must include the bodies, or the tool needs a read-only `--peek`.
 - **"0 sandboxes" is only a claim about *my* lifecycle unless it names the owners.** An org-wide zero that a lane's
   legitimate new work can invalidate an hour later is not a handoff fact; "0 of mine, 2 of theirs, here is who" is.
+
+
+## The framing rule became code, and the code found the third field-drop of the round — then I drove it five ways
+
+`harness-hardening` turned the rule I adopted (compare `meta.poseFacts.forma.visible` + resolved tier; never file
+names, never commit-graph diffs) into `framingCheck()` in `tools/lib/report.cjs`, wired into `round2_playtest` as a
+printed `FRAMING CHECK` header riding in `diff.json`. Merged at `88e3ab1` after pre-flight: merge-base `4a199b9`,
+11 commits, **overlap = 0**, **0 files touching `src/`**, and the bundle hash is byte-identical before and after
+(`index-cyFMyZrz.js`) — the cheap proof that a merge of harness code cannot move a measured number.
+
+**A pre-flight refinement worth writing down.** Their branch modifies 11 files, which normally makes me nervous.
+The reassuring fact is not "no overlap" alone but *why*: **main has not touched any of those 11 paths since the
+merge-base**, so their version is literally base-plus-their-edits and a regression of my work is not merely
+absent-but-unlikely, it is impossible. "Zero paths changed on both sides" is the metric; "the paths they *did*
+change, I never touched" is the reason it works.
+
+**What their own instrument caught while being built is the round's worst class, third instance.**
+`buildResultsJson` hand-picks which fields survive `meta` → `results.json`, and it was dropping `poseFacts` (and
+`sabotageDeath`). So the beautiful new three-state rule would have answered `UNKNOWN` on *every future artifact no
+matter how perfect the pose card was*. That is a distinct failure shape from the others and it deserves its own
+sentence: **a guard whose input is dropped upstream is not a guard — it is a light that can only ever be green or
+blind, and blind looks like green to anyone who did not write it.** The fix is proven end-to-end through the real
+projector rather than asserted at the field that writes it.
+
+I did not take the wiring on faith, because structural presence is not behavioural truth — this round's whole
+thesis. Driving `framingCheck` with five synthetic artifact pairs:
+
+| pair | state | 
+|---|---|
+| identical cards (80 props, tier `low`) | `SAME FRAMING` |
+| 98 props `full` vs 80 props `low` | `DIFFERENT FRAMING` |
+| **same 80 props, tier `low` vs `minimal`** | **`DIFFERENT FRAMING`** |
+| base artifact has no card (pre-posecard run) | `UNKNOWN` |
+| neither has a card | `UNKNOWN` |
+
+The third row is the one that tells me the bias is right: **identical prop counts at different tiers are not the
+same frame**, because the tier carries `renderScale` and a 0.4-buffer shot and a 0.85-buffer shot of the same
+scene are not comparable images — and the oracle refuses the comparison instead of granting it. `UNKNOWN` fires on
+an absent card rather than defaulting to agreement, which is the tri-state discipline in a second organ, arrived at
+independently.
+
+And this closes the loop I opened badly: the rule came from *their* measured card refuting *my* inferred claim
+about their stills, and it now runs as code that will refute whoever next reasons from a file name.
