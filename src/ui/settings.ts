@@ -114,7 +114,7 @@ let abilityList: HTMLElement | null = null;
 let abilitiesBuilt = false;
 let volLabel: HTMLElement | null = null;
 /** The last value this window put on the bus, and whether the engine visibly followed it. */
-let emitted: { level: number; muted: boolean } | null = null;
+let emitted: { level: number; muted: boolean; beforeMaster: number | null } | null = null;
 let appliedToEngine = false;
 
 /** Live read of the governor + the renderer's real buffer. Every field off the RUNNING Game. */
@@ -169,22 +169,34 @@ export function toggleAudioMute(): boolean {
   return RT.audio?.toggleMute() ?? false;
 }
 
-/** Put this window's volume intent on the bus (Director's contract: level 0..1 + muted). */
+/** Put this window's volume intent on the bus (Director's contract: level 0..1 + muted).
+ *  The master gain is sampled IMMEDIATELY BEFORE the emit so `volumeIsApplied()` can tell
+ *  whether the engine RESPONDED, rather than guessing at the engine's own base level. */
 function emitVolume(level: number, muted: boolean): void {
-  emitted = { level, muted };
+  const before = RT.audio?.debugState?.().gains?.master;
+  emitted = { level, muted, beforeMaster: typeof before === 'number' ? before : null };
   GAME?.bus.emit('ui.volume', { level, muted });
 }
 
 /**
  * Is anyone listening? The frozen bus exposes no listener count and this lane does not poke
- * at private maps, so the answer is MEASURED, not assumed: if the engine's own master gain
- * (AudioEngine.debugState) ends up at the level this window emitted, a subscriber exists.
- * Until that happens the Audio page calls the slider what it is — pending.
+ * at private maps, so the answer is MEASURED, not assumed: a subscriber exists iff the
+ * engine's own master gain MOVED in response to the emit.
+ *
+ * Why not "master equals the level I sent": the engine applies its own base
+ * (`MASTER_BASE * level`), so equality under-reports by exactly that factor — measured on
+ * the merged tree, fader 40 % produced master 0.360, and the old equality test kept the
+ * label on "pending" while the slider was in fact driving the bus. A change detector cannot
+ * be fooled by the scale factor, and it only ever claims "applied" after actually observing
+ * one; a re-emit of the same value leaves the previous verdict alone, since nothing can move.
  */
 function volumeIsApplied(): boolean {
   if (!emitted) return false;
-  const g = RT.audio?.debugState?.().gains;
-  return !!g && g.master >= 0 && Math.abs(g.master - emitted.level) < 0.02;
+  const g = RT.audio?.debugState?.().gains?.master;
+  if (typeof g !== 'number' || g < 0) return appliedToEngine;
+  if (emitted.beforeMaster === null) return appliedToEngine;
+  if (Math.abs(g - emitted.beforeMaster) > 0.01) return true;   // the engine answered
+  return appliedToEngine;                                        // nothing moved: keep the verdict
 }
 
 // ---------------------------------------------------------------- CSS (owned by this file)
@@ -395,7 +407,8 @@ function buildAudio(body: HTMLElement): HTMLElement {
   });
   el('div', 'esc-note', p, 'Mute Sound drives the real engine (AudioEngine.toggleMute). The '
     + 'slider puts { level, muted } on the ui.volume bus; the row below reports whether an '
-    + 'audio listener actually applied it.');
+    + 'audio listener actually answered it (measured: the engine master gain moving in '
+    + 'response, not a name match).');
 
   el('div', 'esc-sec', p, 'Audio engine (read back live)');
   const live = el('div', 'esc-live-a', p);
