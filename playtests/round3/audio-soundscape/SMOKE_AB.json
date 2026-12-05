@@ -1,0 +1,13 @@
+{
+  "question": "does the audio lane lower the gameplay smoke count?",
+  "tool": "tools/gameplay_smoke.cjs (the repo's own), same tool same host same day",
+  "arms": [
+    { "arm": "origin/main base build (0bb2929, no audio lane)", "bundle": "index-BDOB9wiO.js", "score": "84/87", "red": ["L closes the quest log", "auto-attack toggle during GCD (GAME-KEY1)", "auto-attack ships ON (B14)"] },
+    { "arm": "lane build with combat+footsteps/UI merged", "bundle": "index-CfYVYk7W.js", "score": "84/87", "red": ["click-to-target works", "target frame appears", "E on a corpse opens the loot window"] },
+    { "arm": "FULL lane build, all 26 cues live", "bundle": "index-B9zE2EMG.js (page-build 2098bd3)", "score": "85/87", "red": ["auto-attack toggle during GCD (GAME-KEY1)", "auto-attack ships ON (B14)"] },
+    { "arm": "same lane build, first attempt, while three L3 chromium runs were concurrent", "score": "79/87", "red": ["wait-shaped: target/loot/chat focus rows"] }
+  ],
+  "hostLoadAtFullRun": "101.90 -> 107.01 (24 cores); every arm is load-stamped per the OPS rule that wait-shaped reds on a saturated box are not chased",
+  "verdict": "the audio lane does not lower the smoke count (84 base vs 85 full-lane on the same box); the residual reds are the auto-attack GAME-KEY1/B14 rows, which fail on the base build too, and the loot/target trio which is fix-loot-quests-mine's open B38 item",
+  "unmeasurable": "game still running smoothly is UNMEASURABLE on this host by design (needs FPS_ADMISSIBLE in a low-load sandbox)"
+}
