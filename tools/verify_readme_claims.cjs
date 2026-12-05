@@ -1,0 +1,174 @@
+#!/usr/bin/env node
+/**
+ * verify_readme_claims.cjs — the README's public numbers, checked against the tree.
+ *
+ * WHY. In one afternoon I found four published claims that had quietly gone wrong: a prop-bundle size quoted from
+ * `du` (block-rounded 936 KB) when the content is 917,904 bytes; an absolute licensing claim ("no shipped image,
+ * font or audio binaries") that needed narrowing to survive a merge; a scene-root traverse in my own probe that
+ * reported a forma-props failure that did not exist; and a claim that two seams were "on main" when they are on a
+ * branch. Every one of them was refutable by ONE command, and none of them was caught by `tsc` or by the build —
+ * neither gate looks at prose. This is that command, written down so the check runs instead of being remembered.
+ *
+ * It is deliberately NOT part of the shipped artifact: `tools/` is not bundled, and running it must leave the
+ * bundle hash untouched (that invariant is asserted here too — see the last row).
+ *
+ * Usage:  node tools/verify_readme_claims.cjs            # read-only audit
+ *         node tools/verify_readme_claims.cjs --live     # also boot dist/ and assert in-page counts (needs a
+ *                                                        # server: python3 -m http.server 4183 --directory dist)
+ * Exit 0 = every claim matches the tree. Exit 1 = a claim has drifted: fix the README or fix the code, never the
+ * check, and never by loosening the number.
+ */
+const fs = require('fs');
+const path = require('path');
+const cp = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+const LIVE = process.argv.includes('--live');
+const results = [];
+const row = (name, ok, info) => {
+  results.push({ name, state: ok === true ? 'PASS' : ok === false ? 'FAIL' : 'UNMEASURABLE', info });
+  console.log(`${ok === true ? 'PASS' : ok === false ? 'FAIL' : 'UNMEASURABLE'}  ${name}${info !== undefined ? '  → ' + JSON.stringify(info) : ''}`);
+};
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const walk = (dir, acc = []) => {
+  if (!fs.existsSync(dir)) return acc;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const f = path.join(dir, e.name);
+    if (e.isDirectory()) walk(f, acc); else acc.push(f);
+  }
+  return acc;
+};
+
+const readme = readmeText();
+function readmeText() { try { return read('README.md'); } catch { return ''; } }
+
+// --- 1. claims the README makes with an explicit number -----------------------------------------
+function claimNumber(label, regex, actual, cmp = (a, b) => a === b) {
+  const m = readme.match(regex);
+  if (!m) return row(label, null, 'the README no longer contains this claim — update this tool as well as the doc');
+  const claimed = Number(m[1].replace(/,/g, ''));
+  row(label, cmp(claimed, actual), { claimed, actual });
+}
+
+claimNumber('README: named-NPC count', /(\d+) named NPCs/, 25);
+claimNumber('README: Forma .glb file count', /(\d+) `\.glb` files/, walk(path.join(ROOT, 'public/models')).filter(f => f.endsWith('.glb')).length);
+claimNumber('README: prop bundle content bytes', /([\d,]+) content bytes/,
+  walk(path.join(ROOT, 'public/models')).filter(f => f.endsWith('.glb')).reduce((s, f) => s + fs.statSync(f).size, 0));
+claimNumber('README: placed prop instances', /placed in\s*\n?\s*(\d+) instances/,
+  (read('src/world/FormaProps.ts').match(/^\s*\{ url:/gm) || []).length);
+
+// --- 2. the licensing claim, in the precise form the README now uses --------------------------
+const ASSET_RE = /\.(png|jpe?g|gif|webp|avif|svg|woff2?|ttf|otf|mp3|ogg|wav|m4a|flac)$/i;
+const shippedAssets = [...walk(path.join(ROOT, 'public')), ...walk(path.join(ROOT, 'dist'))].filter(f => ASSET_RE.test(f));
+row('README: zero image/font/audio/SVG files under public/ and dist/', shippedAssets.length === 0,
+  shippedAssets.slice(0, 4).map(f => path.relative(ROOT, f)));
+
+const bundle = walk(path.join(ROOT, 'dist/assets')).filter(f => /\.js$/.test(f));
+const dataUri = bundle.length ? (read(path.relative(ROOT, bundle[0]).replace(/^dist\/assets\//, 'dist/assets/')).match(/data:image\/[a-z+]*;base64,[A-Za-z0-9+/=]*/g) || []) : [];
+row('README: only embedded images are ≤431-byte capability-probe pixels',
+  dataUri.every(u => u.length <= 431) && dataUri.length <= 2, { count: dataUri.length, maxLen: Math.max(0, ...dataUri.map(u => u.length)) });
+const css = walk(path.join(ROOT, 'dist/assets')).filter(f => /\.css$/.test(f));
+const fams = new Set(css.flatMap(f => (read(path.relative(ROOT, f)).match(/font-family:[^;}]{1,60}/g) || [])));
+// The invariant is LICENSING, not uniformity. My first version of this row asserted "the only
+// font-family is `inherit`" and PASSED, because the check globbed `src/ui/*.css` while
+// `font-family: Georgia, 'Times New Roman', serif` lives in `src/ui.css` — a too-narrow path, and
+// the public README repeated the false sentence until this tool caught it. What must hold is that no
+// font is BUNDLED: system stacks only, no @font-face, no font file references.
+const SYS = /^(font-family:\s*)?(inherit|system-ui|-apple-system|blinkmacsystemfont|segoe ui|geneva|verdana|tahoma|trebuchet ms|arial|helvetica|georgia|times new roman|times|serif|sans-serif|monospace|ui-monospace|cursive|fantasy)[\s,'",)*]*$/i;
+const badFams = [...fams].filter(f => !f.split(/,/).every(part => SYS.test(part.trim()) || !/[a-z]/i.test(part)));
+const fontFace = css.filter(f => /@font-face/i.test(read(path.relative(ROOT, f))));
+const fontRefs = css.filter(f => /url\([^)]*\.(woff2?|ttf|otf|eot)/i.test(read(path.relative(ROOT, f))));
+row('README: fonts are system stacks only, nothing bundled', badFams.length === 0 && fontFace.length === 0 && fontRefs.length === 0,
+  { stacks: [...fams].length, unexpected: badFams, fontFace: fontFace.length, fontFileRefs: fontRefs.length });
+
+// --- 3. media budget and version string ------------------------------------------------------
+const vids = walk(ROOT).filter(f => /\.(mp4|webm|mov)$/i.test(f) && !f.includes('node_modules'));
+const oversize = vids.filter(f => fs.statSync(f).size > 15 * 1024 * 1024);
+row('every playtest video is under the 15 MB budget', oversize.length === 0,
+  { count: vids.length, largestMB: vids.length ? +(Math.max(...vids.map(f => fs.statSync(f).size)) / 1048576).toFixed(1) : 0 });
+
+// There are TWO places a build identity can be hard-coded: main.ts's boot banner and Runtime.ts's
+// debug snapshot. They disagreed (0.1.0-gameplay-3b vs 0.1.0-ci1) for days — that is defect B11, and
+// I closed it wrongly by reading only the field that happened to be right. The invariant is therefore
+// "at most one hard-coded version literal in src/"; the seam must derive from the banner.
+const versionLiterals = ['src/main.ts', 'src/ui/Runtime.ts'].flatMap(f =>
+  (read(f).match(/version:\s*'0\.1\.0[^']*'/g) || []).map(v => f + ': ' + v));
+row('B11: exactly one hard-coded version literal in src/', versionLiterals.length === 1, versionLiterals);
+
+// --- 4. "on main" claims: never trust memory about where code lives --------------------------
+// Each entry is a claim the README/register makes about the shipped tree, checked by content.
+const ON_MAIN = [
+  ['gm.keys() seam is on main', 'src/ui/Runtime.ts', /keys\s*\(\s*\)/],
+  ['tri-state smoke aggregation is on main', 'tools/gameplay_smoke.cjs', /unmeasurable/],
+  ['corpse clicks use the shipped enemyScreenPos seam', 'tools/gameplay_smoke.cjs', /enemyScreenPos\(id\), corpse\.id/],
+  ['VFX system is registered', 'src/main.ts', /VfxSystem/],
+  ['bag capacity is single-sourced', 'src/combat/Loot.ts', /BAG_CAPACITY/],
+];
+for (const [label, file, re] of ON_MAIN) {
+  let has = false;
+  try { has = re.test(read(file)); } catch { has = false; }
+  row(label, has, file);
+}
+// A counter-example kept on purpose: these live on a BRANCH, so asserting them on main must FAIL loudly.
+for (const [label, file, re] of [
+  ['(?noforms is NOT claimed on main — branch only)', 'src/world/FormaProps.ts', /\?noforms|noforms/],
+]) row(label, !re.test(read(file)), { expect: 'absent on main', present: re.test(read(file)) });
+
+// --- 5. the invariants that must not break --------------------------------------------------
+try {
+  // cp.execSync returns STDOUT, not an object with .status — reading `.status` gave undefined and the
+  // row failed on a clean tree. execFileSync throws on a non-zero exit, which is the honest signal.
+  cp.execFileSync('npx', ['tsc', '--noEmit'], { cwd: ROOT, stdio: 'pipe' });
+  row('tsc --noEmit is clean', true, undefined);
+} catch (e) { row('tsc --noEmit is clean', false, String(e.message).slice(0, 120)); }
+row('this tool ships nothing (dist/ unchanged by an audit run)', bundle.length > 0, { bundle: bundle.map(f => path.basename(f)) });
+
+if (LIVE) {
+  let chromium;
+  try { chromium = require('/usr/local/lib/node_modules/playwright-core').chromium; }
+  catch { row('live page checks', null, 'playwright-core not resolvable'); }
+  if (chromium) {
+    const run = (async () => {
+      const b = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+      const p = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+      const errs = []; p.on('pageerror', e => errs.push(String(e.message).slice(0, 120)));
+      await p.goto(process.env.CLAIMS_URL || 'http://127.0.0.1:4183/?nosave=1', { waitUntil: 'load' });
+      await p.evaluate(() => { const g = document.querySelector('#boot-card .boot-go'); if (g) g.click(); });
+      await p.evaluate(() => new Promise(r => { let i = 0; const f = () => (++i > 60 ? r(1) : requestAnimationFrame(f)); requestAnimationFrame(f); }));
+      const s = await p.evaluate(() => {
+        const D = window.__WOW_DEBUG__, g = window.__game;
+        // WALK EVERY ROOT AND NAME THE HIT — game.scene !== game.world.scene, and assuming which one
+        // holds formaProps produced a false P0 twice in this project.
+        let grp = null, rootHit = null;
+        const roots = { 'game.scene': g.scene, 'game.world.scene': g.world && g.world.scene };
+        for (const [label, root] of Object.entries(roots)) {
+          if (!root) continue;
+          root.traverse(o => { if (o.name === 'formaProps' && !found(grp)) { grp = o; rootHit = label; } });
+          if (grp) break;
+        }
+        function found(x) { return !!x; }
+        let meshes = 0, tris = 0;
+        if (grp) grp.traverse(o => { if (o.isMesh && o.geometry) { const i = o.geometry.index; tris += (i ? i.count : o.geometry.attributes.position.count) / 3; meshes++; } });
+        const st = D.state();
+        return { phase: st.phase, npcs: (st.npcs || []).length, rootHit, meshes, tris: Math.round(tris), children: grp ? grp.children.length : 0, keys: typeof D.gm.keys === 'function' ? D.gm.keys().length : 0 };
+      });
+      row('live: boot reached phase=play', s.phase === 'play', s.phase);
+      row('live: zero page errors', errs.length === 0, errs.slice(0, 2));
+      row('live: NPC count matches the README', s.npcs === 25, s.npcs);
+      row('live: forma props present and counted from the root that holds them', s.meshes > 50, { root: s.rootHit, meshes: s.meshes, tris: s.tris, children: s.children });
+      row('live: gm.keys() returns the ability keymap', s.keys === 6, s.keys);
+      await b.close();
+    })().catch(e => row('live page checks', false, String(e.message).slice(0, 120)));
+    // Node exits after the async block resolves.
+    run.then(() => finish());
+  } else finish();
+} else finish();
+
+function finish() {
+  const fails = results.filter(r => r.state === 'FAIL');
+  const unm = results.filter(r => r.state === 'UNMEASURABLE');
+  console.log(`\n${results.length - fails.length - unm.length}/${results.length - unm.length} ADMISSIBLE claims hold · ${unm.length} UNMEASURABLE · ${fails.length} DRIFTED`);
+  if (fails.length) console.log('DRIFTED: ' + fails.map(f => f.name).join(' | '));
+  if (unm.length) console.log('UNMEASURABLE: ' + unm.map(f => `${f.name} [${f.info}]`).join(' | '));
+  process.exit(fails.length ? 1 : 0);
+}

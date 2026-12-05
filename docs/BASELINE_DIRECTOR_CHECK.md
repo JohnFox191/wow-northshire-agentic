@@ -882,3 +882,53 @@ wrong location claim propagates into another lane's next hour of work.
 **Why I am not merging the branch right now to make the sentence true:** B41 is not in the ordered post-gate batch,
 and the batch is the only thing that makes post-gate movement on `main` principled. The branch merges when its
 before/after lands and the pacing claim it supports becomes publishable — not before, and not to spare my wording.
+
+## B11 was **not** fixed — I closed it by reading the one version field that happened to be right
+
+`tools/verify_readme_claims.cjs` (new, see below) asked a question I had already "answered": what version does this
+build report? Measured on the shipped bundle:
+
+```
+debug_state_version : "0.1.0-gameplay-3b"      ← __WOW_DEBUG__.state().version  (Runtime.ts)
+northshire_version  : "0.1.0-ci1"              ← window.__northshire.version      (main.ts)
+agree               : false
+```
+
+**The tree carried two hard-coded version literals and they disagreed.** When CI1 landed I probed
+`window.__northshire.version`, saw `0.1.0-ci1`, and wrote **"B11 — FIXED"** in this register. The debug seam — the
+field a harness or a bug report would actually quote — was still reporting `0.1.0-gameplay-3b`. So the defect
+row I have been citing as the *success case* for this round's verification discipline was itself a
+verification failure, and it survived because **an oracle only proves what it samples.**
+
+**Fixed at the source, not at the symptom:** `Runtime.ts` no longer owns a copy of build identity; it derives
+`version` from `window.__northshire.version`, so there is **exactly one hard-coded version literal in `src/`** —
+asserted by the guard, not by my memory. Re-measured on the rebuilt bundle (`index-DIR6j6a-.js`):
+`{ debug_state_version: "0.1.0-ci1", northshire_version: "0.1.0-ci1", agree: true }`.
+
+This is the fourth instance of the round's central lesson, and the one I find hardest: **a correct measurement of
+the wrong field is how a wrong conclusion gets published with evidence attached.** `game.scene` vs
+`game.world.scene`, `timeOfDay` vs a running clock, `screenPos` vs `enemyScreenPos` — and now *banner* vs *seam*.
+
+## The claims guard: `tools/verify_readme_claims.cjs` — 22 public claims, checked against the tree
+
+Every README number that had quietly drifted in the last day (the `du`-rounded prop bundle, the absolute licensing
+claim) had one thing in common: it was refutable by a single command, and **neither `tsc` nor `vite build` looks at
+prose.** So the rule went into an instrument. It checks counts the README states (25 NPCs, 18 `.glb` files,
+917,904 content bytes, 19 placed instances), the licensing invariant, the 15 MB video budget, the "is on main"
+claims (each verified by content, with a **counter-example row that must fail if `?noforms` ever appears on
+`main`** while it is still a branch seam), the one-version-literal invariant, and — under `--live` — the real page:
+boot `phase: play`, 0 page errors, 25 NPCs, forma props counted **from the root that actually holds them**, and
+`gm.keys()` returning 6 codes. Result: **22/22 admissible claims hold · 0 drifted.**
+
+**And it disagreed with me three times on its own first run, which is the whole point of writing it:**
+
+| row | my bug | the actual fact |
+|---|---|---|
+| `placed prop instances: 0` | my regex looked for `{ model:` | the table's rows are `{ url: …` |
+| `fonts: FAIL (Georgia, Times)` | — | **the README's claim was false.** I had written "the only `font-family` is `inherit`" because my check globbed `src/ui/*.css`, while the Georgia stack lives one directory up in `src/ui.css`. A too-narrow path produced a public false claim. The invariant that matters is *licensing* — system stacks, no `@font-face`, no font files — and the row now checks that |
+| `tsc --noEmit: FAIL` on a clean tree | `execSync(...).status` — `execSync` returns **stdout**, so `.status` is `undefined` | `tsc` exits 0; `execFileSync` throwing is the honest signal |
+| `version string matches README: FAIL` | the README states no version at all | the real invariant is "one literal in `src/`", which is B11 |
+
+A guard that only ever agrees with me is not a guard. `docs/BASELINE_DIRECTOR_CHECK.md` is now the register;
+`tools/verify_readme_claims.cjs` is the check; and the standing rule for any sentence containing *is on main / is
+shipped / already merged / reports X* is: **run the command, then write the sentence.**

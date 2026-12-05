@@ -558,7 +558,14 @@ function buildSnapshot(game: Game): DebugSnapshot {
   const px = p?.position.x ?? 0, pz = p?.position.z ?? 0;
   const enemies = RT.enemy?.mobs ?? [];
   const out: DebugSnapshot = {
-    version: '0.1.0-gameplay-3b',
+    // B11, properly this time: ONE source for the version string. This literal was hard-coded to
+    // '0.1.0-gameplay-3b' and drifted from `window.__northshire.version` ('0.1.0-ci1', set in
+    // main.ts), so the debug seam and the boot banner disagreed — and a reviewer who read the
+    // *banner* concluded the defect was fixed while the *snapshot* still lied. A seam that reports
+    // build identity must not own a private copy of it; the tree now has exactly one literal.
+    version: (typeof window !== 'undefined'
+      ? (window as unknown as { __northshire?: { version?: string } }).__northshire?.version
+      : undefined) ?? '0.1.0',
     fps: game.quality.fps,
     phase: RT.phase,
     quality: { grass: game.quality.grass, fps: game.quality.fps, tier: game.quality.tier, lowFx: game.quality.lowFx },

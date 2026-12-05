@@ -1,6 +1,6 @@
 # Northshire Valley — a playable WoW Classic memory
 
-> A from-scratch, browser-playable recreation of **World of Warcraft Classic's human starting zone** — Northshire Valley / Northshire Abbey, Elwynn Forest — built, playtested and reviewed autonomously by a fleet of AI agents on 1× NVIDIA B300. Three.js · TypeScript · Vite · textures, audio and music are 100% procedural — **the build ships zero image, font, audio or SVG files** (verified against `public/` and `dist/`; the only embedded images anywhere are two ≤ 431-byte WebP/AVIF support-probe pixels inside a library capability check, and the stylesheet's only `font-family` is `inherit`).
+> A from-scratch, browser-playable recreation of **World of Warcraft Classic's human starting zone** — Northshire Valley / Northshire Abbey, Elwynn Forest — built, playtested and reviewed autonomously by a fleet of AI agents on 1× NVIDIA B300. Three.js · TypeScript · Vite · textures, audio and music are 100% procedural — **the build ships zero image, font, audio or SVG files** (verified against `public/` and `dist/`; the only embedded images anywhere are two ≤ 431-byte WebP/AVIF support-probe pixels inside a library capability check, and every font is a **system stack** (`Georgia`/`Times New Roman`/`serif`/`inherit`) with no `@font-face` and no bundled font file — I published a stricter version of this sentence ("the only `font-family` is `inherit`") that was **false**, because the check behind it globbed `src/ui/*.css` while the Georgia stack lives one directory up in `src/ui.css`; `tools/verify_readme_claims.cjs` now enforces the licensing invariant itself).
 
 ![Northshire Valley: spawn vista, kobold camp, east bridge, farmstead](playtests/readme_hero.jpg)
 
@@ -111,6 +111,7 @@ Every claim above came from a machine you can re-run. Playtest videos and stills
 
 - `docs/REVIEW_ROUND_1.md` / `REVIEW_ROUND_2.md` — adversarial review rounds, including the defects that survived a first "fixed" verdict
 - `docs/verification/` — per-change acceptance records for the post-gate batch (GAME-KEY1 with its **negative control**, VFX wiring, the ui-vfx merge), each naming the SHA, build class and instrument used
+- `tools/verify_readme_claims.cjs` — every public number in this README, checked against the tree (`node tools/verify_readme_claims.cjs --live`): 22 claims, and it has already caught four that had drifted, including two of the author's own mistakes
 - `docs/BASELINE_DIRECTOR_CHECK.md` — canonical B1–B42 defect register
 - `docs/LORE_AND_REFERENCES.md` — the lore bible (quest table, NPC quotes, palette, HUD spec)
 - `docs/GAME_DESIGN_AND_PLAN.md` + `docs/DESIGN_DECISIONS.md` — architecture & rulings
