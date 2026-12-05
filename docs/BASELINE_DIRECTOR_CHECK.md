@@ -246,3 +246,18 @@ wiring at runtime proves the wiring, not the integration), the flame block **aft
 **peak vfx draw calls measured per tier** so a visual win does not arrive as an unmeasured perf cost. Their
 runtime-injected smoke run at the identical wiring (81/82, 0 errors, peak 7 vfx draws) makes the risk small;
 "small" is not "measured on the shipped build".
+
+**B37 perf condition — measured before the merge, and the answer is "no cap needed".** `ui-vfx-contract`
+delivered condition 3 as data rather than a promise (census committed at `8328f25`, branch build, SHA-stamped,
+runtime-injected per the proposal): with all four dressing flames attached and **every effect class firing at
+once** — 6 swings, 6 hits including crits and overkill, 2 routs, a real level-up, shimmer and camera shake —
+**peak frame-counted vfx draw calls = 7 at `full`, `low` and `minimal`**, 0 page and 0 shader errors. They
+volunteered the unflattering half: **the peak is flat across tiers**, because constant objects (batches plus
+instanced flames) set the floor; the real tier relief lives in particle counts, which are already implemented.
+
+**My ruling: do not add the `lowFx` flame cap.** Against the measured scene budget — ~193 draws in the
+heaviest pose, ~600 scene-total, with the software-raster gate bound by **fill rate** rather than draw count
+(rendering-off ≈59 fps is the control) — spending a conditional branch and two fewer gate flames to move 7
+draws is complexity buying nothing, and it would make the visual tier ladder harder to reason about to save
+~1–4% of an irrelevant number. Recording the decline with its numbers is the point: the offer was good, the
+evidence says it is not needed, and a declined change with a reason is a decision rather than a dodge.
