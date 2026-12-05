@@ -76,11 +76,13 @@ def motion_line(beat: str, b: dict) -> str:
     if beat == "loot3":
         s = n.get("summary") or {}
         att = n.get("attempts") or []
-        opened = ",".join("open" if a.get("window_opened") else ("oob" if not a.get("in_bounds") else "DROPPED") for a in att)
+        opened = ",".join("open" if a.get("window_opened") else ("oob" if not a.get("in_bounds") else ("SILENT-DROP" if a.get("silent_drop") else ("said-Empty" if a.get("said_empty") else "no-response"))) for a in att)
+        silent = s.get("silent_dropped_clicks", s.get("dropped_clicks", "unmeasured"))
         return (f"real kill ({json.dumps((n.get('kill') or {}).get('real_damage_applied'))} dmg applied) then 3 consecutive corpse clicks "
-                f"[{opened}]: {s.get('windows_opened', 'unmeasured')}/{s.get('in_bounds_attempts', 'unmeasured')} in-bounds attempts opened "
-                f"the window, dropped {s.get('dropped_clicks', 'unmeasured')}, all_three_consecutive_opens="
-                f"{s.get('all_three_consecutive_opens')}, E-key control visible={((n.get('control_e_key') or {}).get('visible'))}")
+                f"[{opened}]: {s.get('windows_opened', 'unmeasured')}/{s.get('in_bounds_attempts', 'unmeasured')} in-bounds attempts opened the "
+                f"window, silent drops {silent}, said-empty {s.get('said_empty_count', 'unmeasured')}, "
+                f"first_attempt_opened={s.get('first_attempt_opened')}, E-key control visible="
+                f"{((n.get('control_e_key') or {}).get('visible'))}")
     return f"beat {beat}: {len(json.dumps(n))} bytes of telemetry"
 
 
@@ -124,8 +126,11 @@ def verdict_inputs(beat: str, b: dict) -> dict:
     if beat == "loot3":
         s = n.get("summary") or {}
         return {"in_bounds_attempts": s.get("in_bounds_attempts"), "windows_opened": s.get("windows_opened"),
-                "dropped_clicks": s.get("dropped_clicks"), "all_three_consecutive_opens": s.get("all_three_consecutive_opens"),
-                "rule": "FIXED if all three in-bounds attempts open the window; any drop is NOT FIXED"}
+                "silent_dropped_clicks": s.get("silent_dropped_clicks", s.get("dropped_clicks")),
+                "said_empty_count": s.get("said_empty_count"),
+                "first_attempt_opened": s.get("first_attempt_opened"),
+                "rule": "FIXED if every in-bounds attempt opened a window or SAID something (silent drop = NOT FIXED); "
+                        "a looted corpse answering 'Empty.' is shipped behaviour, not a defect"}
     return {}
 
 

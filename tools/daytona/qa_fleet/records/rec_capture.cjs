@@ -409,16 +409,24 @@ const INIT_PROBES = () => {
       return { present: true, hidden, rows, buttons: btns.slice(0, 12), title: (el.querySelector('h1,h2,h3,.dq-title') || {}).textContent || null };
     } catch (e) { return { present: null, err: String(e).slice(0, 140) }; }
   };
-  /** loot window + the last chat lines (an empty corpse must SAY so, not drop the click). */
+  /** loot window + the last chat lines (an empty corpse must SAY so, not drop the click).
+   *  The "empty" case matters: LootSystem.openLoot() emits 'Empty.' and returns WITHOUT a
+   *  window when the corpse is looted/blank, and closeLoot() marks the mob looted — so a
+   *  second click on a corpse you just looted is EXPECTED to say 'Empty.' rather than open.
+   *  A B38 dropped click is neither: no window AND no new line. */
   window.__qaLootWindow = () => {
     try {
       const w = document.querySelector('#loot-window');
       const visible = !!(w && !/(^|\s)hidden(\s|$)/.test(w.className || '') && w.offsetParent !== null);
-      const items = w ? Array.from(w.querySelectorAll('li,.loot-item,.item')).map((n) => (n.innerText || n.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60)).filter(Boolean).slice(0, 8) : [];
+      const items = w ? Array.from(w.querySelectorAll('.loot-tile, .loot-row > *, .loot-empty, li, .item'))
+        .map((n) => (n.innerText || n.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60)).filter(Boolean).slice(0, 8) : [];
       const body = document.querySelector('#chat-log .chat-body') || document.querySelector('#chat-log');
       const lines = ((body && (body.innerText || body.textContent)) || '').split('\n').map((s) => s.trim()).filter(Boolean);
       const st = window.__WOW_DEBUG__.state();
-      return { present: !!w, visible, items, chat_tail: lines.slice(-3), bag_count: (st.bag || []).length, money: st.money };
+      const tail = lines.slice(-4);
+      return { present: !!w, visible, items, tiles: w ? w.querySelectorAll('.loot-tile').length : 0,
+        chat_tail: tail, said_empty: /Empty\.|corpse is empty/i.test(tail.join(' | ')),
+        bag_count: (st.bag || []).length, money: st.money };
     } catch (e) { return { err: String(e).slice(0, 140) }; }
   };
   /** interior census: pews/altar/sconces/lectern meshes + interior lights, by name or geometry. */
@@ -1156,8 +1164,9 @@ BEAT_DEFS.loot3 = {
         if (raw) sp = { x: Math.round(raw.x), y: Math.round(raw.y), inFront: !!raw.inFront, via: 'state-projected' };
       }
       const inBounds = !!(sp && sp.inFront && sp.x > 0 && sp.x < W && sp.y > 0 && sp.y < H);
-      let opened = false, loot = null;
+      let opened = false, loot = null, before = null;
       if (inBounds) {
+        before = await ctx.d.loot();                       // chat state to diff against
         await ctx.d.aim(c.x, c.z);
         await ctx.advance(2, 6000);
         await ctx.page.mouse.click(Math.round(sp.x), Math.round(sp.y));
@@ -1165,10 +1174,18 @@ BEAT_DEFS.loot3 = {
         loot = await ctx.d.loot();
         opened = !!(loot && loot.visible);
       }
+      const beforeLines = (before && before.chat_tail) || [];
+      const afterLines = (loot && loot.chat_tail) || [];
+      const newLines = afterLines.filter((l) => beforeLines.indexOf(l) < 0);
       attempts.push({
         attempt: i, off: +ctx.rec.offset().toFixed(2),
         corpse: c, click: sp ? { x: Math.round(sp.x), y: Math.round(sp.y), in_front: !!sp.inFront, in_bounds: inBounds, via: sp.via } : null,
-        in_bounds: inBounds, window_opened: opened, window: loot,
+        in_bounds: inBounds, window_opened: opened, tiles: loot ? loot.tiles : null, window: loot,
+        chat_new_lines: newLines,
+        // B38 signature: NO window AND nothing said. A looted corpse answering 'Empty.'
+        // is the shipped answer to the backlog's "must SAY so" clause, not a dropped click.
+        silent_drop: !!(inBounds && !opened && newLines.length === 0),
+        said_empty: !!(loot && loot.said_empty),
       });
       await ctx.page.screenshot({ path: path.join(OUT, `loot3_attempt_${i}.jpg`), type: 'jpeg', quality: 88 }).catch(() => {});
       if (opened) { await ctx.page.evaluate(() => { try { window.__game.loot.closeLoot(); } catch (e) { const w = document.querySelector('#loot-window'); if (w) w.classList.add('hidden'); } }).catch(() => {}); await ctx.advance(3); }
@@ -1185,13 +1202,20 @@ BEAT_DEFS.loot3 = {
     const end = ctx.rec.offset();
     const inb = attempts.filter((a) => a.in_bounds);
     const openedN = inb.filter((a) => a.window_opened).length;
+    const silentN = inb.filter((a) => a.silent_drop).length;
+    const saidN = inb.filter((a) => a.said_empty).length;
     notes.attempts = attempts;
     notes.control_e_key = { route: 'KeyE → Combat.interactNearest', visible: !!(eKey && eKey.visible), window: eKey };
     notes.summary = {
       attempts_total: attempts.length, in_bounds_attempts: inb.length,
-      windows_opened: openedN, dropped_clicks: inb.length - openedN,
+      windows_opened: openedN, silent_dropped_clicks: silentN, said_empty_count: saidN,
       first_attempt_opened: !!(attempts[0] && attempts[0].window_opened),
+      // the honest pass bar for §1: every in-bounds attempt either opened a window or
+      // SAID something. A silent drop is the defect; a looted corpse answering 'Empty.'
+      // is the shipped behaviour the backlog asked for.
+      all_attempts_accounted_for: !!(inb.length > 0 && silentN === 0),
       all_three_consecutive_opens: !!(attempts.length === 3 && attempts.every((a) => a.in_bounds && a.window_opened)),
+      note: 'closeLoot() marks the mob looted, so attempts after a successful open are EXPECTED to answer Empty. — read first_attempt_opened plus silent_dropped_clicks for the reliability claim',
     };
     return {
       // anchored to the tail by the runner: all three attempts must be INSIDE the clip
