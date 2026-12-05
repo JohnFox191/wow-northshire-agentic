@@ -77,13 +77,23 @@ const ACTIVE = RUNGS.filter((r) => WANT.includes(r.id));
 const SHOTS = (process.env.SHOTS || 'R0,C_abbey,C_terrain,C_allbg').split(',').map((s) => s.trim());
 
 const withQuery = (b, k, v) => `${b}${b.includes('?') ? '&' : '?'}${k}=${v}`;
+// ── WHERE did this run? Derived from runtime facts, never from a hard-coded string.
+// A published table may only contain rows whose clock is a cloud clock; a local row is legal for
+// debugging and ILLEGAL as evidence. The discriminators, in order of trust:
+//   DAYTONA_SANDBOX_ID  injected by tools/daytona/fleet.py for every sandbox it creates
+//   __filename === /app/scenario.cjs  the pipeline always uploads the script to that exact path
+const SANDBOX_ID = process.env.DAYTONA_SANDBOX_ID || null;
+const RUNS_IN_SANDBOX_PATH = require('path').resolve(process.argv[1] || '').startsWith('/app/');
+const ENV_KIND = SANDBOX_ID ? 'daytona' : (RUNS_IN_SANDBOX_PATH ? 'daytona-unlabelled' : 'local-host');
 const BUILD = {
   sha: process.env.BUILD_SHA || 'UNKNOWN',
+  sha_source: 'BUILD_SHA env, set by tools/daytona/matrix/perf2c_ladder.json from `git rev-parse HEAD` at tarball time (git is stripped from the sandbox tarball, so the tarball IS this SHA)',
   class: process.env.BUILD_CLASS || 'branch build',
-  sha_source: 'BUILD_SHA env (git is stripped from the sandbox tarball; the tarball IS this SHA)',
   snapshot_id: process.env.SNAPSHOT_ID || 'unknown',
+  sandbox_id: SANDBOX_ID || (RUNS_IN_SANDBOX_PATH ? 'created-by-fleet-but-not-injected' : 'none (local host)'),
+  env_kind: ENV_KIND,
   expected_bundle: EXPECTED_BUNDLE, label: LABEL,
-  clock: 'wall-clock rAF timestamps (performance.now) around the game loop; no extra rAF of its own beyond the counter',
+  clock: 'wall-clock rAF timestamps (performance.now) around the game loop; the harness adds no render loop of its own',
   run_utc: new Date().toISOString(),
 };
 
@@ -319,7 +329,10 @@ const sleep = (page, ms) => page.waitForTimeout(ms);
     const summary = {
       scenario: 'ladder_2c', build: BUILD,
       ok: rungs.length === ACTIVE.length && asserts.every((a) => a.tierOk && a.bufOk && a.bundleOk),
-      basis: `Daytona SwiftShader, ?tier=${TIER} LOCKED (governor frozen, tierLock read back), render buffer LOCKED at scale ${FLOOR} via renderer.setSize(w,h,false) and re-asserted every rung, CSS ${VP.width}x${VP.height}, pose ${POSE_NAME}, wall-clock rAF clock`,
+      // DERIVED (see ENV_KIND above): the string can no longer claim Daytona on a host run.
+      basis: `${ENV_KIND === 'daytona' ? 'Daytona SwiftShader (sandbox ' + SANDBOX_ID + ')' : ENV_KIND === 'daytona-unlabelled' ? 'Daytona SwiftShader (sandbox id NOT injected — treat as unlabelled)' : 'LOCAL HOST — fps INADMISSIBLE as evidence'}; ?tier=${TIER} LOCKED (tierLock read back every rung), render buffer LOCKED at scale ${FLOOR} via renderer.setSize(w,h,false) and re-asserted every rung, CSS ${VP.width}x${VP.height}, pose ${POSE_NAME}, wall-clock rAF clock`,
+      admissible_for_fps: ENV_KIND === 'daytona' && SAMPLES >= 2 && rungs.length === ACTIVE.length && asserts.every((a) => a.tierOk && a.bufOk && a.bundleOk),
+      inadmissible_reason: ENV_KIND === 'daytona' ? null : `env_kind=${ENV_KIND} — host clocks in this container read 9-30 fps on the same build within minutes; keep out of every table`,
       pose: { name: POSE_NAME, ...POSE }, tier: TIER, floor_locked: FLOOR, gpu,
       asserts, category_census: catCensus, rungs, errors: errors.slice(0, 12),
       coverage_probe_note: 'coverageTotal is the fleet-1 bounding-SPHERE screen-area proxy (an upper bound for merged meshes); the causal columns are lastFrameCalls/lastFrameTris and fps.',

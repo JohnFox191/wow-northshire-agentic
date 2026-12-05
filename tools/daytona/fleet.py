@@ -284,7 +284,12 @@ class FleetPipeline(Pipeline):
     def scenario(self):
         with self.phase("scenario"):
             url = f"http://127.0.0.1:{self.a.port}/"
-            env = getattr(self.a, "scenario_env", None) or {}
+            env = dict(getattr(self.a, "scenario_env", None) or {})
+            # PERF-2c harness fix: never let a scenario have to GUESS where it ran. The sandbox
+            # identity is injected so the artifact's own `basis`/`admissible_for_fps` fields are
+            # derived from a runtime fact, not from a hard-coded prose string that could lie.
+            env.setdefault("DAYTONA_SANDBOX_ID", self.sandbox_id or "unknown")
+            env.setdefault("DAYTONA_SNAPSHOT", getattr(self.a, "warm_snapshot", None) or "cold-image")
             to = float(getattr(self.a, "scenario_timeout", None) or 300)
             exports = "".join(f"export {k}={shlex.quote(str(v))}; " for k, v in env.items())
             inner = f"{exports}node /app/scenario.cjs {url} /app/artifacts; echo $? > /app/scenario.exit"
