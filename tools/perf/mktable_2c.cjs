@@ -35,9 +35,16 @@ const agg = (e) => {
   const clean = (a) => a.filter((v) => v != null && !Number.isNaN(v));
   const mean = (a) => { const c = clean(a); return c.length ? c.reduce((x, y) => x + y, 0) / c.length : null; };
   const fps = f('fps_mean');
-  const dcalls = rs.map((r) => (r.lastFrameCalls != null && base.lastFrameCalls != null ? r.lastFrameCalls - base.lastFrameCalls : null)).filter((v) => v != null);
-  const dtris = rs.map((r) => (r.lastFrameTris != null && base.lastFrameTris != null ? r.lastFrameTris - base.lastFrameTris : null)).filter((v) => v != null);
-  const dfps = rs.map((r) => (r.fps_mean != null && base.fps_mean != null ? r.fps_mean - base.fps_mean : null)).filter((v) => v != null);
+  // deltas are computed WITHIN each replica (each row against its own artifact's baseline) and
+  // then averaged: a replica-to-replica offset of 0.3-0.5 fps must never masquerade as an effect.
+  const perReplicaDeltas = (key, scale = 1) => e.rows.map(({ t, r }) => {
+    const b0 = (t.rungs || []).find((x) => x.kind === 'baseline');
+    if (!b0 || r[key] == null || b0[key] == null) return null;
+    return (r[key] - b0[key]) * scale;
+  }).filter((v) => v != null);
+  const dcalls = perReplicaDeltas('lastFrameCalls');
+  const dtris = perReplicaDeltas('lastFrameTris');
+  const dfps = perReplicaDeltas('fps_mean');
   return {
     id: e.id, kind: e.kind, label: e.label, enforceable: e.enforceable, n: rs.length,
     groups: mean(f('hidden').map((h) => h.flippedGroupsOrMeshes)),
@@ -47,6 +54,7 @@ const agg = (e) => {
     samples: f('fps_samples').join('/'),
     dFps: mean(dfps), dCalls: mean(dcalls), dTris: mean(dtris),
     layers: mean(f('coverage').map((c) => c.coverageTotal)),
+    dLayers: e.rows.map(({ t, r }) => { const b0 = (t.rungs || []).find((x) => x.kind === 'baseline'); return r.coverage && b0.coverage ? r.coverage.coverageTotal - b0.coverage.coverageTotal : null; }).filter((v) => v != null).reduce((a2, b2, i2, arr) => arr.length ? arr.reduce((x, y) => x + y, 0) / arr.length : null, null),
     p95: mean(f('frame_ms').map((m) => m.p95)), pct: mean(f('frame_ms').map((m) => m.pctOver250_max)),
     mpx: mean(f('effectiveMpx')),
   };
@@ -65,10 +73,10 @@ for (const { t, file } of arts) {
   console.log(`| ${file.split('/').slice(-2).join('/')} | ${t.ok} | ${t.admissible_for_fps} | ${t.build?.env_kind} | ${(t.build?.sha || '').slice(0, 12)} | ${t.build?.sandbox_id} | ${a0.bundle} | ${a0.tier} | ${(a0.buf || []).join('×')} | ${t.rungs?.[0]?.effectiveMpx} | ${t.rungs?.[0]?.fps_samples?.length} |`);
 }
 console.log('');
-console.log(`| rung | enforced | obj / drawables hidden | structural tris removed | Δ calls | Δ tris | layers/px | fps (replicas) | Δfps | p95 ms | %>250ms |`);
+console.log(`| rung | enforced | obj / drawables hidden | structural tris removed | Δ calls (measured) | Δ tris (measured) | Δ layers/px | fps per replica | Δfps | p95 ms | %>250ms |`);
 console.log('|---|---|---|---|---|---|---|---|---|---|---|');
 for (const r of rows) {
-  console.log(`| **${r.id}** ${r.label} | ${r.enforceable ? 'yes' : '*n/a*'} | ${md(r.groups, 0)} / ${md(r.drawables, 0)} | ${md(r.structTris, 0)} | ${sgn(r.dCalls)} | ${sgn(r.dTris)} | ${md(r.layers, 2)} | ${md(r.fps, 1)} (${r.samples}) | ${sgn(r.dFps)} | ${md(r.p95, 1)} | ${md(r.pct, 1)} |`);
+  console.log(`| **${r.id}** ${r.label} | ${r.enforceable ? 'yes' : '*n/a*'} | ${md(r.groups, 0)} / ${md(r.drawables, 0)} | ${md(r.structTris, 0)} | ${sgn(r.dCalls)} | ${sgn(r.dTris)} | ${sgn(r.dLayers, 2)} | ${md(r.fps, 1)} (${r.samples}) | ${sgn(r.dFps)} | ${md(r.p95, 1)} | ${md(r.pct, 1)} |`);
 }
 console.log('');
 if (bRow && anchorRow) {
