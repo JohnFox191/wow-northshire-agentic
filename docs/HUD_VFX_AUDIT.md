@@ -109,13 +109,19 @@ The debug surface is a contract with the people grading this lane. Rules now enf
 - New snapshot keys are additive and stable (`timeOfDay` added by lane F); removal requires the
   Director (frozen contract).
 
-## 5. Icons
+## 5. Icons — RESOLVED (lead re-look at fc8f429, sheet v2)
 
-Contact sheet: `docs/references/icon_sheet.png` (36px + 144px, all keys, post-port).
-Baseline verdict (pre-port, audit_before shots): current glyphs read as grey silhouettes —
-`autoattack` looks like a pickaxe, `charge`/`rend`/`shout` are abstract smudges at 36px,
-no quality borders on loot tiles. **P1 → A lane porting `feat/icons-3e` painters + slot
-treatment.**
+Contact sheet: `docs/references/icon_sheet.png` (36px acceptance band + 144px judgement
+band + quality tints + blind-check band, manifest `icons_evidence.json`).
+Ported `feat/icons-3e` painters + slot compositor live; API byte-identical.
+**Lead verdict (vision, sheet v2)**: 144px reads as a hand-painted Classic set — bandana is
+a knotted cloth band now, aid is crossed plasters with red cross, charge is a charging
+armoured silhouette with speed arcs, generic is a visible coin purse; the union() root-cause
+fix restored every composite (meat bone, glove fingers, bracer straps). 36px acceptance band:
+~27/30 blind-legible per lane + my independent read agrees (weakest: bandana, charge, pelt,
+generic — all three acknowledged, none misleading). Quality tints white/green/blue
+unambiguous. Baseline problems (pickaxe autoattack, smudge abilities, no borders) all gone.
+Accepted with named P2 leftovers: bandana specificity at 36px, pelt ambiguity.
 
 ## 6. Sign-off status
 
