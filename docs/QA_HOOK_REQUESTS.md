@@ -264,3 +264,26 @@ same `data-ability` ids, and `state().combat.autoAttack` still ships `true`.
 `/tmp/opencode/ui-vfx/hud-panels/CROSS_FILE_DIFFS.md` §2 specifies, because the player-damage path
 is the only place that knows source, target and crit together. That is the missing half of their
 T-D3 / T-F8 work.
+
+## H-5. `src/ui/Dialogue.ts:117` — the offer panel never shows *how many*
+
+Discovered while writing the smoke oracle for this lane. The offer/turn-in conversation renders
+each objective as bare `o.text`:
+
+```ts
+      for (const o of def.objectives) el('div', 'qd-obj', this.body, o.text);
+```
+
+so accepting **Kobold Camp Cleanup** shows `Kobold Vermin slain` with no number, and the player
+learns it was eight kills only from the tracker after committing. Classic states the requirement in
+the objective itself. One-line ask, additive and safe:
+
+```ts
+      for (const o of def.objectives)
+        el('div', 'qd-obj', this.body, o.need > 1 ? `${o.text}: 0/${o.need}` : o.text);
+```
+
+`tools/gameplay_smoke.cjs` now pins the observable consequence instead of the missing one: it
+asserts the offer panel contains `Objectives` + `Kobold Vermin slain` + `170 XP`, and separately
+that the tracker shows `Kobold Vermin slain (n/8)`. When this patch lands, add the offer-side count
+assertion and the gap closes.

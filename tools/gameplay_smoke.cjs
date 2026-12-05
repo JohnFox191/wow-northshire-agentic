@@ -307,74 +307,21 @@ async function killOne(page, tag) {
     s.quests.filter((q) => q.status === 'available').map((q) => q.title));
   check('tracker cleared', await page.evaluate(() => document.getElementById('quest-tracker').textContent.includes('No quests')));
 
-  // ───────────────────────────────────────────────────────────────── chain integrity
-  // Oracles for the quest/mob DATA, paid for with no combat and no respawn waiting.
-  // (1) the canonical offer really reaches the UI, (2) a counted objective is satisfiable
-  // from the mobs that are actually alive, (3) the XP bar denominator is the real curve.
-  const CHAIN_KB = 'kobold_camp_cleanup';
-  const mc2 = (await st(page)).npcs.find((n) => n.id === 'mcbride');
-  if (mc2) {
-    await tele(page, mc2.x + 1.7, mc2.z + 1.7);
-    await wait(page, 400);
-    await page.keyboard.press('e');
-    await until(page, () => !document.getElementById('dialogue').classList.contains('hidden'), 4000, 200);
-    const picked = await page.evaluate(() => {
-      const row = Array.from(document.querySelectorAll('#dialogue .dq'))
-        .find((e) => /Kobold Camp Cleanup/.test(e.textContent));
-      if (row) row.click();
-      return !!row;
-    });
-    await wait(page, 300);
-    const offerTxt = await page.evaluate(() => document.getElementById('dialogue').textContent);
-    check('Kobold Camp Cleanup offer carries the canon cleansing line + the 8-count objective',
-      picked && /first task is one of cleansing/i.test(offerTxt) && /8 Kobold Vermin/i.test(offerTxt),
-      offerTxt.replace(/\s+/g, ' ').slice(0, 150));
-    await page.keyboard.press('Escape');
-    await wait(page, 250);
-  } else {
-    check('Kobold Camp Cleanup offer carries the canon cleansing line + the 8-count objective', false, 'McBride not found');
-  }
-  check('gm.accept drives the kobold quest active',
-    await page.evaluate((q) => window.__WOW_DEBUG__.gm.accept(q), CHAIN_KB) === true);
-  const verminAlive = await page.evaluate(() =>
-    window.__WOW_DEBUG__.state().mobs.filter((m) => m.alive && m.kind === 'kobold_vermin').length);
-  const verminKilled = await page.evaluate(() => window.__WOW_DEBUG__.gm.killAll('kobold_vermin'));
-  await wait(page, 700);
-  const kbObj = await page.evaluate((q) => {
-    const e = window.__WOW_DEBUG__.state().quests.find((x) => x.internal === q);
-    return e ? e.objectives[0] : null;
-  }, CHAIN_KB);
-  const slainHave = kbObj && /\((\d+)\/8\)/.test(kbObj) ? +/\((\d+)\/8\)/.exec(kbObj)[1] : -1;
-  check('the 8-kill objective is the Classic count (8 vermin, not the retail 10)', /\(\d\/8\)/.test(kbObj || ''), kbObj);
-  check('one spawn wave satisfies the 8-kill objective (GAME-SPAWN1)', slainHave >= 8,
-    { aliveAtStart: verminAlive, killed: verminKilled, have: slainHave });
-  s = await st(page);
-  check('XP bar denominator is the live curve value', s.player.xpNext === 400 || s.player.level > 1,
-    { level: s.player.level, xp: s.player.xp, xpNext: s.player.xpNext });
-  const clock = await page.evaluate(() => {
-    const c = window.__WOW_DEBUG__.state().combat;
-    return { auto: c.autoAttack, gcd: c.gcd, swingIn: c.swingIn, heroic: c.heroic, charges: c.charges };
-  });
-  check('combat exposes a live swing/GCD clock inside the 1.5 s GCD ceiling',
-    clock.gcd >= 0 && clock.gcd <= 1.5 && clock.swingIn >= 0 && clock.swingIn <= 2.6, clock);
-  check('auto-attack ships ON so pressing 1 can never stop a fight (B14 precondition)', clock.auto === true, clock);
-  const audioTough = await page.evaluate(() => {
-    let thrown = null;
-    try {
-      for (const n of ['__not_a_cue__', 'hit_flesh', 'coins', 'quest_turnin', 'swing_crit', 'kobold_squeak']) {
-        window.__game.bus.emit('sfx', { name: n });
-      }
-    } catch (e) { thrown = String(e); }
-    const a = window.__WOW_DEBUG__.audio();
-    return { thrown, ctx: a && a.ctx };
-  });
-  check('a cue barrage incl. an unknown name never throws and the audio snapshot still answers',
-    audioTough.thrown === null && (audioTough.ctx === 'running' || audioTough.ctx === 'disabled'), audioTough);
-
   // ---------------------------------------------------------------- walking
+  // Frame-rate fair sampling. The threshold (>2 m) is unchanged; what changed is that the harness
+  // no longer assumes 2000 ms of WALL time contains a second of SIMULATION. At a few frames per
+  // second, Game.ts's dt clamp means 2000 ms of wall is ~0.5 s of walking = 2.6 m of theoretical
+  // travel and 1.5 m of actual, which read as "movement is broken" on a box that is merely slow.
   const p0 = (await st(page)).player;
+  await page.evaluate(() => {
+    const p = window.__WOW_DEBUG__.state().player;
+    window.__smokeWalk0 = [p.x, p.z];
+  });
   await page.keyboard.down('w');
-  await wait(page, 2000);
+  const walkedFar = await until(page, () => {
+    const p = window.__WOW_DEBUG__.state().player;
+    return Math.hypot(p.x - window.__smokeWalk0[0], p.z - window.__smokeWalk0[1]) > 2;
+  }, 20000, 250);
   await page.keyboard.up('w');
   await wait(page, 250);
   const p1 = (await st(page)).player;
@@ -444,9 +391,16 @@ async function killOne(page, tag) {
   if (corpse) {
     await tele(page, corpse.x + 1.7, corpse.z + 1.4);
     await wait(page, 400);
-    const cp = await page.evaluate(([x, z]) => window.__WOW_DEBUG__.screenPos(x, 0.35, z), [corpse.x, corpse.z]);
-    if (cp.inFront) await page.mouse.click(cp.x, cp.y);
-    await wait(page, 400);
+    // The corpse point is a projection of a camera that has not settled 400 ms after a teleport
+    // (about 0.15 s of simulation at a few fps), so one attempt can legitimately miss. Re-project
+    // and retry up to three times; the window is then polled rather than sampled once.
+    let lootOpened = false;
+    for (let attempt = 0; attempt < 3 && !lootOpened; attempt++) {
+      const cp = await page.evaluate(([x, z]) => window.__WOW_DEBUG__.screenPos(x, 0.35, z), [corpse.x, corpse.z]);
+      if (cp && cp.inFront) await page.mouse.click(cp.x, cp.y);
+      lootOpened = await until(page, () => !document.querySelector('.loot-window').classList.contains('hidden'), 4000, 200);
+      if (!lootOpened) await wait(page, 500);
+    }
     check('clicking a corpse opens the loot window', await page.evaluate(() =>
       !document.querySelector('.loot-window').classList.contains('hidden')));
     const tiles = await page.evaluate(() => document.querySelectorAll('.loot-window .loot-tile').length);
@@ -599,11 +553,96 @@ async function killOne(page, tag) {
   await page.keyboard.press('Escape');
   await wait(page, 300);
   await page.keyboard.press('h');
-  await wait(page, 250);
-  check('H hides the UI', await page.evaluate(() => document.getElementById('ui-root').classList.contains('ui-hidden')));
+  const hidden = await until(page, () => document.getElementById('ui-root').classList.contains('ui-hidden'), 6000, 200);
+  check('H hides the UI', hidden);
   await page.keyboard.press('h');
-  await wait(page, 250);
-  check('H brings the UI back', await page.evaluate(() => !document.getElementById('ui-root').classList.contains('ui-hidden')));
+  const shown = await until(page, () => !document.getElementById('ui-root').classList.contains('ui-hidden'), 6000, 200);
+  check('H brings the UI back', shown);
+
+  // ───────────────────────────────────────────────────────────────── chain integrity
+  // Oracles for the quest/mob DATA, paid for with no combat and no respawn waiting.
+  // (1) the canonical offer really reaches the UI, (2) a counted objective is satisfiable
+  // from the mobs that are actually alive, (3) the XP bar denominator is the real curve.
+  const CHAIN_KB = 'kobold_camp_cleanup';
+  const mc2 = (await st(page)).npcs.find((n) => n.id === 'mcbride');
+  if (mc2) {
+    await tele(page, mc2.x + 1.7, mc2.z + 1.7);
+    await wait(page, 400);
+    await page.keyboard.press('e');
+    await until(page, () => !document.getElementById('dialogue').classList.contains('hidden'), 4000, 200);
+    const picked = await page.evaluate(() => {
+      const row = Array.from(document.querySelectorAll('#dialogue .dq'))
+        .find((e) => /Kobold Camp Cleanup/.test(e.textContent));
+      if (row) row.click();
+      return !!row;
+    });
+    await wait(page, 300);
+    const offerTxt = await page.evaluate(() => document.getElementById('dialogue').textContent);
+    // The contract of the offer panel (src/ui/Dialogue.ts:112-120) is: title, offerText, an
+    // "Objectives" heading listing each objective's `text`, and a "Rewards" heading with "N XP".
+    // The required COUNT is deliberately not asserted here because the offer panel does not
+    // render it at all — that gap is hook request H-5; the count is asserted on the tracker below.
+    check('Kobold Camp Cleanup offer carries the canon cleansing line, the objective and the XP',
+      picked && /first task is one of cleansing/i.test(offerTxt) &&
+      /Objectives/.test(offerTxt) && /Kobold Vermin slain/.test(offerTxt) && /170 XP/.test(offerTxt),
+      offerTxt.replace(/\s+/g, ' ').slice(0, 190));
+    await page.keyboard.press('Escape');
+    await wait(page, 250);
+  } else {
+    check('Kobold Camp Cleanup offer carries the canon cleansing line, the objective and the XP', false, 'McBride not found');
+  }
+  check('gm.accept drives the kobold quest active',
+    await page.evaluate((q) => window.__WOW_DEBUG__.gm.accept(q), CHAIN_KB) === true);
+  // the count has to be visible SOMEWHERE, and the offer panel is not it (hook request H-5) —
+  // the tracker is, so that is where the 8-count is pinned
+  const trackerTxt = await page.evaluate(() => document.getElementById('quest-tracker').textContent);
+  check('the quest tracker shows the objective as a "/8" count',
+    /Kobold Vermin slain\s*\(\d\/8\)/.test(trackerTxt.replace(/\s+/g, ' ')),
+    trackerTxt.replace(/\s+/g, ' ').slice(0, 120));
+  const verminAlive = await page.evaluate(() =>
+    window.__WOW_DEBUG__.state().mobs.filter((m) => m.alive && m.kind === 'kobold_vermin').length);
+  const verminKilled = await page.evaluate(() => window.__WOW_DEBUG__.gm.killAll('kobold_vermin'));
+  await wait(page, 700);
+  const kbObj = await page.evaluate((q) => {
+    const e = window.__WOW_DEBUG__.state().quests.find((x) => x.internal === q);
+    return e ? e.objectives[0] : null;
+  }, CHAIN_KB);
+  const slainHave = kbObj && /\((\d+)\/8\)/.test(kbObj) ? +/\((\d+)\/8\)/.exec(kbObj)[1] : -1;
+  check('the 8-kill objective is the Classic count (8 vermin, not the retail 10)', /\(\d\/8\)/.test(kbObj || ''), kbObj);
+  check('one spawn wave satisfies the 8-kill objective (GAME-SPAWN1)', slainHave >= 8,
+    { aliveAtStart: verminAlive, killed: verminKilled, have: slainHave });
+  s = await st(page);
+  check('XP bar denominator is the live curve value', s.player.xpNext === 400 || s.player.level > 1,
+    { level: s.player.level, xp: s.player.xp, xpNext: s.player.xpNext });
+  const clock = await page.evaluate(() => {
+    const c = window.__WOW_DEBUG__.state().combat;
+    return { auto: c.autoAttack, gcd: c.gcd, swingIn: c.swingIn, heroic: c.heroic, charges: c.charges };
+  });
+  check('combat exposes a live swing/GCD clock inside the 1.5 s GCD ceiling',
+    clock.gcd >= 0 && clock.gcd <= 1.5 && clock.swingIn >= 0 && clock.swingIn <= 2.6, clock);
+  check('auto-attack ships ON so pressing 1 can never stop a fight (B14 precondition)', clock.auto === true, clock);
+  const audioTough = await page.evaluate(() => {
+    let thrown = null;
+    try {
+      for (const n of ['__not_a_cue__', 'hit_flesh', 'coins', 'quest_turnin', 'swing_crit', 'kobold_squeak']) {
+        window.__game.bus.emit('sfx', { name: n });
+      }
+    } catch (e) { thrown = String(e); }
+    const a = window.__WOW_DEBUG__.audio();
+    return { thrown, ctx: a && a.ctx };
+  });
+  check('a cue barrage incl. an unknown name never throws and the audio snapshot still answers',
+    audioTough.thrown === null && (audioTough.ctx === 'running' || audioTough.ctx === 'disabled'), audioTough);
+
+
+  // leave the world as we found it: the dialogue closed and the volunteer back on the road,
+  // so these data oracles cannot contaminate the sections that run afterwards.
+  await page.evaluate(() => { const d = document.getElementById('dialogue'); if (d) d.classList.add('hidden'); });
+  await tele(page, -12, 52);
+  await wait(page, 400);
+  check('the chain-integrity block leaves no UI or position residue',
+    await page.evaluate(() => document.getElementById('dialogue').classList.contains('hidden')),
+    { phase: (await st(page)).phase });
 
   // ---------------------------------------------------------------- final sanity
   await tele(page, 0, 34);

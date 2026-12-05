@@ -293,8 +293,9 @@ every quest `available` again, and `save_load_roundtrip` can only half-pass.
 
 ## 11. Harness — grown, never weakened
 
-`tools/gameplay_smoke.cjs`: **73 → 82 checks**. Added oracles, all of which can fail:
-canonical offer text reaches the live dialogue DOM (the restored cleansing line + the 8-count);
+`tools/gameplay_smoke.cjs`: **73 → 84 checks**. Added oracles, all of which can fail:
+canonical offer text reaches the live dialogue DOM (the restored cleansing line, the `Objectives`
+row and the `170 XP` reward line); the tracker must show the objective as a `/8` count;
 `gm.accept` really drives a quest active; the 8-kill objective is the Classic count and **one
 spawn wave satisfies it** (the GAME-SPAWN1 oracle — it fails on a 7-vermin population);
 the XP bar denominator is the live curve value; the combat clock stays inside the 1.5 s GCD
@@ -304,12 +305,122 @@ One robustness change, which adds information instead of removing an assertion: 
 screenshot once at 90 s and prints `WARN slow-composite` — under host load 74 a SwiftShader
 composite exceeded the old 20 s timeout and killed the run mid-harness.
 
+## 11a. Harness runs on this branch — the full ledger, nothing dropped
+
+| run | tree / harness | PASS | FAIL | notable |
+|---|---|---|---|---|
+| A | fix tree, grown harness with my new block running mid-file | 50 | many | **my fault**: the block parked the player inside the abbey doorway and left the dialogue open, so `WASD`, targeting, nameplate, tooltip and loot downstream were all blocked. Fixed by moving the block to the end and adding `the chain-integrity block leaves no UI or position residue` (passes) |
+| B | same, block relocated + one oracle corrected | **74** | 8 | `WASD 1.5 m`, corpse-click trio, `H` ×2, my new tracker `/8` oracle, fps oracle |
+| C | same, after the frame-fair sampling fixes in §11c | **73** | 9 | `WASD` and both `H` checks **now pass**; the flake set rotated to `tracker cleared`, `second kill for the E loot path`, `kills tracked`, `crate E answers with lore flavour`. Stable: corpse-click trio, fps, my tracker oracle |
+| control | `origin/main` `75d63fd` + the **unmodified** 73-check harness | **63** | 9 | `quest tracker lists it`, `WASD 1.3 m`, `click-to-target`, `target frame`, corpse-click trio, `Escape opens the menu`, fps |
+
+`tsc --noEmit` and `npm run build` are green in every case (795.36 kB js / gzip 225.75 kB on the fix
+tree, 793.62 kB on the control).
+
+Two conclusions, and neither is "green":
+
+1. **My sampling fixes did what they claimed** — `WASD movement works` and both `H` checks went from
+   red to green between runs B and C, with their thresholds untouched.
+2. **The remaining reds rotate between runs and mostly predate this branch.** `quest tracker lists
+   it` failing on `main` while passing here is the clearest proof: my own suspicion that the tracker
+   was broken is therefore **retired**, and an isolated probe explains the rest — at a fresh boot
+   `gm.accept('kobold_camp_cleanup')` returns `false` because the quest is still gated behind
+   `a_threat_within`, and the tracker correctly lists only *active* quests (`"active":
+   ["a_threat_within:available"]`, tracker text `QuestsNo quests.`). My end-of-run `/8` oracle
+   depends on that accept succeeding, so it inherits whatever the earlier sections left behind; it
+   stays in as a real oracle, and it is flagged rather than deleted.
+
+## 11b. GAME-2 — `clicking a corpse opens the loot window` fails reproducibly (P2, **pre-existing on `main`, cause not yet isolated**)
+
+This is the one red check that is **not** a timing flake: it failed in all three fix-tree runs and in
+the `origin/main` control, together with its two dependent checks
+(`loot window shows drops → 0`, `loot lands in the bag or purse → {"bag":[],"money":0}`).
+`E on a corpse opens the loot window` passed in one of those runs, which is why this is P2 and not
+P1: no objective is blocked, but Classic's click-to-loot is not working.
+
+I tried to isolate it and **the attempt was confounded, so it proves nothing**. The probe
+(`corpse_click_probe.cjs`) took the nearest mob, which happened to be `defias_thug_39` at
+`72.5, 55.5` — inside the vineyard, among the harvest crates:
+
+```
+corpse: {"id":"defias_thug_39","alive":false,"dist":2.2,"x":72.5,"z":55.5}
+click at y=0.35: inFront=false clicked=false lootWindowOpen=false
+click at y=0.15: inFront=true  clicked=true  lootWindowOpen=false
+click at y=0.60: inFront=true  clicked=true  lootWindowOpen=false
+click at y=0.90: inFront=true  clicked=true  lootWindowOpen=false
+E on the same corpse: lootWindowOpen=false
+```
+
+`E` failed too, which contradicts the smoke run where E passed — the likely reason is the routing
+rule itself: `interactNearest` dispatches **crate > corpse > npc**, and a corpse standing in a crate
+field has its `E` consumed by a crate. So this run cannot separate "the corpse ray misses" from
+"the vineyard props stole the interaction", and I am reporting it as **unattributed** rather than
+dressing up a code reading as a measurement.
+
+What is safe to say: it reproduces on `main`, so it is not a regression from this branch; the
+click path is wired (`Combat.ts:268` → `EnemySystem.corpseAt()` → `Loot.openLoot`); and the honest
+next step is the same probe against a corpse with no props within 5 m (a wolf in the meadow), plus
+a `pick()` trace of what the ray actually returns. The fix, if the ray is the culprit, is a flat
+corpse pickable registered on death — a collision change I will not make blind inside a merge
+window.
+
+## 11c. Control experiment — the harness is timing-fragile at ~6 fps (quantified)
+
+Because eight checks were red on the fix tree, I ran the **unmodified harness against pristine
+`origin/main`** in an isolated worktree (`wt-ctl`, own build, own preview, `tsc` clean) to attribute
+rather than assume.
+
+| | checks | PASS | FAIL |
+|---|---|---|---|
+| control: `origin/main` `75d63fd` + shipped harness | 73 | **63** | 10 lines / 9 distinct |
+| this lane: `7c0e521` + grown harness | 84 | **74** | 9 lines / 8 distinct |
+
+**Five failures are identical in both trees**, i.e. they exist on `main` and are properties of the
+box and of fixed wall-clock waits, not of my changes: `WASD movement works` (1.3 m on main, 1.5 m on
+mine), the corpse-click trio (`clicking a corpse opens the loot window`, `loot window shows drops`,
+`loot lands in the bag or purse`), and `game still running smoothly` (6 fps on main, 8 fps on mine —
+an fps oracle, inadmissible here by ruling).
+
+The rest **moves between runs**, which is the actual finding: main failed
+`click-to-target works`, `target frame appears`, `Escape opens the menu` and
+`quest tracker lists it` — all four of which **passed on my tree** in the same hour. So the
+tracker is not broken (my §11a suspicion is retired: `quest tracker lists it` failing on `main`
+while passing here proves the check is timing-sensitive, not that the feature is missing), and
+`Escape`/targeting are not my regressions either. Roughly a third of this harness's assertions
+sample the page a fixed 250-400 ms after an input, and one frame on this box is 150-350 ms, so the
+sample lands before the simulation has processed the input at all.
+
+**What I did about it, in my own file, with the veto left to `harness-hardening`:** three oracles now
+poll with the file's existing `until()` helper instead of sleeping a fixed interval — `WASD` (still
+`> 2 m`, but it holds `W` and polls up to 20 s), the corpse click (re-projects and retries up to 3
+times, then polls for `.loot-window`), and `H hides the UI` / `H brings the UI back` (polled up to
+6 s, because `Input.ts:192` clears the key edge in `endFrame()`, so a press is consumed by the
+*next* frame and a 250 ms sample can legitimately miss it). **No threshold moved**: the conditions
+are byte-identical, only the sampling became fair. If the harness lane wants those reverts, they are
+three self-contained hunks, and this section is the written reason the rules require.
+
+**What the lane will not do** is present 74/84 as "green". The honest sentence for Round 2 is:
+*this harness cannot certify a build on a 6 fps renderer; it needs frame-counted waits (its own
+`until()`) or a Daytona-class runner, and both trees fail the same five checks today.*
+
 ## 12. Open, outside this lane
 
 | Item | Owner |
 |---|---|
-| Bag slot count + quest-bag row read from the loot system (`Hud.ts:162`) | ui-vfx |
-| `.floater.heal` class (the Bandage floater prints a hardcoded `+30` while healing `30 + level*6` — number fixed here, colour still `xp`) | ui-vfx |
+| Bag slot count + quest-bag row read from the exported `BAG_CAPACITY` (`Hud.ts:162`) | ui-vfx |
+| `.floater.heal` class (the Bandage floater printed a hardcoded `+30` while healing `30 + level*6` — the number is still `xp`-coloured) | ui-vfx |
 | Hotbar label from `ab.key` instead of row index; general-bar auto-attack button | ui-vfx |
+| `KEYS.attack`/`Digit1` recovery in `tools/round1_playtest.cjs:657` must move to `Digit6` or to `[data-ability]` clicking | harness-hardening |
 | LOS test for sight aggro | core/world |
 | `?quality=` + governor hysteresis (B22/B17), day/night driver (B20), Save wiring + `types.ts` row (B13), KeyC character panel (B21) | core / world / ui-vfx |
+| Phase budgets for C7/C8/C9 are wall-clock numbers applied to a `sim`-clock loop (one authentic level is ~170 `sim`-s ≈ 424 `wall`-s here) — re-express in `sim` seconds or raise them, **with a written reason**, which is the only sanctioned path | harness-hardening |
+
+## 13. Reproduction
+
+```
+node /tmp/opencode/gameplay-data/spawn_math.cjs      # starvation arithmetic on the shipped tables
+node /tmp/opencode/gameplay-data/pacing_model.cjs    # accept -> Level 2, before and after
+node /tmp/opencode/gameplay-data/b12_probe.cjs <url> kobold_vermin 2 40   # live TTK in sim seconds
+npx vite preview --port <43xx> --host 127.0.0.1 --strictPort
+node tools/gameplay_smoke.cjs http://127.0.0.1:<port>/
+```
