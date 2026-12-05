@@ -61,6 +61,8 @@ teleportsUsed, tests[{id,severity,title,result,expected,actual,skipReason,eviden
 ```
 `round2_playtest.cjs` prefers `results.json` (falls back to parsing `report.md`) and emits `diff.json` of per-row regressions/improvements.
 
+> **Known `counters` caveat (HARNESS-9, cosmetic):** `counters.kills` reads from the finalize-time recorder dump, which trims the long live event list to its tail, so `counters.kills` can read `0` even when the combat oracle's own `actual` string reports the real deaths ("kobold_vermin deaths 3 < 8"). The authoritative per-oracle numbers are always in `tests[].actual`; `counters` is a best-effort summary. `round2` diffs per-row results, not `counters`, so this does not affect a verdict.
+
 ## B26 — a telemetry-less run cannot produce a verdict (P0, assigned)
 
 Root cause in `tools/lib/record.cjs`: the rAF/FPS sampler lived **inside** the `setInterval` gated on `window.__game.bus`, so one failed bus tap destroyed BOTH event capture and frame capture; the P0 FPS gate then failed with `not enough rAF frames` (no measurement) and crashed oracles were reported as game FAILs. `installRecorder` warned and nothing acted. Four changes, all strictly stricter (no oracle weakened):
