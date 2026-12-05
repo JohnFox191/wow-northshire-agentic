@@ -108,19 +108,36 @@ def owned_ids() -> dict:
 
 
 def inventory() -> dict:
-    """Live-sandbox inventory split by attribution. Read-only."""
+    """Live-sandbox inventory split by attribution. Read-only.
+
+    Naming honesty matters here, because other lanes (lore-quests-npcs and others) import
+    this library, so the ledger is fleet-wide, not lane-local. `ours_alive` therefore counts
+    EVERY sandbox created through qa_lib by ANY lane — which is the correct denominator for a
+    fleet-wide cap gate (the cap protects the Daytona account, not my lane) — and `by_owner`
+    says who actually created what. A sandbox created outside qa_lib and not named `qa3-`
+    shows up in `foreign` and nothing in this lane will ever delete it.
+    """
     c = client()
     ours = owned_ids()
     rows, n_ours = [], 0
+    by_owner: dict[str, int] = {}
     for s in c.v0.list():
         sid = getattr(s, "id", None)
         nm = getattr(s, "name", "?")
         st = str(getattr(s, "state", "") or "").upper()
         attributed = sid in ours or str(nm).startswith(NAME_PREFIX)
-        n_ours += 1 if attributed else 0
+        if attributed:
+            n_ours += 1
+            if sid in ours:
+                owner = ours[sid]
+            else:
+                parts = str(nm).split("-")
+                owner = parts[1] if len(parts) > 1 else "?"
+            by_owner[owner] = by_owner.get(owner, 0) + 1
         rows.append({"id": sid, "name": nm, "state": st, "ours": attributed})
-    return {"total_alive": len(rows), "ours_alive": n_ours, "cap": CAP,
-            "ledger": str(LEDGER), "sandboxes": rows}
+    return {"total_alive": len(rows), "ours_alive": n_ours,
+            "ours_alive_meaning": "any sandbox created through qa_lib by ANY lane (fleet-wide cap denominator)",
+            "by_owner": by_owner, "cap": CAP, "ledger": str(LEDGER), "sandboxes": rows}
 
 
 def preflight(want: int, owner: str) -> dict:
