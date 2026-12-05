@@ -1,0 +1,14 @@
+{
+  "url": "http://127.0.0.1:4366/",
+  "probe": {
+    "plates": 6,
+    "plateCountCoveringPanels": 0,
+    "covering": [],
+    "atMinimapCentre": "#game < . < .",
+    "atTrackerCentre": "#game < . < .",
+    "targetedStacks": true,
+    "targetedZ": "2",
+    "plainZ": "1",
+    "plateNameAtItsOwnPoint": "#game < . < ."
+  }
+}

@@ -160,6 +160,14 @@ two cards never overlap on screen and the boot gesture keeps working.
 
 ## 4. Persistence semantics worth knowing before you review the diff
 
+* **First-write-on-boot is intended**: a default-context session writes `northshire.save.v1`
+  within ~15 s of `game.start()` **with no player action** — the 15 s autosave cadence is what
+  makes tab-close-safe persistence real for a multi-minute quest chain. That write IS counted:
+  `peek().writes` (and `reads`) are per-attempt counters, so the fleet's contamination surface
+  is one measurable number, and `?nosave=1` drives it to exactly `reads:0, writes:0`
+  (proven on the shipped build by `tools/director_save_wiring_proof.cjs`, and by selftest
+  phase G in-lane). Treat a default-context boot as a WRITE, always.
+
 * **Autosave**: 15 s full-state write, 300 ms trailing debounce for bursts, plus immediate flushes
   on level-up, quest turn-in, death (`health.changed` hp≤0 **and** `player.died`), `death.released`,
   `game.phase='endcard'`, tab hide and `pagehide`/`beforeunload`.

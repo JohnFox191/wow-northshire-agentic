@@ -4,57 +4,87 @@
    damage vignette, the level-up pillar/ring/sparkle/toast, and the screen
    flash. Loaded AFTER ui.css (imported from src/ui/LevelUpFx.ts). The GL half
    of the layer lives in src/vfx/**.
+
+   Z-ladder (inside #ui-root): #floaters keeps its BASELINE auto stacking below
+   #nameplates (z 3) — B16 is a frozen Classic behaviour owned by the HUD lane,
+   so floater text stays readable over the golden pillar via the heavy four-way
+   outline instead of by raising its z. Vignette 35 / level-up 36 sit over the
+   world but under #screen-flash (40); the toast (37) reads over both effects.
    ========================================================================= */
 
 /* ---------------------------------------------------------------- floating combat text */
 .floater {
   position: absolute; font-size: 15px; font-weight: bold; pointer-events: none;
   transform: translate(-50%, -50%);
-  text-shadow: 0 1px 2px #000, 0 0 5px rgba(0, 0, 0, .8);
+  /* heavy four-way outline: readable over the golden level-up pillar and bright fire */
+  text-shadow: 0 1px 2px #000, 0 0 5px rgba(0, 0, 0, .8), 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000;
 }
 .floater.player { color: #ffffff; }
-.floater.crit { color: var(--gold-bright); font-size: 21px; }
-.floater.taken { color: #b368ff; }
+.floater.crit {
+  color: var(--gold-bright); font-size: 21px;
+  text-shadow: 0 1px 0 #000, 0 0 7px rgba(0, 0, 0, .9), 1px 0 0 #000, -1px 0 0 #000, 0 0 14px rgba(255, 180, 40, .55);
+}
+.floater.taken { color: #e05a4e; } /* Classic reads damage-taken as RED, not purple */
 .floater.xp { color: #a3e0a3; font-size: 12.5px; }
 .floater.miss { color: #a0a0a0; }
 .floater.rise { animation: float-up 1.35s ease-out forwards; }
+.floater.crit.rise { animation: float-up 1.35s ease-out forwards, crit-pop .18s ease-out; }
 @keyframes float-up {
   0% { opacity: 0; margin-top: 6px; }
   18% { opacity: 1; }
   100% { opacity: 0; margin-top: -46px; }
 }
+/* punchy but brief (180 ms) size punch so a crit "lands"; settles to the base transform */
+@keyframes crit-pop {
+  0% { transform: translate(-50%, -50%) scale(1.65); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
 
 /* ---------------------------------------------------------------- hit feedback vignette */
 .vignette { position: absolute; inset: 0; pointer-events: none; z-index: 35; opacity: 0; }
 .vignette.red { background: radial-gradient(circle at 50% 50%, rgba(190, 20, 20, 0) 42%, rgba(160, 10, 10, .62) 100%); }
-.vignette.flash { animation: vignette-flash .16s ease-out; }
+.vignette.flash { animation: vignette-flash .16s ease-out; } /* <=200 ms, per brief */
 @keyframes vignette-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ---------------------------------------------------------------- level up */
-#levelup-fx { position: absolute; inset: 0; pointer-events: none; z-index: 32; }
+#levelup-fx { position: absolute; inset: 0; pointer-events: none; z-index: 36; }
+/*
+ * The DOM "pillar" is a feathered golden HALO behind the GL shaft — the previous
+ * 210 px rectangle painted hard vertical edges straight across the screen. A radial
+ * mask fades the shaft to transparent before any element boundary, so it can never
+ * show a rectangular seam, and the vertical gradient keeps the Classic bottom-hot ramp.
+ */
 .lu-pillar {
-  position: absolute; left: 50%; bottom: 0; width: 210px; height: 100%; transform: translateX(-50%);
-  background: radial-gradient(ellipse at 50% 100%, rgba(255, 230, 140, .8), rgba(255, 200, 60, .28) 40%, transparent 72%);
+  position: absolute; left: 50%; bottom: 0; width: 380px; height: 100%; transform: translateX(-50%);
+  background: linear-gradient(to top,
+    rgba(255, 231, 150, .72) 0%, rgba(255, 210, 84, .34) 38%, rgba(255, 200, 60, .12) 68%, rgba(255, 200, 60, 0) 92%);
+  -webkit-mask-image: radial-gradient(ellipse 58% 88% at 50% 100%, #000 24%, rgba(0, 0, 0, .55) 55%, transparent 78%);
+  mask-image: radial-gradient(ellipse 58% 88% at 50% 100%, #000 24%, rgba(0, 0, 0, .55) 55%, transparent 78%);
   animation: pillar 1.6s ease-out forwards;
 }
 .lu-ring {
   position: absolute; left: 50%; top: 62%; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%;
-  border: 4px solid rgba(255, 226, 130, .9); box-shadow: 0 0 24px rgba(255, 200, 70, .8);
+  border: 3px solid rgba(255, 236, 168, .92); box-shadow: 0 0 22px rgba(255, 200, 70, .7), inset 0 0 16px rgba(255, 214, 96, .55);
   animation: ring 1.4s ease-out forwards;
 }
 .lu-sparkles {
   position: absolute; inset: 0;
   background-image: radial-gradient(2px 2px at 40% 60%, #fff6c0, transparent), radial-gradient(2px 2px at 58% 52%, #ffe27a, transparent),
-    radial-gradient(2px 2px at 47% 44%, #fff, transparent), radial-gradient(3px 3px at 52% 68%, #ffd860, transparent);
+    radial-gradient(2px 2px at 47% 44%, #fff, transparent), radial-gradient(3px 3px at 52% 68%, #ffd860, transparent),
+    radial-gradient(2px 2px at 44% 66%, #ffeaa0, transparent), radial-gradient(2.5px 2.5px at 55% 58%, #fff2b4, transparent),
+    radial-gradient(2px 2px at 50% 50%, #fff, transparent), radial-gradient(3px 3px at 46% 56%, #ffd860, transparent);
   animation: sparkle 2s ease-out forwards;
 }
 #levelup-fx.play .lu-pillar { animation: pillar 1.6s ease-out forwards; }
 @keyframes pillar { 0% { opacity: 0; transform: translateX(-50%) scaleY(.2); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) scaleY(1.1); } }
-@keyframes ring { 0% { opacity: .2; transform: scale(.2); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(7); } }
-@keyframes sparkle { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-60px); } }
+@keyframes ring { 0% { opacity: .2; transform: scale(.2); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(8); } }
+@keyframes sparkle { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-80px); } }
 .levelup-toast {
-  position: absolute; left: 50%; top: 26%; transform: translateX(-50%); font-size: 40px; color: var(--gold-bright);
-  letter-spacing: .1em; text-shadow: 0 2px 0 #6b5320, 0 0 18px rgba(255, 209, 0, .8); z-index: 33;
+  position: absolute; left: 50%; top: 26%; transform: translateX(-50%); font-size: 42px; color: var(--gold-bright);
+  letter-spacing: .1em;
+  /* black outline + gold bloom: 'Level 2!' must read over the pillar AND the screen flash */
+  text-shadow: 0 2px 0 #6b5320, 0 0 18px rgba(255, 209, 0, .8), 0 0 2px #000, 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+  z-index: 37;
 }
 .levelup-toast.play { animation: toast 2.4s ease-out forwards; }
 @keyframes toast { 0% { opacity: 0; transform: translateX(-50%) scale(.7); } 20% { opacity: 1; transform: translateX(-50%) scale(1.06); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) scale(1); } }
@@ -63,12 +93,13 @@
    SCREEN FLASH — the #screen-flash feedback layer for 'combat.playerHit' /
    'player.died' (design pillar 5, CONTRACT 3H append-only block). Hidden by
    opacity so a transition can run; always click-through, below the modals,
-   above the HUD.
+   above the HUD. Peak-on 50 ms, decay 160 ms => the whole flash is <=200 ms
+   past its peak, and the centre stays clear so floaters/toasts read through.
    ============================================================================= */
 #screen-flash {
   position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 40;
   background: radial-gradient(circle at 50% 50%, rgba(255, 90, 60, 0) 45%, rgba(255, 60, 40, .55) 100%);
-  transition: opacity .18s ease-out;
+  transition: opacity .16s ease-out;
 }
 #screen-flash.on { opacity: 1; transition: opacity .05s ease-in; }
 #screen-flash.danger { background: radial-gradient(circle at 50% 50%, rgba(120, 0, 0, 0) 30%, rgba(90, 0, 0, .8) 100%); }

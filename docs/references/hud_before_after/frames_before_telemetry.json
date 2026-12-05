@@ -4,81 +4,578 @@
   "tel": {
     "empty": {
       "npPlateColor": "rgb(240, 230, 200)",
-      "npVisibleCount": 0,
-      "npNameFontPx": null,
-      "npNameText": null,
-      "npLvlFontPx": null,
-      "npcLabelFontPx": null,
-      "npcLabelText": null,
-      "ufNameFontPx": "11.5px",
-      "barTextFontPx": "10px",
-      "tfNameFontPx": "11.5px",
-      "tfLevelFontPx": "10px",
+      "npVisible": 0,
+      "npMushPairs": 0,
+      "npBoxes": [],
+      "npNamePx": null,
+      "npLvlPx": null,
+      "npSample": null,
+      "npcLabelPx": null,
+      "npcLabelSamples": [],
+      "buffIcons": 1,
+      "ufNamePx": "11.5px",
+      "barTextPx": "10px",
+      "ufClassPx": "9.5px",
+      "tfVisible": false,
+      "tfNamePx": "11.5px",
+      "tfLevelPx": "10px",
+      "tfClassText": null,
+      "tfClassPx": null,
+      "tfCastPx": "8.5px",
       "tfText": null,
-      "slotKeyFontPx": "9.5px",
-      "xpTextFontPx": "10.5px",
+      "slotKeyPx": "9.5px",
+      "slotFilled": 6,
+      "cdSweep": null,
+      "xpTextPx": "10.5px",
       "xpText": "XP: 0/400",
-      "cdSlotWithSweep": null
+      "geom": {
+        "player": {
+          "x": 10,
+          "y": 10,
+          "w": 196,
+          "h": 66
+        },
+        "target": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "actionBars": {
+          "x": 523,
+          "y": 640,
+          "w": 234,
+          "h": 46
+        },
+        "xpBar": {
+          "x": 330,
+          "y": 696,
+          "w": 620,
+          "h": 12
+        },
+        "xpAboveBars": false
+      },
+      "bagCells": 6,
+      "bagFilled": 0,
+      "purse": "0 Copper"
     },
     "labels": {
       "npPlateColor": "rgb(240, 230, 200)",
-      "npVisibleCount": 0,
-      "npNameFontPx": null,
-      "npNameText": null,
-      "npLvlFontPx": null,
-      "npcLabelFontPx": "12px",
-      "npcLabelText": "Deputy Willem",
-      "ufNameFontPx": "11.5px",
-      "barTextFontPx": "10px",
-      "tfNameFontPx": "11.5px",
-      "tfLevelFontPx": "10px",
+      "npVisible": 0,
+      "npMushPairs": 0,
+      "npBoxes": [],
+      "npNamePx": null,
+      "npLvlPx": null,
+      "npSample": null,
+      "npcLabelPx": "12px",
+      "npcLabelSamples": [
+        "Deputy Willem",
+        "Stormwind Infantry",
+        "Wounded Trainee"
+      ],
+      "buffIcons": 1,
+      "ufNamePx": "11.5px",
+      "barTextPx": "10px",
+      "ufClassPx": "9.5px",
+      "tfVisible": false,
+      "tfNamePx": "11.5px",
+      "tfLevelPx": "10px",
+      "tfClassText": null,
+      "tfClassPx": null,
+      "tfCastPx": "8.5px",
       "tfText": null,
-      "slotKeyFontPx": "9.5px",
-      "xpTextFontPx": "10.5px",
+      "slotKeyPx": "9.5px",
+      "slotFilled": 6,
+      "cdSweep": null,
+      "xpTextPx": "10.5px",
       "xpText": "XP: 0/400",
-      "cdSlotWithSweep": null
+      "geom": {
+        "player": {
+          "x": 10,
+          "y": 10,
+          "w": 196,
+          "h": 66
+        },
+        "target": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "actionBars": {
+          "x": 523,
+          "y": 640,
+          "w": 234,
+          "h": 46
+        },
+        "xpBar": {
+          "x": 330,
+          "y": 696,
+          "w": 620,
+          "h": 12
+        },
+        "xpAboveBars": false
+      },
+      "bagCells": 6,
+      "bagFilled": 0,
+      "purse": "0 Copper"
     },
     "combat": {
       "npPlateColor": "rgb(240, 230, 200)",
-      "npVisibleCount": 1,
-      "npNameFontPx": "11.5px",
-      "npNameText": "2Kobold Vermin",
-      "npLvlFontPx": "10px",
-      "npcLabelFontPx": null,
-      "npcLabelText": null,
-      "ufNameFontPx": "11.5px",
-      "barTextFontPx": "10px",
-      "tfNameFontPx": "11.5px",
-      "tfLevelFontPx": "10px",
-      "tfText": "2Kobold Vermin52 / 65",
-      "slotKeyFontPx": "9.5px",
-      "xpTextFontPx": "10.5px",
-      "xpText": "XP: 0/400",
-      "cdSlotWithSweep": {
-        "bg": "conic-gradient(rgba(10, 12, 16, 0.45) 264deg, rgba(0, 0, 0, 0) 0deg)",
+      "npVisible": 2,
+      "npMushPairs": 0,
+      "npBoxes": [
+        {
+          "x": 567,
+          "y": 304,
+          "w": 118,
+          "h": 12,
+          "text": "2Kobold Vermin",
+          "targeted": true
+        },
+        {
+          "x": 1240,
+          "y": 246,
+          "w": 118,
+          "h": 12,
+          "text": "2Kobold Vermin",
+          "targeted": false
+        }
+      ],
+      "npNamePx": "11.5px",
+      "npLvlPx": "10px",
+      "npSample": "2Kobold Vermin",
+      "npcLabelPx": null,
+      "npcLabelSamples": [],
+      "buffIcons": 3,
+      "ufNamePx": "11.5px",
+      "barTextPx": "10px",
+      "ufClassPx": "9.5px",
+      "tfVisible": true,
+      "tfNamePx": "11.5px",
+      "tfLevelPx": "10px",
+      "tfClassText": null,
+      "tfClassPx": null,
+      "tfCastPx": "8.5px",
+      "tfText": "2Kobold Vermin22 / 65Rend 4 sec",
+      "slotKeyPx": "9.5px",
+      "slotFilled": 6,
+      "cdSweep": {
+        "deg": "16",
         "text": ""
-      }
+      },
+      "xpTextPx": "10.5px",
+      "xpText": "XP: 0/400",
+      "geom": {
+        "player": {
+          "x": 10,
+          "y": 10,
+          "w": 196,
+          "h": 66
+        },
+        "target": {
+          "x": 214,
+          "y": 10,
+          "w": 224,
+          "h": 66
+        },
+        "actionBars": {
+          "x": 523,
+          "y": 640,
+          "w": 234,
+          "h": 46
+        },
+        "xpBar": {
+          "x": 330,
+          "y": 696,
+          "w": 620,
+          "h": 12
+        },
+        "xpAboveBars": false
+      },
+      "bagCells": 6,
+      "bagFilled": 0,
+      "purse": "0 Copper"
+    },
+    "overlap": {
+      "npPlateColor": "rgb(240, 230, 200)",
+      "npVisible": 4,
+      "npMushPairs": 0,
+      "npBoxes": [
+        {
+          "x": 287,
+          "y": 313,
+          "w": 118,
+          "h": 12,
+          "text": "2Kobold Vermin",
+          "targeted": true
+        },
+        {
+          "x": 930,
+          "y": 251,
+          "w": 118,
+          "h": 12,
+          "text": "2Kobold Vermin",
+          "targeted": false
+        },
+        {
+          "x": 1176,
+          "y": 255,
+          "w": 118,
+          "h": 12,
+          "text": "2Kobold Vermin",
+          "targeted": false
+        },
+        {
+          "x": 955,
+          "y": 234,
+          "w": 118,
+          "h": 12,
+          "text": "2Kobold Vermin",
+          "targeted": false
+        }
+      ],
+      "npNamePx": "11.5px",
+      "npLvlPx": "10px",
+      "npSample": "2Kobold Vermin",
+      "npcLabelPx": null,
+      "npcLabelSamples": [],
+      "buffIcons": 2,
+      "ufNamePx": "11.5px",
+      "barTextPx": "10px",
+      "ufClassPx": "9.5px",
+      "tfVisible": true,
+      "tfNamePx": "11.5px",
+      "tfLevelPx": "10px",
+      "tfClassText": null,
+      "tfClassPx": null,
+      "tfCastPx": "8.5px",
+      "tfText": "2Kobold Vermin55 / 65",
+      "slotKeyPx": "9.5px",
+      "slotFilled": 6,
+      "cdSweep": {
+        "deg": "84",
+        "text": ""
+      },
+      "xpTextPx": "10.5px",
+      "xpText": "XP: 0/400",
+      "geom": {
+        "player": {
+          "x": 10,
+          "y": 10,
+          "w": 196,
+          "h": 66
+        },
+        "target": {
+          "x": 214,
+          "y": 10,
+          "w": 224,
+          "h": 66
+        },
+        "actionBars": {
+          "x": 523,
+          "y": 640,
+          "w": 234,
+          "h": 46
+        },
+        "xpBar": {
+          "x": 330,
+          "y": 696,
+          "w": 620,
+          "h": 12
+        },
+        "xpAboveBars": false
+      },
+      "bagCells": 6,
+      "bagFilled": 0,
+      "purse": "0 Copper"
+    },
+    "wall": {
+      "npPlateColor": "rgb(240, 230, 200)",
+      "npVisible": 6,
+      "npMushPairs": 0,
+      "npBoxes": [
+        {
+          "x": 467,
+          "y": 363,
+          "w": 118,
+          "h": 12,
+          "text": "???? Defias Thug",
+          "targeted": false
+        },
+        {
+          "x": 1178,
+          "y": 249,
+          "w": 118,
+          "h": 12,
+          "text": "???? Defias Thug",
+          "targeted": false
+        },
+        {
+          "x": 579,
+          "y": 189,
+          "w": 118,
+          "h": 12,
+          "text": "???? Defias Thug",
+          "targeted": false
+        },
+        {
+          "x": 1122,
+          "y": 204,
+          "w": 118,
+          "h": 12,
+          "text": "???? Defias Thug",
+          "targeted": false
+        },
+        {
+          "x": 80,
+          "y": 205,
+          "w": 118,
+          "h": 12,
+          "text": "???? Defias Thug",
+          "targeted": false
+        },
+        {
+          "x": 781,
+          "y": 158,
+          "w": 118,
+          "h": 12,
+          "text": "2Kobold Vermin",
+          "targeted": true
+        }
+      ],
+      "npNamePx": "11.5px",
+      "npLvlPx": "10px",
+      "npSample": "???? Defias Thug",
+      "npcLabelPx": null,
+      "npcLabelSamples": [],
+      "buffIcons": 2,
+      "ufNamePx": "11.5px",
+      "barTextPx": "10px",
+      "ufClassPx": "9.5px",
+      "tfVisible": true,
+      "tfNamePx": "11.5px",
+      "tfLevelPx": "10px",
+      "tfClassText": null,
+      "tfClassPx": null,
+      "tfCastPx": "8.5px",
+      "tfText": "2Kobold Vermin55 / 65",
+      "slotKeyPx": "9.5px",
+      "slotFilled": 6,
+      "cdSweep": null,
+      "xpTextPx": "10.5px",
+      "xpText": "XP: 0/400",
+      "geom": {
+        "player": {
+          "x": 10,
+          "y": 10,
+          "w": 196,
+          "h": 66
+        },
+        "target": {
+          "x": 214,
+          "y": 10,
+          "w": 224,
+          "h": 66
+        },
+        "actionBars": {
+          "x": 523,
+          "y": 640,
+          "w": 234,
+          "h": 46
+        },
+        "xpBar": {
+          "x": 330,
+          "y": 696,
+          "w": 620,
+          "h": 12
+        },
+        "xpAboveBars": false
+      },
+      "bagCells": 6,
+      "bagFilled": 0,
+      "purse": "0 Copper"
+    },
+    "bags": {
+      "npPlateColor": "rgb(240, 230, 200)",
+      "npVisible": 4,
+      "npMushPairs": 1,
+      "npBoxes": [
+        {
+          "x": 512,
+          "y": 328,
+          "w": 118,
+          "h": 12,
+          "text": "???? Defias Thug",
+          "targeted": false
+        },
+        {
+          "x": 532,
+          "y": 305,
+          "w": 118,
+          "h": 12,
+          "text": "???? Garrick Padfoot",
+          "targeted": false
+        },
+        {
+          "x": 463,
+          "y": 312,
+          "w": 118,
+          "h": 12,
+          "text": "???? Defias Thug",
+          "targeted": false
+        },
+        {
+          "x": 614,
+          "y": 127,
+          "w": 118,
+          "h": 12,
+          "text": "2Kobold Vermin",
+          "targeted": true
+        }
+      ],
+      "npNamePx": "11.5px",
+      "npLvlPx": "10px",
+      "npSample": "???? Defias Thug",
+      "npcLabelPx": null,
+      "npcLabelSamples": [],
+      "buffIcons": 2,
+      "ufNamePx": "11.5px",
+      "barTextPx": "10px",
+      "ufClassPx": "9.5px",
+      "tfVisible": true,
+      "tfNamePx": "11.5px",
+      "tfLevelPx": "10px",
+      "tfClassText": null,
+      "tfClassPx": null,
+      "tfCastPx": "8.5px",
+      "tfText": "2Kobold Vermin65 / 65",
+      "slotKeyPx": "9.5px",
+      "slotFilled": 6,
+      "cdSweep": null,
+      "xpTextPx": "10.5px",
+      "xpText": "XP: 0/400",
+      "geom": {
+        "player": {
+          "x": 10,
+          "y": 10,
+          "w": 196,
+          "h": 66
+        },
+        "target": {
+          "x": 214,
+          "y": 10,
+          "w": 224,
+          "h": 66
+        },
+        "actionBars": {
+          "x": 523,
+          "y": 640,
+          "w": 234,
+          "h": 46
+        },
+        "xpBar": {
+          "x": 330,
+          "y": 696,
+          "w": 620,
+          "h": 12
+        },
+        "xpAboveBars": false
+      },
+      "bagCells": 6,
+      "bagFilled": 1,
+      "purse": "0 Copper",
+      "lootBagLen": 1
     },
     "questlog": {
       "npPlateColor": "rgb(240, 230, 200)",
-      "npVisibleCount": 1,
-      "npNameFontPx": "11.5px",
-      "npNameText": "2Kobold Vermin",
-      "npLvlFontPx": "10px",
-      "npcLabelFontPx": null,
-      "npcLabelText": null,
-      "ufNameFontPx": "11.5px",
-      "barTextFontPx": "10px",
-      "tfNameFontPx": "11.5px",
-      "tfLevelFontPx": "10px",
-      "tfText": "2Kobold Vermin52 / 65",
-      "slotKeyFontPx": "9.5px",
-      "xpTextFontPx": "10.5px",
+      "npVisible": 4,
+      "npMushPairs": 1,
+      "npBoxes": [
+        {
+          "x": 512,
+          "y": 328,
+          "w": 118,
+          "h": 12,
+          "text": "???? Defias Thug",
+          "targeted": false
+        },
+        {
+          "x": 476,
+          "y": 312,
+          "w": 118,
+          "h": 12,
+          "text": "???? Defias Thug",
+          "targeted": false
+        },
+        {
+          "x": 532,
+          "y": 305,
+          "w": 118,
+          "h": 12,
+          "text": "???? Garrick Padfoot",
+          "targeted": false
+        },
+        {
+          "x": 614,
+          "y": 126,
+          "w": 118,
+          "h": 12,
+          "text": "2Kobold Vermin",
+          "targeted": true
+        }
+      ],
+      "npNamePx": "11.5px",
+      "npLvlPx": "10px",
+      "npSample": "???? Defias Thug",
+      "npcLabelPx": null,
+      "npcLabelSamples": [],
+      "buffIcons": 2,
+      "ufNamePx": "11.5px",
+      "barTextPx": "10px",
+      "ufClassPx": "9.5px",
+      "tfVisible": true,
+      "tfNamePx": "11.5px",
+      "tfLevelPx": "10px",
+      "tfClassText": null,
+      "tfClassPx": null,
+      "tfCastPx": "8.5px",
+      "tfText": "2Kobold Vermin65 / 65",
+      "slotKeyPx": "9.5px",
+      "slotFilled": 6,
+      "cdSweep": null,
+      "xpTextPx": "10.5px",
       "xpText": "XP: 0/400",
-      "cdSlotWithSweep": {
-        "bg": "conic-gradient(rgba(6, 8, 10, 0.76) 285deg, rgba(0, 0, 0, 0) 0deg)",
-        "text": "10"
-      }
+      "geom": {
+        "player": {
+          "x": 10,
+          "y": 10,
+          "w": 196,
+          "h": 66
+        },
+        "target": {
+          "x": 214,
+          "y": 10,
+          "w": 224,
+          "h": 66
+        },
+        "actionBars": {
+          "x": 523,
+          "y": 640,
+          "w": 234,
+          "h": 46
+        },
+        "xpBar": {
+          "x": 330,
+          "y": 696,
+          "w": 620,
+          "h": 12
+        },
+        "xpAboveBars": false
+      },
+      "bagCells": 6,
+      "bagFilled": 1,
+      "purse": "0 Copper"
     }
   }
 }

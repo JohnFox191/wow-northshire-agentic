@@ -1,0 +1,77 @@
+{
+  "generatedAt": "2026-12-05T19:39:57.047Z",
+  "sha": "b04025a",
+  "buildClass": "branch build (runtime-injected VfxSystem per vfx_main_ts_patch_proposal.md; NOT shipped-build)",
+  "clockNote": "draw calls are frame-counted peaks; no fps claim (host inadmissible)",
+  "tiers": [
+    {
+      "tier": "full",
+      "peakDrawCalls": 7,
+      "samples": 11,
+      "finalInfo": {
+        "particles": 95,
+        "freeSlots": 125,
+        "sparks": 10,
+        "dust": 22,
+        "rising": 57,
+        "motes": 6,
+        "flashAlive": 0,
+        "arcAlive": 0,
+        "decalAlive": 1,
+        "flames": 4,
+        "levelActive": true,
+        "shake": 0.015357067272117848,
+        "drawCalls": 5,
+        "lowFx": false
+      },
+      "flameErr": null,
+      "pageErrors": 0
+    },
+    {
+      "tier": "low",
+      "peakDrawCalls": 7,
+      "samples": 16,
+      "finalInfo": {
+        "particles": 35,
+        "freeSlots": 185,
+        "sparks": 0,
+        "dust": 2,
+        "rising": 30,
+        "motes": 3,
+        "flashAlive": 0,
+        "arcAlive": 0,
+        "decalAlive": 1,
+        "flames": 4,
+        "levelActive": true,
+        "shake": 0.0020352622738331106,
+        "drawCalls": 5,
+        "lowFx": true
+      },
+      "flameErr": null,
+      "pageErrors": 0
+    },
+    {
+      "tier": "minimal",
+      "peakDrawCalls": 7,
+      "samples": 19,
+      "finalInfo": {
+        "particles": 24,
+        "freeSlots": 196,
+        "sparks": 0,
+        "dust": 1,
+        "rising": 20,
+        "motes": 3,
+        "flashAlive": 0,
+        "arcAlive": 0,
+        "decalAlive": 1,
+        "flames": 4,
+        "levelActive": true,
+        "shake": 0.0002879421726741308,
+        "drawCalls": 5,
+        "lowFx": true
+      },
+      "flameErr": null,
+      "pageErrors": 0
+    }
+  ]
+}

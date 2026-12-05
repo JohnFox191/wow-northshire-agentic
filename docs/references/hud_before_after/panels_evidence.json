@@ -1,0 +1,49 @@
+{
+  "provenance": "panels_compare_2x4.png REBUILT 2026-12-05T20:20:11Z at branch ui-vfx-contract HEAD c8072ce (z-ladder 1831730 live); new sheet sha256 40fb2a87ae5df83b1910e089cd3580e8695cc1feea82598d2c41a1936d7a7bca — supersedes the stale 18:48 capture (sha 6ec19ad9…) taken during a transient uncommitted #nameplates z-index:3 regression.",
+  "lane": "D — HUD side panels (minimap / quest tracker / chat / quest log / dialogue / big map)",
+  "taskId": "task_480a227f791d",
+  "branch": "ui-vfx-contract",
+  "headSha": "c8072ce",
+  "zLadderLive": "1831730 (floaters/markers 4 < nameplates 5 < HUD chrome 12 < windows 22 < tooltip 30 < modals 35–50 < save 52)",
+  "capturedAt": "2026-12-05T20:20:11Z (host wall clock)",
+  "hostNote": "Director container ruling: this host's fps numbers are INADMISSIBLE. This manifest makes NO timing/performance claim — every entry is a still image, a computed style, a DOM geometry assertion, or a pixel count. No performance finding is filed.",
+  "sheet": {
+    "path": "docs/references/hud_before_after/panels_compare_2x4.png",
+    "layout": "4 stacked [before|after] pairs, 640x360 halves, 1284x1456",
+    "sha256": "40fb2a87ae5df83b1910e089cd3580e8695cc1feea82598d2c41a1936d7a7bca",
+    "supersededSha256": "6ec19ad946aa (STALE EVIDENCE — marked in docs/HUD_VFX_AUDIT.md §5.1 / B39)",
+    "rows": [
+      { "state": "empty", "before": "panels_before_empty.png", "after": "panels_after_empty.png (re-shot 20:20Z at HEAD)" },
+      { "state": "quest_tracker", "before": "panels_before_quest_tracker.png", "after": "panels_after_quest_tracker.png (re-shot 20:20Z at HEAD)" },
+      { "state": "combat_target", "before": "panels_before_combat_target.png", "after": "panels_after_combat_target.png (re-shot 20:20Z at HEAD)" },
+      { "state": "questlog", "before": "frames_before_questlog_open.png (lane C living retake)", "after": "frames_after_questlog_open.png (lane C living retake; dead-player shot replaced)" }
+    ],
+    "note": "The two quest-log tiles are lane C's committed living-state retakes (not lane D's 18:48 pair), because the pre-ladder lane D pair had nameplate pixels on the opaque parchment; every non-questlog tile keeps its committed pre-fix 'before' and a fresh HEAD 'after'."
+  },
+  "verification": {
+    "plateOnParchment": {
+      "method": "strict nameplate-name signature (r>200,g<58,b<58 ≈ #ff2e2e) counted inside the parchment-detail rect (548,177,958,586) of each tile",
+      "sheetQuestLogRow": { "frames_before_questlog_open.png": 0, "frames_after_questlog_open.png": 4, "panels_after_questlog_open.png (HEAD re-shot)": 0 },
+      "laneCCommittedPaintOracle": { "questlogPlatePxUnder4OverlappingPlates": 0, "comparedPx": 291600, "negativeControlPx": 15429 },
+      "verdict": "no plate pixels on parchment"
+    },
+    "plateOverHudChrome": { "chat": 0, "minimapDisc": 0, "tracker": "world-space plate sits LEFT of the right-aligned tracker text in both before and after — tracker is a transparent text overlay, never painted over" },
+    "domOracle": "13/13 lane-D oracles pass · 0 console errors (re-run 20:20Z after the z-ladder merge)",
+    "domOracleHighlights": {
+      "T-D3 chat body px": 13, "T-D4 tabs px": 12,
+      "T-D5 quest channel rgb (oracle T-F8)": [255, 240, 0], "T-D6 system rgb r>200 g<110": [255, 91, 74],
+      "T-D7 zone label": "Elwynn forest",
+      "T-D8 whole-disc minimap": { "meanR": 104, "meanG": 120, "meanB": 64, "stdG": 23, "alpha": 255, "greenDominant": true },
+      "T-D13 z-ladder": { "#nameplates": 5, "hudChrome(tracker/chat/minimap-wrap/bag/buff)": 12, "windows(quest-log/dialogue/bigmap)": 22 }
+    },
+    "b19": "re-verified at HEAD: with window.__game.time=-99999 and ~1.4s of frames the minimap disc centre stays opaque (alphaAvg 255, avg 318) — panels_after_minimap_timedefend.png; no minimap clamp needed",
+    "tsc": "npx tsc --noEmit → exit 0, 0 errors"
+  },
+  "captureHarness": {
+    "scripts": "/tmp/opencode/ui-vfx/hud-panels/{shoot_panels.cjs,hud_oracle_probe.cjs} (lane scratch, not repo tools)",
+    "server": "npx vite --port 4369 (lane preview port, 4360–4379 band)",
+    "stack": "playwright-core + /usr/bin/chromium (SwiftShader WebGL2), flags copied from tools/gameplay_smoke.cjs, viewport 1280x720",
+    "driving": "real keyboard + action-bar mousedown dispatch; __WOW_DEBUG__ used only for state()/teleport()/aimAt()/gm.accept(); every settle is a DOM/bus condition, never a frame count; exactly one chromium at a time, browser.close() in finally",
+    "filesTouched": "evidence only — no src/ edits this task"
+  }
+}

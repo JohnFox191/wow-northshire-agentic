@@ -2,6 +2,9 @@ import type { Game, System } from '../state/types';
 import { RT, byId, clamp, el, fmtMoney, PLAYER_NAME } from './Runtime';
 import { iconURL, portraitURL, qualityBorder } from './icons';
 import { item as itemDef } from '../data/items';
+// B25: the bag row's cell count comes from the loot system's own constant, not a number
+// this file remembers (Loot enforces it on grant, the save system clamps to it too).
+import { BAG_CAPACITY } from '../combat/Loot';
 
 const SLOT = 36;
 
@@ -23,8 +26,10 @@ export class Hud implements System {
   private levelBadge!: HTMLElement;
   private targetFrame!: HTMLElement; private tName!: HTMLElement; private tLevel!: HTMLElement;
   private tHpFill!: HTMLElement; private tHpText!: HTMLElement; private tPortrait!: HTMLElement; private tCast?: HTMLElement;
+  private tClass?: HTMLElement;
   private tracker!: HTMLElement;
   private bagSlots: HTMLElement[] = [];
+  private bagSlotHost?: HTMLElement;
   private moneyEl!: HTMLElement;
   private buffRow!: HTMLElement;
   private tooltip!: HTMLElement;
@@ -48,6 +53,12 @@ export class Hud implements System {
 
     game.bus.on('combat.playerHit', () => this.flashHit());
     game.bus.on('levelup', () => this.flashHit(false));
+    // B27 lesson: at SwiftShader frame rates a 10 Hz update tick can be 300 ms of real
+    // time, so quest-window oracles read a stale tracker. Repaint the tracker on the bus
+    // event that changed it — the frame tick stays as a backstop, not the trigger.
+    for (const ev of ['quest.accepted', 'quest.progress', 'quest.completable', 'quest.turnedIn'] as const) {
+      game.bus.on(ev, () => this.refreshTracker());
+    }
   }
 
   update(dt: number, _now: number): void {
@@ -105,6 +116,8 @@ export class Hud implements System {
     this.tName = el('span', 'tf-name', line, '');
     this.tHpFill = bar(bars, 'hp hostile', 'Health');
     this.tHpText = bars.querySelector('.hp .bar-text') as HTMLElement;
+    // B9: Classic's target frame carries a "Level N <classification>" line under the bar
+    this.tClass = el('div', 'tf-class', bars, '');
     const cast = el('div', 'tf-cast hidden', bars);
     el('span', 'bar-text', cast, '');
     this.tCast = cast;
@@ -159,8 +172,32 @@ export class Hud implements System {
     if (!host) return;
     host.innerHTML = '';
     const slots = el('div', 'bag-slots', host);
-    for (let i = 0; i < 6; i++) {
-      const s = el('div', 'bag-slot', slots);
+    this.bagSlotHost = slots;
+    this.renderBagSlots(this.bagCapacity());
+    this.moneyEl = el('div', 'money', host, '0 Copper');
+    const b = el('button', 'bag-toggle clickable', host, 'B');
+    b.title = 'Bags (B)';
+    b.addEventListener('click', () => RT.loot?.toggleBag());
+  }
+
+  /**
+   * B25: one constant owns bag capacity — `Loot.ts` enforces `BAG_CAPACITY` when it
+   * grants items, so the bag bar renders exactly that many cells (plus any overflow the
+   * bag is already holding, which is what a player would see in Classic's bag pane).
+   * The row can never be narrower than the loot system's real capacity again.
+   */
+  private bagCapacity(): number {
+    const inHand = RT.loot?.bag?.length ?? 0;
+    return Math.max(BAG_CAPACITY, inHand);
+  }
+
+  private renderBagSlots(cap: number): void {
+    const host = this.bagSlotHost;
+    if (!host) return;
+    host.innerHTML = '';
+    this.bagSlots = [];
+    for (let i = 0; i < cap; i++) {
+      const s = el('div', 'bag-slot', host);
       this.bagSlots.push(s);
       s.addEventListener('mouseenter', () => {
         const item = RT.loot?.bag[i];
@@ -168,10 +205,7 @@ export class Hud implements System {
       });
       s.addEventListener('mouseleave', () => this.hideTooltip());
     }
-    this.moneyEl = el('div', 'money', host, '0 Copper');
-    const b = el('button', 'bag-toggle clickable', host, 'B');
-    b.title = 'Bags (B)';
-    b.addEventListener('click', () => RT.loot?.toggleBag());
+    host.dataset.cap = String(cap);
   }
 
   private buildTracker(): void {
@@ -236,13 +270,15 @@ export class Hud implements System {
     }
     this.targetFrame.classList.remove('hidden');
     // Classic renders "??" in the level badge for mobs that outscaled you by 3+
-    this.tLevel.textContent = t.level > c.level + 2 ? '??' : `${t.level}`;
+    const outscaled = t.level > c.level + 2;
+    this.tLevel.textContent = outscaled ? '??' : `${t.level}`;
     this.tName.textContent = t.name;
     const pct = clamp(t.hp / t.maxHp, 0, 1);
     this.tHpFill.style.width = `${(pct * 100).toFixed(0)}%`;
     this.tHpText.textContent = `${Math.round(t.hp)} / ${t.maxHp}`;
     const kind = t.stats.kind === 'wolf' ? 'beast' : t.stats.kind === 'kobold' ? 'kobold' : 'humanoid';
     this.tPortrait.style.backgroundImage = `url(${portraitURL(kind, 48)})`;
+    if (this.tClass) this.tClass.textContent = `${outscaled ? 'Level ??' : `Level ${t.level}`} ${mobClassLabel(t.stats.kind)}`;
     if (this.tCast) {
       this.tCast.classList.toggle('hidden', !(t.dotLeft > 0));
       const txt = this.tCast.querySelector('.bar-text');
@@ -262,16 +298,24 @@ export class Hud implements System {
       const cd = slot.querySelector('.slot-cd') as HTMLElement | null;
       if (!cd) continue;
       if (st.cdRemaining > 0.05 && st.cdTotal > 0) {
+        // B9: a real Classic cooldown is a radial sweep — the icon darkens from the top
+        // clockwise and the darkened wedge shrinks as the cooldown runs out. The whole
+        // icon keeps a faint dim so the slot reads "locked" even at the last degrees.
         const frac = clamp(st.cdRemaining / st.cdTotal, 0, 1);
+        const deg = (frac * 360).toFixed(0);
         cd.style.display = 'block';
-        cd.style.background = `conic-gradient(rgba(6,8,10,.76) ${(frac * 360).toFixed(0)}deg, rgba(0,0,0,0) 0deg)`;
+        cd.style.background =
+          `conic-gradient(from 0deg, rgba(4,6,9,.80) ${deg}deg, rgba(4,6,9,.16) ${deg}deg 360deg)`;
         cd.textContent = st.cdRemaining > 1.5 ? Math.ceil(st.cdRemaining).toString() : '';
       } else if (c.gcdRemaining > 0.05) {
-        cd.style.display = 'block';
-        cd.style.background = `conic-gradient(rgba(10,12,16,.45) ${(clamp(c.gcdRemaining / 1.5, 0, 1) * 360).toFixed(0)}deg, rgba(0,0,0,0) 0deg)`;
+        // GCD: Classic's global cooldown is a whisper, not a white-out (B9 legibility)
+        cd.style.display = 'none';
+        cd.style.background = '';
         cd.textContent = '';
       } else {
         cd.style.display = 'none';
+        cd.style.background = '';
+        cd.textContent = '';
       }
       if (st.def.maxCharges) {
         let badge = slot.querySelector('.slot-charges');
@@ -302,7 +346,8 @@ export class Hud implements System {
     if (!c || !this.buffRow) return;
     const buffs: { icon: string; label: string; tip: string }[] = [];
     if (c.heroicReady) buffs.push({ icon: 'heroic', label: '', tip: 'Heroic Strike: your next swing deals an extra 6 damage.' });
-    if (c.healingCharges > 0) buffs.push({ icon: 'aid', label: String(c.healingCharges), tip: `Bandage — ${c.healingCharges} uses left.` });
+    // UI-1: bandage charges are NOT a buff — Classic never shows an idle item charge in
+    // the aura row (the Bandage slot already wears its charge count). Only real auras.
     if (c.fighting) buffs.push({ icon: 'autoattack', label: '', tip: 'In combat.' });
     const rend = c.target && c.target.dotLeft > 0 ? c.target : null;
     if (rend) buffs.push({ icon: 'rend', label: String(rend.dotLeft), tip: `Rend — ${rend.dotLeft} sec remaining on ${rend.name}.` });
@@ -321,6 +366,10 @@ export class Hud implements System {
   private refreshBag(): void {
     const l = RT.loot;
     if (!l || !this.moneyEl) return;
+    // B25: if the loot system's capacity changed (or its bag outgrew what we drew),
+    // redraw the row to match before mirroring the contents.
+    const cap = this.bagCapacity();
+    if (this.bagSlotHost && this.bagSlotHost.dataset.cap !== String(cap)) this.renderBagSlots(cap);
     const icons = l.bagIconKeys();
     for (let i = 0; i < this.bagSlots.length; i++) {
       const slot = this.bagSlots[i];
@@ -347,7 +396,8 @@ export class Hud implements System {
     this.tracker.innerHTML = '';
     el('div', 'qt-head', this.tracker, 'Quests');
     if (!list.length) { el('div', 'qt-empty', this.tracker, 'No quests.'); return; }
-    for (const q of list) {
+    const MAX_TRACK = 6;
+    for (const q of list.slice(0, MAX_TRACK)) {
       const block = el('div', 'qt-quest', this.tracker);
       el('div', 'qt-title', block, q.title);
       for (const o of q.objectives) {
@@ -356,6 +406,9 @@ export class Hud implements System {
         el('span', '', line, o.need > 1 ? `${o.text}: ${o.have}/${o.need}` : o.text);
       }
     }
+    // Lane D's overflow affordance (.qt-more lives in hud2.css): six tracked quests is
+    // already more than a player can read at 1280×720, the rest is a count.
+    if (list.length > MAX_TRACK) el('div', 'qt-more', this.tracker, `+${list.length - MAX_TRACK} more`);
   }
 
   private refreshTooltip(): void {

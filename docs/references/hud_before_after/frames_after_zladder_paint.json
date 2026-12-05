@@ -1,0 +1,79 @@
+{
+  "label": "after",
+  "insetPx": 6,
+  "threshold": 8,
+  "method": "clip(window rect) plates-visible vs #nameplates visibility:hidden, diffed inside a 6px parchment inset, gated on a newly composited frame + plate overlap",
+  "allPass": true,
+  "states": {
+    "questlog": {
+      "clipSize": [
+        660,
+        462
+      ],
+      "comparedPixels": 291600,
+      "changedPixelsInsideWindow": 0,
+      "changedPct": 0.0,
+      "expect": "zero",
+      "validity": {
+        "pairIdentical": false,
+        "framesAdvanced": 7,
+        "platesIntersectingWindow": 4
+      },
+      "verdict": "PASS",
+      "meaning": "no plate paints above the window"
+    },
+    "questlog_negctl": {
+      "clipSize": [
+        660,
+        462
+      ],
+      "comparedPixels": 291600,
+      "changedPixelsInsideWindow": 15429,
+      "changedPct": 5.2912,
+      "expect": "nonzero",
+      "validity": {
+        "pairIdentical": false,
+        "framesAdvanced": 10,
+        "platesIntersectingWindow": 4
+      },
+      "verdict": "PASS",
+      "meaning": "oracle sensitivity: probe raised #nameplates to z 99 and the parchment changes"
+    },
+    "dialogue": {
+      "clipSize": [
+        560,
+        174
+      ],
+      "comparedPixels": 88776,
+      "changedPixelsInsideWindow": 0,
+      "changedPct": 0.0,
+      "expect": "zero",
+      "validity": {
+        "pairIdentical": false,
+        "framesAdvanced": 8,
+        "platesIntersectingWindow": 1
+      },
+      "verdict": "PASS",
+      "meaning": "no plate paints above the window"
+    },
+    "minimap": {
+      "mode": "geometry-only (wrapper is not an opaque sheet)",
+      "platesIntersectingRect": 0,
+      "plates": 7,
+      "ladder": {
+        "canvas": "auto",
+        "uiRoot": "10",
+        "floaters": "4",
+        "markers": "4",
+        "nameplates": "5",
+        "nameplatesIsolation": "isolate",
+        "plateInner": "1",
+        "hudChrome": "12",
+        "window": "12",
+        "tooltip": "30",
+        "savePrompt": null
+      },
+      "verdict": "PASS"
+    }
+  }
+}
