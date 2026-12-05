@@ -186,7 +186,7 @@ export class QuestSystem implements System {
     RT.combat?.addXp(q.xp);
     this.game.bus.emit('chat', {
       channel: 'quest',
-      text: `You receive ${q.xp} XP${q.rewardMoney ? ` and ${fmtSilver(q.rewardMoney)}` : ''}.`,
+      text: `You receive ${q.xp} experience${q.rewardMoney ? ` and ${fmtSilver(q.rewardMoney)}` : ''}.`,
     });
     if (q.rewardChoices?.length) {
       const chosen = q.rewardChoices.find((c) => c.id === choiceItem) ?? q.rewardChoices[0];
