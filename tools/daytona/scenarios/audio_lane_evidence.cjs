@@ -89,15 +89,23 @@ function writeWav(b64, sampleRate, file) {
     await shot('audio_01_gate.png');
 
     // 2 — footsteps: walk each surface. The GM teleport seam does the travel only; the
-    //     footsteps themselves are produced by real held-key movement frames.
-    const spots = { grass: [-40, 60], dirt: [-12, 78], stone: [0, 22], wood: [40, -6] };
-    for (const [name, [x, z]] of Object.entries(spots)) {
-      await page.evaluate(([tx, tz]) => window.__WOW_DEBUG__?.teleport?.(tx, tz), [x, z]);
+    //     footsteps themselves are produced by real held-key movement frames. Spots are taken
+    //     from src/data/layout.ts ROADS so the foot is actually ON the surface named, and the
+    //     `face` pair walks ALONG the strip instead of crossing 5 m of it in one step.
+    const spots = [
+      { name: 'grass', xy: [-40, 60], face: [-40, 30] },
+      { name: 'cobble', xy: [-1, 62], face: [0, 28] },      // mainS, width 7, cobble
+      { name: 'dirt', xy: [-58, 38], face: [-30, 30] },     // farmW, width 5, not cobble
+      { name: 'stone', xy: [0, 22], face: [0, -14] },       // abbey plaza / nave
+      { name: 'wood', xy: [40, -6], face: [70, -6] },       // east bridge deck over the river
+    ];
+    for (const s of spots) {
+      await page.evaluate(([x, z, f]) => window.__WOW_DEBUG__?.teleport?.(x, z, { face: f }), [s.xy[0], s.xy[1], s.face]);
       await sleep(900);
       await page.keyboard.down('w'); await sleep(3400); await page.keyboard.up('w');
       await sleep(600);
-      out.steps.push({ surface: name, at: [x, z], cues: (await lane()).cues });
-      await shot(`audio_02_walk_${name}.png`);
+      out.steps.push({ surface: s.name, at: s.xy, cues: (await lane()).cues });
+      await shot(`audio_02_walk_${s.name}.png`);
     }
     // wading: a step into the shallows must splash
     await page.evaluate(() => window.__WOW_DEBUG__?.teleport?.(46, 30), []);
@@ -176,9 +184,14 @@ function writeWav(b64, sampleRate, file) {
     await browser.close().catch(() => {});   // hygiene rule (1): always close
   }
 
-  // 6 — the repo's own gameplay smoke, on a quiet box, same served artifact
-  const smk = spawnSync('node', ['tools/gameplay_smoke.cjs', URL0], { cwd: '/app', encoding: 'utf8', timeout: 8 * 60 * 1000 });
-  const tail = String(smk.stdout || '').split('\n').filter((l) => /ADMISSIBLE|FAILED|UNMEASURABLE/.test(l)).slice(-4);
+  // 6 — the repo's own gameplay smoke, on a quiet box, same served artifact.
+  // Its summary lines go to STDERR, not stdout (my first run captured stdout only and
+  // printed an empty summary — an instrument gap that looked like a result). Merge both.
+  const smk = spawnSync('node', ['tools/gameplay_smoke.cjs', URL0], {
+    cwd: '/app', encoding: 'utf8', timeout: 12 * 60 * 1000, maxBuffer: 32 * 1024 * 1024,
+  });
+  const combined = String(smk.stdout || '') + '\n' + String(smk.stderr || '');
+  const tail = combined.split('\n').filter((l) => /ADMISSIBLE|FAILED:|UNMEASURABLE/.test(l)).slice(-6);
   out.gameplaySmoke = { exit: smk.status, summary: tail };
 
   console.log(JSON.stringify(out));
