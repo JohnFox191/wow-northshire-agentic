@@ -569,6 +569,25 @@ function writeResultsJson({ outDir, round, meta, results, telemetry }) {
  * Reads results.json into a diffResults()-compatible { found, round, path, results: Map }.
  * Returns { found:false } when absent/corrupt so callers fall back to parseReport().
  */
+
+/** ADOPTED RULE (Director 2026-12-05): before treating any still pair across rounds as
+ * same-framing, compare meta.poseFacts.forma.visible — NOT file names, NOT commit-graph diffs.
+ * Three states by design: a run without the pose card is UNKNOWN (an absent field must be loud),
+ * never silently equal. Unit-tested in tools/tests_smoke_tristate.cjs's sibling discipline: this
+ * function is pure and returns {state, why}. */
+function framingCheck(baseMeta, curMeta) {
+  const f1 = (baseMeta && baseMeta.poseFacts) || null;
+  const f2 = (curMeta && curMeta.poseFacts) || null;
+  const desc = (f, m) => f ? `tier=${f.tier}${f.urlTier ? '(' + f.urlTier + ')' : ''} visible=${f.forma && f.forma.visible} build=${m && m.buildCommit ? String(m.buildCommit).slice(0, 7) : '?'}` : 'NO POSE CARD';
+  if (!f1 || !f2) {
+    return { state: 'UNKNOWN', why: `framing equality cannot be asserted: round1 ${f1 ? 'has' : 'LACKS'} a poseFacts card, round2 ${f2 ? 'has' : 'LACKS'} one — artifacts predating the card predate the rule; treat any still pair as UNVERIFIED framing, not same-framing` };
+  }
+  if (f1.forma && f2.forma && f1.forma.visible === f2.forma.visible && f1.tier === f2.tier) {
+    return { state: 'SAME FRAMING', why: `forma.visible ${f1.forma.visible} == ${f2.forma.visible} at tier ${f1.tier} (builds ${(baseMeta.buildCommit || '?').slice(0, 7)} vs ${(curMeta.buildCommit || '?').slice(0, 7)} — different builds may still frame identically; THIS is what licenses visual diffing)` };
+  }
+  return { state: 'DIFFERENT FRAMING', why: `round1 [${desc(f1, baseMeta)}] vs round2 [${desc(f2, curMeta)}] — visual before/afters are NOT comparable as the same pose until a human reconciles the frames; verdict diffs on machine rows remain valid` };
+}
+
 function readResultsJson(p) {
   const txt = readTextSafe(p, '');
   const out = { path: p, found: false, round: null, results: new Map(), meta: null, summary: '' };
@@ -589,4 +608,4 @@ function readResultsJson(p) {
   return out;
 }
 
-module.exports = { Results, buildFindings, renderReport, renderRunBlock, renderFindingsBlock, parseReport, parseYamlFindings, diffResults, renderDiffTable, writeReportFiles, buildResultsJson, writeResultsJson, readResultsJson };
+module.exports = { Results, buildFindings, renderReport, renderRunBlock, renderFindingsBlock, parseReport, parseYamlFindings, diffResults, renderDiffTable, writeReportFiles, buildResultsJson, writeResultsJson, readResultsJson, framingCheck };

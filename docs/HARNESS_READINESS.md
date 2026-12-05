@@ -289,6 +289,13 @@ Legend: ✅ PASS · ❌ FAIL (game finding) · ⚠️ UNMEASURED/INCONCLUSIVE (h
   transit is over when the camera stops moving — and `shot()` settles on it immediately before the
   shutter; a still-moving camera at the cap says so in the card (`springSettled:false`). Live-checked:
   mid-transit 9.25 → converged 7.99 in ~1 s, and every graded shot's card carries `springSettled`.
+- **Round-2 diffing rule, now CODE not prose:** `framingCheck()` (lib/report.cjs, wired into
+  round2_playtest) compares `meta.poseFacts.forma.visible` + tier — not file names, not commit-graph
+  diffs — before any cross-round still pair may be treated as same-framing; it is three-state
+  (SAME / DIFFERENT / **UNKNOWN when either artifact lacks a card** — an absent field must be loud),
+  prints a FRAMING CHECK header, rides in `diff.json`, and is appended to report.md's diff section.
+  Rationale filed by the Director: *a commit-graph diff tells you what code COULD behave differently;
+  it never tells you what a frame contained.*
 - **A graded still's content is a property of the build AND the resolved tier, so the card now names
   both.** The governor merge (main `fa5c00c`) SKIPS instances above the resolved tier **at placement**
   and never reloads (adaptive/low = 80 meshes / 11680 tris); a visibility-toggling or pre-governor
