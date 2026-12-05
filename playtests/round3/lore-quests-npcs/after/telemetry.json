@@ -1,0 +1,254 @@
+{
+  "row": "lore-quests-npcs-trade-windows",
+  "scenario": "trade_windows",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "build_kind": "unlabelled",
+  "served": "unknown",
+  "page_bundle": "index-D6hwsPV7.js",
+  "build_at_end": "unknown",
+  "lane_seams": {
+    "coin_seam": true,
+    "trade_window": true
+  },
+  "ok": true,
+  "checks": [
+    {
+      "what": "game booted to play",
+      "ok": true,
+      "info": {
+        "phase": "play",
+        "money": 0,
+        "hp": 100,
+        "hpMax": 100,
+        "level": 1,
+        "bag": 0,
+        "build": "unknown",
+        "pageBundle": "index-D6hwsPV7.js"
+      }
+    },
+    {
+      "what": "trade_window_present",
+      "ok": true,
+      "info": {
+        "head": "Merchant",
+        "sections": [
+          "Buy",
+          "Sell",
+          "Your purse"
+        ]
+      }
+    },
+    {
+      "what": "trade_window_visible",
+      "ok": true,
+      "info": {
+        "rows": 2,
+        "purse": "6 Silver"
+      }
+    },
+    {
+      "what": "vendor_lists_buy_rows",
+      "ok": true,
+      "info": [
+        {
+          "text": "Hard Bread14 Copper",
+          "poor": false,
+          "owned": false
+        },
+        {
+          "text": "Refreshing Spring Water10 Copper",
+          "poor": false,
+          "owned": false
+        }
+      ]
+    },
+    {
+      "what": "purchase moved coin into an item",
+      "ok": true,
+      "info": {
+        "before": 600,
+        "after": 586,
+        "bagBefore": 0,
+        "bagAfter": 1
+      }
+    },
+    {
+      "what": "purchase is announced in chat",
+      "ok": true,
+      "info": [
+        "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+        "A Threat Within — speak with Deputy Willem at the gate.",
+        "You receive loot: Hard Bread."
+      ]
+    },
+    {
+      "what": "purse line matches the real purse",
+      "ok": true,
+      "info": {
+        "pane": "5 Silver, 86 Copper",
+        "state": 586
+      }
+    },
+    {
+      "what": "sell pane lists gray junk with a price",
+      "ok": true,
+      "info": [
+        {
+          "text": "Candle-Singed Pelt ×28 Copper",
+          "poor": false,
+          "owned": false
+        },
+        {
+          "text": "Small Wooden Hammer30 Copper",
+          "poor": false,
+          "owned": false
+        }
+      ]
+    },
+    {
+      "what": "selling paid copper",
+      "ok": true,
+      "info": {
+        "before": 586,
+        "after": 594
+      }
+    },
+    {
+      "what": "a quest item is not sellable",
+      "ok": true,
+      "info": []
+    },
+    {
+      "what": "provisions tray shows the food in the bag",
+      "ok": true,
+      "info": {
+        "present": true,
+        "hidden": false,
+        "cells": 1,
+        "titles": [
+          "Hard Bread — click to consume"
+        ]
+      }
+    },
+    {
+      "what": "eating restored health",
+      "ok": true,
+      "info": {
+        "hurt": 55,
+        "fed": 63
+      }
+    },
+    {
+      "what": "consumption is announced",
+      "ok": true,
+      "info": [
+        "You receive loot: Tough Wolf Meat.",
+        "You receive 8 Copper.",
+        "You consume Hard Bread and recover 6 health."
+      ]
+    },
+    {
+      "what": "trainer window opens at Llane",
+      "ok": true,
+      "info": {
+        "head": "Training",
+        "rows": 3
+      }
+    },
+    {
+      "what": "a rank is level-gated at the current level",
+      "ok": true,
+      "info": [
+        {
+          "text": "Bandage — Rank 2Bandage heals an extra 12 health.1 Silver, 50 CopperLv 2",
+          "poor": true,
+          "owned": false
+        },
+        {
+          "text": "Rend — Rank 2Rend bleeds for 5 damage per second.2 Silver, 50 CopperLv 3",
+          "poor": true,
+          "owned": false
+        },
+        {
+          "text": "Heroic Strike — Rank 2Heroic Strike adds an extra 3 damage.4 SilverLv 4",
+          "poor": true,
+          "owned": false
+        }
+      ]
+    },
+    {
+      "what": "training a rank marks it Known",
+      "ok": true,
+      "info": {
+        "rows": [
+          {
+            "text": "Bandage — Rank 2Bandage heals an extra 12 health.Known",
+            "poor": false,
+            "owned": true
+          },
+          {
+            "text": "Rend — Rank 2Rend bleeds for 5 damage per second.2 Silver, 50 Copper",
+            "poor": false,
+            "owned": false
+          },
+          {
+            "text": "Heroic Strike — Rank 2Heroic Strike adds an extra 3 damage.4 Silver",
+            "poor": false,
+            "owned": false
+          }
+        ],
+        "chat": [
+          "You are now level 4.",
+          "You have learned Bandage, Rank 2."
+        ]
+      }
+    }
+  ],
+  "passed": 16,
+  "failed": 0,
+  "consoleErrors": [],
+  "debug_assists": [
+    "gm.money(600) so a purchase is reachable without farming (absent on the before-build)",
+    "teleport(-17.63,6.98) + aimAt(-18,4)",
+    "real page.click on the first affordable Buy row",
+    "gm.addBag(kobold_scalp / small_wooden_hammer) = the gray junk mobs really drop",
+    "real page.click on the first Sell row",
+    "gm.damagePlayer(45) so a heal is measurable",
+    "real page.click on the tray cell",
+    "teleport(7.28,-4.72) + aimAt(10,-6)",
+    "gm.grantXp(2600) to reach the level the ladder wants",
+    "real page.click on the first trainable rank row"
+  ],
+  "shots": {
+    "danil_trade_open": {
+      "file": "01_danil_trade_open.jpg",
+      "std": 0.132899
+    },
+    "danil_purse_after": {
+      "file": "02_danil_purse_after.jpg",
+      "std": 0.139522
+    },
+    "danil_sell_pane": {
+      "file": "03_danil_sell_pane.jpg",
+      "std": 0.139288
+    },
+    "provisions_tray": {
+      "file": "04_provisions_tray.jpg",
+      "std": 0.139533
+    },
+    "after_eating": {
+      "file": "05_after_eating.jpg",
+      "std": 0.133472
+    },
+    "llane_trainer_locked": {
+      "file": "06_llane_trainer_locked.jpg",
+      "std": 0.137112
+    },
+    "llane_trainer_after": {
+      "file": "07_llane_trainer_after.jpg",
+      "std": 0.142562
+    }
+  },
+  "viewport": "1280x720",
+  "duration_s": 43.9
+}
