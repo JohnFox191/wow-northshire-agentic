@@ -82,6 +82,12 @@ export interface QuestDef {
 
 export type QuestStatus = 'available' | 'active' | 'completable' | 'done';
 
+/** Quality tiers the Game governor steps DOWN through (never back up within a session).
+ *  full    — everything on
+ *  low     — grass cards off, renderer viewport ×0.8, camera far 260
+ *  minimal — also mist/far sway expected off via lowFx, renderer viewport ×0.65 */
+export type QualityTier = 'full' | 'low' | 'minimal';
+
 export type NpcRole =
   | 'deputy' | 'marshal' | 'pelter' | 'farmer' | 'monk' | 'vendor' | 'trainer_war' | 'trainer_pri'
   | 'trainer_hun' | 'trainer_pal' | 'warlock' | 'demon' | 'traveler' | 'wounded' | 'guard' | 'flavor';
@@ -176,6 +182,10 @@ export interface BusEvents {
   // The quality governor (Game.sampleFps) flipped a flag; World/Grass/Audio react once here
   // instead of polling game.quality every frame.
   'quality.changed': { grass: boolean; lowFx: boolean; fps: number };
+  // CI1 addendum (dead-governor fix): the governor stepped DOWN a tier — renderer viewport
+  // scale + camera far already re-applied by Game.setTier; grass/mist honour quality.grass/
+  // lowFx (World polls), and banner/sway listeners key off this event or quality.tier.
+  'quality.tier': { tier: QualityTier };
 }
 
 export type EventName = keyof BusEvents;
@@ -325,7 +335,7 @@ export interface Game {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
-  quality: { grass: boolean; fps: number; lowFx: boolean };
+  quality: { grass: boolean; fps: number; lowFx: boolean; tier: QualityTier };
   /** true when launched with ?headless=1 — audio/boot-gate/UI must skip the human gesture
    *  (AUDIT P2-3: this flag existed but had no consumer, so nothing honoured it). */
   headless: boolean;
