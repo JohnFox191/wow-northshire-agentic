@@ -66,6 +66,36 @@ build), and `perf_tiers` reports `merge_gate.pass: false` at **2.4 idle / 3.5 wa
 `run_playtest`'s `WARM_OK` probe does not check ImageMagick, so on the warm path `boot_check` computes
 its rendered gate **from zeros** — every warm-path pixel oracle is meaningless until that is fixed.
 
+## W1b before/after — Director's own re-shoot (first-hand, `playtests/director_baseline` vs `playtests/director_baseline_w1b`, pair sheet `playtests/compare_pairs.jpg`)
+
+Re-ran the identical 7-scene CDP script against current `main` after `world-fix-1` (W1b) + `exterior-fin`
+landed. Verdicts below are from looking at the images, not from a changelog.
+
+| Finding | Verdict after W1b | What the pixels actually show |
+|---|---|---|
+| **B3** mine entrance | **FIXED** | Was an unreadable near-black slab (std 0.075); now a legible timbered portal: stone arch, timber frame, flagstone floor, a warm lamp glow at right, player framed in the mouth. std 0.089. This is the largest single visual win so far. |
+| **B2** Abbey plaza hero shot | **PARTIAL** | The giant near-camera `NORTHSHI…` lettered plane is **gone** — that defect is dead. But the shot is still a close-up of a pale wall with a dark doorway, because `teleport(0, 22)` lands the camera looking straight into the façade with no pitch/distance re-seat. Residual cause is **B15**, not the texture. |
+| **B7** Abbey proportions | **PARTIAL** | Stone now has real ashlar coursing and the banner/lancet treatment reads better, but from the spawn vista the rose window still dominates a small gable — the "seated rotunda" is not legible from the demo's main approach angle. |
+| **B4** atmosphere | **OPEN** | Both frames are the same flat grey-green wash; no warm key light, no golden hour, weak near/far value separation. W1b did not touch this. |
+| **B1** FPS | **OPEN, and now self-evident** | Same script, current main: 4.5, 3.7, 3.7, 3.6, 3.6, 3.5, 3.9, 4.0, 4.1, 4.2, 4.6, 5.0, 5.4, 5.5, 5.5, 5.4 → p50 ≈ **4.1**. Two of the three after-frames carry a red chat line **"Auto-quality: reduced (render scale 80%, far plane 260)"** — the governor is working, which means those numbers are *low-tier* numbers (B17) and the player is being told about it in the combat log. |
+
+New finding from the re-shoot: **B24 (P2)** — the auto-quality downgrade announces itself as a **red chat
+line** (`Auto-quality: reduced (render scale 80%, far plane 260)`) that appears in the default General
+tab. One notice is fine; the same line persisting across scenes reads as an error state to a player, and
+red is reserved in Classic for errors/death. Either demote it to yellow/system colour with a once-per-tier
+rule, or make it silent with a minimap-adjacent indicator. Also observed working as intended: lore bark
+*"Defias Thug: This land belongs to the Defias Brotherhood now!"*.
+
+## Harvested: another lane's Round-1 harness run (preserved before it could be clobbered)
+
+`playtests/harvested_main_round1/` — 19 screenshots + `report.md` + telemetry from a `tools/round1_playtest.cjs`
+acceptance run (18:10→18:27, 1027 s wall, video 9.72 MB @ 4 fps / 1610 frames / crf 28, contact sheet
+1.42 MB, 0 console + 0 page errors, 1 failed request). It was left **untracked in the shared main
+worktree**, i.e. one `git clean` away from being lost, so I copied it out rather than committing in-place.
+Two of its results matter to me: **T-A2 FAIL** was `net::ERR_CONNECTION_REFUSED` on the preview server —
+collateral damage from the bare-`pkill` incident, i.e. a *fleet* failure masquerading as a game failure —
+and **T-C2 FAIL** (walk & turn feel) is a genuine gameplay item for `gameplay-data`.
+
 ## How this feeds Phase 4/5
 
 These are **pre-Round-1** findings: the lanes get them now instead of waiting for the fleet, and
