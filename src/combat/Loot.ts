@@ -31,6 +31,11 @@ export const BAG_SLOTS = 6;
  */
 export const BAG_CAPACITY = BAG_SLOTS;
 
+/** how far the hero can reach a corpse with a click or `E` (B38: one number, used by both paths) */
+export const LOOT_REACH = 3.6;
+/** a loitable corpse shows its glimmer this far away, so the player can see what is worth walking to */
+export const SPARKLE_RANGE = 16;
+
 /**
  * LootSystem — corpse loot windows, quest-item routing, money, the bag (B),
  * and the eight Milly's Harvest crates in the Northshire Vineyards.
@@ -51,6 +56,19 @@ export class LootSystem implements System {
   private bagPane!: HTMLElement;
   private refreshT = 0;
 
+  /**
+   * B38 (docs/QA_ROUND3_FEEDBACK.md §1): "there is no visual tell that a corpse can be looted".
+   * Every unlooted corpse that still carries something gets a small spinning gold glimmer over it
+   * while the hero is within SPARKLE_RANGE, so the player knows where to walk and what to click
+   * before the click even happens. Once it is emptied the glimmer goes away with it.
+   */
+  private sparkles = new Map<string, THREE.Mesh>();
+  private sparkleGeo = new THREE.OctahedronGeometry(1, 0);
+  private sparkleMat = new THREE.MeshBasicMaterial({
+    color: 0xffe08a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  private sparkleT = 0;
+
   init(game: Game): void {
     this.game = game;
     RT.loot = this;
@@ -70,6 +88,7 @@ export class LootSystem implements System {
   }
 
   update(dt: number, _now: number): void {
+    this.updateSparkles(dt);
     // crate respawn timers (nodes are renewable so the objective is never lost)
     for (const c of this.crates) {
       if (!c.taken) continue;
@@ -115,6 +134,40 @@ export class LootSystem implements System {
     }
   }
 
+  /** evidence seam (used by tools/r3loot_clicks.cjs): which corpses are glowing right now */
+  loitableCorpses(): string[] { return Array.from(this.sparkles.keys()); }
+
+  /** one spinning gold glimmer per loitable corpse near the hero, retired the moment it is empty */
+  private updateSparkles(dt: number): void {
+    this.sparkleT += dt;
+    const p = this.game.player;
+    const live = new Set<string>();
+    if (p) {
+      for (const m of RT.enemy?.mobs ?? []) {
+        if (m.alive || m.vanished || m.looted) continue;
+        if (m.copper <= 0 && m.drops.length === 0) continue;
+        if (dist2D(p.position.x, p.position.z, m.pos.x, m.pos.z) > SPARKLE_RANGE) continue;
+        live.add(m.id);
+        let s = this.sparkles.get(m.id);
+        if (!s) {
+          s = new THREE.Mesh(this.sparkleGeo, this.sparkleMat);
+          this.scene.add(s);
+          this.sparkles.set(m.id, s);
+        }
+        const bob = Math.sin(this.sparkleT * 2.3 + m.pos.x * 0.7) * 0.1;
+        s.position.set(m.pos.x, m.pos.y + 1.0 + bob, m.pos.z);
+        s.rotation.y += dt * 2.1;
+        s.rotation.x = 0.45;
+        s.scale.setScalar(0.17 + 0.025 * Math.sin(this.sparkleT * 3.4 + m.pos.z));
+      }
+    }
+    for (const [id, s] of this.sparkles) {
+      if (live.has(id)) continue;
+      this.scene.remove(s);
+      this.sparkles.delete(id);
+    }
+  }
+
   crateById(id: string): Crate | undefined { return this.crates.find((c) => c.id === id); }
 
   nearestCrate(x: number, z: number, r: number): Crate | null {
@@ -147,8 +200,24 @@ export class LootSystem implements System {
   // ---------------------------------------------------------------- corpse loot
 
   openLoot(m: Mob): void {
-    if (m.vanished || (m.looted && m.copper <= 0 && m.drops.length === 0)) {
-      this.game.bus.emit('chat', { channel: 'loot', text: 'Empty.' });
+    // B38: an unanswerable click is the defect, so every path out of here speaks. "Empty." in the
+    // loot channel was easy to miss against combat spam; this is a sentence in the system channel.
+    const say = (text: string) => {
+      this.game.bus.emit('chat', { channel: 'system', text });
+      this.game.bus.emit('sfx', { name: 'error' });
+    };
+    if (m.vanished) { say('That corpse is gone.'); return; }
+    if (m.looted || (m.copper <= 0 && m.drops.length === 0)) {
+      const p = this.game.player;
+      if (p && dist2D(p.position.x, p.position.z, m.pos.x, m.pos.z) > LOOT_REACH) {
+        say('You are too far away.'); return;
+      }
+      say(`The corpse of ${m.name} is empty.`);
+      return;
+    }
+    const p = this.game.player;
+    if (p && dist2D(p.position.x, p.position.z, m.pos.x, m.pos.z) > LOOT_REACH) {
+      say('You are too far away.');
       return;
     }
     this.lootMob = m;

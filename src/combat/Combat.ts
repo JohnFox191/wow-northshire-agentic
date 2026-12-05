@@ -4,6 +4,7 @@ import type { Mob } from '../entities/Enemy';
 import * as xpMod from '../data/xpCurve';
 import { LANDMARKS } from '../data/layout';
 import { RT, clamp, dist2D, installDebugApi, readPick } from '../ui/Runtime';
+import { LOOT_REACH } from './Loot';
 
 export interface AbilityDef {
   key: string;          // hotkey label
@@ -71,6 +72,18 @@ const SWING_TIME = 2.0;
 const GCD = 1.5;
 const AUTO_RANGE = 5;
 const RAGE_MAX = 100;
+/**
+ * B38 pick volumes. A corpse is a flat, thin, merged mesh, so the old 0.85 m sphere centred 0.35 m
+ * above the ground was smaller than the silhouette the player was aiming at, and the hero's own
+ * 0.65 m torso sphere outranked it from directly behind. Corpses now get a body-size volume, the
+ * hero is only consulted when nothing else answered, and the corpse's own reach limit is the loot
+ * range, so a click can never resolve to a corpse the hero cannot actually reach and stay silent.
+ */
+const CORPSE_PICK_R = 1.15;
+const SELF_PICK_R2 = 0.42;
+/** click and `E` share the exact same reach, straight from the loot system (B38) */
+const E_LOOT_RANGE = LOOT_REACH;
+const LOOT_RANGE = LOOT_REACH;
 
 /**
  * CombatSystem — Classic cadence melee: targeting (Tab / click / right-click-attack),
@@ -120,6 +133,7 @@ export class CombatSystem implements System {
 
     const cv = game.renderer.domElement;
     cv.addEventListener('mousedown', this.onDown);
+    window.addEventListener('mousemove', this.onMove);
     cv.addEventListener('click', this.onLeftClick);
     cv.addEventListener('auxclick', this.onRightClick);
   }
@@ -191,9 +205,16 @@ export class CombatSystem implements System {
    * canvas directly instead of stealing someone else's events.
    */
   private ownClicks: { button: 0 | 2; x: number; y: number }[] = [];
-  private downInfo = new Map<number, { x: number; y: number; t: number }>();
+  /** B38: a press is judged by how far the pointer TRAVELLED while held, never by displacement. */
+  private downInfo = new Map<number, { x: number; y: number; travel: number }>();
   private onDown = (e: MouseEvent): void => {
-    this.downInfo.set(e.button, { x: e.clientX, y: e.clientY, t: performance.now() });
+    this.downInfo.set(e.button, { x: e.clientX, y: e.clientY, travel: 0 });
+  };
+  private onMove = (e: MouseEvent): void => {
+    for (const d of this.downInfo.values()) {
+      d.travel += Math.hypot(e.clientX - d.x, e.clientY - d.y);
+      d.x = e.clientX; d.y = e.clientY;
+    }
   };
 
   /**
@@ -202,13 +223,18 @@ export class CombatSystem implements System {
    * camp selects — and with auto-attack on, chases — whatever the swing passed over, and
    * the recruit never gets to finish a fight. Only a press-and-release that stayed put is
    * a click.
+   *
+   * B38 (docs/QA_ROUND3_FEEDBACK.md §1, measured in playtests/round3/fix-loot-quests-mine/): the
+   * old test ALSO dropped any press held longer than 900 ms, and measured DISPLACEMENT rather than
+   * travel — so a hand that drifted out and back counted as a drag. Both are gone: only accumulated
+   * travel decides, the left button gets a looser bound because it cannot orbit the camera at all,
+   * and a click whose press is missing is allowed rather than silently eaten.
    */
   private isCleanClick(e: MouseEvent): boolean {
     const d = this.downInfo.get(e.button);
     this.downInfo.delete(e.button);
     if (!d) return true;                                  // synthetic click with no press: allow
-    const moved = Math.hypot(e.clientX - d.x, e.clientY - d.y);
-    return moved <= 9 && performance.now() - d.t <= 900;
+    return d.travel <= (e.button === 2 ? 12 : 24);
   }
 
   private onLeftClick = (e: MouseEvent): void => {
@@ -228,16 +254,53 @@ export class CombatSystem implements System {
     if (inp.pressed('KeyE') || inp.pressed('KeyF')) this.interactNearest();
   }
 
+  /**
+   * B38: the corpse the player last pointed at, so `E` behaves the way Classic does — click to
+   * pick the corpse you want, press E to open it. Cleared as soon as it is out of reach, looted,
+   * or gone. (A targeted corpse counts too: see interactNearest.)
+   */
+  private corpseFocus: Mob | null = null;
+
   private interactNearest(): void {
     const p = this.game.player;
     if (!p) return;
+    const near = (m: Mob | null | undefined): m is Mob =>
+      !!m && !m.alive && !m.vanished && dist2D(p.position.x, p.position.z, m.pos.x, m.pos.z) <= E_LOOT_RANGE;
+
+    // 1. Classic interacts with WHAT YOU SELECTED first: a targeted (or last-clicked) corpse opens.
+    if (near(this.target)) { RT.loot?.openLoot(this.target); return; }
+    if (near(this.corpseFocus)) { RT.loot?.openLoot(this.corpseFocus); return; }
+    this.corpseFocus = null;
+
+    // 2. Milly's harvest crates keep first claim on E when no corpse is selected (they are the
+    //    only way to satisfy that objective), then an unlooted corpse, then a spoken-for corpse.
     const crate = RT.loot?.nearestCrate(p.position.x, p.position.z, 3.4);
-    if (crate) { RT.loot?.harvestCrate(crate); return; }
-    const corpse = RT.enemy?.nearestCorpse(p.position.x, p.position.z, 3.4);
-    if (corpse) { RT.loot?.openLoot(corpse); return; }
+    const corpse = this.corpseNear(E_LOOT_RANGE, false) ?? this.corpseNear(E_LOOT_RANGE, true);
+    if (crate && (!corpse || dist2D(p.position.x, p.position.z, crate.pos.x, crate.pos.z) <= dist2D(p.position.x, p.position.z, corpse.pos.x, corpse.pos.z))) {
+      RT.loot?.harvestCrate(crate); return;
+    }
+    if (corpse) { RT.loot?.openLoot(corpse); return; }   // an empty one says so (Loot.openLoot)
     // facing-aware: answering a quest call must not be stolen by a guard on patrol
     const npc = RT.npc?.interactTarget(p.position.x, p.position.z, p.yaw, 4.5);
     if (npc) RT.npc?.interact(npc.id);
+  }
+
+  /**
+   * Nearest present corpse within r. `RT.enemy.nearestCorpse` skips looted ones, which is right for
+   * "is there anything to loot" but wrong for the key: a looted corpse still has to ANSWER, so this
+   * looks at every present corpse and lets LootSystem decide what to say (B38, no silent E).
+   */
+  private corpseNear(r: number, includeLooted: boolean): Mob | null {
+    const p = this.game.player;
+    if (!p) return null;
+    let best: Mob | null = null, bd = r;
+    for (const m of RT.enemy?.mobs ?? []) {
+      if (m.alive || m.vanished) continue;
+      if (!includeLooted && m.looted) continue;
+      const d = dist2D(p.position.x, p.position.z, m.pos.x, m.pos.z);
+      if (d < bd) { bd = d; best = m; }
+    }
+    return best;
   }
 
   private handleClicks(): void {
@@ -254,8 +317,9 @@ export class CombatSystem implements System {
         continue;
       }
       if (hit.type === 'self') {
-        // clicking your own body: apply a Bandage (the only self-cast we own)
-        if (this.healingCharges > 0) this.useAbility('healing_aid');
+        // Clicking your own body is the Bandage cast. useAbility() itself refuses out loud
+        // ("No uses left"), so this branch can no longer be the silent one it used to be.
+        this.useAbility('healing_aid');
         continue;
       }
       if (hit.type === 'npc') {
@@ -266,8 +330,17 @@ export class CombatSystem implements System {
         if (click.button === 0) this.setTarget(m);
         else { this.setTarget(m); this.autoAttack = true; this.emitSfx('target_lock'); }
       } else if (hit.type === 'corpse') {
-        const m = RT.enemy?.corpseAt(hit.id);
-        if (m) RT.loot?.openLoot(m);
+        // B38: every corpse click answers. Either the window opens, or the corpse says it is empty,
+        // or the hero says he is too far away — never a click that evaporates.
+        const m = RT.enemy?.find(hit.id);
+        if (!m || m.alive || m.vanished) continue;
+        if (hit.dist > LOOT_RANGE) {
+          game.bus.emit('chat', { channel: 'system', text: 'You are too far away.' });
+          continue;
+        }
+        this.corpseFocus = m;
+        this.game.bus.emit('interact.focus', { kind: 'corpse', id: m.id });
+        RT.loot?.openLoot(m);
       } else if (hit.type === 'crate') {
         const c = RT.loot?.crateById(hit.id);
         if (c) {
@@ -279,60 +352,103 @@ export class CombatSystem implements System {
     }
   }
 
-  /** world raycast against every pickable root; walks up to the userData.pick owner */
-  private pick(nx: number, ny: number): { type: 'npc' | 'mob' | 'corpse' | 'crate' | 'self'; id: string } | null {
+  /**
+   * The click router, B38 rewrite.
+   *
+   * The shipped version answered a click in this order: (1) the hero's own torso sphere, radius
+   * ≈0.65 m, tested against the ray and returned the moment it touched — (2) the first pickable mesh
+   * the ray actually hit — (3) only if NOTHING was hit, a forgiving body sphere. Step (1) is the bug:
+   * the hero stands between his own camera and everything he is clicking at, so any click aimed at
+   * the ground just past his feet — i.e. a corpse at loot range, seen from a third-person camera —
+   * resolved to `self`. That cast a Bandage twice (the only self-cast) and then, with the charges
+   * gone, returned `self` into a branch that did nothing at all. Measured on f181f65: 16/16 clicks on
+   * a corpse 2.9 m away were silent, 2 of them while bandaging (corpse_clicks_before.json).
+   *
+   * So now: every candidate is collected with its depth, the nearest REAL object wins, and `self` is
+   * the last resort it should always have been. Corpses also get a genuinely generous volume — they
+   * are flat, their merged geometry is thin, and the old 0.85 m sphere centred 0.35 m off the ground
+   * was smaller than the thing it was supposed to represent.
+   */
+  private pick(nx: number, ny: number): { type: 'npc' | 'mob' | 'corpse' | 'crate' | 'self'; id: string; dist: number } | null {
     const game = this.game;
+    const p = game.player;
     this.ndc.set(nx, ny);
     this.ray.setFromCamera(this.ndc, game.camera);
+    const ray = this.ray.ray;
     const hits = this.ray.intersectObjects(RT.pickables, true);
+    const px = p?.position.x ?? 0, pz = p?.position.z ?? 0;
 
-    // the player has no collider of ours to raycast (PlayerAvatar is 3A's), so test a
-    // torso sphere against the ray by hand; nearer wins over whatever the ray hit.
-    const pl = game.player;
-    if (pl) {
-      TMP.copy(pl.position); TMP.y += 0.95;
-      const d2 = this.ray.ray.distanceSqToPoint(TMP);
-      if (d2 < 0.42) {
-        const t = this.ray.ray.direction.dot(TMP.sub(this.ray.ray.origin));
-        if (t > 0 && (!hits.length || t < hits[0].distance)) return { type: 'self', id: 'player' };
-      }
-    }
-    for (const h of hits) {
-      const p = readPick(h.object);
-      if (!p) continue;
-      if (p.kind === 'mob') {
-        const m = RT.enemy?.find(p.id);
-        return { type: m && !m.alive ? 'corpse' : 'mob', id: p.id };
-      }
-      if (p.kind === 'npc' || p.kind === 'crate') return { type: p.kind, id: p.id };
-    }
-
-    // Classic is forgiving: a click that lands on a creature's silhouette still selects it.
-    // Our merged-geometry bodies are thin, so also accept a near miss on a body sphere.
-    const limit = hits.length ? hits[0].distance : 70;
-    type Cand = { type: 'mob' | 'corpse' | 'npc' | 'crate'; id: string; t: number };
+    type Cand = { type: 'npc' | 'mob' | 'corpse' | 'crate'; id: string; t: number; dist: number };
     const cand: Cand[] = [];
+    /** accept a click that lands within r metres of the point (x, y+chest, z) */
     const near = (x: number, y: number, z: number, chest: number, r: number,
-      type: Cand['type'], id: string): void => {
+      type: Cand['type'], id: string, maxDist = 70): void => {
       TMP.set(x, y + chest, z);
-      if (this.ray.ray.distanceSqToPoint(TMP) > r * r) return;
-      const t = this.ray.ray.direction.dot(TMP.sub(this.ray.ray.origin));
-      if (t <= 0 || t > limit) return;
-      cand.push({ type, id, t });
+      if (ray.distanceSqToPoint(TMP) > r * r) return;
+      const t = ray.direction.dot(TMP.sub(ray.origin));
+      if (t <= 0) return;
+      const dist = Math.hypot(x - px, z - pz);
+      if (dist > maxDist) return;
+      cand.push({ type, id, t, dist });
     };
+
+    // 1. geometry the ray genuinely hit — nearest wins, and it also sets how far a near-miss may reach
+    let limit = 70;
+    for (const h of hits) {
+      const g = readPick(h.object);
+      if (!g) continue;
+      limit = h.distance;
+      if (g.kind === 'mob') {
+        const m = RT.enemy?.find(g.id);
+        if (!m || m.vanished) break;
+        cand.push({
+          type: m.alive ? 'mob' : 'corpse', id: g.id, t: h.distance,
+          dist: dist2D(m.pos.x, m.pos.z, px, pz),
+        });
+      } else if (g.kind === 'npc' || g.kind === 'crate') {
+        const o = g.kind === 'npc' ? RT.npc?.byId(g.id) : RT.loot?.crateById(g.id);
+        if (!o) break;
+        cand.push({ type: g.kind, id: g.id, t: h.distance, dist: dist2D(o.pos.x, o.pos.z, px, pz) });
+      }
+      break;                                    // the nearest pickable mesh is what the player saw
+    }
+
+    // 2. forgiving body volumes, always offered (the old code only fell back to these on a clean miss)
     for (const m of RT.enemy?.mobs ?? []) {
       if (m.vanished) continue;
-      const r = m.kind.includes('kobold') ? 0.85 : 1.05;
-      near(m.pos.x, m.pos.y, m.pos.z, m.alive ? 0.85 : 0.35, r, m.alive ? 'mob' : 'corpse', m.id);
+      if (m.alive) {
+        near(m.pos.x, m.pos.y, m.pos.z, 0.85, m.kind.includes('kobold') ? 0.85 : 1.05, 'mob', m.id);
+      } else {
+        // a corpse lies flat: pick it as the VOLUME it occupies, not as a 0.35 m pebble
+        near(m.pos.x, m.pos.y, m.pos.z, 0.45, CORPSE_PICK_R, 'corpse', m.id, LOOT_RANGE);
+      }
     }
     for (const n of RT.npc?.npcs ?? []) near(n.pos.x, n.pos.y, n.pos.z, 1.1, 1.0, 'npc', n.id);
     for (const c of RT.loot?.crates ?? []) {
       if (c.taken) continue;
       near(c.pos.x, c.pos.y, c.pos.z, 0.5, 0.8, 'crate', c.id);
     }
-    if (!cand.length) return null;
-    cand.sort((a, b) => a.t - b.t);
-    return { type: cand[0].type, id: cand[0].id };
+    if (cand.length) {
+      // keep a real mesh hit ahead of a near-miss on something further along the same ray
+      const reached = cand.filter((c) => c.t <= limit + 0.001);
+      const pool = reached.length ? reached : cand.slice().sort((a, b) => a.t - b.t).slice(0, 1);
+      pool.sort((a, b) => a.t - b.t);
+      const best = pool[0];
+      // Corpses sit on the ground under the things standing over them. When a live mob and a corpse
+      // are the same click, the nearer one wins — but a corpse the click actually HIT keeps its claim
+      // (step 1 already pushed it), so loot stays looterble without ever punching through a mob.
+      return { type: best.type, id: best.id, dist: best.dist };
+    }
+
+    // 3. nothing interactable: only now is the hero's own body a target (Bandage on self-click)
+    if (p) {
+      TMP.copy(p.position); TMP.y += 0.95;
+      if (ray.distanceSqToPoint(TMP) < SELF_PICK_R2) {
+        const t = ray.direction.dot(TMP.sub(ray.origin));
+        if (t > 0) return { type: 'self', id: 'player', dist: 0 };
+      }
+    }
+    return null;
   }
 
   private hoverPick(): void {
