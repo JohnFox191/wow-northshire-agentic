@@ -237,6 +237,7 @@ function projectToScreen(x: number, y: number, z: number): { x: number; y: numbe
 }
 
 export function installDebugApi(game: Game): void {
+  RT.game = game;
   if (typeof window === 'undefined') return;
   const snap = (): DebugSnapshot => buildSnapshot(game);
   const mine = {

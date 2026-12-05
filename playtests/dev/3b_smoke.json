@@ -1,8 +1,8 @@
 {
   "url": "http://127.0.0.1:4183/",
-  "when": "2026-12-05T17:12:19.110Z",
-  "pass": 44,
-  "fail": 5,
+  "when": "2026-12-05T17:16:26.464Z",
+  "pass": 45,
+  "fail": 6,
   "errors": [],
   "warnings": [],
   "results": [
@@ -109,17 +109,17 @@
     {
       "name": "WASD movement works",
       "ok": true,
-      "info": "12.1 m"
+      "info": "12.0 m"
     },
     {
       "name": "a mob is reachable",
       "ok": true,
-      "info": "Kobold Vermin 55.8m (wander)"
+      "info": "Kobold Vermin"
     },
     {
       "name": "click-to-target works",
       "ok": false,
-      "info": "null"
+      "info": "[object Object]"
     },
     {
       "name": "target frame appears",
@@ -129,6 +129,11 @@
     {
       "name": "targetable mob shows a nameplate",
       "ok": true,
+      "info": ""
+    },
+    {
+      "name": "tooltip appears on hover",
+      "ok": false,
       "info": ""
     },
     {
@@ -143,6 +148,11 @@
     },
     {
       "name": "rage builds in combat",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "heroic strike was used",
       "ok": true,
       "info": ""
     },
@@ -239,7 +249,7 @@
     {
       "name": "game still running smoothly",
       "ok": true,
-      "info": "41 fps"
+      "info": "60 fps"
     },
     {
       "name": "mobs persist (nothing exploded)",
