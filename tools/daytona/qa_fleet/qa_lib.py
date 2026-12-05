@@ -107,6 +107,58 @@ def owned_ids() -> dict:
     return out
 
 
+def reap_stale(grace_s: float = 600.0) -> dict:
+    """Close ledger entries that no live sandbox can answer to.
+
+    Discovered by the records worker, not by me: it SIGTERMed a wave runner mid-flight,
+    deleted the orphan out-of-band through `qa_lib.client()`, and the ledger never saw the
+    delete because it did not come from the pipeline's own `finally`. Reporting such an id
+    as alive is CORRECT behaviour (it is what surfaced the orphan in the first place), but a
+    create with no delete is a permanent lie once the sandbox is gone: `owned_ids()` keeps
+    claiming it, and a fleet-wide cap counter built on it drifts upward forever.
+
+    So: any create older than `grace_s` whose id is absent from the live list gets an explicit
+    `delete` entry with `via: "reap"`. It records the absence, it never deletes a sandbox, and
+    the history line stays auditable. Foreign sandboxes are untouched by definition — reap
+    writes a ledger line, it does not call the API's delete at all.
+    """
+    live = {getattr(s, "id", None) for s in client().v0.list()}
+    now = time.time()
+    reaped, kept = [], []
+    for sid, _owner in owned_ids().items():
+        if sid in live:
+            continue
+        created = _create_ts.get(sid)
+        if created is None or now - created < grace_s:
+            kept.append(sid)          # too young to trust a transient list() miss
+            continue
+        _ledger_append({"kind": "delete", "sandbox_id": sid, "via": "reap",
+                        "reason": f"absent from live list >{grace_s:.0f}s after create"})
+        reaped.append(sid)
+    return {"reaped": reaped, "pending_grace": kept}
+
+
+_create_ts: dict[str, float] = {}
+
+
+def _load_create_times() -> None:
+    if not LEDGER.exists():
+        return
+    for ln in LEDGER.read_text().splitlines():
+        ln = ln.strip()
+        if not ln:
+            continue
+        try:
+            e = json.loads(ln)
+        except Exception:
+            continue
+        if e.get("kind") == "create" and e.get("sandbox_id"):
+            _create_ts[e["sandbox_id"]] = float(e.get("ts") or 0)
+
+
+_load_create_times()
+
+
 def inventory() -> dict:
     """Live-sandbox inventory split by attribution. Read-only.
 
