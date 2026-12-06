@@ -328,3 +328,35 @@ The Director replayed the merge at gate-(b) PASS. I did not inherit that; I chec
 Open defect I still own after the close: the `.bag-slot.gearable` tick flicker (3/8 lit on the lane
 artifact, 2/8 on the merge tree), fix is `f075990` on `ccaf-gear`, not yet in main. See the section
 above; I am landing it as its own verified layer.
+
+## Status correction, and a provenance correction I owe back
+
+Closed statuses, verified rather than copied from the merge record:
+
+| item | status | how I checked it |
+|---|---|---|
+| gearable tick flicker | **CLOSED on main** | `870a53d` and the merge `1204e19` are both ancestors of `origin/main`; `MutationObserver` present 3× in `src/gear/GearSystem.ts` at main tip. And re-measured on main's OWN freshly built artifact `index-uzElYZfk.js` (stamp `b2f86da`): `.bag-slot.gearable` lit `6 6 6 6 6 6 6 6` = 8 of 8 samples, boot `ready=true std 0.134198 errors []` |
+| hitstop | recorded as an honest host limit, not a claim | `Game.requestHitStop` refuses on long frames; `__feel.hitStops` 0 here; wave-2 candidate on a real-GPU pass |
+| corpse/loot pointer trio | routed, not mine | `tools/qa/probe_corpse_click.cjs` now in-tree at main; `9b07896` still NOT an ancestor of `origin/main` (verified NO), so it rides the loot lane's own gate |
+
+**The provenance of the conflict-marker bug is not mine, and the record should say so.** The
+Director's note traces the 4 marker lines in `tools/daytona/run_playtest.py` to my lane's internal
+merge of the fleet branch. I scanned every commit that ever touched that file, on both sides:
+
+```
+9849dc2 0 markers PARSES     8514d93 0 markers PARSES     192d8cd 0 markers PARSES   <- my lane side
+a418de3 0 markers PARSES                                  <- main side (fcaf40b's first parent)
+b219587 0 markers PARSES     d0ded94 0 markers PARSES     4dec7c7 0 markers PARSES   <- fleet side + my fleet merge
+fcaf40b 6 markers BROKEN      <- the merge commit itself
+9c9fc0d 6 markers BROKEN      1204e19 6 markers BROKEN     <- rode the replay and the tick-fix merge
+b2f86da 0 markers PARSES      <- restored
+```
+
+Both parents of `fcaf40b` parse with zero markers, and no commit on any side of the merge ever
+carried marker text — so the markers were created **by the merge resolution**, in that one commit,
+and then propagated. Practical consequence, which is the part worth keeping: a scan of a lane head
+**cannot** catch this class of defect, because my head was clean at three separate shas. Only a scan
+of the merge commit / the tree about to be push catches it. That is exactly what the new content-aware
+`tools/merge_gate.cjs` does, so the fix is right; but the credited step ("the lane's scan-before-merge
+caught it") is not the step that could have, and if the protocol keeps that wording the next lane will
+scan its own clean head and believe it is covered.
