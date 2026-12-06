@@ -108,7 +108,7 @@ measured, not the seam.
 
 | Wave | Date | Builds measured (sha) | Sandboxes | Result | Artifacts |
 |---|---|---|---|---|---|
-| `fps wave_a..wave_g` | 2026-12-05/06 | `aa2bf95`, `0bb2929`, `16bbb15` + every Round-3 lane tip with commits at pin time (13 builds) | 23 (all `served_assert.match`, verified 1+9+5+1+2+2+3) | **0 of 16 scored adaptive rows clear ≥10 fps — Director-frozen wording: "0 of 16 under an adaptive metric whose sensitivity is under adjudication (fps-instrument-check)".** Best `perf-abbey-lod@ae30937` 6.6 fps / 0% >250 ms; worst `fix-loot-quests-mine@58cec99` 4.8 fps **and** 8.9% >250 ms (only row failing both); native `renderScale=1.0` 1.3–2.2 fps, ~100% >250 ms, published unsoftened | [`fps/TABLE.md`](fps/TABLE.md) (54 rows), [`fps/REPORT.md`](fps/REPORT.md), [`fps/ATTRIBUTION.md`](fps/ATTRIBUTION.md) |
+| `fps wave_a..wave_g` | 2026-12-05/06 | `aa2bf95`, `0bb2929`, `16bbb15` + every Round-3 lane tip with commits at pin time (13 builds) | 23 (all `served_assert.match`, verified 1+9+5+1+2+2+3) | **0 of 16 scored adaptive rows clear ≥10 fps — sensitivity SINCE ADJUDICATED `INSTRUMENT OK` (VERDICT, this index): real rig-truth, quotable with the SwiftShader label.** Best `perf-abbey-lod@ae30937` 6.6 fps / 0% >250 ms; worst `fix-loot-quests-mine@58cec99` 4.8 fps **and** 8.9% >250 ms (only row failing both); native `renderScale=1.0` 1.3–2.2 fps, ~100% >250 ms, published unsoftened | [`fps/TABLE.md`](fps/TABLE.md) (54 rows), [`fps/REPORT.md`](fps/REPORT.md), [`fps/ATTRIBUTION.md`](fps/ATTRIBUTION.md) |
 | freshness under rule 14 | — | rows stamped exact shas are honest at pin time; as of 2026-12-06 the atmo rows (`c8e4eeb`) are **dated** — 9 src commits behind tip `5cb19fa` (incl. the shader water + face lighting) — and the loot row (`58cec99`) is **dated** — tip moved `322ca15` (B38 fix + "too far away" answer); the art row (`82dc498`) is current. Dated ≠ retracted: the numbers stand for the shas stamped; nothing in this table certifies those lanes' CURRENT tips. |
 | loot merge-hold re-run (in flight) | `322ca15` (pushed, verified) | three-arm alternating design, per-row loadavg + own served_assert incl. server pid/uptime. **Arm definitions, owner-stamped:** A=main `abd1a97`/`index-DYiXqbE8.js`; B=tip `322ca15`/`index-B7dE2HY1.js` (src delta from base = 9 commits, 3 files: `Combat.ts`+`Loot.ts` loot, `Mine.ts`+`World.ts` mine); **C=`854f6bd` = main + cherry-picks `3c0f697`/`854f6bd` (loot only)**/`index-CAhm_fOK.js` — so **B−C is exactly the mine merge**: walkability geometry (+1.7k tris), warm albedo, four PointLights, nothing else. Owner correction on record: the earlier "tip src identical to `9b07896`" claim failed verification (`Mine.ts` +8/−1 rode the drift-bay merge) — corrected pre-emptively by the owner before C wrote the story. Dated r1 pair pending C: main 6.6 idle / 5.1 walk / **2.9%** >250 ms vs tip 5.2 / 3.7 / **14.3%** — 5x pacing gap, real until C attributes it; owner commits to naming the FILES that own the gap and separating lanterns (footprint-gate fix) from geometry (different patch, different reviewer) before calling it. r2 discarded with named reason (main collapsed 4.6/4.2/22% at load 142; lane's preview server died mid-pair — connection refused captured in row log; dead row kept in the evidence dir, not deleted). |
 
@@ -123,7 +123,7 @@ pre-protocol rows, which are published-and-incomparable by this same rule. Pre-a
 approved alternative wording for any capped metric is: *"UNMEASURABLE (rig): the adaptive metric could not
 resolve the game's cost on this environment; the bar is unrebutted, not missed."*
 
-### Instrument caveat on the adaptive rows (open, `fps-instrument-check` dispatched)
+### Instrument caveat on the adaptive rows (RESOLVED — see verdict at section end)
 
 I merged the table, then could not vouch for the headline. Recomputed across all 17 adaptive rows: every
 one settles `tier=minimal, renderScale=0.40, 0.15 Mpix` and reports p50 of **exactly 183 ms or exactly
@@ -156,6 +156,21 @@ control remains the decisive arm nobody has run yet: empty page at ~16.7 ms ⇒ 
 quantized by vsync; empty page at ~200 ms ⇒ supply-capped after all. fps-instrument-check's VERDICT.md
 adjudicates, with per-arm version tags; the Director's pending-note flips to dismissal in one commit if
 "rows are real, load-drift explains the rest" is the fall.
+
+**RESOLVED — VERDICT `INSTRUMENT OK` (2026-12-06, merged at `6e8531b`).** Empty-page control on the
+same sandbox class: **p50 16.7 ms / p95 16.8 / 60.0 fps / n=3603, zero frames near 200** — no 5 Hz
+supply cap exists; unthrottle flags change nothing (arm stamped `qa-fleet/1+args-3f5f1786`, published
+incomparable, protocol v2 moot). The discriminating arm is `minimal_quarter`: the SAME game page
+reaches **p50 116.7 ms (min 16.6) at 0.04 Mpix**, so the ~190 ms beyond in-page clocks (callback work
+4.2 ms, render-submit 2.8 ms) is **SwiftShader raster+present of the game's own canvas** (~737 ms/Mpix
+marginal, ~90 ms fixed floor), quantized onto the 16.7 ms grid — exactly the flat 183/200 ladder that
+made me suspect the instrument. `?nodress` null arm behaved as predicted (Δp50 0.0 at Δtris −2.5k).
+**The 54-row table stands unsoftened**: the ≥10 fps miss is real rig-truth, quotable now with the
+SwiftShader label; the Director's note flips to dismissal. The suspicion chain was productive even
+wrong: lattice recompute found the ambiguity, the perf lane's >5 fps counts narrowed it, the quarter
+arm refuted it — and the 5 Hz theory died holding its own control. Protocol gains per the verdict:
+per-frame deltas kept in telemetry (the unreadability gap is closed), a 10 s empty-page control per
+wave, quarter-pixel arms in-band.
 
 ### Director's ruling on the fleet (msg_d688da3810d9, 2026-12-06)
 
