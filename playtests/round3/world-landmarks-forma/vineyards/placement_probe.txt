@@ -1,11 +1,11 @@
 row block x 58.20..93.40 z 52.97..69.72 (Vineyard.ts frame) | BARN solved = (84,39) rect x 76.5..91.5 z 34..44 | procedural Garrick camp rect x 108.04..115.96 z 56.27..63.73
-arbor#1     (98.6,65.9) rotY=2.8966 y=-0.054 sink=0.069 bury=0.015 road=6.47 rows=2.55 barn=20.45 proc=6.02 campPack=0.95 ownProps=2.39 spawn=7.0 river=46.9 minTier=low
-arbor#2     (100.8,71.2) rotY=2.8966 y=-0.122 sink=0.051 bury=0.056 road=11.08 rows=5.89 barn=26.09 proc=8.22 campPack=4.43 ownProps=2.39 spawn=9.2 river=50.3 minTier=low
+arbor#1     (98.6,65.9) rotY=0.2311 y=-0.054 sink=0.069 bury=0.013 road=6.47 rows=2.35 barn=21.71 proc=5.98 campPack=0.95 ownProps=2.95 spawn=7.0 river=46.9 minTier=low
+arbor#2     (100.8,71.2) rotY=0.2311 y=-0.122 sink=0.042 bury=0.044 road=11.08 rows=5.69 barn=27.31 proc=6.63 campPack=2.52 ownProps=3.55 spawn=9.2 river=50.3 minTier=low
 press       (96.5,42) rotY=2.9229 y=-0.123 sink=0.025 bury=0.017 road=11.28 rows=18.13 barn=3.08 proc=16.65 campPack=2.44 ownProps=2.38 spawn=21.0 river=40.9 minTier=low
 barrels#1   (100.5,45.5) rotY=-0.2187 y=-0.109 sink=0.030 bury=0.020 road=8.78 rows=15.66 barn=8.14 proc=11.48 campPack=7.19 ownProps=2.12 spawn=18.1 river=44.9 minTier=low
 barrels#2   (98,38) rotY=-0.2187 y=-0.217 sink=0.019 bury=0.025 road=15.51 rows=22.20 barn=5.33 proc=19.21 campPack=5.64 ownProps=2.29 spawn=24.4 river=42.8 minTier=full
 barrels#3   (100.5,34.5) rotY=-0.2187 y=-0.284 sink=0.015 bury=0.022 road=19.46 rows=26.18 barn=7.83 proc=21.49 campPack=9.79 ownProps=2.29 spawn=28.0 river=45.8 minTier=full
-barrels#4   (96.3,61) rotY=2.8966 y=-0.049 sink=0.017 bury=0.012 road=2.28 rows=1.55 barn=16.14 proc=10.55 campPack=6.12 ownProps=2.55 spawn=8.9 river=43.4 minTier=full
+barrels#4   (96.3,61) rotY=2.8966 y=-0.049 sink=0.017 bury=0.012 road=2.28 rows=1.55 barn=16.14 proc=10.55 campPack=6.12 ownProps=2.95 spawn=8.9 river=43.4 minTier=full
 raid_camp   (104,51.5) rotY=-0.2450 y=-0.149 sink=0.005 bury=0.058 road=3.81 rows=12.68 barn=12.59 proc=4.54 campPack=9.46 ownProps=1.40 spawn=11.5 river=48.8 minTier=low
 barrels#5   (107.8,48.4) rotY=-0.2450 y=0.061 sink=0.119 bury=0.235 road=7.74 rows=17.60 barn=15.91 proc=6.58 campPack=12.28 ownProps=1.40 spawn=12.3 river=52.3 minTier=full
 shack       (96,51) rotY=-1.5708 y=-0.060 sink=0.059 bury=0.011 road=2.38 rows=7.38 barn=5.82 proc=8.68 campPack=3.60 ownProps=2.12 spawn=15.0 river=40.8 minTier=low

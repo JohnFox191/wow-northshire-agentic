@@ -80,8 +80,8 @@ const rectGap = (pts: Array<[number, number]>, R: { x0: number; x1: number; z0: 
   Math.min(...pts.map(([px, pz]) => Math.hypot(Math.max(R.x0 - px, px - R.x1, 0), Math.max(R.z0 - pz, pz - R.z1, 0))));
 
 const FINAL: Array<[string, Asset, number, number, number, string]> = [
-  ['arbor#1', 'grape_arbor', 98.6, 65.9, 2.8966, 'low'],
-  ['arbor#2', 'grape_arbor', 100.8, 71.2, 2.8966, 'low'],
+  ['arbor#1', 'grape_arbor', 98.6, 65.9, 0.2311, 'low'],
+  ['arbor#2', 'grape_arbor', 100.8, 71.2, 0.2311, 'low'],
   ['press', 'wine_press', 96.5, 42.0, 2.9229, 'low'],
   ['barrels#1', 'harvest_barrels', 100.5, 45.5, -0.2187, 'low'],
   ['barrels#2', 'harvest_barrels', 98.0, 38.0, -0.2187, 'full'],

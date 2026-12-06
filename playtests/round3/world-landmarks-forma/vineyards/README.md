@@ -1,87 +1,113 @@
 # forma-vineyards — Round 3 evidence (lane world-landmarks-forma)
 
 Measured in a Daytona sandbox (`tools/daytona/run_playtest.py`, headless Chromium +
-SwiftShader, 1280x720) — NOT on this host, which was at load 124-147 with other lanes'
-processes when this ran (`host_load_stamp.txt`). The build the page executed is asserted
-from inside the page against the tarball this worktree uploaded (`provenance` in
-`telemetry.json`), and the browser this driver opened is closed in a `finally` block before
-the gameplay smoke starts.
+SwiftShader, 1280x720) — **not on this host**, which sat at load 110-172 with other lanes'
+processes all session (`host_load_stamp.txt` records the load at the moment each run was
+launched). The build the page executed is asserted from inside the page against the tarball
+this worktree uploaded (`provenance` in `telemetry.json`), and the browser this driver opened
+is closed in a `finally` block before the gameplay smoke starts.
 
 | file | what it is |
 |---|---|
-| `telemetry.json` | full measurement record (presence, per-sightline stats, pixel diffs, abbey fps window, smoke exit code, errors) |
-| `summary.json` | the one-line verdict: `pass`, `placed_rows`, `hidden_by_noland`, `pixel_pairs`, `abbey_fps_tier_low`, `gameplay_smoke_exit` |
-| `<sight>_after.jpg` | 1280x720 with the pack in (`?nosave=1`, default tier) |
+| `telemetry.json` | full measurement record (presence, per-sightline stats, pixel pairs, abbey fps A/B, smoke exit code, errors) |
+| `summary.json` | the one-line verdict: `pass`, `placed_rows`, `hidden_by_noland`, `pixel_pairs`, `abbey_fps_*`, `gameplay_smoke_exit` |
+| `<sight>_after.jpg` | 1280x720 with the pack in (`?tier=full`, all ten rows must resolve) |
 | `<sight>_before.jpg` | same pose under the `?noland=1` seam — the pack's absence |
-| `<sight>_before_repeat.jpg` | the `?noland=1` pose again, later frames, in the same page: the animation noise floor the pack diff is judged against |
-| `placement_probe.ts` / `.txt` | the host-side (no browser) probe that chose every coordinate and every `rotY` |
+| `<sight>_before_repeat.jpg` | the same `?noland=1` pose again, later frames, same page: the animation noise floor the pack diff is judged against |
+| `placement_probe.ts` / `.txt` | host-side (no browser) audit: ground flatness under each rotated `.glb` hull + every clearance |
+| `row_frame.ts` / `.txt` | the same ten rows measured against `Vineyard.ts`'s ACTUAL trellis segments and fence polylines (and the local a/r that says whether a prop stands inside the fenced block) |
+| `header_audit.ts` / `.txt` | re-derives every number quoted in `Vineyards.ts`'s comments, incl. the `garrick_shack` admissibility scan (hard `Number.isFinite` guard on every metric) |
 | `assets_manifest.txt` | per-asset bytes, drawn/unique triangles, material count, strict-mode status |
+| `superseded_*/` | runs whose coordinates were later corrected — kept, labelled, and never quoted as the verdict |
 
-Sightlines: `vineyards_field` (lane, looking across the two grape arbors and the row-head
-barrels), `barn_press` (barn-side approach: wine press + three barrel clusters),
-`garrick_shack` (east at the shack door-on, existing procedural camp behind it),
-`raid_camp` (south at the Defias knoll off the lane).
+Sightlines (poses are `teleport` + `aimAt`, standing in the lane): `vineyards_field`
+(97,57 → 100,67: the two grape arbors, the row-head barrels, the trellis rows they extend),
+`barn_press` (100,50 → 98,41.5: the pressing floor with the solved barn wall behind),
+`garrick_shack` (92.5,50.5 → 96.5,51.2: the hut door-on, raid-camp knoll off to the right),
+`raid_camp` (101,56.5 → 104.6,51.4: the Defias knoll and the looted barrels).
 
-## Two things the reviewer must judge, both flagged by the implementer
+## Three things the reviewer must judge, all flagged by the implementer
 
-1. **`garrick_shack` is not on the `LANDMARKS.garrickShack` anchor (112,60), and the probe
-   says it cannot be there.** That anchor is the CENTRE of the camp `src/world/Vineyard.ts`
-   already builds — a 5.6 x 4.8 m plank body, footprint x 108.04..115.96 z 56.27..63.73,
-   straddling the lane on a ~15 % bank that rises east — and `Vineyard.ts` is read-only for
-   this lane, so a second structure there grows through it. Independently, this asset's hull
-   is 4.62 m deep with its datum at the door plane, so any west-facing placement up that bank
-   buries the rear wall 0.80 m and leaves 0.00 m to the rotated bounding box of the existing
-   Defias lookout pack at (105.5, 64.5). An exhaustive scan of x 96..112, z 42..68 for a
-   west-facing hut with bury ≤ 0.14 m, ≥ 1 m from the procedural camp, ≥ 1.5 m from the
-   existing packs and ≥ 0.6 m off the metalled edge returned exactly TWO admissible spots,
-   both on the flat bench west of the raid-camp knoll; the row takes the better one
-   (96, 51 — flat to 0.06 m, 8.68 m from the procedural camp, 3.60 m from the lookout pack,
-   2.38 m off the lane). It reads as Garrick's pressing hut by the lane with his camped-out
-   shelter up the bank behind it. **Decision needed from the lane owner:** retire the
-   procedural camp in `Vineyard.ts` (then this hut wants the anchor plus a terraced
-   foundation, which is a small second `garrick_shack` variant) or accept the two-structure
-   reading.
+1. **`garrick_shack` is not on the `LANDMARKS.garrickShack` anchor (112,60), and the scan says
+   it cannot be there.** That anchor is the CENTRE of the camp `src/world/Vineyard.ts` already
+   builds — a 5.6 x 4.8 m plank body, footprint x 108.04..115.96 z 56.27..63.73, straddling the
+   lane on a ~15 % bank that rises east — and `Vineyard.ts` is read-only for this lane, so a
+   second structure there grows through it. Independently the asset's hull is 4.62 m deep with
+   its datum at the door plane: at the anchor it buries **1.49 m** and its box overlaps that
+   camp (0.00 m); the apron variant at (107.5,62) buries 0.80 m and sits 0.00 m off the rotated
+   bounding box of the Defias lookout pack at (105.5,64.5). `header_audit.ts` scans every 0.5 m
+   cell of x 88..112, z 42..68 for a west-facing hut with bury ≤ 0.14 m, sink ≤ 0.08 m, ≥ 1 m
+   off the procedural camp, ≥ 1.5 m off either camp pack, ≥ 2.0 m off my own props and ≥ 0.6 m
+   off the metalled edge: **nothing within 17 m of the anchor passes** — the bank buries a hut
+   on a door-plane datum by 0.14-1.57 m. 103 cells pass and they all start 17.2 m west of the
+   anchor, on the flat bench past the raid-camp knoll; the shipped cell is the passing one with
+   the most lane room (2.38 m off the metalled edge, 8.68 m from the procedural camp,
+   3.60 m / 9.09 m off the two camp packs, flat to 0.059 m). It reads as Garrick's pressing hut
+   by the lane with his camped-out shelter up the bank behind it. **Decision needed from the
+   lane owner:** retire the procedural camp in `Vineyard.ts` — the hut then wants the anchor
+   plus a terraced stone plinth, since no un-terraced cell on that bank is flat enough — or
+   keep the shipped two-structure reading.
 2. **The barn is solved at run time, and my first pass got it wrong.** `solveBarnSite` lands
-   the barn at (84, 39) — footprint x 76.5..91.5 z 34..44 — not near (84, 26); an early
+   the barn at **(84, 39)** — footprint x 76.5..91.5 z 34..44 — not near (84, 26); an early
    version of my probe compared `NaN` distances in the tie-break and therefore kept the first
-   candidate, which put the wine press INSIDE the barn. `placement_probe.ts` replays the
-   solver correctly and every `barn=` number here is measured hull-corner to barn rect.
+   candidate, which put the wine press INSIDE the barn. The probes now assert `Number.isFinite`
+   on every metric, and every `barn=` number here is hull-corner to barn rect.
+3. **The arbors' `rotY` was wrong and is now the row yaw.** This file first shipped them at
+   2.8966 believing `PI − 0.245` preserved the trellis-row axis. It is 27.3° off: Vineyard.ts's
+   `atan2(dz, dx)` chord angle and `rotY = atan2(dx, dz)` are complementary parameterisations.
+   `rotY = 0.2311` (the row yaw itself) puts the long axis 0.0° off the row direction, audited
+   in `header_audit.txt`. Same centres, same tiers, better ground (bury 0.013/0.044 m) — and
+   `row_frame.txt` shows they stand *outside* the fence (local along-row a = 23.2 / 26.6 against
+   the fenced ±21), 2.35 m / 5.69 m off the nearest trellis segment, so they read as the five
+   rows carried on past the fence line.
 
-## What the shakedown run (superseded coordinates) taught
+Also for the record: `barrels#4` at (96.3,61) deliberately stands **inside** Vineyard.ts's
+fenced block (a = 19.9, r = −0.19), 1.55 m past row 0's east end post and 0.62 m inside the
+north rail, parked where the block's open east side meets the lane. And the closest this pack
+comes to a mob is `arbor#1` → the (105,63) lookout spawn at 7.03 m centre-to-centre, which
+wanders 6 m, so that mob can brush the arbor's west end; every other row is ≥ 8.9 m out.
 
-A first Daytona pass of this scenario, before the coordinate fixes, cost one sandbox and
-three lessons now built into the driver: the quality governor steps the default tier down to
-`low`, where only the six `minTier:'low'` rows place, so presence is measured under
-`?tier=full` where all ten must resolve; whole-frame pixel diffs between two page loads of an
-animated world are noise-dominated (1.6-3.6 grey levels of same-pose noise vs 1.5-5.1 for the
-pack), so the diff is now measured inside a crop around where the props actually project and
-judged against a same-load noise floor; and `tools/gameplay_smoke.cjs` cannot run inside the
-sandbox as-is because it `require`s `playwright-core` by absolute host path, so the driver
-links `/usr/local/lib/node_modules/playwright-core -> /app/node_modules/playwright-core`
-first and reports `NOT-RUNNABLE` rather than a false game failure if that is impossible.
-That run also measured **2.58 fps** at the abbey plaza pose, which is why the driver now
-measures an abbey A/B (with pack vs `?noland=1`) and reports the spec's absolute 10 fps gate
-as NOT MET with this renderer's own round-2 record attached (4.1-4.6 fps at that pose,
-`playtests/round2/analysis/headline_numbers.json`).
+## Run history (each run is a fresh sandbox, its own tarball, its own verdict)
 
-## Re-running the placement probe (CPU only, no browser)
+| run | sha it measured | what it proved | status |
+|---|---|---|---|
+| `l3-vineyards-1` | `4389a97` | driver shakedown: presence counted at the governor's stepped-down tier (6 of 10 rows), whole-frame pixel diffs were noise-dominated, and `tools/gameplay_smoke.cjs` cannot `require` playwright-core by absolute host path inside a sandbox. Abbey pose measured 2.58 fps. | superseded, artifacts deleted, lessons in the driver |
+| `l3-vineyards-2` | `f2856af` | the rewritten driver (tier=full presence, prop-crop diffs vs a same-load noise floor, abbey A/B, sandboxed smoke) running against coordinates whose arbors were 27° off the row line | superseded, kept in `superseded_f2856af/` |
+| `l3-vineyards-3` | final sha of this branch | the decisive measurement for this lane | `summary.json` here |
 
-`placement_probe.ts` re-imports the REAL world math (`groundHeight`, `nearestRoadInfo`,
-`riverDist`/`riverHalf`, `ROADS`, `LANDMARKS` from `src/world/Terrain.ts` +
-`src/data/layout.ts`) through `probe_entry.ts`, then measures the ten shipped rows of
-`src/world/landmarks/Vineyards.ts`: a 3x3 ground grid over each ROTATED footprint (sink and
-bury against the `y:'ground'` datum), the distance to the nearest procedural trellis row
-line, to the solved barn rect, to the metalled road edge, to the existing Forma camp packs
-and to the mob spawn centres. The second block derives each row's `rotY` from the closest
-point of the vineyard lane polyline, per the front convention recorded in the file header.
+Why the abbey fps claim is stated as an A/B and not as a number: the spec asks for ≥ 10 fps at
+the abbey plaza pose (`teleport(0,22)`, `aimAt(0,-2)`) under `?tier=low`. Headless SwiftShader
+on a 4-vCPU sandbox does not reach that on **any** sha — this repo's own round-2 record at that
+pose is 4.1-4.6 fps (`playtests/round2/analysis/headline_numbers.json`) — so the driver reports
+the absolute gate as NOT MET with that record attached and tests the claim that is actually
+about this pack: with-pack fps ≥ 0.9 × `?noland=1` fps (the vineyards are off-sight from the
+abbey, so the pack must cost nothing there).
+
+## Re-running the placement probes (CPU only, no browser)
 
 ```
-npx esbuild playtests/round3/world-landmarks-forma/vineyards/placement_probe.ts \
-  --bundle --platform=node --format=cjs --outfile=/tmp/probe.cjs && node /tmp/probe.cjs
+EB=node_modules/.bin/esbuild; D=playtests/round3/world-landmarks-forma/vineyards
+$EB $D/placement_probe.ts --bundle --platform=node --format=cjs --outfile=/tmp/pp.cjs && node /tmp/pp.cjs
+$EB $D/row_frame.ts      --bundle --platform=node --format=cjs --outfile=/tmp/rf.cjs && node /tmp/rf.cjs
+$EB $D/header_audit.ts   --bundle --platform=node --format=cjs --outfile=/tmp/hd.cjs && node /tmp/hd.cjs 0.2311 2.0 88 112 42 68
 ```
 
-The barn is not a constant: `src/world/Vineyard.ts` solves its site at runtime (nearest to
-the rows with `riverClear >= 8 m`, `roadClear >= 4.5 m`), so that solver is re-implemented
-line for line in the survey that produced `placement_probe.txt` — on the current base it
-lands the barn at (84, 26), footprint x 76.25..91.75 z 20.75..31.25, and every `barn=`
-number in the table is the clearance to that rect.
+All three import the REAL world math (`groundHeight`, `nearestRoadInfo`, `riverDist` /
+`riverHalf`, `ROADS`, `LANDMARKS`) through `probe_entry.ts`, which re-exports
+`src/world/Terrain.ts` and `src/data/layout.ts` — nothing is reimplemented except
+`solveBarnSite`, whose replay is what pins the barn rect. `row_frame.ts` additionally replays
+`Vineyard.ts`'s `at(row, along)` mapping (ROWS 5, ROW_LEN 34, ROW_PITCH 2.3, ROW_OFF 9.6,
+yaw from the vineyard road's last chord) so the trellis segments and fence polylines are the
+real ones rather than my reconstruction of them.
+
+## Re-running the browser evidence (Daytona)
+
+```
+source /root/.daytona_env && DAYTONA_API_KEY=$DAYTONA_KEY \
+  python3 tools/daytona/run_playtest.py --name l3-vineyards-3 --src . \
+  --scenario script --script tools/daytona/scenarios/landmarks_vineyards.cjs \
+  --out playtests/round3/world-landmarks-forma/vineyards --budget 25m
+```
+
+`run_playtest.py` uploads `git archive HEAD`, so commit before measuring and check
+`provenance.served_matches_own_dist == "VERIFIED"` afterwards.
