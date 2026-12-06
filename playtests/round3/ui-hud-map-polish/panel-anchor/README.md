@@ -54,7 +54,13 @@ the exception ever disappears (the comment can then go) or if the case vanishes 
 is rule 1 of the comment now on `.panel` in `hud2.css`: mount under `#ui-root`, or, if your host is
 animated/scaled, own your geometry the way `#quest-log` does.
 
-## Two rows ship as the guard
+## Rows that ship as the guard
+
+(Superseded in part by `fifth-state/README.md`: the single "every visible .panel is centred" row below
+was replaced by a per-state row that only demands centring of a panel that does not place itself, after
+the vendor pane proved the blanket version would cry wolf. The state list grew from four to eight, and
+the probe no longer measures its panels over the boot card.)
+
 
 | row | behaviour |
 | --- | --- |
