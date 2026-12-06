@@ -141,11 +141,11 @@ const EV = {
     }));
     return { visible: !el.classList.contains('hidden'), rows };
   },
-  // The measurement. Returns pitch + caption widths + overlaps + readability, or null when no picks row.
-  measure: () => {
-    const dlg = document.getElementById('dialogue');
+  // The measurement, scoped to a container selector (a.picks/dialogue row OR the quest-log detail row).
+  measure: (a) => {
+    const dlg = a.scope === 'dialogue' ? document.getElementById('dialogue') : document.getElementById(a.rootId);
     if (!dlg || dlg.classList.contains('hidden')) return { present: false };
-    const row = dlg.querySelector('.qd-choice.picks');
+    const row = dlg.querySelector(a.sel);
     if (!row) return { present: false, hasPicks: false };
     const cells = Array.from(row.querySelectorAll('.choice-cell'));
     const names = cells.map((c) => c.querySelector('.choice-name'));
@@ -182,7 +182,7 @@ const EV = {
       overlaps.push({ pair: `${i - 1}-${i}`, xOver, yOver, overlapping: xOver && yOver,
         xOverlapPx: +Math.max(0, xpx).toFixed(2), yOverlapPx: +Math.max(0, ypx).toFixed(2) });
     }
-    return { present: true, cellCount: cells.length, cellW: +cr[0].width.toFixed(2), cellH: +cr[0].height.toFixed(2),
+    return { present: true, surface: a.surface || a.sel, cellCount: cells.length, cellW: +cr[0].width.toFixed(2), cellH: +cr[0].height.toFixed(2),
       rowGap: +pitches.length ? +(cr[1].left - cr[0].right).toFixed(2) : null,
       pitches, captions, overlaps,
       anyOverlap: overlaps.some((o) => o.overlapping) };
@@ -357,7 +357,7 @@ const EV = {
       try { await page.locator('#dialogue .dq').nth(i).click({ timeout: 6000 }); }
       catch (e) { await page.evaluate((j) => document.querySelectorAll('#dialogue .dq')[j].click(), i); clicked = 'el.click()'; }
       await wait(page, 250);
-      const m = await page.evaluate(EV.measure);
+      const m = await page.evaluate(EV.measure, { scope: 'dialogue', rootId: 'dialogue', sel: '.qd-choice.picks', surface: 'dialogue turn-in (#dialogue .qd-choice.picks, gap 34 -> pitch 80)' });
       rec.clicked_via = clicked;
       if (!m || !m.present || !m.captions) {
         check(`${q.slug}: the .qd-choice.picks reward row renders`, false, m ? (m.hasPicks === false ? 'no picks row' : 'malformed') : 'null');
@@ -367,6 +367,7 @@ const EV = {
       rec.frame_clean = clean;
       await page.screenshot({ path: path.join(OUT, `${q.slug}.jpg`), type: 'jpeg', quality: 90 });
       Object.assign(rec, {
+        surface: m.surface,
         pick_row_present: true, cellCount: m.cellCount, cellW: m.cellW, cellH: m.cellH, rowGap: m.rowGap,
         pitch: m.pitches, caption_widths: m.captions.map((c) => c.width),
         center_offsets: m.captions.map((c) => c.centerOffset),
@@ -395,6 +396,49 @@ const EV = {
       rec.turned_in = true;
       await closeDlg();
       await wait(page, 150);
+    }
+
+    // ---- SECOND SURFACE: the QuestLog DETAIL reward block (#quest-log .ql-detail .qd-choice), a
+    //      different DOM parent riding the BASE .qd-choice gap (46+28 = 74 pitch), NOT .picks. The
+    //      coordinator is right that a green turn-in row alone doesn't cover this 74px-pitch case.
+    //      Reached by REAL input: open the log with KeyL, click a reward-choice row. The reward block
+    //      renders for any selected reward-choice quest, so a completed one still shows the captions. ----
+    const qlQuests = [
+      { slug: 'questlog_wolves_2_choice', title: 'Wolves', choices: 2 },
+      { slug: 'questlog_brotherhood_5_choice', title: 'Brotherhood', choices: 5 },
+    ];
+    const qlVisible = () => { const p = document.getElementById('quest-log'); return !!(p && !p.classList.contains('hidden')); };
+    await page.keyboard.press('KeyL').catch(() => {});
+    let qlOpen = await until(page, qlVisible, 5000);
+    if (!qlOpen) { await page.keyboard.press('KeyL').catch(() => {}); qlOpen = await until(page, qlVisible, 5000); }
+    check('quest log opens with the real KeyL press', qlOpen);
+    if (qlOpen) {
+      for (const qq of qlQuests) {
+        const rec = { slug: qq.slug, internal: '(quest-log detail)', choices_declared: qq.choices, npc: 'quest-log UI', surface: 'quest-log detail (#quest-log .ql-detail .qd-choice, base gap 28 -> pitch 74)' };
+        perQuest.push(rec);
+        const idx = await page.evaluate((re) => {
+          const rows = Array.from(document.querySelectorAll('#quest-log .ql-row .ql-row-title'));
+          return rows.findIndex((t) => new RegExp(re, 'i').test((t.textContent || '')));
+        }, qq.title);
+        if (idx < 0) { check(`${qq.slug}: reward-choice quest selectable in the quest log`, false, 'row not found'); continue; }
+        await page.locator('#quest-log .ql-row').nth(idx).click({ timeout: 6000 })
+          .catch(() => page.evaluate((j) => document.querySelectorAll('#quest-log .ql-row')[j].click(), idx));
+        await wait(page, 200);
+        const m = await page.evaluate(EV.measure, { scope: 'questlog', rootId: 'quest-log', sel: '.ql-detail .qd-choice', surface: rec.surface });
+        if (!m || !m.present || !m.captions) { check(`${qq.slug}: the quest-log reward block renders`, false, m ? 'no row' : 'null'); continue; }
+        await page.evaluate(() => { const mm = document.getElementById('esc-menu'); if (mm && !mm.classList.contains('hidden')) { const x = mm.querySelector('.esc-x'); if (x) x.click(); } });
+        await wait(page, 120);
+        await page.screenshot({ path: path.join(OUT, `${qq.slug}.jpg`), type: 'jpeg', quality: 90 });
+        Object.assign(rec, { pick_row_present: true, cellCount: m.cellCount, cellW: m.cellW, cellH: m.cellH, rowGap: m.rowGap, pitch: m.pitches, caption_widths: m.captions.map((c) => c.width), center_offsets: m.captions.map((c) => c.centerOffset), captions: m.captions.map((c) => ({ text: c.text, w: c.width, scrollW: c.scrollW, clientW: c.clientW, clipped: c.clipped, pitch: c.pitch })), overlaps: m.overlaps });
+        const maxOverlap = Math.max(0, ...m.overlaps.map((o) => o.overlapping ? o.xOverlapPx : 0));
+        check(`${qq.slug}: NO two .choice-name boxes overlap (quest-log detail)`, m.anyOverlap === false, `max x-overlap ${maxOverlap}px pitch=${m.pitches.join('/')} capW=${m.captions.map((c) => c.width).join('/')}`);
+        const withinPitch = m.captions.every((c) => c.width < c.pitch && Math.abs(c.centerOffset) <= 2);
+        check(`${qq.slug}: every caption inside its own cell's pitch (74px surface)`, withinPitch, `pitch=${m.pitches.join('/')} capW=${m.captions.map((c) => c.width).join('/')} centreOff=${m.captions.map((c) => c.centerOffset).join('/')}`);
+        const readable = m.captions.every((c) => !c.clipped && c.text.length > 0);
+        check(`${qq.slug}: quest-log captions readable (full name, wraps, no clip)`, readable, `clip=${m.captions.map((c) => c.clipped ? 'CLIP' : 'ok').join(',')} texts=${m.captions.map((c) => c.text).join(' | ')}`);
+        log(`  measured ${qq.slug}: pitch=${m.pitches.join('/')} capW=${m.captions.map((c) => c.width).join('/')} overlap=${m.overlaps.map((o) => o.xOverlapPx).join('/')}  loadavg=${loadavg()}`);
+      }
+      await page.keyboard.press('KeyL').catch(() => {}); // close the log
     }
 
     check('no console/page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

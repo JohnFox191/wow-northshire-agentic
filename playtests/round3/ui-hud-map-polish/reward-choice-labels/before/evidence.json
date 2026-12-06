@@ -1,9 +1,9 @@
 {
   "phase": "before",
-  "bundle": "index-u9RIGcwC.js",
-  "url": "http://127.0.0.1:4714/?headless=1&nosave=1",
-  "host_loadavg": "71.93 84.33 99.74",
-  "stamped_utc": "2026-12-06T00:19:46.192Z",
+  "bundle": "index-X6wIhSsi.js",
+  "url": "http://127.0.0.1:4753/?headless=1&nosave=1",
+  "host_loadavg": "79.77 87.91 96.43",
+  "stamped_utc": "2026-12-06T00:26:38.968Z",
   "note": "load-stamped per OPS; the host runs ~100 on 24 cores. before/ = unfixed build, after/ = fixed build.",
   "quests": [
     {
@@ -17,6 +17,7 @@
       ],
       "clicked_via": "dom_click(.dq)",
       "frame_clean": true,
+      "surface": "dialogue turn-in (#dialogue .qd-choice.picks, gap 34 -> pitch 80)",
       "pick_row_present": true,
       "cellCount": 2,
       "cellW": 46,
@@ -74,6 +75,7 @@
       ],
       "clicked_via": "dom_click(.dq)",
       "frame_clean": true,
+      "surface": "dialogue turn-in (#dialogue .qd-choice.picks, gap 34 -> pitch 80)",
       "pick_row_present": true,
       "cellCount": 5,
       "cellW": 46,
@@ -189,6 +191,7 @@
       ],
       "clicked_via": "dom_click(.dq)",
       "frame_clean": true,
+      "surface": "dialogue turn-in (#dialogue .qd-choice.picks, gap 34 -> pitch 80)",
       "pick_row_present": true,
       "cellCount": 3,
       "cellW": 46,
@@ -265,6 +268,7 @@
       ],
       "clicked_via": "dom_click(.dq)",
       "frame_clean": true,
+      "surface": "dialogue turn-in (#dialogue .qd-choice.picks, gap 34 -> pitch 80)",
       "pick_row_present": true,
       "cellCount": 2,
       "cellW": 46,
@@ -323,6 +327,7 @@
       ],
       "clicked_via": "dom_click(.dq)",
       "frame_clean": true,
+      "surface": "dialogue turn-in (#dialogue .qd-choice.picks, gap 34 -> pitch 80)",
       "pick_row_present": true,
       "cellCount": 3,
       "cellW": 46,
@@ -387,13 +392,172 @@
         }
       ],
       "turned_in": true
+    },
+    {
+      "slug": "questlog_wolves_2_choice",
+      "internal": "(quest-log detail)",
+      "choices_declared": 2,
+      "npc": "quest-log UI",
+      "surface": "quest-log detail (#quest-log .ql-detail .qd-choice, base gap 28 -> pitch 74)",
+      "pick_row_present": true,
+      "cellCount": 2,
+      "cellW": 46,
+      "cellH": 46,
+      "rowGap": 6,
+      "pitch": [
+        52
+      ],
+      "caption_widths": [
+        88,
+        88
+      ],
+      "center_offsets": [
+        0,
+        0
+      ],
+      "captions": [
+        {
+          "text": "Soft Fur-Lined Shoes",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Wolfskin Bracers",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        }
+      ],
+      "overlaps": [
+        {
+          "pair": "0-1",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        }
+      ]
+    },
+    {
+      "slug": "questlog_brotherhood_5_choice",
+      "internal": "(quest-log detail)",
+      "choices_declared": 5,
+      "npc": "quest-log UI",
+      "surface": "quest-log detail (#quest-log .ql-detail .qd-choice, base gap 28 -> pitch 74)",
+      "pick_row_present": true,
+      "cellCount": 5,
+      "cellW": 46,
+      "cellH": 46,
+      "rowGap": 6,
+      "pitch": [
+        52,
+        52,
+        52,
+        52
+      ],
+      "caption_widths": [
+        88,
+        88,
+        88,
+        88,
+        88
+      ],
+      "center_offsets": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "captions": [
+        {
+          "text": "Militia Dagger",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Militia Hammer",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Militia Shortsword",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Militia Warhammer",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Militia Quarterstaff",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        }
+      ],
+      "overlaps": [
+        {
+          "pair": "0-1",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        },
+        {
+          "pair": "1-2",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        },
+        {
+          "pair": "2-3",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        },
+        {
+          "pair": "3-4",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        }
+      ]
     }
   ],
   "results": [
     {
       "name": "page runs the built bundle",
       "state": "PASS",
-      "info": "index-u9RIGcwC.js"
+      "info": "index-X6wIhSsi.js"
     },
     {
       "name": "wolves_2_choice: NO two .choice-name boxes overlap",
@@ -471,14 +635,49 @@
       "info": "clip=ok,ok,ok texts=Outfitter's Belt | Outfitter's Boots | Outfitter's Gloves"
     },
     {
+      "name": "quest log opens with the real KeyL press",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "questlog_wolves_2_choice: NO two .choice-name boxes overlap (quest-log detail)",
+      "state": "FAIL",
+      "info": "max x-overlap 36px pitch=52 capW=88/88"
+    },
+    {
+      "name": "questlog_wolves_2_choice: every caption inside its own cell's pitch (74px surface)",
+      "state": "FAIL",
+      "info": "pitch=52 capW=88/88 centreOff=0/0"
+    },
+    {
+      "name": "questlog_wolves_2_choice: quest-log captions readable (full name, wraps, no clip)",
+      "state": "PASS",
+      "info": "clip=ok,ok texts=Soft Fur-Lined Shoes | Wolfskin Bracers"
+    },
+    {
+      "name": "questlog_brotherhood_5_choice: NO two .choice-name boxes overlap (quest-log detail)",
+      "state": "FAIL",
+      "info": "max x-overlap 36px pitch=52/52/52/52 capW=88/88/88/88/88"
+    },
+    {
+      "name": "questlog_brotherhood_5_choice: every caption inside its own cell's pitch (74px surface)",
+      "state": "FAIL",
+      "info": "pitch=52/52/52/52 capW=88/88/88/88/88 centreOff=0/0/0/0/0"
+    },
+    {
+      "name": "questlog_brotherhood_5_choice: quest-log captions readable (full name, wraps, no clip)",
+      "state": "PASS",
+      "info": "clip=ok,ok,ok,ok,ok texts=Militia Dagger | Militia Hammer | Militia Shortsword | Militia Warhammer | Militia Quarterstaff"
+    },
+    {
       "name": "no console/page errors",
       "state": "PASS",
       "info": ""
     }
   ],
   "summary": {
-    "PASS": 7,
-    "FAIL": 10,
+    "PASS": 10,
+    "FAIL": 14,
     "UNMEASURABLE": 0
   }
 }
