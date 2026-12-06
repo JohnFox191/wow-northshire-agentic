@@ -110,8 +110,9 @@ The probe closes panes with the ✕ the code actually wires (`Trade.ts:159-160`)
 | `pre-bootfix/evidence.json` | first fifth-state run, **17/26, 9 reds** — before the boot-card fix, with the vacuous centring row still in it |
 | `main-probe-blind/evidence.json` | the probe as shipped on main: **12/12 while 5 of 7 panels were never opened** |
 | `final/evidence.json` | **32/32, 0 console errors**, eight states, every rect printed |
+| `merged-tip/evidence.json` | the same probe on **this branch merged with `origin/main`** (`index-B5n_f5UE.js`): 32/32, 0 console errors — the tree that actually gets merged |
 
-All three ran against a **build of `origin/main` (`81c62f6`)**, not of this lane — acceptance was "on
+The first three ran against a **build of `origin/main` (`81c62f6`)**, not of this lane — acceptance was "on
 main" — so the JS hash is `index-BUjiZzq-.js`, which differs from this worktree's build only by the
 git HEAD sha vite stamps in. Load was 50-60 (a busy host), and it is stated rather than hidden, per the
 register's own load rule: these are geometry rows and they are load-insensitive, but a reader should not
