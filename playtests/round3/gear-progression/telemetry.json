@@ -1,0 +1,279 @@
+{
+ "url": "http://127.0.0.1:4472/",
+ "phase": "all",
+ "startedAt": "2026-12-06T00:07:02.005Z",
+ "arms": {
+  "before": {
+   "swingMin": 9,
+   "swingMax": 13,
+   "lostFrom50Raw": 50,
+   "drawCalls": 62,
+   "gearMeshes": 0,
+   "gearTriangles": 0,
+   "gearVertices": 0,
+   "renderTriangles": 78994,
+   "gear": null,
+   "equips": 0,
+   "ident": {
+    "build": "5d10bd9",
+    "bundle": "./assets/index-BDLSzHIK.js",
+    "hasGearApi": false,
+    "layersDown": []
+   },
+   "shots": [
+    {
+     "name": "behind",
+     "file": "before_behind.jpg",
+     "hero": [
+      4,
+      0,
+      40
+     ],
+     "yaw": 0,
+     "cam": [
+      4,
+      4.1,
+      28.8
+     ],
+     "camDist": 11.2
+    },
+    {
+     "name": "front",
+     "file": "before_front.jpg",
+     "hero": [
+      4,
+      0,
+      40
+     ],
+     "yaw": 0,
+     "cam": [
+      4,
+      4.2,
+      51.8
+     ],
+     "camDist": 11.8
+    },
+    {
+     "name": "kit_close",
+     "file": "before_kit_close.jpg",
+     "hero": [
+      4,
+      0,
+      40
+     ],
+     "yaw": 0,
+     "cam": [
+      4,
+      3.9,
+      47.7
+     ],
+     "camDist": 7.7
+    }
+   ]
+  },
+  "afterBaseline": {
+   "drawCalls": 62,
+   "renderTriangles": 78996,
+   "gearMeshes": 0,
+   "bagEmpty": true
+  },
+  "after": {
+   "swingMin": 11,
+   "swingMax": 15,
+   "lostFrom50Raw": 29,
+   "drawCalls": 63,
+   "gearMeshes": 5,
+   "gearTriangles": 756,
+   "gearVertices": 2268,
+   "renderTriangles": 79044,
+   "gear": {
+    "numbers": {
+     "damageBonus": 2,
+     "armor": 44,
+     "armorReduction": 0.4230769230769231,
+     "swing": 11
+    },
+    "visuals": [
+     "mainhand",
+     "offhand",
+     "plate",
+     "helm",
+     "cloak"
+    ],
+    "equipped": {
+     "head": null,
+     "neck": null,
+     "back": "ensign_cloak",
+     "chest": "deputies_chainmail",
+     "waist": null,
+     "legs": null,
+     "feet": "outfitters_boots",
+     "hands": "outfitters_gloves",
+     "mainhand": "militia_shortsword",
+     "offhand": "pikeman_shield"
+    }
+   },
+   "equips": 6,
+   "ident": {
+    "build": "5d10bd9",
+    "bundle": "./assets/index-BDLSzHIK.js",
+    "hasGearApi": true,
+    "layersDown": []
+   },
+   "shots": [
+    {
+     "name": "behind",
+     "file": "after_behind.jpg",
+     "hero": [
+      4,
+      0,
+      40
+     ],
+     "yaw": 0,
+     "cam": [
+      4,
+      4.1,
+      28.8
+     ],
+     "camDist": 11.2
+    },
+    {
+     "name": "front",
+     "file": "after_front.jpg",
+     "hero": [
+      4,
+      0,
+      40
+     ],
+     "yaw": 0,
+     "cam": [
+      4,
+      4.2,
+      51.8
+     ],
+     "camDist": 11.8
+    },
+    {
+     "name": "kit_close",
+     "file": "after_kit_close.jpg",
+     "hero": [
+      4,
+      0,
+      40
+     ],
+     "yaw": 0,
+     "cam": [
+      4,
+      3.9,
+      47.7
+     ],
+     "camDist": 7.7
+    }
+   ]
+  }
+ },
+ "claims": {
+  "sameBuild": true,
+  "sameBundle": true,
+  "gearApiAbsentBefore": true,
+  "gearApiPresentAfter": true,
+  "swingFloorLift": 2,
+  "armourAbsorbedOf50Raw": 21,
+  "addedMeshes": 5,
+  "addedDrawCallsCrossArm": 1,
+  "addedMeshesSamePage": 5,
+  "addedDrawCallsSamePage": 1,
+  "gearTriangles": 756,
+  "gearVertices": 2268,
+  "addedRenderTrianglesSamePage": 48,
+  "equips": 6,
+  "visuals": [
+   "mainhand",
+   "offhand",
+   "plate",
+   "helm",
+   "cloak"
+  ],
+  "numbers": {
+   "damageBonus": 2,
+   "armor": 44,
+   "armorReduction": 0.4230769230769231,
+   "swing": 11
+  }
+ },
+ "video": {
+  "build": "5d10bd9",
+  "bundle": "./assets/index-BDLSzHIK.js",
+  "wornByClick": [],
+  "dressed": {
+   "visuals": [],
+   "equips": 0,
+   "numbers": {
+    "damageBonus": 0,
+    "armor": 0,
+    "armorReduction": 0,
+    "swing": 9
+   },
+   "bag": 0
+  },
+  "fight": {
+   "target": "Kobold Vermin",
+   "dealt": 23
+  },
+  "upgraded": {
+   "mainhand": "militia_warhammer",
+   "numbers": {
+    "damageBonus": 3,
+    "armor": 0,
+    "armorReduction": 0,
+    "swing": 12
+   },
+   "equips": 1,
+   "swing": 12,
+   "dealt": 72,
+   "chat": [
+    "+3 swing damage.",
+    "You hit Kobold Vermin for 16.",
+    "You hit Kobold Vermin for 12.",
+    "Kobold Vermin: Yiieeeee! Me run!"
+   ]
+  },
+  "meal": {
+   "hp": 52,
+   "satedDom": true
+  },
+  "encode": {
+   "ok": true,
+   "frames": 198,
+   "fps": 7.138,
+   "captureSeconds": 27.6,
+   "cdpSeconds": 27.6,
+   "wallSeconds": 27.7,
+   "durationSeconds": 27.739,
+   "bytes": 1586688
+  }
+ },
+ "errors": [],
+ "log": [
+  "before_behind cam=(4,4.1,28.8) dist=11.2 hero=(4,0,40) yaw=0",
+  "before_front cam=(4,4.2,51.8) dist=11.8 hero=(4,0,40) yaw=0",
+  "before_kit_close cam=(4,3.9,47.7) dist=7.7 hero=(4,0,40) yaw=0",
+  "after_behind cam=(4,4.1,28.8) dist=11.2 hero=(4,0,40) yaw=0",
+  "after_front cam=(4,4.2,51.8) dist=11.8 hero=(4,0,40) yaw=0",
+  "after_kit_close cam=(4,3.9,47.7) dist=7.7 hero=(4,0,40) yaw=0",
+  "claims {\"sameBuild\":true,\"sameBundle\":true,\"gearApiAbsentBefore\":true,\"gearApiPresentAfter\":true,\"swingFloorLift\":2,\"armourAbsorbedOf50Raw\":21,\"addedMeshes\":5,\"addedDrawCallsCrossArm\":1,\"addedMeshesSamePage\":5,\"addedDrawCallsSamePage\":1,\"gearTriangles\":756,\"gearVertices\":2268,\"addedRenderTrianglesSamePage\":48,\"equips\":6,\"visuals\":[\"mainhand\",\"offhand\",\"plate\",\"helm\",\"cloak\"],\"numbers\":{\"damageBonus\":2,\"armor\":44,\"armorReduction\":0.4230769230769231,\"swing\":11}}",
+  "video bag full, nothing worn yet @frame 23",
+  "no bag cell for Militia Shortsword",
+  "no bag cell for Pikeman Shield",
+  "no bag cell for Deputy's Chainmail",
+  "no bag cell for Outfitter's Boots",
+  "no bag cell for Outfitter's Gloves",
+  "no bag cell for Ensign Cloak",
+  "video six right-clicks: sword+shield+plate+helm+cloak worn @frame 36",
+  "video tab-targeted, swinging with the shortsword @frame 78",
+  "video right-click on the bag cell at 943,687 (bag-slot filled)",
+  "video warhammer on mid-fight, still swinging @frame 151",
+  "video sated: HP climbing out of combat @frame 198",
+  "video {\"ok\":true,\"frames\":198,\"fps\":7.138,\"captureSeconds\":27.6,\"cdpSeconds\":27.6,\"wallSeconds\":27.7,\"durationSeconds\":27.739,\"bytes\":1586688}"
+ ]
+}

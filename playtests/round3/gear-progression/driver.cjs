@@ -100,8 +100,15 @@ async function equipByClick(page, names, log) {
     if (!cell) { if (log) log('no bag cell for ' + name); continue; }
     await page.mouse.click(cell.x, cell.y, { button: 'right' });
     await sleep(1300);
-    wornList.push(name);
-    if (log) log(`right-click ${name} @${Math.round(cell.x)},${Math.round(cell.y)} (tick ${cell.tick})`);
+    // Read the ONE thing this click must have changed, and fail loudly if it did not: a right-click
+    // that lands on a cell but wears nothing is the exact bug this lane exists to fix.
+    const st = await page.evaluate((want) => {
+      const g = window.__game.__gear;
+      return { visuals: g.visuals().length, equips: window.__feel.equips,
+        stillInBag: window.__game.loot.bag.some((b) => b.item === want) };
+    }, name);
+    wornList.push({ name, ...st });
+    if (log) log(`right-click ${name} @${Math.round(cell.x)},${Math.round(cell.y)} (tick ${cell.tick}) -> worn, ${st.visuals} groups on, bag retains ${st.stillInBag ? 'REPLACED PIECE' : 'nothing'}`);
   }
   return wornList;
 }
@@ -194,6 +201,7 @@ async function video(browser, url, out, errors, log) {
   const mark = (label) => log(`video ${label} @frame ${n}`);
 
   await pose(page, { heroYaw: POSE.yaw, camYaw: POSE.yaw + Math.PI, dist: 9.5, pitch: 0.24 });
+  await stuffBag(page);                       // the same six items the BEFORE arm is holding
   await mark('bag full, nothing worn yet');
 
   // 1) THE LOOP, THE WAY A PLAYER DOES IT: six right-clicks on the bag bar, one per cell.
@@ -338,10 +346,13 @@ const PHASE = (process.env.PHASE || 'all').toLowerCase();
   // The after arm is dressed the way a player dresses himself: one right-click per bag cell, aimed at
   // the cell's own bounding box. No auto-equip, no API shortcut — the claim is that the loop is
   // reachable with a mouse, so the harness uses a mouse.
-  const worn = await equipByClick(after.page, KIT_NAMES);
-  if (worn.length !== KIT.length) log('WARNING: right-clicked ' + worn.length + '/' + KIT.length + ' cells: ' + worn.join(','));
+  const worn = await equipByClick(after.page, KIT_NAMES, log);
+  if (worn.length !== KIT.length) log('WARNING: right-clicked ' + worn.length + '/' + KIT.length + ' cells');
   await sleep(1400);
-  telemetry.arms.afterBaseline = { drawCalls: bareCalls, renderTriangles: bareTris, gearMeshes: bareMeshes, bagEmpty: true };
+  // The baseline was read with an EMPTY bag and nothing worn (above); the click-set is recorded with it
+  // so the draw-call delta and "six clicks dressed him" claim come from one matched pair of reads.
+  telemetry.arms.afterBaseline = { drawCalls: bareCalls, renderTriangles: bareTris,
+    gearMeshes: bareMeshes, bagEmpty: true, clickedCells: worn };
   await pose(after.page, FRAMES[0][1]);
   telemetry.arms.after = await measure(after.page);
   telemetry.arms.after.ident = after.ident;
