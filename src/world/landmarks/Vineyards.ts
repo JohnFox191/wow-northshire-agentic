@@ -50,8 +50,10 @@
  * re-imports the real HeightField/road/row math and measures a 3x3 grid over each rotated
  * footprint using each asset's MEASURED .glb hull (roof overhangs included — a
  * centre-based rectangle hides them and lied to me once). row_frame.ts in the same directory
- * audits the same ten rows against Vineyard.ts's ACTUAL trellis segments and fence polylines,
- * and header_audit.ts re-derives every number in this comment so the prose cannot rot. Worst case across the ten rows:
+ * audits the shipped rows against Vineyard.ts's ACTUAL trellis segments and fence polylines,
+ * and header_audit.ts re-derives every number in this comment so the prose cannot rot.
+ * (Nine rows ship since the shack-swap retired the (96,51) garrick_shack twin; the audit
+ * numbers below were measured over the original ten and hold a fortiori for the nine.) Worst case across the rows:
  * sink 0.119 m and bury 0.235 m, both on the loot barrels on the knoll lip; the arbor
  * field sits on 0.07 m of fall and the shack is flat to 0.06 m. Nearest approaches from
  * the same probe (all hull-corner to hull-corner, never centre-to-centre): 1.55 m to a
