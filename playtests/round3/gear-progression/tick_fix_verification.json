@@ -1,0 +1,94 @@
+{
+ "off": {
+  "tag": "gear=off",
+  "url": "http://127.0.0.1:4493/?gear=off&nosave=1",
+  "build": {
+   "build": "f075990",
+   "hasGearApi": false,
+   "layersDown": []
+  },
+  "swingBefore": {
+   "min": 9,
+   "max": 13
+  },
+  "hpCostRaw50": 50,
+  "cssApplied": {
+   "cell": true,
+   "pointerEvents": "auto",
+   "tickCells": 0,
+   "tickBorder": null,
+   "tickWidth": null,
+   "satedExists": false,
+   "satedOpacityRule": "present"
+  },
+  "equipReturns": null,
+  "equips": 0,
+  "visuals": null,
+  "numbers": null,
+  "swingAfter": null,
+  "errors": []
+ },
+ "on": {
+  "tag": "default",
+  "url": "http://127.0.0.1:4493/?nosave=1",
+  "build": {
+   "build": "f075990",
+   "hasGearApi": true,
+   "layersDown": []
+  },
+  "swingBefore": {
+   "min": 9,
+   "max": 13
+  },
+  "hpCostRaw50": 50,
+  "cssApplied": {
+   "cell": true,
+   "pointerEvents": "auto",
+   "tickCells": 6,
+   "tickBorder": "rgb(182, 224, 90)",
+   "tickWidth": "9px",
+   "satedExists": true,
+   "satedOpacityRule": "present"
+  },
+  "equipReturns": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "equips": 6,
+  "visuals": [
+   "mainhand",
+   "offhand",
+   "plate",
+   "helm",
+   "cloak"
+  ],
+  "numbers": {
+   "damageBonus": 2,
+   "armor": 44,
+   "armorReduction": 0.4230769230769231,
+   "swing": 12
+  },
+  "swingAfter": {
+   "min": 11,
+   "max": 15
+  },
+  "errors": []
+ },
+ "claims": {
+  "sameBuild": true,
+  "build": "f075990",
+  "swingFloorLift": 2,
+  "offHasNoApi": true,
+  "onApi": true,
+  "allEquipCallsTrue": true,
+  "equips": 6,
+  "layersDown": [],
+  "cssPointerEvents": "auto",
+  "tickCells": 6,
+  "errors": 0
+ }
+}

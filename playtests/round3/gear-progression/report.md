@@ -246,3 +246,89 @@ node tools/gameplay_smoke.cjs 'http://127.0.0.1:4472/?gear=off'   # 85/87 with i
 ```
 Or by hand, no harness: boot the game, loot the starting kit, right-click a bag icon — the green tick
 says which ones are wearable.
+
+## 12 · Post-merge addendum — what landed in the lane, and one defect this check caught
+
+The coordinator merged this lane at **`39ba5c0`** and re-measured my claims independently on one artifact,
+two arms. This section is the lane's side of that handshake, run *against the merged artifact itself*.
+
+**Identity and cleanliness first.** `git diff --stat f776c94 39ba5c0 -- src/gear` is **empty** — my code
+landed byte-identical. The union-resolved `src/ui.css` at the merge: braces balanced (110/110), gear hunk
+present, `@keyframes` count 2, file ends inside a rule. A detached worktree at exactly `39ba5c0` (deps
+identical, so the same `node_modules`) gives `npx tsc --noEmit` exit 0 and a green `vite build`
+(`assets/index-wt-cuTvE.js`; the minified css contains `bag-slot.gearable` three times and
+`@keyframes gear-sated-warm`, so the gear rules survive minification). Served bytes of both test builds
+were `cmp`-verified against their `dist/` before any measurement.
+
+**Same-artifact two-arm re-measure at the merged sha** — `verify_merged.cjs`, full JSON committed as
+`post_merge_verification.json`. It adds the one thing my lane report could not assert: that the
+union-resolved CSS is not just brace-balanced on disk but **applied at runtime**, read as computed
+styles on live bag cells:
+
+| check | `?gear=off` arm | default arm |
+|---|---|---|
+| `__northshire.build` (same build both arms) | `39ba5c0` | `39ba5c0` |
+| `swingDamage()` min of 20 | 9 | 9 before equips / **11** after |
+| bag cell computed `pointer-events` | `auto` | `auto` |
+| `.bag-slot.gearable` cells with a live `::after` tick | 0 | **0–1** ← defect, fixed, see below |
+| `__gear.equip()` × 6 | no API (`__gear` absent) | **6/6 true**, `__feel.equips` 6 |
+| console errors / `layersDown` | 0 | 0 / `[]` |
+
+The coordinator's 41-of-50 HP with a 12-armour kit is the same curve at a different armour value:
+50 × (1 − 12/72) = 41.67. Both readings land exactly where the arithmetic says.
+
+### The defect this re-check caught in my own lane
+
+`tickCells` came back **1 on the first live read, 0 on the committed re-run — never 6**. The green equipable tick — the *only* discoverability this layer has,
+since auto-equip is gone — was reaching one cell in six. Cause, read from the lane's own code:
+`Hud.renderBagSlots()` wipes and rebuilds the cells, and `Hud.ts:382` writes
+`slot.className = 'bag-slot filled'`, which **erases a class my layer had added**; my 2.5 Hz poll
+re-applied it more often than not a few milliseconds before the HUD threw it away again. The comment I
+had written there said "the cheap answer is to re-read it a few times a second". The measurement says
+the cheap answer was wrong.
+
+Fix at **`f075990`** (on `ccaf-gear`, not pushed to the lane — merges are the coordinator's): the bag bar
+now reports its own changes — one `MutationObserver` scoped to `#bag-bar` (NOT `#ui-root`: the chat log
+and damage floaters mutate constantly and the callback must stay rare), filter `class`+`data-item`
+because a className write is not a childList mutation; the 0.4 s clock is demoted to a retry for a bar
+that did not exist at `init()` or a host without `MutationObserver`; `syncBagHints` writes only on
+change, so the observer re-entering on my own toggle terminates in one no-op pass. Measured after the
+fix: **tick cells 6/6** (computed `::after` border `rgb(182, 224, 90)`, width 9 px), **0/6 at
+`?gear=off`**, equips still 6/6 true, swing lift still 9 → 11, `errors: []`, `layersDown: []`.
+
+### Smoke spread after the merge — row names, per run, with the denominator rule stated
+
+The register rule from tonight, applied: the denominator is *admissible = pass + fail* and it **shifts
+between runs** (the H-10 bandage rows and the host-FPS row flip in and out of admissibility), so these
+are quoted as row names plus a spread, never as a bare fraction this lane "passes".
+
+Six runs tonight against the two artifacts (the earlier §8 runs at `f776c94` are already in that
+section). Every run: 1 UNMEASURABLE (`game still running smoothly`, the host-FPS row — excluded, per
+the register rule the admissible denominator is pass+fail and it shifts between runs whenever the
+H-10 bandage rows flip in or out; row names plus spread, never a bare fraction).
+
+| run | artifact | port | admissible passed | failing rows, by name |
+|---|---|---|---|---|
+| 1 | `f075990` tick-fix | 4492 | 82 | `clicking a corpse opens the loot window` · `loot window shows drops` · `loot lands in the bag or purse` · `GAME-KEY1 (auto-attack toggle during GCD)` · `B14 (auto-attack ships ON)` |
+| 2 | `39ba5c0` merged | 4493 | 85 | `GAME-KEY1` · `B14` |
+| 3 | `39ba5c0` merged | 4493 | 87 | — |
+| 4 | `f075990` tick-fix | 4492 | 82 | same five rows as run 1 |
+| 5 (swap) | `39ba5c0` merged | **4492** | 85 | `GAME-KEY1` · `B14` |
+| 6 (swap) | `f075990` tick-fix | **4493** | 85 | `GAME-KEY1` · `B14` |
+
+The keys pair (`GAME-KEY1`, `B14`) failed 4 of 6 runs on BOTH artifacts and failed the `?gear=off`
+arm in §8 too — pre-existing timing flake, not this lane's.
+
+The three-row corpse chain is the one the coordinator told me to watch, since gear is
+pointer-adjacent. It failed 2/2 when `f075990` was served at port 4492 and passed the swap run at
+4493; the merged artifact passed it in all three of its runs at either port. I watched it:
+`probe_corpse_click.cjs` instruments `Combat.pick` and `Loot.openLoot` and records what DOM node is
+at the corpse's projected pixel, then replays the smoke's exact click procedure. On `f075990` the
+click lands on `CANVAS#game`, `pick` returns `hit:"corpse"`, `openLoot` fires once, the window opens
+(`opened:true`) — the mechanism is intact. My layer's only pointer code is a RIGHT-button
+`pointerdown` handler that `preventDefault`s only when `closest('.bag-slot')` matches, and the
+canvas listeners that eat the corpse click (`Combat.ts:130-131`) see left-button events the handler
+returns through untouched. So: not plausibly mine, and stated plainly — the honest residual is an
+artifact×port coincidence (the same served bytes failed twice on 4492 and passed on 4493) that I
+could not reproduce under observation. It goes in the README as a watched known issue, not a clean
+sweep.
