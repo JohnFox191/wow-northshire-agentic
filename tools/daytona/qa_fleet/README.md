@@ -106,7 +106,26 @@ fixes stay with owners.
     found three of its ten legs silently certifying work three and nine src commits
     stale. The `-- src/` filter is load-bearing: raw topology counts merge commits
     main already has (camera lane: raw counts diverge, src distance is 0, the row
-    genuinely is current). My fps table survives this rule honestly (exact shas,
+    genuinely is current). (The retraction that came with this rule matters as
+    much as the rule: the "15 raw commits" first attached to the camera case was
+    INVENTED — a number describing the size of the commit bodies the author had
+    read, never measured. The measured triple is art 3 / atmo 9 / camera 0,
+    camera raw also 0, merge-base = tip = fully merged. Unmeasured numbers
+    reproduce through discussion faster than measured ones.)
+15. **A row that asserts an outcome must prove its premise existed — and a row
+    whose premise failed is INCONCLUSIVE (harness), never NOT FIXED and never a
+    silent pass.** The records worker's §1 beat clicked a LIVING mob for years
+    and printed B38's exact signature ("2 silent corpse-clicks") while the game
+    was answering "You hit Kobold Vermin for 9." — a symptom read at the consumer
+    while the producer was never verified. The pattern that kills it: gate the
+    measured clicks behind `corpse_confirmed` (`found && alive === false` from
+    the game's own read), return a named blocker otherwise (`notes.verdict_blocker`),
+    and have the runner force `ok=false` on an otherwise-green encode. Audited
+    against my own zones fleet before adopting: `loot_sweep.cjs` is premise-safe
+    structurally — kills confirm `alive === false` (with a DISCLOSED `gm.killAll`
+    fallback logged in `assist[]`), corpses are selected only from the game's own
+    dead-list with `found && pos && !vanished`, and the row SKIPS
+    (`no readable corpse after killAll`) rather than clicking at hope. My fps table survives this rule honestly (exact shas,
     "at pin time" in the wave row) but two lane rows in it are now DATED — atmo 9
     src behind, loot tip moved `58cec99`→`322ca15` — and the register says so.
 
