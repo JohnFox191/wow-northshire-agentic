@@ -400,7 +400,7 @@ function jpgStats(file) {
       await page.evaluate((a) => { window.__WOW_DEBUG__.teleport(a.px, a.pz, { face: [a.tx, a.tz] });
         window.__WOW_DEBUG__.aimAt(a.tx, a.tz); }, { px, pz, tx: corpse.pos.x, tz: corpse.pos.z });
       await frames(4, 20000);
-      const settledRes = await settledProject(corpse.pos, 0.25, 3, 12);
+      let settledRes = await settledProject(corpse.pos, 0.25, 2, 16);
       const proj = settledRes.proj || {};
       // v3.3 / fleet rule 18 FULL: final projection read + Combat.pick read-backs happen
       // inside ONE synchronous page.evaluate — on a single-threaded runtime rAF cannot move
@@ -427,7 +427,27 @@ function jpgStats(file) {
           corpse_px: read(use.x, use.y), centre_px: read(window.innerWidth / 2, window.innerHeight / 2) };
       }, { id: corpse.id, sx: proj.sx, sy: proj.sy }).catch((e) => ({ error: String(e) }));
       const router = sameTurn;
-      const sameTurnFresh = sameTurn && !sameTurn.error && sameTurn.drift_px != null && sameTurn.drift_px <= 3;
+      let sameTurnFresh = sameTurn && !sameTurn.error && sameTurn.drift_px != null && sameTurn.drift_px <= 3;
+      if (!sameTurnFresh) {   // v3.5: one re-settle + one re-read before refusing the pose
+        settledRes = await settledProject(corpse.pos, 0.25, 2, 16);
+        const again = await page.evaluate((p) => {
+          const g = window.__game || {};
+          let camYaw = null; try { camYaw = (g.camera && g.camera.yaw) ?? (g.cam && g.cam.yaw) ?? null; } catch (e) {}
+          let cur = null; try { cur = window.__WOW_DEBUG__.enemyScreenPos(p.id) || null; } catch (e) {}
+          const drift = (cur && cur.x != null && p.sx != null) ? Math.hypot(cur.x - p.sx, cur.y - p.sy) : null;
+          const cc = g.combat;
+          const read = (sx2, sy2) => { const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+            const nx = (sx2 / w) * 2 - 1, ny = -((sy2 / h) * 2 - 1);
+            try { return { at: [Math.round(sx2), Math.round(sy2)], nx: +nx.toFixed(4), ny: +ny.toFixed(4), hit: cc.pick(nx, ny) || null }; }
+            catch (e2) { return { at: [Math.round(sx2), Math.round(sy2)], threw: String(e2) }; } };
+          const use = (cur && cur.x != null) ? cur : { x: p.sx, y: p.sy };
+          return { camYaw, proj_now: use, drift_px: drift, corpse_px: read(use.x, use.y),
+            centre_px: read(window.innerWidth / 2, window.innerHeight / 2) };
+        }, { id: corpse.id, sx: settledRes.proj && settledRes.proj.sx, sy: settledRes.proj && settledRes.proj.sy }).catch((e) => ({ error: String(e) }));
+        if (again && !again.error && again.drift_px != null && again.drift_px <= 3) {
+          sameTurnFresh = true; Object.assign(sameTurn, again, { retried: true });
+        }
+      }
       let click = null;
       if (settledRes.settled && proj.in_bounds && sameTurnFresh) {
         await page.evaluate(() => { window.__tap.window.length = 0; window.__trace.length = 0; });
@@ -661,16 +681,22 @@ function jpgStats(file) {
   const centreRows = (centreProbeResult && centreProbeResult.rows) || [];
   const routerSelfAt = (r) => ((r.router_at_corpse_px || {}).hit || {}).type === 'self';
   const centreSilentSelf = centreRows.filter((r) => r.click_result === 'SILENT' && routerSelfAt(r));
+  const refusedAll = centreRows.length > 0 && centreRows.every((r) => String(r.click_result).startsWith('not-clicked'));
   const centreReading = !centreProbeResult || centreProbeResult.skipped
     ? 'INSTRUMENT FAILED: ' + JSON.stringify(centreProbeResult || {})
-    : (centreSilentSelf.length
+    : (refusedAll
+      ? 'INSTRUMENT REFUSED (harness): the rule-18 same-turn gate rejected every pose — camera never '
+        + 'converged within 3 px between settle and read (drifts ' +
+        centreRows.map((r) => r.same_turn_drift_px).join('/') + ' px). Router read-backs are still valid '
+        + '(same-turn): ' + (centreRows.some(routerSelfAt) ? 'a self answer WAS seen' : 'NO self answer at any pose')
+      : (centreSilentSelf.length
       ? 'CONFIRMED (B38 root cause, deterministic): at ' +
         centreSilentSelf.map((r) => r.stand_off_m + ' m').join('/') +
         ' the game\'s router answers the corpse pixel with {type:"self"} and the real click goes SILENT — ' +
         'the hero\'s own torso sphere is first in Combat.pick()'
       : (centreRows.some((r) => routerSelfAt(r))
         ? 'router answers self at some poses but no click went SILENT there — self-band present, click still resolved'
-        : 'NO self answer and NO silent at 2.9/4.5/2.9 m centre poses — self-band not manifesting on these bytes'));
+        : 'NO self answer and NO silent at the clicked poses — self-band not manifesting on these bytes')));
   const gates = isCentre ? {
     four_poses_measured: centreRows.length === 4 &&
       centreRows.every((r) => !String(r.click_result).startsWith('not-clicked')),
@@ -688,7 +714,7 @@ function jpgStats(file) {
     try { return window.__northshire || null; } catch (e) { return null; }
   }).catch(() => null);
   const summary = {
-    scenario: 'loot_sweep', v: 3.4, centre: isCentre,
+    scenario: 'loot_sweep', v: 3.5, centre: isCentre,
     in_page_stamp: inPageStamp,
     anchor_evidence: anchorEvidence,
     floaters: {
