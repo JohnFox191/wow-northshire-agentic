@@ -1,0 +1,142 @@
+{
+ "label": "after",
+ "url": "http://127.0.0.1:4582/",
+ "requestedSha": "e638cd8",
+ "cropPx": 260,
+ "dists": [
+  {
+   "intendedM": 8,
+   "inFront": true,
+   "x": 675,
+   "y": 249,
+   "actualD": 6.7,
+   "crop": [
+    545,
+    119,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_after_8m_on.jpg",
+    "off": "candle_after_8m_off.jpg"
+   },
+   "hold": {
+    "ok": true,
+    "heldForMs": 1600,
+    "borrowed": false,
+    "intensity": 1.75
+   }
+  },
+  {
+   "intendedM": 20,
+   "inFront": true,
+   "x": 640,
+   "y": 220,
+   "actualD": 14.19,
+   "crop": [
+    510,
+    90,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_after_20m_on.jpg",
+    "off": "candle_after_20m_off.jpg"
+   },
+   "hold": {
+    "ok": true,
+    "heldForMs": 1507,
+    "borrowed": true,
+    "intensity": 1.79
+   }
+  },
+  {
+   "intendedM": 30,
+   "inFront": true,
+   "x": 648,
+   "y": 193,
+   "actualD": 30,
+   "crop": [
+    518,
+    63,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_after_30m_on.jpg",
+    "off": "candle_after_30m_off.jpg"
+   },
+   "hold": {
+    "ok": true,
+    "heldForMs": 1651,
+    "borrowed": true,
+    "intensity": 2.93
+   }
+  },
+  {
+   "intendedM": 40,
+   "inFront": true,
+   "x": 647,
+   "y": 171,
+   "actualD": 40,
+   "crop": [
+    517,
+    41,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_after_40m_on.jpg",
+    "off": "candle_after_40m_off.jpg"
+   },
+   "hold": {
+    "ok": true,
+    "heldForMs": 1544,
+    "borrowed": true,
+    "intensity": 2.08
+   }
+  },
+  {
+   "intendedM": 46,
+   "inFront": true,
+   "x": 594,
+   "y": 193,
+   "actualD": 20.06,
+   "crop": [
+    464,
+    63,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_after_46m_on.jpg",
+    "off": "candle_after_46m_off.jpg"
+   },
+   "hold": {
+    "ok": true,
+    "heldForMs": 1566,
+    "borrowed": true,
+    "intensity": 2.18
+   }
+  },
+  {
+   "intendedM": 60,
+   "actualM": 60,
+   "err": "mob off screen"
+  }
+ ],
+ "hostLoadAtStart": [
+  26.15,
+  32.48,
+  36.57
+ ],
+ "servedBundle": "assets/index-Zp5NL521.js",
+ "bundleBytesMatch": true,
+ "pageBuild": "e638cd8",
+ "consoleErrors": 0,
+ "hostLoadAtEnd": [
+  31.08,
+  32.86,
+  36.49
+ ]
+}

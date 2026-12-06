@@ -1,0 +1,58 @@
+{
+ "manifest": "manifest_after.json",
+ "label": "after",
+ "servedBundle": "assets/index-Zp5NL521.js",
+ "pageBuild": "e638cd8",
+ "metric": "ImageMagick compare -metric RMSE on identical 260px crops, scaled to 0-255",
+ "rows": [
+  {
+   "intendedM": 8,
+   "actualM": null,
+   "rmse_0_255": 24.936,
+   "rmse_raw": "6408.52 (0.0977877)",
+   "on": "candle_after_8m_on.jpg",
+   "off": "candle_after_8m_off.jpg"
+  },
+  {
+   "intendedM": 20,
+   "actualM": null,
+   "rmse_0_255": 23.563,
+   "rmse_raw": "6055.7 (0.0924041)",
+   "on": "candle_after_20m_on.jpg",
+   "off": "candle_after_20m_off.jpg"
+  },
+  {
+   "intendedM": 30,
+   "actualM": null,
+   "rmse_0_255": 29.303,
+   "rmse_raw": "7530.96 (0.114915)",
+   "on": "candle_after_30m_on.jpg",
+   "off": "candle_after_30m_off.jpg"
+  },
+  {
+   "intendedM": 40,
+   "actualM": null,
+   "rmse_0_255": 47.844,
+   "rmse_raw": "12295.8 (0.187622)",
+   "on": "candle_after_40m_on.jpg",
+   "off": "candle_after_40m_off.jpg"
+  },
+  {
+   "intendedM": 46,
+   "actualM": null,
+   "rmse_0_255": 1.03,
+   "rmse_raw": "264.661 (0.00403847)",
+   "on": "candle_after_46m_on.jpg",
+   "off": "candle_after_46m_off.jpg"
+  },
+  {
+   "intendedM": 60,
+   "err": "mob off screen"
+  }
+ ],
+ "hostLoad": [
+  31.08,
+  32.86,
+  36.49
+ ]
+}
