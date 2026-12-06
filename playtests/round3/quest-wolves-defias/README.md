@@ -90,6 +90,23 @@ Shared-UI defect this evidence caught (owner: the dialogue/`src/ui.css` lane, no
 reward-choice labels are not width-constrained and run into each other at 1280×720 — the shot
 reads `Soft Fur-Line[Wolfskin Bracers]oes`.
 
+### Defias line — `bounty/` (sandbox `wow-l3d-wolves-g5`, HEAD build)
+
+`ok: true`, 0 console errors, provenance match, census gates all true, 4 screenshots.
+
+| Step | Proof |
+| --- | --- |
+| gate | Willem `offer: A Threat Within` → Accept → the real `E` on McBride (that *is* the objective) → his `Complete` → `a_threat_within: done` |
+| brotherhood | Willem's row `offer: Brotherhood of Thieves` (his offer text is the shipped canon line) → Accept → `active`; turn-in panel `360 XP` + **five Militia reward rows**, `Militia Dagger` clicked → `done` |
+| bounty | row `offer: Bounty on Garrick Padfoot` → Accept → `active`; objective `Garrick's Head` in the tracker |
+| the camp | `defias_04_garrick_gang.jpg` — *5 Garrick Padfoot* and *4 Defias Thug* nameplates legible at 1280×720 outside the door, barn + vineyard behind; the live census at the pose lists Garrick, his linked thug and this lane's two pickets at 18.5 m / 18.6 m |
+| the fight, in pieces | `door_pair: target_dead` 11.5 s (188 → 71 hp, i.e. Garrick + his one linked thug for 310 hp of pool at Level 5 — survivable, as `placement_math.cjs` predicts), then `picket_lane: target_dead` 8.8 s and `picket_east: target_dead` 8 s, each fought from a pose ≥ 12 m from the others |
+| the head | looted off Garrick's actual corpse through `E` + the loot tile: `head_loot[0].taken = ["1 Silver, 30 Copper", "Garrick's Head", "Red Burlap Bandana"]`, `head_by: real_loot_from_garrick_corpse`, **no `gm.addBag` anywhere in the run** |
+| turn-in | `defias_06_bounty_choice.jpg` — *Ready for turn-in*, `340 XP` + reputation, three reward rows (`Tapered Pants` clicked) → Complete → `bounty_garrick_padfoot: done`, head + dagger + 9 bandanas + 1 s 30 c in the bag, level 5 |
+
+`bandanas/` (`wow-l3d-wolves-b6`) carries the *count* half of that line: real thug kills, real
+bandana loots, the tracker at `Red Burlap Bandana: n/8`, and the video.
+
 ### Why the driver has a self-imposed deadline
 
 `tools/daytona/run_playtest.py` kills the scenario exec at **240 s**, and a killed driver writes

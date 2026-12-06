@@ -783,35 +783,35 @@ const EV = {
         // Level-4 volunteer in 9.1 s of game clock on the first bandana of an 8-bandana quest.
         // The pickets this lane added sit 17-19 m off the door fight for exactly that reason.
         const world = await page.evaluate(EV.mobs);
-        const alone = (t) => !t.packId && !world.some((o) => o.alive && o.id !== t.id && Math.hypot(o.x - t.x, o.z - t.z) < 12);
+        const alone = (t, world0) => { const W = world0 || world; return !t.packId && !W.some((o) => o.alive && o.id !== t.id && Math.hypot(o.x - t.x, o.z - t.z) < 12); };
         let list = (await page.evaluate(EV.thugsNear, { x: me.x, z: me.z }))
           .filter((t) => t.kind === 'defias_thug' && t.d < 70 && (PHASE === 'brotherhood' || vineyardOnly(t)));
-        const quiet = list.filter(alone);
-        if (!quiet.length) {
-          // nothing on the map can be killed alone right now: waiting a respawn beat is honest,
-          // charging a 5-mob clump with a Level-4 volunteer is what killed the b5 run.
-          result.hunt_style = (result.hunt_style || 'singly_pullable') + '→clump_only_break';
-          break;
-        }
-        result.hunt_style = result.hunt_style || 'singly_pullable';
-        list = quiet;
-        const alone2 = (t, world) => !t.packId && !world.some((o) => o.alive && o.id !== t.id && Math.hypot(o.x - t.x, o.z - t.z) < 12);
-        if (!list.length) {
-          const spots = [[99, 47.2], [125.2, 71.4], [78, 52], [70, 46]];
+        let quiet = list.filter(alone);
+        if (!list.length || !quiet.length) {
+          // Either nothing is in range from here (the run starts at the Abbey, and the nearest
+          // thug is 85 m away) or everything in range is a clump. Walk the known singly-pullable
+          // spots — this lane's two pickets first, then the vineyard edge — and re-list.
+          const spots = [[99, 47.2], [125.2, 71.4], [86, 47], [78, 52], [70, 46]];
           let moved = false;
           for (const [sx, sz] of spots) {
             await page.evaluate(EV.tp, { x: sx, z: sz, face: [78, 52] });
             await waitFrames(6, 6000);
             const w2 = await page.evaluate(EV.mobs);
             const l2 = (await page.evaluate(EV.thugsNear, { x: sx, z: sz }))
-              .filter((t) => t.kind === 'defias_thug' && t.d < 30
-                && (PHASE === 'brotherhood' || vineyardOnly(t))
-                && alone2(t, w2));
-            if (l2.length) { moved = true; break; }
+              .filter((t) => t.kind === 'defias_thug' && t.d < 34
+                && (PHASE === 'brotherhood' || vineyardOnly(t)) && alone(t, w2));
+            if (l2.length) { moved = true; result.hunt_style = 'walked_to_singly_pullable@' + sx + ',' + sz; break; }
           }
-          if (!moved) break;
+          if (!moved) {
+            // nothing on the map can be killed alone right now: standing down is honest, charging
+            // a 5-mob clump with a Level-4 volunteer is what killed the b5 run.
+            result.hunt_style = (result.hunt_style || 'no_range') + '→clump_only_break';
+            break;
+          }
           continue;
         }
+        result.hunt_style = result.hunt_style || 'singly_pullable';
+        list = quiet;
         const t = list[0];
         if (t.d > 24) { await page.evaluate(EV.tp, { x: t.x + 5, z: t.z + 5, face: [t.x, t.z] }); await waitFrames(6, 6000); }
         const f = await fight(t.id, { maxWallMs: 34000, reserveS: 60 });
