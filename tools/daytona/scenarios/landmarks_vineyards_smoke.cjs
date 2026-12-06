@@ -33,7 +33,10 @@ const path = require('path');
 const { execSync } = require('child_process');
 
 const URL_ = process.argv[2] || 'http://127.0.0.1:4173/?nosave=1';
-const OUT = process.argv[3] || '/app/artifacts';
+// /app exists only inside a Daytona sandbox; defaulting OUT there on a host would mkdir /app
+// just to write a file, so fall back to a repo-local path when there is no sandbox.
+const OUT = process.argv[3] || (fs.existsSync('/app') ? '/app/artifacts'
+  : path.join(process.cwd(), 'playtests', 'dev', 'smoke_driver_local'));
 fs.mkdirSync(OUT, { recursive: true });
 // the smoke's own budget: the exec cap is 240 s, so leave ~35 s for setup + artifacts
 const BUDGET_MS = Number(process.env.SMOKE_BUDGET_MS || 200000);
@@ -60,7 +63,17 @@ try {
 
 // ── (1) make the smoke's hard-coded playwright path resolve inside the sandbox ──
 let link = { ok: false, how: null, error: null };
+// If the absolute path already resolves (a host with playwright-core installed globally),
+// leave it ALONE: `ln -sfn X Y` where Y is an existing DIRECTORY does not fail, it drops a
+// nested symlink inside it — litter that looks like a working link. I found out by running
+// this file once on the host by accident; it created
+// /usr/local/lib/node_modules/playwright-core/playwright-core -> /app/node_modules/...
 try {
+  execSync('node -e "require(\'/usr/local/lib/node_modules/playwright-core/package.json\')"',
+    { encoding: 'utf8', timeout: 30000 });
+  link = { ok: true, how: 'already resolvable at the absolute host path; nothing created' };
+} catch (e) { /* genuinely absent: create the symlink below */ }
+if (!link.ok) try {
   const out = execSync('mkdir -p /usr/local/lib/node_modules '
     + '&& ln -sfn /app/node_modules/playwright-core /usr/local/lib/node_modules/playwright-core '
     + '&& node -e "console.log(require(\'/usr/local/lib/node_modules/playwright-core/package.json\').version)"',

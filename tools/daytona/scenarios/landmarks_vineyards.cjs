@@ -87,14 +87,17 @@ const HELPERS = () => {
       const root = g().scene; let grp = null;
       root.traverse((o) => { if (!grp && o.name === name) grp = o; });
       if (!grp) return { present: false, group: name };
-      let meshes = 0, visible = 0, tris = 0; const tags = [];
-      grp.traverse((o) => { if (o.isMesh) { meshes++; if (o.visible) visible++;
+      let meshes = 0, visible = 0, effVisible = 0, tris = 0; const tags = [];
+      // o.visible is the object's OWN flag: PropTable hides a whole loaded root by turning
+      // THAT off, so a mesh under it still reads visible===true. effVisible walks the chain.
+      const eff = (o) => { for (let n = o; n; n = n.parent) if (n.visible === false) return false; return true; };
+      grp.traverse((o) => { if (o.isMesh) { meshes++; if (o.visible) visible++; if (eff(o)) effVisible++;
         const geo = o.geometry; const idx = geo && geo.index ? geo.index.count
           : (geo && geo.attributes && geo.attributes.position ? geo.attributes.position.count : 0);
         tris += Math.floor(idx / 3); } });
       grp.children.forEach((c) => { if (c.userData && c.userData.landmark) tags.push(c.userData.landmark.tag); });
       return { present: true, group: name, children: grp.children.length, meshes, visibleMeshes: visible,
-        triangles: tris, placed: tags.length, tags: tags };
+        effectiveVisibleMeshes: effVisible, triangles: tris, placed: tags.length, tags: tags };
     } catch (e) { return { present: null, error: String(e) }; }
   };
   /** project each placed landmark of the family to screen space: is it IN the shot? */
@@ -312,7 +315,7 @@ const ROUND2_BASELINE = { perf_adaptive_idle: [4.3, 4.6], perf_locked: [4.1, 4.3
     await frames(6);
     const defaultTierRead = { url: q(''), quality: await page.evaluate(() => window.__quality()),
       family: await page.evaluate((n) => window.__groupStats(n), FAMILY),
-      note: 'the quality governor may step the tier down on SwiftShader; rows below minTier are SKIPPED, not hidden, so this row count is the honest "what a player sees" number' };
+      note: 'PropTable PLACES rows whose minTier <= the tier at world-build time and thereafter only flips VISIBILITY (visibleMeshes is each mesh\'s own flag; effectiveVisibleMeshes walks ancestors, so if the governor stepped below a row\'s minTier the row is still in the graph but effectively invisible). Nothing in this table is minTier:\'minimal\', so a machine pinned to minimal sees none of these ten props by design.' };
 
     // ── PASS 2: the pack OUT (?noland=1), same poses, plus the noise floor ──
     const phaseBefore = await boot(q('tier=full&noland=1'));
