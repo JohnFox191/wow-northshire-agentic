@@ -1,8 +1,8 @@
 {
-  "url": "http://127.0.0.1:4173/?nosave=1",
-  "when": "2026-12-05T23:59:26.150Z",
-  "pass": 81,
-  "fail": 6,
+  "url": "http://127.0.0.1:4173/?nosave=1&scale=0.5",
+  "when": "2026-12-06T00:03:44.551Z",
+  "pass": 84,
+  "fail": 3,
   "unmeasurable": 1,
   "total": 88,
   "admissible": 87,
@@ -133,7 +133,7 @@
       "unmeasurable": false,
       "state": "PASS",
       "reason": "",
-      "info": "{\"enabled\":true,\"muted\":false,\"ctx\":\"running\",\"bars\":1,\"music\":0.354,\"beds\":true,\"headless\":false,\"reverb\":true,\"ring\":true,\"pending\":0,\"gains\":{\"master\":0.765,\"music\":0.354,\"amb\":0.18,\"sfx\":0.9},\"lastCue\":\"boot\",\"cues\":{\"boot\":1}}"
+      "info": "{\"enabled\":true,\"muted\":false,\"ctx\":\"running\",\"bars\":1,\"music\":0.385,\"beds\":true,\"headless\":false,\"reverb\":true,\"ring\":true,\"pending\":0,\"gains\":{\"master\":0.765,\"music\":0.385,\"amb\":0.18,\"sfx\":0.9},\"lastCue\":\"boot\",\"cues\":{\"boot\":1}}"
     },
     {
       "name": "Deputy Willem exists",
@@ -286,7 +286,7 @@
       "unmeasurable": false,
       "state": "PASS",
       "reason": "",
-      "info": "Timber Wolf @28.1,-43.3"
+      "info": "Young Wolf @25.8,-35.8"
     },
     {
       "name": "click-to-target works",
@@ -295,7 +295,7 @@
       "unmeasurable": false,
       "state": "PASS",
       "reason": "",
-      "info": "Timber Wolf"
+      "info": "Young Wolf"
     },
     {
       "name": "target frame appears",
@@ -340,7 +340,7 @@
       "unmeasurable": false,
       "state": "PASS",
       "reason": "",
-      "info": "Young Wolf"
+      "info": "Kobold Vermin"
     },
     {
       "name": "mob killed (kills ≥ 1)",
@@ -349,7 +349,7 @@
       "unmeasurable": false,
       "state": "PASS",
       "reason": "",
-      "info": "{\"id\":\"young_wolf_34\",\"name\":\"Timber Wolf\",\"chase\":true,\"heroic\":true,\"corpse\":{\"id\":\"young_wolf_34\",\"x\":47,\"z\":-50.1}}"
+      "info": "{\"id\":\"young_wolf_32\",\"name\":\"Young Wolf\",\"chase\":false,\"heroic\":true,\"corpse\":{\"id\":\"young_wolf_32\",\"x\":25.8,\"z\":-35.8}}"
     },
     {
       "name": "XP awarded for the kill",
@@ -376,34 +376,34 @@
       "unmeasurable": false,
       "state": "PASS",
       "reason": "",
-      "info": "young_wolf_34"
+      "info": "young_wolf_32"
     },
     {
       "name": "clicking a corpse opens the loot window",
-      "ok": false,
-      "fail": true,
+      "ok": true,
+      "fail": false,
       "unmeasurable": false,
-      "state": "FAIL",
+      "state": "PASS",
       "reason": "",
       "info": ""
     },
     {
       "name": "loot window shows drops",
-      "ok": false,
-      "fail": true,
+      "ok": true,
+      "fail": false,
       "unmeasurable": false,
-      "state": "FAIL",
+      "state": "PASS",
       "reason": "",
-      "info": "0"
+      "info": "2"
     },
     {
       "name": "loot lands in the bag or purse",
-      "ok": false,
-      "fail": true,
+      "ok": true,
+      "fail": false,
       "unmeasurable": false,
-      "state": "FAIL",
+      "state": "PASS",
       "reason": "",
-      "info": "{\"bag\":[],\"money\":0}"
+      "info": "{\"bag\":[{\"item\":\"tough_wolf_meat\",\"count\":1}],\"money\":8}"
     },
     {
       "name": "loot window closes when emptied",
@@ -412,25 +412,25 @@
       "unmeasurable": false,
       "state": "PASS",
       "reason": "",
-      "info": "0"
+      "info": "2"
     },
     {
-      "name": "second kill for the E loot path",
-      "ok": false,
-      "fail": true,
+      "name": "E on a corpse opens the loot window",
+      "ok": true,
+      "fail": false,
       "unmeasurable": false,
-      "state": "FAIL",
+      "state": "PASS",
       "reason": "",
-      "info": "null"
+      "info": ""
     },
     {
       "name": "kills tracked",
-      "ok": false,
-      "fail": true,
+      "ok": true,
+      "fail": false,
       "unmeasurable": false,
-      "state": "FAIL",
+      "state": "PASS",
       "reason": "",
-      "info": "{\"kills\":1,\"crits\":1,\"damageDealt\":126,\"damageTaken\":104,\"questsDone\":1,\"mobsAlive\":43}"
+      "info": "{\"kills\":2,\"crits\":1,\"damageDealt\":154,\"damageTaken\":65,\"questsDone\":1,\"mobsAlive\":42}"
     },
     {
       "name": "bag bar mirrors six slots",
@@ -457,7 +457,7 @@
       "unmeasurable": false,
       "state": "PASS",
       "reason": "",
-      "info": "{\"bag\":[],\"bagFilled\":0}"
+      "info": "{\"bag\":[{\"item\":\"tough_wolf_meat\",\"count\":2}],\"bagFilled\":1}"
     },
     {
       "name": "harvest crates are placed in the vineyard",
@@ -470,10 +470,10 @@
     },
     {
       "name": "crate E answers with lore flavour",
-      "ok": false,
-      "fail": true,
+      "ok": true,
+      "fail": false,
       "unmeasurable": false,
-      "state": "FAIL",
+      "state": "PASS",
       "reason": "",
       "info": ""
     },
@@ -515,10 +515,10 @@
     },
     {
       "name": "L closes the quest log",
-      "ok": true,
-      "fail": false,
+      "ok": false,
+      "fail": true,
       "unmeasurable": false,
-      "state": "PASS",
+      "state": "FAIL",
       "reason": "",
       "info": ""
     },
@@ -682,7 +682,7 @@
       "unmeasurable": false,
       "state": "PASS",
       "reason": "",
-      "info": "{\"level\":2,\"xp\":30,\"xpNext\":750}"
+      "info": "{\"level\":2,\"xp\":80,\"xpNext\":750}"
     },
     {
       "name": "the bag really fills to its six general slots",
@@ -691,7 +691,7 @@
       "unmeasurable": false,
       "state": "PASS",
       "reason": "",
-      "info": "[\"kobold_scalp\",\"small_wooden_hammer\",\"outfitters_belt\",\"outfitters_boots\",\"outfitters_gloves\",\"soft_fur_lined_shoes\"]"
+      "info": "[\"tough_wolf_meat\",\"kobold_scalp\",\"small_wooden_hammer\",\"outfitters_belt\",\"outfitters_boots\",\"outfitters_gloves\"]"
     },
     {
       "name": "vendor trash is still refused at the cap, and the loss is announced (B35 keeps the cap)",
@@ -700,7 +700,7 @@
       "unmeasurable": false,
       "state": "PASS",
       "reason": "",
-      "info": "{\"before\":6,\"after\":6,\"refused\":true,\"announced\":true,\"chatTail\":\"ive loot: Outfitter's Boots.You receive loot: Outfitter's Gloves.You receive loot: Soft Fur-Lined Shoes.Your bags are full. 1 × Wolfskin Bracers could not be carried.Say:\"}"
+      "info": "{\"before\":6,\"after\":6,\"refused\":true,\"announced\":true,\"chatTail\":\".You receive loot: Outfitter's Gloves.Your bags are full. 1 × Soft Fur-Lined Shoes could not be carried.Your bags are full. 1 × Wolfskin Bracers could not be carried.Say:\"}"
     },
     {
       "name": "quest items still land into a full bag and complete their count (GAME-1 holds at 6/6)",
@@ -731,12 +731,12 @@
     },
     {
       "name": "the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)",
-      "ok": true,
-      "fail": false,
+      "ok": false,
+      "fail": true,
       "unmeasurable": false,
-      "state": "PASS",
+      "state": "FAIL",
       "reason": "",
-      "info": "{\"pre\":true,\"afterFirstPress\":false,\"afterSecondPress\":true,\"gcdAtFirstPress\":0.98,\"gcdAtSecondPress\":0.88,\"gcdWasLive\":true,\"key\":\"Digit6\",\"keyResolvedFromTable\":true}"
+      "info": "{\"pre\":true,\"afterFirstPress\":false,\"afterSecondPress\":false,\"gcdAtFirstPress\":1.3,\"gcdAtSecondPress\":1.2,\"gcdWasLive\":true,\"key\":\"Digit6\",\"keyResolvedFromTable\":true}"
     },
     {
       "name": "combat exposes a live swing/GCD clock inside the 1.5 s GCD ceiling",
@@ -745,16 +745,16 @@
       "unmeasurable": false,
       "state": "PASS",
       "reason": "",
-      "info": "{\"auto\":true,\"gcd\":0.78,\"swingIn\":1.8,\"heroic\":false,\"charges\":1}"
+      "info": "{\"auto\":false,\"gcd\":1.2,\"swingIn\":2,\"heroic\":false,\"charges\":1}"
     },
     {
       "name": "auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)",
-      "ok": true,
-      "fail": false,
+      "ok": false,
+      "fail": true,
       "unmeasurable": false,
-      "state": "PASS",
+      "state": "FAIL",
       "reason": "",
-      "info": "{\"auto\":true,\"gcd\":0.78,\"swingIn\":1.8,\"heroic\":false,\"charges\":1}"
+      "info": "{\"auto\":false,\"gcd\":1.2,\"swingIn\":2,\"heroic\":false,\"charges\":1}"
     },
     {
       "name": "a cue barrage incl. an unknown name never throws and the audio snapshot still answers",
@@ -781,7 +781,7 @@
       "unmeasurable": true,
       "state": "UNMEASURABLE",
       "reason": "UNMEASURABLE (host): pass FPS_ADMISSIBLE=1 / --fps-admissible in a low-load sandbox to adjudicate",
-      "info": "9 fps (recorded, not adjudicated)"
+      "info": "60 fps (recorded, not adjudicated)"
     },
     {
       "name": "mobs persist (nothing exploded)",
@@ -790,7 +790,7 @@
       "unmeasurable": false,
       "state": "PASS",
       "reason": "",
-      "info": "33"
+      "info": "32"
     },
     {
       "name": "zone label follows the player into a documented sub-zone",

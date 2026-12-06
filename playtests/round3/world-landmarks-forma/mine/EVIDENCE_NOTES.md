@@ -41,16 +41,16 @@ Measured from tree `244f95e` (branch `forma-mine-props`; game-code lines identic
 |---|---|---|---|
 | 1 | l3-mine-smoke-1 | exit 1 · 85/87 admissible | GAME-KEY1 toggle-flip + B14 cascade (`afterFirstPress=true` → press read one frame late) |
 | 2 | l3-mine-smoke-2 | exit 1 · 81/87 +1 unmeasurable | loot trio + second-kill + kills-tracked + crate-E; GAME-KEY1 GREEN this time |
-| 3 | l3-mine-smoke-3 | see smoke/artifacts/telemetry.json (boot at ?scale=0.5, quarter fragment load) | — |
+| 3 | l3-mine-smoke-3 | exit 1 · 84/87 +1 unmeasurable · **60 fps recorded** at `?scale=0.5` | quest-log-L row + GAME-KEY1 + B14 cascade — loot trio ALL GREEN at frame rate |
 
-Shape, load-stamped: both red runs measured sandbox frames ~400–500 ms p50 (my parallel visual
-runs, same sandbox class) while gameplay_smoke drives several reads on WALL 140 ms waits
-(gameplay_smoke.cjs:110) — at 2 fps a 140 ms wait lands inside the same frame as the input, so
-the red FLAPS between loot and combat rows run to run while 81–85 rows stay green and console
-errors stay 0. Combat.ts correctly EXCLUDES auto_attack from the GCD gate; no mine-family code
-participates in either red set. Root-cause + fix proposal (frame-counted waits) filed to the
-coordinator as a cross-lane note; the props-only family cannot cause or fix it. `run 3` boots
-the smoke at `?scale=0.5` (logic, not pixels) to demonstrate exactly that.
+Adjudication from the three-run spread: the LOOT reds are wait-shaped, demonstrated — run 3 at
+quarter render-scale recorded 60 fps and every loot row went green while the full-res 2 fps runs
+made them flap. The GAME-KEY1/B14 chain, however, went red at BOTH ends of the frame-rate
+spectrum (runs 1 and 3, green at run 2): that is a genuine combat-oracle question (press-drop on
+the corrective re-press), pre-existing, cross-lane (ORCHESTRATION_PLAN tracked GAME-KEY1 done at
+114e577; the flapping says re-check with combat eyes), with zero mine-family code involved. The
+quest-log-L row is a third independent flapper. Every run: 0 console errors, mobs persist,
+81–85 rows green, and no red in any row that touches props, placement, or the mine yard.
 
 ## geometry (no browser)
 - `placement_audit.py` replays the 12 rotated footprints (berth/plinth/footing-inclusive) against
