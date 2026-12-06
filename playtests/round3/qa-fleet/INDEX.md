@@ -77,6 +77,21 @@ aimed where the corpse *was* while the camera lerped) and will report raw first-
 corrective-press numbers separately; if fleet and lane numbers still disagree post-correction,
 **the fleet number governs the merge decision** — agreed by the owner in writing.
 
+**CENTRE-MODE ADJUDICATION RESULT (zones stage A, telemetry-backed, served-asserted):**
+pre-fix `0bb2929`/`746313f` **CONFIRMED** — the game's own `Combat.pick` answers `{type:"self"}`
+AT the corpse pixel and the real click goes SILENT at all centre poses (B38 root cause proven by
+per-pixel read-back, not inference). Post-fix `58cec99`: **2.9 m OPENED (router reads the corpse —
+the fix lands at close range) but 4.5 m still self+SILENT — a RESIDUAL RANGE BAND.** The loot
+lane's merge decision consumes this as-is: `2733e37` is a partial closure at the pixel level,
+and the residual band is exactly the aim-position-dependent family the ccaf 81/87 trio kept
+touching. Zones wave 3 (v3.3, rule-18-full) carries any follow-up probes at the 4.5 m pose.
+Same stage-A bank: **gate-(b) on-arm @`ee5dd7247`** drew `floaters_seen=3` (pool 40, idle
+`f-slot` — corrected instrument), off-arm pool **not built at all** — `?text=off` proves itself
+structurally (layer absent, instrument prints UNREADABLE-by-design, and that absence IS the
+off-arm proof). **B14/GAME-KEY1 settled on quiet hosts:** `autoAttack=true` at spawn every row;
+15-click sweep @`0bb2929` with real combat engaged = **15/0/0 GATE PASS**, retiring the
+`f658ba7` zero-damage framing as predicted by the auto-attack switch fix.
+
 ### Gate (b) tracking — combat lane head moved twice during adjudication (`ee5dd72` → `ba65e55` → **`d0ded94` = single candidate**)
 
 **Candidate announced and fleet-verified 2026-12-06:** owner merged the anchor fix and declared
