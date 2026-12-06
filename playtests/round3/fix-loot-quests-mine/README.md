@@ -34,9 +34,11 @@ measures anything (bundle named from the served HTML + sha256 against its own `d
 
 | File | Proves | Artifact under test | Host load | Status |
 |---|---|---|---|---|
-| `corpse_clicks_before_fair.json` | the pre-fix click sweep on the same harness as the after-arm | `index-Dhqc5WkB.js` / `9c9f845` | 42.8 / 50.4 / 69.5 | measured |
-| `corpse_clicks_after.json` | the post-fix click sweep | `index-IdBvV_YL.js` / `1858597` | 40.1 / 46.7 / 59.8 | measured |
-| `corpse_clicks_before_main.json` | first pre-fix attempt, before the fair-setup rework | main | — | dated, superseded by `_before_fair` |
+| `corpse_clicks_before_final.json` | **primary A/B, pre-fix arm**, on the guarded harness | `index-Dhqc5WkB.js` / `9c9f845` | 33.2 / 32.4 / 41.8 | measured |
+| `corpse_clicks_after_final.json` | **primary A/B, fixed arm**, same harness bytes (md5 `da2cd7d4…`) | `index-IdBvV_YL.js` / `1858597` | 39.7 / 36.1 / 39.3 | measured |
+| `corpse_clicks_after_v3.json` | the same poses with the press-frame cursor read + `hero-moved` refusal | `1858597` | — | **PENDING** (queued) |
+| `corpse_clicks_before_fair.json` / `corpse_clicks_after.json` | the same pair one harness revision earlier — kept because two runs of the same artifact agreeing is the honest variance statement | `9c9f845` / `1858597` | 42.8→50.4 / 40.1→46.7 | measured, dated |
+| `corpse_clicks_before_main.json` | first pre-fix attempt, before the fair-setup rework | main | — | dated, superseded |
 | `archive_{before_fair,after}_54f8c2e.json` | the same sweeps one commit earlier | `54f8c2e` | — | dated, kept for the delta |
 | `quest_gate_before.json` / `quest_gate_after.json` | the B premise, both arms | `9c9f845` / `1858597` | — | measured, identical verdicts |
 | `mine/walk_{before,after,after_merged}.json` + 3 `.mp4` (< 1.7 MB each) | C: traced walk, mouth geometry, 9/9 assertions | see file | 37 | measured |
@@ -63,52 +65,65 @@ no message at all (the click path had no reach test), so shipping 4.2 would have
 with better manners. The 5-yard number is canon recall, not a quoted line: there is no `[V]` cite for
 it in this repo.
 
-**The pair, same harness, two artifacts.** Presses are classified by what the screen did, not by what
-the tool hoped:
+**The pair on the guarded harness — the primary A/B.** Same file byte-for-byte on both arms
+(`md5 da2cd7d437d9eb129fd6b2e1c80c2ad6`, copied into the pinned pre-fix worktree rather than
+duplicated-and-drifted), 16 open-phase attempts each, both arms refusing a press whose setup moved:
 
-| | pre-fix `9c9f845` | post-fix `1858597` |
+| | pre-fix `9c9f845` (load 33.2/32.4/41.8) | fixed `1858597` (load 39.7/36.1/39.3) |
 |---|---|---|
-| scored presses | 40 | 45 |
-| opened | 8 | 25 |
-| answered (attacked / spoke) | 11 — of which **8 bandaged the hero**, i.e. the bug itself | 3 — all attacks on a live packmate, **0 bandages** |
-| silent | 7 | 5 |
-| refused (void) | 14 (all: hero dead) | 12 (11 hero dead, 1 pointer on HUD) |
-| **open phase** (the ticket's first-click bar) | 2/16 opens, 5 silent, 8 self-bandages, 12.5 % first-attempt | **11/16 opens, 0 silent, 0 self-bandages**, 3 answered attacks, 68.8 % first-attempt |
+| scored presses | 46 | 45 |
+| opened | 11 | 26 |
+| **open phase** (the ticket's bar) | 16 presses → **1 open, 3 silent, 7 bandaged the hero**, 6 taken by a live mob, 6.3 % first-attempt | 16 presses → **12 opens, 0 silent, 0 self-bandages**, 4 taken by a live mob, **75 % first-attempt** |
+| self-bandages across all phases | 13 — the bug, counted | **0** |
+| silent overall | 5 | 2 |
+| refused (void) | 13 hero-died-mid-press + 2 `setup-lost:respawned` | 13 hero-died-mid-press |
 
-The number that closes the ticket is the last row: on the fixed build the open phase contains **no
-silent press at all**, and the press that used to heal the hero instead attacks something or says a
-sentence.
+The earlier pair (`corpse_clicks_before_fair.json` / `corpse_clicks_after.json`, load 42.8→40.1) said
+the same thing at a different moment on the same artifact — 2/16 opens with 5 silences and 8
+self-bandages pre-fix; 11/16 opens with 0 silences post-fix — and both runs are kept, because the
+agreement of two runs of the same artifact is the only honest statement of variance in a camp that
+kills the hero while you are measuring him.
 
-**The 5 remaining silences, each with its read-back.** All five are `pick == null` (or `self` after
-the hero moved) at the silent frame — nothing was under the cursor when the button went down — and the
-corrective loop then reports the id it had been aiming at as `{"type":"mob", "dist":20.93}`. A mob
-record in this game is a **respawn slot**: killing it produces the corpse you see, and the timer
-revives the body somewhere else. Between the projection and the press the body left, so the press hit
-empty ground and the attempt measured a timer.
+One row of the pre-fix arm is worth reading twice: `outrange-6.5m` scored **4 presses, 4 opens, 0
+silent on the pre-fix build**. A corpse 6.5 m away — nearly two yards outside Classic's interact line —
+just opened. That is why `LOOT_REACH` ended at 4.6 m rather than the 4.2 m I first shipped: the old
+click path had no reach test at all, so any smaller number would have been a regression with better
+manners.
 
-| row | id | dist at press | pick at silent frame |
-|---|---|---|---|
-| `outrange-6.5m` | kobold_laborer_23 | 6.50 | null |
-| `inrange-4.5m` | kobold_laborer_23 | 6.54 (drifted) | self / player |
-| `bracket-4.5m` | kobold_worker_20 | 4.50 | null |
-| `bracket-5m` | kobold_worker_20 | 5.00 | null |
-| `empty-corpse` | kobold_vermin_2 | 2.90 | null |
+**The 2 remaining silences on the fixed build, each root-caused.** Neither is in the open phase.
 
-That is why `r3loot_clicks.cjs` now refuses rather than presses: before the button goes down it calms
-the camp (unless the phase deliberately wants a fight) and re-asserts that the thing aimed at is still
-`!alive && !vanished && unmoved`, with the hero alive. If not, the row is a named `voidReason`:
-`respawned` / `vanished` / `corpse-moved` / `hero-died-mid-press`. Consequence to expect when reading
-the queued re-run: the void count grows and the open-phase denominator shrinks, because refusal is now
-honest at the far poses. The QA fleet adopted this as rule 18's second refusal class (entities), so it
-is a repo rule and not just this sweep's habit.
+| row | what the read-backs say | mechanism |
+|---|---|---|
+| `outrange-6.5m` kobold_vermin_2 | guard passed (`alive:false, vanished:false, looted:false, movedFromAim:0, dist:6.5`), read-back `corpse @6.5 m`, press → nothing, charges 2→2, hp 144→109, and the pixel six seconds later resolves to a **live packmate at 2.03 m** | the packmate interposed itself between the read-back and the press; the ray then hit empty ground, and `handleClicks` answers an empty-ground click by clearing the target (`Combat.ts:318`) — which is Classic, and which my classifier cannot see because there is no sound, text, or window |
+| `bracket-4.7m` kobold_worker_18 | `playerDistAtPress: 118.93`, `looted: true`, read-back `corpse @118.93 m` | the hero had died, the harness had used the game's own Release Spirit, and **Release Spirit is a transfer** — it put him at the graveyard 119 m away. The pose was gone and the press measured nothing |
 
-**The 5-yard line, bracketed.** `bracket-4.4m` opened 2/2 as prophesied. `bracket-4.7m`'s single
-attempt opened — correctly, because the hero had moved to 1.97 m, and the bracket's *intended*
-distance is not the measured one. `4.5` and `5.0` produced the two `pick == null` rows above. So the
-line itself is not yet demonstrated by the sweep, and this lane does not claim it is: the claim lives
-in `empty_loot_{before,after}.json` (PENDING), which tests out-of-reach in all three corpse states
-with a living hero and a calmed camp and expects `You are too far away.` on every path. If those rows
-show a window where words belong, the too-far path is broken and §3 gets rewritten.
+Neither mechanism is the ticket, and the harness now refuses both instead of scoring them: v3 reads
+what the router says is under the cursor **at the press frame** (not six seconds later), and a hero who
+is more than 1 m from where the setup put him is a named `hero-moved` refusal. v3 is deliberately a
+separate, later instrument (`corpse_clicks_after_v3.json`, PENDING) rather than an edit under the
+feet of the pair above and the fleet's prophecy rows, all of which are measured with v2's definition of
+`silent`. If a v3 row keeps `corpseUnderCursorAtPress: true` — the corpse under the cursor, the press
+happened, the world said nothing — that is the defect and it gets no softening.
+
+**Why a body can vanish mid-pose, and why that is not the ticket.** A mob record in this game is a
+**respawn slot**: killing one produces the corpse the player sees, and the same slot later revives the
+body somewhere else. The textbook witness came from an earlier revision of the harness, which took a
+read-back of `{"type":"corpse","id":"kobold_worker_20","dist":4.5}`, pressed, measured nothing, and
+then re-projected the same id a second later to get `{"type":"mob","id":"kobold_worker_20",
+"dist":20.93}` — the slot had revived and walked 21 m in the interval. The projection was true and the
+press was stale, so the attempt measured a respawn timer and reported it as a silent drop. Three of the
+five silences in the pre-guard run were that shape, and two of them had a second confound stacked on
+it: standing motionless at 6.5 m inside a kobold camp is a way to die, not a way to measure a click.
+The harness therefore calms the camp before every press unless the phase deliberately wants a fight,
+and re-asserts `!alive && !vanished && unmoved` (plus a living hero who has not been moved) with the
+button about to go down. The QA fleet adopted this as rule 18's second refusal class — **entities** —
+so it is a repo rule now, and their click-level closure table is structurally immune to it.
+
+**The 5-yard line is still not demonstrated by this sweep, and this lane does not claim it is.** On
+the fixed build, out-of-range presses were 1 silent and 3 refused; **0 spoke the words**. The claim
+lives in `empty_loot_{before,after}.json` (PENDING), which tests out-of-reach in all three corpse
+states with a living hero and a calmed camp and expects `You are too far away.` on every path. If those
+rows show a window where words belong, the too-far path is broken and §3 gets rewritten.
 
 ## 4. B — the quest gate, and the ladder
 
