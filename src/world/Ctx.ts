@@ -63,6 +63,35 @@ export class Ctx {
     if (!this.flickers.some((f) => f.mat === m)) this.flickers.push({ mat: m, base, amp, spd });
   }
 
+  /**
+   * Point lights that only matter when the hero is standing in the structure that owns them.
+   * three.js sizes EVERY material's light loop by the number of lights VISIBLE in the scene, so a
+   * lantern at a mine 100 m from the camera is still paid for at every pixel of Northshire — the
+   * measured cost of four mine lanterns at the Abbey pose was +133.5 ms/frame at identical pixels
+   * (playtests/round3/qa-fleet/loot3arm: B-vs-C at equal 0.92 Mpix, geometry ruled out at +1.7k
+   * tris/+2 draws). A set therefore flips as ONE decision, because changing the light count makes
+   * the next-drawn materials recompile: one hitch when the hero crosses the boundary, not four.
+   */
+  readonly lightSets: { lights: THREE.PointLight[]; x: number; z: number; r: number }[] = [];
+
+  /** see `lightSets`: one anchor, one radius, all the lights in the set flip together */
+  registerGatedLights(lights: THREE.PointLight[], x: number, z: number, r: number): void {
+    if (lights.length) this.lightSets.push({ lights, x, z, r });
+  }
+
+  /**
+   * Cost where the light is. Called by World.update with the hero's position every frame, OUTSIDE
+   * the lowFx branch like the campfire pools (CampGlow gates its pools at 46 m) and the falls foam
+   * already do — if this stopped running on low settings a player walking into the mine would find
+   * their lanterns stuck off, which is a defect dressed as a saving.
+   */
+  gateLights(px: number, pz: number): void {
+    for (const s of this.lightSets) {
+      const near = Math.hypot(px - s.x, pz - s.z) < s.r;
+      for (const l of s.lights) if (l.visible !== near) l.visible = near;
+    }
+  }
+
   /** advance cloth + flame animation (called by World.update) */
   animate(dt: number, now: number): void {
     this.time = now;

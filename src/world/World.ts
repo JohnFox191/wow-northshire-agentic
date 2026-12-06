@@ -338,6 +338,10 @@ export class World implements System {
     // W1: campfire pools flicker and gate on distance (cheap: 6 items, only near ones touch a material)
     const gp = this.game.player?.position;
     this.campGlow.animate(dt, now, gp ? gp.x : 0, gp ? gp.z : 0);
+    // Same idea as the campfire pools and the foam, but for lights: three.js builds every material's
+    // light loop from the lights VISIBLE in the scene, so the mine's four lanterns are paid for at
+    // the Abbey until the hero is close enough to see them (measured: +133.5 ms/frame at equal px).
+    this.ctx.gateLights(gp ? gp.x : 0, gp ? gp.z : 0);
     // Sway/banner/flame animation is the governor's first thing to go: on lowFx we stop
     // advancing the shared wind uniform (GPU trig on every foliage vertex) AND skip the
     // per-frame banner vertex-waves + flicker (CPU, incl. a per-mesh computeBoundingSphere).

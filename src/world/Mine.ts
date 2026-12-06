@@ -474,7 +474,24 @@ export function buildMine(ctx: Ctx, mats: Mats): THREE.Group {
   }
 
   // ---- interior: bent drifting corridor from the portal down to the chamber -------------
-  g.add(buildTunnel(ctx, mats, caveRock, inn.x, inn.z));
+  const tunnel = buildTunnel(ctx, mats, caveRock, inn.x, inn.z);
+  g.add(tunnel);
+
+  // The drift + chamber lanterns are the only point lights the mine owns, and their `distance`
+  // falloff means they never illuminate anything outside the rock — but falloff does NOT make them
+  // free elsewhere: three.js compiles the light loop from the lights VISIBLE in the scene, so the
+  // Abbey paid ~+133 ms/frame at identical pixels for them (qa-fleet loot3arm, B-vs-C). They are
+  // therefore switched off until the hero is within one long walk of the mouth: the footprint radius
+  // is the portal→chamber span plus 20 m, so the whole interior and the spoil apron are lit, and the
+  // first frame the hero is further than that the light count drops back to what main ships.
+  const lanterns = (tunnel.userData.mineLanterns ?? []) as THREE.PointLight[];
+  const span = Math.hypot(inn.x - PORTAL_X, inn.z - PORTAL_Z);
+  ctx.registerGatedLights(
+    lanterns,
+    (PORTAL_X + inn.x) / 2,
+    (PORTAL_Z + inn.z) / 2,
+    span / 2 + 20,
+  );
 
   g.add(k.build('mine'));
   return g;
@@ -509,13 +526,18 @@ function flickerLight(ctx: Ctx, light: THREE.PointLight, intensity: number, amp:
   ctx.registerFlicker(driver as unknown as THREE.Material, 1, amp, spd);
 }
 
-/** Warm lantern light that actually lands on the rock (unlit glow quads alone read as painted
- *  cards). Four lights total, radius-limited so nothing outside the mine sees them: two down
- *  the drift, two in the stope. The Abbey is 100 m away and beyond every `distance`. */
+/** Warm lantern light that actually lands on the rock (unlit glow cards alone read as painted
+ *  cards). Four lights total: two down the drift, two in the stope. Their `distance` falloff means
+ *  nothing outside the rock is lit — which is NOT the same as nothing outside the rock pays for
+ *  them, see Ctx.gateLights; the falloff is a per-fragment term, the light COUNT is the per-pixel
+ *  shader term. So every lantern built here is also registered to the mine's footprint gate. */
 function lanternLight(ctx: Ctx, g: THREE.Group, x: number, y: number, z: number, intensity: number, dist: number, spd: number): void {
   const l = new THREE.PointLight(0xffb066, intensity, dist, 2);
   l.position.set(x, y, z);
   g.add(l);
+  // remembered so buildMine can gate the whole set on the hero's distance (Ctx.gateLights)
+  const bag = (g.userData.mineLanterns ??= [] as THREE.PointLight[]);
+  bag.push(l);
   flickerLight(ctx, l, intensity, 0.17, spd);
 }
 
