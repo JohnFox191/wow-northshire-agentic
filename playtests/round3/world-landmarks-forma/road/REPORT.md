@@ -396,3 +396,105 @@ three launches of this pass died on that (`invalid choice`, before any sandbox w
 `node /app/scenario.cjs <url> /app/artifacts` with no environment at all, which attempts 7 and 8
 confirm from inside the sandbox (`env_as_seen: {"ROAD_SMOKE_SCALE": "<unset>", …}`). Two lanes, two
 independent reports of the same no-op.
+
+---
+
+## 13. Final tip: main carried my own superseded rows, and closing out on the merged tree
+
+### 13a. The integration error that this fixes, stated plainly
+
+After my first evidence commit (`371f2b6`) was **absorbed into `origin/main`**, I rebased my branch
+onto the advanced lane and force-pushed. That orphans nothing in git's object store but it does
+something worse for a prop table: **`origin/main` and the lane both went on carrying the superseded
+positions** — row 14 at `96.40,48.93` and row 15 at `102.23,50.35`/`46.85` — which are exactly the
+sites measured at **−3.46 m inside the re-placed `garrick_shack`** and **−1.89 m inside the
+re-placed `harvest_barrels`**. Verified from the refs, not inferred:
+`git show origin/main:src/world/landmarks/RoadMarkers.ts` prints the old coordinates; so does the
+lane's copy. A merged main therefore ships two road props standing inside another family's props
+until my branch lands.
+
+Fix applied forward rather than left as somebody else's merge conflict: rebase onto
+`origin/world-landmarks-forma` (`a60b38a`), then `git merge origin/main`, taking my side **only** for
+the paths this lane owns. Result:
+
+```
+$ git merge-tree --write-tree origin/main HEAD
+740161b35790f59fb411496631bb37ee8e941c4e            exit 0   (main is now an ancestor of HEAD)
+```
+
+Process lesson, recorded where I will read it again: once a branch tip has been merged anywhere,
+stop rewriting it — merge the integrating branch *into* yours so the merged content is never
+behind your fix.
+
+### 13b. Re-audit on the merged tree
+
+`World.ts` changed under the merge (perf lane: cullable cells, LOD) and main moved vineyard crates,
+so the audit ran again against the merged tree. **0 rule failures**, and every worst-case margin is
+unchanged: road `+0 m` past the applied bar (`+0.25 m` past the 3 m rule), water `+10.38 m`,
+occupancy `+0.70 m`, sibling gap `+0.09 m`, solid-structure gap `+1.51 m`, live relief `0.121 m`,
+structure lift `0.005 m`, `|placed y − groundHeight| 0.004 m`. Tags regenerated from that audit
+(nothing moved: the file is byte-identical to the pre-merge retagged version). This run also
+confirmed the occupancy set is *complete*: `grep -rl "url: '" src/` finds standing-prop tables only
+in `src/world/landmarks/*` and `src/world/FormaProps.ts`, both of which the audit loads with
+per-family load counts.
+
+### 13c. Fleet blocker found on the way: the shared Daytona runner does not compile
+
+`python3 -m py_compile tools/daytona/run_playtest.py` fails at the merged tip
+(`IndentationError: … line 421`) because commit **`9c9fc0d`** ("replay(combat-feel-abilities):
+revert-of-revert lands the numbers/gear/juice merge…") committed the file **with two unresolved
+conflict blocks** (markers at 421/442/450 and 486/514/521, far side labelled
+`origin/combat-feel-abilities`). Every Daytona launch dies before creating a sandbox — my first two
+attempts on this tip produced no sandbox and no artifacts, and the trace is the runner's own
+`IndentationError`. That blocks *every* lane's cloud evidence, not just this one.
+
+Excerpt of both blocks from the committed file: `probes/RUNNER_BREAKAGE_excerpt.txt`. The file is not
+mine, so I did not "fix" it in the branch: I applied the mechanical resolution (keep the HEAD side,
+which is a strict superset — it threads `--scenario-env`, exports `BUILD_SHA` host-side, and makes
+the scenario timeout configurable and non-fatal) to a copy at `/tmp/opencode/runner_fix/` and ran
+from that. Both run summaries carry `"build_sha": "bbdc82e"`, which only the repaired version can
+produce, so the artifacts themselves record which runner made them.
+
+Two of my own open findings closed as a side effect, both disclosed rather than quietly reused:
+`--scenario-env` **is** fixed on the lane (`13575c1`), so §11e's "still dead" is true of `b4d65d1`
+and not of this tip; and with `BUILD_SHA` exported, `window.__northshire.build` reads **`bbdc82e`**
+instead of `unknown` — the hole the vineyards family flagged is closed for my runs.
+
+### 13d. Evidence on the reported tip (`bbdc82e`), one sandbox each, both deleted in `finally`
+
+`l3-road-visual-8` — `ok: true`, page-reported build `0.1.0-ci1 / bbdc82e`, served
+`index-DYcofL3H.js` sha256 `82780cc2c8c792a4…`, `served_matches_sandbox_dist: VERIFIED`, and that
+hash **equals the bundle my own `npm run build` produced on the same commit**, so host and sandbox
+builds are now byte-joined, not merely name-matched.
+
+| | value |
+|---|---|
+| placement | 17/17 rows placed, 17/17 visible, matched by world position, `audit_error: null` |
+| grounding | worst `|placed y − ctx.y|` **0.000 m**, worst live relief **0.121 m**, 10 400 tris, 82 draws |
+| tiers | 7 `low` + 10 `full`, `any_minimal_rows: false`, 17 expected / 17 placed at `full` |
+| A/B (hour 13, both halves) | `vineyard_fence_row14` **0.043248** (mean 0.29738 → 0.29129, std 0.12787 → 0.12863) · `crossroads_signpost` **0.017924** (0.35590 → 0.35582, std 0.14944 → 0.14949) · `farm_west` **0.024429** (0.31837 → 0.31860, std 0.13089 → 0.13148) |
+| frame cost | pack ON 2.1 fps vs zero-landmark baseline 2.1 fps at the identical pose/tier/hour → **0.1 %**, i.e. nothing; the 10 fps bar remains unmeasurable in SwiftShader |
+| console | 0 errors |
+
+`l3-road-smoke-9` — the repo's real `tools/gameplay_smoke.cjs`, **first genuine full-resolution
+run** (`env_as_seen: {"ROAD_SMOKE_SCALE": "none", …}`, `scale: "full resolution"`), and the merged
+suite now has **92** rows: **91 pass / 1 fail / 0 UNMEASURABLE / 0 console errors**.
+
+The single red is not mine and not my rows: *no sight-aggro mob stands within a same-kind neighbour
+sight + melee*, payload `{seamPresent: true, sightAggroKinds: ["defias_thug","garrick_padfoot"],
+testedPairs: 8, chainProne: [{id: "defias_thug_39", …}]}` — mob picket spacing owned by the content
+lane (`c468d87` spaced those pickets to 18.6/17.2 m). **The `auto_attack` pair passed here.**
+
+### 13e. The flake: my diagnosis was directionally right and the fleet already had the mechanism
+
+I escalated "one Digit6 press per fight is swallowed, root cause in the press path not the GCD
+gate". Lane commit **`e7863af`** had already measured it harder than I did: `gm.keys()`-resolved
+presses do reach `Combat.ts:613` (which returns for `auto_attack` **before** any cooldown gate),
+while `press_style_probe.cjs` shows the real mechanism — playwright's `keyboard.press()` is a
+down+up inside ~20 ms, the game polls keys **once per frame** (250 ms median, worst 933 ms on this
+host), and **5 of 10 such presses never arrive**, while holding the key one frame longer lands
+10 of 10. That is a harness stimulus-duration defect, which also explains why this family's
+`scale=0.5` boots changed the failure profile and why attempt 9 at full resolution went green on
+those two rows. My four red attempts are therefore *confirmations* of a named fleet defect, not a
+new finding, and the remaining fix belongs to the harness (hold the key ≥ 1 frame), not to
+`Combat.ts` and not to any prop table.

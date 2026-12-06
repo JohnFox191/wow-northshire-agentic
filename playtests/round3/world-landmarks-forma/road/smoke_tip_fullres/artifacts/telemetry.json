@@ -1,0 +1,61 @@
+{
+  "ts": "2026-12-06T01:20:00.843Z",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "smoke_url": "http://127.0.0.1:4173/?nosave=1&tier=low&hour=13",
+  "scenario": "landmarks_road_smoke",
+  "ok": false,
+  "exit_code": 1,
+  "timed_out": false,
+  "deadline_ms": 220000,
+  "wall_s": 215.8,
+  "cmd": "node /app/tools/gameplay_smoke.cjs http://127.0.0.1:4173/?nosave=1&tier=low&hour=13",
+  "playwright_core_shim": "already-present",
+  "smoke_boot_params": {
+    "tier": "low",
+    "hour": "13",
+    "scale": "full resolution",
+    "flag": "--fps-admissible",
+    "env_as_seen": {
+      "ROAD_SMOKE_SCALE": "none",
+      "ROAD_SMOKE_FPS_ADMISSIBLE": "1"
+    },
+    "why": "lane seams for software rendering: scale=0.5 keeps the harness wait seam honest at SwiftShader frame rates; --fps-admissible lets the FPS row be adjudicated on an exclusive sandbox"
+  },
+  "load_at_start": "7.47 13.69 17.07",
+  "load_at_end": "7.47 13.69 17.07",
+  "artifacts_copied": [
+    "smoke.json",
+    "3b_1_boot.jpg",
+    "3b_2_world.jpg",
+    "3b_3_dialogue.jpg",
+    "3b_3b_turnin.jpg",
+    "3b_4_combat.jpg",
+    "3b_5_loot.jpg",
+    "3b_6_death.jpg",
+    "3b_7_questlog.jpg",
+    "3b_8_bigmap.jpg",
+    "3b_9_hud.jpg"
+  ],
+  "counts": {
+    "json_found": true,
+    "pass": 91,
+    "fail": 1,
+    "unmeasurable": 0,
+    "total": 92,
+    "admissible": 92,
+    "console_errors": 0,
+    "build_as_reported_by_smoke": {
+      "sha": "unlabelled",
+      "buildClass": "daytona in-sandbox (road lane)"
+    },
+    "failed_rows": [
+      "no sight-aggro mob stands within a same-kind neighbour sight + melee radius (P1 spacing)"
+    ],
+    "unmeasurable_rows": [],
+    "summary_line": "91/92 ADMISSIBLE checks passed · 0 UNMEASURABLE · 0 console errors",
+    "failed_line": "FAILED: no sight-aggro mob stands within a same-kind neighbour sight + melee radius (P1 spacing)",
+    "unmeasurable_line": null,
+    "harness_error": false
+  },
+  "tail": "PASS  the 8-kill objective is the Classic count (8 vermin, not the retail 10)  → \"Kobold Vermin slain (8/8)\"\nPASS  one spawn wave satisfies the 8-kill objective (GAME-SPAWN1)  → {\"aliveAtStart\":10,\"killed\":10,\"have\":8}\nPASS  XP bar denominator is the live curve value  → {\"level\":2,\"xp\":80,\"xpNext\":750}\nPASS  the bag really fills to its six general slots  → [\"tough_wolf_meat\",\"kobold_scalp\",\"small_wooden_hammer\",\"outfitters_belt\",\"outfitters_boots\",\"outfitters_gloves\"]\nPASS  vendor trash is still refused at the cap, and the loss is announced (B35 keeps the cap)  → {\"before\":6,\"after\":6,\"refused\":true,\"announced\":true,\"chatTail\":\".You receive loot: Outfitter's Gloves.Your bags are full. 1 × Soft Fur-Lined Shoes could not be carried.Your bags are full. 1 × Wolfskin Bracers could not be carried.Say:\"}\nPASS  quest items still land into a full bag and complete their count (GAME-1 holds at 6/6)  → {\"lvl\":6,\"status\":\"completable\",\"obj\":\"Red Burlap Bandana (8/8)\",\"bagSlots\":7}\nPASS  B35: a chosen turn-in reward lands in a FULL bag instead of being destroyed  → {\"turned\":true,\"bagSlots\":8,\"received\":true,\"destroyed\":false,\"charsEmitted\":118,\"deltaTail\":\"receive 360 experience.You receive loot: Militia Shortsword.Brotherhood of Thieves completed.New quests available!Say:\"}\nPASS  Digit5 is Bandage: one press consumes exactly one healing charge  → {\"before\":2,\"after\":1,\"key\":\"Digit5\",\"keyResolvedFromTable\":true}\nPASS  the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)  → {\"pre\":true,\"afterFirstPress\":false,\"afterSecondPress\":true,\"gcdAtFirstPress\":1.18,\"gcdAtSecondPress\":0.98,\"gcdWasLive\":true,\"stimulusObservedFirstPress\":true,\"stimulusObservedSecondPress\":true,\"press1\":{\"code\":\"Digit6\",\"holdMs\":520,\"frameMedianMs\":200,\"frameWorstMs\":266.6,\"coveredAFrame\":true},\"press2\":{\"code\":\"Digit6\",\"holdMs\":520,\"frameMedianMs\":200,\"frameWorstMs\":266.6,\"coveredAFrame\":true},\"key\":\"Digit6\",\"keyResolvedFromTable\":true}\nPASS  combat exposes a live swing/GCD clock inside the 1.5 s GCD ceiling  → {\"auto\":true,\"gcd\":0.78,\"swingIn\":2,\"heroic\":false,\"charges\":1}\nPASS  auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)  → {\"auto\":true,\"gcd\":0.78,\"swingIn\":2,\"heroic\":false,\"charges\":1}\nPASS  a cue barrage incl. an unknown name never throws and the audio snapshot still answers  → {\"thrown\":null,\"ctx\":\"running\"}\nPASS  the chain-integrity block leaves no UI or position residue  → {\"phase\":\"play\"}\nPASS  game still running smoothly  → \"60 fps\"\nPASS  mobs persist (nothing exploded)  → 46\nPASS  zone label follows the player into a documented sub-zone  → {\"valley\":\"Elwynn forest\",\"end\":\"The Abbey Courtyard\",\"documented\":true,\"changed\":true}\nPASS  levelling up resupplies Bandage charges to the table capacity (H-10)  → {\"freshPage\":true,\"levelBefore\":1,\"levelAfter\":2,\"xpGranted\":401,\"chargeSpentTo\":1,\"chargesBefore\":1,\"chargesAfter\":2,\"chargesMax\":2,\"maxLevelIs\":6,\"abilityId\":\"healing_aid\",\"pageErrors\":[]}\nPASS  turning a quest in resupplies Bandage charges to the table capacity (H-10)  → {\"chargeSpentTo\":1,\"acceptReturnedTrue\":false,\"verminKilledBySeam\":0,\"campStatusBeforeTurnIn\":\"completable\",\"turnInReturnedTrue\":true,\"chargesAfter\":2,\"chargesMax\":2}\nPASS  every character kit asset the gear layer asked for actually loaded (P1-2b)  → {\"seamPresent\":true,\"requestedCount\":6,\"missingCount\":0,\"missing\":[],\"requested\":[\"/models/defias_bandana_hood.glb\",\"/models/kobold_candle_crown.glb\",\"/models/npc_belt_baldric.glb\",\"/models/npc_militia_helm.glb\",\"/models/npc_pauldron.glb\",\"/models/npc_spear.glb\"],\"note\":\"a missing url here means an NPC is rendering without its canonical cue\"}\nFAIL  no sight-aggro mob stands within a same-kind neighbour sight + melee radius (P1 spacing)  → {\"seamPresent\":true,\"sightAggroKinds\":[\"defias_thug\",\"garrick_padfoot\"],\"testedPairs\":8,\"chainProne\":[{\"id\":\"defias_thug_39\",\"kind\":\"defias_thug\",\"aggro\":9,\"nn\":10.06,\"nnId\":\"defias_thug_41\",\"chainProne\":true},{\"id\":\"defias_thug_4"
+}
