@@ -1,0 +1,18 @@
+{
+ "label": "hyst",
+ "url": "http://127.0.0.1:4622/",
+ "requestedSha": "ca2d6c3",
+ "ceilingM": 46,
+ "sampleMs": 100,
+ "windowMs": 8000,
+ "hostLoadAtStart": [
+  18.27,
+  23.14,
+  28.14
+ ],
+ "poses": [],
+ "servedBundle": "assets/index-BYigGKr_.js",
+ "bundleBytesMatch": true,
+ "pageBuild": "ca2d6c3",
+ "fatal": "page.evaluate: ReferenceError: CEIL_FOR_ISO is not defined\n    at eval (eval at evaluate (:370:30), <anonymous>:40:14)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+}

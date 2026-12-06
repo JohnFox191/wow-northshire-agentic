@@ -1,0 +1,18 @@
+{
+ "label": "seam",
+ "url": "http://127.0.0.1:4621/",
+ "requestedSha": "ca2d6c3",
+ "kind": "kobold_worker",
+ "aimHeights": {
+  "body": 0.45,
+  "chest": 1.1
+ },
+ "seam": "the combat system's own pick(nx,ny) called the way handleClicks calls it, and a real page.mouse.click on the canvas — there is no __northshire.pick/clickRight (that was a guess, and the run named it)",
+ "hostLoadAtStart": [
+  18.12,
+  23.19,
+  28.18
+ ],
+ "rows": [],
+ "fatal": "served bundle is not dist/index.html's"
+}

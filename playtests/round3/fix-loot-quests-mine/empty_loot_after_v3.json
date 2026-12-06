@@ -1,0 +1,256 @@
+{
+ "label": "after_v3",
+ "url": "http://127.0.0.1:4623/",
+ "requestedSha": "ca2d6c3",
+ "hostLoadAtStart": [
+  19.37,
+  23.22,
+  28.11
+ ],
+ "cases": [
+  {
+   "case": "in-reach unlooted with loot",
+   "expect": {
+    "window": true,
+    "tiles": 2,
+    "empty": false
+   },
+   "setup": {
+    "id": "timber_wolf_33",
+    "name": "Timber Wolf",
+    "copper": 42,
+    "drops": 1,
+    "looted": false,
+    "dist": 2.3
+   },
+   "distAtPress": 2.3,
+   "heroDeadAtPress": false,
+   "nearestCorpseAtPress": 2.3,
+   "targetIsCorpseAtPress": false,
+   "windowBefore": false,
+   "window": true,
+   "tiles": 2,
+   "emptyFrame": false,
+   "title": "Timber Wolf",
+   "chat": [
+    "Defias Thug: This land belongs to the Defias Brotherhood now!",
+    "Garrick Padfoot: For the People's Brotherhood!"
+   ],
+   "newest": "Garrick Padfoot: For the People's Brotherhood!",
+   "saidNew": [],
+   "pass": true,
+   "closedOk": {
+    "windowGone": true,
+    "subjectLooted": true
+   }
+  },
+  {
+   "case": "in-reach unlooted EMPTY roll",
+   "expect": {
+    "window": true,
+    "tiles": 0,
+    "empty": true
+   },
+   "setup": {
+    "id": "young_wolf_34",
+    "name": "Young Wolf",
+    "copper": 0,
+    "drops": 0,
+    "looted": false,
+    "dist": 2.3
+   },
+   "distAtPress": 2.3,
+   "heroDeadAtPress": false,
+   "nearestCorpseAtPress": 2.3,
+   "targetIsCorpseAtPress": false,
+   "windowBefore": false,
+   "window": true,
+   "tiles": 0,
+   "emptyFrame": true,
+   "title": "Young Wolf",
+   "chat": [
+    "You receive loot: Tough Wolf Meat.",
+    "Your quest items are secured from the corpse."
+   ],
+   "newest": "Your quest items are secured from the corpse.",
+   "saidNew": [],
+   "pass": true,
+   "closedOk": {
+    "windowGone": true,
+    "subjectLooted": true
+   },
+   "repress": {
+    "window": false,
+    "said": [
+     "The corpse of Young Wolf is empty."
+    ]
+   },
+   "repressPass": true
+  },
+  {
+   "case": "in-reach already looted",
+   "expect": {
+    "window": false,
+    "says": {}
+   },
+   "setup": {
+    "id": "kobold_vermin_2",
+    "name": "Kobold Vermin",
+    "copper": 0,
+    "drops": 0,
+    "looted": true,
+    "dist": 2.3
+   },
+   "distAtPress": 2.3,
+   "heroDeadAtPress": false,
+   "nearestCorpseAtPress": 2.3,
+   "targetIsCorpseAtPress": false,
+   "windowBefore": false,
+   "window": false,
+   "tiles": 0,
+   "emptyFrame": null,
+   "title": null,
+   "chat": [
+    "The corpse of Young Wolf is empty.",
+    "The corpse of Kobold Vermin is empty."
+   ],
+   "newest": "The corpse of Kobold Vermin is empty.",
+   "saidNew": [
+    "The corpse of Kobold Vermin is empty."
+   ],
+   "pass": true,
+   "closedOk": {
+    "windowGone": true,
+    "subjectLooted": true
+   }
+  },
+  {
+   "case": "out-of-reach unlooted with loot",
+   "expect": {
+    "window": false
+   },
+   "setup": {
+    "id": "defias_thug_36",
+    "name": "Defias Thug",
+    "copper": 42,
+    "drops": 1,
+    "looted": false,
+    "dist": 6.5
+   },
+   "distAtPress": 6.5,
+   "heroDeadAtPress": false,
+   "nearestCorpseAtPress": 6.5,
+   "targetIsCorpseAtPress": false,
+   "ePathNote": "E is range-gated: silence here is correct (see interactNearest)",
+   "windowBefore": false,
+   "window": false,
+   "tiles": 0,
+   "emptyFrame": null,
+   "title": null,
+   "chat": [
+    "The corpse of Kobold Vermin is empty.",
+    "A crate of Milly Osworth's grapes — she will want these back."
+   ],
+   "newest": "A crate of Milly Osworth's grapes — she will want these back.",
+   "saidNew": [
+    "A crate of Milly Osworth's grapes — she will want these back."
+   ],
+   "pass": true,
+   "closedOk": {
+    "windowGone": true,
+    "subjectLooted": false
+   }
+  },
+  {
+   "case": "out-of-reach unlooted EMPTY roll",
+   "expect": {
+    "window": false
+   },
+   "setup": {
+    "id": "kobold_laborer_22",
+    "name": "Kobold Laborer",
+    "copper": 0,
+    "drops": 0,
+    "looted": false,
+    "dist": 6.5
+   },
+   "distAtPress": 6.5,
+   "heroDeadAtPress": false,
+   "nearestCorpseAtPress": 6.5,
+   "targetIsCorpseAtPress": false,
+   "ePathNote": "E is range-gated: silence here is correct (see interactNearest)",
+   "windowBefore": false,
+   "window": false,
+   "tiles": 0,
+   "emptyFrame": null,
+   "title": null,
+   "chat": [
+    "The corpse of Kobold Vermin is empty.",
+    "A crate of Milly Osworth's grapes — she will want these back."
+   ],
+   "newest": "A crate of Milly Osworth's grapes — she will want these back.",
+   "saidNew": [],
+   "pass": true,
+   "closedOk": {
+    "windowGone": true,
+    "subjectLooted": false
+   }
+  },
+  {
+   "case": "out-of-reach already looted",
+   "expect": {
+    "window": false
+   },
+   "setup": {
+    "id": "kobold_vermin_1",
+    "name": "Kobold Vermin",
+    "copper": 0,
+    "drops": 0,
+    "looted": true,
+    "dist": 6.5
+   },
+   "distAtPress": 6.5,
+   "heroDeadAtPress": false,
+   "nearestCorpseAtPress": 6.5,
+   "targetIsCorpseAtPress": false,
+   "ePathNote": "E is range-gated: silence here is correct (see interactNearest)",
+   "windowBefore": false,
+   "window": false,
+   "tiles": 0,
+   "emptyFrame": null,
+   "title": null,
+   "chat": [
+    "The corpse of Kobold Vermin is empty.",
+    "A crate of Milly Osworth's grapes — she will want these back."
+   ],
+   "newest": "A crate of Milly Osworth's grapes — she will want these back.",
+   "saidNew": [],
+   "pass": true,
+   "closedOk": {
+    "windowGone": true,
+    "subjectLooted": true
+   }
+  }
+ ],
+ "servedBundle": "assets/index-BYigGKr_.js",
+ "bundleBytesMatch": true,
+ "pageBuild": "ca2d6c3",
+ "consoleErrors": 0,
+ "errors": [],
+ "verdict": {
+  "cases": 6,
+  "passed": 6,
+  "repressPass": true,
+  "consoleErrors": 0,
+  "hostLoadAtEnd": [
+   22.45,
+   23.63,
+   28.14
+  ]
+ },
+ "hostLoadAtEnd": [
+  22.45,
+  23.63,
+  28.14
+ ]
+}

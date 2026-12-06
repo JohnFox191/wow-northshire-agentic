@@ -565,8 +565,27 @@ load-26 host, which is this renderer's baseline and not this lane's delta.
   nearest holder of any kind and refuse with that distance named; every row carries `samplesWanted` and
   `samplingHonest`). What the pair DOES support, coarsely: visible candle lights stayed at 3 across all
   three poses on both arms with **zero visible-state flips and 0-1 holder swaps per 8 s window**, i.e. no
-  strobe was observed even by an instrument too coarse to rate it. `churn_{before,after}_v2.json` is the
-  measurement.
+  strobe was observed by as coarse an instrument as could see — and that is the *whole* of what the pair
+  supports.
+* **The strobe rate is UNMEASURED on this host, and the re-run that was supposed to measure it died
+  twice, both times in my own code.** `churn_before_v2.json` is a fatal row with **zero poses**
+  (`page build dad9262 != 1858597 — stale/wrong dist`: my `rebuild_lane.sh` swapped the lane's `dist`
+  underneath an arm that was still asking for the frozen sha) and `churn_after_v2.json` is a fatal row
+  too — `ReferenceError: CEIL_FOR_ISO is not defined`, because I declared the isolation ceiling at module
+  scope in the Node file and then read it from inside `PLACE`, a function *shipped into the page*, where
+  no such binding exists. Both files stay in the tree with their `fatal` strings so nobody has to take my
+  word for how they failed. Stated plainly: **there is no measurable changes-per-second number for the
+  boundary on this box**, and the QA lead has been asked to un-bank the row-shape claim I sent from v1.
+* **So the strobe class is closed by construction instead of by a number** (`ca2d6c3`). A candle light
+  **lights immediately** on entering `CANDLE_LIGHT_RANGE` and goes out only after
+  `CANDLE_HOLDOFF_CHECKS` (4 — roughly 2 s of the 0.5 s reassignment tick) consecutive checks beyond it.
+  This is not over-engineering, and the evidence for it is already in the v1 rows: `nearestHolder` swings
+  **1.9 → 13.4 m inside one 8 s window**, because kobolds wander, so a camp near the ceiling crosses the
+  line routinely and a bare distance ceiling toggles a light on every crossing — the exact strobe this
+  block exists to avoid. Entering is never delayed, so nothing a player should see is dimmer or slower;
+  only the way-out edge of a wandering pack is smoothed. Streaks are per mob id and pruned with the
+  bestiary. `fps_ab6/churn_hyst.json` (queued behind the two fixes) is a *check on the construction*, not
+  the justification for it; if it still shows boundary flips the hold-off lengthens.
 * **The `openLoot` empty-roll change (`d0ce5c4`, on the branch, not yet on main).** Measured on both
   artifacts (§3.7): the merged tree answers a zero-copper zero-drop corpse with a chat sentence, the
   branch shows the `Empty.` frame the file already had. Scope, stated small and provable: every one of the

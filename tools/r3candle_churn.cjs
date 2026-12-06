@@ -41,7 +41,7 @@ const DIST = argv.dist || 'dist', SHA = argv.sha, LABEL = argv.label || 'run';
 const OUT = argv.out || 'playtests/round3/fix-loot-quests-mine/fps_ab6/churn.json';
 const CEIL = Number(argv.ceiling || 46);
 /** the isolation rule only binds the far poses; declared here because the file is strict */
-let CEIL_FOR_ISO = 0;
+// (was: `let CEIL_FOR_ISO = 0;` here, read from inside PLACE — see the note at the isolation rule)
 const SAMPLE_MS = Number(argv.sampleMs || 100);
 const WINDOW_MS = Number(argv.windowMs || 8000);
 const CANDLE = 0x9dff6a;
@@ -90,7 +90,8 @@ const PLACE = ({ want, ceil }) => {
   // direction EXISTED, so on the arm that could not find one it quietly used the non-isolated pose and
   // the row reported "three candles visible at 60 m" while its own nearestHolder column read 7.6 m —
   // a camp measurement wearing a boundary label. A far pose that cannot be isolated is not a far pose.
-  if (want > CEIL_FOR_ISO) {
+  const ceilForIso = ceil * 0.6;   // only the far poses must isolate; passed in, not closed over
+  if (want > ceilForIso) {
     if (!bestIso) return { err: `not-isolated(no walkable direction ${want} m from a holder at all)` };
     if (bestIso.nearestOther < want - 6) {
       return { err: `not-isolated(nearest candle-holder ${bestIso.nearestOther.toFixed(1)} m, wanted ${want} m)` };
@@ -162,7 +163,6 @@ const SAMPLER = ([intervalMs, windowMs]) => new Promise((res) => {
     console.log(`[${LABEL}] serving ${asset} · build ${out.pageBuild} · ceiling ${CEIL} m · load=${load()}`);
 
     for (const [name, want] of [['near', 18], ['boundary', CEIL - 2], ['outside', CEIL + 14]]) {
-      CEIL_FOR_ISO = CEIL * 0.6;   // only the far poses must isolate
       const place = await page.evaluate(PLACE, { want, ceil: CEIL });
       if (place.err) { out.poses.push({ pose: name, intendedM: want, err: place.err }); console.log(`  ${name}: skip (${place.err})`); continue; }
       await sleep(2500);   // let the pool's 500 ms reassignment settle onto the new geometry

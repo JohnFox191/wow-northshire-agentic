@@ -203,6 +203,7 @@ const HOLD = ([uuid, on, ms]) => new Promise((res) => {
       for (const on of [true, true, false]) {
         // re-measure the distance the instant the shutter opens, per state, so the row reports the
         // distance it photographed rather than the one someone planned
+        const tag = on ? (row.pairs.on ? 'on_b' : 'on') : 'off';
         row['actualD_' + tag] = await page.evaluate((id) => {
           const g = window.__game;
           const m = g.enemies.mobs.find((x) => x.id === id);
@@ -210,7 +211,6 @@ const HOLD = ([uuid, on, ms]) => new Promise((res) => {
         }, place.id);
         const held = await page.evaluate(HOLD, [place.id, on, 1500]);
         await sleep(120);
-        const tag = on ? (row.pairs.on ? 'on_b' : 'on') : 'off';
         const file = path.join(DIR, `candle_${LABEL}_${d}m_${tag}.jpg`);
         await page.screenshot({ path: file, type: 'jpeg', quality: 95, clip });
         // THE BUG THIS LINE USED TO HAVE: it keyed the pair off the boolean, so the second ON shot

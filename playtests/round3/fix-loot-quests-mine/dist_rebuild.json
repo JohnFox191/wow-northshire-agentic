@@ -1,0 +1,35 @@
+{
+  "row": "ca2d6c3",
+  "url": "http://127.0.0.1:4624/",
+  "expectedGitSha": "ca2d6c3",
+  "at": "2026-12-06T02:31:11.035Z",
+  "loadavg": [
+    18.12,
+    23.19,
+    28.18
+  ],
+  "server": {
+    "pid": null,
+    "raw": null
+  },
+  "served_html_sha256": "9ef0cdcb4f4aba98ca94f980a545cd9e9750eec3d7add9ce005ec94a085cc1f2",
+  "served_assets": [
+    "assets/index-BYigGKr_.js"
+  ],
+  "dist_assets": [
+    "assets/index-BYigGKr_.js"
+  ],
+  "matched_asset": "assets/index-BYigGKr_.js",
+  "served_index_html_equals_dist_index_html": true,
+  "asset_sha256_served": "90353b6309f4a4d0eca82f5d824b2b0d376e49d88bd5afa5bc775ab42d9935db",
+  "asset_sha256_dist": "90353b6309f4a4d0eca82f5d824b2b0d376e49d88bd5afa5bc775ab42d9935db",
+  "asset_bytes_served": 1031478,
+  "asset_bytes_dist": 1031478,
+  "assert_bundle_bytes_match": true,
+  "page_build": "ca2d6c3",
+  "executed_bundles": [
+    "index-BYigGKr_.js"
+  ],
+  "page_build_matches_expected_sha": true,
+  "self_proving": true
+}
