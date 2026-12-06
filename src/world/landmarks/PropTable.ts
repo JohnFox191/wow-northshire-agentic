@@ -101,6 +101,8 @@ export function makeLandmarkPack(
           if (!obj) return;
           obj.name = spec.tag;
           obj.userData.landmark = { pack: family, tag: spec.tag, minTier: spec.minTier };
+          // TRAP for visibility probes: hiding via this ROOT .visible leaves every child
+          // mesh answering visible===true — probe ancestor-effectively, see qa_fleet/probes.cjs.
           obj.visible = shownAt(spec.minTier, game.quality.tier);
           group.add(obj);
           rec.obj = obj;

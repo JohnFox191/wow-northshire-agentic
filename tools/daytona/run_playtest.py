@@ -406,7 +406,26 @@ class Pipeline:
 
     def build(self):
         with self.phase("build"):
-            out = self.run("npx vite build", cwd="/app", step_timeout=420, check=False)
+            # Director-verified defect A (2026-12-06): plain `npx vite build` in the
+            # git-less tarball stamped every cloud bundle __BUILD_SHA__='unknown',
+            # so the page-reported build identity (c317f0a) was INERT in all
+            # Daytona playtests and byte-hash joins were the workaround. The
+            # sha is computed HOST-side from the --src checkout (the sandbox has
+            # no .git by design) and exported into the build; vite.config.ts:10
+            # already consumes process.env.BUILD_SHA. A failed rev-parse is NOT
+            # silently downgraded — it builds 'unknown' and the row's build_sha
+            # field says so, because an inert stamp you can SEE beats byte-hash
+            # archaeology you have to trust.
+            try:
+                sha = subprocess.run(["git", "-C", str(self.a.src), "rev-parse", "--short", "HEAD"],
+                                     capture_output=True, text=True, timeout=15).stdout.strip()
+            except Exception:
+                sha = ""
+            sha = sha or "unknown"
+            self.build_sha = sha
+            log(f"[build] BUILD_SHA={sha} (host git -C {self.a.src})")
+            out = self.run(f"BUILD_SHA={shlex.quote(sha)} npx vite build",
+                           cwd="/app", step_timeout=420, check=False)
             log("[build] tail:\n" + out[-800:])
             if "dist/" not in out and "dist\\" not in out:
                 # tsc+vite build prints dist paths; sanity-check the dir exists.
@@ -585,6 +604,11 @@ class Pipeline:
             "ok": ok,
             "sandbox": self.a.name,
             "sandbox_id": self.sandbox_id,
+            # defect-A visibility: the sha the build was stamped with ('unset' if
+            # the build phase never ran, 'unknown' if host rev-parse failed).
+            # Compare against the scenario-echoed window.__northshire.build to
+            # falsify page identity in ONE row instead of by byte-hash joins.
+            "build_sha": getattr(self, "build_sha", "unset"),
             "duration_s": self.elapsed(),
             "phases": self.phases,
             "artifacts": self.artifacts,

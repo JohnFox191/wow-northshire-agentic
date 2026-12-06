@@ -12,6 +12,22 @@ scenario launch + short polling, name-conflict resolution, teardown sweep,
     because the driver needs it. (Reason: `npm install`/`vite build` in-sandbox is the
     flake that ate two Round-2 waves, and it also means the row measures a build the
     reviewer never saw. Serving our own dist removes both.)
+  * **build identity is a builder obligation** (Director defect-A, 2026-12-06):
+    `vite.config.ts:10` stamps the page from `process.env.BUILD_SHA`, so EVERY host
+    build feeding this pipeline must run `BUILD_SHA=$(git -C <src> rev-parse --short
+    HEAD) npm run build` — a bundle built without it stamps 'unknown' and makes the
+    page-reported identity inert (byte-hash joins were the workaround; they do not
+    scale). `run_playtest.py`'s in-sandbox path exports the host sha itself now.
+  * **scenarios are SINGLE files** (Director constraint-C): `--script` uploads one
+    file to `/app/scenario.cjs`; a sibling `require()` CANNOT resolve in the sandbox.
+    Be self-contained, or stage helpers under `/app/tools/` yourself and require
+    those absolute paths. Copy helpers from `qa_fleet/probes.cjs` into your file.
+  * **visibility probes must be ancestor-effective** (Director trap-D): three.js
+    `obj.visible`/`isVisible()` per-mesh checks OVER-REPORT — PropTable-style
+    landmark groups hide via a ROOT `.visible=false`, which leaves every child
+    reporting itself visible. Walk the ancestor chain (`probes.cjs:
+    visibleAncestors`), or measure nothing.
+
   * **served-artifact assertion** — before any scenario runs, the served `index.html`
     is fetched and compared, byte-for-byte and by bundle filename, to the host dist that
     was uploaded. `200` proves a port answers; this proves the page runs MY artifact.

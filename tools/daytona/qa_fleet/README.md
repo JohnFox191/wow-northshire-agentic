@@ -167,6 +167,16 @@ fixes stay with owners.
     must cover every degree of freedom the measurement reads; XZ + height
     covers position, and yaw is the third axis the projector eats.
 
+19. **A single red run on a slow sandbox convicts nobody** (Director rule E,
+    adopted as fleet law 2026-12-06): the vineyards lane went 79/85/85/87
+    across FOUR identical-code runs at 2.5-8 fps sandbox speed, and a
+    `?noland=1` ablation showed the same rows red with the packs REMOVED —
+    the 'landmark defects' were the clock. Before any blame travels: an
+    ablation pair (feature on/off, same host conditions) or a quiet-sandbox
+    re-run. The Director applies it to merge decisions the same way; a
+    single-run failure quoted into a verdict is this fleet's most expensive
+    possible typo.
+
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
 | File | Owner | Purpose |
