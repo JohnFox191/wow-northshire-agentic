@@ -203,7 +203,12 @@ export class CombatText {
       dy: stackDy(kind),
       anchorHead: head,
     }) ?? false;
-    if (ok && this.db) this.db.popups++;
+    if (ok && this.db) {
+      this.db.popups++;
+      // Counts what was PAINTED gold, so it stays 0 under `?text=off` and matches the `.floater.crit`
+      // DOM class exactly: a crit that also overkilled paints as 'overkill' and counts as one, not here.
+      if (kind === 'crit') this.db.crits++;
+    }
   }
 
   // -------------------------------------------------------------- accumulators
