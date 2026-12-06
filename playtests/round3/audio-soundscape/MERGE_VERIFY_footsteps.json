@@ -1,0 +1,13 @@
+{
+  "what": "L2 merge re-verification of l3-sfx-ui-world on the MERGED lane build, run by the lane owner, not the child",
+  "servedBundle": "assets/index-D4XUM02b.js",
+  "asserted": "curl served bundle == dist/assets bundle before measuring",
+  "driver": "one-off /tmp/opencode/aud/steps_check.cjs: real held-key walking after the shipped __WOW_DEBUG__.teleport seam, real chip click, real KeyB/KeyM",
+  "cuesAfterGrassWalk_-40_60": { "fx_step_grass": 17 },
+  "cuesAfterAbbeyPlazaWalk_0_24": { "fx_step_cobble": 5, "fx_step_stone": 4 },
+  "cuesAfterEastBridgeWalk_40_-2": { "fx_step_wood": 5, "fx_step_water": 3 },
+  "cuesAfterUiInteraction": { "ux_ui_hover": 1, "ux_ui_click": 1, "ux_window_panel": 3, "ux_bag_open": 1, "ux_bag_close": 1 },
+  "moduleErrors": {},
+  "pageErrors": [],
+  "masterRmsAtEnd": 0.0155
+}

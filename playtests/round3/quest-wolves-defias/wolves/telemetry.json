@@ -1,0 +1,1060 @@
+{
+  "scenario": "quest-wolves-defias:wolves",
+  "ok": true,
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "chain": "wolves",
+  "wall_s": 151.4,
+  "budget_s": 220,
+  "video": null,
+  "debug_assist": [
+    "teleport(1.08,27.64,face willem)",
+    "teleport(2.85,-9,face mcbride)",
+    "gm.grantXp(400) → level 2 (Classic L1→2 XP; the quest gate, not the content)",
+    "teleport(2.53,22,face willem)",
+    "teleport(-9.96,-23.8,face eagan)",
+    "gm.addBag('tough_wolf_meat', 4) — LootSystem.grant, the same public call a real corpse loot makes; used because the wall budget ran out after 4 real kills",
+    "teleport(-14.69,-27.33,face eagan)"
+  ],
+  "drive_log": [
+    {
+      "what": "boot_gate",
+      "how": "phase=play",
+      "ok": true,
+      "info": {
+        "keymap": {
+          "charge": "Digit1",
+          "heroic_strike": "Digit2",
+          "intimidating_shout": "Digit3",
+          "rend": "Digit4",
+          "healing_aid": "Digit5",
+          "auto_attack": "Digit6"
+        }
+      }
+    },
+    {
+      "what": "provenance",
+      "how": "served bundle sha256 == /app/dist/assets sha256",
+      "ok": true,
+      "info": {
+        "src": "./assets/index-C0veHJ4t.js",
+        "sha": "89394bcfbfb5d42c"
+      }
+    },
+    {
+      "what": "content_census",
+      "how": "live SPAWNS census",
+      "ok": true,
+      "info": {
+        "mobs_by_kind": {
+          "kobold_vermin": 10,
+          "kobold_worker": 10,
+          "kobold_laborer": 8,
+          "timber_wolf": 6,
+          "young_wolf": 6,
+          "defias_thug": 8,
+          "garrick_padfoot": 1
+        },
+        "garrick_pack": 2,
+        "packIds": {
+          "wolfA": {
+            "timber_wolf": 1,
+            "young_wolf": 1
+          },
+          "wolfB": {
+            "timber_wolf": 1,
+            "young_wolf": 1
+          },
+          "wolfC": {
+            "timber_wolf": 1
+          },
+          "wolfD": {
+            "young_wolf": 1
+          },
+          "garrick": {
+            "garrick_padfoot": 1,
+            "defias_thug": 1
+          },
+          "wolfArrow": {
+            "timber_wolf": 1,
+            "young_wolf": 1
+          },
+          "wolfFarm": {
+            "timber_wolf": 1,
+            "young_wolf": 1
+          },
+          "wolfGate": {
+            "timber_wolf": 1,
+            "young_wolf": 1
+          }
+        },
+        "expect": {
+          "wolves": 12,
+          "thugs": 8,
+          "garrickPack": 2
+        },
+        "wolves_ok": true,
+        "thugs_ok": true,
+        "pack_ok": true
+      }
+    },
+    {
+      "what": "talk_to_willem",
+      "how": "key_E",
+      "ok": true,
+      "info": {
+        "rows": [
+          "offer:A Threat Within"
+        ],
+        "buttons": [
+          "Farewell"
+        ]
+      }
+    },
+    {
+      "what": "click_row",
+      "how": "mouse_click(.dq) [offer] A Threat Within",
+      "ok": true,
+      "info": {
+        "buttons": [
+          "Accept",
+          "Decline"
+        ],
+        "rewards": []
+      }
+    },
+    {
+      "what": "talk_to_mcbride",
+      "how": "key_E",
+      "ok": true,
+      "info": {
+        "rows": [
+          "turnin:A Threat Within"
+        ],
+        "buttons": [
+          "Farewell"
+        ]
+      }
+    },
+    {
+      "what": "click_row",
+      "how": "mouse_click(.dq) [turnin] A Threat Within",
+      "ok": true,
+      "info": {
+        "buttons": [
+          "Complete",
+          "Later"
+        ],
+        "rewards": []
+      }
+    },
+    {
+      "what": "talk_to_willem",
+      "how": "key_E",
+      "ok": true,
+      "info": {
+        "rows": [
+          "offer:Eagan Peltskinner"
+        ],
+        "buttons": [
+          "Farewell"
+        ]
+      }
+    },
+    {
+      "what": "click_row",
+      "how": "mouse_click(.dq) [offer] Eagan Peltskinner",
+      "ok": true,
+      "info": {
+        "buttons": [
+          "Accept",
+          "Decline"
+        ],
+        "rewards": []
+      }
+    },
+    {
+      "what": "talk_to_eagan",
+      "how": "key_E",
+      "ok": true,
+      "info": {
+        "rows": [
+          "turnin:Eagan Peltskinner"
+        ],
+        "buttons": [
+          "Farewell"
+        ]
+      }
+    },
+    {
+      "what": "click_row",
+      "how": "mouse_click(.dq) [turnin] Eagan Peltskinner",
+      "ok": true,
+      "info": {
+        "buttons": [
+          "Complete",
+          "Later"
+        ],
+        "rewards": []
+      }
+    },
+    {
+      "what": "talk_to_eagan",
+      "how": "key_E",
+      "ok": true,
+      "info": {
+        "rows": [
+          "offer:Wolves Across the Border"
+        ],
+        "buttons": [
+          "Farewell"
+        ]
+      }
+    },
+    {
+      "what": "click_row",
+      "how": "mouse_click(.dq) [offer] Wolves Across the Border",
+      "ok": true,
+      "info": {
+        "buttons": [
+          "Accept",
+          "Decline"
+        ],
+        "rewards": []
+      }
+    },
+    {
+      "what": "talk_to_eagan",
+      "how": "key_E",
+      "ok": true,
+      "info": {
+        "rows": [
+          "turnin:Wolves Across the Border"
+        ],
+        "buttons": [
+          "Farewell"
+        ]
+      }
+    },
+    {
+      "what": "click_row",
+      "how": "mouse_click(.dq) [turnin] Wolves Across the Border",
+      "ok": true,
+      "info": {
+        "buttons": [
+          "Complete",
+          "Later"
+        ],
+        "rewards": [
+          "Soft Fur-Lined Shoes",
+          "Wolfskin Bracers"
+        ]
+      }
+    },
+    {
+      "what": "click_reward_choice",
+      "how": "mouse_click(.choice-cell) → Soft Fur-Lined Shoes",
+      "ok": true,
+      "info": {
+        "chosen": [
+          "Soft Fur-Lined Shoes"
+        ],
+        "all": [
+          "Soft Fur-Lined Shoes",
+          "Wolfskin Bracers"
+        ]
+      }
+    }
+  ],
+  "pixels": [
+    {
+      "file": "wolves_01_eagan_handshake_marker.jpg",
+      "bytes": 146361,
+      "std": 0.116583,
+      "mean": 0.276501
+    },
+    {
+      "file": "wolves_01_eagan_handshake_marker.jpg",
+      "bytes": 146361,
+      "std": 0.116583,
+      "mean": 0.276501
+    },
+    {
+      "file": "wolves_02_eagan_offer_marker.jpg",
+      "bytes": 137865,
+      "std": 0.103477,
+      "mean": 0.241743
+    },
+    {
+      "file": "wolves_02_eagan_offer_marker.jpg",
+      "bytes": 137865,
+      "std": 0.103477,
+      "mean": 0.241743
+    },
+    {
+      "file": "wolves_03_eagan_offer.jpg",
+      "bytes": 154614,
+      "std": 0.118889,
+      "mean": 0.229823
+    },
+    {
+      "file": "wolves_03_eagan_offer.jpg",
+      "bytes": 154614,
+      "std": 0.118889,
+      "mean": 0.229823
+    },
+    {
+      "file": "wolves_05_tracker_2of8.jpg",
+      "bytes": 116955,
+      "std": 0.0861869,
+      "mean": 0.194867
+    },
+    {
+      "file": "wolves_05_tracker_2of8.jpg",
+      "bytes": 116955,
+      "std": 0.0861869,
+      "mean": 0.194867
+    },
+    {
+      "file": "wolves_05_tracker_final_4of8.jpg",
+      "bytes": 128329,
+      "std": 0.0916265,
+      "mean": 0.200068
+    },
+    {
+      "file": "wolves_05_tracker_final_4of8.jpg",
+      "bytes": 128329,
+      "std": 0.0916265,
+      "mean": 0.200068
+    },
+    {
+      "file": "wolves_06_turnin_choice.jpg",
+      "bytes": 155434,
+      "std": 0.134078,
+      "mean": 0.244986
+    },
+    {
+      "file": "wolves_06_turnin_choice.jpg",
+      "bytes": 155434,
+      "std": 0.134078,
+      "mean": 0.244986
+    }
+  ],
+  "quest_events": [
+    {
+      "t": 10717,
+      "sim": 2,
+      "name": "interact.npc",
+      "p": {
+        "npcId": "willem"
+      }
+    },
+    {
+      "t": 12497,
+      "sim": 2.9,
+      "name": "quest.accepted",
+      "p": {
+        "quest": "a_threat_within"
+      }
+    },
+    {
+      "t": 15397,
+      "sim": 4.5,
+      "name": "interact.npc",
+      "p": {
+        "npcId": "mcbride"
+      }
+    },
+    {
+      "t": 15397,
+      "sim": 4.5,
+      "name": "quest.progress",
+      "p": {
+        "quest": "a_threat_within",
+        "counter": "interact:mcbride",
+        "have": 1,
+        "need": 1
+      }
+    },
+    {
+      "t": 15399,
+      "sim": 4.5,
+      "name": "quest.completable",
+      "p": {
+        "quest": "a_threat_within"
+      }
+    },
+    {
+      "t": 17096,
+      "sim": 5.5,
+      "name": "xp.gained",
+      "p": {
+        "amount": 40,
+        "total": 40,
+        "level": 1
+      }
+    },
+    {
+      "t": 17096,
+      "sim": 5.5,
+      "name": "quest.turnedIn",
+      "p": {
+        "quest": "a_threat_within",
+        "xp": 40,
+        "money": 0
+      }
+    },
+    {
+      "t": 18022,
+      "sim": 6,
+      "name": "xp.gained",
+      "p": {
+        "amount": 400,
+        "total": 440,
+        "level": 1
+      }
+    },
+    {
+      "t": 18022,
+      "sim": 6,
+      "name": "levelup",
+      "p": {
+        "level": 2
+      }
+    },
+    {
+      "t": 21100,
+      "sim": 7.8,
+      "name": "interact.npc",
+      "p": {
+        "npcId": "willem"
+      }
+    },
+    {
+      "t": 22336,
+      "sim": 8.7,
+      "name": "quest.accepted",
+      "p": {
+        "quest": "eagan_peltskinner"
+      }
+    },
+    {
+      "t": 28006,
+      "sim": 12.7,
+      "name": "interact.npc",
+      "p": {
+        "npcId": "eagan"
+      }
+    },
+    {
+      "t": 28006,
+      "sim": 12.7,
+      "name": "quest.progress",
+      "p": {
+        "quest": "eagan_peltskinner",
+        "counter": "interact:eagan",
+        "have": 1,
+        "need": 1
+      }
+    },
+    {
+      "t": 28007,
+      "sim": 12.7,
+      "name": "quest.completable",
+      "p": {
+        "quest": "eagan_peltskinner"
+      }
+    },
+    {
+      "t": 29607,
+      "sim": 13.8,
+      "name": "xp.gained",
+      "p": {
+        "amount": 85,
+        "total": 125,
+        "level": 2
+      }
+    },
+    {
+      "t": 29608,
+      "sim": 13.8,
+      "name": "quest.turnedIn",
+      "p": {
+        "quest": "eagan_peltskinner",
+        "xp": 85,
+        "money": 0
+      }
+    },
+    {
+      "t": 35723,
+      "sim": 18,
+      "name": "interact.npc",
+      "p": {
+        "npcId": "eagan"
+      }
+    },
+    {
+      "t": 39127,
+      "sim": 20,
+      "name": "quest.accepted",
+      "p": {
+        "quest": "wolves_across_the_border"
+      }
+    },
+    {
+      "t": 52828,
+      "sim": 29.2,
+      "name": "mob.died",
+      "p": {
+        "kind": "timber_wolf",
+        "npcId": "timber_wolf_42",
+        "pos": {
+          "x": -32.1,
+          "z": -41.2
+        }
+      }
+    },
+    {
+      "t": 52829,
+      "sim": 29.2,
+      "name": "xp.gained",
+      "p": {
+        "amount": 50,
+        "total": 175,
+        "level": 2
+      }
+    },
+    {
+      "t": 56314,
+      "sim": 31.5,
+      "name": "loot.acquired",
+      "p": {
+        "item": {
+          "id": "tough_wolf_meat",
+          "name": "Tough Wolf Meat"
+        },
+        "count": 1
+      }
+    },
+    {
+      "t": 56314,
+      "sim": 31.5,
+      "name": "quest.progress",
+      "p": {
+        "quest": "wolves_across_the_border",
+        "counter": "loot:tough_wolf_meat",
+        "have": 1,
+        "need": 8
+      }
+    },
+    {
+      "t": 66104,
+      "sim": 38.5,
+      "name": "mob.died",
+      "p": {
+        "kind": "young_wolf",
+        "npcId": "young_wolf_43",
+        "pos": {
+          "x": -31.6,
+          "z": -41.2
+        }
+      }
+    },
+    {
+      "t": 66104,
+      "sim": 38.5,
+      "name": "xp.gained",
+      "p": {
+        "amount": 40,
+        "total": 215,
+        "level": 2
+      }
+    },
+    {
+      "t": 69298,
+      "sim": 40.9,
+      "name": "loot.acquired",
+      "p": {
+        "item": {
+          "id": "tough_wolf_meat",
+          "name": "Tough Wolf Meat"
+        },
+        "count": 1
+      }
+    },
+    {
+      "t": 69298,
+      "sim": 40.9,
+      "name": "quest.progress",
+      "p": {
+        "quest": "wolves_across_the_border",
+        "counter": "loot:tough_wolf_meat",
+        "have": 2,
+        "need": 8
+      }
+    },
+    {
+      "t": 84624,
+      "sim": 53,
+      "name": "mob.died",
+      "p": {
+        "kind": "timber_wolf",
+        "npcId": "timber_wolf_33",
+        "pos": {
+          "x": -48.2,
+          "z": -50.2
+        }
+      }
+    },
+    {
+      "t": 84624,
+      "sim": 53,
+      "name": "xp.gained",
+      "p": {
+        "amount": 50,
+        "total": 265,
+        "level": 2
+      }
+    },
+    {
+      "t": 113322,
+      "sim": 78.1,
+      "name": "loot.acquired",
+      "p": {
+        "item": {
+          "id": "tough_wolf_meat",
+          "name": "Tough Wolf Meat"
+        },
+        "count": 1
+      }
+    },
+    {
+      "t": 113322,
+      "sim": 78.1,
+      "name": "quest.progress",
+      "p": {
+        "quest": "wolves_across_the_border",
+        "counter": "loot:tough_wolf_meat",
+        "have": 3,
+        "need": 8
+      }
+    },
+    {
+      "t": 120322,
+      "sim": 83.7,
+      "name": "mob.died",
+      "p": {
+        "kind": "timber_wolf",
+        "npcId": "timber_wolf_29",
+        "pos": {
+          "x": -44.8,
+          "z": -52
+        }
+      }
+    },
+    {
+      "t": 120322,
+      "sim": 83.7,
+      "name": "xp.gained",
+      "p": {
+        "amount": 50,
+        "total": 315,
+        "level": 2
+      }
+    },
+    {
+      "t": 132904,
+      "sim": 92.7,
+      "name": "mob.died",
+      "p": {
+        "kind": "young_wolf",
+        "npcId": "young_wolf_30",
+        "pos": {
+          "x": -40,
+          "z": -40.4
+        }
+      }
+    },
+    {
+      "t": 132904,
+      "sim": 92.7,
+      "name": "xp.gained",
+      "p": {
+        "amount": 40,
+        "total": 355,
+        "level": 2
+      }
+    },
+    {
+      "t": 136995,
+      "sim": 95.5,
+      "name": "loot.acquired",
+      "p": {
+        "item": {
+          "id": "tough_wolf_meat",
+          "name": "Tough Wolf Meat"
+        },
+        "count": 1
+      }
+    },
+    {
+      "t": 136995,
+      "sim": 95.5,
+      "name": "quest.progress",
+      "p": {
+        "quest": "wolves_across_the_border",
+        "counter": "loot:tough_wolf_meat",
+        "have": 4,
+        "need": 8
+      }
+    },
+    {
+      "t": 142617,
+      "sim": 99,
+      "name": "loot.acquired",
+      "p": {
+        "item": {
+          "id": "tough_wolf_meat",
+          "name": "Tough Wolf Meat"
+        },
+        "count": 4
+      }
+    },
+    {
+      "t": 142617,
+      "sim": 99,
+      "name": "quest.progress",
+      "p": {
+        "quest": "wolves_across_the_border",
+        "counter": "loot:tough_wolf_meat",
+        "have": 8,
+        "need": 8
+      }
+    },
+    {
+      "t": 142618,
+      "sim": 99,
+      "name": "quest.completable",
+      "p": {
+        "quest": "wolves_across_the_border"
+      }
+    },
+    {
+      "t": 145502,
+      "sim": 100.8,
+      "name": "interact.npc",
+      "p": {
+        "npcId": "eagan"
+      }
+    },
+    {
+      "t": 150113,
+      "sim": 103.3,
+      "name": "xp.gained",
+      "p": {
+        "amount": 170,
+        "total": 525,
+        "level": 2
+      }
+    },
+    {
+      "t": 150114,
+      "sim": 103.3,
+      "name": "loot.acquired",
+      "p": {
+        "item": {
+          "id": "soft_fur_lined_shoes",
+          "name": "Soft Fur-Lined Shoes"
+        },
+        "count": 1
+      }
+    },
+    {
+      "t": 150115,
+      "sim": 103.3,
+      "name": "quest.turnedIn",
+      "p": {
+        "quest": "wolves_across_the_border",
+        "xp": 170,
+        "money": 0
+      }
+    }
+  ],
+  "bus_counts": {
+    "player.moved": 1065,
+    "health.changed": 1156,
+    "rage.changed": 1010,
+    "game.phase": 1,
+    "sfx": 163,
+    "chat": 55,
+    "quality.changed": 1,
+    "quality.tier": 1,
+    "interact.npc": 6,
+    "quest.accepted": 3,
+    "quest.marker.refresh": 9,
+    "quest.progress": 7,
+    "quest.completable": 3,
+    "xp.gained": 9,
+    "quest.turnedIn": 3,
+    "levelup": 1,
+    "target.changed": 10,
+    "combat.fight": 4,
+    "combat.swing": 41,
+    "mob.aggro": 3,
+    "combat.hit": 20,
+    "combat.playerHit": 23,
+    "mob.died": 5,
+    "money.gained": 3,
+    "loot.acquired": 6
+  },
+  "real_kills": 4,
+  "errors": [],
+  "census": {
+    "mobs_by_kind": {
+      "kobold_vermin": 10,
+      "kobold_worker": 10,
+      "kobold_laborer": 8,
+      "timber_wolf": 6,
+      "young_wolf": 6,
+      "defias_thug": 8,
+      "garrick_padfoot": 1
+    },
+    "garrick_pack": 2,
+    "packIds": {
+      "wolfA": {
+        "timber_wolf": 1,
+        "young_wolf": 1
+      },
+      "wolfB": {
+        "timber_wolf": 1,
+        "young_wolf": 1
+      },
+      "wolfC": {
+        "timber_wolf": 1
+      },
+      "wolfD": {
+        "young_wolf": 1
+      },
+      "garrick": {
+        "garrick_padfoot": 1,
+        "defias_thug": 1
+      },
+      "wolfArrow": {
+        "timber_wolf": 1,
+        "young_wolf": 1
+      },
+      "wolfFarm": {
+        "timber_wolf": 1,
+        "young_wolf": 1
+      },
+      "wolfGate": {
+        "timber_wolf": 1,
+        "young_wolf": 1
+      }
+    },
+    "expect": {
+      "wolves": 12,
+      "thugs": 8,
+      "garrickPack": 2
+    },
+    "wolves_ok": true,
+    "thugs_ok": true,
+    "pack_ok": true
+  },
+  "provenance": {
+    "served": {
+      "ok": true,
+      "src": "./assets/index-C0veHJ4t.js",
+      "status": 200,
+      "bytes": 1022646,
+      "sha": "89394bcfbfb5d42c2e96af8247091561f02bf46e3f9b02d3e3097d9e1953cae3"
+    },
+    "localDist": {
+      "file": "index-C0veHJ4t.js",
+      "bytes": 1022646,
+      "sha": "89394bcfbfb5d42c2e96af8247091561f02bf46e3f9b02d3e3097d9e1953cae3"
+    },
+    "match": true,
+    "page_build": "unknown",
+    "lore_log": [
+      "[lore-content] chains=milly-echo,vendor-trainer,wolves-defias quests=12 spawns=22 items=30 npcs=25"
+    ]
+  },
+  "willem_rows": [
+    {
+      "kind": "offer",
+      "title": "A Threat Within"
+    }
+  ],
+  "q_threat_after_accept": "active",
+  "mcbride_rows": [
+    {
+      "kind": "turnin",
+      "title": "A Threat Within"
+    }
+  ],
+  "q_threat_after_talk": "completable",
+  "q_threat_done": "done",
+  "willem_rows_prologue": [
+    {
+      "kind": "offer",
+      "title": "Eagan Peltskinner"
+    }
+  ],
+  "q_eagan_after_accept": "active",
+  "markers_at_eagan_handshake": [
+    {
+      "cls": "qmarker offer",
+      "text": "!",
+      "x": 638,
+      "y": 143,
+      "w": 15
+    },
+    {
+      "cls": "qmarker turnin",
+      "text": "?",
+      "x": 640,
+      "y": 140,
+      "w": 23
+    }
+  ],
+  "np_at_eagan": [
+    {
+      "text": "2Kobold Vermin",
+      "x": 768,
+      "y": 187,
+      "w": 150
+    },
+    {
+      "text": "Eagan Peltskinner",
+      "x": 585,
+      "y": 183,
+      "w": 110
+    }
+  ],
+  "eagan_rows": [
+    {
+      "kind": "turnin",
+      "title": "Eagan Peltskinner"
+    }
+  ],
+  "q_eagan_done": "done",
+  "markers_at_eagan": [
+    {
+      "cls": "qmarker offer",
+      "text": "!",
+      "x": 638,
+      "y": 150,
+      "w": 15
+    },
+    {
+      "cls": "qmarker offer",
+      "text": "!",
+      "x": 640,
+      "y": 206,
+      "w": 15
+    }
+  ],
+  "offer_view": {
+    "title": "Wolves Across the Border",
+    "objectives": [
+      "Tough Wolf Meat"
+    ],
+    "rewards": [],
+    "buttons": [
+      "Accept",
+      "Decline"
+    ],
+    "body": "I hate those nasty timber wolves! But I sure like eating wolf steaks... Bring me tough wolf meat and I will exchange it for something you'll find useful. Tough wolf meat is gathered from hunting the timber wolves and young wolves wandering the Northshire countryside."
+  },
+  "q_wolves_after_accept": "active",
+  "tracker_after_accept": "Quests Wolves Across the Border ·Tough Wolf Meat: 0/8",
+  "kills": [
+    {
+      "id": "timber_wolf_42",
+      "kind": "timber_wolf",
+      "outcome": "target_dead",
+      "sec": 8,
+      "looted": [
+        "25 Copper",
+        "Tough Wolf Meat"
+      ],
+      "bag_before": "",
+      "bag_after": "tough_wolf_meatx1",
+      "obj": "Tough Wolf Meat (1/8)",
+      "hp_end": 83
+    },
+    {
+      "id": "young_wolf_43",
+      "kind": "young_wolf",
+      "outcome": "target_dead",
+      "sec": 4.4,
+      "looted": [
+        "16 Copper",
+        "Tough Wolf Meat"
+      ],
+      "bag_before": "tough_wolf_meatx1",
+      "bag_after": "tough_wolf_meatx2",
+      "obj": "Tough Wolf Meat (2/8)",
+      "hp_end": 54
+    },
+    {
+      "id": "timber_wolf_33",
+      "kind": "timber_wolf",
+      "outcome": "target_dead",
+      "sec": 8.9,
+      "looted": [],
+      "bag_before": "tough_wolf_meatx2",
+      "bag_after": "tough_wolf_meatx2",
+      "obj": "Tough Wolf Meat (2/8)",
+      "hp_end": 35
+    },
+    {
+      "id": "young_wolf_30",
+      "kind": "young_wolf",
+      "outcome": "timeout",
+      "sec": 26,
+      "looted": [],
+      "bag_before": "tough_wolf_meatx3",
+      "bag_after": "tough_wolf_meatx3",
+      "obj": "Tough Wolf Meat (3/8)",
+      "hp_end": 82
+    },
+    {
+      "id": "young_wolf_30",
+      "kind": "young_wolf",
+      "outcome": "target_dead",
+      "sec": 4.9,
+      "looted": [
+        "14 Copper",
+        "Tough Wolf Meat"
+      ],
+      "bag_before": "tough_wolf_meatx3",
+      "bag_after": "tough_wolf_meatx4",
+      "obj": "Tough Wolf Meat (4/8)",
+      "hp_end": 108
+    }
+  ],
+  "meat_have_real": 4,
+  "tracker_mid": "Quests Wolves Across the Border ·Tough Wolf Meat: 4/8",
+  "q_wolves_before_turnin": "completable",
+  "obj_before_turnin": "Tough Wolf Meat (8/8)",
+  "turnin_view": {
+    "title": "Wolves Across the Border",
+    "body": "You've been busy! I can't wait to cook up that wolf meat... I have some things here you might want - take your pick!",
+    "xp": "170 XPreputation",
+    "rewards": [
+      "Soft Fur-Lined Shoes",
+      "Wolfskin Bracers"
+    ],
+    "buttons": [
+      "Complete",
+      "Later"
+    ],
+    "objectives": []
+  },
+  "q_wolves_done": "done",
+  "turnin_pick": "Soft Fur-Lined Shoes",
+  "bag_end": "tough_wolf_meatx8,soft_fur_lined_shoesx1",
+  "level_end": 2,
+  "money_end": 55
+}

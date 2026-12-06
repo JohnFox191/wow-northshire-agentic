@@ -1,0 +1,346 @@
+{
+  "row": "lore-quests-npcs-trade-windows",
+  "scenario": "trade_windows",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "build_kind": "unlabelled",
+  "served": "unknown",
+  "page_bundle": "index-KN5D9icd.js",
+  "build_at_end": "unknown",
+  "lane_seams": {
+    "coin_seam": true,
+    "trade_window": true
+  },
+  "ok": true,
+  "checks": [
+    {
+      "what": "game booted to play",
+      "ok": true,
+      "info": {
+        "phase": "play",
+        "money": 0,
+        "hp": 100,
+        "hpMax": 100,
+        "level": 1,
+        "bag": 0,
+        "build": "unknown",
+        "pageBundle": "index-KN5D9icd.js"
+      }
+    },
+    {
+      "what": "trade_window_present",
+      "ok": true,
+      "info": {
+        "head": "Merchant",
+        "sections": [
+          "Provisions",
+          "Ammo & Tools",
+          "Supplies",
+          "Sell"
+        ]
+      }
+    },
+    {
+      "what": "trade_window_visible",
+      "ok": true,
+      "info": {
+        "rows": 7,
+        "purse": "6 Silver"
+      }
+    },
+    {
+      "what": "vendor_lists_buy_rows",
+      "ok": true,
+      "info": [
+        {
+          "text": "Tough Hunk of BreadThe abbey loaf, cut thick. Keeps for a season and settles a soldier's stomach.25 Copper",
+          "poor": false,
+          "owned": false
+        },
+        {
+          "text": "Refreshing Spring WaterDrawn cold from the Northshire well. Quenches a soldier's thirst and leaves you Well Fed.25 Copper",
+          "poor": false,
+          "owned": false
+        },
+        {
+          "text": "Small Throwing KnifeBalanced, cheap, and good for one throw before you are out of breath.16 Copper",
+          "poor": false,
+          "owned": false
+        },
+        {
+          "text": "Crude Throwing AxeA woodcutter's axe whetted to a throwing edge. Crude, as labelled.16 Copper",
+          "poor": false,
+          "owned": false
+        },
+        {
+          "text": "Rough ArrowFletched by the abbey's own hand. For the bow you have not bought yet.10 Copper",
+          "poor": false,
+          "owned": false
+        },
+        {
+          "text": "Light ShotLead shot for a slinger's gun. Danil keeps it for the hunters who pass through.10 Copper",
+          "poor": false,
+          "owned": false
+        }
+      ]
+    },
+    {
+      "what": "purchase moved coin into an item",
+      "ok": true,
+      "info": {
+        "before": 600,
+        "after": 575,
+        "bagBefore": 0,
+        "bagAfter": 1
+      }
+    },
+    {
+      "what": "purchase is announced in chat",
+      "ok": true,
+      "info": [
+        "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+        "A Threat Within — speak with Deputy Willem at the gate.",
+        "You receive loot: Tough Hunk of Bread."
+      ]
+    },
+    {
+      "what": "purse line matches the real purse",
+      "ok": true,
+      "info": {
+        "pane": "5 Silver, 75 Copper",
+        "state": 575
+      }
+    },
+    {
+      "what": "sell pane lists gray junk with a price",
+      "ok": true,
+      "info": [
+        {
+          "text": "Candle-Singed Pelt ×2Proof of kobold cleansing.2 Copper ea",
+          "poor": false,
+          "owned": false
+        },
+        {
+          "text": "Small Wooden HammerA kobold tool. Still has some use.7 Copper",
+          "poor": false,
+          "owned": false
+        }
+      ]
+    },
+    {
+      "what": "selling paid copper",
+      "ok": true,
+      "info": {
+        "before": 575,
+        "after": 577
+      }
+    },
+    {
+      "what": "a quest item is not sellable",
+      "ok": true,
+      "info": {
+        "meatRows": [
+          {
+            "text": "Tough Wolf MeatNot for sale — the Abbey asked for this one.—",
+            "poor": false,
+            "owned": false
+          }
+        ],
+        "afterSell": 577
+      }
+    },
+    {
+      "what": "provisions tray shows the food in the bag",
+      "ok": true,
+      "info": {
+        "present": true,
+        "hidden": false,
+        "cells": 1,
+        "titles": [
+          "Tough Hunk of Bread — click to eat: 20 health now, then 5 a second for 15 s (Well Fed)."
+        ]
+      }
+    },
+    {
+      "what": "eating restored health",
+      "ok": true,
+      "info": {
+        "hurt": 55,
+        "fed": 82
+      }
+    },
+    {
+      "what": "consumption is announced",
+      "ok": true,
+      "info": [
+        "You receive loot: Tough Wolf Meat.",
+        "You receive 2 Copper.",
+        "You consume Tough Hunk of Bread and recover 20 health."
+      ]
+    },
+    {
+      "what": "trainer window opens at Llane",
+      "ok": true,
+      "info": {
+        "head": "Training",
+        "rows": 9
+      }
+    },
+    {
+      "what": "a rank is level-gated at the current level",
+      "ok": true,
+      "info": [
+        {
+          "text": "Rank 1Bandage closes your wounds for 30 health, plus 6 per level.Known",
+          "poor": false,
+          "owned": true
+        },
+        {
+          "text": "Rank 2Bandage 12 deeper than Rank 1.Requires level 21 Silver",
+          "poor": true,
+          "owned": false
+        },
+        {
+          "text": "Rank 3Bandage 10 deeper again — 22 over Rank 1.Requires level 43 Silver",
+          "poor": true,
+          "owned": false
+        },
+        {
+          "text": "Rank 1Rend bleeds for 3 damage a second, 5 seconds.Known",
+          "poor": false,
+          "owned": true
+        },
+        {
+          "text": "Rank 2Rend bleeds 2 harder per second — 5 a second.Requires level 31 Silver, 50 Copper",
+          "poor": true,
+          "owned": false
+        }
+      ]
+    },
+    {
+      "what": "training a rank marks it Known",
+      "ok": true,
+      "info": {
+        "rows": [
+          {
+            "text": "Rank 1Bandage closes your wounds for 30 health, plus 6 per level.Known",
+            "poor": false,
+            "owned": true
+          },
+          {
+            "text": "Rank 2Bandage 12 deeper than Rank 1.Known",
+            "poor": false,
+            "owned": true
+          },
+          {
+            "text": "Rank 3Bandage 10 deeper again — 22 over Rank 1.3 Silver",
+            "poor": false,
+            "owned": false
+          },
+          {
+            "text": "Rank 1Rend bleeds for 3 damage a second, 5 seconds.Known",
+            "poor": false,
+            "owned": true
+          },
+          {
+            "text": "Rank 2Rend bleeds 2 harder per second — 5 a second.1 Silver, 50 Copper",
+            "poor": false,
+            "owned": false
+          }
+        ],
+        "chat": [
+          "You are now level 4.",
+          "You have learned Bandage, Rank 2."
+        ]
+      }
+    },
+    {
+      "what": "Willem speaks the canon Progress line mid-quest",
+      "ok": true,
+      "info": {
+        "accepted": true,
+        "text": "… Brotherhood of Thieves In progress ! Eagan Peltskinner Hello there, Warrior. Normally I'd be out on the beat looking after the folk of Stormwind, but a lot of the Stormwind guard"
+      }
+    },
+    {
+      "what": "Eagan's turn-in page carries the canon completion line",
+      "ok": true,
+      "info": {
+        "clicked": true,
+        "accepted": true,
+        "text": "? Eagan Peltskinner Ready for turn-in Eagan Peltskinner That's true. I'm looking for someone to hunt me some wolves! Are you that person? You will receive: 85 XP reputation Complet"
+      }
+    },
+    {
+      "what": "Eagan speaks the canon wolf Progress line",
+      "ok": true,
+      "info": {
+        "turnedIn": true,
+        "accepted": true,
+        "text": "… Wolves Across the Border In progress I hate those nasty timber wolves! But I sure like eating wolf steaks... Hey Citizen. I'm getting hungry...did you get that tough wolf meat? W"
+      }
+    }
+  ],
+  "passed": 19,
+  "failed": 0,
+  "consoleErrors": [],
+  "debug_assists": [
+    "gm.money(600) so a purchase is reachable without farming (absent on the before-build)",
+    "teleport(-17.63,6.98) + aimAt(-18,4)",
+    "real page.click on the first affordable Buy row",
+    "gm.addBag(kobold_scalp / small_wooden_hammer) = the gray junk mobs really drop",
+    "real page.click on the first Sell row",
+    "gm.damagePlayer(45) so a heal is measurable",
+    "real page.click on the tray cell",
+    "teleport(7.28,-4.72) + aimAt(10,-6)",
+    "gm.grantXp(2600) to reach the level the ladder wants",
+    "real page.click on the first trainable rank row",
+    "prerequisite walk: accept(a_threat_within)=true turnIn=true",
+    "teleport(2.98,22.04) + aimAt(2.5,25)",
+    "teleport(-11.11,-23.14) + aimAt(-12,-26)",
+    "teleport(-11.11,-23.14) + aimAt(-12,-26)"
+  ],
+  "shots": {
+    "danil_trade_open": {
+      "file": "01_danil_trade_open.jpg",
+      "std": 0.142209
+    },
+    "danil_purse_after": {
+      "file": "02_danil_purse_after.jpg",
+      "std": 0.149745
+    },
+    "danil_sell_pane": {
+      "file": "03_danil_sell_pane.jpg",
+      "std": 0.149441
+    },
+    "provisions_tray": {
+      "file": "04_provisions_tray.jpg",
+      "std": 0.150167
+    },
+    "after_eating": {
+      "file": "05_after_eating.jpg",
+      "std": 0.155117
+    },
+    "llane_trainer_locked": {
+      "file": "06_llane_trainer_locked.jpg",
+      "std": 0.140727
+    },
+    "llane_trainer_after": {
+      "file": "07_llane_trainer_after.jpg",
+      "std": 0.143006
+    },
+    "willem_progress_line": {
+      "file": "08_willem_progress_line.jpg",
+      "std": 0.196822
+    },
+    "eagan_completion": {
+      "file": "09_eagan_canon_completion.jpg",
+      "std": 0.12375
+    },
+    "eagan_progress_line": {
+      "file": "10_eagan_progress_line.jpg",
+      "std": 0.126223
+    }
+  },
+  "viewport": "1280x720",
+  "duration_s": 63.1
+}

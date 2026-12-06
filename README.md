@@ -44,7 +44,7 @@ Northshire Abbey (rose window, bell tower, interiors), cobble roads, the Northsh
 
 ## Performance on software rasterisers — honest numbers
 
-**The original target — ≥10 fps at CSS 1280×720 on SwiftShader — is not met at the Abbey, and we have now measured both what causes it and what does not fix it.**
+**Resolution (2026-12-06, instrument verdict):** an earlier note here questioned whether the adaptive instrument could resolve game cost at all. The verdict is **INSTRUMENT OK**, measured not asserted: an empty page is a clean 60 Hz (n=3603, zero frames near 200 ms), and the discriminator arm — the same game at quarter pixels — reaches 116.7 ms where a supply cap would have pinned every arm at 200. The 183/200 ladder is the game's own SwiftShader raster+present (~737 ms per effective megapixel, ~90 ms fixed) quantized onto the 16.7 ms grid. So the miss below **stands as measured rig truth**, and the SwiftShader label is load-bearing prose, not a hedge: this is the CPU-rasterizer reading of the bar; real GPUs clear these triangle counts trivially. The suspicion chain that produced the check found real things on the way — the fleet caught its own headline as under-determined and its own instrument as false-PASS, both corrected in place.\n\n**The original target — ≥10 fps at CSS 1280×720 on SwiftShader — is not met at the Abbey, and we have now measured both what causes it and what does not fix it.**
 
 An independent acceptance fleet, run blind on the frozen gate SHA and on the gate's own basis, reached the same
 verdict from different samples: **4.3 and 4.6 fps** at CSS 1280×720 with **27.1 % and 23.8 %** of frames over

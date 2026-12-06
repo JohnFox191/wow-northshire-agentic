@@ -1,0 +1,138 @@
+{
+  "source": "Daytona sandbox audio-ev-2 (clean box; the host was at load ~102-107)",
+  "sandbox": "audio-ev-2",
+  "ok": true,
+  "duration_s": 213.8,
+  "artifactProvenance": {
+    "servedBundle": "assets/index-BQGh5KIy.js",
+    "distBundle": "index-BQGh5KIy.js",
+    "bundleMatch": true
+  },
+  "laneState": {
+    "attached": true,
+    "ctx": "running",
+    "modules": [
+      "sfx-combat",
+      "sfx-ui",
+      "footsteps",
+      "ambient",
+      "music"
+    ],
+    "moduleErrors": {}
+  },
+  "footstepsBySurface": {
+    "grass": {
+      "teleportHeld": true,
+      "landed": [
+        -40,
+        60
+      ],
+      "newSteps": {
+        "fx_step_grass": 6
+      }
+    },
+    "cobble": {
+      "teleportHeld": true,
+      "landed": [
+        -1,
+        62
+      ],
+      "newSteps": {
+        "fx_step_cobble": 7
+      }
+    },
+    "dirt": {
+      "teleportHeld": true,
+      "landed": [
+        -58,
+        38
+      ],
+      "newSteps": {
+        "fx_step_dirt": 7
+      }
+    },
+    "stone": {
+      "teleportHeld": true,
+      "landed": [
+        0,
+        22
+      ],
+      "newSteps": {
+        "fx_step_cobble": 12
+      }
+    },
+    "wood": {
+      "teleportHeld": true,
+      "landed": [
+        40,
+        -6
+      ],
+      "newSteps": {
+        "fx_step_wood": 4,
+        "fx_step_water": 3
+      }
+    }
+  },
+  "noonVsNight": {
+    "noon_idle": {
+      "crickets": 0,
+      "masterRms": 0.0523
+    },
+    "posed_hour_22": {
+      "hour": 22,
+      "ax_crickets": 4,
+      "masterRms": 0.064
+    }
+  },
+  "masterRmsTrace": {
+    "idle": 0.0523,
+    "night": 0.064,
+    "ui": 0.0404,
+    "combat": 0.0437,
+    "muted": 0,
+    "unmuted": 0.0742
+  },
+  "muteProof": "combat 0.0437 audible -> muted 0.0000 -> unmuted 0.0742, measured at the master bus",
+  "finalCueLedger": {
+    "mx_lute_phrase": 10,
+    "ax_bird_trill": 7,
+    "mx_motif_answer": 10,
+    "ax_crickets": 4,
+    "mx_pad_swell": 5,
+    "mx_harp_gliss": 5,
+    "ax_bell_hour": 1,
+    "fx_step_grass": 6,
+    "fx_step_cobble": 12,
+    "ax_leaves_rustle": 1,
+    "fx_step_dirt": 7,
+    "ax_river_sparkle": 21,
+    "fx_step_wood": 4,
+    "fx_step_water": 7,
+    "ux_ui_hover": 1,
+    "ux_ui_click": 5,
+    "ux_window_panel": 4,
+    "ux_bag_open": 1,
+    "ux_bag_close": 1,
+    "cx_growl_aggro_kobold": 2,
+    "cx_growl_hit": 6,
+    "cx_player_hurt": 4,
+    "cx_block_clang": 2,
+    "cx_heroic_windup": 3,
+    "cx_heroic_impact": 2
+  },
+  "distinctCues": 25,
+  "consoleErrors": [],
+  "video": {
+    "mp4_bytes": 3340264,
+    "wav_bytes": 6107136,
+    "frames": 578,
+    "captureSeconds": 96,
+    "encodedAtFps": 6,
+    "verified": "ffprobe: h264 video + aac audio streams in lane_evidence_daytona.mp4"
+  },
+  "gameplaySmoke": {
+    "exit": 1,
+    "summary": [],
+    "note": "STILL NOT A RESULT, second time. My scenario now merges stderr, but the smoke produced no summary lines at all inside the sandbox (it exited 1 before printing), most likely because playtests/dev is not in the git archive so its screenshot writes throw. The scenario now mkdirs it and records spawn error + raw tail. The quotable smoke stays the load-stamped host A/B (base 84/87 vs full lane 85/87), not this row."
+  }
+}

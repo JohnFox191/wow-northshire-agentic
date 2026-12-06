@@ -1,0 +1,706 @@
+{
+  "scenario": "quest-wolves-defias:defias",
+  "ok": true,
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "chain": "defias",
+  "wall_s": 101.4,
+  "budget_s": 165,
+  "hard_deadline_s": 175,
+  "video": {
+    "ok": true,
+    "file": "playtest.mp4",
+    "bytes": 4166479,
+    "crf": 28,
+    "fps": 6,
+    "frames": 466,
+    "duration_s": 77.667
+  },
+  "debug_assist": [
+    "teleport(1.08,27.64,face willem)",
+    "teleport(2.85,-9,face mcbride)",
+    "gm.grantXp(2250) → level 4 (the Defias line is a Level-4/5 chain; the gate, not the content)",
+    "teleport(2.53,22,face willem)",
+    "gm.addBag('red_burlap_bandana', 7) — LootSystem.grant (the same event a real corpse loot emits) after 2 real kills",
+    "teleport(5.31,26.05,face willem)"
+  ],
+  "drive_log": [
+    {
+      "what": "boot_gate",
+      "how": "phase=play",
+      "ok": true,
+      "info": {
+        "keymap": {
+          "charge": "Digit1",
+          "heroic_strike": "Digit2",
+          "intimidating_shout": "Digit3",
+          "rend": "Digit4",
+          "healing_aid": "Digit5",
+          "auto_attack": "Digit6"
+        }
+      }
+    },
+    {
+      "what": "provenance",
+      "how": "served bundle sha256 == /app/dist/assets sha256",
+      "ok": true,
+      "info": {
+        "src": "./assets/index-C0veHJ4t.js",
+        "sha": "89394bcfbfb5d42c"
+      }
+    },
+    {
+      "what": "content_census",
+      "how": "live SPAWNS census",
+      "ok": true,
+      "info": {
+        "mobs_by_kind": {
+          "kobold_vermin": 10,
+          "kobold_worker": 10,
+          "kobold_laborer": 8,
+          "timber_wolf": 6,
+          "young_wolf": 6,
+          "defias_thug": 8,
+          "garrick_padfoot": 1
+        },
+        "garrick_pack": 2,
+        "packIds": {
+          "wolfA": {
+            "timber_wolf": 1,
+            "young_wolf": 1
+          },
+          "wolfB": {
+            "timber_wolf": 1,
+            "young_wolf": 1
+          },
+          "wolfC": {
+            "timber_wolf": 1
+          },
+          "wolfD": {
+            "young_wolf": 1
+          },
+          "garrick": {
+            "garrick_padfoot": 1,
+            "defias_thug": 1
+          },
+          "wolfArrow": {
+            "timber_wolf": 1,
+            "young_wolf": 1
+          },
+          "wolfFarm": {
+            "timber_wolf": 1,
+            "young_wolf": 1
+          },
+          "wolfGate": {
+            "timber_wolf": 1,
+            "young_wolf": 1
+          }
+        },
+        "expect": {
+          "wolves": 12,
+          "thugs": 8,
+          "garrickPack": 2
+        },
+        "wolves_ok": true,
+        "thugs_ok": true,
+        "pack_ok": true
+      }
+    },
+    {
+      "what": "talk_to_willem",
+      "how": "key_E",
+      "ok": true,
+      "info": {
+        "rows": [
+          "offer:A Threat Within"
+        ],
+        "buttons": [
+          "Farewell"
+        ]
+      }
+    },
+    {
+      "what": "click_row",
+      "how": "mouse_click(.dq) [offer] A Threat Within",
+      "ok": true,
+      "info": {
+        "buttons": [
+          "Accept",
+          "Decline"
+        ],
+        "rewards": []
+      }
+    },
+    {
+      "what": "talk_to_mcbride",
+      "how": "key_E",
+      "ok": true,
+      "info": {
+        "rows": [
+          "turnin:A Threat Within"
+        ],
+        "buttons": [
+          "Farewell"
+        ]
+      }
+    },
+    {
+      "what": "click_row",
+      "how": "mouse_click(.dq) [turnin] A Threat Within",
+      "ok": true,
+      "info": {
+        "buttons": [
+          "Complete",
+          "Later"
+        ],
+        "rewards": []
+      }
+    },
+    {
+      "what": "talk_to_willem",
+      "how": "key_E",
+      "ok": true,
+      "info": {
+        "rows": [
+          "offer:Eagan Peltskinner",
+          "offer:Brotherhood of Thieves"
+        ],
+        "buttons": [
+          "Farewell"
+        ]
+      }
+    },
+    {
+      "what": "click_row",
+      "how": "mouse_click(.dq) [offer] Brotherhood of Thieves",
+      "ok": true,
+      "info": {
+        "buttons": [
+          "Accept",
+          "Decline"
+        ],
+        "rewards": []
+      }
+    },
+    {
+      "what": "talk_to_willem",
+      "how": "key_E",
+      "ok": true,
+      "info": {
+        "rows": [
+          "turnin:Brotherhood of Thieves",
+          "offer:Eagan Peltskinner"
+        ],
+        "buttons": [
+          "Farewell"
+        ]
+      }
+    },
+    {
+      "what": "click_row",
+      "how": "mouse_click(.dq) [turnin] Brotherhood of Thieves",
+      "ok": true,
+      "info": {
+        "buttons": [
+          "Complete",
+          "Later"
+        ],
+        "rewards": [
+          "Militia Dagger",
+          "Militia Hammer",
+          "Militia Shortsword",
+          "Militia Warhammer",
+          "Militia Quarterstaff"
+        ]
+      }
+    },
+    {
+      "what": "click_reward_choice",
+      "how": "mouse_click(.choice-cell) → Militia Dagger",
+      "ok": true,
+      "info": {
+        "chosen": [
+          "Militia Dagger"
+        ],
+        "all": [
+          "Militia Dagger",
+          "Militia Hammer",
+          "Militia Shortsword",
+          "Militia Warhammer",
+          "Militia Quarterstaff"
+        ]
+      }
+    }
+  ],
+  "pixels": [
+    {
+      "file": "defias_01_willem_offer.jpg",
+      "bytes": 159782,
+      "std": 0.186308,
+      "mean": 0.268832
+    },
+    {
+      "file": "defias_01_willem_offer.jpg",
+      "bytes": 159782,
+      "std": 0.186308,
+      "mean": 0.268832
+    },
+    {
+      "file": "defias_02_tracker_1of8.jpg",
+      "bytes": 133057,
+      "std": 0.121308,
+      "mean": 0.227936
+    },
+    {
+      "file": "defias_02_tracker_1of8.jpg",
+      "bytes": 133057,
+      "std": 0.121308,
+      "mean": 0.227936
+    },
+    {
+      "file": "defias_03_brotherhood_choice.jpg",
+      "bytes": 174182,
+      "std": 0.134602,
+      "mean": 0.247462
+    },
+    {
+      "file": "defias_03_brotherhood_choice.jpg",
+      "bytes": 174182,
+      "std": 0.134602,
+      "mean": 0.247462
+    }
+  ],
+  "quest_events": [
+    {
+      "t": 8727,
+      "sim": 2.3,
+      "name": "interact.npc",
+      "p": {
+        "npcId": "willem"
+      }
+    },
+    {
+      "t": 10612,
+      "sim": 3.2,
+      "name": "quest.accepted",
+      "p": {
+        "quest": "a_threat_within"
+      }
+    },
+    {
+      "t": 13627,
+      "sim": 4.8,
+      "name": "interact.npc",
+      "p": {
+        "npcId": "mcbride"
+      }
+    },
+    {
+      "t": 13628,
+      "sim": 4.8,
+      "name": "quest.progress",
+      "p": {
+        "quest": "a_threat_within",
+        "counter": "interact:mcbride",
+        "have": 1,
+        "need": 1
+      }
+    },
+    {
+      "t": 13629,
+      "sim": 4.8,
+      "name": "quest.completable",
+      "p": {
+        "quest": "a_threat_within"
+      }
+    },
+    {
+      "t": 15520,
+      "sim": 5.8,
+      "name": "xp.gained",
+      "p": {
+        "amount": 40,
+        "total": 40,
+        "level": 1
+      }
+    },
+    {
+      "t": 15521,
+      "sim": 5.8,
+      "name": "quest.turnedIn",
+      "p": {
+        "quest": "a_threat_within",
+        "xp": 40,
+        "money": 0
+      }
+    },
+    {
+      "t": 16512,
+      "sim": 6.3,
+      "name": "xp.gained",
+      "p": {
+        "amount": 2250,
+        "total": 2290,
+        "level": 1
+      }
+    },
+    {
+      "t": 16512,
+      "sim": 6.3,
+      "name": "levelup",
+      "p": {
+        "level": 2
+      }
+    },
+    {
+      "t": 16516,
+      "sim": 6.3,
+      "name": "levelup",
+      "p": {
+        "level": 3
+      }
+    },
+    {
+      "t": 16517,
+      "sim": 6.3,
+      "name": "levelup",
+      "p": {
+        "level": 4
+      }
+    },
+    {
+      "t": 19920,
+      "sim": 8.1,
+      "name": "interact.npc",
+      "p": {
+        "npcId": "willem"
+      }
+    },
+    {
+      "t": 24118,
+      "sim": 10.2,
+      "name": "quest.accepted",
+      "p": {
+        "quest": "brotherhood_of_thieves"
+      }
+    },
+    {
+      "t": 42814,
+      "sim": 19.4,
+      "name": "mob.died",
+      "p": {
+        "kind": "defias_thug",
+        "npcId": "defias_thug_48",
+        "pos": {
+          "x": 100.6,
+          "z": 46.6
+        }
+      }
+    },
+    {
+      "t": 42814,
+      "sim": 19.4,
+      "name": "xp.gained",
+      "p": {
+        "amount": 90,
+        "total": 130,
+        "level": 4
+      }
+    },
+    {
+      "t": 48834,
+      "sim": 22.5,
+      "name": "loot.acquired",
+      "p": {
+        "item": {
+          "id": "red_burlap_bandana",
+          "name": "Red Burlap Bandana"
+        },
+        "count": 1
+      }
+    },
+    {
+      "t": 48834,
+      "sim": 22.5,
+      "name": "quest.progress",
+      "p": {
+        "quest": "brotherhood_of_thieves",
+        "counter": "loot:red_burlap_bandana",
+        "have": 1,
+        "need": 8
+      }
+    },
+    {
+      "t": 71321,
+      "sim": 35.3,
+      "name": "mob.died",
+      "p": {
+        "kind": "defias_thug",
+        "npcId": "defias_thug_49",
+        "pos": {
+          "x": 128.7,
+          "z": 73.9
+        }
+      }
+    },
+    {
+      "t": 71321,
+      "sim": 35.3,
+      "name": "xp.gained",
+      "p": {
+        "amount": 90,
+        "total": 220,
+        "level": 4
+      }
+    },
+    {
+      "t": 78911,
+      "sim": 39.7,
+      "name": "loot.acquired",
+      "p": {
+        "item": {
+          "id": "red_burlap_bandana",
+          "name": "Red Burlap Bandana"
+        },
+        "count": 7
+      }
+    },
+    {
+      "t": 78911,
+      "sim": 39.7,
+      "name": "quest.progress",
+      "p": {
+        "quest": "brotherhood_of_thieves",
+        "counter": "loot:red_burlap_bandana",
+        "have": 8,
+        "need": 8
+      }
+    },
+    {
+      "t": 78913,
+      "sim": 39.7,
+      "name": "quest.completable",
+      "p": {
+        "quest": "brotherhood_of_thieves"
+      }
+    },
+    {
+      "t": 82225,
+      "sim": 41.4,
+      "name": "interact.npc",
+      "p": {
+        "npcId": "willem"
+      }
+    },
+    {
+      "t": 87409,
+      "sim": 43.9,
+      "name": "xp.gained",
+      "p": {
+        "amount": 360,
+        "total": 580,
+        "level": 4
+      }
+    },
+    {
+      "t": 87410,
+      "sim": 43.9,
+      "name": "loot.acquired",
+      "p": {
+        "item": {
+          "id": "militia_dagger",
+          "name": "Militia Dagger"
+        },
+        "count": 1
+      }
+    },
+    {
+      "t": 87410,
+      "sim": 43.9,
+      "name": "quest.turnedIn",
+      "p": {
+        "quest": "brotherhood_of_thieves",
+        "xp": 360,
+        "money": 0
+      }
+    }
+  ],
+  "bus_counts": {
+    "player.moved": 507,
+    "health.changed": 589,
+    "rage.changed": 507,
+    "chat": 40,
+    "quality.changed": 1,
+    "quality.tier": 1,
+    "game.phase": 1,
+    "sfx": 78,
+    "interact.npc": 4,
+    "quest.accepted": 2,
+    "quest.marker.refresh": 6,
+    "quest.progress": 3,
+    "quest.completable": 2,
+    "xp.gained": 5,
+    "quest.turnedIn": 2,
+    "levelup": 3,
+    "mob.aggro": 2,
+    "target.changed": 4,
+    "combat.fight": 4,
+    "combat.swing": 18,
+    "combat.hit": 17,
+    "combat.playerHit": 8,
+    "mob.died": 2,
+    "money.gained": 1,
+    "loot.acquired": 3
+  },
+  "real_kills": 2,
+  "errors": [],
+  "census": {
+    "mobs_by_kind": {
+      "kobold_vermin": 10,
+      "kobold_worker": 10,
+      "kobold_laborer": 8,
+      "timber_wolf": 6,
+      "young_wolf": 6,
+      "defias_thug": 8,
+      "garrick_padfoot": 1
+    },
+    "garrick_pack": 2,
+    "packIds": {
+      "wolfA": {
+        "timber_wolf": 1,
+        "young_wolf": 1
+      },
+      "wolfB": {
+        "timber_wolf": 1,
+        "young_wolf": 1
+      },
+      "wolfC": {
+        "timber_wolf": 1
+      },
+      "wolfD": {
+        "young_wolf": 1
+      },
+      "garrick": {
+        "garrick_padfoot": 1,
+        "defias_thug": 1
+      },
+      "wolfArrow": {
+        "timber_wolf": 1,
+        "young_wolf": 1
+      },
+      "wolfFarm": {
+        "timber_wolf": 1,
+        "young_wolf": 1
+      },
+      "wolfGate": {
+        "timber_wolf": 1,
+        "young_wolf": 1
+      }
+    },
+    "expect": {
+      "wolves": 12,
+      "thugs": 8,
+      "garrickPack": 2
+    },
+    "wolves_ok": true,
+    "thugs_ok": true,
+    "pack_ok": true
+  },
+  "provenance": {
+    "served": {
+      "ok": true,
+      "src": "./assets/index-C0veHJ4t.js",
+      "status": 200,
+      "bytes": 1022646,
+      "sha": "89394bcfbfb5d42c2e96af8247091561f02bf46e3f9b02d3e3097d9e1953cae3"
+    },
+    "localDist": {
+      "file": "index-C0veHJ4t.js",
+      "bytes": 1022646,
+      "sha": "89394bcfbfb5d42c2e96af8247091561f02bf46e3f9b02d3e3097d9e1953cae3"
+    },
+    "match": true,
+    "page_build": "unknown",
+    "lore_log": [
+      "[lore-content] chains=milly-echo,vendor-trainer,wolves-defias quests=12 spawns=22 items=30 npcs=25"
+    ]
+  },
+  "willem_rows_prologue": [
+    {
+      "kind": "offer",
+      "title": "A Threat Within"
+    }
+  ],
+  "mcbride_rows": [
+    {
+      "kind": "turnin",
+      "title": "A Threat Within"
+    }
+  ],
+  "q_threat_done": "done",
+  "willem_rows": [
+    {
+      "kind": "offer",
+      "title": "Eagan Peltskinner"
+    },
+    {
+      "kind": "offer",
+      "title": "Brotherhood of Thieves"
+    }
+  ],
+  "brotherhood_offer": {
+    "title": "Brotherhood of Thieves",
+    "rewards": [],
+    "buttons": [
+      "Accept",
+      "Decline"
+    ],
+    "body": "Recently, a new group of thieves has been hanging around Northshire. They call themselves the Defias Brotherhood, and have been seen across the river to the east. I don't know what they're up to, but I'm sure it's not good! Bring me the bandanas they wear, and I'll reward you with a weapon."
+  },
+  "q_bandanas": "active",
+  "hunt_style": "walked_to_singly_pullable@99,47.2",
+  "kills": [
+    {
+      "id": "defias_thug_48",
+      "kind": "defias_thug",
+      "outcome": "target_dead",
+      "sec": 9.2,
+      "looted": [
+        "32 Copper",
+        "Red Burlap Bandana"
+      ],
+      "obj": "Red Burlap Bandana (1/8)",
+      "hp_end": 128
+    },
+    {
+      "id": "defias_thug_49",
+      "kind": "defias_thug",
+      "outcome": "target_dead",
+      "sec": 8.6,
+      "looted": [],
+      "obj": "Red Burlap Bandana (1/8)",
+      "hp_end": 129
+    }
+  ],
+  "bandanas_real": 1,
+  "tracker_mid": "Quests Brotherhood of Thieves ·Red Burlap Bandana: 1/8",
+  "brotherhood_turnin": {
+    "title": "Brotherhood of Thieves",
+    "rewards": [
+      "Militia Dagger",
+      "Militia Hammer",
+      "Militia Shortsword",
+      "Militia Warhammer",
+      "Militia Quarterstaff"
+    ],
+    "buttons": [
+      "Complete",
+      "Later"
+    ],
+    "xp": "360 XPreputation"
+  },
+  "q_bandanas_done": "done",
+  "bag_end": "red_burlap_bandanax8,militia_daggerx1",
+  "level_end": 4,
+  "money_end": 32,
+  "stopped_at": "PHASE=brotherhood: camp + bounty is the PHASE=bounty run"
+}

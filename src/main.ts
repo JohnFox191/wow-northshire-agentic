@@ -29,6 +29,9 @@ import { LevelUpFx } from './ui/LevelUpFx';
 import { BootCard } from './ui/BootCard';
 import { AudioEngine } from './audio/AudioEngine';
 import { VfxSystem } from './vfx/VfxSystem';
+// lore-quests-npcs (content round 3): lane content registry + the vendor/trainer windows.
+import { installLoreContent } from './content/install';
+import { TradeUi } from './ui/Trade';
 // B13 save chain (Director-applied per docs/SAVE_WIRING_REQUEST.md §2 — main.ts is Director-owned).
 import { SaveSystem, makeCombatSaveHost } from './state/save';
 import { SavePrompt } from './ui/SavePrompt';
@@ -72,6 +75,11 @@ game.registerSystem(new AudioEngine(game));
 //    Vfx, …) register HERE, in one contiguous block, keeping world-first / audio-last.
 //    (VfxSystem merge wiring per src/vfx/NOTES_INTEGRATION.md goes to the orchestrator.)
 
+// lore-quests-npcs (content round 3): folds this lane's per-chain content files into the shared
+// data arrays, then the trade windows. MUST stay before game.start() — QuestSystem.init() reads
+// QUESTS, NpcSystem.init() reads NPCS, EnemySystem.init() reads SPAWNS, and all three run in start().
+installLoreContent();
+game.registerSystem(new TradeUi(game));
 // audio-soundscape lane (L2): mounts the lane's procedural modules (combat earcons, UI/quest
 // earcons, surface footsteps, world ambience, music bed) into AudioEngine's existing context.
 // Registered right after AudioEngine on purpose — it attaches only once RT.audio has opened a

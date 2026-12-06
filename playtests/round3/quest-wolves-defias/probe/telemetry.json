@@ -1,0 +1,410 @@
+{
+  "scenario": "quest-wolves-defias:probe",
+  "ok": true,
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "chain": "probe",
+  "wall_s": 25.4,
+  "budget_s": 205,
+  "video": null,
+  "debug_assist": [
+    "gm.grantXp(4000) → level 5 (skips the grind; the fight itself is unsponsored)"
+  ],
+  "drive_log": [
+    {
+      "what": "boot_gate",
+      "how": "phase=play",
+      "ok": true,
+      "info": {
+        "keymap": {
+          "charge": "Digit1",
+          "heroic_strike": "Digit2",
+          "intimidating_shout": "Digit3",
+          "rend": "Digit4",
+          "healing_aid": "Digit5",
+          "auto_attack": "Digit6"
+        }
+      }
+    },
+    {
+      "what": "provenance",
+      "how": "served bundle sha256 == /app/dist/assets sha256",
+      "ok": true,
+      "info": {
+        "src": "./assets/index-CnWo-IGA.js",
+        "sha": "5aafcc24ea3bd199"
+      }
+    },
+    {
+      "what": "content_census",
+      "how": "live SPAWNS census",
+      "ok": true,
+      "info": {
+        "mobs_by_kind": {
+          "kobold_vermin": 10,
+          "kobold_worker": 10,
+          "kobold_laborer": 8,
+          "timber_wolf": 3,
+          "young_wolf": 3,
+          "defias_thug": 6,
+          "garrick_padfoot": 1
+        },
+        "garrick_pack": 2,
+        "packIds": {
+          "wolfA": {
+            "timber_wolf": 1,
+            "young_wolf": 1
+          },
+          "wolfB": {
+            "timber_wolf": 1,
+            "young_wolf": 1
+          },
+          "wolfC": {
+            "timber_wolf": 1
+          },
+          "wolfD": {
+            "young_wolf": 1
+          },
+          "garrick": {
+            "garrick_padfoot": 1,
+            "defias_thug": 1
+          }
+        },
+        "expect": {
+          "wolves": null,
+          "thugs": null,
+          "garrickPack": null
+        },
+        "wolves_ok": null,
+        "thugs_ok": null,
+        "pack_ok": null
+      }
+    }
+  ],
+  "pixels": [
+    {
+      "file": "probe_shack_before_fight.jpg",
+      "bytes": 118319,
+      "std": 0.0834363,
+      "mean": 0.204053
+    },
+    {
+      "file": "probe_shack_before_fight.jpg",
+      "bytes": 118319,
+      "std": 0.0834363,
+      "mean": 0.204053
+    },
+    {
+      "file": "probe_shack_after_fight.jpg",
+      "bytes": 119540,
+      "std": 0.0889467,
+      "mean": 0.203068
+    },
+    {
+      "file": "probe_shack_after_fight.jpg",
+      "bytes": 119540,
+      "std": 0.0889467,
+      "mean": 0.203068
+    }
+  ],
+  "quest_events": [
+    {
+      "t": 7885,
+      "sim": 0.9,
+      "name": "xp.gained",
+      "p": {
+        "amount": 4000,
+        "total": 4000,
+        "level": 1
+      }
+    },
+    {
+      "t": 7885,
+      "sim": 0.9,
+      "name": "levelup",
+      "p": {
+        "level": 2
+      }
+    },
+    {
+      "t": 7889,
+      "sim": 0.9,
+      "name": "levelup",
+      "p": {
+        "level": 3
+      }
+    },
+    {
+      "t": 7890,
+      "sim": 0.9,
+      "name": "levelup",
+      "p": {
+        "level": 4
+      }
+    },
+    {
+      "t": 7890,
+      "sim": 0.9,
+      "name": "levelup",
+      "p": {
+        "level": 5
+      }
+    },
+    {
+      "t": 23478,
+      "sim": 13.7,
+      "name": "mob.died",
+      "p": {
+        "kind": "garrick_padfoot",
+        "npcId": "garrick_padfoot_40",
+        "pos": {
+          "x": 106.1,
+          "z": 57.9
+        }
+      }
+    },
+    {
+      "t": 23479,
+      "sim": 13.7,
+      "name": "xp.gained",
+      "p": {
+        "amount": 165,
+        "total": 515,
+        "level": 5
+      }
+    }
+  ],
+  "bus_counts": {
+    "player.moved": 168,
+    "health.changed": 132,
+    "rage.changed": 136,
+    "chat": 19,
+    "quality.changed": 1,
+    "quality.tier": 1,
+    "game.phase": 1,
+    "sfx": 48,
+    "xp.gained": 2,
+    "levelup": 4,
+    "mob.aggro": 1,
+    "combat.swing": 18,
+    "combat.playerHit": 12,
+    "combat.fight": 1,
+    "target.changed": 2,
+    "combat.hit": 12,
+    "mob.died": 1
+  },
+  "errors": [],
+  "census": {
+    "mobs_by_kind": {
+      "kobold_vermin": 10,
+      "kobold_worker": 10,
+      "kobold_laborer": 8,
+      "timber_wolf": 3,
+      "young_wolf": 3,
+      "defias_thug": 6,
+      "garrick_padfoot": 1
+    },
+    "garrick_pack": 2,
+    "packIds": {
+      "wolfA": {
+        "timber_wolf": 1,
+        "young_wolf": 1
+      },
+      "wolfB": {
+        "timber_wolf": 1,
+        "young_wolf": 1
+      },
+      "wolfC": {
+        "timber_wolf": 1
+      },
+      "wolfD": {
+        "young_wolf": 1
+      },
+      "garrick": {
+        "garrick_padfoot": 1,
+        "defias_thug": 1
+      }
+    },
+    "expect": {
+      "wolves": null,
+      "thugs": null,
+      "garrickPack": null
+    },
+    "wolves_ok": null,
+    "thugs_ok": null,
+    "pack_ok": null
+  },
+  "provenance": {
+    "served": {
+      "ok": true,
+      "src": "./assets/index-CnWo-IGA.js",
+      "status": 200,
+      "bytes": 1021870,
+      "sha": "5aafcc24ea3bd199b9d09a384610ce16d88b6d6a5e262d0dc6dd8b61a53f5fb7"
+    },
+    "localDist": {
+      "file": "index-CnWo-IGA.js",
+      "bytes": 1021870,
+      "sha": "5aafcc24ea3bd199b9d09a384610ce16d88b6d6a5e262d0dc6dd8b61a53f5fb7"
+    },
+    "match": true,
+    "page_build": "unknown",
+    "lore_log": [
+      "[lore-content] chains=milly-echo,vendor-trainer,wolves-defias quests=12 spawns=14 items=30 npcs=25"
+    ]
+  },
+  "shack_camp": [
+    {
+      "id": "garrick_padfoot_40",
+      "kind": "garrick_padfoot",
+      "name": "Garrick Padfoot",
+      "packId": "garrick",
+      "x": 112,
+      "z": 61.1,
+      "d": 1.1
+    },
+    {
+      "id": "defias_thug_41",
+      "kind": "defias_thug",
+      "name": "Defias Thug",
+      "packId": "garrick",
+      "x": 105.5,
+      "z": 63.2,
+      "d": 7.2
+    },
+    {
+      "id": "defias_thug_37",
+      "kind": "defias_thug",
+      "name": "Defias Thug",
+      "packId": null,
+      "x": 85.8,
+      "z": 52.7,
+      "d": 27.2
+    },
+    {
+      "id": "defias_thug_38",
+      "kind": "defias_thug",
+      "name": "Defias Thug",
+      "packId": null,
+      "x": 79,
+      "z": 59,
+      "d": 33
+    },
+    {
+      "id": "defias_thug_36",
+      "kind": "defias_thug",
+      "name": "Defias Thug",
+      "packId": null,
+      "x": 80.3,
+      "z": 44.4,
+      "d": 35.3
+    },
+    {
+      "id": "defias_thug_35",
+      "kind": "defias_thug",
+      "name": "Defias Thug",
+      "packId": null,
+      "x": 74.1,
+      "z": 49.4,
+      "d": 39.3
+    },
+    {
+      "id": "defias_thug_39",
+      "kind": "defias_thug",
+      "name": "Defias Thug",
+      "packId": null,
+      "x": 72.5,
+      "z": 55.5,
+      "d": 39.8
+    }
+  ],
+  "nameplates_at_shack": [
+    {
+      "text": "4Defias Thug",
+      "x": 707,
+      "y": 255,
+      "w": 150
+    },
+    {
+      "text": "5Garrick Padfoot",
+      "x": 592,
+      "y": 190,
+      "w": 150
+    }
+  ],
+  "pull_target": {
+    "id": "garrick_padfoot_40",
+    "kind": "garrick_padfoot",
+    "d": 1.1
+  },
+  "fight": {
+    "target": "garrick_padfoot_40",
+    "targeted_by": "world_click",
+    "started_sim": 3.5,
+    "hp_curve": [
+      {
+        "sim": 3.5,
+        "hp": 178,
+        "rage": 7,
+        "thp": 168,
+        "t": "Garrick Padfoot"
+      },
+      {
+        "sim": 7.7,
+        "hp": 136,
+        "rage": 13,
+        "thp": 107,
+        "t": "Garrick Padfoot"
+      },
+      {
+        "sim": 12.3,
+        "hp": 89,
+        "rage": 22,
+        "thp": 26,
+        "t": "Garrick Padfoot"
+      }
+    ],
+    "ended_sim": 13.9,
+    "outcome": "target_dead",
+    "swings": 0,
+    "sec": 10.4,
+    "hp_end": 68
+  },
+  "after_fight": {
+    "phase": "play",
+    "fps": 12,
+    "sim": 13.9,
+    "frames": 156,
+    "build": "unknown",
+    "level": 5,
+    "hp": 68,
+    "hpMax": 188,
+    "xp": 515,
+    "rage": 26,
+    "dead": false,
+    "x": 104.5,
+    "z": 57,
+    "money": 0,
+    "bag": "",
+    "quests": "a_threat_within:available",
+    "target": null,
+    "combat": {
+      "autoAttack": true,
+      "fighting": true,
+      "gcd": 0.2,
+      "charges": 2,
+      "heroic": false,
+      "rageMax": 100,
+      "swingIn": 2,
+      "range": -1
+    }
+  },
+  "mob_state_after": [
+    "defias_thug:alive:120",
+    "defias_thug:alive:120",
+    "defias_thug:alive:120",
+    "defias_thug:alive:120",
+    "defias_thug:alive:120",
+    "garrick_padfoot:dead:0",
+    "defias_thug:alive:120"
+  ]
+}

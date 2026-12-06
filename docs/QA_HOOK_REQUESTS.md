@@ -34,6 +34,15 @@ The integration lane only needs to call them from `src/ui/Runtime.ts` (Part B).
 
 ## Part B — the one patch we cannot apply: `src/ui/Runtime.ts`
 
+> **Standing rule (from B38, the third "two rigs disagree" incident of the day).**
+> **Test code projects through the shipped seams; it never recomputes world geometry. Reimplementing
+> around a seam discards the fix encoded in that seam.**
+> The evidence is in this file's own subject: `enemyScreenPos` (`Runtime.ts:495-502`) computes the click
+> anchor per species *and carries the diagnosis as a comment* — *"a flat +1.1 offset aimed every
+> world-click over the wolves"*. Somebody in `src/` paid for that knowledge and wrote it down. A harness
+> that writes `screenPos(x, 0.35, z)` instead of calling the seam pays for it again, and pays in rounds,
+> not minutes. The fix that ended B38 was **deleting duplicated arithmetic**, not adding an oracle.
+
 `Runtime.ts` is deletion-safe and self-declared ui-lane-owned (`:6-8`), and `installDebugApi` already
 merges with `Object.assign(prev, mine)` (`:356`), so **every row below is a pure addition inside the
 `mine` object** plus matching lines in the `declare global` block (`:212-238`). It calls only Part A /
@@ -119,6 +128,60 @@ questText: (internal: string) => {
 xpCurve: () => import('../data/xpCurve').then(m => ({ toNext: m.XP_TO_NEXT, maxLevel: m.MAX_LEVEL })),
 // ---- B10: the type hole — `audio` is installed (Runtime.ts:332) but NOT declared
 // in the `declare global` block (:212-238). Add `audio(): …` there so tsc consumers can call it.
+// ---- B11 (NEW, urgent — see the H-8 keybind note): stop drivers hardcoding keycodes ---------
+// Derived from the shipped ABILITIES table, so a re-bind can never silently strand a driver again.
+// Combat.ts already exposes the table's `code` per ability (Combat.ts:33-38); this only re-keys it by id.
+keys: () => Object.fromEntries((RT.combat?.abilityStates() ?? []).map(a => [a.def.id, a.def.code]))
+  as Record<string, string>,
+// returns e.g. { charge:'Digit1', heroic_strike:'Digit2', intimidating_shout:'Digit3', rend:'Digit4',
+//              healing_aid:'Digit5', auto_attack:'Digit6' }
+// ---- HOOK-PROJ (GAME-PROJ1): `screenPos`/`enemyScreenPos` lie about usability ----------------------
+// NAMING (corrected after the Director caught it): this ask was labelled B12, which is NOT its id.
+// B12 is the accept→Level-2 pacing gate row in the repair wave, and citing a gate row for an unrelated
+// debug-API gap is how a register starts lying. This item is the POST-GATE `projectToScreen` hardening
+// row: an `onScreen` flag, or a clamped projection plus a named sentinel when the point is off-window.
+// projectToScreen is `inFront: v.z < 1` with NO bound on the projected x/y. A follow-camera that is
+// still lerping (the frame after any teleport) projects a point to x=2634 on a 1280-wide viewport and
+// still says inFront:true. Consumers that trust it dispatch a click the browser routes to <html>, so
+// the game never sees it — which is the real cause of GAME-2's "corpse click fails" red, previously
+// blamed in turn on loot wiring, E-priority, the pick ray and props. Callers must not have to
+// re-derive viewport bounds (the ones who learned, like tools/daytona/scenarios/core_loop.cjs:56,
+// already write `sp.x > 4 && sp.x < W - 4`):
+//   return { ...p, onScreen: p.inFront && v.x >= -1 && v.x <= 1 && v.y >= -1 && v.y <= 1 };
+// i.e. add `onScreen: boolean` to the two returns declared at Runtime.ts:241-242. Purely additive;
+// existing consumers keep `inFront` with its current meaning, and the name stops being a trap.
+// ---- HOOK-PICK (GAME-2 residual): ask the game what is under this pixel -------------------------
+// NAMING: asks in this file are HOOK-*, never B<number>. B<number> is reserved for the Director's
+// finding ids (B12 = pacing gate, B13 = persistence, cited in C3 below), and this lane's earlier drafts
+// had drifted into using row ids in the same namespace. Renamed here rather than left to collide.
+// GAME-2's residual is an in-bounds, correctly projected click on a freshly killed mob that fails to
+// open the loot window 5/5 in the harness while the same click succeeds in a probe. Nothing in the
+// debug API can answer "what did the ray return at that NDC", so the remaining hypotheses
+// (rig-vs-data position during the death animation; a pick radius that a flattened rig falls outside
+// of; the corpse's `userData.pick` shape) cannot be separated by any tool anyone has. One read-only
+// wrapper around the private pick settles it in a run:
+//   pickAt(x: number, y: number): { kind: string; id: string } | null   // CSS px, same space as
+//   // enemyScreenPos/screenPos output, so a caller can feed the coordinate straight back in.
+// Additive, no state change, no new event. Owner: ui lane (`src/ui/Runtime.ts`), calls the existing
+// Combat pick path.
+// ---- HOOK-ANCHOR (the one that cost the most): `screenPos` is terrain-blind, and guessing a height --
+// B38/GAME-2 turned out to be this, and it is the reason a lane lost several runs and a fleet rig never
+// saw the bug at all. `screenPos(x, y, z)` takes an ABSOLUTE world y. Creatures are pickable at
+// terrain-relative heights: Enemy.ts:206 keeps `m.pos.y` at the terrain height, and Combat.ts:329 builds
+// the forgiving click sphere at `m.pos.y + (alive ? 0.85 : 0.35)`. So `screenPos(m.x, 0.35, m.z)` — the
+// natural thing to write — points at a point up to several metres BELOW the body. Measured on two
+// corpses: 314 px, 179 px and 10 px away from the unit's own projection, on a 720-tall viewport — the
+// gap scales with the terrain under the body, which is what makes it a proof rather than a story.
+// Clicking it is
+// not a failed click, it is no click: `pick()` correctly returns nothing and `handleClicks` calls
+// clearTarget(), so nothing happens and nothing is logged.
+//   groundY(x, z): number                     // world.heightAt, already used internally at Runtime.ts:405
+//   unitScreenPos(id): { x, y, inFront, onScreen, anchorY }   // the anchor the PICK actually uses
+// The second one is the real ask: `enemyScreenPos` already computes a species-relative torso anchor
+// (`wolf 0.55 / kobold 0.85 / else 1.25`) and its own comment says a flat +1.1 "aimed every world-click
+// over the wolves" — somebody has already been bitten by this once. Exposing the anchor (and the
+// terrain height) means the next driver does not have to know the terrain to click a mob, and every
+// corpse/crate click path in the fleet stops guessing heights.
 ```
 
 **Determinism notes.** `frame`/`teleport`/`mobInfo`/`combatClock`/`questText`/`xpCurve` are pure reads or
@@ -178,20 +241,37 @@ gm.pauseDayNight(): void;              // freeze so a screenshot is stable
 *Owner:* `perf-render` (`src/world/Sky.ts`, fog, light). *Unblocks:* a real night preset instead of QA's
 synthetic dim.
 
-### C5 · bag bar is hardcoded to 6 slots — **GAME-1** (P1, new: found by this lane auditing the 8-count quests)
-`src/ui/Hud.ts:162` builds exactly six `.bag-slot` cells while `src/combat/Loot.ts:18` enforces
-`BAG_SLOTS = 6`. Three concurrent quest stacks (8 Tough Wolf Meat, 8 Red Burlap Bandana, 8 Crate of
-Milly's Harvest) plus reward gear and kobold trinkets is 4+ stack slots *minimum*, so Classic-authentic
-play (a 6×4 bag) needs the number to come from one place:
+### C5 · bag bar renders exactly 6 cells — **GAME-1** (P1, found by this lane auditing the 8-count quests; **re-scoped twice, this is the current wording**)
+`src/ui/Hud.ts:162` builds six `.bag-slot` cells and `refreshBag()` (`Hud.ts:323`) iterates
+`this.bagSlots.length`, so **bag entries beyond the sixth are never painted**. Two earlier paragraphs of
+this ask are now dead and I am replacing rather than appending, because stale asks get implemented:
+
+- ~~"This lane will then raise `Loot.BAG_SLOTS`"~~ — **decided against.** 6 is the canon anchor
+  (vanilla's general inventory; extra capacity in Classic comes from purchasable bags this build does not
+  model). See `docs/GAMEPLAY_AUDIT.md` §13.
+- ~~"`grant()` silently truncates a stack while emitting `loot.acquired` with the full count"~~ —
+  **fixed** in this lane: overflow spills into the next free slot, the event carries the count that
+  actually arrived, and a genuine refusal is announced (`Loot.ts:276`).
+
+**What is still live, and B35 made it sharper.** `BAG_SLOTS = 6` is a cap on *general* stacks only:
+quest items are exempt, and since `a391123` turn-in rewards are exempt too. So `LootSystem.bag` can
+legitimately hold 7, 8 or more entries — the merged harness measures 7 and 8 — while the bag window
+still renders 6. Nothing is lost (state and quest counters see all of them, which is why the quest
+system keeps working), but the player cannot see or click the overflow, and `Hud.ts` never tells them
+the bag is bigger than it looks. The ask is therefore a **two-region bag**, not a bigger number:
+
 ```diff
 -    for (let i = 0; i < 6; i++) {
-+    const n = RT.loot?.bagSlots ?? 6;
++    // 6 general cells + a quest/reward region for the stacks that are exempt from the cap.
++    // `Loot.bagSlots` is the general count (6); `Loot.exemptSlots` is how many follow.
++    const n = RT.loot ? RT.loot.bagSlots + RT.loot.exemptSlots : 6;
 +    for (let i = 0; i < n; i++) {
 ```
-This lane will then raise `Loot.BAG_SLOTS` (and mirror it into `tools/gameplay_smoke.cjs`'s slot-count
-assertion, which currently pins the literal 6). Also requested while you are in there: `Loot.grant()`
-silently truncates a stack that would overflow `def.stack` while still emitting `loot.acquired` with the
-full count — Classic says "Your bags are full." and keeps the item on the corpse.
+
+`Loot.grant()` already computes the exemption (`def.questItem === true || opts?.reward === true`), so
+exposing the split is a getter, not a rule change. If a second region is unwanted, the minimum honest
+version is `max(BAG_SLOTS, bag.length)` cells plus a label — but an invisible seventh stack is not an
+option, because that is the reward the player just paid a quest for.
 
 ### C6 · `KeyC` opens nothing — **B21** (P2) — plus our lane's intent
 Bind `KeyC` to a **read-only Character Info** panel showing exactly what the combat model owns: level,
@@ -207,6 +287,66 @@ disc paints on the first counted frames instead of trusting a fixed sleep; the o
 `last` from the first rAF timestamp rather than `performance.now()` (`Game.ts:92`).
 
 ---
+
+
+### C8 · GAME-ACC1 — the smoke suite's own tally books unbucketed rows as passes (P1, found in main's JSON)
+
+`tools/gameplay_smoke.cjs` on `main` prints `UNMEASURABLE` for any `ok` that is not exactly `true` or
+`false`, counts only `ok === null` as unmeasurable, and computes `pass: admissible - fails.length`. Any
+third-state row therefore **lands in no bucket and is counted as a pass**. Measured from the run main
+itself wrote (`playtests/dev/3b_smoke.json`): `pass=83` while 81 rows have `ok === true`; the two
+`zone label` rows are `ok=false fail=false unmeasurable=false`. Proposed one-line fix
+(`pass: results.filter(r => r.ok === true).length`, `admissible = pass + fail`) plus a `check()` warning
+when `typeof ok` is neither `boolean` nor `null`, and the two call sites changed from truthiness probes to
+real comparisons. Not applied here: this lane's merged copy defers to main's version of the file by design.
+
+
+### H-10 · GAME-BAND1 — Bandage says "must resupply" and the only resupply in the game is dying — **LANDED** (ruling: turn-in + level-up)
+
+`healingCharges = 2` at boot (`Combat.ts:92`) and the only other assignment in `src/` is `= 2` inside
+`release()` (`Combat.ts:524`), the spirit-resume: nothing refills on quest turn-in, level-up or rest, while the
+ability's own shipped copy says *"Two uses before you must resupply"* (`Combat.ts:37`). Measured consequence on
+the shipped path with no `grantXp` (`docs/GAMEPLAY_AUDIT.md` §11i): the Level-1 approach to Kobold Camp Cleanup
+costs **174–285** damage against `100 + 2 x 36 = 172` effective HP, and **5 of 5 runs died before reaching
+Level 2**; the survivors then carry wounded vermin into the camp (aggro clears only on leash-break or death,
+leash 45 m), which is where the camp's 121–172 damage tail comes from. Fought clean, the camp itself costs
+64–83 damage and 3/3 runs turned it in without a death, so the camp is not over-tuned — the approach is.
+Preferred fix, which honours the shipped text and changes no derived number: **refill Bandage charges on quest
+turn-in** (a hub resupply, one assignment inside this lane's fence). Alternatives with the arithmetic:
+`maxCharges: 2 -> 3` gives 208 effective (margin −77…+88); heal `30 + level*6 -> 40 + level*6` gives 192
+(−93…+72). Proposed, not applied: this moves pacing rows the fleet quotes, so the ruling is the Director's.
+
+### HOOK-SNAP · (original request, **superseded** — see the LANDED entry further down for what actually shipped)
+
+`Runtime.ts:596-600` gives every driver `hp` but not `maxHp`, so "has this mob already been damaged?" — the
+question that separates *leftover aggro from my own earlier attacks* from *a mob that engaged me unprompted* —
+cannot be answered in-page without hardcoding a statline number (I inlined 65 from `spawns.ts:77` in
+`chain_probe.cjs`, which is exactly the coupling a debug seam exists to prevent). `aggroed` would help the same
+way: it would let a driver state *why* a mob is chasing rather than infer it from `state`. Additive to an
+existing entry, no behaviour touched, and every AI/pacing probe in the fleet gets sharper for it.
+
+
+### H-10b · RESERVED, deliberately not landed — wounded approach-aggro follows the player into camp (P2)
+
+Deferred by the H-10 ruling until the combat-feel lane merges, because the Enemy aggro seam is shared with it.
+The signal is clean and already measured (`docs/GAMEPLAY_AUDIT.md` §11i): camp pulls with a second vermin
+engaged occurred in **10 of 16** runs that died (121–172 incoming, low-water HP 0) versus **0 of 24** in runs
+that turned the quest in, and `chain_probe.cjs` proves the camp does **not** chain by construction (one clean
+pull, 15 damage, 0 of 9 untouched neighbours engaged — `aggro: 0`, `assistRadius: 0`, no cleave in the player's
+swing path). So the tail is a kobold damaged during the Level-1 approach arriving with the player, and today
+aggro clears on exactly two conditions: leash break (45 m) or player death. A third clear condition (e.g.
+lose-chase-distance / out-of-combat timeout, matching what `evade()` already does for the leash) is the fix,
+and `tools/qa/chain_probe.cjs` already reports `engaged[]` per sample, so the before/after is one run each way.
+Do not land this before combat-feel merges; file against the post-merge tip.
+
+### HOOK-SNAP · `maxHp` + `aggroed` on `snapshot.mobs[]`, `chargesMax`, `stats.spawnNudged` — **LANDED** (as approved)
+
+Approved as specced and shipped additively in `src/ui/Runtime.ts`: every mob entry now carries `maxHp` and
+`aggroed`, `stats.spawnNudged` comes from `EnemySystem.spawnNudged` which is incremented *inside* the
+placement guard, so the counter is the world's own truth rather than a second estimate. **One field beyond the
+approved spec, flagged here rather than slipped in:** `combat.chargesMax`, because without it an oracle can
+assert "charges went up" but not "charges came back FULL", which is the whole claim H-10 makes. Same mapping
+line, same additive family, read from the ability table via `CombatSystem.chargesMax`.
 
 ## Part D — scenario → hook map (what is vacuous until each lands)
 
@@ -320,3 +460,81 @@ loudly instead of quietly:
 Not mine to apply (`src/ui/**` is outside this lane) and no data field is needed for it. If a
 canonical source is wanted later, the right place is the mob-stats table in `src/data/`, which I own
 — but only the day a second Beast or a third family actually ships, not before.
+
+## H-7. `src/main.ts:77` — the save-restore bag clamp is still the 64 ceiling, and the naive fix now destroys rewards
+`lastRestore` on a real restore reports `capacitySource: 'ceiling'`, `bagClampedTo: 64` (runtime probe,
+`docs/GAMEPLAY_AUDIT.md` §9). Cause: `getBagCapacity()` (`save.ts:550-553`) duck-types **instance**
+members — `loot.bagCapacity ?? loot.bagSlots ?? loot.BAG_SLOTS` — and `LootSystem` publishes none of
+them. `docs/SAVE_WIRING_REQUEST.md` §5.5 asks Loot.ts to "export the real number": this lane did
+(`export const BAG_CAPACITY`, merged), **but that does not close this seam**, because a module-level
+export is not an instance member. Only the caller can finish it:
+
+```diff
+-save.injectCombat(makeCombatSaveHost(combat, loot));
++save.injectCombat(makeCombatSaveHost(combat, loot, { bagCapacity: ??? }));
+```
+
+**Do not pass `6`.** That is the tempting one-liner and after `a391123` it is a data-loss machine:
+state legitimately holds more than six stacks (quest items were always exempt; turn-in rewards are too),
+so clamping the restore to six would silently drop the seventh and eighth stacks at load time — the same
+class of loss B35 just removed from `grant()`, moved to a place where the player sees it even later.
+Three honest shapes, in ascending order of work:
+1. pass a headroom number (`BAG_CAPACITY + 8`) and keep `capacitySource: 'host'` honest about being a
+   ceiling-for-now — cheapest, strictly better than today's 64, no loss;
+2. have `LootSystem` expose `generalSlotsUsed` and clamp **only** non-exempt entries, which is what the
+   number actually means now;
+3. per-class capacity in the save schema, which is the right answer if bags ever become purchasable.
+Owner: whoever owns `src/main.ts` and `src/state/save.ts`. Not this lane — and deliberately not landed
+during the Round 2 freeze, since it changes restore behaviour under a running acceptance gate.
+
+
+## H-8. **P0 for the playtest fleet** — my C-09 key rotation silently invalidated every hardcoded keycode in the drivers
+The shipped ability table was `Digit1=Auto-Attack, Digit2=Charge, Digit3=Heroic, Digit4=Shout,
+Digit5=Rend, Digit6=Bandage` from the original combat commit (`51cfdfe`). My C-09 fix wave (`7c0e521`)
+rotated it so the toggle sits last; it is now
+`Digit1=Charge, Digit2=Heroic, Digit3=Shout, Digit4=Rend, Digit5=Bandage, Digit6=Auto-Attack`.
+The rotation was correct (a passive toggle should not own the most-pressed key, and B14 needs slot 1 to be
+an ability), but **I rotated the table without chasing the drivers that hardcode the old map**, so their
+scripts now do something other than what their comments claim. Verified by reading each site, not by
+inference:
+
+| site | what it means to press | what it actually presses | consequence |
+|---|---|---|---|
+| `tools/daytona/scenarios/kobold_candle_flee.cjs:490` | Heroic Strike (`casts.heroic++`) | **Intimidating Shout** | a scenario built to watch the kobold's own 22 % flee break *without fear* is fear-ing the mob; the fabricated `casts.heroic` counter is in its results row. Its guard comment "NEVER Digit4 (Shout)" is now pointing at Rend |
+| `…/interact_loot_corpse.cjs:407`, `…/video_combat_kobold.cjs:607` | Bandage at hp<35 % (`bandages++`) | **auto-attack toggle → OFF** | both combat-footage scripts stop their own swings mid-fight, up to twice, then believe they healed. Expect inflated TTK and failed kills |
+| `…/kobold_candle_flee.cjs:491`, `tools/ui_polish_playtest.cjs:133,196` | Rend (`rage >= 8`) | **Bandage** | no Rend applied; `casts.rend` is fiction |
+| `tools/qa/scenario_lib.cjs:291,294` (+ the same two lines inlined in `video_combat_kobold`, `kobold_candle_flee`, `interact_loot_corpse`, `defias_vineyard`, `combat_wolves` — 12 live sites in 6 files, plus a stale `// Digit1 // Heroic Strike / Auto-Attack` comment in `round1_hook_example.cjs:48`) | restore auto-attack | **Charge** (needs 20 rage + a target in range) | the recovery cannot work, so once auto-attack is off it stays off for the rest of the run. **Patching the lib is not enough: the five scenarios each carry their own copy** — which is the real argument for resolving keys by id (B11) instead of by literal |
+
+**Tactical fix (their files, ~10 min):** `Digit3→Digit2` (heroic), `Digit5→Digit4` (rend),
+`Digit6→Digit5` (bandage), and delete the `press('Digit1')` "recovery" — auto-attack ships ON, and if it is
+somehow off the answer is a named seam (`gm.setAutoAttack(true)`), not a keypress whose meaning changed.
+
+**Class fix (why B11 exists):** drivers must not know keycodes. `tools/lib/layout.cjs:119` should resolve
+`KEYS.heroic` etc. from `__WOW_DEBUG__.gm.keys()` (row B11 above), which derives from `ABILITIES` at
+runtime. Then a future re-bind costs one line in `Combat.ts` and nothing anywhere else.
+
+**Not exposed by this** (checked, so the gate does not need re-signalling): `tools/round2_playtest.cjs` is a
+wrapper over `tools/round1_playtest.cjs`, neither has a bag/loot/reward assertion, and the driver's own
+`KEYS.attack` press at `round1_playtest.cjs:701-705` is behind `if (!aaOn)` with auto-attack defaulting to ON.
+
+**In my fence I could only make it loud:** `tools/gameplay_smoke.cjs` now presses Digit6 and requires
+`autoAttack` `true → false → true`, and presses Digit5 requiring exactly one healing charge consumed (or
+prints `NOTE … SKIPPED, not passed`). Two oracles, 88 → 90 check call sites. It cannot fail silently again.
+
+## H-9. Nobody has ever clicked **Resume** through the shipped `main.ts` wiring — and `harness.cjs` already has the branch for it
+`tools/save_selftest.cjs:409` clicks `#save-resume` and asserts "B8 Resume button click registered" — but
+that tool **bundles its own entry** (its own header says "IN ISOLATION"), so it never executes
+`src/main.ts`, which is the exact `B26` lesson this round keeps re-learning. Meanwhile
+`tools/lib/harness.cjs:637` `assertFreshBoot(page, { saveScenario })` has a fully-written branch for the
+save case (`:653` — requires `peek().ignored === false` and reports `persistence armed; prompt ownership
+with SavePrompt`) **and no caller ever passes `true`**: the only call site is `:619` with
+`saveScenario: false`. So the shipped resume path — the one `main.ts:80` `SavePrompt.init({ save, nosave })`
+builds — had no end-to-end coverage until this lane probed it manually (audit §9: prompt attaches +11-29 ms
+after boot dismissal, `lastRestore.seams.quests === 'forceStatus'`, quest hydrates to `active`, zero console
+errors, no `seam-missing`).
+
+**Ask (playtest-harness lane):** promote `/tmp/opencode/gameplay-data/save_seam_roundtrip2.cjs` into the
+catalog — accept a quest, wait for a real write, reload, dismiss the boot card (the step that is easy to miss
+and made my first probe report a false negative), click `#save-resume`, assert hydration — and call
+`assertFreshBoot(…, { saveScenario: true })` on that scenario so the isolation precondition stops being
+dead code. Two lines of plumbing, because the branch is already written.

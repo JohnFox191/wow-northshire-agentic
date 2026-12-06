@@ -1,6 +1,7 @@
 import type { Game, System, NpcDef } from '../state/types';
 import { RT, byId, el, dist2D, fmtSilver, tmpl } from './Runtime';
 import { iconURL, portraitURL, qualityBorder } from './icons';
+import { canonProgressLine } from '../content/canonDialogue';
 
 const CLOSE_DISTANCE = 15;
 
@@ -179,6 +180,13 @@ export class Dialogue implements System {
     } else {
       // plain gossip (+ in-progress notes)
       el('p', 'dlg-text', this.body, view.gossip);
+      // lore-quests-npcs: Classic's PROGRESS line — what a quest-giver says while you are working
+      // for them. data/quests.ts has no place for it (its `progressText` is a counter prefix,
+      // "Red Burlap Bandana: ") and nothing in src/ui ever read that field, so a player holding
+      // 4 of 8 bandanas heard the exact same greeting as one holding none. The lines and their
+      // wiki sources live in content/canonDialogue.ts; this is the whole UI half of that seam.
+      const canon = canonProgressLine(this.npcId, view.active.map((a) => a.internal));
+      if (canon) el('p', 'dlg-text dlg-progress', this.body, tmpl(canon));
       if (view.active.length) {
         for (const d of view.active) {
           const t = q.activeList().find((x) => x.internal === d.internal);

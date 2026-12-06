@@ -38,6 +38,21 @@ export const ABILITIES: AbilityDef[] = [
   { key: '6', code: 'Digit6', id: 'auto_attack', name: 'Auto-Attack', icon: 'autoattack', rage: 0, cd: 0, desc: 'Toggle auto-attack on your current target.' },
 ];
 
+/**
+ * H-10. The ONE place bandage capacity is read: the ability table row itself.
+ *
+ * Before this, `2` was written in two places (the field initialiser and release()) and nowhere else, so the
+ * only resupply in the game was dying — while the shipped copy of the ability promises "Two uses before you
+ * must resupply". Measured on the shipped path with no debug XP (docs/GAMEPLAY_AUDIT.md §11i): the Level-1
+ * approach to Kobold Camp Cleanup takes 174-285 damage against 100 + 2x36 = 172 effective HP, and 5 of 5 runs
+ * died before Level 2; the camp itself, entered with full charges, is survivable 3 of 3 with zero deaths and
+ * 3 of 3 turn-ins. So the fiction and the economy disagreed, and the approach was the lethal half.
+ */
+export function bandageCapacity(): number {
+  const d = ABILITIES.find((a) => a.id === 'healing_aid');
+  return d?.maxCharges ?? 1;
+}
+
 export interface AbilityState {
   def: AbilityDef;
   cdRemaining: number;
@@ -89,8 +104,20 @@ export class CombatSystem implements System {
   playerDead = false;
   autoAttack = true;
   heroicReady = false;
-  healingCharges = 2;
+  healingCharges = bandageCapacity();   // H-10: read from the table, not a second copy of the number
   stats = { kills: 0, damageDealt: 0, damageTaken: 0, crits: 0 };
+
+  /**
+   * lore-quests-npcs TRADE SEAMS (additive, default-off — the shipped behaviour is unchanged until
+   * src/ui/VendorTrainer.ts writes to them). Two are the seams the vendor window needs because the
+   * frozen CombatView has no heal and the loot lane owns the bag: `heal()`/`wellFed()` for eating a
+   * Hard Bread, and `abilityRankBonus` for the ranks Llane Beshere sells (each entry is a FLAT
+   * bonus on one ability, `?? 0` at every read site, so an untrained player reads rank 1 exactly
+   * as before).
+   */
+  abilityRankBonus: Record<string, number> = {};
+  private wellFedRate = 0;
+  private wellFedT = 0;
 
   private cds: Record<string, number> = {};
   private cdsMax: Record<string, number> = {};
@@ -113,6 +140,10 @@ export class CombatSystem implements System {
     for (const a of ABILITIES) { this.cds[a.id] = 0; this.cdsMax[a.id] = a.cd; }
 
     game.bus.on('combat.playerHit', (p) => this.onPlayerHit(p.amount));
+    // H-10: returning to a hub to hand in work resupplies the Bandage — the hub loop the copy promises
+    // (kill -> return -> turn in -> resupply -> next quest). The event already exists; nothing is emitted
+    // here, on purpose (see refillBandages).
+    game.bus.on('quest.turnedIn', () => this.refillBandages());
     game.bus.on('mob.died', () => {
       const t = this.target;
       if (t && !t.alive) this.clearTarget();
@@ -143,6 +174,17 @@ export class CombatSystem implements System {
       player.object3d.position.copy(this.deathPos);
       this.consumeInputIgnoringMovement();
       return;
+    }
+
+    // Classic "Well Fed" (lore-quests-npcs trade seam): food/drink trickles health for its duration
+    // whether or not the player is in combat, which is why eating in a fight is still worth a GCD.
+    if (this.wellFedT > 0) {
+      this.wellFedT -= dt;
+      if (this.playerHp < this.playerHpMax) {
+        this.playerHp = Math.min(this.playerHpMax, this.playerHp + this.wellFedRate * dt);
+        this.emitHealth();
+      }
+      if (this.wellFedT <= 0) this.wellFedRate = 0;
     }
 
     // out-of-combat regen + rage decay (Classic: HP ×4 after 5 s, rage bleeds away)
@@ -461,7 +503,7 @@ export class CombatSystem implements System {
     this.swingT = SWING_TIME;
     const crit = Math.random() < 0.05;
     let dmg = this.swingDamage();                          // 9-13 at L1, grows with level
-    if (this.heroicReady) { dmg += 6 + this.level; this.heroicReady = false; }
+    if (this.heroicReady) { dmg += 6 + this.level + (this.abilityRankBonus.heroic_strike ?? 0); this.heroicReady = false; }
     if (crit) { dmg *= 2; this.stats.crits++; }
     // T-D3 / T-F8 (ui-vfx hud-panels lane, CROSS_FILE_DIFFS.md §2): the swing number belongs in
     // the chat log as well as the world floater — Classic's combat log narrates every hit, and
@@ -521,7 +563,7 @@ export class CombatSystem implements System {
     this.playerDead = false;
     this.playerHp = this.playerHpMax;
     this.playerRage = 0;
-    this.healingCharges = 2;
+    this.healingCharges = bandageCapacity();   // H-10: death-refill stays (it is free), now table-derived
     if (p) {
       const r = (p as unknown as { respawn?: () => void }).respawn;
       if (r) r.call(p);
@@ -569,6 +611,28 @@ export class CombatSystem implements System {
   }
 
   get gcdRemaining(): number { return this.gcd; }
+
+  /**
+   * lore-quests-npcs VENDOR SEAM — eating/drinking. The frozen CombatView has no heal, and writing
+   * `playerHp` from another system behind 3A's back is exactly what the contract's view layer
+   * exists to stop, so the food rule lives here next to the Bandage it imitates. Returns the HP
+   * actually restored (0 when dead or already full), so the caller can float the honest number.
+   */
+  heal(amount: number): number {
+    if (this.playerDead || !Number.isFinite(amount) || amount <= 0) return 0;
+    const before = this.playerHp;
+    this.playerHp = Math.min(this.playerHpMax, this.playerHp + amount);
+    const gained = Math.round(this.playerHp - before);
+    if (gained > 0) { this.emitHealth(); this.emitSfx('heal'); }
+    return gained;
+  }
+
+  /** Classic "Well Fed": a steady heal-over-time from food or drink. Overlapping takes the better. */
+  wellFed(hpPerSec: number, seconds: number): void {
+    if (!Number.isFinite(hpPerSec) || hpPerSec <= 0 || !Number.isFinite(seconds) || seconds <= 0) return;
+    this.wellFedRate = Math.max(this.wellFedRate, hpPerSec);
+    this.wellFedT = Math.max(this.wellFedT, seconds);
+  }
 
   private canReachTarget(): boolean {
     const p = this.game.player, t = this.target;
@@ -640,7 +704,9 @@ export class CombatSystem implements System {
       }
       case 'rend': {
         const t = this.target!;
-        t.dotDmg = 3; t.dotT = 1; t.dotLeft = Math.max(t.dotLeft, 5);
+        // + abilityRankBonus.rend is the trained rank (lore-quests-npcs trade seam); 0 = rank 1
+        t.dotDmg = 3 + (this.abilityRankBonus.rend ?? 0);
+        t.dotT = 1; t.dotLeft = Math.max(t.dotLeft, 5);
         this.setRage(this.playerRage - def.rage);
         this.cds[id] = def.cd;
         this.emitSfx('rend');
@@ -650,7 +716,7 @@ export class CombatSystem implements System {
       case 'healing_aid': {
         if (this.healingCharges <= 0) return false;
         this.healingCharges -= 1;
-        this.playerHp = Math.min(this.playerHpMax, this.playerHp + 30 + this.level * 6);
+        this.playerHp = Math.min(this.playerHpMax, this.playerHp + 30 + this.level * 6 + (this.abilityRankBonus.healing_aid ?? 0));
         this.emitHealth();
         this.cds[id] = def.cd;
         this.emitSfx('heal');
@@ -707,9 +773,28 @@ export class CombatSystem implements System {
     }
     if (this.level >= MAX_LEVEL) this.xp = Math.min(this.xp, xpForLevel(MAX_LEVEL));
     if (leveled) this.emitHealth();
+    // H-10 extension: a level-up resupplies too. This is the one that converts "the camp is survivable with
+    // full charges" into the actual L1->L2 flow, because the level-up lands on the way to the camp.
+    if (leveled) this.refillBandages();
   }
 
   get xpToNext(): number { return xpForLevel(Math.min(this.level, MAX_LEVEL)); }
+
+  /** HOOK-SNAP: the capacity the debug snapshot reports, so a QA row can assert "refilled to full". */
+  get chargesMax(): number { return bandageCapacity(); }
+
+  /**
+   * H-10 — the resupply itself. Deliberately silent: no chat line and no sfx, because the fleet's chat
+   * assertions read fixed expectations (C-10 replaced DOM text reads with assertChatCounts) and a fix to
+   * the healing economy must not move a chat row to pass.
+   */
+  private refillBandages(): boolean {
+    const cap = bandageCapacity();
+    if (this.healingCharges === cap) return false;
+    this.healingCharges = cap;
+    this.emitHealth();
+    return true;
+  }
 
   get xpProgress(): number { return clamp(this.xp / this.xpToNext, 0, 1); }
 

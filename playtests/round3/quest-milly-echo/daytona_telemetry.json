@@ -1,0 +1,1970 @@
+{
+  "scenario": "quest-milly-echo",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "boot": {
+    "version": "0.1.0-ci1",
+    "card": "boot-go",
+    "fresh_level": 1,
+    "fresh_quests": [
+      "a_threat_within"
+    ]
+  },
+  "capture": {
+    "frames": 72,
+    "fps_capture": 2.3,
+    "fps_raw": 2.34,
+    "fps_basis": "cdp_frame_timestamps",
+    "capture_s": 30.3,
+    "dropped": 0
+  },
+  "motion": {
+    "ok": true,
+    "diffs": [
+      0.07023,
+      0.07507,
+      0.10584
+    ],
+    "max_mean_diff": 0.10584
+  },
+  "encode": {
+    "ok": true,
+    "video_path": "playtest.mp4",
+    "video_bytes": 1701168,
+    "crf": 28,
+    "fps": 2.3,
+    "duration_probe_s": 31.305,
+    "attempts": [
+      {
+        "crf": 28,
+        "bytes": 1701168
+      }
+    ]
+  },
+  "contact_sheet": {
+    "ok": true,
+    "bin": "montage",
+    "contact_sheet_path": "contact_sheet.jpg",
+    "bytes": 274893,
+    "tiles": 12
+  },
+  "mine_observation": {
+    "walk_from_apron": [
+      {
+        "t_s": 1.6,
+        "x": 8,
+        "z": -87.68,
+        "y": -0.47,
+        "anim": "idle",
+        "moving": false,
+        "walkable_ahead": true,
+        "height_ahead": -0.34
+      },
+      {
+        "t_s": 3.2,
+        "x": 8,
+        "z": -93.92,
+        "y": 1.12,
+        "anim": "idle",
+        "moving": false,
+        "walkable_ahead": true,
+        "height_ahead": 2.53
+      },
+      {
+        "t_s": 4.8,
+        "x": 8,
+        "z": -99.64,
+        "y": 1.66,
+        "anim": "idle",
+        "moving": false,
+        "walkable_ahead": true,
+        "height_ahead": 1.15
+      },
+      {
+        "t_s": 6.4,
+        "x": 8,
+        "z": -105.36,
+        "y": 0.26,
+        "anim": "idle",
+        "moving": false,
+        "walkable_ahead": false,
+        "height_ahead": 12.61
+      },
+      {
+        "t_s": 8,
+        "x": 8,
+        "z": -105.88,
+        "y": 0.13,
+        "anim": "idle",
+        "moving": false,
+        "walkable_ahead": false,
+        "height_ahead": 13.18
+      },
+      {
+        "t_s": 9.6,
+        "x": 8,
+        "z": -105.88,
+        "y": 0.13,
+        "anim": "idle",
+        "moving": false,
+        "walkable_ahead": false,
+        "height_ahead": 13.18
+      }
+    ],
+    "reached_portal_within_9s": true,
+    "interior_samples": [
+      {
+        "x": 8,
+        "z": -95,
+        "y": 2.53,
+        "walkable": true
+      },
+      {
+        "x": 8,
+        "z": -100,
+        "y": 1.57,
+        "walkable": true
+      },
+      {
+        "x": 8,
+        "z": -108,
+        "y": 13.31,
+        "walkable": false
+      },
+      {
+        "x": 8,
+        "z": -118,
+        "y": -3.19,
+        "walkable": true
+      },
+      {
+        "x": 8,
+        "z": -125,
+        "y": -3.97,
+        "walkable": true
+      },
+      {
+        "x": 4,
+        "z": -120,
+        "y": -3.97,
+        "walkable": true
+      },
+      {
+        "x": 12,
+        "z": -122,
+        "y": -3.97,
+        "walkable": true
+      }
+    ],
+    "teleported_inside_then_walked": {
+      "before_z": -125,
+      "after_z": -119.28,
+      "moved_m": 5.72
+    },
+    "labourers_alive": 8,
+    "note": "the drift interior (geometry, heightAt, lanterns) is fix-loot-quests-mine's round-3 work (B30/B31); this chain stops at the entrance volume, so this is observation only"
+  },
+  "steps": [
+    {
+      "name": "boot",
+      "ok": true,
+      "detail": {
+        "version": "0.1.0-ci1",
+        "boot_quests": 1
+      }
+    },
+    {
+      "name": "vineyard_line_unlocked",
+      "ok": true,
+      "detail": {
+        "level": {
+          "from": 1,
+          "to": 3,
+          "grants": 2,
+          "xp": 50
+        },
+        "threat_within_turned_in": true,
+        "brotherhood_turned_in": true,
+        "milly_osworth": "available"
+      }
+    },
+    {
+      "name": "milly_osworth_offered_by_willem_and_accepted",
+      "ok": true,
+      "detail": {
+        "reached": true,
+        "rows": [
+          {
+            "kind": "offer",
+            "title": "Eagan Peltskinner"
+          },
+          {
+            "kind": "offer",
+            "title": "Milly Osworth"
+          }
+        ],
+        "row_click": "clicked",
+        "npc_name": "Deputy Willem",
+        "title": "Milly Osworth",
+        "body_head": "Milly Osworth grows the grapes that make Northshire's name, but her vineyards lie across the river — and there are thiev",
+        "objectives": [
+          "Speak with Milly Osworth"
+        ],
+        "rewards": [
+          "35 XP",
+          "35 XP"
+        ],
+        "accepted": true,
+        "milly_osworth_status": "active"
+      }
+    },
+    {
+      "name": "milly_harvest_offer_accepted_with_tracker",
+      "ok": true,
+      "detail": {
+        "reached": true,
+        "rows_after_turnin": [
+          {
+            "kind": "offer",
+            "title": "Milly's Harvest"
+          }
+        ],
+        "row_turnin": "clicked",
+        "turnin_button": true,
+        "row_offer": "clicked",
+        "npc_name": "Milly Osworth",
+        "title": "Milly's Harvest",
+        "body_head": "A gang of brigands, the Defias, moved into the Northshire Vineyards while I was harvesting! I reported it to the Northshire guards and they assured me they'd ta",
+        "objectives": [
+          "Crate of Milly's Harvest"
+        ],
+        "rewards": [
+          "180 XP",
+          "180 XP"
+        ],
+        "accepted": true,
+        "tracker": "Quests Milly's Harvest ·Crate of Milly's Harvest: 0/8",
+        "harvest_row": {
+          "have": 0,
+          "need": 8,
+          "raw": "Crate of Milly's Harvest: 0/8"
+        }
+      }
+    },
+    {
+      "name": "crates_reachable_and_cued",
+      "ok": true,
+      "detail": {
+        "crates": 8,
+        "clean": 8,
+        "detail": [
+          {
+            "id": "crate_1",
+            "x": 67.68,
+            "z": 52.19,
+            "y": -0.02,
+            "taken": false,
+            "item": "millys_harvest",
+            "label": "Crate of grapes",
+            "respawn": 12,
+            "standable": true,
+            "open_approaches": 8,
+            "approach_bits": "11111111",
+            "slope": 0.005,
+            "cue_ring_present": true,
+            "cue_ring_visible": true,
+            "cue_ring_colour": "#ffd100"
+          },
+          {
+            "id": "crate_2",
+            "x": 74.48,
+            "z": 53.84,
+            "y": -0.01,
+            "taken": false,
+            "item": "millys_harvest",
+            "label": "Crate of grapes",
+            "respawn": 12,
+            "standable": true,
+            "open_approaches": 8,
+            "approach_bits": "11111111",
+            "slope": 0.011,
+            "cue_ring_present": true,
+            "cue_ring_visible": true,
+            "cue_ring_colour": "#ffd100"
+          },
+          {
+            "id": "crate_3",
+            "x": 81.28,
+            "z": 55.54,
+            "y": 0.01,
+            "taken": false,
+            "item": "millys_harvest",
+            "label": "Crate of grapes",
+            "respawn": 12,
+            "standable": true,
+            "open_approaches": 8,
+            "approach_bits": "11111111",
+            "slope": 0.01,
+            "cue_ring_present": true,
+            "cue_ring_visible": true,
+            "cue_ring_colour": "#ffd100"
+          },
+          {
+            "id": "crate_4",
+            "x": 94.34,
+            "z": 63.34,
+            "y": -0.04,
+            "taken": false,
+            "item": "millys_harvest",
+            "label": "Crate of grapes",
+            "respawn": 12,
+            "standable": true,
+            "open_approaches": 8,
+            "approach_bits": "11111111",
+            "slope": 0.002,
+            "cue_ring_present": true,
+            "cue_ring_visible": true,
+            "cue_ring_colour": "#ffd100"
+          },
+          {
+            "id": "crate_5",
+            "x": 93.28,
+            "z": 67.82,
+            "y": -0.05,
+            "taken": false,
+            "item": "millys_harvest",
+            "label": "Crate of grapes",
+            "respawn": 12,
+            "standable": true,
+            "open_approaches": 8,
+            "approach_bits": "11111111",
+            "slope": 0.004,
+            "cue_ring_present": true,
+            "cue_ring_visible": true,
+            "cue_ring_colour": "#ffd100"
+          },
+          {
+            "id": "crate_6",
+            "x": 78.05,
+            "z": 69.27,
+            "y": -0.09,
+            "taken": false,
+            "item": "millys_harvest",
+            "label": "Crate of grapes",
+            "respawn": 12,
+            "standable": true,
+            "open_approaches": 8,
+            "approach_bits": "11111111",
+            "slope": 0.016,
+            "cue_ring_present": true,
+            "cue_ring_visible": true,
+            "cue_ring_colour": "#ffd100"
+          },
+          {
+            "id": "crate_7",
+            "x": 71.23,
+            "z": 67.67,
+            "y": -0.13,
+            "taken": false,
+            "item": "millys_harvest",
+            "label": "Crate of grapes",
+            "respawn": 12,
+            "standable": true,
+            "open_approaches": 8,
+            "approach_bits": "11111111",
+            "slope": 0.015,
+            "cue_ring_present": true,
+            "cue_ring_visible": true,
+            "cue_ring_colour": "#ffd100"
+          },
+          {
+            "id": "crate_8",
+            "x": 64.42,
+            "z": 66.06,
+            "y": -0.2,
+            "taken": false,
+            "item": "millys_harvest",
+            "label": "Crate of grapes",
+            "respawn": 12,
+            "standable": true,
+            "open_approaches": 8,
+            "approach_bits": "11111111",
+            "slope": 0.002,
+            "cue_ring_present": true,
+            "cue_ring_visible": true,
+            "cue_ring_colour": "#ffd100"
+          }
+        ]
+      }
+    },
+    {
+      "name": "crate_cue_readable",
+      "ok": true,
+      "detail": {
+        "defias_cleared_before_measurement": 6,
+        "camera_settled": {
+          "at_lane": true,
+          "at_8m": true,
+          "frames_waited": [
+            8,
+            5
+          ]
+        },
+        "at_lane": {
+          "dist_m": 3.02,
+          "body_px": 25,
+          "ring_px": 82,
+          "hot": {
+            "hot_fraction": 0.00878906,
+            "max_luma": 0.563241,
+            "mean_luma": 0.198939
+          },
+          "control_hot": {
+            "hot_fraction": 0,
+            "max_luma": 0.39855,
+            "mean_luma": 0.213901
+          },
+          "verdict": {
+            "fair": true,
+            "wins": true,
+            "mean_gap": 0.015,
+            "hot_ratio": "control-has-no-bright-pixel",
+            "peak_gain": 0.165
+          },
+          "control_offset_px": 300
+        },
+        "at_8m": {
+          "dist_m": 8.55,
+          "body_px": 20,
+          "ring_px": 38,
+          "hot": {
+            "hot_fraction": 0.00414063,
+            "max_luma": 0.574151,
+            "mean_luma": 0.220145
+          },
+          "control_hot": {
+            "hot_fraction": 0,
+            "max_luma": 0.469535,
+            "mean_luma": 0.225103
+          },
+          "verdict": {
+            "fair": true,
+            "wins": true,
+            "mean_gap": 0.005,
+            "hot_ratio": "control-has-no-bright-pixel",
+            "peak_gain": 0.105
+          },
+          "control_offset_px": -300
+        },
+        "hover_tooltip": "Harvest Crate Milly Osworth's grapes Open Crate",
+        "hover_probe": {
+          "x": 640,
+          "y": 352,
+          "tooltip": "Harvest Crate Milly Osworth's grapes Open Crate"
+        }
+      }
+    },
+    {
+      "name": "harvest_8_crates_on_E",
+      "ok": true,
+      "detail": {
+        "taken": 8,
+        "tracker_row": "Crate of Milly's Harvest: 8/8",
+        "wrong_node_harvested": [],
+        "per_crate": [
+          {
+            "id": "crate_1",
+            "took": true,
+            "from": "lane",
+            "reach_m": 3.34,
+            "walked_ms": 753
+          },
+          {
+            "id": "crate_2",
+            "took": true,
+            "from": "lane",
+            "reach_m": 3.19,
+            "walked_ms": 862
+          },
+          {
+            "id": "crate_3",
+            "took": true,
+            "from": "lane",
+            "reach_m": 3.19,
+            "walked_ms": 759
+          },
+          {
+            "id": "crate_4",
+            "took": true,
+            "from": "along-row from past the last post",
+            "reach_m": 2.92,
+            "walked_ms": 1043
+          },
+          {
+            "id": "crate_5",
+            "took": true,
+            "from": "along-row from past the last post",
+            "reach_m": 2.92,
+            "walked_ms": 1300
+          },
+          {
+            "id": "crate_6",
+            "took": true,
+            "from": "along-row from past the last post",
+            "reach_m": 2.92,
+            "walked_ms": 1058
+          },
+          {
+            "id": "crate_7",
+            "took": true,
+            "from": "along-row from past the last post",
+            "reach_m": 2.92,
+            "walked_ms": 1064
+          },
+          {
+            "id": "crate_8",
+            "took": true,
+            "from": "along-row from past the last post",
+            "reach_m": 2.92,
+            "walked_ms": 1084
+          }
+        ]
+      }
+    },
+    {
+      "name": "harvest_ready_for_turnin",
+      "ok": true,
+      "detail": {
+        "status": "completable"
+      }
+    },
+    {
+      "name": "harvest_turnin_grants_manifest",
+      "ok": true,
+      "detail": {
+        "reached": true,
+        "row": "clicked",
+        "completed": true,
+        "bag": [
+          "red_burlap_bandanax14",
+          "militia_shortswordx1",
+          "millys_harvestx8",
+          "grape_manifestx1"
+        ],
+        "panel_rewards": [
+          "180 XPreputation",
+          "180 XP"
+        ],
+        "grape_manifest_status": "available",
+        "has_manifest_in_bag": true
+      }
+    },
+    {
+      "name": "grape_manifest_delivers_at_neals",
+      "ok": true,
+      "detail": {
+        "row": "clicked",
+        "accepted": true,
+        "opened": true,
+        "before": "active",
+        "after": "completable",
+        "pick_row": "clicked",
+        "reward_row": [
+          "Latched Belt",
+          "Wine-Stained Cloak"
+        ],
+        "chosen": "Latched Belt",
+        "completed": true
+      }
+    },
+    {
+      "name": "crate_respawns",
+      "ok": true,
+      "detail": {
+        "crate_1_taken_now": false,
+        "table_respawn_s": 12,
+        "respawn_wall_s": 0
+      }
+    },
+    {
+      "name": "video",
+      "ok": true,
+      "detail": {
+        "bytes": 1701168,
+        "crf": 28,
+        "frames": 72,
+        "fps": 2.3,
+        "motion": 0.10584
+      }
+    },
+    {
+      "name": "populations_satisfy_objectives",
+      "ok": true,
+      "detail": {
+        "alive_by_kind": {
+          "kobold_vermin": 10,
+          "kobold_worker": 14,
+          "kobold_laborer": 8,
+          "timber_wolf": 3,
+          "young_wolf": 3,
+          "defias_thug": 6,
+          "garrick_padfoot": 1
+        },
+        "needed": {
+          "kobold_vermin": 8,
+          "kobold_worker": 10,
+          "kobold_laborer": 8
+        },
+        "workers_at_mine_portal_apron": 4
+      }
+    },
+    {
+      "name": "vermin_counter_ticks",
+      "ok": true,
+      "detail": {
+        "row": "clicked",
+        "accepted": true,
+        "killed_by_seam": 10,
+        "tracker_row": "Kobold Vermin slain: 8/8"
+      }
+    },
+    {
+      "name": "worker_counter_ticks",
+      "ok": true,
+      "detail": {
+        "row": "clicked",
+        "accepted": true,
+        "killed_by_seam": 14,
+        "tracker_row": "Kobold Workers slain: 10/10",
+        "player_distance_to_mcbride_m": 4.6
+      }
+    },
+    {
+      "name": "skirmish_takeable_at_gate",
+      "ok": true,
+      "detail": {
+        "row": "clicked",
+        "offer_panel": {
+          "title": "Skirmish at Echo Ridge",
+          "objectives": [
+            "Kobold Laborers slain"
+          ],
+          "rewards": [
+            "450 XP",
+            "450 XP"
+          ],
+          "reward_icons": [
+            "Outfitter's Belt",
+            "Outfitter's Boots",
+            "Outfitter's Gloves"
+          ]
+        },
+        "body_head": "The kobolds dig deeper every day. It is the laborers that fill the mine — the workers merely carry what the laborers cut. Take the fight int"
+      }
+    },
+    {
+      "name": "mine_reach_observed",
+      "ok": true,
+      "detail": {
+        "reached_portal": true,
+        "interior_walkable_points": 6,
+        "labourers_alive": 8
+      }
+    },
+    {
+      "name": "labourer_counter_ticks",
+      "ok": true,
+      "detail": {
+        "killed_by_seam": 8,
+        "tracker_row": "Kobold Laborers slain: 8/8",
+        "labourers_reachable_by_walking_from_portal": true
+      }
+    },
+    {
+      "name": "both_echo_ridge_turnins_at_mcbride",
+      "ok": true,
+      "detail": {
+        "cleanup": true,
+        "investigate": true,
+        "skirmish": true,
+        "chosen_reward": "Outfitter's Belt",
+        "reward_row": [
+          "Outfitter's Belt",
+          "Outfitter's Boots",
+          "Outfitter's Gloves"
+        ]
+      }
+    }
+  ],
+  "shots": [
+    {
+      "name": "s1a_willem_offer",
+      "file": "s1a_willem_offer.jpg",
+      "bytes": 149829,
+      "pixels": {
+        "std": 0.13284,
+        "min": 0,
+        "max": 1,
+        "mean": 0.217427,
+        "spread": 1
+      }
+    },
+    {
+      "name": "s1_milly_offer",
+      "file": "s1_milly_offer.jpg",
+      "bytes": 161242,
+      "pixels": {
+        "std": 0.137109,
+        "min": 0,
+        "max": 1,
+        "mean": 0.234398,
+        "spread": 1
+      }
+    },
+    {
+      "name": "s1b_tracker_after_accept",
+      "file": "s1b_tracker_after_accept.jpg",
+      "bytes": 142972,
+      "pixels": {
+        "std": 0.122895,
+        "min": 0,
+        "max": 1,
+        "mean": 0.25579,
+        "spread": 1
+      }
+    },
+    {
+      "name": "s2_crate_from_lane",
+      "file": "s2_crate_from_lane.jpg",
+      "bytes": 135046,
+      "pixels": {
+        "std": 0.0871969,
+        "min": 0,
+        "max": 1,
+        "mean": 0.230276,
+        "spread": 1
+      }
+    },
+    {
+      "name": "s2b_crate_cue_8m",
+      "file": "s2b_crate_cue_8m.jpg",
+      "bytes": 131422,
+      "pixels": {
+        "std": 0.0846102,
+        "min": 0,
+        "max": 1,
+        "mean": 0.228611,
+        "spread": 1
+      }
+    },
+    {
+      "name": "s2c_crate_hover",
+      "file": "s2c_crate_hover.jpg",
+      "bytes": 137299,
+      "pixels": {
+        "std": 0.089049,
+        "min": 0,
+        "max": 1,
+        "mean": 0.2292,
+        "spread": 1
+      }
+    },
+    {
+      "name": "s3_tracker_harvest",
+      "file": "s3_tracker_harvest.jpg",
+      "bytes": 130333,
+      "pixels": {
+        "std": 0.0842696,
+        "min": 0,
+        "max": 1,
+        "mean": 0.218811,
+        "spread": 1
+      }
+    },
+    {
+      "name": "s3b_tracker_6of8",
+      "file": "s3b_tracker_6of8.jpg",
+      "bytes": 134908,
+      "pixels": {
+        "std": 0.142681,
+        "min": 0,
+        "max": 1,
+        "mean": 0.255681,
+        "spread": 1
+      }
+    },
+    {
+      "name": "s4_milly_harvest_turnin",
+      "file": "s4_milly_harvest_turnin.jpg",
+      "bytes": 156461,
+      "pixels": {
+        "std": 0.130677,
+        "min": 0,
+        "max": 1,
+        "mean": 0.239194,
+        "spread": 1
+      }
+    },
+    {
+      "name": "s4b_manifest_in_bag",
+      "file": "s4b_manifest_in_bag.jpg",
+      "bytes": 154902,
+      "pixels": {
+        "std": 0.139024,
+        "min": 0,
+        "max": 0.999435,
+        "mean": 0.292985,
+        "spread": 0.999
+      }
+    },
+    {
+      "name": "s5_grape_manifest_neals",
+      "file": "s5_grape_manifest_neals.jpg",
+      "bytes": 155939,
+      "pixels": {
+        "std": 0.124984,
+        "min": 0,
+        "max": 1,
+        "mean": 0.248581,
+        "spread": 1
+      }
+    },
+    {
+      "name": "s6_echo_tracker_at_mcbride",
+      "file": "s6_echo_tracker_at_mcbride.jpg",
+      "bytes": 155546,
+      "pixels": {
+        "std": 0.140243,
+        "min": 0,
+        "max": 1,
+        "mean": 0.34435,
+        "spread": 1
+      }
+    },
+    {
+      "name": "s7_skirmish_offer",
+      "file": "s7_skirmish_offer.jpg",
+      "bytes": 161694,
+      "pixels": {
+        "std": 0.131491,
+        "min": 0,
+        "max": 1,
+        "mean": 0.253218,
+        "spread": 1
+      }
+    },
+    {
+      "name": "s9_mine_interior_probe",
+      "file": "s9_mine_interior_probe.jpg",
+      "bytes": 117106,
+      "pixels": {
+        "std": 0.0993689,
+        "min": 0,
+        "max": 1,
+        "mean": 0.138815,
+        "spread": 1
+      }
+    },
+    {
+      "name": "s8_skirmish_turnin_reward_row",
+      "file": "s8_skirmish_turnin_reward_row.jpg",
+      "bytes": 161142,
+      "pixels": {
+        "std": 0.132352,
+        "min": 0,
+        "max": 0.999435,
+        "mean": 0.260728,
+        "spread": 0.999
+      }
+    }
+  ],
+  "crate_survey": [
+    {
+      "id": "crate_1",
+      "x": 67.68,
+      "z": 52.19,
+      "y": -0.02,
+      "taken": false,
+      "item": "millys_harvest",
+      "label": "Crate of grapes",
+      "respawn": 12,
+      "standable": true,
+      "open_approaches": 8,
+      "approach_bits": "11111111",
+      "slope": 0.005,
+      "cue_ring_present": true,
+      "cue_ring_visible": true,
+      "cue_ring_colour": "#ffd100"
+    },
+    {
+      "id": "crate_2",
+      "x": 74.48,
+      "z": 53.84,
+      "y": -0.01,
+      "taken": false,
+      "item": "millys_harvest",
+      "label": "Crate of grapes",
+      "respawn": 12,
+      "standable": true,
+      "open_approaches": 8,
+      "approach_bits": "11111111",
+      "slope": 0.011,
+      "cue_ring_present": true,
+      "cue_ring_visible": true,
+      "cue_ring_colour": "#ffd100"
+    },
+    {
+      "id": "crate_3",
+      "x": 81.28,
+      "z": 55.54,
+      "y": 0.01,
+      "taken": false,
+      "item": "millys_harvest",
+      "label": "Crate of grapes",
+      "respawn": 12,
+      "standable": true,
+      "open_approaches": 8,
+      "approach_bits": "11111111",
+      "slope": 0.01,
+      "cue_ring_present": true,
+      "cue_ring_visible": true,
+      "cue_ring_colour": "#ffd100"
+    },
+    {
+      "id": "crate_4",
+      "x": 94.34,
+      "z": 63.34,
+      "y": -0.04,
+      "taken": false,
+      "item": "millys_harvest",
+      "label": "Crate of grapes",
+      "respawn": 12,
+      "standable": true,
+      "open_approaches": 8,
+      "approach_bits": "11111111",
+      "slope": 0.002,
+      "cue_ring_present": true,
+      "cue_ring_visible": true,
+      "cue_ring_colour": "#ffd100"
+    },
+    {
+      "id": "crate_5",
+      "x": 93.28,
+      "z": 67.82,
+      "y": -0.05,
+      "taken": false,
+      "item": "millys_harvest",
+      "label": "Crate of grapes",
+      "respawn": 12,
+      "standable": true,
+      "open_approaches": 8,
+      "approach_bits": "11111111",
+      "slope": 0.004,
+      "cue_ring_present": true,
+      "cue_ring_visible": true,
+      "cue_ring_colour": "#ffd100"
+    },
+    {
+      "id": "crate_6",
+      "x": 78.05,
+      "z": 69.27,
+      "y": -0.09,
+      "taken": false,
+      "item": "millys_harvest",
+      "label": "Crate of grapes",
+      "respawn": 12,
+      "standable": true,
+      "open_approaches": 8,
+      "approach_bits": "11111111",
+      "slope": 0.016,
+      "cue_ring_present": true,
+      "cue_ring_visible": true,
+      "cue_ring_colour": "#ffd100"
+    },
+    {
+      "id": "crate_7",
+      "x": 71.23,
+      "z": 67.67,
+      "y": -0.13,
+      "taken": false,
+      "item": "millys_harvest",
+      "label": "Crate of grapes",
+      "respawn": 12,
+      "standable": true,
+      "open_approaches": 8,
+      "approach_bits": "11111111",
+      "slope": 0.015,
+      "cue_ring_present": true,
+      "cue_ring_visible": true,
+      "cue_ring_colour": "#ffd100"
+    },
+    {
+      "id": "crate_8",
+      "x": 64.42,
+      "z": 66.06,
+      "y": -0.2,
+      "taken": false,
+      "item": "millys_harvest",
+      "label": "Crate of grapes",
+      "respawn": 12,
+      "standable": true,
+      "open_approaches": 8,
+      "approach_bits": "11111111",
+      "slope": 0.002,
+      "cue_ring_present": true,
+      "cue_ring_visible": true,
+      "cue_ring_colour": "#ffd100"
+    }
+  ],
+  "cue": {
+    "from_lane": {
+      "stand": {
+        "d": 3.017811589952694,
+        "x": 68.51,
+        "z": 49.29,
+        "ux": 0.9615,
+        "uz": 0.2747
+      },
+      "lane_distance_m": 3.017811589952694,
+      "camera": {
+        "settled": true,
+        "frames_waited": 8,
+        "projection": {
+          "id": "crate_1",
+          "taken": false,
+          "dist_m": 3.02,
+          "base": {
+            "x": 639,
+            "y": 379,
+            "inFront": true
+          },
+          "top": {
+            "x": 639,
+            "y": 354,
+            "inFront": true
+          },
+          "ring_near": {
+            "x": 680,
+            "y": 375,
+            "inFront": true
+          },
+          "ring_far": {
+            "x": 598,
+            "y": 384,
+            "inFront": true
+          },
+          "body_px": 25,
+          "ring_px": 82,
+          "on_screen": true
+        }
+      },
+      "projection": {
+        "id": "crate_1",
+        "taken": false,
+        "dist_m": 3.02,
+        "base": {
+          "x": 639,
+          "y": 379,
+          "inFront": true
+        },
+        "top": {
+          "x": 639,
+          "y": 354,
+          "inFront": true
+        },
+        "ring_near": {
+          "x": 680,
+          "y": 375,
+          "inFront": true
+        },
+        "ring_far": {
+          "x": 598,
+          "y": 384,
+          "inFront": true
+        },
+        "body_px": 25,
+        "ring_px": 82,
+        "on_screen": true
+      },
+      "crop": {
+        "crop": "s2_crate_from_lane_crop.png",
+        "control": "s2_crate_from_lane_control.png",
+        "box": {
+          "x": 559,
+          "y": 299,
+          "w": 160,
+          "h": 160
+        },
+        "control_box": {
+          "x": 859,
+          "y": 299,
+          "w": 160,
+          "h": 160
+        },
+        "control_offset_px": 300,
+        "control_is_ground": true,
+        "control_avoided_node_projections": 16,
+        "frames_sampled": 2,
+        "best_frame": 1,
+        "per_frame_cue_hot": [
+          {
+            "frame": 0,
+            "cue_hot": 0.00804688,
+            "cue_max_luma": 0.550927
+          },
+          {
+            "frame": 1,
+            "cue_hot": 0.00878906,
+            "cue_max_luma": 0.563241
+          }
+        ],
+        "cue_fraction": 0.0889063,
+        "cue_hot": {
+          "hot_fraction": 0.00878906,
+          "max_luma": 0.563241,
+          "mean_luma": 0.198939
+        },
+        "control_hot": {
+          "hot_fraction": 0,
+          "max_luma": 0.39855,
+          "mean_luma": 0.213901
+        }
+      }
+    },
+    "at_8m": {
+      "stand": {
+        "x": 60.82,
+        "z": 47.09
+      },
+      "camera": {
+        "settled": true,
+        "frames_waited": 5,
+        "projection": {
+          "id": "crate_1",
+          "taken": false,
+          "dist_m": 8.55,
+          "base": {
+            "x": 638,
+            "y": 203,
+            "inFront": true
+          },
+          "top": {
+            "x": 638,
+            "y": 183,
+            "inFront": true
+          },
+          "ring_near": {
+            "x": 658,
+            "y": 207,
+            "inFront": true
+          },
+          "ring_far": {
+            "x": 620,
+            "y": 200,
+            "inFront": true
+          },
+          "body_px": 20,
+          "ring_px": 38,
+          "on_screen": true
+        }
+      },
+      "projection": {
+        "id": "crate_1",
+        "taken": false,
+        "dist_m": 8.55,
+        "base": {
+          "x": 638,
+          "y": 203,
+          "inFront": true
+        },
+        "top": {
+          "x": 638,
+          "y": 183,
+          "inFront": true
+        },
+        "ring_near": {
+          "x": 658,
+          "y": 207,
+          "inFront": true
+        },
+        "ring_far": {
+          "x": 620,
+          "y": 200,
+          "inFront": true
+        },
+        "body_px": 20,
+        "ring_px": 38,
+        "on_screen": true
+      },
+      "crop": {
+        "crop": "s2b_crate_cue_8m_crop.png",
+        "control": "s2b_crate_cue_8m_control.png",
+        "box": {
+          "x": 558,
+          "y": 123,
+          "w": 160,
+          "h": 160
+        },
+        "control_box": {
+          "x": 258,
+          "y": 123,
+          "w": 160,
+          "h": 160
+        },
+        "control_offset_px": -300,
+        "control_is_ground": true,
+        "control_avoided_node_projections": 16,
+        "frames_sampled": 2,
+        "best_frame": 0,
+        "per_frame_cue_hot": [
+          {
+            "frame": 0,
+            "cue_hot": 0.00414063,
+            "cue_max_luma": 0.574151
+          },
+          {
+            "frame": 1,
+            "cue_hot": 0.00382813,
+            "cue_max_luma": 0.56965
+          }
+        ],
+        "cue_fraction": 0.193516,
+        "cue_hot": {
+          "hot_fraction": 0.00414063,
+          "max_luma": 0.574151,
+          "mean_luma": 0.220145
+        },
+        "control_hot": {
+          "hot_fraction": 0,
+          "max_luma": 0.469535,
+          "mean_luma": 0.225103
+        }
+      }
+    },
+    "hover": {
+      "probes": [
+        {
+          "x": 640,
+          "y": 352,
+          "tooltip": "Harvest Crate Milly Osworth's grapes Open Crate"
+        }
+      ],
+      "tooltip": "Harvest Crate Milly Osworth's grapes Open Crate"
+    }
+  },
+  "harvest": [
+    {
+      "id": "crate_1",
+      "approach_start": {
+        "x": 64.18,
+        "z": 48.05
+      },
+      "approach_from": "lane",
+      "start_distance_m": 5.42,
+      "walked_ms": 753,
+      "in_reach_before_E": {
+        "id": "crate_1",
+        "dist": 3.34
+      },
+      "harvested_instead": null,
+      "was_taken_already": false,
+      "taken": true,
+      "tracker_row": "Crate of Milly's Harvest: 1/8"
+    },
+    {
+      "id": "crate_2",
+      "approach_start": {
+        "x": 70.9,
+        "z": 49.97
+      },
+      "approach_from": "lane",
+      "start_distance_m": 5.27,
+      "walked_ms": 862,
+      "in_reach_before_E": {
+        "id": "crate_2",
+        "dist": 3.19
+      },
+      "harvested_instead": null,
+      "was_taken_already": false,
+      "taken": true,
+      "tracker_row": "Crate of Milly's Harvest: 2/8"
+    },
+    {
+      "id": "crate_3",
+      "approach_start": {
+        "x": 77.49,
+        "z": 51.88
+      },
+      "approach_from": "lane",
+      "start_distance_m": 5.27,
+      "walked_ms": 759,
+      "in_reach_before_E": {
+        "id": "crate_3",
+        "dist": 3.19
+      },
+      "harvested_instead": null,
+      "was_taken_already": false,
+      "taken": true,
+      "tracker_row": "Crate of Milly's Harvest: 3/8"
+    },
+    {
+      "id": "crate_4",
+      "approach_start": {
+        "x": 99.19,
+        "z": 64.55
+      },
+      "approach_from": "along-row from past the last post",
+      "start_distance_m": 5,
+      "walked_ms": 1043,
+      "in_reach_before_E": {
+        "id": "crate_4",
+        "dist": 2.92
+      },
+      "harvested_instead": null,
+      "was_taken_already": false,
+      "taken": true,
+      "tracker_row": "Crate of Milly's Harvest: 4/8"
+    },
+    {
+      "id": "crate_5",
+      "approach_start": {
+        "x": 98.13,
+        "z": 69.03
+      },
+      "approach_from": "along-row from past the last post",
+      "start_distance_m": 5,
+      "walked_ms": 1300,
+      "in_reach_before_E": {
+        "id": "crate_5",
+        "dist": 2.92
+      },
+      "harvested_instead": null,
+      "was_taken_already": false,
+      "taken": true,
+      "tracker_row": "Crate of Milly's Harvest: 5/8"
+    },
+    {
+      "id": "crate_6",
+      "approach_start": {
+        "x": 82.93,
+        "z": 70.35
+      },
+      "approach_from": "along-row from past the last post",
+      "start_distance_m": 5,
+      "walked_ms": 1058,
+      "in_reach_before_E": {
+        "id": "crate_6",
+        "dist": 2.92
+      },
+      "harvested_instead": null,
+      "was_taken_already": false,
+      "taken": true,
+      "tracker_row": "Crate of Milly's Harvest: 6/8"
+    },
+    {
+      "id": "crate_7",
+      "approach_start": {
+        "x": 76.04,
+        "z": 69.04
+      },
+      "approach_from": "along-row from past the last post",
+      "start_distance_m": 5,
+      "walked_ms": 1064,
+      "in_reach_before_E": {
+        "id": "crate_7",
+        "dist": 2.92
+      },
+      "harvested_instead": null,
+      "was_taken_already": false,
+      "taken": true,
+      "tracker_row": "Crate of Milly's Harvest: 7/8"
+    },
+    {
+      "id": "crate_8",
+      "approach_start": {
+        "x": 69.23,
+        "z": 67.43
+      },
+      "approach_from": "along-row from past the last post",
+      "start_distance_m": 5,
+      "walked_ms": 1084,
+      "in_reach_before_E": {
+        "id": "crate_8",
+        "dist": 2.92
+      },
+      "harvested_instead": null,
+      "was_taken_already": false,
+      "taken": true,
+      "tracker_row": "Crate of Milly's Harvest: 8/8"
+    }
+  ],
+  "willem_flow": {
+    "reached": true,
+    "rows": [
+      {
+        "kind": "offer",
+        "title": "Eagan Peltskinner"
+      },
+      {
+        "kind": "offer",
+        "title": "Milly Osworth"
+      }
+    ],
+    "row_click": "clicked",
+    "npc_name": "Deputy Willem",
+    "title": "Milly Osworth",
+    "body_head": "Milly Osworth grows the grapes that make Northshire's name, but her vineyards lie across the river — and there are thiev",
+    "objectives": [
+      "Speak with Milly Osworth"
+    ],
+    "rewards": [
+      "35 XP",
+      "35 XP"
+    ],
+    "accepted": true,
+    "milly_osworth_status": "active"
+  },
+  "offer": {
+    "reached": true,
+    "rows_after_turnin": [
+      {
+        "kind": "offer",
+        "title": "Milly's Harvest"
+      }
+    ],
+    "row_turnin": "clicked",
+    "turnin_button": true,
+    "row_offer": "clicked",
+    "npc_name": "Milly Osworth",
+    "title": "Milly's Harvest",
+    "body_head": "A gang of brigands, the Defias, moved into the Northshire Vineyards while I was harvesting! I reported it to the Northshire guards and they assured me they'd ta",
+    "objectives": [
+      "Crate of Milly's Harvest"
+    ],
+    "rewards": [
+      "180 XP",
+      "180 XP"
+    ],
+    "accepted": true,
+    "tracker": "Quests Milly's Harvest ·Crate of Milly's Harvest: 0/8",
+    "harvest_row": {
+      "have": 0,
+      "need": 8,
+      "raw": "Crate of Milly's Harvest: 0/8"
+    }
+  },
+  "turnin": {
+    "reached": true,
+    "row": "clicked",
+    "completed": true,
+    "bag": [
+      "red_burlap_bandanax14",
+      "militia_shortswordx1",
+      "millys_harvestx8",
+      "grape_manifestx1"
+    ],
+    "panel_rewards": [
+      "180 XPreputation",
+      "180 XP"
+    ],
+    "grape_manifest_status": "available",
+    "has_manifest_in_bag": true
+  },
+  "progress_events": [
+    {
+      "ev": "quest.progress",
+      "t": 939,
+      "quest": "a_threat_within",
+      "counter": "interact:mcbride",
+      "have": 1,
+      "need": 1
+    },
+    {
+      "ev": "quest.progress",
+      "t": 2499,
+      "quest": "brotherhood_of_thieves",
+      "counter": "loot:red_burlap_bandana",
+      "have": 8,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 9397,
+      "quest": "milly_osworth",
+      "counter": "interact:milly",
+      "have": 1,
+      "need": 1
+    },
+    {
+      "ev": "quest.progress",
+      "t": 42498,
+      "quest": "millys_harvest",
+      "counter": "loot:millys_harvest",
+      "have": 1,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 44215,
+      "quest": "millys_harvest",
+      "counter": "loot:millys_harvest",
+      "have": 2,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 46007,
+      "quest": "millys_harvest",
+      "counter": "loot:millys_harvest",
+      "have": 3,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 48702,
+      "quest": "millys_harvest",
+      "counter": "loot:millys_harvest",
+      "have": 4,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 51098,
+      "quest": "millys_harvest",
+      "counter": "loot:millys_harvest",
+      "have": 5,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 53208,
+      "quest": "millys_harvest",
+      "counter": "loot:millys_harvest",
+      "have": 6,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 56103,
+      "quest": "millys_harvest",
+      "counter": "loot:millys_harvest",
+      "have": 7,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 58308,
+      "quest": "millys_harvest",
+      "counter": "loot:millys_harvest",
+      "have": 8,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 68600,
+      "quest": "grape_manifest",
+      "counter": "deliver:grape_manifest",
+      "have": 1,
+      "need": 1
+    },
+    {
+      "ev": "quest.progress",
+      "t": 81597,
+      "quest": "kobold_camp_cleanup",
+      "counter": "kill:kobold_vermin",
+      "have": 1,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 81598,
+      "quest": "kobold_camp_cleanup",
+      "counter": "kill:kobold_vermin",
+      "have": 2,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 81599,
+      "quest": "kobold_camp_cleanup",
+      "counter": "kill:kobold_vermin",
+      "have": 3,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 81600,
+      "quest": "kobold_camp_cleanup",
+      "counter": "kill:kobold_vermin",
+      "have": 4,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 81601,
+      "quest": "kobold_camp_cleanup",
+      "counter": "kill:kobold_vermin",
+      "have": 5,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 81602,
+      "quest": "kobold_camp_cleanup",
+      "counter": "kill:kobold_vermin",
+      "have": 6,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 81602,
+      "quest": "kobold_camp_cleanup",
+      "counter": "kill:kobold_vermin",
+      "have": 7,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 81603,
+      "quest": "kobold_camp_cleanup",
+      "counter": "kill:kobold_vermin",
+      "have": 8,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 85504,
+      "quest": "investigate_echo_ridge",
+      "counter": "kill:kobold_worker",
+      "have": 1,
+      "need": 10
+    },
+    {
+      "ev": "quest.progress",
+      "t": 85506,
+      "quest": "investigate_echo_ridge",
+      "counter": "kill:kobold_worker",
+      "have": 2,
+      "need": 10
+    },
+    {
+      "ev": "quest.progress",
+      "t": 85507,
+      "quest": "investigate_echo_ridge",
+      "counter": "kill:kobold_worker",
+      "have": 3,
+      "need": 10
+    },
+    {
+      "ev": "quest.progress",
+      "t": 85509,
+      "quest": "investigate_echo_ridge",
+      "counter": "kill:kobold_worker",
+      "have": 4,
+      "need": 10
+    },
+    {
+      "ev": "quest.progress",
+      "t": 85510,
+      "quest": "investigate_echo_ridge",
+      "counter": "kill:kobold_worker",
+      "have": 5,
+      "need": 10
+    },
+    {
+      "ev": "quest.progress",
+      "t": 85511,
+      "quest": "investigate_echo_ridge",
+      "counter": "kill:kobold_worker",
+      "have": 6,
+      "need": 10
+    },
+    {
+      "ev": "quest.progress",
+      "t": 85513,
+      "quest": "investigate_echo_ridge",
+      "counter": "kill:kobold_worker",
+      "have": 7,
+      "need": 10
+    },
+    {
+      "ev": "quest.progress",
+      "t": 85596,
+      "quest": "investigate_echo_ridge",
+      "counter": "kill:kobold_worker",
+      "have": 8,
+      "need": 10
+    },
+    {
+      "ev": "quest.progress",
+      "t": 85597,
+      "quest": "investigate_echo_ridge",
+      "counter": "kill:kobold_worker",
+      "have": 9,
+      "need": 10
+    },
+    {
+      "ev": "quest.progress",
+      "t": 85598,
+      "quest": "investigate_echo_ridge",
+      "counter": "kill:kobold_worker",
+      "have": 10,
+      "need": 10
+    },
+    {
+      "ev": "quest.progress",
+      "t": 108497,
+      "quest": "skirmish_at_echo_ridge",
+      "counter": "kill:kobold_laborer",
+      "have": 1,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 108499,
+      "quest": "skirmish_at_echo_ridge",
+      "counter": "kill:kobold_laborer",
+      "have": 2,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 108499,
+      "quest": "skirmish_at_echo_ridge",
+      "counter": "kill:kobold_laborer",
+      "have": 3,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 108500,
+      "quest": "skirmish_at_echo_ridge",
+      "counter": "kill:kobold_laborer",
+      "have": 4,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 108501,
+      "quest": "skirmish_at_echo_ridge",
+      "counter": "kill:kobold_laborer",
+      "have": 5,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 108501,
+      "quest": "skirmish_at_echo_ridge",
+      "counter": "kill:kobold_laborer",
+      "have": 6,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 108502,
+      "quest": "skirmish_at_echo_ridge",
+      "counter": "kill:kobold_laborer",
+      "have": 7,
+      "need": 8
+    },
+    {
+      "ev": "quest.progress",
+      "t": 108502,
+      "quest": "skirmish_at_echo_ridge",
+      "counter": "kill:kobold_laborer",
+      "have": 8,
+      "need": 8
+    }
+  ],
+  "loot_events": [
+    {
+      "ev": "loot.acquired",
+      "t": 2500,
+      "item": "red_burlap_bandana"
+    },
+    {
+      "ev": "loot.acquired",
+      "t": 3513,
+      "item": "militia_shortsword"
+    },
+    {
+      "ev": "loot.acquired",
+      "t": 42499,
+      "item": "millys_harvest"
+    },
+    {
+      "ev": "loot.acquired",
+      "t": 44217,
+      "item": "millys_harvest"
+    },
+    {
+      "ev": "loot.acquired",
+      "t": 46008,
+      "item": "millys_harvest"
+    },
+    {
+      "ev": "loot.acquired",
+      "t": 48702,
+      "item": "millys_harvest"
+    },
+    {
+      "ev": "loot.acquired",
+      "t": 51099,
+      "item": "millys_harvest"
+    },
+    {
+      "ev": "loot.acquired",
+      "t": 53209,
+      "item": "millys_harvest"
+    },
+    {
+      "ev": "loot.acquired",
+      "t": 56104,
+      "item": "millys_harvest"
+    },
+    {
+      "ev": "loot.acquired",
+      "t": 58309,
+      "item": "millys_harvest"
+    },
+    {
+      "ev": "loot.acquired",
+      "t": 60508,
+      "item": "red_burlap_bandana"
+    },
+    {
+      "ev": "loot.acquired",
+      "t": 60509,
+      "item": "red_burlap_bandana"
+    },
+    {
+      "ev": "loot.acquired",
+      "t": 60510,
+      "item": "red_burlap_bandana"
+    },
+    {
+      "ev": "loot.acquired",
+      "t": 60510,
+      "item": "red_burlap_bandana"
+    },
+    {
+      "ev": "loot.acquired",
+      "t": 60511,
+      "item": "red_burlap_bandana"
+    },
+    {
+      "ev": "loot.acquired",
+      "t": 60511,
+      "item": "red_burlap_bandana"
+    },
+    {
+      "ev": "loot.acquired",
+      "t": 62408,
+      "item": "grape_manifest"
+    },
+    {
+      "ev": "loot.acquired",
+      "t": 71703,
+      "item": "latched_belt"
+    },
+    {
+      "ev": "loot.acquired",
+      "t": 112126,
+      "item": "outfitters_belt"
+    }
+  ],
+  "quests_end": [
+    {
+      "internal": "a_threat_within",
+      "status": "done",
+      "objectives": [
+        "Speak with Marshal McBride (done)"
+      ]
+    },
+    {
+      "internal": "kobold_camp_cleanup",
+      "status": "done",
+      "objectives": [
+        "Kobold Vermin slain (8/8)"
+      ]
+    },
+    {
+      "internal": "investigate_echo_ridge",
+      "status": "done",
+      "objectives": [
+        "Kobold Workers slain (10/10)"
+      ]
+    },
+    {
+      "internal": "skirmish_at_echo_ridge",
+      "status": "done",
+      "objectives": [
+        "Kobold Laborers slain (8/8)"
+      ]
+    },
+    {
+      "internal": "eagan_peltskinner",
+      "status": "available",
+      "objectives": [
+        "Speak with Eagan Peltskinner"
+      ]
+    },
+    {
+      "internal": "brotherhood_of_thieves",
+      "status": "done",
+      "objectives": [
+        "Red Burlap Bandana (8/8)"
+      ]
+    },
+    {
+      "internal": "bounty_garrick_padfoot",
+      "status": "available",
+      "objectives": [
+        "Garrick's Head"
+      ]
+    },
+    {
+      "internal": "milly_osworth",
+      "status": "done",
+      "objectives": [
+        "Speak with Milly Osworth (done)"
+      ]
+    },
+    {
+      "internal": "millys_harvest",
+      "status": "done",
+      "objectives": [
+        "Crate of Milly's Harvest (8/8)"
+      ]
+    },
+    {
+      "internal": "grape_manifest",
+      "status": "done",
+      "objectives": [
+        "Deliver the Grape Manifest to Brother Neals (done)"
+      ]
+    },
+    {
+      "internal": "report_to_goldshire",
+      "status": "available",
+      "objectives": [
+        "Carry Marshal McBride's Documents to Goldshire"
+      ]
+    }
+  ],
+  "markers_end": [
+    "willem:offer",
+    "mcbride:offer"
+  ],
+  "errors": {
+    "page": [],
+    "console": []
+  },
+  "checks": {
+    "steps_total": 19,
+    "steps_failed": 0,
+    "shots": 15,
+    "shots_with_real_pixels": 15
+  },
+  "ok": true,
+  "duration_s": 123.2
+}
