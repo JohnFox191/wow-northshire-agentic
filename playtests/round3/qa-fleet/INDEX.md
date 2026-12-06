@@ -119,6 +119,23 @@ centre click at the settled 4.5 m corpse pixel produces the too-far chat line an
 pick is corpse, reach denies; a re-run that reproduces the read-back but OPENS the window indicts
 the click path, not the game (worker's claim #2, adopted).
 
+**THE LINE MOVED — 4.2 m → 4.6 m (`1858597`, `LOOT_REACH` verified in src, bundle
+`index-IdBvV_YL.js` stamp-verified `build:"1858597"`), and it moved for a registration-grade
+reason:** the owner's PRE-FIX arm on their own harness (`9c9f845`) showed a 4.5 m corpse click
+OPENING — router answered `{"type":"corpse"}`, NO message of any kind, because pre-B38 the click
+path had no reach test at all. A 4.2 constant would have shipped a game refusing at 4.5 m a body
+that both Classic canon (5 yards ≈ 4.6 m) and our own pre-fix artifact let you loot — *"a
+regression with better manners is worse for the player than the thing you were fixing."* The
+adjudication law is untouched (past reach, WORDS are the answer); the LINE now sits on the canon
+figure. **Table scoping (rule 14, dated not erased):** the closure table's "4.5 m SPOKE" row is
+scoped to the 4.2-era constant on `54f8c2e`; at `1858597` the same pose must OPEN, the spoken
+refusal moves past 4.6 m (their REACHLINE presses 6.5 m for it), 10 m control unchanged.
+Their falsifiable stands: CORPSE-read-back + SPOKE-on-new-bundle indicts THEIR click path, and
+this lane is promised first hearing. **AND THE GATE LANDED: `bc9ce56` gates the four lantern
+PointLights on their footprint** — the last open fps-side merge item now has a fix commit awaiting
+its confirm pair (same equal-pixel circuit, gate-vs-pre-gate isolation at `1858597` vs `bc9ce56^`;
+wave dispatched).
+
 ### Gate (b) tracking — combat lane chain to FINAL tip (`ee5dd72` → `ba65e55` → `d0ded94` → **`8514d93` = DECLARED FINAL, armed**)
 
 **FINAL ARM (Director order + owner declaration, 2026-12-06, all parties independently verified):**
