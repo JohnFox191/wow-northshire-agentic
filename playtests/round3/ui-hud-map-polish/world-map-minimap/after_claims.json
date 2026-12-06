@@ -1,0 +1,103 @@
+{
+  "label": "after",
+  "port": 4628,
+  "served": "assets/index-qYi0iAts.js",
+  "claims": [
+    {
+      "name": "two or more quests active (live objective pins)",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "minimap disc painted (smoke rect 40,40,70,70)",
+      "ok": true,
+      "info": "1476539"
+    },
+    {
+      "name": "zone label is a documented name",
+      "ok": true,
+      "info": "Elwynn forest"
+    },
+    {
+      "name": "minimap tracking toggle exists",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "tracking toggle turns on",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "tracking redraws the disc",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "tracking defaults back off",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "M opens the big map",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "big map canvas painted (smoke rect 200,200,60,60)",
+      "ok": true,
+      "info": "551986"
+    },
+    {
+      "name": "big map has a zoom-in control",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "zoom-in twice changes the whole map view",
+      "ok": true,
+      "info": "1571737421 vs 3387043365"
+    },
+    {
+      "name": "player arrow still drawn when zoomed in",
+      "ok": true,
+      "info": "31 white px"
+    },
+    {
+      "name": "player is dead (corpse marker precondition)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "corpse marker is live while dead",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "corpse marker paints its silver skull on the disc",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "corpse marker clears on Release Spirit",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "M closes the big map",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "zone label follows the player",
+      "ok": true,
+      "info": "[object Object]"
+    },
+    {
+      "name": "zero console errors",
+      "ok": true,
+      "info": ""
+    }
+  ],
+  "errors": []
+}

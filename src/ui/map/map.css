@@ -1,0 +1,65 @@
+/* =========================================================================
+   map.css — the two map surfaces' chrome (minimap tracking button + the big
+   map window). Owned by the world-map/minimap worker. Imported from BigMap.ts,
+   which lands AFTER hud2.css in the bundle graph — and every rule is written
+   with a `#ui-root` id prefix, so it wins on specificity rather than on load
+   order and can never quietly lose to hud2.css on a merge.
+   ========================================================================= */
+
+/* ---------------------------------------------------------------- big map
+   Classic's zone map: a square parchment field under a gilt frame, a name bar
+   across the top, +/- zoom on the right edge. The frame is the WINDOW, so the
+   torn parchment edge is painted on the canvas, not baked into the terrain. */
+#ui-root #bigmap { width: 584px; height: auto; padding: 5px 10px 9px; }
+#ui-root #bigmap .bigmap-head {
+  position: relative; display: flex; align-items: baseline; justify-content: center;
+  gap: 9px; padding: 1px 0 4px;
+}
+#ui-root #bigmap .bigmap-title {
+  color: var(--gold-bright); font-size: 16px; letter-spacing: .16em;
+  font-variant: small-caps; text-shadow: 0 1px 0 #000, 0 0 9px rgba(255, 209, 0, .3);
+}
+#ui-root #bigmap .bigmap-sub {
+  color: #b9ae8e; font-size: 11.5px; letter-spacing: .1em; font-style: italic;
+  text-shadow: 0 1px 0 #000;
+}
+#ui-root #bigmap .bigmap-body { position: relative; flex: 0 0 auto; }
+#ui-root #bigmap .bigmap-canvas {
+  display: block; width: 560px; height: 560px; flex: 0 0 auto; border-radius: 4px;
+  background: #241d16;
+  box-shadow: 0 0 0 3px var(--frame-dark), 0 0 0 6px var(--gold), 0 0 0 8px #0a0806,
+    0 6px 22px rgba(0, 0, 0, .7), inset 0 0 60px rgba(30, 20, 5, .5);
+}
+#ui-root #bigmap .bigmap-foot {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 10.5px; color: #a89e84; padding: 4px 2px 0; letter-spacing: .04em;
+}
+#ui-root #bigmap .bigmap-foot .legend-glyph { font-size: 12px; }
+#ui-root #bigmap .bigmap-zoom {
+  position: absolute; right: 6px; width: 21px; height: 21px; border-radius: 50%;
+  color: #fff8dc; font-size: 14px; line-height: 18px; padding: 0; cursor: pointer;
+  border: 1px solid #0a0806;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(0, 0, 0, .3)),
+    linear-gradient(180deg, #3a3126, #1b1712 62%, #100e0b);
+  box-shadow: inset 0 0 0 1px rgba(201, 161, 60, .8), 0 1px 3px rgba(0, 0, 0, .7);
+}
+#ui-root #bigmap .bigmap-zoom:hover { filter: brightness(1.25); }
+#ui-root #bigmap .bigmap-zoom-in { top: 40px; }
+#ui-root #bigmap .bigmap-zoom-out { top: 66px; }
+
+/* ------------------------------------------------- minimap tracking button
+   Classic's tracking buttons sit in the minimap corner and ship unpressed:
+   greyed art until you turn tracking on. */
+#ui-root #minimap-wrap .mm-track {
+  position: absolute; left: 0; top: 150px; width: 22px; height: 22px; padding: 0;
+  border-radius: 50%; border: 1px solid #0a0806; line-height: 0; cursor: pointer;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(0, 0, 0, .3)),
+    linear-gradient(180deg, #3a3126, #1b1712 62%, #100e0b);
+  box-shadow: inset 0 0 0 1px rgba(201, 161, 60, .45), 0 1px 3px rgba(0, 0, 0, .7);
+}
+#ui-root #minimap-wrap .mm-track canvas { filter: grayscale(1) brightness(.72); }
+#ui-root #minimap-wrap .mm-track:hover { filter: brightness(1.25); }
+#ui-root #minimap-wrap .mm-track[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px #ffd100, 0 0 8px rgba(255, 209, 0, .55), 0 1px 3px rgba(0, 0, 0, .7);
+}
+#ui-root #minimap-wrap .mm-track[aria-pressed='true'] canvas { filter: none; }
