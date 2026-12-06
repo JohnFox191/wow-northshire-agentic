@@ -91,7 +91,9 @@ def main() -> int:
             rows[name] = {"row": r, "tele": tele, "wave": str(wdir), "n_art": n_art}
             # copy committed bytes: jpgs + telemetry only (no videos, no pngs)
             dst = out / name; dst.mkdir(parents=True, exist_ok=True)
-            src_dir = wdir / name
+            src_dir = wdir / name / "artifacts"
+            if not src_dir.is_dir():
+                src_dir = wdir / name
             if src_dir.is_dir():
                 for f in sorted(src_dir.iterdir()):
                     if f.suffix.lower() in (".jpg", ".jpeg"):
