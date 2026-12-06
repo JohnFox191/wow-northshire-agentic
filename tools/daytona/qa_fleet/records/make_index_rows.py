@@ -140,6 +140,18 @@ def main() -> int:
           + "; boot " + (next(iter({b for b in boots.values()}), "unrecorded"))
           + " (apt 0.0, host-built dist served) | `playtests/round3/qa-fleet/records/` |")
 
+    # A retired row should be visible as retired. The manifest lives in the records dir so the table
+    # cannot drift from it, and a row is superseded only for a reason about the instrument or the
+    # artifact — never because the number was inconvenient.
+    superseded = {}
+    sup_file = root / "superseded.json"
+    if sup_file.is_file():
+        try:
+            for r in (json.loads(sup_file.read_text()).get("rows") or []):
+                superseded[(r.get("leg"), r.get("beat"))] = r
+        except Exception as e:
+            print(f"(superseded.json unreadable: {e})", file=sys.stderr)
+
     print()
     print("== INDEX: Videos rows (paste under `## Videos`) ==")
     print()
@@ -163,6 +175,10 @@ def main() -> int:
             f"`{bleg}/{bbeat}_sheet.jpg`" + ("" if not aleg else f", `{aleg}/{abeat}_sheet.jpg`"),
         ]
         note = ""
+        for key in ((bleg, bbeat), (aleg, abeat)):
+            if key in superseded:
+                note += (f" ⚠️ **SUPERSEDED** — {superseded[key]['reason'][:110]}… "
+                         f"→ use `{superseded[key]['superseded_by']}`")
         if b_adm is not True:
             note = f" ⚠️ before leg inadmissible (served_assert={b_adm})"
         if a_adm is not None and a_adm is not True:
@@ -200,6 +216,15 @@ def main() -> int:
         verdict_lines.append(f"- audio: {audio_cell(tv)}")
         verdict_lines.append(f"- audio_capture: {json.dumps(tv.get('audio_capture'))[:600]}")
         verdict_lines.append("")
+
+    if superseded:
+        print()
+        print("== REPORT.md: Superseded rows (kept on purpose) ==")
+        print()
+        for (leg, beat), r in superseded.items():
+            print(f"- `{leg}/{beat}` — recorded {r.get('recorded_at')}; superseded by "
+                  f"`{r.get('superseded_by')}`. {r.get('reason')}")
+        print()
 
     print()
     print("== REPORT.md verdict material ==")

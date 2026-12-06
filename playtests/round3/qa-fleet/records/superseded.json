@@ -1,0 +1,27 @@
+{
+  "_purpose": "Rows that were measured honestly but must not be quoted as verdicts. make_index_rows.py reads this file and stamps a SUPERSEDED note onto any INDEX row whose leg/beat appears here, so a retired row cannot quietly disappear from the table or quietly survive in it. A row is superseded for a reason about the INSTRUMENT or the artifact, never because the number was inconvenient.",
+  "_added_by": "fleet-records",
+  "rows": [
+    {
+      "leg": "main-cam",
+      "beat": "loot3",
+      "recorded_at": "wave 3 (driver 3f9dca1, build f658ba7)",
+      "superseded_by": "lootlane-before/loot3 (driver 3d3b008, same build)",
+      "reason": "The kill in front of the clicks failed: telemetry says died=false with the mob still alive and moving, so the three 'corpse' clicks were combat clicks and silent_dropped_clicks=2 was the harness, not the game. From 3d3b008 the beat refuses to run the clicks without corpse_confirmed and reports INCONCLUSIVE (harness) instead of a verdict."
+    },
+    {
+      "leg": "main-defias",
+      "beat": "defias",
+      "recorded_at": "wave 2 (driver b846ad2, build 0bb2929, 50 s sandbox)",
+      "superseded_by": "main-defias/defias (wave 3, driver 3f9dca1)",
+      "reason": "Filmed by the position-window census that could not tell the procedural bandana from the mounted Forma hood (same authored hex 0xa83232). No mp4 was ever produced (ffmpeg option-order bug); telemetry and beat json existed and were destroyed by my own wave clear. See _instrument_history/README.md, including a re-film of that instrument calling a fixed build broken."
+    },
+    {
+      "leg": "mainfix-defias",
+      "beat": "defias",
+      "recorded_at": "wave 2 (driver b846ad2, build fe021b4, 53 s sandbox)",
+      "superseded_by": "mainfix-defias/defias (wave 3, driver 3f9dca1)",
+      "reason": "Same superseded census and same encode failure as main-defias. The per-mesh census in 3d3b008/d3bed12 attributes bandana vertexes to the rig's own body geometry and keeps the hood's red as context, with a positive control so a zero cannot mean 'the probe reached nothing'."
+    }
+  ]
+}
