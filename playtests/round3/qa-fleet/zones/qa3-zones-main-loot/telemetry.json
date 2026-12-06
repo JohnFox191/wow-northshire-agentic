@@ -1,0 +1,698 @@
+{
+  "scenario": "loot_sweep",
+  "ok": true,
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "branch_short": "main",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-DZO_FiHz.js"
+    ],
+    "own_dist_bundle": [
+      "index-DZO_FiHz.js"
+    ],
+    "served_matches_own_dist": "VERIFIED"
+  },
+  "trace_installed": {
+    "loot": true,
+    "clicks": true,
+    "dom": true
+  },
+  "gates": {
+    "n_attempts_15": true,
+    "no_silent_clicks": true,
+    "all_valid_clicks_canvas_received": true,
+    "page_errors_zero": true
+  },
+  "clock_legend": {
+    "wall": "Date.now s",
+    "frames": "counted rAF frames",
+    "click": "viewport px at the settled projection"
+  },
+  "camp": [
+    -14,
+    -72
+  ],
+  "target_n": 15,
+  "loot_tally": {
+    "n": 15,
+    "opens": 15,
+    "empties": 0,
+    "silents": 0,
+    "invalid_pose_or_settle": 0,
+    "gate": "opens + empties == 15 (a SILENT click is the B38 defect)",
+    "kill_methods": {
+      "real_combat": 0,
+      "gm_killAll": 2
+    },
+    "kills_recorded": 2,
+    "pool_exhausted": false,
+    "e_rescued_silents": 0,
+    "gm_sethp_rescues": 0
+  },
+  "silents_detail": [],
+  "attempts": [
+    {
+      "n": 1,
+      "corpse_id": "kobold_vermin_1",
+      "name": "Kobold Vermin",
+      "kill_method": "unknown",
+      "drops": 0,
+      "copper": 5,
+      "result": "OPENED",
+      "page_said": "A Threat Within — speak with Deputy Willem at the gate. | Not enough Rage",
+      "click_viewport": [
+        640,
+        348
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0003,
+        "ny": 0.0325,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_1"
+        }
+      },
+      "canvas_received_click": true,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_vermin_1"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 1
+    },
+    {
+      "n": 2,
+      "corpse_id": "kobold_vermin_2",
+      "name": "Kobold Vermin",
+      "kill_method": "unknown",
+      "drops": 0,
+      "copper": 5,
+      "result": "OPENED",
+      "page_said": "A Threat Within — speak with Deputy Willem at the gate. | Not enough Rage",
+      "click_viewport": [
+        640,
+        350
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0005,
+        "ny": 0.0267,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_2"
+        }
+      },
+      "canvas_received_click": true,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_vermin_2"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 1
+    },
+    {
+      "n": 3,
+      "corpse_id": "kobold_vermin_3",
+      "name": "Kobold Vermin",
+      "kill_method": "unknown",
+      "drops": 0,
+      "copper": 5,
+      "result": "OPENED",
+      "page_said": "A Threat Within — speak with Deputy Willem at the gate. | Not enough Rage",
+      "click_viewport": [
+        640,
+        346
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": 0.0002,
+        "ny": 0.0381,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_3"
+        }
+      },
+      "canvas_received_click": true,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_vermin_3"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 1
+    },
+    {
+      "n": 4,
+      "corpse_id": "kobold_vermin_4",
+      "name": "Kobold Vermin",
+      "kill_method": "unknown",
+      "drops": 1,
+      "copper": 5,
+      "result": "OPENED",
+      "page_said": "A Threat Within — speak with Deputy Willem at the gate. | Not enough Rage",
+      "click_viewport": [
+        640,
+        350
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": 0,
+        "ny": 0.0269,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_4"
+        }
+      },
+      "canvas_received_click": true,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_vermin_4"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 2
+    },
+    {
+      "n": 5,
+      "corpse_id": "kobold_vermin_5",
+      "name": "Kobold Vermin",
+      "kill_method": "gm_killAll",
+      "drops": 1,
+      "copper": 5,
+      "result": "OPENED",
+      "page_said": "A Threat Within — speak with Deputy Willem at the gate. | Not enough Rage",
+      "click_viewport": [
+        640,
+        351
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": 0,
+        "ny": 0.0253,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_5"
+        }
+      },
+      "canvas_received_click": true,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_vermin_5"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 2
+    },
+    {
+      "n": 6,
+      "corpse_id": "kobold_vermin_6",
+      "name": "Kobold Vermin",
+      "kill_method": "unknown",
+      "drops": 0,
+      "copper": 6,
+      "result": "OPENED",
+      "page_said": "A Threat Within — speak with Deputy Willem at the gate. | Not enough Rage",
+      "click_viewport": [
+        640,
+        351
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0002,
+        "ny": 0.0253,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_6"
+        }
+      },
+      "canvas_received_click": true,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_vermin_6"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 1
+    },
+    {
+      "n": 7,
+      "corpse_id": "kobold_vermin_7",
+      "name": "Kobold Vermin",
+      "kill_method": "unknown",
+      "drops": 0,
+      "copper": 6,
+      "result": "OPENED",
+      "page_said": "A Threat Within — speak with Deputy Willem at the gate. | Not enough Rage",
+      "click_viewport": [
+        640,
+        347
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": 0.0002,
+        "ny": 0.0361,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_7"
+        }
+      },
+      "canvas_received_click": true,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_vermin_7"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 1
+    },
+    {
+      "n": 8,
+      "corpse_id": "kobold_vermin_8",
+      "name": "Kobold Vermin",
+      "kill_method": "unknown",
+      "drops": 0,
+      "copper": 6,
+      "result": "OPENED",
+      "page_said": "A Threat Within — speak with Deputy Willem at the gate. | Not enough Rage",
+      "click_viewport": [
+        640,
+        351
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": 0,
+        "ny": 0.0258,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_8"
+        }
+      },
+      "canvas_received_click": true,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_vermin_8"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 1
+    },
+    {
+      "n": 9,
+      "corpse_id": "kobold_vermin_9",
+      "name": "Kobold Vermin",
+      "kill_method": "unknown",
+      "drops": 1,
+      "copper": 5,
+      "result": "OPENED",
+      "page_said": "A Threat Within — speak with Deputy Willem at the gate. | Not enough Rage",
+      "click_viewport": [
+        640,
+        348
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0002,
+        "ny": 0.0344,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_9"
+        }
+      },
+      "canvas_received_click": true,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_vermin_9"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 2
+    },
+    {
+      "n": 10,
+      "corpse_id": "kobold_vermin_10",
+      "name": "Kobold Vermin",
+      "kill_method": "unknown",
+      "drops": 0,
+      "copper": 4,
+      "result": "OPENED",
+      "page_said": "A Threat Within — speak with Deputy Willem at the gate. | Not enough Rage",
+      "click_viewport": [
+        640,
+        350
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": 0,
+        "ny": 0.0283,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_10"
+        }
+      },
+      "canvas_received_click": true,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_vermin_10"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 1
+    },
+    {
+      "n": 11,
+      "corpse_id": "kobold_worker_11",
+      "name": "Kobold Worker",
+      "kill_method": "unknown",
+      "drops": 1,
+      "copper": 6,
+      "result": "OPENED",
+      "page_said": "Level 2! The valley seems a little less daunting. | You are now level 2.",
+      "click_viewport": [
+        640,
+        349
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0002,
+        "ny": 0.0308,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_worker_11"
+        }
+      },
+      "canvas_received_click": true,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_worker_11"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 2
+    },
+    {
+      "n": 12,
+      "corpse_id": "kobold_worker_12",
+      "name": "Kobold Worker",
+      "kill_method": "unknown",
+      "drops": 0,
+      "copper": 7,
+      "result": "OPENED",
+      "page_said": "Level 2! The valley seems a little less daunting. | You are now level 2.",
+      "click_viewport": [
+        640,
+        352
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": 0,
+        "ny": 0.0231,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_worker_12"
+        }
+      },
+      "canvas_received_click": true,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_worker_12"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 1
+    },
+    {
+      "n": 13,
+      "corpse_id": "kobold_worker_13",
+      "name": "Kobold Worker",
+      "kill_method": "gm_killAll",
+      "drops": 1,
+      "copper": 8,
+      "result": "OPENED",
+      "page_said": "Level 2! The valley seems a little less daunting. | You are now level 2.",
+      "click_viewport": [
+        640,
+        348
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0002,
+        "ny": 0.0342,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_worker_13"
+        }
+      },
+      "canvas_received_click": true,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_worker_13"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 2
+    },
+    {
+      "n": 14,
+      "corpse_id": "kobold_worker_14",
+      "name": "Kobold Worker",
+      "kill_method": "unknown",
+      "drops": 1,
+      "copper": 9,
+      "result": "OPENED",
+      "page_said": "Level 2! The valley seems a little less daunting. | You are now level 2.",
+      "click_viewport": [
+        640,
+        351
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0002,
+        "ny": 0.0247,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_worker_14"
+        }
+      },
+      "canvas_received_click": true,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_worker_14"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 2
+    },
+    {
+      "n": 15,
+      "corpse_id": "kobold_worker_15",
+      "name": "Kobold Worker",
+      "kill_method": "unknown",
+      "drops": 2,
+      "copper": 6,
+      "result": "OPENED",
+      "page_said": "Level 2! The valley seems a little less daunting. | You are now level 2.",
+      "click_viewport": [
+        640,
+        347
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": 0,
+        "ny": 0.0375,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_worker_15"
+        }
+      },
+      "canvas_received_click": true,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_worker_15"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 3
+    }
+  ],
+  "invalid_attempts": [],
+  "kills": [
+    {
+      "id": "kobold_vermin_5",
+      "kind": "kobold_vermin",
+      "kill_method": "gm_killAll"
+    },
+    {
+      "id": "kobold_worker_13",
+      "kind": "kobold_worker",
+      "kill_method": "gm_killAll"
+    }
+  ],
+  "debug_assist": [
+    "gm.killAll(\"kobold_vermin\") returned 10 after real combat missed kobold_vermin_5 within 30 s (disclosed fallback)",
+    "gm.killAll(\"kobold_worker\") returned 10 after real combat missed kobold_worker_13 within 30 s (disclosed fallback)"
+  ],
+  "stats_end": {
+    "kills": 20,
+    "crits": 0,
+    "damageDealt": 0,
+    "damageTaken": 0,
+    "questsDone": 0,
+    "mobsAlive": 31
+  },
+  "player_end": {
+    "level": 2,
+    "xp": 600,
+    "hp": 122
+  },
+  "bag_end": 0,
+  "context_still": {
+    "file": "loot_context_main.jpg",
+    "pixels": {
+      "std": 0.135172,
+      "min": 0,
+      "max": 1,
+      "mean": 0.251946
+    }
+  },
+  "errors": [],
+  "duration_s": 106.3
+}

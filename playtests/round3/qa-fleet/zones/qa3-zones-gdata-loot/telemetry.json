@@ -1,0 +1,897 @@
+{
+  "scenario": "loot_sweep",
+  "v": 3.2,
+  "centre": false,
+  "floaters": {
+    "seen_swing_max": 3,
+    "seen_player_hit_max": 0,
+    "swing_samples": 439,
+    "hit_samples": 14,
+    "pool_children": 40,
+    "idle_class": "floater",
+    "floaters_unreadable": false,
+    "probe": {
+      "method": "gm.aggroAll + stand 14x3 counted frames under hits",
+      "player_injury_path": "REAL mob melee only — never gm.damagePlayer (msg_6bbb seam trap: Runtime.ts:470 calls onPlayerHit directly, the cfa numbers layer hangs off the combat.playerHit event that only Enemy.ts emits; and gm.setHp rescue prints no number by design — health.changed, not a heal)",
+      "damage_taken_delta": 0,
+      "samples": 14,
+      "player_death_midprobe": false
+    },
+    "b12_note": "floaters layer exercised; see maxima + samples"
+  },
+  "ok": false,
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "text_off": false,
+  "branch_short": "gdata",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-DGP5ZC0h.js"
+    ],
+    "own_dist_bundle": [
+      "index-DGP5ZC0h.js"
+    ],
+    "served_matches_own_dist": "VERIFIED"
+  },
+  "trace_installed": {
+    "loot": true,
+    "clicks": true,
+    "dom": true
+  },
+  "combat_state": {
+    "at_spawn": {
+      "autoAttack": true,
+      "fighting": false,
+      "gcd": 0,
+      "charges": 2,
+      "rage": 0,
+      "damageDealt": 0,
+      "damageTaken": 0
+    },
+    "after_first_damage": {
+      "autoAttack": true,
+      "fighting": true,
+      "gcd": 0,
+      "charges": 2,
+      "rage": 7,
+      "damageDealt": 12,
+      "damageTaken": 4,
+      "target_id": "kobold_vermin_1"
+    }
+  },
+  "gates": {
+    "n_attempts_15": true,
+    "no_silent_clicks": false,
+    "all_valid_clicks_canvas_received": true,
+    "page_errors_zero": true
+  },
+  "clock_legend": {
+    "wall": "Date.now s",
+    "frames": "counted rAF frames",
+    "click": "viewport px at the settled projection"
+  },
+  "camp": [
+    -14,
+    -72
+  ],
+  "target_n": 15,
+  "loot_tally": {
+    "n": 15,
+    "opens": 13,
+    "empties": 0,
+    "silents": 2,
+    "invalid_pose_or_settle": 0,
+    "gate": "opens + empties == 15 (a SILENT click is the B38 defect)",
+    "kill_methods": {
+      "real_combat": 11,
+      "gm_killAll": 1
+    },
+    "kills_recorded": 12,
+    "pool_exhausted": false,
+    "e_rescued_silents": 2,
+    "gm_sethp_rescues": 1
+  },
+  "silents_detail": [
+    {
+      "n": 11,
+      "corpse_id": "kobold_worker_16",
+      "name": "Kobold Worker",
+      "kill_method": "unknown",
+      "drops": 0,
+      "copper": 8,
+      "result": "SILENT",
+      "page_said": "Kobold Vermin: You no take candle! | Not enough Rage",
+      "click_viewport": [
+        640,
+        359
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": 0,
+        "ny": 0.0036,
+        "hit": {
+          "type": "self",
+          "id": "player"
+        }
+      },
+      "canvas_received_click": true,
+      "target_after": null,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        }
+      ],
+      "window_tiles": 2,
+      "e_followup": {
+        "method": "teleport 2.2 m (disclosed) + real KeyE (3.4 m seam)",
+        "opened": true,
+        "chat": [
+          "Not enough Rage"
+        ]
+      }
+    },
+    {
+      "n": 12,
+      "corpse_id": "kobold_worker_17",
+      "name": "Kobold Worker",
+      "kill_method": "unknown",
+      "drops": 1,
+      "copper": 8,
+      "result": "SILENT",
+      "page_said": "Kobold Vermin: You no take candle! | Not enough Rage",
+      "click_viewport": [
+        640,
+        407
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0002,
+        "ny": -0.13,
+        "hit": {
+          "type": "self",
+          "id": "player"
+        }
+      },
+      "canvas_received_click": true,
+      "target_after": null,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        }
+      ],
+      "window_tiles": 1,
+      "e_followup": {
+        "method": "teleport 2.2 m (disclosed) + real KeyE (3.4 m seam)",
+        "opened": true,
+        "chat": [
+          "Not enough Rage"
+        ]
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "n": 1,
+      "corpse_id": "kobold_vermin_1",
+      "name": "Kobold Vermin",
+      "kill_method": "real_combat",
+      "drops": 0,
+      "copper": 6,
+      "result": "OPENED",
+      "page_said": "You hit Kobold Vermin for 20. | Kobold Vermin: You no take candle!",
+      "click_viewport": [
+        640,
+        348
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0002,
+        "ny": 0.0336,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_1"
+        }
+      },
+      "canvas_received_click": true,
+      "target_after": null,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_vermin_1"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 1
+    },
+    {
+      "n": 2,
+      "corpse_id": "kobold_vermin_6",
+      "name": "Kobold Vermin",
+      "kill_method": "real_combat",
+      "drops": 0,
+      "copper": 5,
+      "result": "OPENED",
+      "page_said": "Not enough Rage | You hit Kobold Vermin for 20.",
+      "click_viewport": [
+        640,
+        353
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0002,
+        "ny": 0.0183,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_6"
+        }
+      },
+      "canvas_received_click": true,
+      "target_after": null,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_vermin_6"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 1
+    },
+    {
+      "n": 3,
+      "corpse_id": "kobold_vermin_5",
+      "name": "Kobold Vermin",
+      "kill_method": "real_combat",
+      "drops": 0,
+      "copper": 4,
+      "result": "OPENED",
+      "page_said": "You hit Kobold Vermin for 19. | Kobold Vermin: You no take candle!",
+      "click_viewport": [
+        640,
+        351
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0002,
+        "ny": 0.0261,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_5"
+        }
+      },
+      "canvas_received_click": true,
+      "target_after": null,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_vermin_5"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 1
+    },
+    {
+      "n": 4,
+      "corpse_id": "kobold_vermin_8",
+      "name": "Kobold Vermin",
+      "kill_method": "real_combat",
+      "drops": 0,
+      "copper": 4,
+      "result": "OPENED",
+      "page_said": "Not enough Rage | You hit Kobold Vermin for 19.",
+      "click_viewport": [
+        640,
+        350
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0003,
+        "ny": 0.0289,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_8"
+        }
+      },
+      "canvas_received_click": true,
+      "target_after": null,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_vermin_8"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 1
+    },
+    {
+      "n": 5,
+      "corpse_id": "kobold_worker_12",
+      "name": "Kobold Worker",
+      "kill_method": "real_combat",
+      "drops": 1,
+      "copper": 10,
+      "result": "OPENED",
+      "page_said": "You hit Kobold Worker for 20. | Kobold Worker: You no take candle!",
+      "click_viewport": [
+        640,
+        350
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0002,
+        "ny": 0.0281,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_worker_12"
+        }
+      },
+      "canvas_received_click": true,
+      "target_after": null,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_worker_12"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 2
+    },
+    {
+      "n": 6,
+      "corpse_id": "kobold_worker_11",
+      "name": "Kobold Worker",
+      "kill_method": "real_combat",
+      "drops": 0,
+      "copper": 7,
+      "result": "OPENED",
+      "page_said": "You hit Kobold Worker for 11. | Kobold Worker: You no take candle!",
+      "click_viewport": [
+        640,
+        349
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0003,
+        "ny": 0.03,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_worker_11"
+        }
+      },
+      "canvas_received_click": true,
+      "target_after": null,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_worker_11"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 1
+    },
+    {
+      "n": 7,
+      "corpse_id": "kobold_vermin_7",
+      "name": "Kobold Vermin",
+      "kill_method": "real_combat",
+      "drops": 0,
+      "copper": 4,
+      "result": "OPENED",
+      "page_said": "You hit Kobold Vermin for 20. | You hit Kobold Vermin for 18.",
+      "click_viewport": [
+        640,
+        350
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0002,
+        "ny": 0.0289,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_7"
+        }
+      },
+      "canvas_received_click": true,
+      "target_after": null,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_vermin_7"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 1
+    },
+    {
+      "n": 8,
+      "corpse_id": "kobold_worker_13",
+      "name": "Kobold Worker",
+      "kill_method": "real_combat",
+      "drops": 0,
+      "copper": 9,
+      "result": "OPENED",
+      "page_said": "You hit Kobold Worker for 19. | Kobold Worker: You no take candle!",
+      "click_viewport": [
+        640,
+        348
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0008,
+        "ny": 0.0331,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_worker_13"
+        }
+      },
+      "canvas_received_click": true,
+      "target_after": null,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_worker_13"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 1
+    },
+    {
+      "n": 9,
+      "corpse_id": "kobold_worker_14",
+      "name": "Kobold Worker",
+      "kill_method": "unknown",
+      "drops": 0,
+      "copper": 9,
+      "result": "OPENED",
+      "page_said": "Kobold Vermin: You no take candle! | Not enough Rage",
+      "click_viewport": [
+        640,
+        351
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0003,
+        "ny": 0.0244,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_worker_14"
+        }
+      },
+      "canvas_received_click": true,
+      "target_after": null,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_worker_14"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 1
+    },
+    {
+      "n": 10,
+      "corpse_id": "kobold_worker_15",
+      "name": "Kobold Worker",
+      "kill_method": "unknown",
+      "drops": 1,
+      "copper": 9,
+      "result": "OPENED",
+      "page_said": "Kobold Vermin: You no take candle! | Not enough Rage",
+      "click_viewport": [
+        641,
+        350
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": 0.0009,
+        "ny": 0.0278,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_worker_15"
+        }
+      },
+      "canvas_received_click": true,
+      "target_after": null,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_worker_15"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 2
+    },
+    {
+      "n": 11,
+      "corpse_id": "kobold_worker_16",
+      "name": "Kobold Worker",
+      "kill_method": "unknown",
+      "drops": 0,
+      "copper": 8,
+      "result": "SILENT",
+      "page_said": "Kobold Vermin: You no take candle! | Not enough Rage",
+      "click_viewport": [
+        640,
+        359
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": 0,
+        "ny": 0.0036,
+        "hit": {
+          "type": "self",
+          "id": "player"
+        }
+      },
+      "canvas_received_click": true,
+      "target_after": null,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        }
+      ],
+      "window_tiles": 2,
+      "e_followup": {
+        "method": "teleport 2.2 m (disclosed) + real KeyE (3.4 m seam)",
+        "opened": true,
+        "chat": [
+          "Not enough Rage"
+        ]
+      }
+    },
+    {
+      "n": 12,
+      "corpse_id": "kobold_worker_17",
+      "name": "Kobold Worker",
+      "kill_method": "unknown",
+      "drops": 1,
+      "copper": 8,
+      "result": "SILENT",
+      "page_said": "Kobold Vermin: You no take candle! | Not enough Rage",
+      "click_viewport": [
+        640,
+        407
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0002,
+        "ny": -0.13,
+        "hit": {
+          "type": "self",
+          "id": "player"
+        }
+      },
+      "canvas_received_click": true,
+      "target_after": null,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        }
+      ],
+      "window_tiles": 1,
+      "e_followup": {
+        "method": "teleport 2.2 m (disclosed) + real KeyE (3.4 m seam)",
+        "opened": true,
+        "chat": [
+          "Not enough Rage"
+        ]
+      }
+    },
+    {
+      "n": 13,
+      "corpse_id": "kobold_worker_18",
+      "name": "Kobold Worker",
+      "kill_method": "unknown",
+      "drops": 1,
+      "copper": 10,
+      "result": "OPENED",
+      "page_said": "Kobold Vermin: You no take candle! | Not enough Rage",
+      "click_viewport": [
+        640,
+        344
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0002,
+        "ny": 0.0442,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_worker_18"
+        }
+      },
+      "canvas_received_click": true,
+      "target_after": null,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_worker_18"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 2
+    },
+    {
+      "n": 14,
+      "corpse_id": "kobold_worker_19",
+      "name": "Kobold Worker",
+      "kill_method": "unknown",
+      "drops": 1,
+      "copper": 7,
+      "result": "OPENED",
+      "page_said": "Kobold Vermin: You no take candle! | Not enough Rage",
+      "click_viewport": [
+        640,
+        344
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0005,
+        "ny": 0.045,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_worker_19"
+        }
+      },
+      "canvas_received_click": true,
+      "target_after": null,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_worker_19"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 2
+    },
+    {
+      "n": 15,
+      "corpse_id": "kobold_vermin_4",
+      "name": "Kobold Vermin",
+      "kill_method": "real_combat",
+      "drops": 0,
+      "copper": 5,
+      "result": "OPENED",
+      "page_said": "Not enough Rage | You hit Kobold Vermin for 25.",
+      "click_viewport": [
+        640,
+        351
+      ],
+      "distance_to_corpse_m": 6,
+      "game_pick": {
+        "readable": true,
+        "nx": -0.0003,
+        "ny": 0.0256,
+        "hit": {
+          "type": "corpse",
+          "id": "kobold_vermin_4"
+        }
+      },
+      "canvas_received_click": true,
+      "target_after": null,
+      "chain_trace": [
+        {
+          "link": "handleClicks",
+          "queued_clicks": 1
+        },
+        {
+          "link": "openLoot",
+          "mob": "kobold_vermin_4"
+        },
+        {
+          "link": "window-class",
+          "cls": "panel loot-window"
+        }
+      ],
+      "window_tiles": 1
+    }
+  ],
+  "invalid_attempts": [],
+  "kills": [
+    {
+      "id": "kobold_vermin_1",
+      "kind": "kobold_vermin",
+      "kill_method": "real_combat",
+      "target_method": "world_click"
+    },
+    {
+      "id": "kobold_vermin_6",
+      "kind": "kobold_vermin",
+      "kill_method": "real_combat",
+      "target_method": "world_click"
+    },
+    {
+      "id": "kobold_vermin_5",
+      "kind": "kobold_vermin",
+      "kill_method": "real_combat",
+      "target_method": "world_click"
+    },
+    {
+      "id": "kobold_vermin_8",
+      "kind": "kobold_vermin",
+      "kill_method": "real_combat",
+      "target_method": "world_click"
+    },
+    {
+      "id": "kobold_worker_12",
+      "kind": "kobold_worker",
+      "kill_method": "real_combat",
+      "target_method": "world_click"
+    },
+    {
+      "id": "kobold_worker_11",
+      "kind": "kobold_worker",
+      "kill_method": "real_combat",
+      "target_method": "world_click"
+    },
+    {
+      "id": "kobold_vermin_7",
+      "kind": "kobold_vermin",
+      "kill_method": "real_combat",
+      "target_method": "world_click_then_Tab"
+    },
+    {
+      "id": "kobold_worker_13",
+      "kind": "kobold_worker",
+      "kill_method": "real_combat",
+      "target_method": "world_click"
+    },
+    {
+      "id": "kobold_worker_12",
+      "kind": "kobold_worker",
+      "kill_method": "real_combat",
+      "target_method": "world_click_then_Tab"
+    },
+    {
+      "id": "kobold_worker_11",
+      "kind": "kobold_worker",
+      "kill_method": "gm_killAll",
+      "target_method": "Tab_locked_other:kobold_vermin_8"
+    },
+    {
+      "id": "kobold_vermin_6",
+      "kind": "kobold_vermin",
+      "kill_method": "real_combat",
+      "target_method": "world_click"
+    },
+    {
+      "id": "kobold_vermin_4",
+      "kind": "kobold_vermin",
+      "kill_method": "real_combat",
+      "target_method": "world_click"
+    }
+  ],
+  "debug_assist": [
+    "gm.aggroAll(\"kobold\") for the floaters damage-feedback probe (disclosed)",
+    "gm.setHp rescue at hp 19/100 (playtest-only setter, disclosed; B38 row is about the loot click, not survival)",
+    "target never locked on kobold_worker_11 (Tab_locked_other:kobold_vermin_8) — swings may whistle",
+    "gm.killAll(\"kobold_worker\") returned 10 after real combat missed kobold_worker_11 within 30 s (disclosed fallback)"
+  ],
+  "stats_end": {
+    "kills": 22,
+    "crits": 0,
+    "damageDealt": 1077,
+    "damageTaken": 220,
+    "questsDone": 0,
+    "mobsAlive": 39
+  },
+  "player_end": {
+    "level": 3,
+    "xp": 40,
+    "hp": 135
+  },
+  "bag_end": 0,
+  "context_still": {
+    "file": "loot_context_gdata.jpg",
+    "pixels": {
+      "std": 0.137387,
+      "min": 0,
+      "max": 1,
+      "mean": 0.298421
+    }
+  },
+  "errors": [],
+  "duration_s": 207.4
+}

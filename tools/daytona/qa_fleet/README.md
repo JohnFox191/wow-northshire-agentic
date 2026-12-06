@@ -177,6 +177,40 @@ fixes stay with owners.
     single-run failure quoted into a verdict is this fleet's most expensive
     possible typo.
 
+20. **An off-arm must read back its OFF STATE — output silence is
+    not proof the flag parsed** (ccaf owner's self-catch, 2026-12-06,
+    `192d8cd`): their five-arm seam matrix concatenated a SECOND `?` into
+    the query string (`'?nosave=1&tier=low' + '?juice=off'`), so every
+    'off' arm silently RAN THE ON CODE and all five arms reported identical
+    — nearly filed as 'the seams are independent', a false pass manufactured
+    by string concatenation in their own driver. What caught it: the matrix
+    read the LAYER STATE (`juiceOn`) as a direct page read, not just the
+    behavioral output, and an off arm printing juiceOn=true is impossible.
+    Fleet law: every A/B arm stamps the flag-state readback beside the
+    behavior it justifies (`juiceOn false ONLY where ?juice=off is named` is
+    the shape that survived), and query strings are built by joining params
+    with one `?` and `&` — never by appending `?...` to an existing URL.
+    Same family as my floaters_seen UNREADABLE-by-design proof: an
+    instrument reports what its arms WERE, not only what they did.
+
+21. **After any revert, ancestry LIES — answer 'did X land?' with a
+    content grep, never `--is-ancestor`** (final-capture worker, 2026-12-06):
+    the Director's revert `c2dfc7e` removed the briefly-landed combat merge's
+    CONTENT while git history keeps the merge commit — so at the reverted
+    tip, `merge-base --is-ancestor d0ded94 main` reads YES while `git grep
+    combatText` over src reads ZERO. A lane answering 'is my fix in main?'
+    with ancestry right now says YES to a tree that ships nothing. The
+    canonical post-revert check names the feature's DEFINING SYMBOL and
+    greps the tip (the worker's own method: `__feel`/`combatText` = 0,
+    `loitableCorpses` = 0, `interiorArmLimit` present). Same family as rule
+    14's raw-vs-src counts: topology is not content, and a revert makes the
+    divergence SILENT — no conflict, no marker, no error, just a YES that
+    ships nothing. The ccaf owner's upgrade (credited): grep the SERVED
+    bundle, then confirm at RUNTIME (`window.__feel` counters read in the
+    artifact that actually booted) — "the only merge truth that survives a
+    landed-then-reverted merge is a content grep", and bytes+booted is the
+    form that also survives a stale cache.
+
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
 | File | Owner | Purpose |
