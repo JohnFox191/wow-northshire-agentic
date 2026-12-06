@@ -174,6 +174,8 @@ function pixelStats(im, file) {
     return r;
   }
   const run = { scenario: 'npcs-vendor-trainer', url: URL_, budget_s: BUDGET_S };
+  /** the sha the host built the served dist with, when the caller passes one (see the stamp row) */
+  const wantStamp = process.env.EXPECT_BUILD_SHA || null;
   let video = null, chatter = null, patrolReport = null, rendBefore = null, rendAfter = null, bandBefore = null, bandAfter = null, prov = null;
   function writeTelemetry(extra) {
     const failed = checks.filter((c) => !c.ok);
@@ -221,6 +223,21 @@ function pixelStats(im, file) {
     };
   } catch (e) { prov = { error: String(e) }; }
   step('provenance_served_is_own_build', !!prov && (prov.match === 'VERIFIED' || prov.match === 'local-preview'), prov);
+
+  // ── build identity, from the PAGE rather than from a filename ───────────────
+  // A bundle NAME proves which bytes were served; it does not prove which COMMIT built them.
+  // vite.config.ts:9-20 bakes __BUILD_SHA__ from process.env.BUILD_SHA (falling back to
+  // `git rev-parse --short HEAD`, which a stripped tarball answers with 'unknown'), and
+  // src/main.ts:142 publishes it as window.__northshire.build. So this is the row that makes a
+  // stale lane-era bundle impossible to pass with: measure index-CDav9HAy.js all you like, the
+  // page will say which commit it came from. EXPECT_BUILD_SHA is the sha the host built with.
+  const pageBuild = await page.evaluate(() => (window.__northshire ? { version: window.__northshire.version, build: window.__northshire.build } : null));
+  if (prov) { prov.page_build = pageBuild && pageBuild.build ? pageBuild.build : null; prov.stamp_expected = wantStamp; }
+  step('in_page_build_stamp_is_the_built_commit',
+    !!pageBuild && !!pageBuild.build && pageBuild.build !== 'unknown' && (!wantStamp || pageBuild.build === wantStamp),
+    { page_build: prov && prov.page_build, expected: wantStamp, version: pageBuild && pageBuild.version,
+      served_bundle: prov && prov.served_bundle,
+      why: 'a dist built without BUILD_SHA exported stamps "unknown", which is how a stale bundle measures the past' });
   step('lore_chain_installed', loreLines.some((l) => /vendor-trainer/.test(l)), { lines: loreLines.slice(0, 2) });
 
   // ── world helpers ───────────────────────────────────────────────────────────
@@ -822,10 +839,16 @@ function pixelStats(im, file) {
   const endState = await st();
   step('hud_purse_is_still_the_truth_after_the_windows_close', hudEnd.tradeOpen === false && !!hudEnd.hudPurse,
     { hud: hudEnd.hudPurse, snapshot_money: endState && endState.money });
+  // The whole drive runs real UI clicks across three windows, the tray, three chatter voices and
+  // two combat readings; any console error or uncaught page error anywhere in that is a defect in
+  // what this lane ships or in what the tip shipped around it, so it is a row, not a footnote.
+  step('zero_console_errors', errors.length === 0,
+    { count: errors.length, first: errors.slice(0, 6), note: 'pageerror + console.error collected from the whole run' });
   const out = writeTelemetry({ steps_skipped_for_budget: checks.filter((c) => c.data && c.data.skipped === 'budget').map((c) => c.name) });
   console.log(JSON.stringify({
     ok: out.ok, ok_count: checks.length - out.failed.length, fail_count: out.failed.length, failed: out.failed,
     video: video && video.ok ? video.file + ':' + video.bytes : null, provenance: prov && prov.match,
+    page_build: prov && prov.page_build, expected_build: wantStamp, console_errors: errors.length,
     bandage_heal: out.bandage_heal && { untrained: out.bandage_heal.untrained, trained: out.bandage_heal.trained },
     rend_tick: out.rend_tick, chatter: !!chatter, shots: Object.keys(shots).length, wall_s: out.wall_s,
   }));
