@@ -84,12 +84,30 @@ RIG_UNMEASURABLE_WORDING = (
 )
 
 
-def protocol_stamp() -> dict:
-    """Machine-readable measurement contract, stamped into every row."""
+def protocol_stamp(browser_args: list[str] | None = None) -> dict:
+    """Machine-readable measurement contract, stamped into every row.
+
+    Arm-aware by design (fps-instrument-check, 2026-12-06): an instrument audit
+    relaunches the browser inside one row with extra flags
+    (`--disable-frame-rate-limit` …). If the stamp were a constant, that arm
+    would file itself under qa-fleet/1 and blend with the very numbers it is
+    testing. So: pass the arm's ACTUAL launch args and a differing set derives
+    its own version tag (`qa-fleet/1+args-<hash>`). The fleet default stays 1
+    until the Director adopts unthrottled as the new normal — at which point
+    PROTOCOL_BROWSER_ARGS gains the flags and rows re-stamp to qa-fleet/2.
+    """
+    args = list(browser_args) if browser_args is not None else list(PROTOCOL_BROWSER_ARGS)
+    canonical = args == list(PROTOCOL_BROWSER_ARGS)
+    version = PROTOCOL_VERSION if canonical else (
+        PROTOCOL_VERSION + "+args-"
+        + hashlib.sha256("\n".join(args).encode()).hexdigest()[:8])
     return {
-        "version": PROTOCOL_VERSION,
-        "browser_args": list(PROTOCOL_BROWSER_ARGS),
-        "raf_unthrottle_flags": False,   # flips True only if the flag path is adopted (v2)
+        "version": version,
+        "browser_args": args,
+        "raf_unthrottle_flags": any(
+            f in args for f in ("--disable-frame-rate-limit", "--disable-gpu-vsync",
+                                "--bursting-rate-limit")) or
+            any(a.startswith("--bursting-rate-limit") for a in args),
         "served_assert_required": True,
         "boot_classes": ["cold", "warm"],   # lifetimes comparable only within a class
         "wording": {"unmeasurable_rig": RIG_UNMEASURABLE_WORDING},
@@ -146,6 +164,87 @@ def owned_ids() -> dict:
         elif e.get("kind") == "create":
             out[sid] = e.get("owner", "?")
     return out
+
+
+def _open_rows() -> list:
+    """Ledger creates with no delete: [(sandbox_id, name, owner, ts)]."""
+    created: dict[str, tuple] = {}
+    if not LEDGER.exists():
+        return []
+    for ln in LEDGER.read_text().splitlines():
+        ln = ln.strip()
+        if not ln:
+            continue
+        try:
+            e = json.loads(ln)
+        except Exception:
+            continue
+        sid = e.get("sandbox_id")
+        if not sid:
+            continue
+        if e.get("kind") == "delete":
+            created.pop(sid, None)
+        elif e.get("kind") == "create":
+            created[sid] = (e.get("name"), e.get("owner", "?"), float(e.get("ts") or 0))
+    return [(sid, *v) for sid, v in created.items()]
+
+
+def find_open_by_name(name: str) -> list:
+    """The zero-risk half of the conflict fix (records worker, 2026-12-06): a
+    DaytonaConflictError says a NAME exists but points at no id. The ledger's
+    unclosed create for that name IS the pointer. Read-only; call it from any
+    conflict handler so the owner sees an id to act on, never a bare name."""
+    return [r for r in _open_rows() if r[1] == name]
+
+
+def reap_on_conflict(name: str, requester_owner: str,
+                     grace_s: float = 600.0) -> dict:
+    """Delete the sandbox LEAKED BY THE REQUESTING OWNER that squats on `name`.
+
+    Proposed by the records worker after its SIGTERMed wave left four started
+    sandboxes whose names then killed four later rows (UNMEASURABLE, 0.2 s) —
+    its own leak, its own rows, and `reap_stale` cannot see it by design
+    (those ids are PRESENT in the live list). Deleting a leaked sandbox is
+    inside the fleet contract only when attribution says it is yours, so three
+    gates run before anything is deleted, and every outcome is returned, never
+    silently swallowed:
+
+      1. the open ledger row for `name` must exist            (attribution)
+      2. its owner must equal `requester_owner`               (never foreign)
+      3. it must be older than `grace_s`                      (never a live
+         in-flight sandbox of a parallel same-owner wave)
+    """
+    hits = find_open_by_name(name)
+    if not hits:
+        return {"action": "none", "why": f"no unclosed ledger create named {name}; "
+                "the squatting sandbox predates this ledger or was created outside qa_lib"}
+    sid, nm, owner, ts = hits[0]
+    if owner != requester_owner:
+        return {"action": "refused", "sandbox_id": sid, "found_owner": owner,
+                "why": f"row belongs to owner={owner}, not {requester_owner}; this "
+                       "function never deletes a sandbox another lane created"}
+    age = time.time() - ts
+    if age < grace_s:
+        return {"action": "refused", "sandbox_id": sid, "age_s": round(age, 1),
+                "why": f"created {age:.0f}s ago (< {grace_s:.0f}s grace): may be a live "
+                       "sandbox of the same owner's in-flight wave, not a leak"}
+    try:
+        client().v0.get(sid).delete()
+        action = "deleted"
+    except Exception as e:
+        # The race the first live test surfaced: a ledger row open, the sandbox
+        # already gone by other means, and a create still somehow conflicting
+        # on the name (Daytona reaping is asynchronous). Raising would strand
+        # the owner mid-wave with a tool that crashes on its own edge case;
+        # this is exactly reap_stale's condition, so close the row and say so.
+        if "not found" not in str(e).lower() and "NotFound" not in type(e).__name__:
+            raise
+        action = "absent-ledger-closed"
+    _ledger_append({"kind": "delete", "name": nm, "sandbox_id": sid, "owner": owner,
+                    "via": "reap-on-conflict",
+                    "reason": f"name {name} blocked a create by owner={requester_owner}; "
+                              f"unclosed row {age:.0f}s old ({action})"})
+    return {"action": action, "sandbox_id": sid, "name": nm, "age_s": round(age, 1)}
 
 
 def reap_stale(grace_s: float = 600.0) -> dict:
