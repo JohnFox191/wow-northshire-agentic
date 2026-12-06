@@ -19,7 +19,9 @@ const summary = { scenario: 'landmarks_lane_final', pass: false, notes: [] };
 
 function bootPrelude(page) { // shared probe glue (road/vineyards idiom)
   return page.addInitScript(() => {
-    const g = () => window.__WOW_DEBUG__ && window.__WOW_DEBUG__.game;
+    // __WOW_DEBUG__.game does NOT exist (fleet-documented at a391123); the real surface
+    // is window.__game + a merged __WOW_DEBUG__ WITHOUT a game field. Fallback idiom:
+    const g = () => (window.__WOW_DEBUG__ && window.__WOW_DEBUG__.game) || window.__game || null;
     window.__landmarks = () => {
       const out = { byPack: {} };
       const game = g(); if (!game) return out;
@@ -64,7 +66,7 @@ async function main() {
     page.on('pageerror', e => errs.push(String(e).slice(0, 200)));
     await bootPrelude(page);
     await page.goto(BASE + url, { waitUntil: 'load', timeout: 60000 });
-    await page.waitForFunction(() => { try { return !!(window.__WOW_DEBUG__ && window.__WOW_DEBUG__.game && document.querySelector('canvas')); } catch (e) { return false; } }, { timeout: 60000 });
+    await page.waitForFunction(() => { try { return !!((window.__game || (window.__WOW_DEBUG__ && window.__WOW_DEBUG__.game)) && document.querySelector('canvas')); } catch (e) { return false; } }, { timeout: 60000 });
     await page.waitForTimeout(3500); // let models + props settle
     return { ctx, page };
   };
