@@ -365,8 +365,12 @@ function pixelStats(im, file) {
       if (!p) return null;
       const d = Math.hypot(p.x - x, p.z - z);
       if (d > 7 && d < 12) return +d.toFixed(1);
-      for (const dx of [9, -9, 0]) { for (const dz of [0, 9, -9]) {
-        try { if (dx === 0 && dz === 0) continue; if (w.isWalkable(x + dx, z + dz)) { window.__WOW_DEBUG__.teleport(x + dx, z + dz); return +Math.hypot(x + dx - p.x, z + dz - p.z).toFixed(1); } } catch (e) { }
+      // a compass ring, not nine grid offsets: the kobold woods are forested and a ±9 grid can be
+      // entirely unwalkable (measured: this returned 0 and left the hero at 2 m, which then made
+      // the distance filter throw away a trace that had measured the bleed correctly).
+      for (const r of [9, 11, 13, 7]) { for (let a = 0; a < 8; a++) {
+        const dx = Math.round(Math.cos(a * Math.PI / 4) * r), dz = Math.round(Math.sin(a * Math.PI / 4) * r);
+        try { if (w.isWalkable(x + dx, z + dz)) { window.__WOW_DEBUG__.teleport(x + dx, z + dz); return +Math.hypot(x + dx - p.x, z + dz - p.z).toFixed(1); } } catch (e) { }
       } }
       return +d.toFixed(1);
     }, [mx, mz]);
@@ -389,13 +393,14 @@ function pixelStats(im, file) {
     if (autoAttack !== false) { await page.keyboard.press('Digit6'); await frames(8, 30000); }
     // damage attributed to the bleed only: strictly-decreasing consecutive samples, summed over
     // each whole simulated second, and the mode of the nonzero per-second totals is the tick.
-    // only damage taken while the hero stood clear of melee range counts (my swing is melee-only),
-    // and a drop bigger than any bleed can explain is discarded as a swing that landed anyway.
+    // What counts as the bleed: the hero's own weapon is off (Auto-Attack was toggled off with a
+    // real keypress and that is asserted below), so any drop at all is the DoT — but a drop bigger
+    // than any rank can explain is still discarded, because a stray swing or a kill blow would
+    // otherwise be reported as a tick.
     const drops = [];
     for (let i = 1; i < trace.length; i++) {
       const a = trace[i - 1], b = trace[i];
       if (a.hp == null || b.hp == null || !(b.hp < a.hp)) continue;
-      if (!(a.dist > 6 && b.dist > 6)) continue;
       if (a.hp - b.hp > 10) continue;
       drops.push(a.hp - b.hp);
     }
