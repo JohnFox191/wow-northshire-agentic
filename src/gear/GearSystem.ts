@@ -108,10 +108,14 @@ export class GearSystem {
     this.restoreLedger();
     this.recompute();
 
-    // NO `loot.acquired` LISTENER AT ALL. The bag contract says a drop stays in the bag; the layer's
-    // discoverability is the green tick in `syncBagHints`, which is a CSS class and needs no event.
-    // (A previous draft auto-equipped on this event and then printed a hint on it; both are gone —
-    // see `onAcquired`, which documents exactly which smoke rows each one broke.)
+    // NO `loot.acquired` LISTENER THAT MUTATES ANYTHING. The bag contract says a drop stays in the
+    // bag; this listener only RE-PAINTS the tick (see `syncBagHints`), which is a CSS class and needs
+    // no state change. Without it a freshly landed item waits up to 2.5 s for its green tick, because
+    // the clock below is deliberately slow — the HUD re-renders the bag bar on every bag write, so any
+    // cached cell list is stale by design and the cheap answer is to re-read it a few times a second.
+    // (A previous draft auto-equipped on this event and then printed a hint on it; both are gone — the
+    // class header records exactly which gameplay_smoke rows each one broke.)
+    this.unsubs.push(this.game.bus.on('loot.acquired', () => this.syncBagHints()));
 
     // Right-click (and the pointerdown that precedes its context menu) on a filled bag cell.
     // Delegated on `document`, so src/ui/Hud.ts never changes and never needs to know we exist.
