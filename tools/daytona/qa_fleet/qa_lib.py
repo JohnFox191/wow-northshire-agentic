@@ -30,11 +30,14 @@ scenario launch + short polling, name-conflict resolution, teardown sweep,
     print a count without flagging the known-bad 143b18a shape, so its zero is
     earned; wrapper adds the committed fixture allow-list
     tools/qa/argslot_fixtures.json so deliberate demo arms print as FIXTURE
-    not offender — the raw sweeper exits 1 on a healthy tree BY DESIGN, its
-    hits are its self-test inputs, and a permanently-red gate is the trap
-    that gets tools disabled). Acceptance bar for ANY future sweeper the
-    fleet writes (rule 26): self-red-proving on every run, committed
-    fixture vocabulary, drift of a listed fixture is itself a RED.
+    not offender). Dated (pre-calibration): the raw tool first exited 1 on
+    healthy trees (prose counted); the comment-blanking calibration made
+    clean trees exit 0 (127 calls / 2 executable demo arms / self-test still
+    flagging) — the wrapper's parse-don't-trust design predates and survives
+    the change. Acceptance bar for ANY future sweeper the fleet writes
+    (rule 26): self-red-proving on every run, committed fixture vocabulary,
+    drift of a listed fixture is itself a RED, and RUN THE GATE ON THE TREE
+    IT GATES before distributing it.
   * **kill only the PID you started** (host port incident, 2026-12-06,
     Director rule): a lane's `pgrep -f 'http.server'` cleanup killed SIBLING
     servers — two hosts' serves dead UNRESTORABLE (cwd lost with the process),

@@ -323,6 +323,19 @@ fixes stay with owners.
     Pattern file: repo_argslot_sweep.cjs (self-test); gate form:
     tools/qa/argslot_gate.cjs + argslot_fixtures.json. Same law as
     UNMEASURABLE-vs-FAIL: the vocabulary belongs IN the instrument.
+    CALIBRATION EPILOGUE (same day, combat lane self-run + Director
+    calibration): the gate was caught failing ON ITS OWN HEADER COMMENT —
+    prose describing a defect counted as an offender, and 'a gate that fails
+    on prose gets routed around' — fixed by blanking full-line comments
+    before scanning (the known-bad it must catch is CODE, so comment-skipping
+    cannot hide the class; measured 127 calls / 2 offenders / exit 0 with the
+    self-test still flagging). The law gains its first clause from the pair:
+    RUN THE GATE AGAINST THE TREE IT GATES BEFORE DISTRIBUTING IT — the
+    Director's allow-list routing was written from a pre-calibration
+    measurement and corrected dated. Second proof from the epilogue: this
+    list's drift check fired RED on the exact entry the calibration made
+    obsolete — an obsolescence detector that detects its own obsolescence is
+    the strongest validation a fixture list can earn.
 
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
