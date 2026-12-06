@@ -1,0 +1,310 @@
+{
+  "scenario": "quest_turnin_chain",
+  "ok": true,
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "quest_1": "a_threat_within",
+  "quest_2": "kobold_camp_cleanup",
+  "turned_in_events": [
+    {
+      "quest": "a_threat_within",
+      "xp": 40,
+      "money": 0
+    }
+  ],
+  "accepted_events": [
+    {
+      "quest": "a_threat_within"
+    },
+    {
+      "quest": "kobold_camp_cleanup"
+    }
+  ],
+  "quest_2_accepted_by_event": true,
+  "quest_2_in_tracker": true,
+  "trackerText": "Quests Kobold Camp Cleanup ·Kobold Vermin slain: 0/8",
+  "turnin_panel": {
+    "npc_name": "Marshal McBride",
+    "rows": [
+      {
+        "kind": "turnin",
+        "title": "A Threat Within"
+      }
+    ],
+    "interact": "world_click@648,269"
+  },
+  "kobold_offer_panel": {
+    "quest_title": "Kobold Camp Cleanup",
+    "body": "Your first task is one of cleansing, Citizen. A clan of kobolds have infested the woods to the north. Go there and fight the kobold vermin you find. Reduce their numbers so that we may one day drive them from Northshire.",
+    "objectives": [
+      "Kobold Vermin slain"
+    ],
+    "rewards": "170 XP25 Copper",
+    "buttons": [
+      "Accept",
+      "Decline"
+    ]
+  },
+  "quests_boot": [
+    "a_threat_within:available"
+  ],
+  "quests_after_accept1": [
+    "a_threat_within:active"
+  ],
+  "quests_after_turnin": [
+    "a_threat_within:done",
+    "kobold_camp_cleanup:available",
+    "eagan_peltskinner:available"
+  ],
+  "quests_end": [
+    "a_threat_within:done",
+    "kobold_camp_cleanup:active",
+    "eagan_peltskinner:available"
+  ],
+  "markers_end": [
+    "mcbride:turnin",
+    "willem:offer"
+  ],
+  "xp_before": 0,
+  "xp_after_turnin": 40,
+  "level_before": 1,
+  "level_after_turnin": 1,
+  "money_before": 0,
+  "money_end": 0,
+  "bag_end": 0,
+  "quests_done_stat_end": 1,
+  "debug_assist": [
+    "teleport(2.27,-8.88) + aimAt(3,-12) to stand at mcbride",
+    "teleport(2.27,-8.88) + aimAt(3,-12) to stand at mcbride"
+  ],
+  "quest_events": [
+    {
+      "t": 7328,
+      "name": "quest.accepted",
+      "p": {
+        "quest": "a_threat_within"
+      }
+    },
+    {
+      "t": 7330,
+      "name": "quest.marker.refresh",
+      "p": null
+    },
+    {
+      "t": 8239,
+      "name": "interact.npc",
+      "p": {
+        "npcId": "mcbride"
+      }
+    },
+    {
+      "t": 8239,
+      "name": "quest.progress",
+      "p": {
+        "quest": "a_threat_within",
+        "counter": "interact:mcbride",
+        "have": 1,
+        "need": 1
+      }
+    },
+    {
+      "t": 8240,
+      "name": "quest.completable",
+      "p": {
+        "quest": "a_threat_within"
+      }
+    },
+    {
+      "t": 8241,
+      "name": "quest.marker.refresh",
+      "p": null
+    },
+    {
+      "t": 12137,
+      "name": "xp.gained",
+      "p": {
+        "amount": 40,
+        "total": 40,
+        "level": 1
+      }
+    },
+    {
+      "t": 12137,
+      "name": "quest.turnedIn",
+      "p": {
+        "quest": "a_threat_within",
+        "xp": 40,
+        "money": 0
+      }
+    },
+    {
+      "t": 12139,
+      "name": "quest.marker.refresh",
+      "p": null
+    },
+    {
+      "t": 13843,
+      "name": "interact.npc",
+      "p": {
+        "npcId": "mcbride"
+      }
+    },
+    {
+      "t": 15050,
+      "name": "quest.accepted",
+      "p": {
+        "quest": "kobold_camp_cleanup"
+      }
+    },
+    {
+      "t": 15051,
+      "name": "quest.marker.refresh",
+      "p": null
+    }
+  ],
+  "bus_counts": {
+    "player.moved": 87,
+    "health.changed": 78,
+    "rage.changed": 78,
+    "chat": 9,
+    "quality.changed": 1,
+    "quality.tier": 1,
+    "game.phase": 1,
+    "sfx": 10,
+    "quest.accepted": 2,
+    "quest.marker.refresh": 4,
+    "interact.npc": 2,
+    "quest.progress": 1,
+    "quest.completable": 1,
+    "xp.gained": 1,
+    "quest.turnedIn": 1
+  },
+  "bus_events_total": 267,
+  "pixels": [
+    {
+      "file": "mcbride_turnin.jpg",
+      "spread": 1,
+      "std": 0.133518,
+      "mean": 0.281804
+    },
+    {
+      "file": "kobold_quest_accepted.jpg",
+      "spread": 1,
+      "std": 0.115815,
+      "mean": 0.308526
+    }
+  ],
+  "drive_log": [
+    {
+      "what": "boot_gate",
+      "how": "phase=play",
+      "ok": true
+    },
+    {
+      "what": "debug_surface",
+      "how": "__WOW_DEBUG__ keys",
+      "ok": true,
+      "info": [
+        "accept",
+        "addBag",
+        "aggroAll",
+        "damagePlayer",
+        "grantXp",
+        "interactNpc",
+        "keys",
+        "killAll",
+        "money",
+        "setHp",
+        "setTimeOfDay",
+        "turnIn"
+      ]
+    },
+    {
+      "what": "accept_q1",
+      "how": "gm.accept('a_threat_within') [debug_assist]",
+      "ok": true,
+      "info": "returned true"
+    },
+    {
+      "what": "talk_to_mcbride",
+      "how": "world_click@648,269",
+      "ok": true,
+      "info": {
+        "rows": [
+          {
+            "kind": "turnin",
+            "title": "A Threat Within"
+          }
+        ],
+        "buttons": [
+          "Farewell"
+        ]
+      }
+    },
+    {
+      "what": "q1_completable_after_talk",
+      "how": "state().quests",
+      "ok": true,
+      "info": "completable"
+    },
+    {
+      "what": "click_row",
+      "how": "mouse_click(.dq) [turnin] A Threat Within",
+      "ok": true,
+      "info": [
+        "Complete",
+        "Later"
+      ]
+    },
+    {
+      "what": "turnin_offer_rendered",
+      "how": "turnin row + Complete button",
+      "ok": true,
+      "info": "40 XPreputation"
+    },
+    {
+      "what": "turnin_q1",
+      "how": "mouse_click(.stone-btn.complete)",
+      "ok": true,
+      "info": "status=done"
+    },
+    {
+      "what": "talk_to_mcbride",
+      "how": "world_click@643,286",
+      "ok": true,
+      "info": {
+        "rows": [
+          {
+            "kind": "offer",
+            "title": "Kobold Camp Cleanup"
+          }
+        ],
+        "buttons": [
+          "Farewell"
+        ]
+      }
+    },
+    {
+      "what": "click_row",
+      "how": "mouse_click(.dq) [offer] Kobold Camp Cleanup",
+      "ok": true,
+      "info": [
+        "Accept",
+        "Decline"
+      ]
+    },
+    {
+      "what": "accept_q2",
+      "how": "mouse_click(.stone-btn.accept)",
+      "ok": true,
+      "info": "status=active"
+    }
+  ],
+  "artifacts_hint": [
+    "mcbride_turnin.jpg",
+    "kobold_quest_accepted.jpg",
+    "telemetry.json"
+  ],
+  "errors": [],
+  "fatal": null,
+  "duration_s": 19.5
+}
