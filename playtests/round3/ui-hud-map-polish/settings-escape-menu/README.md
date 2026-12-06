@@ -114,13 +114,49 @@ Run from the repo root after `npm run build`.
 | `contact_before_pages.jpg`, `contact_after_pages.jpg` | 2x2 sheets: greybox+pages / pages incl. the two governor states |
 | `lane/*.jpg`, `lane/evidence.json` | the SHARED lane driver's output re-run against this worktree's dist (16/16) |
 | `capture.cjs` | my evidence driver (playwright-core, same Chromium flags as `tools/gameplay_smoke.cjs`) |
-| `ui_lane_evidence.routed.cjs` | `/tmp/opencode/ui_lane_evidence.cjs` with ONE line changed (`ROOT` → this worktree) so it measures MY dist; `diff` on everything but that line is empty |
+| `ui_lane_evidence.routed.cjs` | the SHARED lane driver as it stood at an earlier revision, with `ROOT` re-pointed at this worktree. Not the current driver — see "What the routed copy actually is" below before quoting its 16/16 |
 | `after/capture_summary.json` | machine-readable row list |
-| `smoke_runA_index-BdPya043.log`, `smoke_runB_index-PPz9gTAb.log`, `smoke_baseline_greybox_index-CpoJcJtn.log` | the three shipped-`gameplay_smoke` transcripts: my build twice, and the greybox control |
+| `smoke_runA_index-BdPya043.smoke-log.txt`, `smoke_runB_index-PPz9gTAb.smoke-log.txt`, `smoke_baseline_greybox_index-CpoJcJtn.smoke-log.txt` | the three shipped-`gameplay_smoke` transcripts: my build twice, and the greybox control |
 
-`ui_lane_evidence.routed.cjs` is a copy, not a fork:
-`diff <(sed 's#^const ROOT = .*##' ui_lane_evidence.routed.cjs) <(sed 's#^const ROOT = .*##' /tmp/opencode/ui_lane_evidence.cjs)`
-→ empty, so the 16/16 is the lane driver's own assertions.
+> **Why these three end in `.smoke-log.txt` and not `.log` (register rule `8245030`).** They were
+> written with `.log` names, and `.gitignore` line 5 (`*.log`) meant `git add -A` silently skipped
+> them: the table above and the run-by-run prose were TRUE but UNVERIFIABLE in the repo, because the
+> transcripts existed only in the authoring worktree. Found by the lane owner while re-checking his
+> own falsifiables against `origin` (the same trap ate this lane's `87/87` smoke log), re-committed
+> under the convention so the claims below can be grepped, `cmp`-verified byte-identical to the
+> originals (95 / 94 / 96 lines). Each opens with the same summary line quoted in the table:
+> `grep -h "ADMISSIBLE checks" *.smoke-log.txt` → 79/87 (A), 86/87 (B), 79/87 (greybox control).
+
+### What the routed copy actually is (corrected while applying register rule `8245030`)
+
+This paragraph used to read *"a copy, not a fork: `diff <(sed 's#^const ROOT = .*##'
+ui_lane_evidence.routed.cjs) <(sed 's#^const ROOT = .*##' /tmp/opencode/ui_lane_evidence.cjs)` →
+empty, so the 16/16 is the lane driver's own assertions."* Two problems, found by running it.
+The diff target is a scratch file in `/tmp` that no one else has and that I kept editing, so the
+claim was **unfalsifiable by construction** (the same class as the `.log` citations above), and
+re-run today it is **false**: the command exits 1 with 58 differing lines.
+
+The routed copy is the shared lane driver as it stood at an EARLIER revision — one line re-pointed
+at this worktree, yes, but three rows behind what `tools/ui_lane_evidence.cjs` is now:
+
+| row the routed run could not have had | why |
+| --- | --- |
+| `minimap disc is painted (pixel spread > 8)` | added after this run |
+| `no Options button promises an action the game cannot perform` | added after this run |
+| the `loadavg` / `utc` stamp in `evidence.json` | added after this run (`host_loadavg` is absent from the file) |
+
+So the `lane/evidence.json` **16/16 is genuine but narrower** than the lane's 18-row headline, and it
+is not load-stamped. Check it yourself against a checkout of this branch:
+
+    diff <(sed 's#^const ROOT = .*##' ui_lane_evidence.routed.cjs) \
+         <(git show 2d02c36:tools/ui_lane_evidence.cjs | sed 's#^const ROOT = .*##')   # NOT empty
+
+**And one of its files shows the wrong thing.** `lane/minimap.jpg` comes from the routed copy's
+fixed `clip: { x: 0, y: 0, width: 320, height: 260 }` — but this HUD's minimap is anchored
+top-RIGHT, so that crop photographs the **player frame**. Kept, not deleted, precisely so the
+mistake stays visible. The corrected close-up of the same element (`getBoundingClientRect()` crop
+plus the painted check, `spread=39.9`) is `../final/minimap.jpg`, and the row that fails if a crop
+lands on unpainted pixels is in the shipped driver.
 
 ## Shipped smoke test on my build (`tools/gameplay_smoke.cjs`)
 
@@ -147,9 +183,13 @@ Run twice on purpose, because the suite is frame-rate admissible and this contai
   asserted the Esc cycle with fixed 320 ms waits and produced exactly one false FAIL
   (`Esc closes the menu (second close)`); rewritten to press-then-poll-until-flip (the shape
   `tools/daytona/scenarios/hud_suite.cjs` uses) it is 1-press deterministic, 19/19.
-* **Baseline control, measured not argued** (`/tmp/opencode/baseline_smoke.sh`: stash my
-  `settings.ts`, rebuild the SAME worktree as the greybox, serve on a bind-probed free port,
-  run the same smoke with the same flags, then pop + rebuild):
+* **Baseline control, measured not argued** (`baseline_smoke.sh`, committed next to this README:
+  stash my `settings.ts`, rebuild the SAME worktree as the greybox, serve on a bind-probed free
+  port, run the same smoke with the same flags, then pop + rebuild; refuses to measure unless the
+  bundle the port answers with is the bundle it just built). The `/tmp` original is gone with the
+  sandbox that wrote it; the committed copy derives `REPO` from the checkout it lives in, and
+  writes its transcript as `.smoke-log.txt` instead of the gitignored `.log` — which is exactly how
+  this control's transcript came to be absent from the repo once already):
   greybox bundle `index-CpoJcJtn.js` → `79/87 ADMISSIBLE checks passed · 1 UNMEASURABLE ·
   0 console errors` with **the identical 8 loot/GAME-KEY1/B14 rows FAILING**. So run A's FAIL
   set is the unchanged build's FAIL set — mine caused none of it.
