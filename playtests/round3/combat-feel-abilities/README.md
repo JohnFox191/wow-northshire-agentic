@@ -308,3 +308,23 @@ armour changed accordingly, both arms measured above), while its **affordance** 
 third of the time. I am reporting that as a defect my lane ships rather than letting the merge
 message imply "5 wearables, tick marks them", and I will merge `f075990` as its own verified layer
 after the current merge lands, with a content check that the class survives a bag repaint.
+
+## Shipped: main tip `9c9fc0d`, verified by content and by booting main's own artifact
+
+The Director replayed the merge at gate-(b) PASS. I did not inherit that; I checked main.
+
+| check on `origin/main` = `9c9fc0d` | result |
+|---|---|
+| content grep (rule 21, not ancestry) | `combatText` 4 src files, `FeelHost` 8, `GearSystem` 2, `RibbonTrail` 2 |
+| `is-ancestor 9c9fc0d`-style ancestry | YES and worthless — recorded so nobody re-uses it |
+| `npx tsc --noEmit` | exit 0 |
+| `npm run build` | green → `dist/assets/index-KSe5KmeO.js` (1,233 kB, main's content + the lane) |
+| served bytes == `dist` | `cmp` identical |
+| `tools/boot_check.cjs` | `ready=true std 0.13419 errors []` |
+| in-page stamp | `9c9fc0d` (self-printed, no injected sha) |
+| heal honesty on main | bandage at 100/100 prints NOTHING; at 40/100 gains exactly 36 and prints `+36` green; `abilityRankBonus.healing_aid` present, 0 |
+| layers on main | `__gear` present, `juiceOn` true, `popups` 14, pool 40, idle class `f-slot`, `layersDown []`, 0 errors |
+
+Open defect I still own after the close: the `.bag-slot.gearable` tick flicker (3/8 lit on the lane
+artifact, 2/8 on the merge tree), fix is `f075990` on `ccaf-gear`, not yet in main. See the section
+above; I am landing it as its own verified layer.
