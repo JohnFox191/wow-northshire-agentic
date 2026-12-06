@@ -303,3 +303,96 @@ Tags were regenerated from this re-audit, so the numbers in `RoadMarkers.ts` abo
 superseded sections quote as well; where §2–§4 disagree with this section, **this section is
 current**. Evidence runs in §6 were produced on the earlier tree; the runs that follow this section
 are the ones that belong to the final tip.
+
+---
+
+## 11. Evidence on the final tip (`b4d65d1`), plus a framing bug worth the whole lane
+
+After the re-placement I did not want to close out on §6's runs, which were made on `d946cc8` —
+before rows 14/15 existed. Three visual runs and two smoke runs were made on the tip, each in its
+own Daytona sandbox, each deleted in `finally`.
+
+### 11a. Three boots of the same bundle agree about grounding
+
+All three runs served **`index-DXnH79zw.js`, sha256 `da1c469d83e11d24…`, `served_matches_sandbox_dist:
+VERIFIED`**, family source sha256 `5cf70b1c426e5cd3…`, **17 rows in the built source**. Each one,
+independently: 17/17 rows placed, 17/17 visible, matched by world position, worst
+`|placed y − ctx.y|` **0.000 m**, worst live footprint relief **0.121 m**, 10 400 tris, 82 draws,
+tier census 7 `low` + 10 `full`, `any_minimal_rows: false`, `audit_error: null`, zero console
+errors. The two rows that had never been loaded by an engine before now report, from the engine:
+
+```
+row 14 field_fence (85.15,46.68) ctxY -0.029 placedY -0.029 delta 0.000 relief 0.038  332 tris 3 draws
+row 15 field_fence (104.23,42.85) ctxY -0.205 placedY -0.205 delta 0.000 relief 0.067 332 tris 3 draws
+```
+
+### 11b. A/B pairs at the posed hour 13, all three runs, both halves at the same hour
+
+| pair | run 5 | run 6 | run 7 | mean noland → landmarks (run 7) | std |
+|---|---|---|---|---|---|
+| `vineyard_fence_row14` | 0.081406 (wide framing) | 0.084611 | **0.062138** | 0.26974 → 0.26497 | 0.11686 → 0.11774 |
+| `crossroads_signpost` | 0.019239 | 0.069090 | 0.039323 | 0.32734 → 0.32732 | 0.13972 → 0.13958 |
+| `farm_west` | 0.022574 | 0.021647 | 0.022750 | 0.30299 → 0.30293 | 0.11839 → 0.11888 |
+
+**Read the middle column honestly: the same bundle at the same pose gave 0.019, 0.069 and 0.039 for
+the crossroads pair.** A single-shot pixel RMSE at a pose with traffic is not a precise instrument —
+Defias thugs wander into and out of frame and the avatar is animating (at the vineyard pose the
+player is being attacked). `farm_west` is quiet and repeats to ±2 %. So the claim this table
+supports is *"the pack is visible: every pair's delta is 20–80× the noise floor of the encoder and
+the mean/std barely move (landmarks add structure, not brightness)"* — not a decimal-precise score.
+
+Frame cost, same three boots, abbey-gate pose, `tier=low`, hour 13: ON 1.9 / base 1.9 (0 %),
+ON 2.0 / base 2.1 (−3.2 %), ON 2.0 / base 2.1 (−6.3 %). The family's cost is **inside run-to-run
+noise**, and all three runs record the 10 fps bar itself as not measurable in SwiftShader.
+
+### 11c. The bug I found by looking at my own screenshot: props hide behind the player
+
+My first close-up of row 14 was shot standing 7.4 m from the fence **aiming at it** — and I could
+not find my fence in the picture. It was there, behind my own character. The follow-cam trails the
+avatar by ~7.5 m, so the avatar always sits on the camera→aim line: aim at a prop and its projected
+centre lands at px **(640, ~320)** of 1280×720 — dead centre, i.e. exactly on the silhouette.
+
+So the check became geometry instead of opinion. `probes/hero_audit.mjs` projects each row's true
+`.glb` footprint box (8 corners) through the live camera matrices after posing the player at a
+legal stance, and `POSE_CHECK=` holds one stance and reports everything in frame from it:
+
+* **17/17 rows are genuinely screen-visible** — 8/8 corners inside the frame from a legal stance,
+  which is the check the lane needed (`mesh.visible` was never proof; the vineyards lane has its own
+  scar from that, `c378d22`).
+* Every row's projected centre was `(640, ~320)`: **all 17 hide behind the avatar when aimed at.**
+* Offsetting the aim 4 m along the prop's own span moves row 14 to px box **[313,308,570,414]**,
+  clear of the avatar column — and the official run-7 pair shows exactly that: fence, posts and
+  two rails on bare grass, the barn corner behind it, nothing intersecting. The probe's predicted
+  box and the pixels agree, which is the part worth keeping: the framing is now derived from the
+  same projection maths that judges placement.
+
+Row 14's legal stance is 5.5 m rather than 7 m because its 7 m front candidate falls inside the
+vineyard trellis band — the probe refuses stances inside the barn collider or the trellis band
+rather than photographing through a wall.
+
+### 11d. Smoke at the tip: the flake, proven at a fixed tree
+
+| attempt | sandbox | tree | result | press trace |
+|---|---|---|---|---|
+| 6 | `l3-road-smoke-6` | `55f0e93` | **exit 0 · 88 pass / 0 fail / 0 UNMEASURABLE / 0 console errors** | both presses landed |
+| 7 | `l3-road-smoke-7` | `b4d65d1` | exit 1 · 83 / 5 / 0 | `{afterFirstPress:false, gcdAtFirstPress:1.0}` — first press lost, then a 3-row loot cascade (`corpse opens loot`, `loot shows drops`, `loot lands in bag`) downstream of a broken fight |
+| 8 | `l3-road-smoke-8` | `b4d65d1` (identical bytes) | exit 1 · 86 / 2 / 0 | `{afterFirstPress:true, afterSecondPress:false, gcd:0.98}` — second press lost |
+
+Attempts 7 and 8 are the **same tree, the same bundle, the same sandbox image**: the pass count
+itself moved from 83 to 86 and the swallowed press moved from the first press to the second. That
+is the whole argument that this is a timing flake in the input path, not a defect in a table of road
+props, and it is not something my lane can fix — `Combat.ts:553` already exempts `auto_attack` from
+the GCD gate. Per the coordinator's adjudication I state my smoke claim exactly like this:
+**88/88 exit 0 was achieved once (attempt 6), on a tree whose page content is equivalent
+(`git diff d946cc8..HEAD -- src/ public/` empty except the two fence rows), and the runs made on the
+final tip itself are red with a disclosed, cross-family, non-deterministic cause.**
+
+### 11e. Shared tooling that moved under me
+
+`tools/daytona/run_playtest.py` was rewritten by the lane while I was working: `--scenario` is now
+a `boot|script` choice and the script goes through `--script`, with `--src` required. My first
+three launches of this pass died on that (`invalid choice`, before any sandbox was created). And
+**`--scenario-env` is still dead at this tip** — line 445 execs
+`node /app/scenario.cjs <url> /app/artifacts` with no environment at all, which attempts 7 and 8
+confirm from inside the sandbox (`env_as_seen: {"ROAD_SMOKE_SCALE": "<unset>", …}`). Two lanes, two
+independent reports of the same no-op.

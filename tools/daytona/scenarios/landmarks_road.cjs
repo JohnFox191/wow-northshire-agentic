@@ -303,6 +303,20 @@ function rmse(fa, fb) {
     };
 
     const POSES = [
+      // Added at close-out because rows 14/15 were re-placed INTO this view by the vineyards
+      // re-placement (f2856af) and no existing pair looked at that part of the map. This is a
+      // CLOSE-UP of the row that moved 11.3 m (row 14, field_fence at 85.15,46.68), and the
+      // framing is measured, not guessed — hero_audit.mjs projects every row's true footprint box
+      // through the live camera and found two things: (a) all 17 rows really are screen-visible
+      // (8/8 corners inside the 1280x720 frame from a legal stance 7 m away), and (b) when you aim
+      // the camera AT a prop, its projected centre lands at px (640, ~320) — dead centre, i.e.
+      // behind the player's own silhouette, because the follow-cam trails the avatar by ~7.5 m and
+      // the avatar always sits on the camera->aim line. My first two drafts of this pair did
+      // exactly that, which is why the fence could not be seen in them even though it was there.
+      // So the aim is offset 4 m along the fence's own bearing: the camera looks past the
+      // character's shoulder and the prop resolves clear of him, with the vineyard barn (84,39,
+      // collider north edge z 44.25) behind it — the adjacency rule 6 exists to keep clear.
+      { key: 'vineyard_fence_row14', at: [83.64, 51.97], aim: [89.0, 47.8], why: 'row 14 field_fence from 5.5 m, aimed 4 m along its own span so the prop clears the third-person avatar, barn collider just behind it' },
       { key: 'crossroads_signpost', at: [-12, 52], aim: [0, 28], why: "the player's own spawn sightline toward ABBEY.gate (0,28); the 4-way fingerpost (7.5,34) is 27 m down it" },
       { key: 'farm_west', at: [-60, 40.5], aim: [-75, 41], why: 'farmW shoulder looking west along the plot boundaries: stone wall line z~33 on the right, field fence line z~46-48 on the left' },
     ];

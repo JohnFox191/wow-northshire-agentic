@@ -1,0 +1,554 @@
+{
+ "camera": {
+  "fov": 55,
+  "near": 0.1,
+  "far": 400,
+  "aspect": 1.778
+ },
+ "results": [
+  {
+   "i": 1,
+   "url": "signpost_4way",
+   "x": 7.65,
+   "z": 34.75,
+   "tier": "low",
+   "stance": [
+    7.65,
+    27.75
+   ],
+   "player_at": [
+    7.7,
+    27.8
+   ],
+   "camDist": 8,
+   "playerDist": 7,
+   "camY": 2,
+   "behind_avatar_column": true,
+   "centre_px": [
+    638,
+    414
+   ],
+   "box_px": [
+    565,
+    284,
+    710,
+    581
+   ],
+   "corners_in_frame": 8,
+   "behind_cam": false,
+   "verdict": "on screen"
+  },
+  {
+   "i": 2,
+   "url": "signpost_single",
+   "x": -31.65,
+   "z": 23.85,
+   "tier": "low",
+   "stance": [
+    -37.86,
+    27.09
+   ],
+   "player_at": [
+    -37.9,
+    27.1
+   ],
+   "camDist": 14.3,
+   "playerDist": 7,
+   "camY": 2.95,
+   "behind_avatar_column": true,
+   "centre_px": [
+    640,
+    293
+   ],
+   "box_px": [
+    613,
+    232,
+    666,
+    337
+   ],
+   "corners_in_frame": 8,
+   "behind_cam": false,
+   "verdict": "on screen"
+  },
+  {
+   "i": 3,
+   "url": "signpost_single",
+   "x": 8.35,
+   "z": -57.35,
+   "tier": "low",
+   "stance": [
+    8.35,
+    -64.35
+   ],
+   "player_at": [
+    8.3,
+    -64.3
+   ],
+   "camDist": 14.4,
+   "playerDist": 7,
+   "camY": 3.05,
+   "behind_avatar_column": true,
+   "centre_px": [
+    640,
+    306
+   ],
+   "box_px": [
+    614,
+    237,
+    666,
+    342
+   ],
+   "corners_in_frame": 8,
+   "behind_cam": false,
+   "verdict": "on screen"
+  },
+  {
+   "i": 4,
+   "url": "signpost_single",
+   "x": 21.8,
+   "z": -4.35,
+   "tier": "low",
+   "stance": [
+    16.45,
+    0.16
+   ],
+   "player_at": [
+    16.4,
+    0.2
+   ],
+   "camDist": 14.7,
+   "playerDist": 7,
+   "camY": 4.82,
+   "behind_avatar_column": true,
+   "centre_px": [
+    640,
+    362
+   ],
+   "box_px": [
+    615,
+    320,
+    666,
+    425
+   ],
+   "corners_in_frame": 8,
+   "behind_cam": false,
+   "verdict": "on screen"
+  },
+  {
+   "i": 5,
+   "url": "stone_boundary_wall",
+   "x": -64.5,
+   "z": 33,
+   "tier": "low",
+   "stance": [
+    -62.57,
+    39.73
+   ],
+   "player_at": [
+    -62.6,
+    39.7
+   ],
+   "camDist": 14.5,
+   "playerDist": 7,
+   "camY": 2.92,
+   "behind_avatar_column": true,
+   "centre_px": [
+    640,
+    326
+   ],
+   "box_px": [
+    536,
+    277,
+    743,
+    334
+   ],
+   "corners_in_frame": 8,
+   "behind_cam": false,
+   "verdict": "on screen"
+  },
+  {
+   "i": 6,
+   "url": "stone_boundary_wall",
+   "x": -68.95,
+   "z": 32.6,
+   "tier": "full",
+   "stance": [
+    -67.02,
+    39.33
+   ],
+   "player_at": [
+    -67,
+    39.3
+   ],
+   "camDist": 14.5,
+   "playerDist": 7,
+   "camY": 2.92,
+   "behind_avatar_column": true,
+   "centre_px": [
+    640,
+    324
+   ],
+   "box_px": [
+    536,
+    277,
+    744,
+    334
+   ],
+   "corners_in_frame": 8,
+   "behind_cam": false,
+   "verdict": "on screen"
+  },
+  {
+   "i": 7,
+   "url": "stone_boundary_wall",
+   "x": -73.05,
+   "z": 33.7,
+   "tier": "full",
+   "stance": [
+    -71.12,
+    40.43
+   ],
+   "player_at": [
+    -71.1,
+    40.4
+   ],
+   "camDist": 14.5,
+   "playerDist": 7,
+   "camY": 2.97,
+   "behind_avatar_column": true,
+   "centre_px": [
+    640,
+    325
+   ],
+   "box_px": [
+    536,
+    279,
+    743,
+    336
+   ],
+   "corners_in_frame": 8,
+   "behind_cam": false,
+   "verdict": "on screen"
+  },
+  {
+   "i": 8,
+   "url": "stone_boundary_wall",
+   "x": -77.7,
+   "z": 32.8,
+   "tier": "full",
+   "stance": [
+    -70.97,
+    30.87
+   ],
+   "player_at": [
+    -71,
+    30.9
+   ],
+   "camDist": 14.5,
+   "playerDist": 7,
+   "camY": 2.92,
+   "behind_avatar_column": true,
+   "centre_px": [
+    640,
+    321
+   ],
+   "box_px": [
+    536,
+    277,
+    744,
+    334
+   ],
+   "corners_in_frame": 8,
+   "behind_cam": false,
+   "verdict": "on screen"
+  },
+  {
+   "i": 9,
+   "url": "field_fence",
+   "x": -60,
+   "z": 45,
+   "tier": "low",
+   "stance": [
+    -58.07,
+    51.73
+   ],
+   "player_at": [
+    -58.1,
+    51.7
+   ],
+   "camDist": 14.5,
+   "playerDist": 7,
+   "camY": 3.06,
+   "behind_avatar_column": true,
+   "centre_px": [
+    640,
+    323
+   ],
+   "box_px": [
+    535,
+    280,
+    746,
+    339
+   ],
+   "corners_in_frame": 8,
+   "behind_cam": false,
+   "verdict": "on screen"
+  },
+  {
+   "i": 10,
+   "url": "field_fence",
+   "x": -74,
+   "z": 48.75,
+   "tier": "low",
+   "stance": [
+    -72.07,
+    55.48
+   ],
+   "player_at": [
+    -72.1,
+    55.5
+   ],
+   "camDist": 14.5,
+   "playerDist": 7,
+   "camY": 3.05,
+   "behind_avatar_column": true,
+   "centre_px": [
+    640,
+    322
+   ],
+   "box_px": [
+    535,
+    280,
+    745,
+    339
+   ],
+   "corners_in_frame": 8,
+   "behind_cam": false,
+   "verdict": "on screen"
+  },
+  {
+   "i": 11,
+   "url": "field_fence",
+   "x": -78.45,
+   "z": 47.85,
+   "tier": "full",
+   "stance": [
+    -76.52,
+    54.58
+   ],
+   "player_at": [
+    -76.5,
+    54.6
+   ],
+   "camDist": 14.5,
+   "playerDist": 7,
+   "camY": 3.03,
+   "behind_avatar_column": true,
+   "centre_px": [
+    640,
+    320
+   ],
+   "box_px": [
+    534,
+    279,
+    745,
+    338
+   ],
+   "corners_in_frame": 8,
+   "behind_cam": false,
+   "verdict": "on screen"
+  },
+  {
+   "i": 12,
+   "url": "field_fence",
+   "x": -57.6,
+   "z": 47,
+   "tier": "full",
+   "stance": [
+    -50.87,
+    45.07
+   ],
+   "player_at": [
+    -50.9,
+    45.1
+   ],
+   "camDist": 14.5,
+   "playerDist": 7,
+   "camY": 3.04,
+   "behind_avatar_column": true,
+   "centre_px": [
+    640,
+    320
+   ],
+   "box_px": [
+    534,
+    280,
+    745,
+    339
+   ],
+   "corners_in_frame": 8,
+   "behind_cam": false,
+   "verdict": "on screen"
+  },
+  {
+   "i": 13,
+   "url": "stone_boundary_wall",
+   "x": 70.19,
+   "z": 42.49,
+   "tier": "full",
+   "stance": [
+    68.27,
+    49.22
+   ],
+   "player_at": [
+    68.3,
+    49.2
+   ],
+   "camDist": 14.5,
+   "playerDist": 7,
+   "camY": 3.33,
+   "behind_avatar_column": true,
+   "centre_px": [
+    640,
+    328
+   ],
+   "box_px": [
+    537,
+    296,
+    743,
+    354
+   ],
+   "corners_in_frame": 8,
+   "behind_cam": false,
+   "verdict": "on screen"
+  },
+  {
+   "i": 14,
+   "url": "field_fence",
+   "x": 85.15,
+   "z": 46.68,
+   "tier": "full",
+   "stance": [
+    83.64,
+    51.97
+   ],
+   "player_at": [
+    83.6,
+    52
+   ],
+   "camDist": 13.1,
+   "playerDist": 5.5,
+   "camY": 3.36,
+   "behind_avatar_column": true,
+   "centre_px": [
+    640,
+    338
+   ],
+   "box_px": [
+    523,
+    307,
+    757,
+    373
+   ],
+   "corners_in_frame": 8,
+   "behind_cam": false,
+   "verdict": "on screen"
+  },
+  {
+   "i": 15,
+   "url": "field_fence",
+   "x": 104.23,
+   "z": 42.85,
+   "tier": "full",
+   "stance": [
+    102.31,
+    49.58
+   ],
+   "player_at": [
+    102.3,
+    49.6
+   ],
+   "camDist": 14.5,
+   "playerDist": 7,
+   "camY": 3.24,
+   "behind_avatar_column": true,
+   "centre_px": [
+    640,
+    325
+   ],
+   "box_px": [
+    535,
+    289,
+    745,
+    348
+   ],
+   "corners_in_frame": 8,
+   "behind_cam": false,
+   "verdict": "on screen"
+  },
+  {
+   "i": 16,
+   "url": "wolf_den_rocks",
+   "x": -44,
+   "z": -55,
+   "tier": "full",
+   "stance": [
+    -37,
+    -55
+   ],
+   "player_at": [
+    -37,
+    -55
+   ],
+   "camDist": 14.5,
+   "playerDist": 7,
+   "camY": 3.1,
+   "behind_avatar_column": true,
+   "centre_px": [
+    640,
+    314
+   ],
+   "box_px": [
+    536,
+    263,
+    744,
+    361
+   ],
+   "corners_in_frame": 8,
+   "behind_cam": false,
+   "verdict": "on screen"
+  },
+  {
+   "i": 17,
+   "url": "wolf_den_rocks",
+   "x": 22,
+   "z": -42,
+   "tier": "full",
+   "stance": [
+    29,
+    -42
+   ],
+   "player_at": [
+    29,
+    -42
+   ],
+   "camDist": 14.3,
+   "playerDist": 7,
+   "camY": 0.99,
+   "behind_avatar_column": true,
+   "centre_px": [
+    640,
+    216
+   ],
+   "box_px": [
+    531,
+    163,
+    749,
+    244
+   ],
+   "corners_in_frame": 8,
+   "behind_cam": false,
+   "verdict": "on screen"
+  }
+ ]
+}
