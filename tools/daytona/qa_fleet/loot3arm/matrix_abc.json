@@ -1,0 +1,44 @@
+[
+ {
+  "name": "qa3-loot3-A1",
+  "src": "/tmp/opencode/main-abd1a97",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fps-loot3arm/tools/daytona/qa_fleet/loot3arm/abbey_fps_loot3.cjs",
+  "sha": "abd1a9768bc43b72bf789bc9c8421fbe74d23ce0",
+  "scenario_timeout": 540
+ },
+ {
+  "name": "qa3-loot3-B1",
+  "src": "/root/orca/workspaces/wow-northshire-agentic/fix-loot-quests-mine",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fps-loot3arm/tools/daytona/qa_fleet/loot3arm/abbey_fps_loot3.cjs",
+  "sha": "322ca157f78572e2772c4268894508e83c59f645",
+  "scenario_timeout": 540
+ },
+ {
+  "name": "qa3-loot3-C1",
+  "src": "/tmp/opencode/fpsarm-lootonly",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fps-loot3arm/tools/daytona/qa_fleet/loot3arm/abbey_fps_loot3.cjs",
+  "sha": "854f6bd1976f4a0ea9dc96321b619242ddc8ad60",
+  "scenario_timeout": 540
+ },
+ {
+  "name": "qa3-loot3-A2",
+  "src": "/tmp/opencode/main-abd1a97",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fps-loot3arm/tools/daytona/qa_fleet/loot3arm/abbey_fps_loot3.cjs",
+  "sha": "abd1a9768bc43b72bf789bc9c8421fbe74d23ce0",
+  "scenario_timeout": 540
+ },
+ {
+  "name": "qa3-loot3-B2",
+  "src": "/root/orca/workspaces/wow-northshire-agentic/fix-loot-quests-mine",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fps-loot3arm/tools/daytona/qa_fleet/loot3arm/abbey_fps_loot3.cjs",
+  "sha": "322ca157f78572e2772c4268894508e83c59f645",
+  "scenario_timeout": 540
+ },
+ {
+  "name": "qa3-loot3-C2",
+  "src": "/tmp/opencode/fpsarm-lootonly",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fps-loot3arm/tools/daytona/qa_fleet/loot3arm/abbey_fps_loot3.cjs",
+  "sha": "854f6bd1976f4a0ea9dc96321b619242ddc8ad60",
+  "scenario_timeout": 540
+ }
+]
