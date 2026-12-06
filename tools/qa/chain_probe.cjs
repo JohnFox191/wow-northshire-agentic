@@ -38,7 +38,12 @@ const { chromium } = pw;
 let __browser;   // OPS hygiene: the browser is closed in a finally on EVERY path
 const RAW = process.argv[2] || 'http://127.0.0.1:4173/';
 const URL0 = RAW + (RAW.includes('?') ? '&' : '?') + 'nosave=1';
-const VERMIN_FULL_HP = 65; // spawns.ts:77 hp 65
+// The kind under test is an argument now (written for the kobold vermin; the same question had to be
+// asked of the vineyard thugs): node tools/qa/chain_probe.cjs <URL> [kind]
+const KIND_ARG = process.argv[3] || 'kobold_vermin';
+// no hardcoded full hp any more: the snapshot carries maxHp per mob since HOOK-SNAP, which is exactly the
+// coupling this instrument used to carry as `const VERMIN_FULL_HP = 65`.
+const FULL_HP_FALLBACK = 65;
 (async () => {
   // fail fast: never spend minutes discovering a dead server through an empty artifact
   const ping = await fetch(RAW).then((r) => r.status).catch(() => 0);
@@ -47,7 +52,7 @@ const VERMIN_FULL_HP = 65; // spawns.ts:77 hp 65
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   await page.goto(URL0, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__WOW_DEBUG__ && window.__game, null, { timeout: 90000 });
-  const r = await page.evaluate(async () => {
+  const r = await page.evaluate(async ([__KIND, __FALLBACK]) => {
     const S = () => window.__WOW_DEBUG__.state();
     const sleep = (ms) => new Promise((x) => setTimeout(x, ms));
     const wall = () => Date.now();
@@ -55,17 +60,24 @@ const VERMIN_FULL_HP = 65; // spawns.ts:77 hp 65
     let t = wall(); while (S().phase !== 'play' && wall() - t < 90000) await sleep(200);
     // must be declared IN here: page.evaluate ships only the function source, so Node-scope constants
     // (my first attempt referenced VERMIN_FULL_HP from outside and threw ReferenceError)
-    const FULL_HP = 65; // spawns.ts:77 kobold_vermin hp 65
+    const KIND = __KIND;
+    const fullHpOf = (m) => (m && m.maxHp ? m.maxHp : __FALLBACK);
     const out = { samples: 0, untouchedEngaged: [], damagedEngaged: [], targetKilled: false, log: [] };
     const clickSlot = (id) => { const el = document.querySelector(`#action-bars .slot[data-ability="${id}"]`); if (!el || el.classList.contains('disabled')) return false; el.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true, cancelable: true })); return true; };
     const tab = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Tab', key: 'Tab', bubbles: true }));
     // pick the live vermin with the most vermin neighbours within 6 m: the tightest cluster in the camp
-    const vs = S().mobs.filter((m) => m.alive && m.kind === 'kobold_vermin');
+    const vs = S().mobs.filter((m) => m.alive && m.kind === KIND);
     const score = (a) => vs.filter((b) => b !== a && Math.hypot(a.x - b.x, a.z - b.z) < 6).length;
     const ordered = vs.slice().sort((a, b) => score(b) - score(a));
     const cluster = ordered[0];
-    if (!cluster) { out.why = 'no live vermin'; return out; }
+    if (!cluster) { out.why = 'no live ' + KIND; return out; }
     out.clusterNeighbours6m = score(cluster);
+    out.kind = KIND;
+    // the physical chain radius, read from the runtime: sight + melee. What a single pull can actually
+    // drag in, and therefore what spacing has to beat.
+    const chainR = (cluster.aggro || 0) + 2.2;
+    out.chainRadius = +chainR.toFixed(2);
+    out.clusterNeighboursChain = vs.filter((b) => b !== cluster && Math.hypot(cluster.x - b.x, cluster.z - b.z) < chainR).length;
     out.roster = vs.map((m) => ({ id: m.id, hp: m.hp, x: m.x, z: m.z })).slice(0, 14);
     out.hpValuesSeenAtRest = [...new Set(vs.map((m) => m.hp))];
     // Take whatever Tab actually acquires. Pinning a chosen id and refusing anything else is what made the
@@ -88,7 +100,7 @@ const VERMIN_FULL_HP = 65; // spawns.ts:77 hp 65
     }
     out.acquired = !!targetId; out.acquiredTarget = targetId;
     if (!targetId) return out;
-    out.untouchedAtStart = S().mobs.filter((m) => m.alive && m.kind === 'kobold_vermin' && m.id !== targetId).map((m) => m.id + ':' + m.hp);
+    out.untouchedAtStart = S().mobs.filter((m) => m.alive && m.kind === KIND && m.id !== targetId).map((m) => m.id + ':' + m.hp);
     const t0 = wall();
     let minHpSeenForOthers = {};
     while (wall() - t0 < 30000) {
@@ -97,14 +109,14 @@ const VERMIN_FULL_HP = 65; // spawns.ts:77 hp 65
       if (s.player.hp / s.player.hpMax < 0.35 && s.combat.charges > 0) clickSlot('healing_aid');
       if (s.combat.autoAttack === false) clickSlot('auto_attack');
       clickSlot('heroic_strike');
-      const others = s.mobs.filter((m) => m.alive && m.kind === 'kobold_vermin' && m.id !== targetId && (m.state === 'chase' || m.state === 'attack'));
+      const others = s.mobs.filter((m) => m.alive && m.kind === KIND && m.id !== targetId && (m.state === 'chase' || m.state === 'attack'));
       for (const q of others) {
         if (minHpSeenForOthers[q.id] === undefined || q.hp < minHpSeenForOthers[q.id]) minHpSeenForOthers[q.id] = q.hp;
       }
       // an engaged neighbour still at full shipped HP has never been touched by anyone
       for (const q of others) {
         const rec = { id: q.id, hp: q.hp, state: q.state, dist: q.dist };
-        if (q.hp >= FULL_HP) { if (!out.untouchedEngaged.some((x) => x.id === q.id)) out.untouchedEngaged.push(rec); }
+        if (q.hp >= fullHpOf(q)) { if (!out.untouchedEngaged.some((x) => x.id === q.id)) out.untouchedEngaged.push(rec); }
         else { if (!out.damagedEngaged.some((x) => x.id === q.id)) out.damagedEngaged.push(rec); }
       }
       const tgt = s.mobs.find((m) => m.id === targetId);
@@ -117,10 +129,10 @@ const VERMIN_FULL_HP = 65; // spawns.ts:77 hp 65
     out.playerHpEnd = S().player.hp; out.playerHpMax = S().player.hpMax;
     out.damageTakenTotal = S().stats.damageTaken;
     return out;
-  });
+  }, [KIND_ARG, FULL_HP_FALLBACK]);
   console.log(JSON.stringify(r, null, 1));
   const v = r.untouchedEngaged && r.untouchedEngaged.length
-    ? 'READING (B): a vermin at full shipped HP engaged -> GAME-CHAIN1 is real, the camp chains by construction'
+    ? 'READING (B): a ' + (r.kind || 'mob') + ' at full shipped HP engaged -> GAME-CHAIN1 is real, the camp chains by construction'
     : (r.damagedEngaged && r.damagedEngaged.length
       ? 'READING (A): every engaged neighbour had already taken damage -> the tail is leftover aggro from my own earlier attacks, not a camp defect'
       : 'NO NEIGHBOUR ENGAGED in this sample -> the tail needs my own prior damage to appear; a clean single-mob pull is available');

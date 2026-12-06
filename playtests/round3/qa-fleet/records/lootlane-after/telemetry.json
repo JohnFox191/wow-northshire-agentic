@@ -1,0 +1,1937 @@
+{
+  "scenario": "rec_capture",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "url_used": "http://127.0.0.1:4173/?nosave=1&tier=low&audio=1",
+  "tier_policy": {
+    "locked_tier_low_for": "loot3,quest,mine",
+    "unlocked_for": null,
+    "why": "a locked tier keeps a before/after pair from differing because one build’s governor stepped down mid-take; §6 needs the governor free because its own downgrade is the trigger"
+  },
+  "served_bundle": "./assets/index-B7dE2HY1.js",
+  "page_build": "322ca15",
+  "driver_rev": "28ed5ab",
+  "protocol": {
+    "version": "qa-fleet/1",
+    "browser_args": [
+      "--no-sandbox",
+      "--disable-dev-shm-usage",
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader",
+      "--enable-webgl",
+      "--ignore-gpu-blocklist"
+    ],
+    "capture_extra_args": [
+      "--mute-audio",
+      "--autoplay-policy=no-user-gesture-required"
+    ],
+    "raf_unthrottle_flags": false,
+    "served_assert_required": true,
+    "boot_class": "warm",
+    "source": "mirrors qa_lib.protocol_stamp(); the sandbox cannot import the host module, so the row carries its own copy"
+  },
+  "boot": {
+    "phase": "play",
+    "gate": ".boot-go #1",
+    "ready": true,
+    "build": "322ca15"
+  },
+  "webgl_renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "ffmpeg": true,
+  "missing_bins": [],
+  "crf": 28,
+  "max_mb": 14,
+  "every_nth_frame": 1,
+  "jpeg_q": 72,
+  "beats_requested": [
+    "loot3",
+    "quest",
+    "mine"
+  ],
+  "viewport": "1280x720",
+  "beats": {
+    "loot3": {
+      "feature": "§1 B38 corpse-loot click reliability (3 attempts, one take)",
+      "prep": {
+        "mob": {
+          "found": true,
+          "alive": 41,
+          "id": "kobold_vermin_2",
+          "kind": "kobold_vermin",
+          "name": "Kobold Vermin",
+          "level": 2,
+          "hp": 65,
+          "x": 4.7,
+          "z": -38.2,
+          "dist": 91.7
+        },
+        "targeted": {
+          "id": "kobold_vermin_2",
+          "name": "Kobold Vermin",
+          "hp": 65
+        }
+      },
+      "audio_capture": {
+        "tap": {
+          "taps": 1,
+          "stream": true,
+          "tracks": 1,
+          "ctx_states": [
+            "running"
+          ],
+          "sample_rates": [
+            44100
+          ],
+          "mirrored_node_classes": [
+            "DynamicsCompressorNode"
+          ],
+          "meters_only": 0,
+          "err": null,
+          "media_recorder": true
+        },
+        "recorder_start": {
+          "ok": true,
+          "mime": "audio/webm;codecs=opus"
+        },
+        "sync_offset_ms": -601,
+        "recorder_stop": {
+          "ok": true,
+          "bytes": 563017,
+          "mime": "audio/webm;codecs=opus",
+          "record_s": 49.48,
+          "file": "audio/loot3.webm"
+        }
+      },
+      "pad_s": 0,
+      "audio_level_at_end": {
+        "rms": 0.03728,
+        "peak": 0.09868
+      },
+      "audio_build": {
+        "present": true,
+        "debug_state": {
+          "enabled": true,
+          "muted": false,
+          "ctx": "running",
+          "bars": 12,
+          "music": 0.549,
+          "beds": true,
+          "headless": false,
+          "reverb": true,
+          "ring": true,
+          "pending": 0,
+          "gains": {
+            "master": 0.9,
+            "music": 0.549,
+            "amb": 0.3,
+            "sfx": 0.9
+          },
+          "lastCue": "error",
+          "cues": {
+            "boot": 1,
+            "error": 6,
+            "hit_flesh": 10,
+            "swing": 6,
+            "kobold_squeak": 3,
+            "hit_taken": 4,
+            "charge": 1,
+            "mob_death": 1,
+            "window_open": 1
+          }
+        }
+      },
+      "notes": {
+        "attempts": [
+          {
+            "attempt": 1,
+            "off": 38.28,
+            "corpse": {
+              "found": true,
+              "alive": false,
+              "x": -3.2,
+              "z": -43.9,
+              "hp": 0,
+              "screen": {
+                "x": 640,
+                "y": 366,
+                "inFront": true
+              }
+            },
+            "click": {
+              "x": 640,
+              "y": 366,
+              "in_front": true,
+              "in_bounds": true,
+              "via": "mobById.heightAt-projected"
+            },
+            "in_bounds": true,
+            "window_opened": true,
+            "tiles": 1,
+            "window": {
+              "present": true,
+              "visible": true,
+              "items": [
+                "5 Copper"
+              ],
+              "tiles": 1,
+              "chat_tail": [
+                "You hit Kobold Vermin for 11.",
+                "Kobold Vermin: Yiieeeee! Me run!",
+                "You hit Kobold Vermin for 12.",
+                "Kobold Vermin: You no take candle!"
+              ],
+              "said_empty": false,
+              "bag_count": 0,
+              "money": 0
+            },
+            "chat_new_lines": [],
+            "silent_drop": false,
+            "said_empty": false
+          },
+          {
+            "attempt": 2,
+            "off": 42.78,
+            "corpse": {
+              "found": true,
+              "alive": false,
+              "x": -3.2,
+              "z": -43.9,
+              "hp": 0,
+              "screen": {
+                "x": 641,
+                "y": 411,
+                "inFront": true
+              }
+            },
+            "click": {
+              "x": 641,
+              "y": 411,
+              "in_front": true,
+              "in_bounds": true,
+              "via": "mobById.heightAt-projected"
+            },
+            "in_bounds": true,
+            "window_opened": false,
+            "tiles": 1,
+            "window": {
+              "present": true,
+              "visible": false,
+              "items": [
+                "5 Copper"
+              ],
+              "tiles": 1,
+              "chat_tail": [
+                "Kobold Vermin: Yiieeeee! Me run!",
+                "You hit Kobold Vermin for 12.",
+                "Kobold Vermin: You no take candle!",
+                "The corpse of Kobold Vermin is empty."
+              ],
+              "said_empty": true,
+              "bag_count": 0,
+              "money": 0
+            },
+            "chat_new_lines": [
+              "The corpse of Kobold Vermin is empty."
+            ],
+            "silent_drop": false,
+            "said_empty": true
+          },
+          {
+            "attempt": 3,
+            "off": 46.38,
+            "corpse": {
+              "found": true,
+              "alive": false,
+              "x": -3.2,
+              "z": -43.9,
+              "hp": 0,
+              "screen": {
+                "x": 640,
+                "y": 411,
+                "inFront": true
+              }
+            },
+            "click": {
+              "x": 640,
+              "y": 411,
+              "in_front": true,
+              "in_bounds": true,
+              "via": "mobById.heightAt-projected"
+            },
+            "in_bounds": true,
+            "window_opened": false,
+            "tiles": 1,
+            "window": {
+              "present": true,
+              "visible": false,
+              "items": [
+                "5 Copper"
+              ],
+              "tiles": 1,
+              "chat_tail": [
+                "Kobold Vermin: Yiieeeee! Me run!",
+                "You hit Kobold Vermin for 12.",
+                "Kobold Vermin: You no take candle!",
+                "The corpse of Kobold Vermin is empty."
+              ],
+              "said_empty": true,
+              "bag_count": 0,
+              "money": 0
+            },
+            "chat_new_lines": [],
+            "silent_drop": true,
+            "said_empty": true
+          }
+        ],
+        "kill": {
+          "via": "real auto-attack/heroic-strike input (no gm.killAll)",
+          "target_id": "kobold_vermin_2",
+          "died": true,
+          "corpse_confirmed": true,
+          "fights_rounds": 2,
+          "kill_budget_s": 48,
+          "wall_s": 35.8,
+          "targets_dropped_as_unreachable": [],
+          "hp_trail_tail": [
+            {
+              "off": 17.4,
+              "hp": 28,
+              "d": 1.86
+            },
+            {
+              "off": 18.3,
+              "hp": 28,
+              "d": 1.86
+            },
+            {
+              "off": 19.3,
+              "hp": 28,
+              "d": 1.86
+            },
+            {
+              "off": 20.2,
+              "hp": 28,
+              "d": 1.86
+            },
+            {
+              "off": 21.2,
+              "hp": 28,
+              "d": 1.86
+            },
+            {
+              "off": 22.2,
+              "hp": 18,
+              "d": 1.86
+            },
+            {
+              "off": 23.1,
+              "hp": 18,
+              "d": 1.86
+            },
+            {
+              "off": 24.1,
+              "hp": 18,
+              "d": 1.86
+            },
+            {
+              "off": 25.1,
+              "hp": 18,
+              "d": 1.86
+            },
+            {
+              "off": 26,
+              "hp": 18,
+              "d": 1.86
+            },
+            {
+              "off": 26.9,
+              "hp": 18,
+              "d": 1.86
+            },
+            {
+              "off": 27.8,
+              "hp": 18,
+              "d": 1.86
+            },
+            {
+              "off": 28.8,
+              "hp": 7,
+              "d": 2.36
+            },
+            {
+              "off": 29.7,
+              "hp": 7,
+              "d": 3.78
+            },
+            {
+              "off": 30.6,
+              "hp": 7,
+              "d": 3.9
+            },
+            {
+              "off": 31.7,
+              "hp": 7,
+              "d": 4.17
+            },
+            {
+              "off": 32.7,
+              "hp": 7,
+              "d": 3.78
+            },
+            {
+              "off": 33.7,
+              "hp": 7,
+              "d": 4.04
+            },
+            {
+              "off": 34.6,
+              "hp": 7,
+              "d": 4.22
+            },
+            {
+              "off": 35.9,
+              "hp": null,
+              "d": 2.61
+            }
+          ],
+          "damage_dealt_start": 0,
+          "damage_dealt_end": 70,
+          "real_damage_applied": true,
+          "last_mob_read": {
+            "found": true,
+            "alive": false,
+            "x": -3.2,
+            "z": -43.9,
+            "hp": 0,
+            "screen": {
+              "x": 640,
+              "y": 366,
+              "inFront": true
+            }
+          },
+          "kills_stat": 1
+        },
+        "loot_tell": {
+          "after_kill": {
+            "seam_present": true,
+            "seam_ids": [
+              "kobold_vermin_2"
+            ],
+            "glimmer_count": 1,
+            "additive_basic_meshes": 38,
+            "additive_colors": {
+              "#ffc069": 26,
+              "#ffb066": 6,
+              "#ffc27a": 4,
+              "#ffe08a": 1,
+              "#ffffff": 1
+            },
+            "glimmers": [
+              {
+                "x": -3.21,
+                "y": 0.58,
+                "z": -43.86,
+                "dist_m": 11.48,
+                "verts": 24,
+                "opacity": 0.9,
+                "visible": true,
+                "name": null,
+                "parent": null,
+                "screen": {
+                  "x": 638,
+                  "y": 331,
+                  "in_front": true
+                }
+              }
+            ],
+            "err": null
+          },
+          "before_first_click": {
+            "seam_present": true,
+            "seam_ids": [
+              "kobold_vermin_2"
+            ],
+            "glimmer_count": 1,
+            "additive_basic_meshes": 38,
+            "additive_colors": {
+              "#ffc069": 26,
+              "#ffb066": 6,
+              "#ffc27a": 4,
+              "#ffe08a": 1,
+              "#ffffff": 1
+            },
+            "glimmers": [
+              {
+                "x": -3.21,
+                "y": 0.58,
+                "z": -43.86,
+                "dist_m": 11.48,
+                "verts": 24,
+                "opacity": 0.9,
+                "visible": true,
+                "name": null,
+                "parent": null,
+                "screen": {
+                  "x": 638,
+                  "y": 331,
+                  "in_front": true
+                }
+              }
+            ],
+            "err": null
+          },
+          "after_first_loot": {
+            "seam_present": true,
+            "seam_ids": [],
+            "glimmer_count": 0,
+            "additive_basic_meshes": 37,
+            "additive_colors": {
+              "#ffc069": 26,
+              "#ffb066": 6,
+              "#ffc27a": 4,
+              "#ffffff": 1
+            },
+            "glimmers": [],
+            "err": null
+          },
+          "seam_present": true,
+          "glimmer_count_fresh_corpse": 1,
+          "glimmer_count_after_emptying": 0,
+          "tell_removed_when_looted": true,
+          "expectation": "LootSystem (fix-loot-quests-mine 2733e37/9b07896): one OctahedronGeometry(1,0) mesh per unlooted corpse within 16 m, MeshBasicMaterial 0xffe08a transparent opacity 0.9 AdditiveBlending depthWrite false; LootSystem.loitableCorpses() is the seam",
+          "rule": "§1 is FIXED when a fresh corpse has a glimmer the camera can see (glimmer_count > 0 with a projected screen position) AND emptying it removes that tell, with every in-bounds click answered. A build with no seam and no glimmers is the BEFORE state: clickable-or-not with no visual tell, which is what the backlog complained about."
+        },
+        "control_e_key": {
+          "route": "KeyE → Combat.interactNearest",
+          "visible": false,
+          "window": {
+            "present": true,
+            "visible": false,
+            "items": [
+              "5 Copper"
+            ],
+            "tiles": 1,
+            "chat_tail": [
+              "Kobold Vermin: Yiieeeee! Me run!",
+              "You hit Kobold Vermin for 12.",
+              "Kobold Vermin: You no take candle!",
+              "The corpse of Kobold Vermin is empty."
+            ],
+            "said_empty": true,
+            "bag_count": 0,
+            "money": 0
+          }
+        },
+        "summary": {
+          "corpse_confirmed": true,
+          "attempts_total": 3,
+          "in_bounds_attempts": 3,
+          "windows_opened": 1,
+          "silent_dropped_clicks": 1,
+          "said_empty_count": 2,
+          "first_attempt_opened": true,
+          "all_attempts_accounted_for": false,
+          "all_three_consecutive_opens": false,
+          "note": "closeLoot() marks the mob looted, so attempts after a successful open are EXPECTED to answer Empty. — read first_attempt_opened plus silent_dropped_clicks for the reliability claim"
+        }
+      },
+      "marks": {
+        "start": 31.85,
+        "end": 49.38,
+        "still": 42.78
+      },
+      "raf_stalls": [],
+      "audio_level_final": {
+        "rms": 0.03457,
+        "peak": 0.09313
+      },
+      "capture": {
+        "frames": 155,
+        "fps_capture": 3.2,
+        "fps_capture_raw": 3.16,
+        "fps_basis": "cdp_frame_timestamps",
+        "capture_s": 48.7
+      },
+      "window": {
+        "start": 31.85,
+        "end": 49.38,
+        "note": null
+      },
+      "encode": {
+        "ok": true,
+        "video_path": "/app/artifacts/loot3.mp4",
+        "video_bytes": 656581,
+        "crf": 28,
+        "fps": 3.2,
+        "ss": 31.85,
+        "frames_captured": 155,
+        "target_duration_s": 17.53,
+        "audio_track": "loot3.webm",
+        "audio_offset_applied_s": -0.601,
+        "audio": "muxed aac from loot3.webm",
+        "attempts": [
+          {
+            "crf": 28,
+            "bytes": 656581
+          }
+        ],
+        "cmd": "ffmpeg -hide_banner -loglevel error -y -framerate 3.2 -i frames/frame_%04d.jpg -itsoffset -0.601 -i \"/app/artifacts/audio/loot3.webm\" -ss 31.85 -t 17.53 -map 0:v -map 1:a -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest -movflags +faststart \"/app/artifacts/loot3.mp4\""
+      },
+      "verify": {
+        "duration_s": 16.57,
+        "size_bytes": 656581,
+        "codec": "h264",
+        "pix_fmt": "yuv420p",
+        "width": 1280,
+        "height": 720,
+        "streams": 2,
+        "audio_streams": 1,
+        "faststart": true
+      },
+      "ok": true,
+      "audio_stream": {
+        "codec_name": "aac",
+        "sample_rate": "48000",
+        "channels": 2,
+        "channel_layout": "stereo",
+        "bit_rate_bps": 68241,
+        "duration_s": 16.54
+      },
+      "audio_level": {
+        "ok": true,
+        "mean_db": -22.8,
+        "max_db": -8.3,
+        "silent_carrier": false
+      },
+      "audio": "present (aac 48000 Hz 2ch, mean -22.8 dB / max -8.3 dB, muxed from loot3.webm)",
+      "sheet": {
+        "ok": true,
+        "contact_sheet_path": "/app/artifacts/loot3_sheet.jpg",
+        "contact_sheet_bytes": 357736,
+        "quality_step": null,
+        "tool": "montage",
+        "tiles": 17,
+        "font": "DejaVu-Sans",
+        "titled": true
+      },
+      "still": {
+        "ok": true,
+        "still_path": "/app/artifacts/loot3_still.jpg",
+        "still_bytes": 92589,
+        "still_at_s": 10.93,
+        "width": 1280,
+        "height": 720,
+        "over_1_5mb": false
+      },
+      "frames_retained": false,
+      "beat_wall_s": 64.4
+    },
+    "quest": {
+      "feature": "§3 Classic L1 quest-flow pacing",
+      "prep": {
+        "willem": {
+          "found": true,
+          "id": "willem",
+          "name": "Deputy Willem",
+          "x": 2.5,
+          "z": 25,
+          "dist": 30.6
+        },
+        "mcbride": {
+          "found": true,
+          "id": "mcbride",
+          "name": "Marshal McBride",
+          "x": 3,
+          "z": -12,
+          "dist": 65.7
+        },
+        "quests_before": [
+          {
+            "internal": "a_threat_within",
+            "title": "A Threat Within",
+            "status": "available",
+            "objectives": [
+              "Speak with Marshal McBride"
+            ]
+          }
+        ]
+      },
+      "audio_capture": {
+        "tap": {
+          "taps": 1,
+          "stream": true,
+          "tracks": 1,
+          "ctx_states": [
+            "running"
+          ],
+          "sample_rates": [
+            44100
+          ],
+          "mirrored_node_classes": [
+            "DynamicsCompressorNode"
+          ],
+          "meters_only": 0,
+          "err": null,
+          "media_recorder": true
+        },
+        "recorder_start": {
+          "ok": true,
+          "mime": "audio/webm;codecs=opus"
+        },
+        "sync_offset_ms": -1115,
+        "recorder_stop": {
+          "ok": true,
+          "bytes": 286150,
+          "mime": "audio/webm;codecs=opus",
+          "record_s": 24.91,
+          "file": "audio/quest.webm"
+        }
+      },
+      "pad_s": 0,
+      "audio_level_at_end": {
+        "rms": 0.03611,
+        "peak": 0.11557
+      },
+      "audio_build": {
+        "present": true,
+        "debug_state": {
+          "enabled": true,
+          "muted": false,
+          "ctx": "running",
+          "bars": 20,
+          "music": 0.276,
+          "beds": true,
+          "headless": false,
+          "reverb": true,
+          "ring": true,
+          "pending": 0,
+          "gains": {
+            "master": 0.9,
+            "music": 0.276,
+            "amb": 0.3,
+            "sfx": 0.9
+          },
+          "lastCue": "window_open",
+          "cues": {
+            "boot": 1,
+            "error": 6,
+            "hit_flesh": 10,
+            "swing": 6,
+            "kobold_squeak": 3,
+            "hit_taken": 4,
+            "charge": 1,
+            "mob_death": 1,
+            "window_open": 2,
+            "page_turn": 1,
+            "quest_accept": 1,
+            "window_close": 1,
+            "objective_ting": 1
+          }
+        }
+      },
+      "notes": {
+        "steps": [
+          {
+            "step": "open_willem_dialogue",
+            "how": "trusted page.mouse.click on the NPC",
+            "ok": true
+          },
+          {
+            "step": "open_mcbride_dialogue",
+            "how": "trusted click on the NPC"
+          }
+        ],
+        "start_level": 1,
+        "willem_dialogue": {
+          "present": true,
+          "hidden": false,
+          "rows": [
+            {
+              "text": "! A Threat Within",
+              "kind": "dq clickable offer"
+            }
+          ],
+          "buttons": [
+            "✕",
+            "!A Threat Within",
+            "Farewell"
+          ],
+          "title": "A Threat Within"
+        },
+        "after_accept": [
+          {
+            "internal": "a_threat_within",
+            "title": "A Threat Within",
+            "status": "active",
+            "objectives": [
+              "Speak with Marshal McBride"
+            ]
+          }
+        ],
+        "q1_active": true,
+        "accepted_via": "dialogue .stone-btn.accept",
+        "mcbride_dialogue_first": {
+          "present": true,
+          "hidden": false,
+          "rows": [
+            {
+              "text": "? A Threat Within Ready for turn-in",
+              "kind": "dq clickable turnin"
+            }
+          ],
+          "buttons": [
+            "✕",
+            "?A Threat WithinReady for turn-in",
+            "Farewell"
+          ],
+          "title": "A Threat Within"
+        },
+        "after_turnin": [
+          {
+            "internal": "a_threat_within",
+            "title": "A Threat Within",
+            "status": "completable",
+            "objectives": [
+              "Speak with Marshal McBride (done)"
+            ]
+          }
+        ],
+        "q1_done": false,
+        "turned_in_via": "no complete button offered (objective not flagged?)",
+        "mcbride_offers_after": {
+          "present": true,
+          "hidden": false,
+          "rows": [
+            {
+              "text": "? A Threat Within Ready for turn-in",
+              "kind": "dq clickable turnin"
+            }
+          ],
+          "buttons": [
+            "✕",
+            "?A Threat WithinReady for turn-in",
+            "Farewell"
+          ],
+          "title": "A Threat Within"
+        },
+        "kobold_offer_present": false,
+        "offer_rows": "? A Threat Within Ready for turn-in",
+        "level_after": 1,
+        "xp_after": {
+          "xp": 35,
+          "xp_next": 400
+        }
+      },
+      "marks": {
+        "start": 7.99,
+        "end": 24.9,
+        "still": 22.9
+      },
+      "raf_stalls": [],
+      "audio_level_final": {
+        "rms": 0.03002,
+        "peak": 0.08269
+      },
+      "capture": {
+        "frames": 50,
+        "fps_capture": 2.1,
+        "fps_capture_raw": 2.05,
+        "fps_basis": "cdp_frame_timestamps",
+        "capture_s": 23.9
+      },
+      "window": {
+        "start": 7.99,
+        "end": 24.9,
+        "note": null
+      },
+      "encode": {
+        "ok": true,
+        "video_path": "/app/artifacts/quest.mp4",
+        "video_bytes": 870356,
+        "crf": 28,
+        "fps": 2.1,
+        "ss": 7.99,
+        "frames_captured": 50,
+        "target_duration_s": 16.91,
+        "audio_track": "quest.webm",
+        "audio_offset_applied_s": -1.115,
+        "audio": "muxed aac from quest.webm",
+        "attempts": [
+          {
+            "crf": 28,
+            "bytes": 870356
+          }
+        ],
+        "cmd": "ffmpeg -hide_banner -loglevel error -y -framerate 2.1 -i frames/frame_%04d.jpg -itsoffset -1.115 -i \"/app/artifacts/audio/quest.webm\" -ss 7.99 -t 16.91 -map 0:v -map 1:a -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest -movflags +faststart \"/app/artifacts/quest.mp4\""
+      },
+      "verify": {
+        "duration_s": 15.72,
+        "size_bytes": 870356,
+        "codec": "h264",
+        "pix_fmt": "yuv420p",
+        "width": 1280,
+        "height": 720,
+        "streams": 2,
+        "audio_streams": 1,
+        "faststart": true
+      },
+      "ok": true,
+      "audio_stream": {
+        "codec_name": "aac",
+        "sample_rate": "48000",
+        "channels": 2,
+        "channel_layout": "stereo",
+        "bit_rate_bps": 67307,
+        "duration_s": 15.72
+      },
+      "audio_level": {
+        "ok": true,
+        "mean_db": -26.2,
+        "max_db": -11.8,
+        "silent_carrier": false
+      },
+      "audio": "present (aac 48000 Hz 2ch, mean -26.2 dB / max -11.8 dB, muxed from quest.webm)",
+      "sheet": {
+        "ok": true,
+        "contact_sheet_path": "/app/artifacts/quest_sheet.jpg",
+        "contact_sheet_bytes": 417247,
+        "quality_step": null,
+        "tool": "montage",
+        "tiles": 16,
+        "font": "DejaVu-Sans",
+        "titled": true
+      },
+      "still": {
+        "ok": true,
+        "still_path": "/app/artifacts/quest_still.jpg",
+        "still_bytes": 146622,
+        "still_at_s": 14.91,
+        "width": 1280,
+        "height": 720,
+        "over_1_5mb": false
+      },
+      "frames_retained": false,
+      "beat_wall_s": 41.2
+    },
+    "mine": {
+      "feature": "§2 Echo Ridge mine walkability",
+      "prep": {
+        "at_mouth": {
+          "x": 8,
+          "z": -86,
+          "y": -0.44,
+          "heightAt": -0.443,
+          "gap": 0.003,
+          "isWalkable": true
+        },
+        "walk_probe": [
+          {
+            "x": 8,
+            "z": -90,
+            "walkable": true,
+            "h": -0.295
+          },
+          {
+            "x": 8,
+            "z": -95,
+            "walkable": true,
+            "h": 1.721
+          },
+          {
+            "x": 7,
+            "z": -101,
+            "walkable": true,
+            "h": 1.374
+          },
+          {
+            "x": 6.3,
+            "z": -110,
+            "walkable": true,
+            "h": -0.948
+          },
+          {
+            "x": 8,
+            "z": -121,
+            "walkable": true,
+            "h": -3.965
+          },
+          {
+            "x": 8,
+            "z": -125,
+            "walkable": true,
+            "h": -3.965
+          }
+        ]
+      },
+      "audio_capture": {
+        "tap": {
+          "taps": 1,
+          "stream": true,
+          "tracks": 1,
+          "ctx_states": [
+            "running"
+          ],
+          "sample_rates": [
+            44100
+          ],
+          "mirrored_node_classes": [
+            "DynamicsCompressorNode"
+          ],
+          "meters_only": 0,
+          "err": null,
+          "media_recorder": true
+        },
+        "recorder_start": {
+          "ok": true,
+          "mime": "audio/webm;codecs=opus"
+        },
+        "sync_offset_ms": -512,
+        "recorder_stop": {
+          "ok": true,
+          "bytes": 294827,
+          "mime": "audio/webm;codecs=opus",
+          "record_s": 23.31,
+          "file": "audio/mine.webm"
+        }
+      },
+      "pad_s": 0,
+      "audio_level_at_end": {
+        "rms": 0.08978,
+        "peak": 0.20805
+      },
+      "audio_build": {
+        "present": true,
+        "debug_state": {
+          "enabled": true,
+          "muted": false,
+          "ctx": "running",
+          "bars": 27,
+          "music": 0.549,
+          "beds": true,
+          "headless": false,
+          "reverb": true,
+          "ring": true,
+          "pending": 0,
+          "gains": {
+            "master": 0.9,
+            "music": 0.549,
+            "amb": 0.3,
+            "sfx": 0.9
+          },
+          "lastCue": "window_close",
+          "cues": {
+            "boot": 1,
+            "error": 6,
+            "hit_flesh": 10,
+            "swing": 6,
+            "kobold_squeak": 3,
+            "hit_taken": 4,
+            "charge": 1,
+            "mob_death": 1,
+            "window_open": 2,
+            "page_turn": 1,
+            "quest_accept": 1,
+            "window_close": 2,
+            "objective_ting": 1
+          }
+        }
+      },
+      "notes": {
+        "portal_crossing_offset_s": 3.3,
+        "waypoints": [
+          {
+            "wp": [
+              8,
+              -93
+            ],
+            "arrived": true,
+            "off": 3.4,
+            "pos": [
+              8,
+              0.36,
+              -92.2
+            ]
+          },
+          {
+            "wp": [
+              8,
+              -96.6
+            ],
+            "arrived": true,
+            "off": 5,
+            "pos": [
+              8,
+              1.95,
+              -95.4
+            ]
+          },
+          {
+            "wp": [
+              7.4,
+              -101
+            ],
+            "arrived": true,
+            "off": 8.7,
+            "pos": [
+              7.5,
+              1.61,
+              -100.5
+            ]
+          },
+          {
+            "wp": [
+              6.2,
+              -105
+            ],
+            "arrived": true,
+            "off": 11.7,
+            "pos": [
+              6.3,
+              0.52,
+              -104.5
+            ]
+          },
+          {
+            "wp": [
+              6.3,
+              -110
+            ],
+            "arrived": true,
+            "off": 14.3,
+            "pos": [
+              6.3,
+              -0.72,
+              -108.7
+            ]
+          },
+          {
+            "wp": [
+              7.6,
+              -114
+            ],
+            "arrived": true,
+            "off": 16.8,
+            "pos": [
+              7.3,
+              -1.8,
+              -112.7
+            ]
+          },
+          {
+            "wp": [
+              8.6,
+              -118
+            ],
+            "arrived": true,
+            "off": 19.2,
+            "pos": [
+              8.3,
+              -2.8,
+              -116.8
+            ]
+          },
+          {
+            "wp": [
+              8,
+              -121
+            ],
+            "arrived": true,
+            "off": 21.2,
+            "pos": [
+              8.1,
+              -3.97,
+              -119.9
+            ]
+          },
+          {
+            "wp": [
+              8,
+              -124.5
+            ],
+            "arrived": true,
+            "off": 23.2,
+            "pos": [
+              8,
+              -3.97,
+              -123
+            ]
+          }
+        ],
+        "waypoints_reached": 9,
+        "waypoints_total": 9,
+        "chamber_reached": true,
+        "samples_in_chamber": 3,
+        "metres_walked": 37.44,
+        "max_step_y_jump_m": 0.61,
+        "y_min": -3.97,
+        "y_max": 2.53,
+        "trace_points": 37,
+        "trace": [
+          {
+            "t": 118.34070000076294,
+            "x": 8,
+            "y": -0.44,
+            "z": -86,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8,
+              "y": 3.4,
+              "z": -78.1
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 118.93159999847413,
+            "x": 8,
+            "y": -0.46,
+            "z": -87.04,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8,
+              "y": 3.4,
+              "z": -78.8
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 119.43629999923706,
+            "x": 8,
+            "y": -0.47,
+            "z": -88.08,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8,
+              "y": 3.3,
+              "z": -79.8
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 120.03270000076294,
+            "x": 8,
+            "y": -0.42,
+            "z": -89.12,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8,
+              "y": 3.4,
+              "z": -80.8
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 120.63240000152588,
+            "x": 8,
+            "y": -0.26,
+            "z": -90.16,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8,
+              "y": 3.5,
+              "z": -81.8
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 121.05290000152588,
+            "x": 8,
+            "y": 0,
+            "z": -91.2,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8,
+              "y": 3.7,
+              "z": -82.9
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 121.65340000152588,
+            "x": 8,
+            "y": 0.36,
+            "z": -92.24,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8,
+              "y": 4,
+              "z": -83.9
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 122.23270000076295,
+            "x": 8,
+            "y": 0.81,
+            "z": -93.28,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8,
+              "y": 4.4,
+              "z": -84.9
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 122.83290000152589,
+            "x": 8,
+            "y": 1.34,
+            "z": -94.32,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8,
+              "y": 4.9,
+              "z": -86
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 123.332,
+            "x": 8,
+            "y": 1.95,
+            "z": -95.36,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8,
+              "y": 5.4,
+              "z": -87
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 123.93190000152588,
+            "x": 7.89,
+            "y": 2.53,
+            "z": -96.39,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8.3,
+              "y": 5.3,
+              "z": -89.9
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 124.45540000152587,
+            "x": 7.78,
+            "y": 2.37,
+            "z": -97.43,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8.2,
+              "y": 4.9,
+              "z": -92.5
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 125.23420000076294,
+            "x": 7.67,
+            "y": 2.14,
+            "z": -98.46,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8.1,
+              "y": 4.7,
+              "z": -93.9
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 126.13279999923706,
+            "x": 7.56,
+            "y": 1.84,
+            "z": -99.5,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8,
+              "y": 4.3,
+              "z": -95
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 127.03290000152587,
+            "x": 7.45,
+            "y": 1.61,
+            "z": -100.53,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 7.9,
+              "y": 4.1,
+              "z": -96.1
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 127.83329999923706,
+            "x": 7.17,
+            "y": 1.14,
+            "z": -101.53,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8.2,
+              "y": 3.7,
+              "z": -97.2
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 128.57379999923705,
+            "x": 6.89,
+            "y": 0.98,
+            "z": -102.53,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8,
+              "y": 3.5,
+              "z": -98.2
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 129.33270000076294,
+            "x": 6.61,
+            "y": 0.75,
+            "z": -103.54,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 7.8,
+              "y": 3.3,
+              "z": -99.3
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 130.03229999923707,
+            "x": 6.33,
+            "y": 0.52,
+            "z": -104.54,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 7.5,
+              "y": 3,
+              "z": -100.3
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 130.67290000152587,
+            "x": 6.32,
+            "y": 0.21,
+            "z": -105.58,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 6.7,
+              "y": 2.7,
+              "z": -101.2
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 131.43240000152588,
+            "x": 6.32,
+            "y": -0.02,
+            "z": -106.62,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 6.4,
+              "y": 2.5,
+              "z": -102.2
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 132.03240000152587,
+            "x": 6.31,
+            "y": -0.25,
+            "z": -107.66,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 6.4,
+              "y": 2.2,
+              "z": -103.2
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 132.553,
+            "x": 6.31,
+            "y": -0.72,
+            "z": -108.7,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 6.3,
+              "y": 1.9,
+              "z": -104.3
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 133.23259999847411,
+            "x": 6.55,
+            "y": -0.95,
+            "z": -109.71,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 5.8,
+              "y": 1.6,
+              "z": -105.4
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 133.83240000152588,
+            "x": 6.8,
+            "y": -1.18,
+            "z": -110.72,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 5.8,
+              "y": 1.3,
+              "z": -106.4
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 134.53129999923706,
+            "x": 7.05,
+            "y": -1.64,
+            "z": -111.73,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 6,
+              "y": 1,
+              "z": -107.4
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 135.1325,
+            "x": 7.29,
+            "y": -1.8,
+            "z": -112.74,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 6.2,
+              "y": 0.7,
+              "z": -108.4
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 135.734,
+            "x": 7.54,
+            "y": -2.04,
+            "z": -113.75,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 6.5,
+              "y": 0.5,
+              "z": -109.4
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 136.3334000015259,
+            "x": 7.79,
+            "y": -2.27,
+            "z": -114.76,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 6.7,
+              "y": 0.2,
+              "z": -110.4
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 136.93259999847413,
+            "x": 8.04,
+            "y": -2.57,
+            "z": -115.77,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 7,
+              "y": -0.1,
+              "z": -111.5
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 137.53520000076293,
+            "x": 8.3,
+            "y": -2.8,
+            "z": -116.78,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 7.2,
+              "y": -0.3,
+              "z": -112.5
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 138.233,
+            "x": 8.22,
+            "y": -3.04,
+            "z": -117.81,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8.2,
+              "y": -0.6,
+              "z": -113.4
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 138.933,
+            "x": 8.15,
+            "y": -3.52,
+            "z": -118.85,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8.4,
+              "y": -0.9,
+              "z": -114.4
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 139.53340000152588,
+            "x": 8.08,
+            "y": -3.97,
+            "z": -119.89,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8.4,
+              "y": -0.9,
+              "z": -114.6
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 140.23229999923706,
+            "x": 8.06,
+            "y": -3.97,
+            "z": -120.93,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8.2,
+              "y": -0.8,
+              "z": -115.4
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 140.9325,
+            "x": 8.04,
+            "y": -3.97,
+            "z": -121.97,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8.2,
+              "y": -0.8,
+              "z": -116.4
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          },
+          {
+            "t": 141.53240000152587,
+            "x": 8.03,
+            "y": -3.97,
+            "z": -123.01,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 35,
+            "cam": {
+              "x": 8.1,
+              "y": -0.8,
+              "z": -117.4
+            },
+            "fighting": false,
+            "dmg": 70,
+            "fps": 60
+          }
+        ],
+        "wall_s": 23.2
+      },
+      "marks": {
+        "start": 2.31,
+        "end": 23.22,
+        "still": 9.31
+      },
+      "raf_stalls": [],
+      "audio_level_final": {
+        "rms": 0.06741,
+        "peak": 0.17799
+      },
+      "capture": {
+        "frames": 71,
+        "fps_capture": 3.1,
+        "fps_capture_raw": 3.1,
+        "fps_basis": "cdp_frame_timestamps",
+        "capture_s": 22.6
+      },
+      "window": {
+        "start": 3.22,
+        "end": 23.22,
+        "note": "take ran 20.9s > 20s cap: window anchored to the tail"
+      },
+      "encode": {
+        "ok": true,
+        "video_path": "/app/artifacts/mine.mp4",
+        "video_bytes": 1717262,
+        "crf": 28,
+        "fps": 3.1,
+        "ss": 3.22,
+        "frames_captured": 71,
+        "target_duration_s": 20,
+        "audio_track": "mine.webm",
+        "audio_offset_applied_s": -0.512,
+        "audio": "muxed aac from mine.webm",
+        "attempts": [
+          {
+            "crf": 28,
+            "bytes": 1717262
+          }
+        ],
+        "cmd": "ffmpeg -hide_banner -loglevel error -y -framerate 3.1 -i frames/frame_%04d.jpg -itsoffset -0.512 -i \"/app/artifacts/audio/mine.webm\" -ss 3.22 -t 20.00 -map 0:v -map 1:a -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest -movflags +faststart \"/app/artifacts/mine.mp4\""
+      },
+      "verify": {
+        "duration_s": 19.68,
+        "size_bytes": 1717262,
+        "codec": "h264",
+        "pix_fmt": "yuv420p",
+        "width": 1280,
+        "height": 720,
+        "streams": 2,
+        "audio_streams": 1,
+        "faststart": true
+      },
+      "ok": true,
+      "audio_stream": {
+        "codec_name": "aac",
+        "sample_rate": "48000",
+        "channels": 2,
+        "channel_layout": "stereo",
+        "bit_rate_bps": 75119,
+        "duration_s": 19.53
+      },
+      "audio_level": {
+        "ok": true,
+        "mean_db": -22.9,
+        "max_db": -9,
+        "silent_carrier": false
+      },
+      "audio": "present (aac 48000 Hz 2ch, mean -22.9 dB / max -9 dB, muxed from mine.webm)",
+      "sheet": {
+        "ok": true,
+        "contact_sheet_path": "/app/artifacts/mine_sheet.jpg",
+        "contact_sheet_bytes": 442968,
+        "quality_step": null,
+        "tool": "montage",
+        "tiles": 20,
+        "font": "DejaVu-Sans",
+        "titled": true
+      },
+      "still": {
+        "ok": true,
+        "still_path": "/app/artifacts/mine_still.jpg",
+        "still_bytes": 72446,
+        "still_at_s": 6.09,
+        "width": 1280,
+        "height": 720,
+        "over_1_5mb": false
+      },
+      "frames_retained": false,
+      "beat_wall_s": 36.4
+    }
+  },
+  "ok": true,
+  "beats_ok": 3,
+  "beats_tried": 3,
+  "console_errors": [],
+  "console_error_count": 0,
+  "total_s": 152.1
+}

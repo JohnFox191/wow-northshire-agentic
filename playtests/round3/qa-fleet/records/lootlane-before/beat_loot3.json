@@ -1,0 +1,518 @@
+{
+  "beat": "loot3",
+  "build": "f658ba7",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "out": {
+    "feature": "§1 B38 corpse-loot click reliability (3 attempts, one take)",
+    "prep": {
+      "mob": {
+        "found": true,
+        "alive": 41,
+        "id": "kobold_vermin_2",
+        "kind": "kobold_vermin",
+        "name": "Kobold Vermin",
+        "level": 2,
+        "hp": 65,
+        "x": 4.7,
+        "z": -38.2,
+        "dist": 91.7
+      },
+      "targeted": {
+        "id": "kobold_vermin_2",
+        "name": "Kobold Vermin",
+        "hp": 65
+      }
+    },
+    "audio_capture": {
+      "tap": {
+        "taps": 1,
+        "stream": true,
+        "tracks": 1,
+        "ctx_states": [
+          "running"
+        ],
+        "sample_rates": [
+          44100
+        ],
+        "mirrored_node_classes": [
+          "DynamicsCompressorNode"
+        ],
+        "meters_only": 0,
+        "err": null,
+        "media_recorder": true
+      },
+      "recorder_start": {
+        "ok": true,
+        "mime": "audio/webm;codecs=opus"
+      },
+      "sync_offset_ms": -500,
+      "recorder_stop": {
+        "ok": true,
+        "bytes": 374585,
+        "mime": "audio/webm;codecs=opus",
+        "record_s": 36.18,
+        "file": "audio/loot3.webm"
+      }
+    },
+    "pad_s": 0,
+    "audio_level_at_end": {
+      "rms": 0.06183,
+      "peak": 0.18374
+    },
+    "audio_build": {
+      "present": true,
+      "debug_state": {
+        "enabled": true,
+        "muted": false,
+        "ctx": "running",
+        "bars": 8,
+        "music": 0.549,
+        "beds": true,
+        "headless": false,
+        "reverb": true,
+        "ring": true,
+        "pending": 0,
+        "gains": {
+          "master": 0.9,
+          "music": 0.549,
+          "amb": 0.3,
+          "sfx": 0.9
+        },
+        "lastCue": "window_open",
+        "cues": {
+          "boot": 1,
+          "error": 4,
+          "hit_flesh": 8,
+          "swing": 4,
+          "kobold_squeak": 4,
+          "hit_taken": 3,
+          "swing_crit": 1,
+          "charge": 1,
+          "mob_death": 1,
+          "heal": 1,
+          "window_open": 1
+        }
+      }
+    },
+    "notes": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "off": 27.07,
+          "corpse": {
+            "found": true,
+            "alive": false,
+            "x": -1.5,
+            "z": -44.4,
+            "hp": 0,
+            "screen": {
+              "x": 641,
+              "y": 377,
+              "inFront": true
+            }
+          },
+          "click": {
+            "x": 641,
+            "y": 377,
+            "in_front": true,
+            "in_bounds": true,
+            "via": "mobById.heightAt-projected"
+          },
+          "in_bounds": true,
+          "window_opened": false,
+          "tiles": 0,
+          "window": {
+            "present": true,
+            "visible": false,
+            "items": [],
+            "tiles": 0,
+            "chat_tail": [
+              "You hit Kobold Vermin for 9.",
+              "Kobold Vermin: You no take candle!",
+              "Kobold Vermin: Yiieeeee! Me run!",
+              "Kobold Vermin: You no take candle!"
+            ],
+            "said_empty": false,
+            "bag_count": 0,
+            "money": 0
+          },
+          "chat_new_lines": [],
+          "silent_drop": true,
+          "said_empty": false
+        },
+        {
+          "attempt": 2,
+          "off": 30.17,
+          "corpse": {
+            "found": true,
+            "alive": false,
+            "x": -1.5,
+            "z": -44.4,
+            "hp": 0,
+            "screen": {
+              "x": 640,
+              "y": 384,
+              "inFront": true
+            }
+          },
+          "click": {
+            "x": 640,
+            "y": 384,
+            "in_front": true,
+            "in_bounds": true,
+            "via": "mobById.heightAt-projected"
+          },
+          "in_bounds": true,
+          "window_opened": false,
+          "tiles": 0,
+          "window": {
+            "present": true,
+            "visible": false,
+            "items": [],
+            "tiles": 0,
+            "chat_tail": [
+              "You hit Kobold Vermin for 9.",
+              "Kobold Vermin: You no take candle!",
+              "Kobold Vermin: Yiieeeee! Me run!",
+              "Kobold Vermin: You no take candle!"
+            ],
+            "said_empty": false,
+            "bag_count": 0,
+            "money": 0
+          },
+          "chat_new_lines": [],
+          "silent_drop": true,
+          "said_empty": false
+        },
+        {
+          "attempt": 3,
+          "off": 33.27,
+          "corpse": {
+            "found": true,
+            "alive": false,
+            "x": -1.5,
+            "z": -44.4,
+            "hp": 0,
+            "screen": {
+              "x": 640,
+              "y": 384,
+              "inFront": true
+            }
+          },
+          "click": {
+            "x": 640,
+            "y": 384,
+            "in_front": true,
+            "in_bounds": true,
+            "via": "mobById.heightAt-projected"
+          },
+          "in_bounds": true,
+          "window_opened": false,
+          "tiles": 0,
+          "window": {
+            "present": true,
+            "visible": false,
+            "items": [],
+            "tiles": 0,
+            "chat_tail": [
+              "You hit Kobold Vermin for 9.",
+              "Kobold Vermin: You no take candle!",
+              "Kobold Vermin: Yiieeeee! Me run!",
+              "Kobold Vermin: You no take candle!"
+            ],
+            "said_empty": false,
+            "bag_count": 0,
+            "money": 0
+          },
+          "chat_new_lines": [],
+          "silent_drop": true,
+          "said_empty": false
+        }
+      ],
+      "kill": {
+        "via": "real auto-attack/heroic-strike input (no gm.killAll)",
+        "target_id": "kobold_vermin_2",
+        "died": true,
+        "corpse_confirmed": true,
+        "fights_rounds": 2,
+        "kill_budget_s": 48,
+        "wall_s": 25.1,
+        "targets_dropped_as_unreachable": [],
+        "hp_trail_tail": [
+          {
+            "off": 9.5,
+            "hp": 40,
+            "d": 1.84
+          },
+          {
+            "off": 10.2,
+            "hp": 40,
+            "d": 1.84
+          },
+          {
+            "off": 11.1,
+            "hp": 40,
+            "d": 1.84
+          },
+          {
+            "off": 11.9,
+            "hp": 40,
+            "d": 1.84
+          },
+          {
+            "off": 12.7,
+            "hp": 31,
+            "d": 1.84
+          },
+          {
+            "off": 13.5,
+            "hp": 31,
+            "d": 1.84
+          },
+          {
+            "off": 14.3,
+            "hp": 31,
+            "d": 1.84
+          },
+          {
+            "off": 15.1,
+            "hp": 31,
+            "d": 1.84
+          },
+          {
+            "off": 15.9,
+            "hp": 31,
+            "d": 1.84
+          },
+          {
+            "off": 16.6,
+            "hp": 31,
+            "d": 1.84
+          },
+          {
+            "off": 17.4,
+            "hp": 31,
+            "d": 1.84
+          },
+          {
+            "off": 18.3,
+            "hp": 13,
+            "d": 2.26
+          },
+          {
+            "off": 19,
+            "hp": 13,
+            "d": 3.68
+          },
+          {
+            "off": 19.8,
+            "hp": 13,
+            "d": 3.93
+          },
+          {
+            "off": 20.7,
+            "hp": 13,
+            "d": 4.18
+          },
+          {
+            "off": 21.5,
+            "hp": 13,
+            "d": 3.79
+          },
+          {
+            "off": 22.4,
+            "hp": 13,
+            "d": 3.97
+          },
+          {
+            "off": 23.2,
+            "hp": 13,
+            "d": 4.23
+          },
+          {
+            "off": 24,
+            "hp": 4,
+            "d": 2.82
+          },
+          {
+            "off": 25.1,
+            "hp": null,
+            "d": 3.28
+          }
+        ],
+        "damage_dealt_start": 0,
+        "damage_dealt_end": 61,
+        "real_damage_applied": true,
+        "last_mob_read": {
+          "found": true,
+          "alive": false,
+          "x": -1.5,
+          "z": -44.4,
+          "hp": 0,
+          "screen": {
+            "x": 641,
+            "y": 377,
+            "inFront": true
+          }
+        },
+        "kills_stat": 1
+      },
+      "loot_tell": {
+        "after_kill": {
+          "seam_present": false,
+          "seam_ids": null,
+          "glimmer_count": 0,
+          "additive_basic_meshes": 25,
+          "additive_colors": {
+            "#ffc069": 24,
+            "#ffffff": 1
+          },
+          "glimmers": [],
+          "err": null
+        },
+        "before_first_click": {
+          "seam_present": false,
+          "seam_ids": null,
+          "glimmer_count": 0,
+          "additive_basic_meshes": 25,
+          "additive_colors": {
+            "#ffc069": 24,
+            "#ffffff": 1
+          },
+          "glimmers": [],
+          "err": null
+        },
+        "after_first_loot": null,
+        "seam_present": false,
+        "glimmer_count_fresh_corpse": 0,
+        "glimmer_count_after_emptying": null,
+        "tell_removed_when_looted": false,
+        "expectation": "LootSystem (fix-loot-quests-mine 2733e37/9b07896): one OctahedronGeometry(1,0) mesh per unlooted corpse within 16 m, MeshBasicMaterial 0xffe08a transparent opacity 0.9 AdditiveBlending depthWrite false; LootSystem.loitableCorpses() is the seam",
+        "rule": "§1 is FIXED when a fresh corpse has a glimmer the camera can see (glimmer_count > 0 with a projected screen position) AND emptying it removes that tell, with every in-bounds click answered. A build with no seam and no glimmers is the BEFORE state: clickable-or-not with no visual tell, which is what the backlog complained about."
+      },
+      "control_e_key": {
+        "route": "KeyE → Combat.interactNearest",
+        "visible": true,
+        "window": {
+          "present": true,
+          "visible": true,
+          "items": [
+            "5 Copper"
+          ],
+          "tiles": 1,
+          "chat_tail": [
+            "You hit Kobold Vermin for 9.",
+            "Kobold Vermin: You no take candle!",
+            "Kobold Vermin: Yiieeeee! Me run!",
+            "Kobold Vermin: You no take candle!"
+          ],
+          "said_empty": false,
+          "bag_count": 0,
+          "money": 0
+        }
+      },
+      "summary": {
+        "corpse_confirmed": true,
+        "attempts_total": 3,
+        "in_bounds_attempts": 3,
+        "windows_opened": 0,
+        "silent_dropped_clicks": 3,
+        "said_empty_count": 0,
+        "first_attempt_opened": false,
+        "all_attempts_accounted_for": false,
+        "all_three_consecutive_opens": false,
+        "note": "closeLoot() marks the mob looted, so attempts after a successful open are EXPECTED to answer Empty. — read first_attempt_opened plus silent_dropped_clicks for the reliability claim"
+      }
+    },
+    "marks": {
+      "start": 21.13,
+      "end": 36.17,
+      "still": 30.17
+    },
+    "raf_stalls": [],
+    "audio_level_final": {
+      "rms": 0.12198,
+      "peak": 0.36128
+    },
+    "capture": {
+      "frames": 136,
+      "fps_capture": 3.8,
+      "fps_capture_raw": 3.77,
+      "fps_basis": "cdp_frame_timestamps",
+      "capture_s": 35.8
+    },
+    "window": {
+      "start": 21.13,
+      "end": 36.17,
+      "note": null
+    },
+    "encode": {
+      "ok": true,
+      "video_path": "/app/artifacts/loot3.mp4",
+      "video_bytes": 676057,
+      "crf": 28,
+      "fps": 3.8,
+      "ss": 21.13,
+      "frames_captured": 136,
+      "target_duration_s": 15.04,
+      "audio_track": "loot3.webm",
+      "audio_offset_applied_s": -0.5,
+      "audio": "muxed aac from loot3.webm",
+      "attempts": [
+        {
+          "crf": 28,
+          "bytes": 676057
+        }
+      ],
+      "cmd": "ffmpeg -hide_banner -loglevel error -y -framerate 3.8 -i frames/frame_%04d.jpg -itsoffset -0.500 -i \"/app/artifacts/audio/loot3.webm\" -ss 21.13 -t 15.04 -map 0:v -map 1:a -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest -movflags +faststart \"/app/artifacts/loot3.mp4\""
+    },
+    "verify": {
+      "duration_s": 14.74,
+      "size_bytes": 676057,
+      "codec": "h264",
+      "pix_fmt": "yuv420p",
+      "width": 1280,
+      "height": 720,
+      "streams": 2,
+      "audio_streams": 1,
+      "faststart": true
+    },
+    "ok": true,
+    "audio_stream": {
+      "codec_name": "aac",
+      "sample_rate": "48000",
+      "channels": 2,
+      "channel_layout": "stereo",
+      "bit_rate_bps": 60897,
+      "duration_s": 14.4
+    },
+    "audio_level": {
+      "ok": true,
+      "mean_db": -22.3,
+      "max_db": -8.2,
+      "silent_carrier": false
+    },
+    "audio": "present (aac 48000 Hz 2ch, mean -22.3 dB / max -8.2 dB, muxed from loot3.webm)",
+    "sheet": {
+      "ok": true,
+      "contact_sheet_path": "/app/artifacts/loot3_sheet.jpg",
+      "contact_sheet_bytes": 352992,
+      "quality_step": null,
+      "tool": "montage",
+      "tiles": 15,
+      "font": "DejaVu-Sans",
+      "titled": true
+    },
+    "still": {
+      "ok": true,
+      "still_path": "/app/artifacts/loot3_still.jpg",
+      "still_bytes": 126212,
+      "still_at_s": 9.04,
+      "width": 1280,
+      "height": 720,
+      "over_1_5mb": false
+    },
+    "frames_retained": false,
+    "beat_wall_s": 48.8
+  }
+}

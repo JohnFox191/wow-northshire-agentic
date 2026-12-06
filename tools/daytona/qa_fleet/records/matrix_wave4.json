@@ -1,0 +1,77 @@
+[
+ {
+  "name": "qa3-28ed5ab-lootlane-after",
+  "src": "/tmp/opencode/recbuild/lootlane",
+  "sha": "322ca15",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/lootlane-after",
+  "budget": "40m",
+  "scenario_timeout": 1500,
+  "env": {
+   "REC_BEATS": "loot3,quest,mine",
+   "REC_DRIVER_SHA": "28ed5ab",
+   "REC_BOOT_CLASS": "warm",
+   "REC_LABEL": "AFTER legs for \u00a71 B38 (loot tell + 3-click contract), \u00a73 quest gating (lane ships no quest change \u2014 verified, not assumed), \u00a72 Echo Ridge mine at the LANE TIP 322ca15. 746313f (already filmed) is not an ancestor of this tip, so that row is an intermediate build."
+  }
+ },
+ {
+  "name": "qa3-28ed5ab-lootlane-before",
+  "src": "/tmp/opencode/recbuild/main",
+  "sha": "f658ba7",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/lootlane-before",
+  "budget": "40m",
+  "scenario_timeout": 1500,
+  "env": {
+   "REC_BEATS": "loot3",
+   "REC_DRIVER_SHA": "28ed5ab",
+   "REC_BOOT_CLASS": "warm",
+   "REC_LABEL": "BEFORE leg of the \u00a71 pair, same driver rev as its after leg so the loot-tell field exists on both sides: expected seam_present=false and glimmer_count 0 (the visual tell did not exist)."
+  }
+ },
+ {
+  "name": "qa3-28ed5ab-chars-tip",
+  "src": "/tmp/opencode/recbuild/charstip",
+  "sha": "82dc498",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/chars-tip",
+  "budget": "40m",
+  "scenario_timeout": 1500,
+  "env": {
+   "REC_BEATS": "silhouette",
+   "REC_DRIVER_SHA": "28ed5ab",
+   "REC_BOOT_CLASS": "warm",
+   "REC_LABEL": "\u00a74 silhouettes at the art-forma-characters LANE TIP 82dc498 (my earlier chars-after leg films 3cdbeec, which is 3 src commits behind the tip including acd2b08 'hero kit + NPC/mob gear live'). This row is what ships; the 3cdbeec row is dated."
+  }
+ },
+ {
+  "name": "qa3-28ed5ab-atmo-tip",
+  "src": "/tmp/opencode/recbuild/atmotip",
+  "sha": "5cb19fa",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/atmo-tip",
+  "budget": "40m",
+  "scenario_timeout": 1500,
+  "env": {
+   "REC_BEATS": "water",
+   "REC_DRIVER_SHA": "28ed5ab",
+   "REC_BOOT_CLASS": "warm",
+   "REC_LABEL": "\u00a75 water/lighting at the world-atmosphere-water LANE TIP 5cb19fa (my earlier atmo-after leg films fc1326a, 9 src commits behind including c8e4eeb azure shader water + layered falls and 453f51d 'light the faces the player actually looks at'). This row is what ships; the fc1326a row is dated."
+  }
+ },
+ {
+  "name": "qa3-28ed5ab-chars-before",
+  "src": "/tmp/opencode/recbuild/main",
+  "sha": "f658ba7",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/chars-before",
+  "budget": "30m",
+  "scenario_timeout": 1200,
+  "env": {
+   "REC_BEATS": "silhouette",
+   "REC_DRIVER_SHA": "28ed5ab",
+   "REC_BOOT_CLASS": "warm",
+   "REC_LABEL": "BEFORE leg of the \u00a74 silhouette pair, filmed under the SAME driver rev (28ed5ab) as its after leg so the roster census exists on both sides; expected gear_children_total 0 and a low distinguishable_pct."
+  }
+ }
+]

@@ -240,12 +240,24 @@ export class PlayerAvatar implements System {
     // W1b: indoors the 7 m / 20-degree arm rams the low ceilings (the containment march then
     // crams the view against the player's back). The arm shortens + flattens inside rooms.
     const kind = game.world ? game.world.interiorKindAt(this.position.x, this.position.y + EYE, this.position.z) : 0;
-    const camDist = kind === 2 ? 3.9 : kind === 1 ? 5.2 : this.camDist;
     const camPitch = kind === 2 ? Math.min(this.camPitch, 0.12) : kind === 1 ? Math.min(this.camPitch, 0.3) : this.camPitch;
     const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
+    let camDist = kind === 2 ? 3.9 : kind === 1 ? 5.2 : this.camDist;
+    // QA R3 mine threshold (fix-loot-quests evidence after_03): a FIXED interior arm parks
+    // the camera outside the door it faces — 3.9 m at the drift mouth sat the eye on the
+    // spoil apron behind the player, framed on porch timber, for the whole walk-in. Shorten
+    // the arm to the interior's actual air along the arm direction so the camera always fits
+    // inside the room the player stands in (open air and big rooms keep their normal arm).
+    if (game.world && kind !== 0) {
+      const lim = game.world.interiorArmLimit(this.position.x, this.position.y + EYE, this.position.z,
+        -Math.sin(this.camYaw) * cp, sp, -Math.cos(this.camYaw) * cp);
+      if (lim < camDist) camDist = lim;
+    }
     const target = new THREE.Vector3(
       this.position.x - Math.sin(this.camYaw) * camDist * cp,
-      this.position.y + EYE + 0.35 + camDist * sp,
+      // the +0.35 overhead bias buys bird's-eye framing outdoors; inside a low room every
+      // centimetre of it is a centimetre of arm lost to the ceiling
+      this.position.y + EYE + (kind === 0 ? 0.35 : 0.08) + camDist * sp,
       this.position.z - Math.cos(this.camYaw) * camDist * cp
     );
     if (game.world) {
@@ -259,7 +271,16 @@ export class PlayerAvatar implements System {
       if (target.y < h) target.y = h;
     }
     // critically damped follow (frame-rate independent)
-    const k = 1 - Math.pow(0.0015, Math.max(0, dt));
+    let k = 1 - Math.pow(0.0015, Math.max(0, dt));
+    // QA R3 mine threshold: when the camera and the player are not in the SAME room (the
+    // crossing frame itself, or a teleport), OR the eye is more than one arm-length behind
+    // where the arm wants to be (trailing at a doorway — the porch reports the same room kind
+    // as the drift, so room-mismatch alone misses it), damp ~3x faster. The normal
+    // half-second spring dragged the eye through the porch timber behind the player, which
+    // IS the bury window.
+    const fast = !!game.world && (game.world.interiorKindAt(this.camPos.x, this.camPos.y, this.camPos.z) !== kind ||
+      this.camPos.distanceTo(this.position) > camDist + 1.2);
+    if (fast) k = Math.min(1, k * 3);
     this.camPos.lerp(target, k);
     // QA R3 §2 (A): if a teleport or the damped lerp left the camera INSIDE a sign-board /
     // wall stop volume, walk it back along the arm to the first free point.
@@ -267,8 +288,25 @@ export class PlayerAvatar implements System {
       const esc = game.world.camEscape(this.camPos.x, this.camPos.y, this.camPos.z,
         this.position.x, this.position.y, this.position.z);
       this.camPos.set(esc.x, esc.y, esc.z);
+      // QA R3 mine threshold: keep the eye under the air ceiling of the interior it is in —
+      // the mine's roof is the rock shell, not a camStop volume, and a 5.9 m camera inside a
+      // 2.65 m drift is 3 m of hill over the lens. Never raise, only bring down into the air.
+      const air = game.world.interiorAirCeil(this.camPos.x, this.camPos.y, this.camPos.z);
+      if (air !== null && this.camPos.y > air) this.camPos.y = air;
     }
-    this.camLook.lerp(new THREE.Vector3(this.position.x, this.position.y + EYE, this.position.z), 1 - Math.pow(0.0009, dt));
+    // QA R3 mine threshold: in a LOW room the eye must also stay near hero-head height —
+    // an 1.8 m-high camera under a 2.2 m ceiling looks down its own floor and the hero falls
+    // off the bottom of frame while crossing the door.
+    if (kind === 2) {
+      const eyeMax = this.position.y + 1.75;
+      if (this.camPos.y > eyeMax) this.camPos.y = eyeMax;
+    }
+    // QA R3 mine threshold: during a fast doorway convergence the aim must not lag behind
+    // the eye — the slow look-lerp kept pointing at the apron the camera had just left, and
+    // the hero fell off the top of the frame for the rest of the crossing. Snap while fast.
+    const eyeNow = new THREE.Vector3(this.position.x, this.position.y + EYE, this.position.z);
+    if (fast) this.camLook.copy(eyeNow);
+    else this.camLook.lerp(eyeNow, 1 - Math.pow(0.0009, dt));
     game.camera.position.copy(this.camPos);
     game.camera.lookAt(this.camLook);
     this.updateBoardFade(dt);

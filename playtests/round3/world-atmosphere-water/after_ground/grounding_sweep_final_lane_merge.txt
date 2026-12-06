@@ -1,0 +1,131 @@
+build=50a16df tier=full (page loaded with ?tier=full) player@-12,52
+ground reference: terrain = world.hf.at(x,z) (1 m baked grid); world.heightAt used only where a built floor stands >5 cm over the terrain
+categories keyed on scene structure + geometry, because material .name is set on 1 of 109 measured materials
+MEASURED instances=4163 in 12 InstancedMeshes (1110 carried by a trunk/post standing at their own placement point) · forma props=19 · authored single meshes=19
+EXCLUDED X1 not world dressing (hero/npc/mob/loot/vfx/sky/clouds/terrain): 318 meshes in 8 kinds
+    mob  n=181  worst_gap_vs_terrain=0 m 
+    npc  n=101  worst_gap_vs_terrain=0 m 
+    loot  n=19  worst_gap_vs_terrain=0 m 
+    hero  n=8  worst_gap_vs_terrain=0 m 
+    vfx  n=6  worst_gap_vs_terrain=0 m 
+    cloudcards  n=1  worst_gap_vs_terrain=0 m 
+    terrain  n=1  worst_gap_vs_terrain=0 m 
+    sky  n=1  worst_gap_vs_terrain=0 m 
+EXCLUDED X2 effect material (transparent / additive / shader): 28 meshes in 5 kinds
+    MeshBasicMaterial [river]  n=16  worst_gap_vs_terrain=0 m 
+    MeshBasicMaterial [campPool]  n=6  worst_gap_vs_terrain=0 m 
+    MeshBasicMaterial [campHalo]  n=4  worst_gap_vs_terrain=0 m 
+    MeshPhongMaterial [riverWater]  n=1  worst_gap_vs_terrain=0 m 
+    MeshBasicMaterial [vineyard]  n=1  worst_gap_vs_terrain=0 m 
+EXCLUDED X3 building architecture (stands on the building, not on the ground): 99 meshes in 38 kinds
+    abbey/Mesh  n=39  worst_gap_vs_terrain=25.69 m @0,-2
+    mine/Mesh  n=20  worst_gap_vs_terrain=1.87 m @12,-88
+    Group/Mesh  n=5  worst_gap_vs_terrain=0 m 
+    abbey_0  n=1  worst_gap_vs_terrain=0 m 
+    abbey_1  n=1  worst_gap_vs_terrain=0.77 m @0,5
+    abbey_2  n=1  worst_gap_vs_terrain=0.74 m @-4,8
+    abbey_3  n=1  worst_gap_vs_terrain=0.77 m @0,5
+    abbey_4  n=1  worst_gap_vs_terrain=0.94 m @-4,8
+    abbey_5  n=1  worst_gap_vs_terrain=8.85 m @0,2
+    abbey_6  n=1  worst_gap_vs_terrain=0.8 m @0,2
+    abbey_7  n=1  worst_gap_vs_terrain=0.92 m @0,2
+    abbey_8  n=1  worst_gap_vs_terrain=5.19 m @0,-2
+    abbey_9  n=1  worst_gap_vs_terrain=7.65 m @0,-2
+    abbey_10  n=1  worst_gap_vs_terrain=1.97 m @0,-2
+    abbey_11  n=1  worst_gap_vs_terrain=0.94 m @-5,1
+    abbey_12  n=1  worst_gap_vs_terrain=0 m 
+    abbey_13  n=1  worst_gap_vs_terrain=4.34 m @0,28
+    abbey_14  n=1  worst_gap_vs_terrain=2.19 m @-14,1
+    abbey_15  n=1  worst_gap_vs_terrain=1.12 m @0,20
+    abbey_16  n=1  worst_gap_vs_terrain=0.3 m @-1,24
+    tunnel_0  n=1  worst_gap_vs_terrain=0 m 
+    tunnel_1  n=1  worst_gap_vs_terrain=0 m 
+    tunnel_2  n=1  worst_gap_vs_terrain=0 m 
+    tunnel_3  n=1  worst_gap_vs_terrain=0 m 
+    tunnel_4  n=1  worst_gap_vs_terrain=0 m 
+    tunnel_5  n=1  worst_gap_vs_terrain=0 m 
+    tunnel_6  n=1  worst_gap_vs_terrain=0 m 
+    mine_0  n=1  worst_gap_vs_terrain=0 m 
+    mine_1  n=1  worst_gap_vs_terrain=0 m 
+    mine_2  n=1  worst_gap_vs_terrain=0 m 
+    mine_3  n=1  worst_gap_vs_terrain=0 m 
+    mine_4  n=1  worst_gap_vs_terrain=0 m 
+    mine_5  n=1  worst_gap_vs_terrain=0 m 
+    mine_6  n=1  worst_gap_vs_terrain=1.76 m @8,-99
+    mine_7  n=1  worst_gap_vs_terrain=0 m 
+    mine_8  n=1  worst_gap_vs_terrain=0 m 
+    mine_9  n=1  worst_gap_vs_terrain=0.02 m @8,-95
+    mine_10  n=1  worst_gap_vs_terrain=0 m 
+UNATTRIBUTABLE X4a merged regional buckets — several props in one mesh, no single base point: 24 meshes in 15 kinds
+    waterfall/Mesh (not prop-sized)  n=9  worst_gap_vs_terrain=0.19 m @26,-130
+    waterfall/Mesh  n=2  worst_gap_vs_terrain=0 m 
+    bankDressing_0  n=1  worst_gap_vs_terrain=0 m 
+    bankDressing_1  n=1  worst_gap_vs_terrain=0 m 
+    vineyard_0  n=1  worst_gap_vs_terrain=0 m 
+    vineyard_1 (not prop-sized)  n=1  worst_gap_vs_terrain=0 m 
+    vineyard_4  n=1  worst_gap_vs_terrain=0 m 
+    vineyard_5  n=1  worst_gap_vs_terrain=0 m 
+    vineyard_7  n=1  worst_gap_vs_terrain=0 m 
+    props_0  n=1  worst_gap_vs_terrain=0 m 
+    props_1  n=1  worst_gap_vs_terrain=0 m 
+    props_2  n=1  worst_gap_vs_terrain=1.04 m @33,12
+    props_3  n=1  worst_gap_vs_terrain=0 m 
+    props_6  n=1  worst_gap_vs_terrain=0 m 
+    props_11 (not prop-sized)  n=1  worst_gap_vs_terrain=0 m 
+UNATTRIBUTABLE X4b multi-piece buckets — more than one prop body in one mesh: 15 meshes in 11 kinds
+    bridge_0 (7 pieces)  n=2  worst_gap_vs_terrain=2.88 m @40,-6
+    bridge_1 (24 pieces)  n=2  worst_gap_vs_terrain=3.08 m @40,-6
+    bridge_2 (2 pieces)  n=2  worst_gap_vs_terrain=1.47 m @40,-6
+    bridge_3 (22 pieces)  n=2  worst_gap_vs_terrain=3.25 m @40,-6
+    blockade_0 (13 pieces)  n=1  worst_gap_vs_terrain=0 m 
+    ford_0 (9 pieces)  n=1  worst_gap_vs_terrain=0 m 
+    vineyard_2 (3 pieces)  n=1  worst_gap_vs_terrain=0.4 m @84,39
+    vineyard_3 (3 pieces)  n=1  worst_gap_vs_terrain=6.47 m @84,39
+    vineyard_6 (3 pieces)  n=1  worst_gap_vs_terrain=0 m 
+    vineyard_8 (8 pieces)  n=1  worst_gap_vs_terrain=0 m 
+    props_5 (3 pieces)  n=1  worst_gap_vs_terrain=0.68 m @-20,34
+UNATTRIBUTABLE X4c board/beam/tile/wire geometry — a horizontal axis < 0.3 m: 6 meshes in 6 kinds
+    blockade_1  n=1  worst_gap_vs_terrain=1.36 m @118,-4
+    vineyard_10  n=1  worst_gap_vs_terrain=2.73 m @107,66
+    props_7  n=1  worst_gap_vs_terrain=1.73 m @12,34
+    props_8  n=1  worst_gap_vs_terrain=1.73 m @22,-4
+    props_9  n=1  worst_gap_vs_terrain=1.72 m @-4,-30
+    props_10  n=1  worst_gap_vs_terrain=1.72 m @-56,38
+UNATTRIBUTABLE X4d flat slabs (≤0.2 m high: water surfaces, soil plots, capstones): 5 meshes in 2 kinds
+    dressing/Mesh  n=4  worst_gap_vs_terrain=0.06 m @-64,49
+    props_4  n=1  worst_gap_vs_terrain=1.02 m @-14,44
+UNATTRIBUTABLE_TOTAL: 50 meshes cannot be attributed to one ground point (of which 24 are regional buckets)
+per-instanced-mesh census (path  n  geo.y  geo.xz  alphaTest  gap min/med/max m vs its surface  offenders)
+  Group/vineyard/Mesh  n=125  geo_y=-0.95..0.95  geo_xz=0.11x0.11  alphaTest=0  gap=-0.1/-0.1/-0.08  offenders=0
+  Group/vineyard/Mesh  n=200  geo_y=0..1.32  geo_xz=1.45x1.36  alphaTest=0.35  gap=0.08/0.08/0.1  offenders=0
+  Group/vineyard/Mesh  n=60  geo_y=-0.93..0.02  geo_xz=0.72x0  alphaTest=0.32  gap=0.07/0.07/0.09  offenders=0
+  Group/dressing/Mesh  n=150  geo_y=-1.8..1.8  geo_xz=1.21x1.18  alphaTest=0  gap=-0.08/-0.06/-0.03  offenders=0
+  Group/dressing/Mesh  n=750  geo_y=0..2  geo_xz=0.32x0.31  alphaTest=0  gap=1.84/3.25/5.19  offenders=0
+  Group/dressing/Mesh  n=150  geo_y=-2.1..2.1  geo_xz=5.2x5.2  alphaTest=0.42  gap=2.07/3.04/4.24  offenders=0
+  Group/dressing/Mesh  n=210  geo_y=2.1..10.4  geo_xz=4.87x4.75  alphaTest=0  gap=3.53/5.15/7.03  offenders=0
+  Group/dressing/Mesh  n=210  geo_y=-2.6..2.6  geo_xz=0.87x1  alphaTest=0  gap=-0.15/-0.11/-0.07  offenders=0
+  Group/dressing/Mesh  n=1700  geo_y=-1..0  geo_xz=1.05x1.05  alphaTest=0.4  gap=-1.58/-0.71/-0.22  offenders=0
+  Group/dressing/Mesh  n=150  geo_y=0..2  geo_xz=2.4x2.26  alphaTest=0.42  gap=-0.12/-0.08/-0.05  offenders=0
+  Group/dressing/Mesh  n=150  geo_y=-0.74..0.67  geo_xz=1.94x1.96  alphaTest=0  gap=-0.7/-0.47/-0.13  offenders=0
+  Group/dressing/Mesh  n=308  geo_y=0..1  geo_xz=1.15x1.08  alphaTest=0.42  gap=-0.04/-0.04/-0.04  offenders=0
+forma .glb props, measured as whole props (prop  x,z  base vs surface  gap m  size)
+  abbey altar, chancel end of the liturgy axis  @11.1,-3  base 1.57 vs 1.45 (built floor)  gap 0.12  size 2.1x1.9x3.6  parts=6
+  abbey nave monks’ stalls (E run)  @6.1,5  base 1.57 vs 1.57 (built floor)  gap 0  size 0.8x1.1x4.7  parts=3
+  abbey nave monks’ stalls (E run N)  @6.1,-4.2  base 1.57 vs 1.57 (built floor)  gap 0  size 0.8x1.1x4.7  parts=3
+  abbey nave monks’ stalls (W run)  @-6,-4.2  base 1.57 vs 1.57 (built floor)  gap 0  size 0.8x1.1x4.7  parts=3
+  abbey standing candle stand by the north nave wall  @5.9,-10.5  base 1.57 vs 1.57 (built floor)  gap 0  size 1.2x2.2x1.2  parts=3
+  processional candelabra on the terrace by ABBEY.northDoor   @1.6,-17  base 1.45 vs 1.45 (built floor)  gap 0  size 1.2x2.2x1.2  parts=3
+  livestock water trough beside the farm yard  @-67.5,48.4  base -0.32 vs -0.33  gap 0  size 2.2x0.9x0.9  parts=3
+  farmstead village well beside the plots (-72,42)  @-66,46  base -0.37 vs -0.36  gap 0  size 3.3x3x3.3  parts=8
+  harvest hay bail at the west farm plots  @-70,36  base -0.44 vs -0.44  gap 0  size 2x1.4x2  parts=2
+  second hay bail stacked by the yard  @-63.5,42.5  base -0.41 vs -0.41  gap 0  size 1.9x1.4x2  parts=2
+  winding/lift frame beside the mine portal (mineEntrance 8,  @15,-96.5  base 2.54 vs 2.54  gap 0  size 3.5x5.6x3.2  parts=7
+  felled logs beside the Eastvale road — `eastBlockade` (118  @107.1,2.1  base 0.25 vs 0.25  gap 0  size 2.7x1.4x2.5  parts=5
+  timber pile by the east river crossing (riverBridgeE 40,-6  @35.5,-11.9  base -4.16 vs -4.17  gap 0  size 3.6x1.4x3.5  parts=5
+  Defias camp in the vineyards (quest defias 70,46 / vineyar  @90.1,44.2  base -0.11 vs -0.1  gap 0  size 4.4x3x4.6  parts=8
+  Defias lookout pack by Garrick’s shack (112,60)  @105.4,64.3  base -0.15 vs -0.15  gap 0  size 4.4x3x4.5  parts=8
+  kobold vermin camp A on the mine road (-14,-72)  @-13.5,-71.9  base -0.31 vs -0.31  gap 0  size 4.3x2.1x5.5  parts=8
+  waygate straddling the Goldshire road at (12,91) — rotY sn  @11.7,91.3  base -4.7 vs -4.67  gap -0.03  size 6.6x3.4x5.7  parts=6
+  spoil/timber debris from the mine mouth  @-5.6,-98.6  base 4.57 vs 4.69  gap -0.12  size 4.8x2.3x4.8  parts=7
+  kobold labourer camp B (30,-78)  @29.5,-78.1  base -4.46 vs -4.34  gap -0.13  size 4.3x2.1x5.5  parts=8
+OFF_TERRAIN_COUNT: 0

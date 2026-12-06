@@ -1,0 +1,122 @@
+{
+  "url": "http://127.0.0.1:4741/",
+  "servedBundle": "assets/index-DblEIrW4.js",
+  "distBundle": "index-DblEIrW4.js",
+  "bundleMatch": true,
+  "steps": [],
+  "errors": [],
+  "baseline": {
+    "master": 0.85,
+    "muted": false,
+    "volumeEvents": 0
+  },
+  "escMenuOpen": true,
+  "audioTabClicked": true,
+  "escVolumeSliderFound": true,
+  "escSliderInitialValue": "85",
+  "escLabelAtFirstPaint": "Master Volume",
+  "A_theirsToFader": {
+    "escSliderValue": "75",
+    "engineMaster": 0.75,
+    "busRowsSeen": 10,
+    "movedFrom": 0.85
+  },
+  "A_chipFollowed": {
+    "chipText": "Sound: 75%",
+    "myMasterSlider": "75"
+  },
+  "B_mineToBus": {
+    "mySliderValue": "83",
+    "engineMaster": 0.83,
+    "busRowsSeen": 8
+  },
+  "B_theirSliderStillShows": "83",
+  "rmsAudible": 0.0451,
+  "escMuteFound": true,
+  "rmsMuted": 0,
+  "C_muteFromEsc": {
+    "engineMuted": true,
+    "busRowsSeen": 1,
+    "chipTextAfter": "Sound: off"
+  },
+  "rmsUnmuted": 0.0551,
+  "C_muteFromMine": {
+    "engineMuted": true,
+    "escMuteLabel": "Sound: Muted"
+  },
+  "chipCentre": [
+    821,
+    700
+  ],
+  "chipUnderEscMenu": "(my chip)",
+  "E_closeWorked": {
+    "ok": true,
+    "wasOpen": true,
+    "closed": true
+  },
+  "E_reopenWorked": {
+    "ok": true,
+    "via": "Escape or fallback button"
+  },
+  "E_sliderReadsEngineOnOpen": {
+    "ok": true,
+    "escFaderShows": 75,
+    "engineLevelNow": 0.75,
+    "expectPct": 75,
+    "chipMovedLevelBy": -0.08,
+    "note": "must read the engine LEVEL (levels.master), never gains.master"
+  },
+  "E_labelNotStale": {
+    "ok": true,
+    "label": "Master Volume"
+  },
+  "E_busRow": [
+    "ui.volume emittedlevel 0.83 · muted false",
+    "ui.volume listenerapplied by the audio engine"
+  ],
+  "E0_firstPaintShowsEngineLevel": {
+    "ok": true,
+    "faderShowedPct": "85",
+    "engineLevelAtBoot": 0.85,
+    "expectPct": 85,
+    "note": "pre-fix seeded from gains.master = MASTER_BASE(0.9) * level, so 85 % printed as 77"
+  },
+  "E0_labelBeforeAnyEmit": {
+    "ok": true,
+    "label": "Master Volume"
+  },
+  "final": {
+    "attached": true,
+    "modules": [
+      "sfx-combat",
+      "sfx-ui",
+      "footsteps",
+      "ambient",
+      "music"
+    ],
+    "moduleErrors": {},
+    "cues": {
+      "mx_lute_phrase": 5,
+      "ux_window_panel": 3,
+      "mx_motif_answer": 4,
+      "ux_ui_click": 5,
+      "mx_pad_swell": 2,
+      "mx_harp_gliss": 2,
+      "ax_bird_trill": 2,
+      "ux_ui_hover": 1
+    },
+    "levels": {
+      "master": 0.75,
+      "music": 0.7,
+      "ambient": 0.6,
+      "sfx": 1
+    },
+    "muted": false,
+    "ctx": "running",
+    "rms": 0.0383,
+    "forced": true,
+    "volumeEvents": 30
+  },
+  "pass": true
+}
+[two-surface] PASS

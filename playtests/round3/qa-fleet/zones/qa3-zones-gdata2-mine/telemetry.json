@@ -1,0 +1,586 @@
+{
+  "scenario": "mine_interior",
+  "ok": true,
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "viewport": "1280x720",
+  "landmarks": {
+    "entrance": {
+      "x": 8,
+      "z": -95
+    },
+    "chamber": {
+      "x": 8,
+      "z": -125
+    },
+    "waypoints": [
+      [
+        8,
+        -96.2
+      ],
+      [
+        7.2,
+        -102
+      ],
+      [
+        5.5,
+        -108
+      ],
+      [
+        9.5,
+        -119
+      ],
+      [
+        8,
+        -125
+      ]
+    ]
+  },
+  "interior_reachable": {
+    "on_foot": true,
+    "by_debug_teleport": false,
+    "method": "held W through the corridor waypoints",
+    "standing_indoors_at_the_end": true,
+    "in_chamber_box_at_the_end": true,
+    "why_the_walk_failed": null,
+    "walk_seconds_used": 12.6,
+    "kobold_laborers_seen_inside": true,
+    "laborers_inside_count": 8,
+    "geometry_evidence": {
+      "world_api": true,
+      "portal": {
+        "label": "portal",
+        "x": 8,
+        "z": -96.2,
+        "height_at": 2.53,
+        "indoors": true,
+        "walkable": true
+      },
+      "corridor_1": {
+        "label": "corridor_1",
+        "x": 7.2,
+        "z": -102,
+        "height_at": 1.03,
+        "indoors": true,
+        "walkable": true
+      },
+      "corridor_2": {
+        "label": "corridor_2",
+        "x": 5.5,
+        "z": -108,
+        "height_at": -0.57,
+        "indoors": true,
+        "walkable": true
+      },
+      "chamber": {
+        "label": "chamber",
+        "x": 8,
+        "z": -125,
+        "height_at": -3.97,
+        "indoors": true,
+        "walkable": true
+      },
+      "control_outdoor_east": {
+        "label": "control_outdoor_east",
+        "x": 30,
+        "z": -125,
+        "height_at": 19.48,
+        "indoors": false,
+        "walkable": true
+      },
+      "under_hill_probe": {
+        "player_y": -4,
+        "outdoor_surface_22m_east": 19.5,
+        "height_at_player": -4,
+        "delta_vs_outdoor": -23.4,
+        "below_outdoor_surface": true,
+        "indoors_at_player": true,
+        "entrance_height": 2.5
+      }
+    }
+  },
+  "player_spawn": {
+    "x": -12,
+    "z": 52,
+    "y": -0.33
+  },
+  "walk_trail": [
+    {
+      "t_s": 0.6,
+      "x": 8,
+      "y": 2.5,
+      "z": -94.5,
+      "anim": "walk",
+      "moving": true,
+      "hp": 100,
+      "indoors": true,
+      "in_chamber": false,
+      "mobs_laborer_near": 1,
+      "mobs_total_alive": 41,
+      "fps": 14
+    },
+    {
+      "t_s": 1.2,
+      "x": 7.7,
+      "y": 2.3,
+      "z": -97.1,
+      "anim": "walk",
+      "moving": true,
+      "hp": 100,
+      "indoors": true,
+      "in_chamber": false,
+      "mobs_laborer_near": 2,
+      "mobs_total_alive": 41,
+      "fps": 14
+    },
+    {
+      "t_s": 1.8,
+      "x": 7.4,
+      "y": 1.5,
+      "z": -100.1,
+      "anim": "walk",
+      "moving": true,
+      "hp": 100,
+      "indoors": true,
+      "in_chamber": false,
+      "mobs_laborer_near": 5,
+      "mobs_total_alive": 41,
+      "fps": 12
+    },
+    {
+      "t_s": 2.4,
+      "x": 6.9,
+      "y": 0.9,
+      "z": -102.3,
+      "anim": "walk",
+      "moving": true,
+      "hp": 100,
+      "indoors": true,
+      "in_chamber": false,
+      "mobs_laborer_near": 8,
+      "mobs_total_alive": 41,
+      "fps": 15
+    },
+    {
+      "t_s": 3.1,
+      "x": 6.1,
+      "y": 0,
+      "z": -105.7,
+      "anim": "walk",
+      "moving": true,
+      "hp": 100,
+      "indoors": true,
+      "in_chamber": false,
+      "mobs_laborer_near": 8,
+      "mobs_total_alive": 41,
+      "fps": 17
+    },
+    {
+      "t_s": 3.7,
+      "x": 6.8,
+      "y": -0.9,
+      "z": -108.7,
+      "anim": "walk",
+      "moving": true,
+      "hp": 100,
+      "indoors": true,
+      "in_chamber": false,
+      "mobs_laborer_near": 8,
+      "mobs_total_alive": 41,
+      "fps": 17
+    },
+    {
+      "t_s": 4.3,
+      "x": 7.8,
+      "y": -1.8,
+      "z": -112.2,
+      "anim": "walk",
+      "moving": true,
+      "hp": 100,
+      "indoors": true,
+      "in_chamber": false,
+      "mobs_laborer_near": 8,
+      "mobs_total_alive": 41,
+      "fps": 19
+    },
+    {
+      "t_s": 4.9,
+      "x": 8.4,
+      "y": -2.5,
+      "z": -114.8,
+      "anim": "walk",
+      "moving": true,
+      "hp": 100,
+      "indoors": true,
+      "in_chamber": false,
+      "mobs_laborer_near": 8,
+      "mobs_total_alive": 41,
+      "fps": 19
+    },
+    {
+      "t_s": 5.5,
+      "x": 9.3,
+      "y": -3.4,
+      "z": -118.2,
+      "anim": "walk",
+      "moving": true,
+      "hp": 100,
+      "indoors": true,
+      "in_chamber": false,
+      "mobs_laborer_near": 8,
+      "mobs_total_alive": 41,
+      "fps": 17
+    },
+    {
+      "t_s": 6.1,
+      "x": 8.7,
+      "y": -4,
+      "z": -121.4,
+      "anim": "walk",
+      "moving": true,
+      "hp": 100,
+      "indoors": true,
+      "in_chamber": true,
+      "mobs_laborer_near": 8,
+      "mobs_total_alive": 41,
+      "fps": 16
+    }
+  ],
+  "walk_trail_points": 10,
+  "world_query_table": [
+    {
+      "label": "portal",
+      "x": 8,
+      "z": -96.2,
+      "height_at": 2.53,
+      "indoors": true,
+      "walkable": true
+    },
+    {
+      "label": "corridor_1",
+      "x": 7.2,
+      "z": -102,
+      "height_at": 1.03,
+      "indoors": true,
+      "walkable": true
+    },
+    {
+      "label": "corridor_2",
+      "x": 5.5,
+      "z": -108,
+      "height_at": -0.57,
+      "indoors": true,
+      "walkable": true
+    },
+    {
+      "label": "corridor_bend",
+      "x": 9.5,
+      "z": -119,
+      "height_at": -3.57,
+      "indoors": true,
+      "walkable": true
+    },
+    {
+      "label": "chamber",
+      "x": 8,
+      "z": -125,
+      "height_at": -3.97,
+      "indoors": true,
+      "walkable": true
+    },
+    {
+      "label": "control_outdoor_east",
+      "x": 30,
+      "z": -125,
+      "height_at": 19.48,
+      "indoors": false,
+      "walkable": true
+    },
+    {
+      "label": "control_outdoor_west",
+      "x": -14,
+      "z": -95,
+      "height_at": 2.07,
+      "indoors": false,
+      "walkable": true
+    }
+  ],
+  "interior_player_state": {
+    "x": 8.7,
+    "y": -4,
+    "z": -121.4,
+    "anim": "idle",
+    "moving": false,
+    "hp": 100,
+    "indoors": true,
+    "in_chamber": true,
+    "mobs_laborer_near": 8,
+    "mobs_total_alive": 41,
+    "fps": 11
+  },
+  "debug_assist": [],
+  "bus_counts": {},
+  "bus_rows": {},
+  "chat_tail": [
+    "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+    "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+    "A Threat Within — speak with Deputy Willem at the gate."
+  ],
+  "screenshots": [
+    {
+      "at": "road_viewpoint",
+      "where": [
+        8,
+        -70
+      ],
+      "file": "mine_exterior.jpg",
+      "exists": true,
+      "bytes": 106192,
+      "pixels": {
+        "std": 0.104799,
+        "min": 0,
+        "max": 1,
+        "mean": 0.278477,
+        "spread": 1
+      }
+    },
+    {
+      "at": "portal_yard",
+      "where": [
+        8,
+        -91
+      ],
+      "file": "mine_portal_close.jpg",
+      "exists": true,
+      "bytes": 121136,
+      "pixels": {
+        "std": 0.140026,
+        "min": 0,
+        "max": 1,
+        "mean": 0.280286,
+        "spread": 1
+      }
+    },
+    {
+      "at": "chamber",
+      "by": "on_foot",
+      "player": {
+        "x": 8.7,
+        "y": -4,
+        "z": -121.4,
+        "anim": "idle",
+        "moving": false,
+        "hp": 100,
+        "indoors": true,
+        "in_chamber": true,
+        "mobs_laborer_near": 8,
+        "mobs_total_alive": 41,
+        "fps": 11
+      },
+      "file": "mine_interior.jpg",
+      "exists": true,
+      "bytes": 107571,
+      "pixels": {
+        "std": 0.083971,
+        "min": 0,
+        "max": 1,
+        "mean": 0.120943,
+        "spread": 1
+      }
+    },
+    {
+      "at": "looking_back_down_the_drift",
+      "file": "mine_interior_back.jpg",
+      "exists": true,
+      "bytes": 115451,
+      "pixels": {
+        "std": 0.0764169,
+        "min": 0,
+        "max": 1,
+        "mean": 0.115263,
+        "spread": 1
+      }
+    }
+  ],
+  "version": "0.1.0-ci1",
+  "phase": "play",
+  "fps_in_game": 16,
+  "webgl_renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "checks": {
+    "exterior_screenshot": true,
+    "interior_screenshot": true,
+    "standing_in_the_tunnel": true,
+    "zero_page_errors": true,
+    "zero_console_errors": true
+  },
+  "drive": [
+    {
+      "what": "boot_to_play",
+      "ok": true,
+      "info": {
+        "ready": {
+          "game": true,
+          "bus": true,
+          "debug": true,
+          "world": true,
+          "version": "0.1.0-ci1",
+          "waited_ms": 2773
+        },
+        "card": {
+          "present": true,
+          "method": "boot-go"
+        },
+        "phase": {
+          "phase": "play",
+          "play": true
+        },
+        "bus_tapped": true
+      }
+    },
+    {
+      "what": "webgl2",
+      "ok": true,
+      "info": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    {
+      "what": "world_queries",
+      "ok": true,
+      "info": {
+        "points": [
+          {
+            "label": "portal",
+            "x": 8,
+            "z": -96.2,
+            "height_at": 2.53,
+            "indoors": true,
+            "walkable": true
+          },
+          {
+            "label": "corridor_1",
+            "x": 7.2,
+            "z": -102,
+            "height_at": 1.03,
+            "indoors": true,
+            "walkable": true
+          },
+          {
+            "label": "corridor_2",
+            "x": 5.5,
+            "z": -108,
+            "height_at": -0.57,
+            "indoors": true,
+            "walkable": true
+          },
+          {
+            "label": "corridor_bend",
+            "x": 9.5,
+            "z": -119,
+            "height_at": -3.57,
+            "indoors": true,
+            "walkable": true
+          },
+          {
+            "label": "chamber",
+            "x": 8,
+            "z": -125,
+            "height_at": -3.97,
+            "indoors": true,
+            "walkable": true
+          },
+          {
+            "label": "control_outdoor_east",
+            "x": 30,
+            "z": -125,
+            "height_at": 19.48,
+            "indoors": false,
+            "walkable": true
+          },
+          {
+            "label": "control_outdoor_west",
+            "x": -14,
+            "z": -95,
+            "height_at": 2.07,
+            "indoors": false,
+            "walkable": true
+          }
+        ]
+      }
+    },
+    {
+      "what": "walk_in",
+      "ok": true,
+      "info": {
+        "seconds": 6.9,
+        "waypoints_advanced": 5,
+        "waypoints": 5,
+        "after": {
+          "x": 8.7,
+          "y": -4,
+          "z": -121.4,
+          "anim": "idle",
+          "moving": false,
+          "hp": 100,
+          "indoors": true,
+          "in_chamber": true,
+          "mobs_laborer_near": 8,
+          "mobs_total_alive": 41,
+          "fps": 14
+        },
+        "why_not_reached": null,
+        "trail_first": {
+          "t_s": 0.6,
+          "x": 8,
+          "y": 2.5,
+          "z": -94.5,
+          "anim": "walk",
+          "moving": true,
+          "hp": 100,
+          "indoors": true,
+          "in_chamber": false,
+          "mobs_laborer_near": 1,
+          "mobs_total_alive": 41,
+          "fps": 14
+        },
+        "trail_last": {
+          "t_s": 6.1,
+          "x": 8.7,
+          "y": -4,
+          "z": -121.4,
+          "anim": "walk",
+          "moving": true,
+          "hp": 100,
+          "indoors": true,
+          "in_chamber": true,
+          "mobs_laborer_near": 8,
+          "mobs_total_alive": 41,
+          "fps": 16
+        },
+        "trail_points": 10
+      }
+    },
+    {
+      "what": "under_hill_probe",
+      "ok": true,
+      "info": {
+        "player_y": -4,
+        "outdoor_surface_22m_east": 19.5,
+        "height_at_player": -4,
+        "delta_vs_outdoor": -23.4,
+        "below_outdoor_surface": true,
+        "indoors_at_player": true,
+        "entrance_height": 2.5
+      }
+    }
+  ],
+  "page_errors": [],
+  "page_error_count": 0,
+  "console_errors": [],
+  "console_error_count": 0,
+  "artifacts_hint": [
+    "mine_exterior.jpg",
+    "mine_portal_close.jpg",
+    "mine_interior.jpg",
+    "mine_interior_back.jpg",
+    "telemetry.json"
+  ],
+  "total_s": 27.3
+}

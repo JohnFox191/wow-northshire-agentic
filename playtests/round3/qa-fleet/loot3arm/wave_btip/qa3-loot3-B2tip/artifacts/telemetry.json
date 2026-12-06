@@ -1,0 +1,340 @@
+{
+  "scenario": "abbey_fps_loot3",
+  "ok": true,
+  "protocol": "Round-3 Abbey FPS (abbey_fps-identical) + loot3arm loadavg pair + gated quarter-pixel D arm",
+  "basis": "CSS 1280x720, Daytona SwiftShader sandbox, one context per phase, idle sample 18s (35s adaptive)",
+  "pose": "teleport(0,22) aimAt(0,-2) — abbey_plaza hero view (perf_locked/abbey_fps-identical)",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "clock_utc": "2026-12-06T00:37:38.276Z",
+  "loadavg_start": {
+    "raw": "16.73 30.04 25.49 15/5894 285",
+    "load1": 16.73,
+    "load5": 30.04,
+    "load15": 25.49,
+    "run_total": "15/5894"
+  },
+  "loadavg_end": {
+    "raw": "17.68 25.74 24.38 29/5856 889",
+    "load1": 17.68,
+    "load5": 25.74,
+    "load15": 24.38,
+    "run_total": "29/5856"
+  },
+  "adaptive_gate": {
+    "basis": "CSS 1280x720, live governor, idle at Abbey plaza pose (0,22)->(0,-2)",
+    "fps_bar": 10,
+    "measured_fps": 4.6,
+    "fps_ok": false,
+    "pct_over_250ms_bar": 5,
+    "measured_pct": 16.8,
+    "pct_ok": false,
+    "pass": false
+  },
+  "phases": {
+    "locked_full": {
+      "url": "http://127.0.0.1:4173/?nosave=1&tier=full",
+      "tier_requested": "full",
+      "loadavg_at_measure": {
+        "raw": "15.10 29.03 25.23 28/6146 618",
+        "load1": 15.1,
+        "load5": 29.03,
+        "load15": 25.23,
+        "run_total": "28/6146"
+      },
+      "tier_at_boot": "full",
+      "tier_after": "full",
+      "tier_stayed_locked": true,
+      "tier_lock_flag": true,
+      "render_scale": 1,
+      "render_scale_declared": 1,
+      "canvas_px": "1280x720",
+      "effective_mpix": 0.92,
+      "build_version": "0.1.0-ci1",
+      "fps": 1.4,
+      "frames": 25,
+      "p50_ms": 700,
+      "p95_ms": 783,
+      "worst_ms": 1400,
+      "pct_frames_over_250ms": 96,
+      "pacing": {
+        "frames_in_window": 25,
+        "p50_ms": 700,
+        "p95_ms": 783,
+        "worst_ms": 1400,
+        "over_250ms": 24,
+        "pct_frames_over_250ms": 96,
+        "pacing_ok": false
+      },
+      "census": {
+        "present": true,
+        "scene_total": {
+          "draws": 673,
+          "tris_k": 209
+        },
+        "last_frame_calls": 422,
+        "last_frame_tris_k": 175,
+        "top_rows": [
+          {
+            "child": "Group",
+            "draws": 216,
+            "tris_k": 39.6
+          },
+          {
+            "child": "Group",
+            "draws": 204,
+            "tris_k": 128.2
+          },
+          {
+            "child": "Group",
+            "draws": 114,
+            "tris_k": 20.4
+          },
+          {
+            "child": "formaProps",
+            "draws": 98,
+            "tris_k": 13.5
+          },
+          {
+            "child": "Group",
+            "draws": 19,
+            "tris_k": 1.3
+          },
+          {
+            "child": "Group",
+            "draws": 11,
+            "tris_k": 1.7
+          },
+          {
+            "child": "player",
+            "draws": 9,
+            "tris_k": 4.2
+          },
+          {
+            "child": "Group",
+            "draws": 2,
+            "tris_k": 0.1
+          }
+        ],
+        "dressing_rows_combined": {
+          "draws": 98,
+          "tris_k": 13.5
+        }
+      },
+      "errors": []
+    },
+    "adaptive": {
+      "url": "http://127.0.0.1:4173/?nosave=1",
+      "loadavg_at_measure": {
+        "raw": "12.44 27.06 24.69 30/6138 748",
+        "load1": 12.44,
+        "load5": 27.06,
+        "load15": 24.69,
+        "run_total": "30/6138"
+      },
+      "settled_tier": "minimal",
+      "tier_after_sample": "minimal",
+      "settle_wall_s": 4.6,
+      "tier_timeline": [
+        {
+          "at_s": 0,
+          "tier": "minimal",
+          "scale": 0.4,
+          "gov_fps": 9
+        },
+        {
+          "at_s": 1.5,
+          "tier": "minimal",
+          "scale": 0.4,
+          "gov_fps": 8
+        },
+        {
+          "at_s": 3,
+          "tier": "minimal",
+          "scale": 0.4,
+          "gov_fps": 7
+        },
+        {
+          "at_s": 4.6,
+          "tier": "minimal",
+          "scale": 0.4,
+          "gov_fps": 6
+        }
+      ],
+      "governor_lock_leak": null,
+      "render_scale": 0.4,
+      "render_scale_declared": 0.4,
+      "canvas_px": "512x288",
+      "effective_mpix": 0.15,
+      "fps": 4.6,
+      "frames": 161,
+      "p50_ms": 200,
+      "p95_ms": 283,
+      "worst_ms": 283,
+      "pct_frames_over_250ms": 16.8,
+      "pacing": {
+        "frames_in_window": 161,
+        "p50_ms": 200,
+        "p95_ms": 283,
+        "worst_ms": 283,
+        "over_250ms": 27,
+        "pct_frames_over_250ms": 16.8,
+        "pacing_ok": false
+      },
+      "census": {
+        "present": true,
+        "scene_total": {
+          "draws": 654,
+          "tris_k": 175.3
+        },
+        "last_frame_calls": 390,
+        "last_frame_tris_k": 138,
+        "top_rows": [
+          {
+            "child": "Group",
+            "draws": 216,
+            "tris_k": 39.6
+          },
+          {
+            "child": "Group",
+            "draws": 203,
+            "tris_k": 96.3
+          },
+          {
+            "child": "Group",
+            "draws": 114,
+            "tris_k": 20.4
+          },
+          {
+            "child": "formaProps",
+            "draws": 80,
+            "tris_k": 11.7
+          },
+          {
+            "child": "Group",
+            "draws": 19,
+            "tris_k": 1.3
+          },
+          {
+            "child": "Group",
+            "draws": 11,
+            "tris_k": 1.7
+          },
+          {
+            "child": "player",
+            "draws": 9,
+            "tris_k": 4.2
+          },
+          {
+            "child": "Group",
+            "draws": 2,
+            "tris_k": 0.1
+          }
+        ],
+        "dressing_rows_combined": {
+          "draws": 80,
+          "tris_k": 11.7
+        }
+      },
+      "errors": [],
+      "gate": {
+        "basis": "CSS 1280x720, live governor, idle at Abbey plaza pose (0,22)->(0,-2)",
+        "fps_bar": 10,
+        "measured_fps": 4.6,
+        "fps_ok": false,
+        "pct_over_250ms_bar": 5,
+        "measured_pct": 16.8,
+        "pct_ok": false,
+        "pass": false
+      }
+    },
+    "native_full": {
+      "url": "http://127.0.0.1:4173/?nosave=1&tier=full & setPixelRatio(1)+setSize (forced native)",
+      "loadavg_at_measure": {
+        "raw": "15.77 25.81 24.38 31/5895 871",
+        "load1": 15.77,
+        "load5": 25.81,
+        "load15": 24.38,
+        "run_total": "31/5895"
+      },
+      "tier": "full",
+      "tier_stayed_locked": true,
+      "render_scale": 1,
+      "canvas_px": "1280x720",
+      "effective_mpix": 0.92,
+      "native_expected_mpix": 0.92,
+      "native_scale_held": true,
+      "fps": 1.5,
+      "frames": 27,
+      "p50_ms": 683,
+      "p95_ms": 700,
+      "worst_ms": 717,
+      "pct_frames_over_250ms": 100,
+      "pacing": {
+        "frames_in_window": 27,
+        "p50_ms": 683,
+        "p95_ms": 700,
+        "worst_ms": 717,
+        "over_250ms": 27,
+        "pct_frames_over_250ms": 100,
+        "pacing_ok": false
+      },
+      "census": {
+        "present": true,
+        "scene_total": {
+          "draws": 673,
+          "tris_k": 209
+        },
+        "last_frame_calls": 425,
+        "last_frame_tris_k": 176,
+        "top_rows": [
+          {
+            "child": "Group",
+            "draws": 216,
+            "tris_k": 39.6
+          },
+          {
+            "child": "Group",
+            "draws": 204,
+            "tris_k": 128.2
+          },
+          {
+            "child": "Group",
+            "draws": 114,
+            "tris_k": 20.4
+          },
+          {
+            "child": "formaProps",
+            "draws": 98,
+            "tris_k": 13.5
+          },
+          {
+            "child": "Group",
+            "draws": 19,
+            "tris_k": 1.3
+          },
+          {
+            "child": "Group",
+            "draws": 11,
+            "tris_k": 1.7
+          },
+          {
+            "child": "player",
+            "draws": 9,
+            "tris_k": 4.2
+          },
+          {
+            "child": "Group",
+            "draws": 2,
+            "tris_k": 0.1
+          }
+        ],
+        "dressing_rows_combined": {
+          "draws": 98,
+          "tris_k": 13.5
+        }
+      },
+      "errors": []
+    }
+  },
+  "duration_s": 106.7
+}

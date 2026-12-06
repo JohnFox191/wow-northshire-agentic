@@ -74,6 +74,9 @@ function readLevels(): AudioLevels {
 
 function set(kind: LevelKind, v: number): void {
   RT.audio?.setLevels({ [kind]: v } as Partial<AudioLevels>);
+  // The master fader also SPEAKS the sanctioned contract (ui.volume) rather than only writing
+  // my own engine, so the Esc Options window and any other subscriber sees the same intent.
+  if (kind === 'master') RT.audio?.announceLevels();
 }
 
 export function installAudioOptions(): void {
@@ -139,9 +142,12 @@ export function installAudioOptions(): void {
   mute.addEventListener('click', (e) => {
     e.preventDefault();
     RT.audio?.toggleMute();
+    RT.audio?.announceLevels();      // same contract row as the Esc window's checkbox
     paint();
   });
-  // keep the chip honest if the Esc-menu mute button (Hud.ts) is used instead
+  // keep the chip honest when the OTHER sound surfaces are used instead: the Esc Options
+  // window's fader/checkbox (src/ui/settings.ts) and the legacy Hud mute button both drive the
+  // one AudioEngine, so re-reading the engine is all this needs — no second source of truth.
   const sync = window.setInterval(paint, 1000);
   window.addEventListener('beforeunload', () => window.clearInterval(sync));
   paint();

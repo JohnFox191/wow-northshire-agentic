@@ -1,0 +1,46 @@
+{
+  "wall_s": 40.0,
+  "warm_snapshot": "wow-pt-warm-08007833a9",
+  "n_ok": 1,
+  "n_failed": 0,
+  "teardown": {
+    "verified": true,
+    "polled_s": 5.5,
+    "attempts": 2,
+    "total_alive": 2,
+    "ours_alive": [],
+    "ours_settling": [],
+    "other_alive": [
+      "l3-shack-swap-after SANDBOXSTATE.STARTED",
+      "l3-shack-swap-before SANDBOXSTATE.STARTED"
+    ]
+  },
+  "results": [
+    {
+      "sandbox": "qa3-zones-fixloot4-centre",
+      "scenario": "loot_centre",
+      "verdict": "PASS",
+      "attribution": null,
+      "build_sha": "54f8c2e0097baa8c2ec559f268ede5cff18790dc",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "18ef91bf8decf541279712d74eb75d98753557bc470e3f57db48bd512342b6b8",
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "ok": true,
+      "duration_s": 34.0,
+      "error": null,
+      "served_assert": {
+        "served_bundle": "assets/index-DDecfcJQ.js",
+        "own_bundle": "assets/index-DDecfcJQ.js",
+        "served_html_sha256": "fb9273c929c092b6",
+        "own_html_sha256": "fb9273c929c092b6",
+        "remote_idx_sha256": "fb9273c929c092b6",
+        "served_bytes": 2133,
+        "own_bytes": 2133,
+        "bundle_match": true,
+        "html_match": true,
+        "match": true,
+        "url": "http://127.0.0.1:4173/"
+      }
+    }
+  ]
+}

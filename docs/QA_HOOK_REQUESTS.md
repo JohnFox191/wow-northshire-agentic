@@ -348,6 +348,35 @@ approved spec, flagged here rather than slipped in:** `combat.chargesMax`, becau
 assert "charges went up" but not "charges came back FULL", which is the whole claim H-10 makes. Same mapping
 line, same additive family, read from the ability table via `CombatSystem.chargesMax`.
 
+### HOOK-SNAP-2 · what the spacing and gear work added to the snapshot (all additive, all flagged)
+
+Landed in `src/ui/Runtime.ts` with the Director's nod for the same additive family:
+
+- `mobs[].aggro` — the sight radius itself. Without it a spacing row has to hardcode 9 out of `spawns.ts`,
+  which is the identical coupling HOOK-SNAP was raised to remove; `tools/qa/spacing_probe.cjs` and the new
+  harness row both read it from the snapshot.
+- `stats.spawnNudged` / `stats.spawnSeparated` / `stats.spawnCrowded` — the three placement-guard counters,
+  incremented inside the guards themselves, so they are the world's own account of what it had to move and
+  what it could not. `spawnCrowded > 0` is a placement the world could not honour, and the harness row fails on it.
+- `stats.missingGearAssets` (the P1-2b nod) **plus `stats.requestedGearAssets`, which is one field beyond
+  the approved spec and is named here rather than slipped past**: without a denominator, "zero missing" is
+  indistinguishable from "the gear layer never ran", and a row that cannot be made vacuous is not a row.
+- Known limit, stated: `packId` is not on the snapshot, so the spacing row compares kinds and cannot
+  reproduce `Enemy.clearanceFrom`'s pack exemption. No same-kind sight-aggro pack exists today (the wolf
+  packs are `aggro: 0`, and Garrick's companion is a different kind from him), so the row cannot false-red
+  yet; if a lane adds one, put `packId` on `mobs[]` and exempt it in the row exactly as the engine does.
+
+### H-11 · harness keystroke stimulus — LANDED, with the fleet-mail step done
+
+§11k of `docs/GAMEPLAY_AUDIT.md` measured it: the game polls its hotkeys once per frame, so a synthetic
+`keyboard.press()` (down+up inside ~20 ms) reached the game only **5 of 10** times at a 250 ms median frame
+gap, while holding the key one frame longer landed **10 of 10**. `pressHold()` in `tools/gameplay_smoke.cjs`
+now holds `max(400 ms, 2 x measured frame gap)`, the GAME-KEY1 row additionally reports whether the game
+*observed* each press through a channel its assertion does not read (the toggle's combat chat line), and an
+unobserved press makes the row **UNMEASURABLE**, not a FAIL. The predicate itself is byte-identical.
+Rows whose stimulus changed: GAME-KEY1, `B opens the bag pane`, the three bag presses, `L closes the quest
+log`, `L opens the quest log`. Proven red-then-green on the same tip and bundle at host load 146 -> 130:
+`85/89` with three keybind rows red before, `89/89` after. Mailed to the fleet as the Director required.
 ## Part D — scenario → hook map (what is vacuous until each lands)
 
 | Fleet scenario | Today it actually proves | Needs |

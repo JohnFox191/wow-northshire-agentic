@@ -12,6 +12,29 @@ scenario launch + short polling, name-conflict resolution, teardown sweep,
     because the driver needs it. (Reason: `npm install`/`vite build` in-sandbox is the
     flake that ate two Round-2 waves, and it also means the row measures a build the
     reviewer never saw. Serving our own dist removes both.)
+  * **build identity is a builder obligation** (Director defect-A, 2026-12-06):
+    `vite.config.ts:10` stamps the page from `process.env.BUILD_SHA`, so EVERY host
+    build feeding this pipeline must run `BUILD_SHA=$(git -C <src> rev-parse --short
+    HEAD) npm run build` — a bundle built without it stamps 'unknown' and makes the
+    page-reported identity inert (byte-hash joins were the workaround; they do not
+    scale). `run_playtest.py`'s in-sandbox path exports the host sha itself now.
+  * **scenarios are SINGLE files** (Director constraint-C): `--script` uploads one
+    file to `/app/scenario.cjs`; a sibling `require()` CANNOT resolve in the sandbox.
+    Be self-contained, or stage helpers under `/app/tools/` yourself and require
+    those absolute paths. Copy helpers from `qa_fleet/probes.cjs` into your file.
+  * **quest turn-in flows must click the QUEST ROW first** (Director driver-trap,
+    2026-12-06, from vendor/trainer re-land): `Dialogue.ts:102` sets
+    `mode=turnin` ONLY inside the quest-row click handler — a gossip-mode window
+    has NO `.stone-btn.complete` button at all. Click NPC → look for Complete
+    reports a FALSE game defect (missing button = your premise, not the game's;
+    rule 15 shape: the row is INCONCLUSIVE-harness when the row-click never
+    happened). Every complete-button assertion names the quest row it clicked.
+  * **visibility probes must be ancestor-effective** (Director trap-D): three.js
+    `obj.visible`/`isVisible()` per-mesh checks OVER-REPORT — PropTable-style
+    landmark groups hide via a ROOT `.visible=false`, which leaves every child
+    reporting itself visible. Walk the ancestor chain (`probes.cjs:
+    visibleAncestors`), or measure nothing.
+
   * **served-artifact assertion** — before any scenario runs, the served `index.html`
     is fetched and compared, byte-for-byte and by bundle filename, to the host dist that
     was uploaded. `200` proves a port answers; this proves the page runs MY artifact.
@@ -54,6 +77,65 @@ _LEDGER_LOCK = threading.Lock()
 
 # `<script type="module" crossorigin src="/assets/index-<hash>.js">`
 _BUNDLE_RE = re.compile(r"""(?:src|href)\s*=\s*["']/?([\w./@-]+\.js)""")
+
+# ---------------------------------------------------------------------------
+# Protocol version — the Director's ruling (3) after the fps instrument flag
+# ---------------------------------------------------------------------------
+# A fleet row is only comparable to another row if the whole measurement
+# contract was identical. That contract is NOT just the build: it is also the
+# browser flags, because the Abbey adaptive rows turned out to report p50
+# pinned at exactly 183/200 ms across 2x triangle movement — 200 ms is a 5 Hz
+# rAF supply period, so if `--disable-frame-rate-limit`-class flags change the
+# answer, every pre-flag adaptive number becomes a different measurement, not
+# a better one. So each row carries `protocol` and rows are only ever compared
+# within one version. Pre-version rows are published but marked incomparable —
+# never quietly re-scored — and control arms (quarter-res, ?nodress) are
+# separate ARMS in the same version, never blended into a build's score.
+PROTOCOL_VERSION = os.environ.get("QA_PROTOCOL_VERSION", "qa-fleet/1")
+
+# The exact chromium launch args every qa_fleet scenario uses (see e.g.
+# abbey_fps.cjs). v1 = no rAF-unthrottle flags.
+PROTOCOL_BROWSER_ARGS = [
+    "--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle",
+    "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+    "--enable-webgl", "--ignore-gpu-blocklist",
+]
+
+RIG_UNMEASURABLE_WORDING = (
+    "UNMEASURABLE (rig): the adaptive metric could not resolve the game's cost on this "
+    "environment; the bar is unrebutted, not missed."
+)
+
+
+def protocol_stamp(browser_args: list[str] | None = None) -> dict:
+    """Machine-readable measurement contract, stamped into every row.
+
+    Arm-aware by design (fps-instrument-check, 2026-12-06): an instrument audit
+    relaunches the browser inside one row with extra flags
+    (`--disable-frame-rate-limit` …). If the stamp were a constant, that arm
+    would file itself under qa-fleet/1 and blend with the very numbers it is
+    testing. So: pass the arm's ACTUAL launch args and a differing set derives
+    its own version tag (`qa-fleet/1+args-<hash>`). The fleet default stays 1
+    until the Director adopts unthrottled as the new normal — at which point
+    PROTOCOL_BROWSER_ARGS gains the flags and rows re-stamp to qa-fleet/2.
+    """
+    args = list(browser_args) if browser_args is not None else list(PROTOCOL_BROWSER_ARGS)
+    canonical = args == list(PROTOCOL_BROWSER_ARGS)
+    version = PROTOCOL_VERSION if canonical else (
+        PROTOCOL_VERSION + "+args-"
+        + hashlib.sha256("\n".join(args).encode()).hexdigest()[:8])
+    return {
+        "version": version,
+        "browser_args": args,
+        "raf_unthrottle_flags": any(
+            f in args for f in ("--disable-frame-rate-limit", "--disable-gpu-vsync",
+                                "--bursting-rate-limit")) or
+            any(a.startswith("--bursting-rate-limit") for a in args),
+        "served_assert_required": True,
+        "boot_classes": ["cold", "warm"],   # lifetimes comparable only within a class
+        "wording": {"unmeasurable_rig": RIG_UNMEASURABLE_WORDING},
+    }
+
 
 
 def log(msg: str) -> None:
@@ -107,20 +189,203 @@ def owned_ids() -> dict:
     return out
 
 
+def _open_rows() -> list:
+    """Ledger creates with no delete: [(sandbox_id, name, owner, ts)]."""
+    created: dict[str, tuple] = {}
+    if not LEDGER.exists():
+        return []
+    for ln in LEDGER.read_text().splitlines():
+        ln = ln.strip()
+        if not ln:
+            continue
+        try:
+            e = json.loads(ln)
+        except Exception:
+            continue
+        sid = e.get("sandbox_id")
+        if not sid:
+            continue
+        if e.get("kind") == "delete":
+            created.pop(sid, None)
+        elif e.get("kind") == "create":
+            created[sid] = (e.get("name"), e.get("owner", "?"), float(e.get("ts") or 0))
+    return [(sid, *v) for sid, v in created.items()]
+
+
+def find_open_by_name(name: str) -> list:
+    """The zero-risk half of the conflict fix (records worker, 2026-12-06): a
+    DaytonaConflictError says a NAME exists but points at no id. The ledger's
+    unclosed create for that name IS the pointer. Read-only; call it from any
+    conflict handler so the owner sees an id to act on, never a bare name."""
+    return [r for r in _open_rows() if r[1] == name]
+
+
+def reap_on_conflict(name: str, requester_owner: str,
+                     grace_s: float = 600.0) -> dict:
+    """Delete the sandbox LEAKED BY THE REQUESTING OWNER that squats on `name`.
+
+    Proposed by the records worker after its SIGTERMed wave left four started
+    sandboxes whose names then killed four later rows (UNMEASURABLE, 0.2 s) —
+    its own leak, its own rows, and `reap_stale` cannot see it by design
+    (those ids are PRESENT in the live list). Deleting a leaked sandbox is
+    inside the fleet contract only when attribution says it is yours, so three
+    gates run before anything is deleted, and every outcome is returned, never
+    silently swallowed:
+
+      1. the open ledger row for `name` must exist            (attribution)
+      2. its owner must equal `requester_owner`               (never foreign)
+      3. it must be older than `grace_s`                      (never a live
+         in-flight sandbox of a parallel same-owner wave)
+    """
+    hits = find_open_by_name(name)
+    if not hits:
+        return {"action": "none", "why": f"no unclosed ledger create named {name}; "
+                "the squatting sandbox predates this ledger or was created outside qa_lib"}
+    sid, nm, owner, ts = hits[0]
+    if owner != requester_owner:
+        return {"action": "refused", "sandbox_id": sid, "found_owner": owner,
+                "why": f"row belongs to owner={owner}, not {requester_owner}; this "
+                       "function never deletes a sandbox another lane created"}
+    age = time.time() - ts
+    if age < grace_s:
+        return {"action": "refused", "sandbox_id": sid, "age_s": round(age, 1),
+                "why": f"created {age:.0f}s ago (< {grace_s:.0f}s grace): may be a live "
+                       "sandbox of the same owner's in-flight wave, not a leak"}
+    try:
+        client().v0.get(sid).delete()
+        action = "deleted"
+    except Exception as e:
+        # The race the first live test surfaced: a ledger row open, the sandbox
+        # already gone by other means, and a create still somehow conflicting
+        # on the name (Daytona reaping is asynchronous). Raising would strand
+        # the owner mid-wave with a tool that crashes on its own edge case;
+        # this is exactly reap_stale's condition, so close the row and say so.
+        if "not found" not in str(e).lower() and "NotFound" not in type(e).__name__:
+            raise
+        action = "absent-ledger-closed"
+    _ledger_append({"kind": "delete", "name": nm, "sandbox_id": sid, "owner": owner,
+                    "via": "reap-on-conflict",
+                    "reason": f"name {name} blocked a create by owner={requester_owner}; "
+                              f"unclosed row {age:.0f}s old ({action})"})
+    return {"action": action, "sandbox_id": sid, "name": nm, "age_s": round(age, 1)}
+
+
+def reap_stale(grace_s: float = 600.0) -> dict:
+    """Close ledger entries that no live sandbox can answer to.
+
+    Discovered by the records worker, not by me: it SIGTERMed a wave runner mid-flight,
+    deleted the orphan out-of-band through `qa_lib.client()`, and the ledger never saw the
+    delete because it did not come from the pipeline's own `finally`. Reporting such an id
+    as alive is CORRECT behaviour (it is what surfaced the orphan in the first place), but a
+    create with no delete is a permanent lie once the sandbox is gone: `owned_ids()` keeps
+    claiming it, and a fleet-wide cap counter built on it drifts upward forever.
+
+    So: any create older than `grace_s` whose id is absent from the live list gets an explicit
+    `delete` entry with `via: "reap"`. It records the absence, it never deletes a sandbox, and
+    the history line stays auditable. Foreign sandboxes are untouched by definition — reap
+    writes a ledger line, it does not call the API's delete at all.
+    """
+    live = {getattr(s, "id", None) for s in client().v0.list()}
+    now = time.time()
+    reaped, kept, live_orphans = [], [], []
+
+    def _pid_alive(pid) -> bool:
+        if not pid:
+            return True   # legacy row without the field: assume alive (grace rules)
+        try:
+            import os as _os
+            _os.kill(int(pid), 0)
+            return True
+        except (ProcessLookupError, ValueError):
+            return False
+        except PermissionError:
+            return True
+
+    for sid, owner in owned_ids().items():
+        created, rpid = _create_ts.get(sid, (None, None))
+        if sid in live:
+            # records worker's signal: runner gone + sandbox alive = orphan by
+            # definition. REPORTED here (nameable per lane: "orphans whose runner
+            # pid N no longer exists"), never deleted by us -- deletion stays the
+            # owner's call via reap_on_conflict or their own teardown.
+            if (created and now - created > 600 and not _pid_alive(rpid)
+                    and owner != "l2"):
+                live_orphans.append({"sandbox_id": sid, "owner": owner,
+                                      "runner_pid": rpid,
+                                      "age_s": round(now - created)})
+            continue
+        if created is None:
+            kept.append(sid)
+            continue
+        age = now - created
+        # Dead runner waives the grace window: nobody slow is holding this row,
+        # nobody will write its delete, and a recycled pid can only make closure
+        # early-but-still-correct (the sandbox is absent either way).
+        if age < grace_s and _pid_alive(rpid):
+            kept.append(sid)          # too young to trust a transient list() miss
+            continue
+        _ledger_append({"kind": "delete", "sandbox_id": sid, "via": "reap",
+                        "reason": (f"absent from live list >{age:.0f}s after create "
+                                   f"(runner pid {rpid} dead)"
+                                   if not _pid_alive(rpid) else
+                                   f"absent from live list >{grace_s:.0f}s after create")})
+        reaped.append(sid)
+    return {"reaped": reaped, "pending_grace": kept,
+            "live_orphans_dead_runner": live_orphans}
+
+
+_create_ts: dict[str, float] = {}
+
+
+def _load_create_times() -> None:
+    if not LEDGER.exists():
+        return
+    for ln in LEDGER.read_text().splitlines():
+        ln = ln.strip()
+        if not ln:
+            continue
+        try:
+            e = json.loads(ln)
+        except Exception:
+            continue
+        if e.get("kind") == "create" and e.get("sandbox_id"):
+            _create_ts[e["sandbox_id"]] = (float(e.get("ts") or 0), e.get("runner_pid"))
+
+
+_load_create_times()
+
+
 def inventory() -> dict:
-    """Live-sandbox inventory split by attribution. Read-only."""
+    """Live-sandbox inventory split by attribution. Read-only.
+
+    Naming honesty matters here, because other lanes (lore-quests-npcs and others) import
+    this library, so the ledger is fleet-wide, not lane-local. `ours_alive` therefore counts
+    EVERY sandbox created through qa_lib by ANY lane — which is the correct denominator for a
+    fleet-wide cap gate (the cap protects the Daytona account, not my lane) — and `by_owner`
+    says who actually created what. A sandbox created outside qa_lib and not named `qa3-`
+    shows up in `foreign` and nothing in this lane will ever delete it.
+    """
     c = client()
     ours = owned_ids()
     rows, n_ours = [], 0
+    by_owner: dict[str, int] = {}
     for s in c.v0.list():
         sid = getattr(s, "id", None)
         nm = getattr(s, "name", "?")
         st = str(getattr(s, "state", "") or "").upper()
         attributed = sid in ours or str(nm).startswith(NAME_PREFIX)
-        n_ours += 1 if attributed else 0
+        if attributed:
+            n_ours += 1
+            if sid in ours:
+                owner = ours[sid]
+            else:
+                parts = str(nm).split("-")
+                owner = parts[1] if len(parts) > 1 else "?"
+            by_owner[owner] = by_owner.get(owner, 0) + 1
         rows.append({"id": sid, "name": nm, "state": st, "ours": attributed})
-    return {"total_alive": len(rows), "ours_alive": n_ours, "cap": CAP,
-            "ledger": str(LEDGER), "sandboxes": rows}
+    return {"total_alive": len(rows), "ours_alive": n_ours,
+            "ours_alive_meaning": "any sandbox created through qa_lib by ANY lane (fleet-wide cap denominator)",
+            "by_owner": by_owner, "cap": CAP, "ledger": str(LEDGER), "sandboxes": rows}
 
 
 def preflight(want: int, owner: str) -> dict:
@@ -210,7 +475,18 @@ class QaFleetPipeline(fleet.FleetPipeline):
         if self.sandbox_id:
             owner = str(getattr(self.a, "name", "?")).split("-")[1:2]
             _ledger_append({"kind": "create", "owner": (owner[0] if owner else "?"),
-                            "name": self.a.name, "sandbox_id": self.sandbox_id})
+                            "name": self.a.name, "sandbox_id": self.sandbox_id,
+                            # runner_pid (records worker's proposal, 2026-12-06):
+                            # who is RESPONSIBLE for this sandbox, not just when it
+                            # was born. A dead runner_pid means every live sandbox
+                            # under it is an orphan by definition — a signal that
+                            # needs neither a name collision nor a grace-period
+                            # guess. Pid reuse is the known hazard: the liveness
+                            # check in reap_stale therefore only ACCELERATES
+                            # reaping (dead pid => grace waived); it never blocks
+                            # it, so a recycled pid can only make convergence
+                            # early-but-still-real, never wrong about ownership.
+                            "runner_pid": os.getpid()})
 
     # -- upload: source tar (inherited) + our own prebuilt dist --------------
     def upload(self, tarball: Path, script: Path):
@@ -251,6 +527,18 @@ class QaFleetPipeline(fleet.FleetPipeline):
             # resolves playwright-core from /app/node_modules because scenarios run cwd=/app.
             self.run("node -e \"require.resolve('playwright-core')\" && echo PW_RESOLVED",
                      cwd="/app", step_timeout=60)
+            # Cloud-smoke unlock (audio lane's close-out, Director bake-order
+            # 2026-12-06): gameplay_smoke.cjs is host-coupled ONLY by its
+            # require('/usr/local/lib/node_modules/playwright-core') and its
+            # playtests/dev writes — two idempotent lines and the repo's own
+            # smoke runs UNMODIFIED in the cloud (that's how the audio lane got
+            # 91/91 with-lane vs 90/91 lane-off quiet-box controls). The accused
+            # can now run their own clean-box control the same hour —
+            # ablation-before-blame, self-serve.
+            self.run("mkdir -p /usr/local/lib/node_modules /app/playtests/dev && "
+                     "ln -sfn /app/node_modules/playwright-core "
+                     "/usr/local/lib/node_modules/playwright-core && echo SMOKE_UNLOCK_OK",
+                     step_timeout=30)
 
     # -- build: nothing builds in here -----------------------------------------
     def build(self):
@@ -284,6 +572,33 @@ class QaFleetPipeline(fleet.FleetPipeline):
             html_sha = hashlib.sha256(served_html.encode()).hexdigest()[:16]
             r = self.run(f"sha256sum /app/dist/index.html | awk '{{print $1}}'", step_timeout=30)
             idx_sha = r.strip()[:16]
+            # Server-instance identity (adopted from the loot lane's
+            # r3served_assert.cjs, 2026-12-06): bundle+sha prove WHICH bytes were
+            # served, but on a multi-arm host they do not prove the same SERVER
+            # answered every row — a silently restarted or second server is exactly
+            # how one arm measures another arm's dist. pid + elapsed-process-time
+            # let two rows prove they talked to the same instance.
+            srv = self.run(
+                f"pid=$(pgrep -f 'http.server {port}' | head -1); "
+                "et=$(ps -o etimes= -p ${pid:-0} 2>/dev/null | tr -d ' '); "
+                "echo ${pid:-none} ${et:-0}", step_timeout=30)
+            spid, setime = (srv.split() + ["none", "0"])[:2]
+            # Sanity guard (loot3arm worker flagged, 2026-12-06): some Daytona
+            # images' ps computes etimes from a garbage start_time and prints
+            # values like 4105998144 (a 130-year-old process). An absurd number
+            # is WORSE than a null — it looks like data — so the field fails
+            # visible: plausible windows (0..1 day, the cap of any honest wave)
+            # pass through, anything else becomes None with an explicit
+            # untrusted flag. pid identity is unaffected; served_assert.match
+            # never depended on this field, and never will.
+            try:
+                setime_i = int(setime)
+                if not (0 <= setime_i < 86400):
+                    raise ValueError(setime)
+            except ValueError:
+                setime_i, srv_etimes_trusted = None, False
+            else:
+                srv_etimes_trusted = True
             self.served_assert = {
                 "served_bundle": served_bundle,
                 "own_bundle": own["bundle"],
@@ -296,6 +611,8 @@ class QaFleetPipeline(fleet.FleetPipeline):
                 "html_match": html_sha == idx_sha == own["html_sha256"],
                 "match": bool(served_bundle == own["bundle"] and html_sha == own["html_sha256"]),
                 "url": f"http://127.0.0.1:{port}/",
+                "server_pid": spid, "server_etimes_s": setime_i,
+                "server_etimes_trusted": srv_etimes_trusted,
             }
             log(f"[preview] served={served_bundle} own={own['bundle']} match={self.served_assert['match']}")
             if not self.served_assert["match"]:
@@ -312,21 +629,80 @@ class QaFleetPipeline(fleet.FleetPipeline):
         if self.sandbox_id and not getattr(self.a, "keep", False):
             _ledger_append({"kind": "delete", "name": self.a.name, "sandbox_id": self.sandbox_id})
 
+    def scenario(self):
+        """Runner-boundary self-documentation (Director request, lore-lane lesson):
+        every row records WHICH env arrived at the scenario boundary, so silent
+        defaulting is catchable by the row itself — rule 13 (assert effects, not
+        authorship) at the runner. Values are redacted except the protocol stamp;
+        secrets never appear. Scenarios that want to prove what THEY saw should
+        print their own env in their own telemetry — this only proves what the
+        runner handed over."""
+        super().scenario()
+        env = getattr(self.a, "scenario_env", None) or {}
+        inv = {}
+        for k, v in env.items():
+            inv[k] = str(v) if k == "QA_PROTOCOL_VERSION" else "***"
+        self.env_inventory = inv
+
     def execute(self, tarball: Path, script: Path) -> dict:
         summary = super().execute(tarball, script)
         summary["served_assert"] = getattr(self, "served_assert", None) or {
             "match": False, "why": "preview never reached the assertion"}
         summary["own_dist"] = getattr(self, "own_dist", None)
+        summary["protocol"] = protocol_stamp()
+        summary["env_inventory"] = getattr(self, "env_inventory", {})
+        # Boot class, read OUT of the phases map rather than assumed — a row whose apt
+        # phase is ~0 came from a warm snapshot and its lifetime is not comparable to a
+        # cold-boot row (this exact mistake made me accuse the records worker of dead
+        # rows that were real warm-boot captures, 2026-12-05). fleet.py keeps pipeline
+        # phases as plain float-seconds and already reports `warm_snapshot`, so prefer
+        # that and fall back to apt ≈ 0 only when the flag is missing.
+        phases = summary.get("phases") or {}
+        if "warm_snapshot" in summary:
+            summary["boot_class"] = "warm" if summary["warm_snapshot"] else "cold"
+        else:
+            apt = phases.get("apt")
+            try:
+                summary["boot_class"] = "warm" if apt is not None and float(apt) < 5.0 else "cold"
+            except (TypeError, ValueError):
+                summary["boot_class"] = "unknown"
         return summary
 
 
 # ---------------------------------------------------------------------------
 # Row-level admissibility helper the sub-lanes use when they tabulate
 # ---------------------------------------------------------------------------
-def admissible(row: dict) -> bool:
-    """A fleet row is only quotable if it served its own artifact."""
+def tip_distance(film_sha: str, lane_tip: str, repo: str = ".") -> dict:
+    """Rule 14 (records worker, 2026-12-06): an AFTER row filmed at a stale lane
+    tip certifies work that no longer exists. Every after-row carries the sha it
+    filmed, the lane tip AT FILMING TIME, and the src-commit distance between
+    them — a row three src-commits behind is not WRONG, it is DATED, and a dated
+    row without a date reads as current. The `-- src/` filter is load-bearing:
+    raw topology counts merge commits main already has; row claims are about
+    pixels, so distance is counted over src/ only. Read-only git."""
+    import subprocess
+    def n(rng: str) -> int:
+        r = subprocess.run(["git", "-C", repo, "rev-list", "--count", rng, "--", "src/"],
+                           capture_output=True, text=True)
+        return int(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip().isdigit() else -1
+    behind = n(f"{film_sha}..{lane_tip}")
+    return {"filmed": film_sha, "lane_tip": lane_tip, "src_commits_behind_tip": behind,
+            "freshness": "current" if behind == 0 else f"dated ({behind} src commits behind tip)"}
+
+
+def admissible(row: dict, require_artifacts: int = 0) -> bool:
+    """A fleet row is only quotable if it served its own artifact.
+
+    `require_artifacts` (added after the records worker's wave-2 post-mortem:
+    every leg passed served_assert and the artifact stage was broken anyway —
+    six legs, zero mp4s, identical encoder error): a row that must produce N
+    artifacts is not admissible with fewer, however clean its other fields.
+    The measurement gate passing on a row that produced nothing is rule 13's
+    failure aimed at the pipeline itself.
+    """
     sa = row.get("served_assert") or {}
-    return bool(sa.get("match")) and not row.get("error")
+    arts = row.get("artifacts") or []
+    return bool(sa.get("match")) and not row.get("error") and len(arts) >= require_artifacts
 
 
 def fmt_row(row: dict) -> str:

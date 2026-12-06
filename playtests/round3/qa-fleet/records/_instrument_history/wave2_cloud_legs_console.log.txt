@@ -1,0 +1,24 @@
+[fleet] qa3-rec-main-defias: start (src=/tmp/opencode/recbuild/main0b scenario=boot warm=wow-pt-warm-08007833a9)
+[fleet] qa3-rec-main-defias: WARM-booted from snapshot 'wow-pt-warm-08007833a9' id=bff1920f-16bd-426a-b985-3c8857648bb5
+[qa-fleet] [upload-dist] qa3-rec-main-defias: assets/index-BDOB9wiO.js (2 assets) remote sha[:16]=['0b8d4aaca3599393', '1b7de01817f644b1']
+[fleet] qa3-rec-main-defias: apt SKIPPED (warm image)
+[fleet] qa3-rec-mainfix-defias: start (src=/tmp/opencode/recbuild/mainfix scenario=boot warm=wow-pt-warm-08007833a9)
+[fleet] qa3-rec-mainfix-defias: WARM-booted from snapshot 'wow-pt-warm-08007833a9' id=a3802e0b-537e-4c4e-806f-1dbb61cd0a8e
+[fleet] qa3-rec-maintip-defias: start (src=/tmp/opencode/recbuild/maintip scenario=boot warm=wow-pt-warm-08007833a9)
+[fleet] qa3-rec-maintip-defias: WARM-booted from snapshot 'wow-pt-warm-08007833a9' id=96359c44-2638-4084-8618-0aef00de4106
+[qa-fleet] [upload-dist] qa3-rec-mainfix-defias: assets/index-D8m7LIZA.js (2 assets) remote sha[:16]=['5a5e8974f0b7e875', 'a4b6d82c75fe4b3a']
+[fleet] qa3-rec-mainfix-defias: apt SKIPPED (warm image)
+[qa-fleet] [upload-dist] qa3-rec-maintip-defias: assets/index-3vkoKcq8.js (2 assets) remote sha[:16]=['f0372b81398c42f1', '241e086760b585af']
+[fleet] qa3-rec-maintip-defias: apt SKIPPED (warm image)
+[download] /app/artifacts/telemetry.json -> /root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/main-defias/artifacts/telemetry.json (111505 bytes)
+[download] /app/artifacts/audio/defias.webm -> /root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/main-defias/artifacts/audio/defias.webm (236119 bytes)
+[download] /app/artifacts/beat_defias.json -> /root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/main-defias/artifacts/beat_defias.json (103623 bytes)
+[fleet] qa3-rec-main-defias: done ok=False verdict=FAIL dur=51.5s
+[download] /app/artifacts/telemetry.json -> /root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/maintip-defias/artifacts/telemetry.json (111478 bytes)
+[download] /app/artifacts/audio/defias.webm -> /root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/maintip-defias/artifacts/audio/defias.webm (310003 bytes)
+[download] /app/artifacts/beat_defias.json -> /root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/maintip-defias/artifacts/beat_defias.json (103596 bytes)
+[fleet] qa3-rec-maintip-defias: done ok=False verdict=FAIL dur=48.1s
+[download] /app/artifacts/telemetry.json -> /root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/mainfix-defias/artifacts/telemetry.json (118491 bytes)
+[download] /app/artifacts/audio/defias.webm -> /root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/mainfix-defias/artifacts/audio/defias.webm (266729 bytes)
+[download] /app/artifacts/beat_defias.json -> /root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/mainfix-defias/artifacts/beat_defias.json (110183 bytes)
+[fleet] qa3-rec-mainfix-defias: done ok=False verdict=FAIL dur=53.4s

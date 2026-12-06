@@ -20,6 +20,196 @@ fixes stay with owners.
    (`fleet.py`'s sweep + `_teardown_verified` already do this); **never delete a sandbox
    this lane did not create** — attribution lives in `QA_LEDGER` (`ledger.jsonl`).
 5. Sandbox names start `qa3-<owner>-` so inventory can be attributed by name too.
+   The ledger is **fleet-wide, not lane-local**: other lanes import this library, so
+   `preflight` counts every sandbox created through `qa_lib` by anyone — that is the correct
+   denominator for a fleet-wide cap (the cap protects the Daytona account, not one lane) —
+   and it reports `by_owner` so authorship is still readable.
+ 6. **Protocol versioning (Director ruling, 2026-12-06).** Every row written through
+    `QaFleetPipeline.execute()` carries `protocol = qa_lib.protocol_stamp()` (version, exact
+    browser args, `raf_unthrottle_flags`, boot class). Rows are comparable ONLY within one
+    `version`. If rAF-unthrottle flags are ever adopted, the version bumps and pre-flag rows
+    stay published but **marked incomparable — never quietly re-scored**. Control arms
+    (quarter-res canvas, `?nodress=…`) are separate ARMS inside the same version, never
+    blended into a build's score. Rows also carry `boot_class` (`warm`/`cold`, read from
+    `warm_snapshot` else apt≈0): a lifetime is only comparable within its boot class.
+ 7. **Merge contract for the lane owner.** After every `git merge`, run
+    `git grep -n "^<<<<<<<\|^>>>>>>>" HEAD` before pushing — a resolve-then-`git add -A`
+    once shipped conflict markers inside a committed `preflight.py`, and `tsc`/`vite build`
+    is green while `tools/` is broken, so the scan is mandatory.
+ 8. **Shared tooling freezes for a wave.** While a wave's `src` tarballs are being read
+    from `tools/daytona/qa_fleet/`, do not edit or re-sync that directory; sync between
+    waves only. (Found twice: the fps-instrument worker froze deliberately; my own
+    mid-stream resolve shipped markers.)
+ 9. **Stamp which GM seams a row touches.** Presentation can move between consumer and
+    event without the GM seam moving with it (`gm.damagePlayer` draws no `taken` number on
+    the combat lane's architecture because the number now hangs off the `combat.playerHit`
+    event that only `Enemy.ts` emits). A row that asserts on a number should therefore
+    declare its injury path in telemetry — the zones worker's `probe.player_injury_path =
+    "REAL mob melee only, never gm.damagePlayer"` is the model: it converts "no number"
+    from a possible harness artifact into a genuine signal.
+10. **`protocol_stamp()` is a base, not a cage — name your deviations, never fold them
+    in.** A lane may add sibling keys to the stamped dict (`capture_extra_args`,
+    `tier_policy: unlocked`, `player_injury_path`, measurement-rule fields like a census's
+    expected values + tolerance). The rule is only: a deviation from the canonical seven
+    args or the canonical measurement must be NAMED in the row, not silently mixed into
+    `browser_args`. Rows are then comparable within their named deviation class.
+    Ruling on capture extras (records' `--mute-audio`,
+    `--autoplay-policy=no-user-gesture-required`): allowed, listed separately — audio
+    cost at the Abbey pose is measured free (5.0→5.1 fps), but an fps row carrying them
+    must state the extras in its comparison. The records worker's escalation of this idea
+    is the real rule: protocol comparability ≠ measurement comparability, so the
+    MEASUREMENT rule travels in the row too. Every qa_fleet row now also carries
+    `env_inventory` — which env keys the runner handed the scenario (values
+    redacted except `QA_PROTOCOL_VERSION`), so silent defaulting is catchable by
+    the row itself; a scenario proves its own view by printing its own env.
+11. **Teleportation is a seam too — the rule splits by verdict type, not by driver.**
+    `__WOW_DEBUG__.teleport` cannot fire what a walk fires: aggro lines, zone triggers,
+    auto-accept on approach. A **pose verdict** (fps at a fixed pose, a projection at a
+    fixed position, a vertex census at a fixed camera) may teleport — the position is the
+    input, nothing en route is the evidence. A **trajectory verdict** (walkability,
+    aggro-range, approach triggers, anything claiming "a player walking there…") MUST walk
+    with held keys, and each row declares its class. This binds my own rows too:
+    `abbey_fps`'s `teleport(0,22)` is a pose verdict and clean; loot sweeps'
+    teleport-then-real-combat is a post-kill verdict and clean; the zones walk sweeps
+    walk. The records worker found this for their lane at the line level before the rule
+    existed — the rule only keeps the finding alive for whoever writes beat eleven.
+12. **Name rows so a leak can never squat; if it does, the ledger points at the id.**
+    Row names must be unique per attempt — suffix the driver rev or a counter
+    (`qa3-rec-<rev>-<leg>`), because Daytona names are unique and deletes are async, so a
+    re-shoot under a bare leg name collides with its own orphan. The records worker proved
+    the cost: four SIGTERM-orphaned sandboxes made four later rows UNMEASURABLE in 0.2 s.
+    On `DaytonaConflictError`, call `qa_lib.find_open_by_name(name)` — the unclosed ledger
+    create IS the pointer to the squatting id (read-only, always safe) — and
+    `qa_lib.reap_on_conflict(name, requester_owner)` to clear it, but only for YOUR OWN
+    leaked rows: it refuses foreign owners' rows, refuses anything younger than a 10-minute
+    grace (a live parallel sandbox is not a leak), never crashes when the sandbox is
+    already absent (closes the row as `absent-ledger-closed` instead), and every path is
+    returned, never swallowed.
+13. **An instrument must assert its EFFECT, not its authorship** — and, in the records
+    worker's tighter form (credited): **an assertion that cannot distinguish two states of
+    the world is not evidence.** `verify.faststart = /faststart/.test(enc.cmd)` proved a
+    flag was typed; reading moov-before-mdat out of `ffprobe -v trace` proves it worked
+    (tested both directions on synthetic clips). The same failure killed my P1-2
+    `hideOnLoad` suggestion (impossible mechanism), nearly killed the Defias census
+    (merged geometry + position window), and would have shipped an `audio: none (lane not
+    landed)` cell contradicted by an ffprobe of the file in the same row. Constructive
+    half, also theirs: **ancestry attribution** (anything under a named gear group is
+    gear) and a **positive control** (count all body vertices in the window whatever
+    their colour — 744 fixed / 852 broken — so a zero means "no bandana", not "the probe
+    reached nothing"). Superseded instruments should be re-filmed as executable artifacts
+    (`records/_instrument_history/`, named driver commit + fixed build + one command):
+    a lie that takes sixty seconds to re-run does not come back.
+14. **An AFTER row carries three cells, not one**: the sha it filmed, the lane tip
+    AT FILMING TIME, and the src-commit distance (`qa_lib.tip_distance`, one
+    `git rev-list --count A..B -- src/`). A row behind its tip is not wrong, it is
+    **dated**, and a dated row without a date reads as current — the records worker
+    found three of its ten legs silently certifying work three and nine src commits
+    stale. The `-- src/` filter is load-bearing: raw topology counts merge commits
+    main already has (camera lane: raw counts diverge, src distance is 0, the row
+    genuinely is current). (The retraction that came with this rule matters as
+    much as the rule: the "15 raw commits" first attached to the camera case was
+    INVENTED — a number describing the size of the commit bodies the author had
+    read, never measured. The measured triple is art 3 / atmo 9 / camera 0,
+    camera raw also 0, merge-base = tip = fully merged. Unmeasured numbers
+    reproduce through discussion faster than measured ones.)
+    My fps table survives this rule honestly (exact shas, "at pin time" in the wave
+    row) but two lane rows in it are now DATED — atmo 9 src behind, loot tip moved
+    `58cec99`→`322ca15` — and the register says so.
+15. **A row that asserts an outcome must prove its premise existed — and a row
+    whose premise failed is INCONCLUSIVE (harness), never NOT FIXED and never a
+    silent pass.** The records worker's §1 beat clicked a LIVING mob for years
+    and printed B38's exact signature ("2 silent corpse-clicks") while the game
+    was answering "You hit Kobold Vermin for 9." — a symptom read at the consumer
+    while the producer was never verified. The pattern that kills it: gate the
+    measured clicks behind `corpse_confirmed` (`found && alive === false` from
+    the game's own read), return a named blocker otherwise (`notes.verdict_blocker`),
+    and have the runner force `ok=false` on an otherwise-green encode. Audited
+    against my own zones fleet before adopting: `loot_sweep.cjs` is premise-safe
+    structurally — kills confirm `alive === false` (with a DISCLOSED `gm.killAll`
+    fallback logged in `assist[]`), corpses are selected only from the game's own
+    dead-list with `found && pos && !vanished`, and the row SKIPS
+    (`no readable corpse after killAll`) rather than clicking at hope.
+16. **The runner is disposable; the sandbox is the unit of durability** (three
+    confirmed victims of host-killed runners, 2026-12-06: zones ×2, fps-instrument
+    ×1 — SIGKILL, no traceback, zombie PPid 1). Design every wave so runner death
+    is recovery, not loss: scenarios detached inside the sandbox writing
+    `scenario.exit` + artifacts, served-bundle assertion re-derivable from the
+    live sandbox, and a recovery path that downloads, deletes in `finally`, and
+    attributes its own ledger rows. The fps-instrument recovery — runner died
+    mid-poll, both sandboxes and scenarios intact, no recreate needed — is the
+    template. Wave runners themselves run as MANAGED background jobs, staged
+    (≈4 tars/stage), preflighted per stage.
+
+17. **A lane head must survive the reader's scan before it reaches the reader's
+    eyes** (Director ruling, 2026-12-06): his merge protocol runs
+    `git grep -lE '^(<<<<<<<|>>>>>>>|=======$)'` over tracked `src/` + `tools/`
+    as a step BEFORE tsc, and a head carrying markers is returned UNREAD. My
+    ordered-before-staging scan (rule 7) is the producer-side twin. No CI
+    framework this round — the gate surface is tsc+build+smoke+claims+marker-scan,
+    and "a CI service would be another unverified claim about checking"; a
+    `tools/merge_gate.cjs` is earned by two more marker recurrences, not
+    speculatively. This lane ran the Director's exact check on its pushed head
+    immediately: clean in src/+tools/, clean in docs/playtests, and zero bare
+    `=======` lines in tracked markdown (the pattern's one false-positive
+    hazard, pre-cleared rather than discovered).
+
+18. **A settle test must watch camYaw, or it is not a settle test** (ccaf owner,
+    2026-12-06, `8252693`): "player XZ stable + camera height stable" said
+    settled while the camera was still swinging 0.4-0.5 s — and a probe that
+    measures during that window prints TWO TRUE NUMBERS AT TWO CAMERA STATES
+    and one false conclusion (their x=56-vs-head-on-screen "gap" was the
+    instrument, not the game: the clamp is a pure per-frame projection, and
+    reads taken inside one synchronous turn show the number riding the head
+    with an 11-24 px glyph-jitter residual). Every settle-before-measure beat
+    in this fleet — centre-mode pixel read-backs, pose pairs, anchor arms —
+    must include yaw stability in its settle condition, or stamp the
+    measurement as within-turn. The general form: a settle test's predicate
+    must cover every degree of freedom the measurement reads; XZ + height
+    covers position, and yaw is the third axis the projector eats.
+
+19. **A single red run on a slow sandbox convicts nobody** (Director rule E,
+    adopted as fleet law 2026-12-06): the vineyards lane went 79/85/85/87
+    across FOUR identical-code runs at 2.5-8 fps sandbox speed, and a
+    `?noland=1` ablation showed the same rows red with the packs REMOVED —
+    the 'landmark defects' were the clock. Before any blame travels: an
+    ablation pair (feature on/off, same host conditions) or a quiet-sandbox
+    re-run. The Director applies it to merge decisions the same way; a
+    single-run failure quoted into a verdict is this fleet's most expensive
+    possible typo.
+
+20. **An off-arm must read back its OFF STATE — output silence is
+    not proof the flag parsed** (ccaf owner's self-catch, 2026-12-06,
+    `192d8cd`): their five-arm seam matrix concatenated a SECOND `?` into
+    the query string (`'?nosave=1&tier=low' + '?juice=off'`), so every
+    'off' arm silently RAN THE ON CODE and all five arms reported identical
+    — nearly filed as 'the seams are independent', a false pass manufactured
+    by string concatenation in their own driver. What caught it: the matrix
+    read the LAYER STATE (`juiceOn`) as a direct page read, not just the
+    behavioral output, and an off arm printing juiceOn=true is impossible.
+    Fleet law: every A/B arm stamps the flag-state readback beside the
+    behavior it justifies (`juiceOn false ONLY where ?juice=off is named` is
+    the shape that survived), and query strings are built by joining params
+    with one `?` and `&` — never by appending `?...` to an existing URL.
+    Same family as my floaters_seen UNREADABLE-by-design proof: an
+    instrument reports what its arms WERE, not only what they did.
+
+21. **After any revert, ancestry LIES — answer 'did X land?' with a
+    content grep, never `--is-ancestor`** (final-capture worker, 2026-12-06):
+    the Director's revert `c2dfc7e` removed the briefly-landed combat merge's
+    CONTENT while git history keeps the merge commit — so at the reverted
+    tip, `merge-base --is-ancestor d0ded94 main` reads YES while `git grep
+    combatText` over src reads ZERO. A lane answering 'is my fix in main?'
+    with ancestry right now says YES to a tree that ships nothing. The
+    canonical post-revert check names the feature's DEFINING SYMBOL and
+    greps the tip (the worker's own method: `__feel`/`combatText` = 0,
+    `loitableCorpses` = 0, `interiorArmLimit` present). Same family as rule
+    14's raw-vs-src counts: topology is not content, and a revert makes the
+    divergence SILENT — no conflict, no marker, no error, just a YES that
+    ships nothing. The ccaf owner's upgrade (credited): grep the SERVED
+    bundle, then confirm at RUNTIME (`window.__feel` counters read in the
+    artifact that actually booted) — "the only merge truth that survives a
+    landed-then-reverted merge is a content grep", and bytes+booted is the
+    form that also survives a stale cache.
 
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 

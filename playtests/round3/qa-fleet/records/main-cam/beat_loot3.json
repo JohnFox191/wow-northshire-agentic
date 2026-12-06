@@ -1,0 +1,346 @@
+{
+  "beat": "loot3",
+  "build": "f658ba7",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "out": {
+    "feature": "§1 B38 corpse-loot click reliability (3 attempts, one take)",
+    "prep": {
+      "mob": {
+        "found": true,
+        "alive": 41,
+        "id": "kobold_laborer_28",
+        "kind": "kobold_laborer",
+        "name": "Kobold Laborer",
+        "level": 4,
+        "hp": 135,
+        "x": 10.4,
+        "z": -123.2,
+        "dist": 2.4
+      },
+      "targeted": {
+        "id": "kobold_laborer_22",
+        "name": "Kobold Laborer",
+        "hp": 135
+      }
+    },
+    "audio_capture": {
+      "tap": {
+        "taps": 1,
+        "stream": true,
+        "tracks": 1,
+        "ctx_states": [
+          "running"
+        ],
+        "sample_rates": [
+          44100
+        ],
+        "mirrored_node_classes": [
+          "DynamicsCompressorNode"
+        ],
+        "meters_only": 0,
+        "err": null,
+        "media_recorder": true
+      },
+      "recorder_start": {
+        "ok": true,
+        "mime": "audio/webm;codecs=opus"
+      },
+      "sync_offset_ms": -302,
+      "recorder_stop": {
+        "ok": true,
+        "bytes": 234958,
+        "mime": "audio/webm;codecs=opus",
+        "record_s": 18.3,
+        "file": "audio/loot3.webm"
+      }
+    },
+    "pad_s": 0,
+    "audio_level_at_end": {
+      "rms": 0.05265,
+      "peak": 0.13721
+    },
+    "audio_build": {
+      "present": true,
+      "debug_state": {
+        "enabled": true,
+        "muted": false,
+        "ctx": "running",
+        "bars": 27,
+        "music": 0.55,
+        "beds": true,
+        "headless": false,
+        "reverb": true,
+        "ring": true,
+        "pending": 0,
+        "gains": {
+          "master": 0.9,
+          "music": 0.55,
+          "amb": 0.3,
+          "sfx": 0.9
+        },
+        "lastCue": "error",
+        "cues": {
+          "boot": 1,
+          "error": 8
+        }
+      }
+    },
+    "notes": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "off": 14.1,
+          "corpse": {
+            "found": true,
+            "alive": true,
+            "x": 5.1,
+            "z": -120.1,
+            "hp": 135,
+            "screen": {
+              "x": 465,
+              "y": 1058,
+              "inFront": true
+            }
+          },
+          "click": {
+            "x": 465,
+            "y": 1058,
+            "in_front": true,
+            "in_bounds": false,
+            "via": "mobById.heightAt-projected"
+          },
+          "in_bounds": false,
+          "window_opened": false,
+          "tiles": null,
+          "window": null,
+          "chat_new_lines": [],
+          "silent_drop": false,
+          "said_empty": false
+        },
+        {
+          "attempt": 2,
+          "off": 15.09,
+          "corpse": {
+            "found": true,
+            "alive": true,
+            "x": 5.6,
+            "z": -120.4,
+            "hp": 135,
+            "screen": {
+              "x": 481,
+              "y": 1063,
+              "inFront": true
+            }
+          },
+          "click": {
+            "x": 481,
+            "y": 1063,
+            "in_front": true,
+            "in_bounds": false,
+            "via": "mobById.heightAt-projected"
+          },
+          "in_bounds": false,
+          "window_opened": false,
+          "tiles": null,
+          "window": null,
+          "chat_new_lines": [],
+          "silent_drop": false,
+          "said_empty": false
+        },
+        {
+          "attempt": 3,
+          "off": 16.29,
+          "corpse": {
+            "found": true,
+            "alive": true,
+            "x": 6.2,
+            "z": -120.9,
+            "hp": 135,
+            "screen": {
+              "x": 503,
+              "y": 1066,
+              "inFront": true
+            }
+          },
+          "click": {
+            "x": 503,
+            "y": 1066,
+            "in_front": true,
+            "in_bounds": false,
+            "via": "mobById.heightAt-projected"
+          },
+          "in_bounds": false,
+          "window_opened": false,
+          "tiles": null,
+          "window": null,
+          "chat_new_lines": [],
+          "silent_drop": false,
+          "said_empty": false
+        }
+      ],
+      "kill": {
+        "via": "real auto-attack/heroic-strike input (no gm.killAll)",
+        "target_id": "kobold_laborer_22",
+        "died": false,
+        "wall_s": 14.1,
+        "damage_dealt_start": 0,
+        "damage_dealt_end": 0,
+        "real_damage_applied": false,
+        "last_mob_read": {
+          "found": true,
+          "alive": true,
+          "x": 5.1,
+          "z": -120.1,
+          "hp": 135,
+          "screen": {
+            "x": 465,
+            "y": 1058,
+            "inFront": true
+          }
+        },
+        "kills_stat": 0
+      },
+      "loot_tell": {
+        "after_kill": {
+          "seam_present": false,
+          "seam_ids": null,
+          "glimmer_count": 0,
+          "additive_basic_meshes": 25,
+          "additive_colors": {
+            "#ffc069": 24,
+            "#ffffff": 1
+          },
+          "glimmers": [],
+          "err": null
+        },
+        "before_first_click": null,
+        "after_first_loot": null,
+        "seam_present": false,
+        "glimmer_count_fresh_corpse": 0,
+        "glimmer_count_after_emptying": null,
+        "tell_removed_when_looted": false,
+        "expectation": "LootSystem (fix-loot-quests-mine 2733e37/9b07896): one OctahedronGeometry(1,0) mesh per unlooted corpse within 16 m, MeshBasicMaterial 0xffe08a transparent opacity 0.9 AdditiveBlending depthWrite false; LootSystem.loitableCorpses() is the seam",
+        "rule": "§1 is FIXED when a fresh corpse has a glimmer the camera can see (glimmer_count > 0 with a projected screen position) AND emptying it removes that tell, with every in-bounds click answered. A build with no seam and no glimmers is the BEFORE state: clickable-or-not with no visual tell, which is what the backlog complained about."
+      },
+      "control_e_key": {
+        "route": "KeyE → Combat.interactNearest",
+        "visible": false,
+        "window": {
+          "present": true,
+          "visible": false,
+          "items": [],
+          "tiles": 0,
+          "chat_tail": [
+            "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+            "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+            "A Threat Within — speak with Deputy Willem at the gate.",
+            "Not enough Rage"
+          ],
+          "said_empty": false,
+          "bag_count": 0,
+          "money": 0
+        }
+      },
+      "summary": {
+        "attempts_total": 3,
+        "in_bounds_attempts": 0,
+        "windows_opened": 0,
+        "silent_dropped_clicks": 0,
+        "said_empty_count": 0,
+        "first_attempt_opened": false,
+        "all_attempts_accounted_for": false,
+        "all_three_consecutive_opens": false,
+        "note": "closeLoot() marks the mob looted, so attempts after a successful open are EXPECTED to answer Empty. — read first_attempt_opened plus silent_dropped_clicks for the reliability claim"
+      }
+    },
+    "marks": {
+      "start": 10.09,
+      "end": 18.29,
+      "still": 15.09
+    },
+    "raf_stalls": [],
+    "audio_level_final": {
+      "rms": 0.0581,
+      "peak": 0.13721
+    },
+    "capture": {
+      "frames": 104,
+      "fps_capture": 5.8,
+      "fps_capture_raw": 5.76,
+      "fps_basis": "cdp_frame_timestamps",
+      "capture_s": 17.9
+    },
+    "window": {
+      "start": 10.09,
+      "end": 18.29,
+      "note": null
+    },
+    "encode": {
+      "ok": true,
+      "video_path": "/app/artifacts/loot3.mp4",
+      "video_bytes": 163276,
+      "crf": 28,
+      "fps": 5.8,
+      "ss": 10.09,
+      "target_duration_s": 8.2,
+      "audio_track": "loot3.webm",
+      "audio_offset_applied_s": -0.302,
+      "audio": "muxed aac from loot3.webm",
+      "attempts": [
+        {
+          "crf": 28,
+          "bytes": 163276
+        }
+      ],
+      "cmd": "ffmpeg -hide_banner -loglevel error -y -framerate 5.8 -i frames/frame_%04d.jpg -itsoffset -0.302 -i \"/app/artifacts/audio/loot3.webm\" -ss 10.09 -t 8.20 -map 0:v -map 1:a -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest -movflags +faststart \"/app/artifacts/loot3.mp4\""
+    },
+    "verify": {
+      "duration_s": 7.79,
+      "size_bytes": 163276,
+      "codec": "h264",
+      "pix_fmt": "yuv420p",
+      "width": 1280,
+      "height": 720,
+      "streams": 2,
+      "audio_streams": 1,
+      "faststart": true
+    },
+    "ok": true,
+    "audio_stream": {
+      "codec_name": "aac",
+      "sample_rate": "48000",
+      "channels": 2,
+      "channel_layout": "stereo",
+      "bit_rate_bps": 75332,
+      "duration_s": 7.79
+    },
+    "audio_level": {
+      "ok": true,
+      "mean_db": -22.5,
+      "max_db": -7.9,
+      "silent_carrier": false
+    },
+    "audio": "present (aac 48000 Hz 2ch, mean -22.5 dB / max -7.9 dB, muxed from loot3.webm)",
+    "sheet": {
+      "ok": true,
+      "contact_sheet_path": "/app/artifacts/loot3_sheet.jpg",
+      "contact_sheet_bytes": 159990,
+      "quality_step": null,
+      "tool": "montage",
+      "tiles": 8,
+      "font": "DejaVu-Sans",
+      "titled": true
+    },
+    "still": {
+      "ok": true,
+      "still_path": "/app/artifacts/loot3_still.jpg",
+      "still_bytes": 92376,
+      "still_at_s": 5,
+      "width": 1280,
+      "height": 720,
+      "over_1_5mb": false
+    },
+    "frames_retained": false,
+    "beat_wall_s": 26.7
+  }
+}

@@ -165,6 +165,9 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
   const vine = lam('vineLeaf', { map: mats.grape.map ?? null, alphaTest: 0.35, side: THREE.DoubleSide, color: 0xe4ecd4, emissive: 0x2e411f });
   const vineCluster = lam('vineCluster', { map: mats.grape.map ?? null, alphaTest: 0.32, side: THREE.DoubleSide, color: 0xd8c0a8, emissive: 0x301c12 });
   {
+    // GROUNDING (round 3 floating-prop audit): the vine card grows UP from its origin (geo y
+    // 0..1.32), so the old y + 0.99 left all 200 vine plants hovering a full metre over the soil
+    // — a leaf mass on no stems. They now stand on the soil and reach up to the mid wire (0.95 m).
     const cross = crossCard(1.45, 1.32);
     const nCan = ROWS * 40;
     const canopy = new THREE.InstancedMesh(cross, vine, nCan);
@@ -179,7 +182,7 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
         const sc = 0.85 + Math.sin(i * 1.7 + r) * 0.18;
         ee.set(-0.12, yaw + Math.sin(i * 0.7) * 0.1, 0);
         qq.setFromEuler(ee);
-        mm.compose(vv.set(x, y + 0.99, z), qq, new THREE.Vector3(sc, sc, sc));
+        mm.compose(vv.set(x, y + 0.08, z), qq, new THREE.Vector3(sc, sc, sc));
         canopy.setMatrixAt(ci, mm);
         col.setHex(i % 10 < 3 ? PAL.canopySun : i % 10 < 8 ? PAL.canopy : PAL.oliveDeep);
         canopy.setColorAt(ci, col);
@@ -358,11 +361,15 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
   cf.rotation.x = -Math.PI / 2.6;
   ctx.registerFlicker(mats.glowWarm, 0.85, 0.25, 6.5);
   g.add(cf);
+  // GROUNDING (round 3): the fire ring and the bedroll used the SHACK's single ground sample, so
+  // on the slope east of the door the eight stones hovered up to 0.70 m and the bedroll 0.38 m
+  // above the surface the player walks. Each now takes the ground under its own position.
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    k.sphereT(mats.atlas, 'rock', 0.3, { p: [sh.x - 3.2 + Math.cos(a) * 1.05, sy + 0.08, sh.z + 3.4 + Math.sin(a) * 1.05], s: [1, 0.7, 1] }, 6, 4, 1.4, 0.9);
+    const rx = sh.x - 3.2 + Math.cos(a) * 1.05, rz = sh.z + 3.4 + Math.sin(a) * 1.05;
+    k.sphereT(mats.atlas, 'rock', 0.3, { p: [rx, groundHeight(rx, rz) + 0.13, rz], s: [1, 0.7, 1] }, 6, 4, 1.4, 0.9);
   }
-  k.cylT(mats.hay, 'plaster', 0.34, 0.34, 1.7, 7, { p: [sh.x - 1.2, sy + 0.32, sh.z + 4.6], r: [0, 0.7, Math.PI / 2] }, 1.3, 0.9);
+  k.cylT(mats.hay, 'plaster', 0.34, 0.34, 1.7, 7, { p: [sh.x - 1.2, groundHeight(sh.x - 1.2, sh.z + 4.6) + 0.3, sh.z + 4.6], r: [0, 0.7, Math.PI / 2] }, 1.3, 0.9);
   const chest = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.85, 0.9), lam('chest', { map: mats.plank.map ?? null, color: 0x7a5a33 }));
   chest.position.set(sh.x + 0.6, sy + 0.42, sh.z + 4.2);
   chest.rotation.y = 0.8;
