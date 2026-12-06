@@ -1,102 +1,152 @@
 [
-  {
-    "name": "qa3-rec-before-cam",
-    "src": "/tmp/opencode/recbuild/before",
-    "sha": "f181f65",
-    "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
-    "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/before-cam",
-    "budget": "40m",
-    "scenario_timeout": 1500,
-    "env": { "REC_BEATS": "sign,parapet,notice", "REC_DRIVER_SHA": "e1053ef", "REC_LABEL": "BEFORE §2 sign slam, §2 wall walkway, §6 notice routing (f181f65, pre fix-camera-collision-ui)" }
-  },
-  {
-    "name": "qa3-rec-main-cam",
-    "src": "/tmp/opencode/recbuild/main",
-    "sha": "f658ba7",
-    "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
-    "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/main-cam",
-    "budget": "45m",
-    "scenario_timeout": 1700,
-    "env": { "REC_BEATS": "sign,parapet,mine,loot3,notice", "REC_DRIVER_SHA": "e1053ef", "REC_LABEL": "AFTER for §2 sign + §2 parapet + §6 notice (fix-camera-collision-ui merged); BEFORE for §2 Echo Ridge mine + §1 loot reliability" }
-  },
-  {
-    "name": "qa3-rec-mine-after",
-    "src": "/tmp/opencode/recbuild/mine",
-    "sha": "746313f",
-    "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
-    "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/mine-after",
-    "budget": "30m",
-    "scenario_timeout": 1200,
-    "env": { "REC_BEATS": "mine", "REC_DRIVER_SHA": "e1053ef", "REC_LABEL": "AFTER §2 Echo Ridge walkability (mine-walk-r3 746313f)" }
-  },
-  {
-    "name": "qa3-rec-atmo-after",
-    "src": "/tmp/opencode/recbuild/atmo",
-    "sha": "fc1326a",
-    "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
-    "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/atmo-after",
-    "budget": "30m",
-    "scenario_timeout": 1200,
-    "env": { "REC_BEATS": "water", "REC_DRIVER_SHA": "e1053ef", "REC_LABEL": "AFTER §5 water + lighting (world-atmosphere-water fc1326a)" }
-  },
-  {
-    "name": "qa3-rec-main-visual",
-    "src": "/tmp/opencode/recbuild/main",
-    "sha": "f658ba7",
-    "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
-    "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/main-visual",
-    "budget": "45m",
-    "scenario_timeout": 1700,
-    "env": { "REC_BEATS": "quest,water,interior,silhouette", "REC_DRIVER_SHA": "e1053ef", "REC_LABEL": "BEFORE legs for §3 quest flow, §4 silhouettes, §5 water, §5 interior" }
-  },
-  {
-    "name": "qa3-rec-chars-after",
-    "src": "/tmp/opencode/recbuild/chars",
-    "sha": "3cdbeec",
-    "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
-    "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/chars-after",
-    "budget": "30m",
-    "scenario_timeout": 1200,
-    "env": { "REC_BEATS": "silhouette", "REC_DRIVER_SHA": "e1053ef", "REC_LABEL": "AFTER §4 silhouettes (art-forma-characters 3cdbeec; merged into main at d0adb46)" }
-  },
-  {
-    "name": "qa3-rec-interior-after",
-    "src": "/tmp/opencode/recbuild/interior",
-    "sha": "29a638a",
-    "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
-    "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/interior-after",
-    "budget": "30m",
-    "scenario_timeout": 1200,
-    "env": { "REC_BEATS": "interior", "REC_DRIVER_SHA": "e1053ef", "REC_LABEL": "AFTER §5 Abbey interior (abbey-interior-kit 29a638a)" }
-  },
-  {
-    "name": "qa3-rec-main-defias",
-    "src": "/tmp/opencode/recbuild/main0b",
-    "sha": "0bb2929",
-    "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
-    "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/main-defias",
-    "budget": "30m",
-    "scenario_timeout": 1200,
-    "env": { "REC_BEATS": "defias", "REC_DRIVER_SHA": "e1053ef", "REC_LABEL": "BEFORE record of the main-side double-headwear P1 on the shipping tree 0bb2929 (lane art-forma-characters, status NOT FIXED)" }
-  },
-  {
-    "name": "qa3-rec-mainfix-defias",
-    "src": "/tmp/opencode/recbuild/mainfix",
-    "sha": "fe021b4",
-    "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
-    "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/mainfix-defias",
-    "budget": "30m",
-    "scenario_timeout": 1200,
-    "env": { "REC_BEATS": "defias", "REC_DRIVER_SHA": "e1053ef", "REC_LABEL": "AFTER record at fe021b4 (P1-2 closed at the builder in abd1a97): same beat, same tier, matching angles; status FIXED on main" }
-  },
-  {
-    "name": "qa3-rec-maintip-defias",
-    "src": "/tmp/opencode/recbuild/maintip",
-    "sha": "16bbb15",
-    "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
-    "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/maintip-defias",
-    "budget": "30m",
-    "scenario_timeout": 1200,
-    "env": { "REC_BEATS": "defias", "REC_DRIVER_SHA": "e1053ef", "REC_LABEL": "AFTER record at the current tip 16bbb15 (>= fe021b4), the tree that also carries the audio lane: this is the row that has to show a real master-bus track" }
+ {
+  "name": "qa3-rec-before-cam",
+  "src": "/tmp/opencode/recbuild/before",
+  "sha": "f181f65",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/before-cam",
+  "budget": "40m",
+  "scenario_timeout": 1500,
+  "env": {
+   "REC_BEATS": "sign,parapet,notice",
+   "REC_DRIVER_SHA": "d3bed12",
+   "REC_LABEL": "BEFORE \u00a72 sign slam, \u00a72 wall walkway, \u00a76 notice routing (f181f65, pre fix-camera-collision-ui)",
+   "REC_BOOT_CLASS": "warm"
   }
+ },
+ {
+  "name": "qa3-rec-main-cam",
+  "src": "/tmp/opencode/recbuild/main",
+  "sha": "f658ba7",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/main-cam",
+  "budget": "45m",
+  "scenario_timeout": 1700,
+  "env": {
+   "REC_BEATS": "sign,parapet,mine,loot3,notice",
+   "REC_DRIVER_SHA": "d3bed12",
+   "REC_LABEL": "AFTER for \u00a72 sign + \u00a72 parapet + \u00a76 notice (fix-camera-collision-ui merged); BEFORE for \u00a72 Echo Ridge mine + \u00a71 loot reliability",
+   "REC_BOOT_CLASS": "warm"
+  }
+ },
+ {
+  "name": "qa3-rec-mine-after",
+  "src": "/tmp/opencode/recbuild/mine",
+  "sha": "746313f",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/mine-after",
+  "budget": "30m",
+  "scenario_timeout": 1200,
+  "env": {
+   "REC_BEATS": "mine",
+   "REC_DRIVER_SHA": "d3bed12",
+   "REC_LABEL": "AFTER \u00a72 Echo Ridge walkability (mine-walk-r3 746313f)",
+   "REC_BOOT_CLASS": "warm"
+  }
+ },
+ {
+  "name": "qa3-rec-atmo-after",
+  "src": "/tmp/opencode/recbuild/atmo",
+  "sha": "fc1326a",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/atmo-after",
+  "budget": "30m",
+  "scenario_timeout": 1200,
+  "env": {
+   "REC_BEATS": "water",
+   "REC_DRIVER_SHA": "d3bed12",
+   "REC_LABEL": "AFTER \u00a75 water + lighting (world-atmosphere-water fc1326a)",
+   "REC_BOOT_CLASS": "warm"
+  }
+ },
+ {
+  "name": "qa3-rec-main-visual",
+  "src": "/tmp/opencode/recbuild/main",
+  "sha": "f658ba7",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/main-visual",
+  "budget": "45m",
+  "scenario_timeout": 1700,
+  "env": {
+   "REC_BEATS": "quest,water,interior,silhouette",
+   "REC_DRIVER_SHA": "d3bed12",
+   "REC_LABEL": "BEFORE legs for \u00a73 quest flow, \u00a74 silhouettes, \u00a75 water, \u00a75 interior",
+   "REC_BOOT_CLASS": "warm"
+  }
+ },
+ {
+  "name": "qa3-rec-chars-after",
+  "src": "/tmp/opencode/recbuild/chars",
+  "sha": "3cdbeec",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/chars-after",
+  "budget": "30m",
+  "scenario_timeout": 1200,
+  "env": {
+   "REC_BEATS": "silhouette",
+   "REC_DRIVER_SHA": "d3bed12",
+   "REC_LABEL": "AFTER \u00a74 silhouettes (art-forma-characters 3cdbeec; merged into main at d0adb46)",
+   "REC_BOOT_CLASS": "warm"
+  }
+ },
+ {
+  "name": "qa3-rec-interior-after",
+  "src": "/tmp/opencode/recbuild/interior",
+  "sha": "29a638a",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/interior-after",
+  "budget": "30m",
+  "scenario_timeout": 1200,
+  "env": {
+   "REC_BEATS": "interior",
+   "REC_DRIVER_SHA": "d3bed12",
+   "REC_LABEL": "AFTER \u00a75 Abbey interior (abbey-interior-kit 29a638a)",
+   "REC_BOOT_CLASS": "warm"
+  }
+ },
+ {
+  "name": "qa3-rec-main-defias",
+  "src": "/tmp/opencode/recbuild/main0b",
+  "sha": "0bb2929",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/main-defias",
+  "budget": "30m",
+  "scenario_timeout": 1200,
+  "env": {
+   "REC_BEATS": "defias",
+   "REC_DRIVER_SHA": "d3bed12",
+   "REC_LABEL": "BEFORE record of the main-side double-headwear P1 on the shipping tree 0bb2929 (lane art-forma-characters, status NOT FIXED)",
+   "REC_BOOT_CLASS": "warm"
+  }
+ },
+ {
+  "name": "qa3-rec-mainfix-defias",
+  "src": "/tmp/opencode/recbuild/mainfix",
+  "sha": "fe021b4",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/mainfix-defias",
+  "budget": "30m",
+  "scenario_timeout": 1200,
+  "env": {
+   "REC_BEATS": "defias",
+   "REC_DRIVER_SHA": "d3bed12",
+   "REC_LABEL": "AFTER record at fe021b4 (P1-2 closed at the builder in abd1a97): same beat, same tier, matching angles; status FIXED on main",
+   "REC_BOOT_CLASS": "warm"
+  }
+ },
+ {
+  "name": "qa3-rec-maintip-defias",
+  "src": "/tmp/opencode/recbuild/maintip",
+  "sha": "16bbb15",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/maintip-defias",
+  "budget": "30m",
+  "scenario_timeout": 1200,
+  "env": {
+   "REC_BEATS": "defias",
+   "REC_DRIVER_SHA": "d3bed12",
+   "REC_LABEL": "AFTER record at the current tip 16bbb15 (>= fe021b4), the tree that also carries the audio lane: this is the row that has to show a real master-bus track",
+   "REC_BOOT_CLASS": "warm"
+  }
+ }
 ]
