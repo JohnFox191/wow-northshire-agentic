@@ -228,3 +228,24 @@ its URL as `...?nosave=1&tier=low` + `?juice=off`, a second `?` in the query str
 parsed and all five arms reported `juiceOn: true`. The fix is `c.replace('?', '&')`; the table above
 is the re-run. An A/B whose "off" arm silently ran the "on" code is exactly the false pass the pool
 class of bugs is made of.
+
+## Crit beat and the hitstop zero: what is live, and why one counter stays 0 here
+
+`driver_crit_beat.cjs` on `index-C3rKbZDl.js` (stamp `9849dc2`), onekobold, a non-crit then a crit
+through `enemies.damage(...)` — the same entry a player swing uses, no faked bus:
+
+| counter | before | after a non-crit + a crit |
+|---|---|---|
+| `__feel.crits` | 0 | **1** |
+| `__feel.popups` | 0 | **2** |
+| `__feel.punches` | 0 | **1** (a crit punches, a plain hit does not) |
+| crit glyph colour | — | `24 : rgb(255, 209, 0)` = `--gold-bright`, read from computed style |
+| `__feel.hitStops` | 0 | 0 |
+
+`hitStops` staying 0 is the seam working, not a dead seam: `Game.requestHitStop` **refuses to start
+when the frame is already long** (`src/core/Game.ts:337`), and this host's frames during that probe
+were 37 ms, 1598 ms, 16 ms, 18 ms, 256 ms. A freeze inserted into a 1.6 s frame is a hitch, not a
+beat, so the guard declines it. The juice child independently traced the same refusal at runtime and
+called it correct. On a real GPU the guard passes and the same emit lands; the counter being 0 on
+SwiftShader is disclosed rather than presented as a pass, and it is the reason the lane does not
+claim hitstop as measured evidence — the punch, the gold crit, and the number are what is measured.
