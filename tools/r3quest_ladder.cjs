@@ -1,0 +1,191 @@
+#!/usr/bin/env node
+/**
+ * r3quest_ladder.cjs — the quest-flow pacing table, measured out of the shipped build.
+ *
+ * docs/QA_ROUND3_FEEDBACK.md §3 complains the chain forces "~11-12 aimless kills before quest 2
+ * exists". That is a claim about numbers, so it gets a table of numbers, read from the game's own
+ * QuestSystem at each level rather than computed by hand from the data file:
+ *
+ *   level      : raised with __WOW_DEBUG__.gm.xp(), i.e. the real CombatSystem.addXp path, so the
+ *                XP curve and the level-up chain are the shipped ones, not a number I typed in.
+ *   prereqs    : satisfied by writing the QuestSystem's OWN state map to 'done' and letting its own
+ *                recompute() run. That is a poke, and it is labelled one in the artifact: it exists
+ *                so the LEVEL gate is measured on its own, instead of being tangled with whether this
+ *                particular run happened to finish 8 bandanas. Real prerequisite behaviour is the
+ *                real-click evidence in quest_gate_*.json (A Threat Within turned in at L1 with mouse
+ *                clicks unlocks Kobold Camp Cleanup at L1).
+ *   what opens  : which quests the system marks 'available', which NPC carries a marker, and the offer
+ *                rows a player would actually read in each dialogue (opened by clicking the NPC).
+ *
+ *   node tools/r3quest_ladder.cjs --port=4433 [--out=playtests/round3/fix-loot-quests-mine]
+ */
+const path = require('path');
+const { execSync } = require('child_process');
+const { chromium } = require('/usr/local/lib/node_modules/playwright-core');
+
+const argv = {};
+for (const s of process.argv.slice(2)) { const m = s.match(/^--([^=]+)(?:=(.*))?$/); if (m) argv[m[1]] = m[2] === undefined ? true : m[2]; }
+const ROOT = execSync('git rev-parse --show-toplevel', { encoding: 'utf8' }).trim();
+const PORT = Number(argv.port || 4433);
+const URL = argv.url || `http://127.0.0.1:${PORT}/`;
+const OUT = path.resolve(ROOT, argv.out || 'playtests/round3/fix-loot-quests-mine');
+const SHA = argv.sha || execSync('git rev-parse --short HEAD', { cwd: ROOT, encoding: 'utf8' }).trim();
+const TOP_LEVEL = Number(argv.top || 6);
+const log = (...a) => console.log('[r3ladder]', ...a);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const hostLoad = () => require('os').loadavg().map((n) => +n.toFixed(1));
+
+const CLEANUP = [];
+process.on('exit', () => { for (const k of CLEANUP) { try { k(); } catch { /* gone */ } } });
+
+function serve() {
+  const child = spawn_(`npm run preview -- --host 127.0.0.1 --port ${PORT} --strictPort`);
+  return { child };
+}
+function spawn_(cmd) {
+  const { spawn } = require('child_process');
+  const c = spawn(cmd, { cwd: ROOT, shell: true, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  CLEANUP.push(() => { try { process.kill(-c.pid, 'SIGKILL'); } catch { /* gone */ } });
+  return c;
+}
+
+const READ_STATE = () => {
+  // the shipped debug seam: level/xp from CombatSystem, quest status + NPC markers from QuestSystem
+  const st = window.__WOW_DEBUG__.state();
+  return {
+    level: st.level, xp: st.xp, xpNext: st.xpNext,
+    markers: (st.markers || []).map((m) => `${m.kind[0]}:${m.npcId}`),
+    quests: (st.quests || []).map((q) => ({ internal: q.internal, title: q.title, status: q.status })),
+  };
+};
+
+/**
+ * Ask the shipped QuestSystem whether ONE quest is available right now, with every OTHER quest
+ * reported done through the system's own state map, so a prerequisite never masks the level gate.
+ * Everything here is the game's code: states is its own Map, recompute() is its own method, and the
+ * answer comes back through the same debug seam a playtest reads (state().quests[].status).
+ */
+const PROBE = ({ done, q }) => {
+  const qs = window.__game.quests;
+  if (!qs || !qs.states) return { error: 'no-quest-system' };
+  qs.states.clear();
+  for (const id of done) qs.states.set(id, 'done');
+  if (typeof qs.recompute === 'function') qs.recompute();
+  const st = window.__WOW_DEBUG__.state();
+  const row = (st.quests || []).find((x) => x.internal === q);
+  return { status: row ? row.status : 'not-listed', level: st.level,
+    markers: (st.markers || []).map((m) => `${m.kind[0]}:${m.npcId}`) };
+};
+
+(async () => {
+  log('host load at start:', JSON.stringify(hostLoad()));
+  serve();
+  let bundle = null;
+  for (let i = 0; i < 40; i++) {
+    const html = await (await fetch(URL)).text().catch(() => '');
+    const m = html.match(/assets\/index-[^"]+\.js/);
+    if (m) { bundle = m[0]; break; }
+    await sleep(1500);
+  }
+  if (!bundle) throw new Error('no preview server on ' + PORT);
+  const distHtml = require('fs').readFileSync(path.join(ROOT, 'dist', 'index.html'), 'utf8');
+  if (!distHtml.includes(bundle)) throw new Error(`served ${bundle} is not this worktree's dist`);
+  log('serving MY artifact:', bundle);
+
+  const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', headless: true,
+    args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+  CLEANUP.push(() => { const p = browser.process(); if (p) p.kill('SIGKILL'); });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const consoleErrors = [];
+  page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 200)); });
+  page.on('pageerror', (e) => consoleErrors.push('pageerror: ' + String(e).slice(0, 200)));
+
+  await page.goto(URL + '?nosave=1', { waitUntil: 'load', timeout: 90000 });
+  await page.waitForSelector('.boot-go', { timeout: 60000 });
+  await (await page.$('.boot-go')).click();
+  await page.waitForFunction(() => window.__game && window.__game.scene, null, { timeout: 60000 });
+  const pageBuild = await page.evaluate(() => (window.__northshire && window.__northshire.build) || null);
+  if (pageBuild !== SHA) throw new Error(`page build ${pageBuild} != ${SHA}`);
+  log('phase=play, build', pageBuild);
+
+  // FIRST, before any XP is granted: the state a fresh Level 1 character is actually in
+  const freshState = await page.evaluate(READ_STATE);
+  const freshRow = {
+    level: freshState.level, xp: freshState.xp, xpNext: freshState.xpNext,
+    available: freshState.quests.filter((q) => q.status === 'available').map((q) => q.internal),
+    availableTitles: freshState.quests.filter((q) => q.status === 'available').map((q) => q.title),
+    markers: freshState.markers,
+  };
+  log(`L1 as shipped: available=[${freshRow.available.join(', ')}] markers=[${freshRow.markers.join(' ')}]`);
+
+  // The level numbers themselves are read from the shipped data file (labelled as read-from-source,
+  // not measured); what IS measured is which quest the running QuestSystem marks available at each
+  // real level, and which NPC carries a marker.
+  const src = require('fs').readFileSync(path.join(ROOT, 'src', 'data', 'quests.ts'), 'utf8');
+  // one block per quest entry, fields read individually so a comment in the middle cannot shift a
+  // capture group into the wrong field
+  const ALL = src.split(/\n  \{\n/).filter((b) => /internal: '/.test(b)).map((b) => {
+    const g = (re) => (b.match(re) || [])[1];
+    const internal = g(/internal: '([a-z_]+)'/);
+    if (!internal) return null;
+    const req = g(/requiresLevel: (\d+)/);
+    return {
+      internal,
+      title: g(/title: '([^']*)'/),
+      minLevel: Number(g(/minLevel: (\d+)/)),
+      giver: g(/giver: '([a-z_]+)'/),
+      turnIn: g(/turnIn: '([a-z_]+)'/),
+      requires: (g(/requires: \[([^\]]*)\]/) || '').split(',').map((x) => x.trim().replace(/'/g, '')).filter(Boolean),
+      requiresLevel: req ? +req : null,
+    };
+  }).filter(Boolean);
+  log('data read from src/data/quests.ts:', ALL.length, 'quests');
+
+  const rows = [];
+  const levelFirstOpen = {};
+  for (const d of ALL) {
+    let opensAt = null;
+    const perLevel = [];
+    for (let want = 1; want <= TOP_LEVEL && opensAt === null; want++) {
+      // the real XP path: grant until the game itself reports the level we want
+      for (let guard = 0; guard < 14; guard++) {
+        const lvl = await page.evaluate(() => window.__WOW_DEBUG__.state().level);
+        if (lvl >= want) break;
+        await page.evaluate(() => window.__WOW_DEBUG__.gm.xp(700));
+        await sleep(450);
+      }
+      const done = ALL.map((x) => x.internal).filter((id) => id !== d.internal);
+      const r = await page.evaluate(PROBE, { done, q: d.internal });
+      const lvl = await page.evaluate(() => window.__WOW_DEBUG__.state().level);
+      perLevel.push({ level: lvl, status: r.status, markers: r.markers });
+      if (r.status === 'available') opensAt = lvl;
+      if (r.error) { log(`  ${d.internal}: ${r.error}`); break; }
+    }
+    levelFirstOpen[d.internal] = opensAt;
+    rows.push({ internal: d.internal, title: d.title, giver: d.giver, turnIn: d.turnIn,
+      minLevel: d.minLevel, requiresLevel: d.requiresLevel, requires: d.requires,
+      measuredOpensAtLevel: opensAt, perLevel });
+    log(`${d.internal.padEnd(24)} data(min ${d.minLevel}/req ${d.requiresLevel}, prereq ${d.requires.join('+') || '-'})` +
+      ` -> MEASURED available from L${opensAt === null ? '> ' + TOP_LEVEL : opensAt}`);
+  }
+
+  const rec = { label: 'quest_ladder', servedBundle: bundle.split('/').pop(), pageBuild, checkoutSha: SHA,
+    url: URL, at: new Date().toISOString(), hostLoadAtStart: hostLoad(), hostLoadAtEnd: hostLoad(),
+    method: { level: '__WOW_DEBUG__.gm.xp -> CombatSystem.addXp (real XP curve)',
+      prereqs: "QuestSystem.states.set(id,'done') + QuestSystem.recompute() — a labelled poke so the "
+        + 'LEVEL gate is measured alone; real prerequisite behaviour is quest_gate_*.json, which turns '
+        + 'A Threat Within in with mouse clicks at L1 and sees Kobold Camp Cleanup unlock at L1',
+      read: 'QuestSystem.states + QuestSystem.markerList() read back from the running system' },
+    defsReadFromSource: ALL, rows, levelFirstOpen, freshAtLevel1: freshRow,
+    method_note: 'levelFirstOpen is measured: for each quest, every OTHER quest is reported done '
+      + 'through QuestSystem.states and QuestSystem.recompute() runs, so the level gate is read on its '
+      + 'own; the answer comes from QuestSystem status via __WOW_DEBUG__.state().',
+    consoleErrors };
+  require('fs').mkdirSync(OUT, { recursive: true });
+  const file = path.join(OUT, 'quest_ladder.json');
+  require('fs').writeFileSync(file, JSON.stringify(rec, null, 2) + '\n');
+  log('wrote', path.relative(ROOT, file));
+  await browser.close();
+  process.exit(consoleErrors.length ? 1 : 0);
+})().catch((e) => { console.error('FAILED:', e.message); process.exit(2); });
