@@ -43,6 +43,14 @@ export interface Mob extends MobHandle {
 
 const CORPSE_SECONDS = 25;
 const ATTACK_RANGE = 2.2;
+/**
+ * P1 spacing: how much room to leave beyond `aggro + ATTACK_RANGE` when separating sight-aggro spawns.
+ * 7 m is not arbitrary: a thug wanders at 1.2 m/s (stats.wanderSpeed), so 5 s of idle wandering before a
+ * pull is spotted covers 6 m of drift, and the player is knocked/moved mid-pull. The threshold the lore
+ * lane quotes as their acceptance oracle is therefore: same-kind, non-pack neighbours must sit no closer
+ * than stats.aggro + 2.2 + 7 (defias_thug: 9 + 2.2 + 7 = 18.2 m), measured on live spawn positions.
+ */
+const SPAWN_CLEARANCE_MARGIN = 7;
 
 /**
  * EnemySystem — bestiary spawns + Classic AI FSM (plan §5, lore §6).
@@ -67,6 +75,10 @@ export class EnemySystem implements System {
    * rather than a second estimate kept somewhere else. Surfaced on the debug snapshot for every QA sweep.
    */
   spawnNudged = 0;
+  /** how many spawns had to be slid for spacing -- mob/mob clearance or off a quest interactable */
+  spawnSeparated = 0;
+  /** how many could NOT be separated legally -- the harness row asserts this is 0 */
+  spawnCrowded = 0;
   private scene = new THREE.Group();
   private nextId = 1;
   /** up to 3 kobold candle lights (plan §1 light budget) */
@@ -118,6 +130,99 @@ export class EnemySystem implements System {
    * exists to free. Same-volume instead: a mine mob slides onto the mine floor beside it, an outdoor mob
    * stays outdoors, and nothing is ever teleported out of a building through a wall.
    */
+  /**
+   * P1 (spawns.ts:38, assigned) — no spawn lattice may park sight-aggro mobs inside each other's eye shot.
+   *
+   * The mechanism, because the data comment got it wrong once already: `assistRadius: 0` and no `packId`
+   * do NOT make a camp pullable one at a time. `stats.aggro` is aggro-ON-SIGHT, tested per mob against
+   * the player's own position, so a neighbour standing within `aggro` of where the player has to be to
+   * swing (ATTACK_RANGE) joins any fight with no link of any kind. For `defias_thug` that radius is 9 m,
+   * so the chain threshold is 11.2 m while the old `count: 5, radius: 15` lattice produced neighbours
+   * 6.5–8.1 m apart.
+   *
+   * Two deliberate exclusions. A `packId` is a DESIGNED group — Garrick and his companion are supposed
+   * to stand together, and separating them would be me editing someone else's intent with a formula — so
+   * packs are exempt. And kinds with `aggro: 0` (the kobold vermin: they only engage what they are told
+   * to, proven in docs/GAMEPLAY_AUDIT.md 11i) cannot chain by geometry at all, so they are left alone
+   * rather than shuffled for a hazard they do not have.
+   *
+   * When no legal separated point exists inside 16 m the mob stays where it is and `spawnCrowded`
+   * increments: a placement the world could not honour has to be visible, not smoothed over.
+   */
+  private clearanceFrom(spot: { x: number; z: number }, def: SpawnDef, stats: MobStats): { x: number; z: number } {
+    const w = this.game.world;
+    if (!w) return spot;
+    // A mob may not be PARKED on a quest interactable either, and that rule is for every kind: Milly's
+    // harvest crates sit in the same vineyard as the Defias camp, and a thug standing in the apron wins
+    // the hover raycast there (measured with tools/qa/spawn_band_audit.cjs: the tooltip at a crate's own
+    // projected pixel read "Defias Thug Level 4 ... Attacks on sight" instead of "Harvest Crate / Open
+    // Crate"). Note what this does NOT claim: E-harvest is distance-based (Combat.interactNearest asks
+    // nearestCrate(x, z, 3.4)) and quest-gated (Loot.ts:132-138), so a mob cannot block the objective --
+    // the exposure is the tooltip and the click affordance. Placement-time separation reduces the overlap
+    // at spawn and after every respawn; wander drift is a behaviour change this lane will not make while
+    // the Enemy seam is shared with combat-feel (the H-10b precedent), and the probe above is its
+    // acceptance oracle whenever it is made.
+    const crateClear = this.awayFromInteractables(spot);
+    if (def.packId || !(stats.aggro > 0)) return crateClear;
+    const required = stats.aggro + ATTACK_RANGE + SPAWN_CLEARANCE_MARGIN;
+    const tooClose = (x: number, z: number) => this.mobs.some((m) =>
+      m.alive && m.kind === def.kind && !m.def.packId
+      && Math.hypot(m.pos.x - x, m.pos.z - z) < required);
+    const free = this.awayFromInteractables(spot);
+    if (!tooClose(free.x, free.z)) return free;
+    const indoors = w.isIndoors(spot.x, spot.z);
+    for (let r = 2; r <= 16; r += 1.5) {
+      for (let k = 0; k < 20; k++) {
+        const a = (k / 20) * Math.PI * 2 + r * 0.7;          // spiral, so rings do not share angles
+        const nx = spot.x + Math.cos(a) * r, nz = spot.z + Math.sin(a) * r;
+        if (!w.isWalkable(nx, nz) || w.inRiver(nx, nz)) continue;
+        if (w.isIndoors(nx, nz) !== indoors) continue;        // same-volume rule as walkableNear
+        if (tooClose(nx, nz)) continue;
+        this.spawnSeparated++;
+        return { x: nx, z: nz };
+      }
+    }
+    this.spawnCrowded++;
+    return spot;
+  }
+
+  /**
+   * Slides a spawn off a quest interactable (a harvest crate) if it landed on one. 2.5 m: the shipped
+   * harvest range is 3.4 m, so a mob at 2.5 m or more is no longer the nearest thing to the player's
+   * click, and the crate's own hover pixel is its own.
+   */
+  private awayFromInteractables(spot: { x: number; z: number }): { x: number; z: number } {
+    // LIMIT, stated because an inert guard is worse than none: main.ts constructs EnemySystem (line 55)
+    // BEFORE LootSystem (line 57) and the crate list is built from scene geometry inside LootSystem's own
+    // constructor, so during the BOOT placement pass this sees no crates and returns untouched -- the rule
+    // binds from the first RESPAWN onward. Whether boot placement actually parks anything in an apron is
+    // therefore answered by measurement (tools/qa/spawn_band_audit.cjs samples crate distances at rest,
+    // before the probe moves the player), not by the existence of this code. Making it bind at boot needs
+    // either loot constructed first or the crate table handed to Enemy -- both are a main.ts change, which
+    // is outside this lane's fence, so it is reported rather than done.
+    const crates = (this.game.loot && (this.game.loot as unknown as { crates?: { pos: { x: number; z: number }; taken: boolean }[] }).crates)
+      || (RT.loot && (RT.loot as unknown as { crates?: { pos: { x: number; z: number }; taken: boolean }[] }).crates);
+    if (!crates || !crates.length) return spot;
+    const onOne = (x: number, z: number) => crates.some((c) => !c.taken && Math.hypot(c.pos.x - x, c.pos.z - z) < 2.5);
+    if (!onOne(spot.x, spot.z)) return spot;
+    const w = this.game.world;
+    if (!w) return spot;
+    const indoors = w.isIndoors(spot.x, spot.z);
+    for (let r = 1; r <= 8; r += 1) {
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2 + r * 0.7;
+        const nx = spot.x + Math.cos(a) * r, nz = spot.z + Math.sin(a) * r;
+        if (!w.isWalkable(nx, nz) || w.inRiver(nx, nz)) continue;
+        if (w.isIndoors(nx, nz) !== indoors) continue;
+        if (onOne(nx, nz)) continue;
+        this.spawnSeparated++;
+        return { x: nx, z: nz };
+      }
+    }
+    this.spawnCrowded++;            // same honesty rule as the spacing guard: report what it could not fix
+    return spot;
+  }
+
   private walkableNear(x: number, z: number): { x: number; z: number } {
     const w = this.game.world;
     if (!w || w.isWalkable(x, z)) return { x, z };
@@ -147,7 +252,8 @@ export class EnemySystem implements System {
 
     // One validated point fixes all three, because pos, home and wander are all clones of this transform
     // (lines 108-117) - and respawn walks a mob back to `home`, so the guard covers respawns for free.
-    const spot = this.walkableNear(hx, hz);
+    // one validated, separated point fixes all three, because pos/home/wander clone this transform
+    const spot = this.clearanceFrom(this.walkableNear(hx, hz), def, stats);
     rig.root.position.set(spot.x, this.ground(spot.x, spot.z), spot.z);
     rig.root.rotation.y = Math.random() * Math.PI * 2;
     const id = `${def.kind}_${this.nextId++}`;
