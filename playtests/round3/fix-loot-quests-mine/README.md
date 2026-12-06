@@ -41,6 +41,8 @@ measures anything (bundle named from the served HTML + sha256 against its own `d
 | `corpse_clicks_before_main.json` | first pre-fix attempt, before the fair-setup rework | main | — | dated, superseded |
 | `archive_{before_fair,after}_54f8c2e.json` | the same sweeps one commit earlier | `54f8c2e` | — | dated, kept for the delta |
 | `quest_gate_before.json` / `quest_gate_after.json` | the B premise, both arms | `9c9f845` / `1858597` | — | measured, identical verdicts |
+| `quest_ladder_L1_L5.json` | the level gate measured alone: one climb, every quest probed at every rung; all twelve open at `requiresLevel - 1`, Kobold Camp Cleanup at **L1**, nothing above L4 | `1858597` | 27.9 | measured (S4) |
+| `quest_ladder_firstattempt_VOID.json` | the quest-outer/level-inner version: 8 of 12 rows are one probe printed as a threshold - kept, void, named | `1858597` | 27-30 | measured, void (S7.11) |
 | `mine/walk_{before,after,after_merged}.json` + 3 `.mp4` (< 1.7 MB each) | C: traced walk, mouth geometry, 9/9 assertions | see file | 37 | measured |
 | `fps_ab5/census_{A,B}_r{1,2}.json` | the mechanism: which lights are VISIBLE per pose, at fixed pixels | `54f8c2e` / `1858597` | per row | measured |
 | `fps_ab5/crossing_{A_pre_gate,B_gated}.json` | the gate's one-time recompile hitch while actually walking | `54f8c2e` / `1858597` | 42.3 / 36.8 | measured |
@@ -52,14 +54,15 @@ measures anything (bundle named from the served HTML + sha256 against its own `d
 | `click_tap_lane.json` | the router tapped from inside: is the press clean, did it reach `handleClicks`, what did the handler's own pick return, what answered | `1858597` | 27-30 | measured (§3.8) |
 | `reach_probe_settled_lane.json` | the settle law firing: 4 of 12 rows refused as `camera-still-easing` rather than scored | `1858597` | 25-34 | measured (§3.8) |
 | `reach_probe_{before,after}.json` | which distance still resolves a corpse with the **click** seam, and which one speaks `You are too far away.` | `1858597` / `e638cd8` | — | **PENDING** (queued) |
-| `fps_ab6/candle_ab.json` | the paired candle A/B at the boot pose (both conditions pinned in one session) | `1858597` | — | **PENDING** (queued) |
+| `fps_ab6/candle_ab.json` | the paired candle A/B: 3 flames pinned ON vs OFF in one session at one pose, three pairs, equal pixels, equal draws | `1858597` | 30-38 | measured (§9 cost paragraph) |
 | `fps_ab6/census_before.json` | what the ungated build compiles at the scored pose: 4 visible point lights at the Abbey (0 lanterns, 3 candles, 1 gold phantom), 8 at the yard; Abbey median 83.3 ms twice; churn 0 flips / 3 swaps in 8 s | `1858597` | 31–36 | measured |
-| `fps_ab6/census_after.json` | the same census with the candle gate installed | `e638cd8` | — | **PENDING** (queued) |
-| `fps_ab6/churn_{before,after}.json` | the strobe test at 18 / 44 / 60 m | `1858597` / `e638cd8` | — | **PENDING** (queued) |
+| `fps_ab6/census_after.json` | the same census with the candle gate installed: Abbey 4 -> 1 visible point lights, draws 415 -> 414, yard and chamber unchanged at 8 | `e638cd8` | 24-27 | measured (S9) |
+| `fps_ab6/churn_{before,after}.json` | boundary strobe at 18/44/60 m: no visible-state flips on either arm - but the sampling took 2 grabs for an "8 s at 100 ms" run, so the printed 0.12/s is not a rate | `1858597` / `e638cd8` | 24-31 | measured, rate void (S7.9, S9) |
 | `candle_percept/{manifest,rmse}_before.json` | a curve whose x-axis drifted — **discarded**, kept and printed in §9 | `1858597` | 29–37 | measured, disbelieved |
 | `candle_percept/{manifest,rmse}_before_v2.json` | the converged curve: x-axis honest (20.01/30/40/46/60 m), 8 m refused itself — and it REFUTES 46 m as a perceptibility number, RMSE 14.6 at "46 m" vs 3.6 at 30 m | `1858597` | 29-34 | measured, but no floor (§9) |
 | `candle_percept/{manifest,rmse}_after_v2.json` | the same curve on the gated arm | `e638cd8` | — | **PENDING** (running) |
-| `candle_percept/{manifest,rmse}_before_v3.json` | the curve WITH a control: on/on/off per distance, so signal can be divided by flicker-plus-camera, plus the fraction of the crop that changed | `1858597` | — | **PENDING** (running) |
+| `candle_percept/{manifest,rmse}_before_v3.json` | the curve WITHOUT a floor (the third shot was photographed then overwritten by the pair-key bug) - signal + changed-fraction, no ratio | `1858597` | 28-39 | measured, floor void (S7.12) |
+| `candle_percept/{manifest,rmse}_before_v4.json` | the curve WITH a floor: on / on-again / off per distance, so signal divides by flicker-plus-camera and the ceiling is chosen from the data | `1858597` | - | **PENDING** (running) |
 | `corpse_clicks_main_merged.json` | the trio/brackets prophecy on merged bytes | `faf182a` | — | **PENDING** (queued) |
 | `fps_ab3/` | — | — | — | **DEAD**, all six rows, see §6 |
 | `fps_ab/` | an earlier two-arm frame pair | `58cec99`-era | 82–101 | **DATED**, see §6 |
@@ -249,10 +252,49 @@ true`, and `Investigate Echo Ridge` gated at level 3 — which is the *correct* 
 reason the "grind wall" premise does not survive contact with the game.
 
 `tools/r3quest_ladder.cjs` is the thing I built instead of the refuted level edit: it asks
-`QuestSystem` one quest at a time, with the others forced `done` through the system's own state map,
-and reports the level at which each becomes available. Re-running as `quest_ladder` (PENDING) after
-two instrument failures of mine — a temporal-dead-zone crash, and a poll whose `.catch` protected
-`.text()` and not the `fetch()` it was supposed to survive.
+`QuestSystem` one quest at a time with the others forced `done` through the system's own state map, so
+the **level** gate is read on its own, and reports the level at which each becomes available.
+`quest_ladder_L1_L5.json` (artifact `1858597`, host load 27.9, console 0):
+
+| quest | data says `minLevel`/`requiresLevel` | **measured** available from |
+|---|---|---|
+| A Threat Within | 1 / — | **L1** |
+| Kobold Camp Cleanup | 2 / 2 | **L1** |
+| Eagan Peltskinners | 2 / 2 | **L1** |
+| Wolves across the Border | 2 / 2 | **L1** |
+| Investigate Echo Ridge | 3 / 3 | **L2** |
+| Brotherhood of Thieves | 4 / 4 | **L3** |
+| Milly Osworth | 4 / 3 | **L3** |
+| Milly's Harvest | 4 / 4 | **L3** |
+| Grape Manifest | 4 / 4 | **L3** |
+| Skirmish at Echo Ridge | 5 / 5 | **L4** |
+| Bounty: Garrick Padfoot | 5 / 5 | **L4** |
+| Report to Goldshire | 5 / 5 | **L4** |
+
+Two readings, and neither is the premise. First: **every quest in the valley opens one level BELOW its
+`requiresLevel`** — twelve for twelve, no exceptions — which is `meetsGate`'s deliberate
+`questLevel − 1`, not an accident, and it is why nothing here can be a grind wall: the ladder is strictly
+easier than the data suggests. Second: where `minLevel` and `requiresLevel` disagree (Milly Osworth,
+4 / 3) the measured answer follows `requiresLevel`, so `minLevel` is decoration and anyone tuning
+difficulty by it is tuning the wrong field.
+
+Why the gate run and the ladder can both be right: `r3quest_gate.cjs` plays a real character with real
+prerequisites and sees `Investigate Echo Ridge` **gated until L3**, while the ladder forces the
+prerequisites `done` and sees it at **L2**. The difference is the prerequisite chain, which is the point
+of measuring them separately — the ladder prices the level gate alone, the gate run prices what a player
+actually experiences.
+
+The ladder took three attempts and the third is the first one that measures anything. Failure one was a
+temporal-dead-zone crash; failure two a poll whose `.catch` protected `.text()` and not the `fetch()` it
+was meant to survive; failure three is the instructive one and it is kept as
+`quest_ladder_firstattempt_VOID.json`: the loop was **quest-outer, level-inner**, and XP only goes up, so
+by the fifth quest the hero was already standing on the level the fourth had climbed to. Eight of its
+twelve rows contain a single `perLevel` entry printed as "available from L4" — not a threshold but the
+absence of a test, and the tell was sitting in the artifact the whole time (one probe row for a quest the
+loop claimed to have searched). The fix is structural, not a patch: **climb the level once and ask every
+unopened quest at each rung**, which costs the same probes and actually descends. The rewritten run prints
+`tested at [1,2,3,4]` per quest so a row can never again hide a missing test.
+
 
 ## 5. C — the mine, and the light cost the ticket never named
 
@@ -332,7 +374,7 @@ Things in this folder that do not mean what a reader might assume. Naming them i
 
 ## 7. Bugs found by running the instrument, not by reading it
 
-Eleven in one night, which is the argument for the instruments existing — and every one of them was invisible
+Thirteen in one night, which is the argument for the instruments existing — and every one of them was invisible
 to reading, including two in files I had already read twice.
 
 1. `r3quest_gate.cjs` — `let results_loadAtStart` declared below its first use: a temporal-dead-zone
@@ -375,7 +417,17 @@ to reading, including two in files I had already read twice.
     `pick(nx, ny)`, and presses with a real `page.mouse.click` — the same lesson the ladder's `gm.xp`
     taught an hour earlier, learned twice, so it is written down as a rule: enumerate the seam from the
     page before writing a tool against it.
-11. `r3light_census.cjs` — the churn row's log line printed `load=undefined` while the JSON row carried
+11. `r3quest_ladder.cjs` — **a loop that could not descend.** Quest-outer, level-inner, with XP that only
+    goes up: by the fifth quest the hero was already at the level the fourth quest had climbed to, so eight
+    of twelve rows reported "available from L4" from a single probe — a missing test printed as a
+    threshold, kept as `quest_ladder_firstattempt_VOID.json`. Fixed structurally (climb once, ask every
+    unopened quest at each rung, print `tested at [...]` per row). Same family as the drift and the
+    clipped crop: an instrument that looks like it measured something.
+12. `r3candle_percept.cjs` — the third (same-state control) shot was **photographed and thrown away**: the
+    pair was keyed off the boolean instead of the tag, so the second ON overwrote the first file, no `on_b`
+    key ever existed, and every row of the curve printed `floor —`. Control shots existed on disk while the
+    manifest denied them.
+13. `r3light_census.cjs` — the churn row's log line printed `load=undefined` while the JSON row carried
    the loadavg: same shape, `churn.loadAtRow` instead of the pushed row's field. Both of these are the
    same lesson twice: a log line is not an artifact, and only the JSON can be trusted to be quoted.
 
@@ -419,7 +471,27 @@ load-26 host, which is this renderer's baseline and not this lane's delta.
   500 ms and a frustum test would flip a light every time a player orbits with a kobold near the frame
   edge — a gate that ships a strobe to save milliseconds is the failure mode being avoided.
 
-  **What is measured so far** (`fps_ab6/census_before.json`, the ungated artifact `1858597`, 0.279 Mpix
+  **The cost, priced by a paired instrument** (`fps_ab6/candle_ab.json`, one session, boot pose, hero at
+  (-12, 52), nearest candle-holding kobold **91.7 m** away — the pool was lighting kobolds more than twice
+  the ceiling from the hero, which is the gate's whole justification in one number). Both conditions are
+  pinned inside a single `requestAnimationFrame` loop so the frames being timed are frames in which the
+  condition is provably true, alternating ON/OFF, three pairs:
+
+  | pair | ON median | OFF median | Δ (ON − OFF) | candles visible | draws | Mpix |
+  |---|---|---|---|---|---|---|
+  | 1 (cold) | 102.8 ms | 85.8 ms | **+17.0** | 3 vs 0 | 415 vs 415 | 0.279 vs 0.279 |
+  | 2 (cold) | 96.0 ms | 77.2 ms | **+18.8** | 3 vs 0 | 415 vs 415 | 0.279 vs 0.279 |
+  | 3 (warm) | 62.6 ms | 61.1 ms | **+1.5** | 3 vs 0 | 415 vs 415 | 0.279 vs 0.279 |
+
+  Mean +12.4 ms, **spread 17.3 ms — larger than the mean** — and the shape is the finding: the two early
+  pairs cost ~18 ms while the third, minutes later in the same page, costs 1.5 ms, and every median falls
+  monotonically across the session (102.8 → 62.6 ON, 85.8 → 61.1 OFF) at constant pixels and constant draw
+  calls. So on this renderer three compiled point flames are expensive **while the pipeline is cold** and
+  nearly free once it is warm, and the citable sentence is a range with its shape attached: *between
+  +1.5 ms and +19 ms per frame at the boot pose, front-loaded, mechanism identical in all three pairs.*
+  Averaging the two regimes into one number would be inventing a quantity that was never measured.
+
+  **What else is measured** (`fps_ab6/census_before.json`, the ungated artifact `1858597`, 0.279 Mpix
   every row): the Abbey compiles **4 visible point lights — 0 mine lanterns, 3 kobold candles, 1 gold
   phantom** — so the lantern gate holds and the candles are the remaining cost at the scored pose; the
   mine yard and the chamber compile 8. The Abbey's median was **83.3 ms on the first pass and 83.3 ms

@@ -1,0 +1,83 @@
+{
+ "manifest": "manifest_before_v3.json",
+ "label": "before_v3",
+ "servedBundle": "assets/index-IdBvV_YL.js",
+ "pageBuild": "1858597",
+ "metrics": "RMSE scaled to 0-255 and AE(-fuzz 2%) pixel count over 260x260 crops; floor = same-state pair; rule: ratio >= 3 AND changed fraction >= 0.001",
+ "rows": [
+  {
+   "intendedM": 8,
+   "err": "distance-would-not-converge"
+  },
+  {
+   "intendedM": 20,
+   "actualM": null,
+   "signalRmse_0_255": 1.695,
+   "signalChangedPx": 456,
+   "signal": {
+    "on": "candle_before_v3_20m_on_b.jpg",
+    "off": "candle_before_v3_20m_off.jpg"
+   },
+   "signalChangedFraction": 0.006746,
+   "controlMissing": "no same-state pair: this row has no floor, so its RMSE cannot be called perceptible or imperceptible \u2014 the flicker is unmeasured here",
+   "resolvableAboveNoise": null
+  },
+  {
+   "intendedM": 30,
+   "actualM": null,
+   "signalRmse_0_255": 0.258,
+   "signalChangedPx": 0,
+   "signal": {
+    "on": "candle_before_v3_30m_on_b.jpg",
+    "off": "candle_before_v3_30m_off.jpg"
+   },
+   "signalChangedFraction": 0.0,
+   "controlMissing": "no same-state pair: this row has no floor, so its RMSE cannot be called perceptible or imperceptible \u2014 the flicker is unmeasured here",
+   "resolvableAboveNoise": null
+  },
+  {
+   "intendedM": 40,
+   "actualM": null,
+   "signalRmse_0_255": 12.955,
+   "signalChangedPx": 2745,
+   "signal": {
+    "on": "candle_before_v3_40m_on_b.jpg",
+    "off": "candle_before_v3_40m_off.jpg"
+   },
+   "signalChangedFraction": 0.040607,
+   "controlMissing": "no same-state pair: this row has no floor, so its RMSE cannot be called perceptible or imperceptible \u2014 the flicker is unmeasured here",
+   "resolvableAboveNoise": null
+  },
+  {
+   "intendedM": 46,
+   "actualM": null,
+   "signalRmse_0_255": 12.439,
+   "signalChangedPx": 6327,
+   "signal": {
+    "on": "candle_before_v3_46m_on_b.jpg",
+    "off": "candle_before_v3_46m_off.jpg"
+   },
+   "signalChangedFraction": 0.093595,
+   "controlMissing": "no same-state pair: this row has no floor, so its RMSE cannot be called perceptible or imperceptible \u2014 the flicker is unmeasured here",
+   "resolvableAboveNoise": null
+  },
+  {
+   "intendedM": 60,
+   "actualM": null,
+   "signalRmse_0_255": 12.122,
+   "signalChangedPx": 5737,
+   "signal": {
+    "on": "candle_before_v3_60m_on_b.jpg",
+    "off": "candle_before_v3_60m_off.jpg"
+   },
+   "signalChangedFraction": 0.084867,
+   "controlMissing": "no same-state pair: this row has no floor, so its RMSE cannot be called perceptible or imperceptible \u2014 the flicker is unmeasured here",
+   "resolvableAboveNoise": null
+  }
+ ],
+ "hostLoad": [
+  39.1,
+  31.93,
+  31.91
+ ]
+}

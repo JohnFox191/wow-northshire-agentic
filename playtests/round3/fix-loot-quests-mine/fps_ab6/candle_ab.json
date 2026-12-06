@@ -1,0 +1,210 @@
+{
+ "label": "ungated",
+ "url": "http://127.0.0.1:4600/",
+ "requestedSha": "1858597",
+ "windows": 6,
+ "secondsPerWindow": 8,
+ "hostLoadAtStart": [
+  30.18,
+  29.51,
+  31.18
+ ],
+ "rows": [
+  {
+   "window": 0,
+   "condition": "candles_pinned_ON",
+   "median_ms": 102.8,
+   "p95_ms": 133.5,
+   "max_ms": 367.6,
+   "frames": 73,
+   "windowMs": 8018,
+   "visibleCandles": 3,
+   "visiblePointLights": 4,
+   "totalPointLights": 8,
+   "draws": 415,
+   "tris": 137968,
+   "mpix": 0.279,
+   "loadAtRow": [
+    33.43,
+    30.25,
+    31.38
+   ]
+  },
+  {
+   "window": 1,
+   "condition": "candles_pinned_OFF",
+   "median_ms": 85.8,
+   "p95_ms": 162.7,
+   "max_ms": 290,
+   "frames": 72,
+   "windowMs": 8041,
+   "visibleCandles": 0,
+   "visiblePointLights": 1,
+   "totalPointLights": 8,
+   "draws": 415,
+   "tris": 137968,
+   "mpix": 0.279,
+   "loadAtRow": [
+    35.98,
+    30.9,
+    31.58
+   ]
+  },
+  {
+   "window": 2,
+   "condition": "candles_pinned_ON",
+   "median_ms": 96,
+   "p95_ms": 120.2,
+   "max_ms": 140.9,
+   "frames": 82,
+   "windowMs": 8056,
+   "visibleCandles": 3,
+   "visiblePointLights": 4,
+   "totalPointLights": 8,
+   "draws": 415,
+   "tris": 137968,
+   "mpix": 0.279,
+   "loadAtRow": [
+    38.24,
+    31.64,
+    31.81
+   ]
+  },
+  {
+   "window": 3,
+   "condition": "candles_pinned_OFF",
+   "median_ms": 77.2,
+   "p95_ms": 97.3,
+   "max_ms": 123.5,
+   "frames": 102,
+   "windowMs": 8051,
+   "visibleCandles": 0,
+   "visiblePointLights": 1,
+   "totalPointLights": 8,
+   "draws": 415,
+   "tris": 137968,
+   "mpix": 0.279,
+   "loadAtRow": [
+    38.21,
+    31.87,
+    31.89
+   ]
+  },
+  {
+   "window": 4,
+   "condition": "candles_pinned_ON",
+   "median_ms": 62.6,
+   "p95_ms": 74.9,
+   "max_ms": 103.3,
+   "frames": 128,
+   "windowMs": 8022,
+   "visibleCandles": 3,
+   "visiblePointLights": 4,
+   "totalPointLights": 8,
+   "draws": 415,
+   "tris": 137968,
+   "mpix": 0.279,
+   "loadAtRow": [
+    36.06,
+    31.62,
+    31.81
+   ]
+  },
+  {
+   "window": 5,
+   "condition": "candles_pinned_OFF",
+   "median_ms": 61.1,
+   "p95_ms": 75.6,
+   "max_ms": 110.1,
+   "frames": 130,
+   "windowMs": 8030,
+   "visibleCandles": 0,
+   "visiblePointLights": 1,
+   "totalPointLights": 8,
+   "draws": 415,
+   "tris": 137968,
+   "mpix": 0.279,
+   "loadAtRow": [
+    35.02,
+    31.55,
+    31.78
+   ]
+  }
+ ],
+ "servedBundle": "assets/index-IdBvV_YL.js",
+ "bundleBytesMatch": true,
+ "pageBuild": "1858597",
+ "pose": {
+  "hero": [
+   -12,
+   52
+  ],
+  "nearestCandleHolder": 91.7,
+  "visiblePointLights": 4,
+  "totalPointLights": 8,
+  "visibleCandles": 3
+ },
+ "pairs": [
+  {
+   "pair": 1,
+   "onMedian": 102.8,
+   "offMedian": 85.8,
+   "deltaOnMinusOffMs": 17,
+   "onCandles": 3,
+   "offCandles": 0,
+   "onDraws": 415,
+   "offDraws": 415,
+   "onMpix": 0.279,
+   "offMpix": 0.279,
+   "loadOn": 33.43,
+   "loadOff": 35.98
+  },
+  {
+   "pair": 2,
+   "onMedian": 96,
+   "offMedian": 77.2,
+   "deltaOnMinusOffMs": 18.8,
+   "onCandles": 3,
+   "offCandles": 0,
+   "onDraws": 415,
+   "offDraws": 415,
+   "onMpix": 0.279,
+   "offMpix": 0.279,
+   "loadOn": 38.24,
+   "loadOff": 38.21
+  },
+  {
+   "pair": 3,
+   "onMedian": 62.6,
+   "offMedian": 61.1,
+   "deltaOnMinusOffMs": 1.5,
+   "onCandles": 3,
+   "offCandles": 0,
+   "onDraws": 415,
+   "offDraws": 415,
+   "onMpix": 0.279,
+   "offMpix": 0.279,
+   "loadOn": 36.06,
+   "loadOff": 35.02
+  }
+ ],
+ "verdict": {
+  "pairs": 3,
+  "deltasMs": [
+   17,
+   18.8,
+   1.5
+  ],
+  "meanDeltaMs": 12.4,
+  "spreadMs": 17.3,
+  "mechanismHeldEveryPair": true,
+  "pixelsIdenticalEveryPair": true,
+  "consoleErrors": 0
+ },
+ "consoleErrors": 0,
+ "hostLoadAtEnd": [
+  35.02,
+  31.55,
+  31.78
+ ]
+}

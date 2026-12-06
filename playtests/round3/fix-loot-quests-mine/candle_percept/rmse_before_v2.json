@@ -3,7 +3,7 @@
  "label": "before_v2",
  "servedBundle": "assets/index-IdBvV_YL.js",
  "pageBuild": "1858597",
- "metric": "ImageMagick compare -metric RMSE on identical 260px crops, scaled to 0-255",
+ "metrics": "RMSE scaled to 0-255 and AE(-fuzz 2%) pixel count over 260x260 crops; floor = same-state pair; rule: ratio >= 3 AND changed fraction >= 0.001",
  "rows": [
   {
    "intendedM": 8,
@@ -12,42 +12,67 @@
   {
    "intendedM": 20,
    "actualM": null,
-   "rmse_0_255": 1.774,
-   "rmse_raw": "455.858 (0.00695595)",
-   "on": "candle_before_v2_20m_on.jpg",
-   "off": "candle_before_v2_20m_off.jpg"
+   "signalRmse_0_255": 1.774,
+   "signalChangedPx": 534,
+   "signal": {
+    "on": "candle_before_v2_20m_on.jpg",
+    "off": "candle_before_v2_20m_off.jpg"
+   },
+   "signalChangedFraction": 0.007899,
+   "controlMissing": "no same-state pair: this row has no floor, so its RMSE cannot be called perceptible or imperceptible \u2014 the flicker is unmeasured here",
+   "resolvableAboveNoise": null
   },
   {
    "intendedM": 30,
    "actualM": null,
-   "rmse_0_255": 3.556,
-   "rmse_raw": "913.891 (0.0139451)",
-   "on": "candle_before_v2_30m_on.jpg",
-   "off": "candle_before_v2_30m_off.jpg"
+   "signalRmse_0_255": 3.556,
+   "signalChangedPx": 6612,
+   "signal": {
+    "on": "candle_before_v2_30m_on.jpg",
+    "off": "candle_before_v2_30m_off.jpg"
+   },
+   "signalChangedFraction": 0.097811,
+   "controlMissing": "no same-state pair: this row has no floor, so its RMSE cannot be called perceptible or imperceptible \u2014 the flicker is unmeasured here",
+   "resolvableAboveNoise": null
   },
   {
    "intendedM": 40,
    "actualM": null,
-   "rmse_0_255": 2.202,
-   "rmse_raw": "566.027 (0.00863702)",
-   "on": "candle_before_v2_40m_on.jpg",
-   "off": "candle_before_v2_40m_off.jpg"
+   "signalRmse_0_255": 2.202,
+   "signalChangedPx": 3151,
+   "signal": {
+    "on": "candle_before_v2_40m_on.jpg",
+    "off": "candle_before_v2_40m_off.jpg"
+   },
+   "signalChangedFraction": 0.046612,
+   "controlMissing": "no same-state pair: this row has no floor, so its RMSE cannot be called perceptible or imperceptible \u2014 the flicker is unmeasured here",
+   "resolvableAboveNoise": null
   },
   {
    "intendedM": 46,
    "actualM": null,
-   "rmse_0_255": 14.589,
-   "rmse_raw": "3749.3 (0.0572107)",
-   "on": "candle_before_v2_46m_on.jpg",
-   "off": "candle_before_v2_46m_off.jpg"
+   "signalRmse_0_255": 14.589,
+   "signalChangedPx": 6415,
+   "signal": {
+    "on": "candle_before_v2_46m_on.jpg",
+    "off": "candle_before_v2_46m_off.jpg"
+   },
+   "signalChangedFraction": 0.094896,
+   "controlMissing": "no same-state pair: this row has no floor, so its RMSE cannot be called perceptible or imperceptible \u2014 the flicker is unmeasured here",
+   "resolvableAboveNoise": null
   },
   {
    "intendedM": 60,
    "actualM": null,
-   "rmse_0_255": 12.995,
-   "rmse_raw": "3339.81 (0.0509622)",
-   "on": "candle_before_v2_60m_on.jpg",
-   "off": "candle_before_v2_60m_off.jpg"
+   "signalRmse_0_255": 12.995,
+   "signalChangedPx": 6486,
+   "signal": {
+    "on": "candle_before_v2_60m_on.jpg",
+    "off": "candle_before_v2_60m_off.jpg"
+   },
+   "signalChangedFraction": 0.095947,
+   "controlMissing": "no same-state pair: this row has no floor, so its RMSE cannot be called perceptible or imperceptible \u2014 the flicker is unmeasured here",
+   "resolvableAboveNoise": null
   }
  ],
  "hostLoad": [

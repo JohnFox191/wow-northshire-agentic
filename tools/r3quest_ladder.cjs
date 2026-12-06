@@ -24,11 +24,29 @@ const { execSync } = require('child_process');
 const { chromium } = require('/usr/local/lib/node_modules/playwright-core');
 
 const argv = {};
-for (const s of process.argv.slice(2)) { const m = s.match(/^--([^=]+)(?:=(.*))?$/); if (m) argv[m[1]] = m[2] === undefined ? true : m[2]; }
+// Both conventions, because the third one killed a run. This file's original parser understood only
+// --key=value, so an invocation written like every other tool in this directory (`--out PATH`) set
+// argv.out = true and died in path.resolve with `The "paths[1]" argument must be of type string.
+// Received type boolean (true)` — the same failure mode already catalogued in tools/r3empty_loot.cjs,
+// re-caught here because the parser, not the caller, was the inconsistency.
+const av = process.argv.slice(2);
+for (let i = 0; i < av.length; i++) {
+  const s = av[i];
+  if (!s.startsWith('--')) continue;
+  const k = s.slice(2), eq = k.indexOf('=');
+  if (eq >= 0) { argv[k.slice(0, eq)] = k.slice(eq + 1); continue; }
+  const nx = av[i + 1];
+  if (nx !== undefined && !nx.startsWith('--')) { argv[k] = nx; i++; } else argv[k] = true;
+}
 const ROOT = execSync('git rev-parse --show-toplevel', { encoding: 'utf8' }).trim();
 const PORT = Number(argv.port || 4433);
 const URL = argv.url || `http://127.0.0.1:${PORT}/`;
-const OUT = path.resolve(ROOT, argv.out || 'playtests/round3/fix-loot-quests-mine');
+// --out is a DIRECTORY in this file's convention, but a caller who passes a .json path is not wrong
+// enough to deserve a directory named quest_ladder_L1_L5.json containing quest_ladder.json, which is
+// what the first run produced. Either form now works, and the file written is named in the log.
+const OUT_ARG = path.resolve(ROOT, argv.out || 'playtests/round3/fix-loot-quests-mine');
+const OUT = OUT_ARG.endsWith('.json') ? path.dirname(OUT_ARG) : OUT_ARG;
+const OUT_FILE = OUT_ARG.endsWith('.json') ? OUT_ARG : OUT_FILE;
 const SHA = argv.sha || execSync('git rev-parse --short HEAD', { cwd: ROOT, encoding: 'utf8' }).trim();
 const TOP_LEVEL = Number(argv.top || 6);
 const log = (...a) => console.log('[r3ladder]', ...a);
@@ -156,54 +174,72 @@ const PROBE = ({ done, q }) => {
   }).filter(Boolean);
   log('data read from src/data/quests.ts:', ALL.length, 'quests');
 
-  const rows = [];
+  // ONE CLIMB, EVERY QUEST AT EVERY LEVEL.
+  //
+  // The first version looped quest-outer / level-inner, and XP only goes up, so the hero arrived at the
+  // fifth quest already standing on the level the fourth quest had climbed to: eight of its twelve rows
+  // contain a single perLevel entry at whatever level the hero happened to be, printed as
+  // "available from L4". That is not a threshold — it is the absence of a test, and the tell is in the
+  // artifact itself (one perLevel row for a quest the loop claims to have searched). Quest XP cannot be
+  // taken back, so the only honest shape is the one below: climb the level ONCE, and at each rung ask
+  // every quest that has not yet opened. Cost is the same probes, spread over one climb instead of twelve.
+  const rows = ALL.map((d) => ({ internal: d.internal, title: d.title, giver: d.giver, turnIn: d.turnIn,
+    minLevel: d.minLevel, requiresLevel: d.requiresLevel, requires: d.requires,
+    measuredOpensAtLevel: null, perLevel: [] }));
   const levelFirstOpen = {};
-  for (const d of ALL) {
-    let opensAt = null;
-    const perLevel = [];
-    for (let want = 1; want <= TOP_LEVEL && opensAt === null; want++) {
-      // Raise the hero through the REAL XP path. Two bugs live in the first version of this block and
-      // both were only findable by running it: the seam is gm.grantXp(n), not gm.xp(n) (the guess threw
-      // a TypeError and killed the whole ladder), and the level is at state().player.level, not
-      // state().level (undefined >= n is false forever, so the loop would spin its 14 guards and
-      // measure every rung at whatever level the hero happened to be). grantXp returns the new level
-      // straight from CombatSystem.addXp, so it is the read-back as well as the mechanism.
-      for (let guard = 0; guard < 20; guard++) {
-        const lvl = await page.evaluate(() => (window.__WOW_DEBUG__.state().player || {}).level || 1);
-        if (lvl >= want) break;
-        const ret = await page.evaluate(() => window.__WOW_DEBUG__.gm.grantXp(500));
-        if (ret === 0) { log(`  grantXp returned 0 (seam missing) — cannot climb past L${lvl}`); break; }
-        await sleep(350);
-      }
-      const done = ALL.map((x) => x.internal).filter((id) => id !== d.internal);
-      const r = await page.evaluate(PROBE, { done, q: d.internal });
-      const lvl = await page.evaluate(() => window.__WOW_DEBUG__.state().player.level);
-      perLevel.push({ level: lvl, status: r.status, markers: r.markers });
-      if (r.status === 'available') opensAt = lvl;
-      if (r.error) { log(`  ${d.internal}: ${r.error}`); break; }
+  for (let want = 1; want <= TOP_LEVEL; want++) {
+    // Raise the hero through the REAL XP path. Two bugs live in the first version of this block and
+    // both were only findable by running it: the seam is gm.grantXp(n), not gm.xp(n) (the guess threw
+    // a TypeError and killed the whole ladder), and the level is at state().player.level, not
+    // state().level (undefined >= want is false forever, so a climb loop would spin its guards and
+    // measure every rung at whatever level the hero happened to be). grantXp returns the new level
+    // straight from CombatSystem.addXp, so it is the read-back as well as the mechanism.
+    for (let guard = 0; guard < 24; guard++) {
+      const lvl = await page.evaluate(() => (window.__WOW_DEBUG__.state().player || {}).level || 1);
+      if (lvl >= want) break;
+      const ret = await page.evaluate(() => window.__WOW_DEBUG__.gm.grantXp(500));
+      if (ret === 0) { log(`  grantXp returned 0 (seam missing) — cannot climb past L${lvl}`); break; }
+      await sleep(320);
     }
-    levelFirstOpen[d.internal] = opensAt;
-    rows.push({ internal: d.internal, title: d.title, giver: d.giver, turnIn: d.turnIn,
-      minLevel: d.minLevel, requiresLevel: d.requiresLevel, requires: d.requires,
-      measuredOpensAtLevel: opensAt, perLevel });
-    log(`${d.internal.padEnd(24)} data(min ${d.minLevel}/req ${d.requiresLevel}, prereq ${d.requires.join('+') || '-'})` +
-      ` -> MEASURED available from L${opensAt === null ? '> ' + TOP_LEVEL : opensAt}`);
+    const lvl = await page.evaluate(() => (window.__WOW_DEBUG__.state().player || {}).level || 1);
+    if (lvl < want) { log(`  L${want}: cannot climb (stuck at L${lvl}) — the ladder ends here`); break; }
+    const pending = rows.filter((r) => r.measuredOpensAtLevel === null);
+    for (const r of pending) {
+      const done = ALL.map((x) => x.internal).filter((id) => id !== r.internal);
+      const probe = await page.evaluate(PROBE, { done, q: r.internal });
+      r.perLevel.push({ level: lvl, status: probe.status, markers: probe.markers });
+      if (probe.status === 'available' && r.measuredOpensAtLevel === null) r.measuredOpensAtLevel = lvl;
+      if (probe.error) r.error = probe.error;
+    }
+    log(`  L${lvl}: ${pending.length} quests still unopened — ${pending.filter((r) => r.perLevel[r.perLevel.length - 1].status === 'available').length} opened at this rung`);
+    if (!rows.some((r) => r.measuredOpensAtLevel === null)) break;
+  }
+  for (const r of rows) {
+    levelFirstOpen[r.internal] = r.measuredOpensAtLevel;
+    log(`${r.internal.padEnd(26)} data(min ${r.minLevel}/req ${r.requiresLevel}, prereq ${r.requires.join('+') || '-'})` +
+      ` -> MEASURED available from L${r.measuredOpensAtLevel === null ? '> ' + TOP_LEVEL : r.measuredOpensAtLevel}` +
+      ` · tested at [${r.perLevel.map((p) => p.level).join(',')}]`);
   }
 
   const rec = { label: 'quest_ladder', servedBundle: bundle.split('/').pop(), pageBuild, checkoutSha: SHA,
     url: URL, at: new Date().toISOString(), hostLoadAtStart: hostLoad(), hostLoadAtEnd: hostLoad(),
-    method: { level: '__WOW_DEBUG__.gm.grantXp(400) repeated -> CombatSystem.addXp (real XP curve, stops when level reads as reached)',
+    method: { level: '__WOW_DEBUG__.gm.grantXp(500) repeated -> CombatSystem.addXp (real XP curve, stops when level reads as reached)',
       prereqs: "QuestSystem.states.set(id,'done') + QuestSystem.recompute() — a labelled poke so the "
         + 'LEVEL gate is measured alone; real prerequisite behaviour is quest_gate_*.json, which turns '
         + 'A Threat Within in with mouse clicks at L1 and sees Kobold Camp Cleanup unlock at L1',
       read: 'QuestSystem.states + QuestSystem.markerList() read back from the running system' },
     defsReadFromSource: ALL, rows, levelFirstOpen, freshAtLevel1: freshRow,
-    method_note: 'levelFirstOpen is measured: for each quest, every OTHER quest is reported done '
-      + 'through QuestSystem.states and QuestSystem.recompute() runs, so the level gate is read on its '
-      + 'own; the answer comes from QuestSystem status via __WOW_DEBUG__.state().',
+    method_note: 'ONE climb, every unopened quest probed at every rung (XP only goes up, so a '
+      + 'quest-outer loop could not descend and the first version printed 8 rows taken at whatever level '
+      + 'the hero happened to reach — see quest_ladder_firstattempt_VOID.json). Prerequisites are removed '
+      + 'at each probe by reporting every OTHER quest done through QuestSystem.states and calling '
+      + 'recompute(), so what is measured is the LEVEL gate on its own; real prerequisite behaviour is '
+      + 'quest_gate_*.json, which turns A Threat Within in with mouse clicks at L1.',
+    rowsVoidedByDesign: 'the eight single-entry perLevel rows of the first attempt, kept as '
+      + 'quest_ladder_firstattempt_VOID.json',
     consoleErrors };
   require('fs').mkdirSync(OUT, { recursive: true });
-  const file = path.join(OUT, 'quest_ladder.json');
+  const file = OUT_FILE;
   require('fs').writeFileSync(file, JSON.stringify(rec, null, 2) + '\n');
   log('wrote', path.relative(ROOT, file));
   await browser.close();

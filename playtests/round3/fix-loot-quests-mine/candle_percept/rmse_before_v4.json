@@ -1,0 +1,14 @@
+{
+ "manifest": "manifest_before_v4.json",
+ "label": "before_v4",
+ "servedBundle": "assets/index-IdBvV_YL.js",
+ "pageBuild": "1858597",
+ "metrics": "RMSE scaled to 0-255 and AE(-fuzz 2%) pixel count over 260x260 crops; floor = same-state pair; rule: ratio >= 3 AND changed fraction >= 0.001",
+ "rows": [
+  {
+   "intendedM": 8,
+   "err": "distance-would-not-converge"
+  }
+ ],
+ "hostLoad": null
+}

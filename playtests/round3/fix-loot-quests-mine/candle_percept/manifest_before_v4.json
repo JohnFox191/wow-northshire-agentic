@@ -1,0 +1,24 @@
+{
+ "label": "before_v4",
+ "url": "http://127.0.0.1:4617/",
+ "requestedSha": "1858597",
+ "cropPx": 260,
+ "dists": [
+  {
+   "intendedM": 8,
+   "err": "distance-would-not-converge",
+   "actualD": 5.47,
+   "driftM": 2.53,
+   "tries": 7
+  }
+ ],
+ "hostLoadAtStart": [
+  31.17,
+  30.87,
+  31.55
+ ],
+ "servedBundle": "assets/index-IdBvV_YL.js",
+ "bundleBytesMatch": true,
+ "pageBuild": "1858597",
+ "fatal": "Cannot access 'tag' before initialization"
+}

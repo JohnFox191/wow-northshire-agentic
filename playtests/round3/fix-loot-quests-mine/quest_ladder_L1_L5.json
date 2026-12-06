@@ -1,0 +1,525 @@
+{
+  "label": "quest_ladder",
+  "servedBundle": "index-IdBvV_YL.js",
+  "pageBuild": "1858597",
+  "checkoutSha": "1858597",
+  "url": "http://127.0.0.1:4452/",
+  "at": "2026-12-06T02:27:35.303Z",
+  "hostLoadAtStart": [
+    29.1,
+    30.1,
+    31.3
+  ],
+  "hostLoadAtEnd": [
+    29.1,
+    30.1,
+    31.3
+  ],
+  "method": {
+    "level": "__WOW_DEBUG__.gm.grantXp(500) repeated -> CombatSystem.addXp (real XP curve, stops when level reads as reached)",
+    "prereqs": "QuestSystem.states.set(id,'done') + QuestSystem.recompute() — a labelled poke so the LEVEL gate is measured alone; real prerequisite behaviour is quest_gate_*.json, which turns A Threat Within in with mouse clicks at L1 and sees Kobold Camp Cleanup unlock at L1",
+    "read": "QuestSystem.states + QuestSystem.markerList() read back from the running system"
+  },
+  "defsReadFromSource": [
+    {
+      "internal": "a_threat_within",
+      "title": "A Threat Within",
+      "minLevel": 1,
+      "giver": "willem",
+      "turnIn": "mcbride",
+      "requires": [],
+      "requiresLevel": null
+    },
+    {
+      "internal": "kobold_camp_cleanup",
+      "title": "Kobold Camp Cleanup",
+      "minLevel": 2,
+      "giver": "mcbride",
+      "turnIn": "mcbride",
+      "requires": [
+        "a_threat_within"
+      ],
+      "requiresLevel": 2
+    },
+    {
+      "internal": "investigate_echo_ridge",
+      "title": "Investigate Echo Ridge",
+      "minLevel": 3,
+      "giver": "mcbride",
+      "turnIn": "mcbride",
+      "requires": [
+        "kobold_camp_cleanup"
+      ],
+      "requiresLevel": 3
+    },
+    {
+      "internal": "skirmish_at_echo_ridge",
+      "title": "Skirmish at Echo Ridge",
+      "minLevel": 5,
+      "giver": "mcbride",
+      "turnIn": "mcbride",
+      "requires": [
+        "investigate_echo_ridge"
+      ],
+      "requiresLevel": 5
+    },
+    {
+      "internal": "eagan_peltskinner",
+      "title": "Eagan Peltskinner",
+      "minLevel": 2,
+      "giver": "willem",
+      "turnIn": "eagan",
+      "requires": [
+        "a_threat_within"
+      ],
+      "requiresLevel": 2
+    },
+    {
+      "internal": "wolves_across_the_border",
+      "title": "Wolves Across the Border",
+      "minLevel": 2,
+      "giver": "eagan",
+      "turnIn": "eagan",
+      "requires": [
+        "eagan_peltskinner"
+      ],
+      "requiresLevel": 2
+    },
+    {
+      "internal": "brotherhood_of_thieves",
+      "title": "Brotherhood of Thieves",
+      "minLevel": 4,
+      "giver": "willem",
+      "turnIn": "willem",
+      "requires": [
+        "a_threat_within"
+      ],
+      "requiresLevel": 4
+    },
+    {
+      "internal": "bounty_garrick_padfoot",
+      "title": "Bounty on Garrick Padfoot",
+      "minLevel": 5,
+      "giver": "willem",
+      "turnIn": "willem",
+      "requires": [
+        "brotherhood_of_thieves"
+      ],
+      "requiresLevel": 5
+    },
+    {
+      "internal": "milly_osworth",
+      "title": "Milly Osworth",
+      "minLevel": 4,
+      "giver": "willem",
+      "turnIn": "milly",
+      "requires": [
+        "brotherhood_of_thieves"
+      ],
+      "requiresLevel": 3
+    },
+    {
+      "internal": "millys_harvest",
+      "title": "Milly\\",
+      "minLevel": 4,
+      "giver": "milly",
+      "turnIn": "milly",
+      "requires": [
+        "milly_osworth"
+      ],
+      "requiresLevel": 4
+    },
+    {
+      "internal": "grape_manifest",
+      "title": "Grape Manifest",
+      "minLevel": 4,
+      "giver": "milly",
+      "turnIn": "neals",
+      "requires": [
+        "millys_harvest"
+      ],
+      "requiresLevel": 4
+    },
+    {
+      "internal": "report_to_goldshire",
+      "title": "Report to Goldshire",
+      "minLevel": 5,
+      "giver": "mcbride",
+      "turnIn": "self",
+      "requires": [
+        "a_threat_within"
+      ],
+      "requiresLevel": 5
+    }
+  ],
+  "rows": [
+    {
+      "internal": "a_threat_within",
+      "title": "A Threat Within",
+      "giver": "willem",
+      "turnIn": "mcbride",
+      "minLevel": 1,
+      "requiresLevel": null,
+      "requires": [],
+      "measuredOpensAtLevel": 1,
+      "perLevel": [
+        {
+          "level": 1,
+          "status": "available",
+          "markers": [
+            "o:willem"
+          ]
+        }
+      ]
+    },
+    {
+      "internal": "kobold_camp_cleanup",
+      "title": "Kobold Camp Cleanup",
+      "giver": "mcbride",
+      "turnIn": "mcbride",
+      "minLevel": 2,
+      "requiresLevel": 2,
+      "requires": [
+        "a_threat_within"
+      ],
+      "measuredOpensAtLevel": 1,
+      "perLevel": [
+        {
+          "level": 1,
+          "status": "available",
+          "markers": [
+            "o:mcbride"
+          ]
+        }
+      ]
+    },
+    {
+      "internal": "investigate_echo_ridge",
+      "title": "Investigate Echo Ridge",
+      "giver": "mcbride",
+      "turnIn": "mcbride",
+      "minLevel": 3,
+      "requiresLevel": 3,
+      "requires": [
+        "kobold_camp_cleanup"
+      ],
+      "measuredOpensAtLevel": 2,
+      "perLevel": [
+        {
+          "level": 1,
+          "status": "not-listed",
+          "markers": []
+        },
+        {
+          "level": 2,
+          "status": "available",
+          "markers": [
+            "o:mcbride"
+          ]
+        }
+      ]
+    },
+    {
+      "internal": "skirmish_at_echo_ridge",
+      "title": "Skirmish at Echo Ridge",
+      "giver": "mcbride",
+      "turnIn": "mcbride",
+      "minLevel": 5,
+      "requiresLevel": 5,
+      "requires": [
+        "investigate_echo_ridge"
+      ],
+      "measuredOpensAtLevel": 4,
+      "perLevel": [
+        {
+          "level": 1,
+          "status": "not-listed",
+          "markers": []
+        },
+        {
+          "level": 2,
+          "status": "not-listed",
+          "markers": []
+        },
+        {
+          "level": 3,
+          "status": "not-listed",
+          "markers": []
+        },
+        {
+          "level": 4,
+          "status": "available",
+          "markers": [
+            "o:mcbride"
+          ]
+        }
+      ]
+    },
+    {
+      "internal": "eagan_peltskinner",
+      "title": "Eagan Peltskinner",
+      "giver": "willem",
+      "turnIn": "eagan",
+      "minLevel": 2,
+      "requiresLevel": 2,
+      "requires": [
+        "a_threat_within"
+      ],
+      "measuredOpensAtLevel": 1,
+      "perLevel": [
+        {
+          "level": 1,
+          "status": "available",
+          "markers": [
+            "o:willem"
+          ]
+        }
+      ]
+    },
+    {
+      "internal": "wolves_across_the_border",
+      "title": "Wolves Across the Border",
+      "giver": "eagan",
+      "turnIn": "eagan",
+      "minLevel": 2,
+      "requiresLevel": 2,
+      "requires": [
+        "eagan_peltskinner"
+      ],
+      "measuredOpensAtLevel": 1,
+      "perLevel": [
+        {
+          "level": 1,
+          "status": "available",
+          "markers": [
+            "o:eagan"
+          ]
+        }
+      ]
+    },
+    {
+      "internal": "brotherhood_of_thieves",
+      "title": "Brotherhood of Thieves",
+      "giver": "willem",
+      "turnIn": "willem",
+      "minLevel": 4,
+      "requiresLevel": 4,
+      "requires": [
+        "a_threat_within"
+      ],
+      "measuredOpensAtLevel": 3,
+      "perLevel": [
+        {
+          "level": 1,
+          "status": "not-listed",
+          "markers": []
+        },
+        {
+          "level": 2,
+          "status": "not-listed",
+          "markers": []
+        },
+        {
+          "level": 3,
+          "status": "available",
+          "markers": [
+            "o:willem"
+          ]
+        }
+      ]
+    },
+    {
+      "internal": "bounty_garrick_padfoot",
+      "title": "Bounty on Garrick Padfoot",
+      "giver": "willem",
+      "turnIn": "willem",
+      "minLevel": 5,
+      "requiresLevel": 5,
+      "requires": [
+        "brotherhood_of_thieves"
+      ],
+      "measuredOpensAtLevel": 4,
+      "perLevel": [
+        {
+          "level": 1,
+          "status": "not-listed",
+          "markers": []
+        },
+        {
+          "level": 2,
+          "status": "not-listed",
+          "markers": []
+        },
+        {
+          "level": 3,
+          "status": "not-listed",
+          "markers": []
+        },
+        {
+          "level": 4,
+          "status": "available",
+          "markers": [
+            "o:willem"
+          ]
+        }
+      ]
+    },
+    {
+      "internal": "milly_osworth",
+      "title": "Milly Osworth",
+      "giver": "willem",
+      "turnIn": "milly",
+      "minLevel": 4,
+      "requiresLevel": 3,
+      "requires": [
+        "brotherhood_of_thieves"
+      ],
+      "measuredOpensAtLevel": 3,
+      "perLevel": [
+        {
+          "level": 1,
+          "status": "not-listed",
+          "markers": []
+        },
+        {
+          "level": 2,
+          "status": "not-listed",
+          "markers": []
+        },
+        {
+          "level": 3,
+          "status": "available",
+          "markers": [
+            "o:willem"
+          ]
+        }
+      ]
+    },
+    {
+      "internal": "millys_harvest",
+      "title": "Milly\\",
+      "giver": "milly",
+      "turnIn": "milly",
+      "minLevel": 4,
+      "requiresLevel": 4,
+      "requires": [
+        "milly_osworth"
+      ],
+      "measuredOpensAtLevel": 3,
+      "perLevel": [
+        {
+          "level": 1,
+          "status": "not-listed",
+          "markers": []
+        },
+        {
+          "level": 2,
+          "status": "not-listed",
+          "markers": []
+        },
+        {
+          "level": 3,
+          "status": "available",
+          "markers": [
+            "o:milly"
+          ]
+        }
+      ]
+    },
+    {
+      "internal": "grape_manifest",
+      "title": "Grape Manifest",
+      "giver": "milly",
+      "turnIn": "neals",
+      "minLevel": 4,
+      "requiresLevel": 4,
+      "requires": [
+        "millys_harvest"
+      ],
+      "measuredOpensAtLevel": 3,
+      "perLevel": [
+        {
+          "level": 1,
+          "status": "not-listed",
+          "markers": []
+        },
+        {
+          "level": 2,
+          "status": "not-listed",
+          "markers": []
+        },
+        {
+          "level": 3,
+          "status": "available",
+          "markers": [
+            "o:milly"
+          ]
+        }
+      ]
+    },
+    {
+      "internal": "report_to_goldshire",
+      "title": "Report to Goldshire",
+      "giver": "mcbride",
+      "turnIn": "self",
+      "minLevel": 5,
+      "requiresLevel": 5,
+      "requires": [
+        "a_threat_within"
+      ],
+      "measuredOpensAtLevel": 4,
+      "perLevel": [
+        {
+          "level": 1,
+          "status": "not-listed",
+          "markers": []
+        },
+        {
+          "level": 2,
+          "status": "not-listed",
+          "markers": []
+        },
+        {
+          "level": 3,
+          "status": "not-listed",
+          "markers": []
+        },
+        {
+          "level": 4,
+          "status": "available",
+          "markers": [
+            "o:mcbride"
+          ]
+        }
+      ]
+    }
+  ],
+  "levelFirstOpen": {
+    "a_threat_within": 1,
+    "kobold_camp_cleanup": 1,
+    "investigate_echo_ridge": 2,
+    "skirmish_at_echo_ridge": 4,
+    "eagan_peltskinner": 1,
+    "wolves_across_the_border": 1,
+    "brotherhood_of_thieves": 3,
+    "bounty_garrick_padfoot": 4,
+    "milly_osworth": 3,
+    "millys_harvest": 3,
+    "grape_manifest": 3,
+    "report_to_goldshire": 4
+  },
+  "freshAtLevel1": {
+    "available": [
+      "a_threat_within"
+    ],
+    "availableTitles": [
+      "A Threat Within"
+    ],
+    "markers": [
+      "o:willem"
+    ]
+  },
+  "method_note": "ONE climb, every unopened quest probed at every rung (XP only goes up, so a quest-outer loop could not descend and the first version printed 8 rows taken at whatever level the hero happened to reach — see quest_ladder_firstattempt_VOID.json). Prerequisites are removed at each probe by reporting every OTHER quest done through QuestSystem.states and calling recompute(), so what is measured is the LEVEL gate on its own; real prerequisite behaviour is quest_gate_*.json, which turns A Threat Within in with mouse clicks at L1.",
+  "rowsVoidedByDesign": "the eight single-entry perLevel rows of the first attempt, kept as quest_ladder_firstattempt_VOID.json",
+  "consoleErrors": []
+}
