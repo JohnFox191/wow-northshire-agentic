@@ -136,9 +136,31 @@ async function restCalls(page) {
 /** Fixed fight anchor, shared by both arms (the second arm inherits the first arm's coordinates). */
 async function pose(page, anchor) {
   const a = anchor || await page.evaluate(() => {
-    const m = window.__WOW_DEBUG__.state().mobs
+    const st = window.__WOW_DEBUG__.state();
+    // Frame the fight on OPEN ground: the nearest kobold could stand behind the road-side tree
+    // trunk, which occludes the whole hero→target line for every shot (my run 6 proved it — the
+    // blade ribbon shot came back as a portrait of a trunk). Rank candidates by an actual screen
+    // obstruction test, then by distance, not by distance alone.
+    const D = window.__WOW_DEBUG__;
+    const obstacleBetween = (m) => {
+      const sp = D.enemyScreenPos(m.id);
+      if (!sp || !sp.inFront) return false;
+      const t = 0.62;                                  // probe nearer the camera than the mob
+      const px = 640 + (sp.x - 640) * t, py = 400 + (sp.y - 400) * t;
+      const rad = 40;
+      for (const c of st.crates) {
+        const q = D.screenPos(c.x, 0.9, c.z);
+        if (!q.inFront) continue;
+        if (Math.abs(q.x - px) < rad && Math.abs(q.y - py) < 90) return true;
+      }
+      return false;
+    };
+    const nearObstacle = (m) => obstacleBetween(m);
+    const cand = st.mobs
       .filter((x) => x.alive && /Kobold Vermin/.test(x.name))
-      .sort((x, y) => x.dist - y.dist)[0];
+      .map((m) => ({ m, d: m.dist, blocked: nearObstacle(m) }))
+      .sort((p, q) => (p.blocked - q.blocked) || (p.d - q.d));
+    const m = cand[0] && cand[0].m;
     return m ? { x: +m.x.toFixed(2), z: +m.z.toFixed(2) } : null;
   });
   if (!a) throw new Error('no Kobold Vermin to anchor the pose on');

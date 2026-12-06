@@ -1,0 +1,335 @@
+{
+  "lane": "combat-vfx-juice",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "buildCommit": "0207873",
+  "buildCommitJuiceOff": "0207873",
+  "sameArtifactBothArms": true,
+  "servedBundle": "index-CGQ88qRL.js",
+  "servedBundleJuiceOff": "index-CGQ88qRL.js",
+  "bundleIdentityAsserted": true,
+  "expectedBuildSha": "0207873",
+  "bootCardsCleared": {
+    "after": true,
+    "before": true
+  },
+  "restDrawCallsAfterArm": [
+    117,
+    117,
+    121
+  ],
+  "restDrawCallsBeforeArm": [
+    119,
+    121,
+    121
+  ],
+  "restDeltaAtSamePose": -4,
+  "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "viewport": "1280x720",
+  "pose": {
+    "x": 3.8,
+    "z": -40.6
+  },
+  "quality": {
+    "after": "minimal",
+    "before": "minimal"
+  },
+  "fpsSamples": [
+    {
+      "t": 3,
+      "fps": 6.3
+    },
+    {
+      "t": 6,
+      "fps": 6.5
+    },
+    {
+      "t": 9,
+      "fps": 6.4
+    },
+    {
+      "t": 12,
+      "fps": 6.5
+    },
+    {
+      "t": 15,
+      "fps": 6.4
+    },
+    {
+      "t": 18,
+      "fps": 6.3
+    },
+    {
+      "t": 21,
+      "fps": 6.4
+    },
+    {
+      "t": 24,
+      "fps": 6.5
+    },
+    {
+      "t": 27,
+      "fps": 6.6
+    },
+    {
+      "t": 30,
+      "fps": 6.7
+    },
+    {
+      "t": 33,
+      "fps": 6.7
+    },
+    {
+      "t": 36,
+      "fps": 6.7
+    },
+    {
+      "t": 39,
+      "fps": 6.7
+    },
+    {
+      "t": 42,
+      "fps": 6.7
+    },
+    {
+      "t": 45,
+      "fps": 6.7
+    },
+    {
+      "t": 48,
+      "fps": 6.7
+    },
+    {
+      "t": 51,
+      "fps": 6.8
+    },
+    {
+      "t": 54,
+      "fps": 6.8
+    },
+    {
+      "t": 57,
+      "fps": 6.8
+    },
+    {
+      "t": 60,
+      "fps": 6.8
+    },
+    {
+      "t": 63,
+      "fps": 6.9
+    },
+    {
+      "t": 66,
+      "fps": 6.9
+    },
+    {
+      "t": 69,
+      "fps": 6.9
+    },
+    {
+      "t": 72,
+      "fps": 6.9
+    },
+    {
+      "t": 75,
+      "fps": 7
+    },
+    {
+      "t": 78,
+      "fps": 7
+    }
+  ],
+  "fpsMedianAfter": 6.7,
+  "video": {
+    "file": "fight.mp4",
+    "framerateUsed": 6.92,
+    "rawCaptureFps": 6.92,
+    "framesCaptured": 523,
+    "captureSeconds": 75.39,
+    "bytes": 4619347
+  },
+  "shots": {
+    "after_telegraph": "after_5_telegraph.jpg",
+    "after_bladetrail": "after_1_bladetrail.jpg",
+    "after_shout": "after_4_shout.jpg",
+    "after_charge": "after_3_charge.jpg",
+    "after_crit": "after_2_crit.jpg",
+    "after_closeup": "after_6_closeup.jpg",
+    "before_bladetrail": "before_1_bladetrail.jpg",
+    "before_telegraph": "before_5_telegraph.jpg",
+    "before_shout": "before_4_shout.jpg",
+    "before_charge": "before_3_charge.jpg",
+    "before_crit": "before_2_crit.jpg",
+    "before_closeup": "before_6_closeup.jpg"
+  },
+  "shotsCaptured": {
+    "after": [
+      "telegraph",
+      "bladetrail",
+      "shout",
+      "charge",
+      "crit",
+      "closeup"
+    ],
+    "before": [
+      "bladetrail",
+      "telegraph",
+      "shout",
+      "charge",
+      "crit",
+      "closeup"
+    ]
+  },
+  "after": {
+    "feel": {
+      "hitStops": 0,
+      "hitStopSeconds": 0,
+      "punches": 42,
+      "punchMaxDeg": 1.4,
+      "telegraphs": 78,
+      "casts": 20,
+      "equips": 0,
+      "popups": 0,
+      "layersDown": [],
+      "juiceOn": true,
+      "trailSamples": 11,
+      "impacts": 42,
+      "streaks": 0,
+      "rings": 0,
+      "telegraphArmed": 1,
+      "bladeTipLen": 0.586
+    },
+    "peaks": {
+      "trail": 26,
+      "rings": 2,
+      "armed": 3,
+      "streaks": 0,
+      "impacts": 42,
+      "casts": 20,
+      "punches": 42
+    },
+    "harness": {
+      "hpTops": 6,
+      "ragePumps": 2,
+      "reframes": 1
+    },
+    "final": {
+      "juiceOn": true,
+      "trail": 6,
+      "rings": 0,
+      "armed": 0,
+      "streaks": 0,
+      "impacts": 42,
+      "casts": 20,
+      "telegraphs": 77,
+      "punches": 42,
+      "tip": 0.586,
+      "layersDown": [],
+      "kills": 7,
+      "crits": 1,
+      "dmg": 501,
+      "taken": 429,
+      "hp": 63,
+      "rage": 100,
+      "anim": "attack",
+      "phase": "play",
+      "modal": null,
+      "px": 8.04,
+      "pz": -48.45,
+      "target": {
+        "id": "kobold_vermin_5",
+        "name": "Kobold Vermin",
+        "hp": 40
+      },
+      "near": {
+        "id": "kobold_vermin_3",
+        "state": "attack",
+        "dist": 1.9,
+        "name": "Kobold Vermin"
+      },
+      "quality": "minimal",
+      "lowFx": true,
+      "fps": 12,
+      "mobs": 30
+    }
+  },
+  "before": {
+    "feel": {
+      "hitStops": 0,
+      "hitStopSeconds": 0,
+      "punches": 3,
+      "punchMaxDeg": 1.4,
+      "telegraphs": 0,
+      "casts": 0,
+      "equips": 0,
+      "popups": 0,
+      "layersDown": [],
+      "juiceOn": false,
+      "trailSamples": 0,
+      "impacts": 0,
+      "streaks": 0,
+      "rings": 0,
+      "telegraphArmed": 0,
+      "bladeTipLen": 0
+    },
+    "juiceOffReadback": {
+      "juiceOn": false,
+      "layersDown": []
+    },
+    "peaks": {
+      "trail": 0,
+      "rings": 0,
+      "armed": 0,
+      "streaks": 0,
+      "impacts": 0,
+      "casts": 0,
+      "punches": 3
+    },
+    "harness": {
+      "hpTops": 6,
+      "ragePumps": 1,
+      "reframes": 1
+    },
+    "final": {
+      "juiceOn": false,
+      "trail": 0,
+      "rings": 0,
+      "armed": 0,
+      "streaks": 0,
+      "impacts": 0,
+      "casts": 0,
+      "telegraphs": 0,
+      "punches": 3,
+      "tip": 0,
+      "layersDown": [],
+      "kills": 9,
+      "crits": 3,
+      "dmg": 614,
+      "taken": 321,
+      "hp": 80,
+      "rage": 97,
+      "anim": "attack",
+      "phase": "play",
+      "modal": null,
+      "px": 15.66,
+      "pz": -58.3,
+      "target": {
+        "id": "kobold_vermin_4",
+        "name": "Kobold Vermin",
+        "hp": 36
+      },
+      "near": {
+        "id": "kobold_vermin_4",
+        "state": "attack",
+        "dist": 1.7,
+        "name": "Kobold Vermin"
+      },
+      "quality": "minimal",
+      "lowFx": true,
+      "fps": 15,
+      "mobs": 30
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": []
+}
