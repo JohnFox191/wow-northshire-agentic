@@ -47,6 +47,18 @@ fixes stay with owners.
     declare its injury path in telemetry — the zones worker's `probe.player_injury_path =
     "REAL mob melee only, never gm.damagePlayer"` is the model: it converts "no number"
     from a possible harness artifact into a genuine signal.
+10. **`protocol_stamp()` is a base, not a cage — name your deviations, never fold them
+    in.** A lane may add sibling keys to the stamped dict (`capture_extra_args`,
+    `tier_policy: unlocked`, `player_injury_path`, measurement-rule fields like a census's
+    expected values + tolerance). The rule is only: a deviation from the canonical seven
+    args or the canonical measurement must be NAMED in the row, not silently mixed into
+    `browser_args`. Rows are then comparable within their named deviation class.
+    Ruling on capture extras (records' `--mute-audio`,
+    `--autoplay-policy=no-user-gesture-required`): allowed, listed separately — audio
+    cost at the Abbey pose is measured free (5.0→5.1 fps), but an fps row carrying them
+    must state the extras in its comparison. The records worker's escalation of this idea
+    is the real rule: protocol comparability ≠ measurement comparability, so the
+    MEASUREMENT rule travels in the row too.
 
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
