@@ -328,6 +328,14 @@ function pixelStats(im, file) {
     if (!mob) { const r = { ok: false, why: 'no healthy alive kobold_vermin' }; step(`rend_tick_${tag}`, false, r); return r; }
     await teleport(mob.x + 1.8, mob.z + 1.8);
     await frames(24, 60000);
+    // Auto-Attack is the sixth button on the bar (src/combat/Combat.ts:38, toggle at :647). It is
+    // switched off with a REAL keypress BEFORE the target is even selected, because a targeted hero
+    // swings away automatically: two earlier readings of mine measured my own weapon and had the
+    // 65-health kobold at 9-10 health before the first sample, which is not a bleed measurement at
+    // all. The toggle is parity-sensitive, so the state found here is the state restored at the end.
+    const autoAttackBefore = (((await st()) || {}).combat || {}).autoAttack;
+    if (autoAttackBefore !== false) { await page.keyboard.press('Digit6'); await frames(10, 30000); }
+    const autoAttack = (((await st()) || {}).combat || {}).autoAttack;
     const sp = await dbg('enemyScreenPos', mob.id);
     if (!sp || sp.__missing || !sp.inFront) { const r = { ok: false, why: 'mob not on screen', sp }; step(`rend_tick_${tag}`, false, r); return r; }
     await page.mouse.click(Math.round(sp.x), Math.round(sp.y));      // REAL target click
@@ -339,13 +347,6 @@ function pixelStats(im, file) {
       sBefore = await st();
     }
     const targeted = !!sBefore.target && sBefore.target.id === mob.id;
-    // Auto-Attack is the sixth button on the bar (src/combat/Combat.ts:38, Digit6). Toggling it off
-    // with a REAL keypress is what makes this a bleed measurement instead of a swing measurement:
-    // every earlier attempt of mine measured my own weapon, because a targeted hero swings away
-    // automatically and took the 65-health kobold to 9 before the first sample was even taken.
-    await page.keyboard.press('Digit6');
-    await frames(10, 30000);
-    const autoAttack = (((await st()) || {}).combat || {}).autoAttack;
     await gm('damagePlayer', 30);                            // Classic rage: +5 per 10% health lost
     await frames(8, 30000);
     const rage = ((await st()) || {}).player.rage;
@@ -389,8 +390,8 @@ function pixelStats(im, file) {
       if (!k || k.hp === null) break;
       await simWait(0.5);
     }
-    // put the swing back for the rest of the drive
-    if (autoAttack !== false) { await page.keyboard.press('Digit6'); await frames(8, 30000); }
+    // put the swing back exactly as this measurement found it, for the rest of the drive
+    if (autoAttack === false && autoAttackBefore !== false) { await page.keyboard.press('Digit6'); await frames(8, 30000); }
     // damage attributed to the bleed only: strictly-decreasing consecutive samples, summed over
     // each whole simulated second, and the mode of the nonzero per-second totals is the tick.
     // What counts as the bleed: the hero's own weapon is off (Auto-Attack was toggled off with a
@@ -407,10 +408,14 @@ function pixelStats(im, file) {
     const counts = {};
     for (const d of drops) counts[d] = (counts[d] || 0) + 1;
     const mode = Object.keys(counts).sort((a, b) => (counts[b] - counts[a]) || (b - a))[0];
-    const res = { mob: mob.id, mob_hp_at_start: mob.hp, targeted, auto_attack_off: autoAttack === false,
+    const firstHp = trace.length ? trace[0].hp : null;
+    const res = { mob: mob.id, mob_hp_at_start: mob.hp, hp_at_first_sample: firstHp, targeted,
+      auto_attack_before: autoAttackBefore, auto_attack_off: autoAttack === false,
       rage_before_cast: rage, stepped_out_to: steppedTo,
       trace, damage_drops: drops, tick_mode: mode === undefined ? null : Number(mode), tick_counts: counts };
-    step(`rend_tick_${tag}`, targeted && autoAttack === false && res.tick_mode != null && drops.length >= 2, res);
+    // the first sample must still be a healthy target, or the reading measured a dying animal
+    step(`rend_tick_${tag}`, targeted && autoAttack === false && firstHp != null && firstHp >= 45
+      && res.tick_mode != null && drops.length >= 2, res);
     return res;
   }
   bandBefore = await measureBandage('before_training');
