@@ -205,7 +205,11 @@ fixes stay with owners.
     `loitableCorpses` = 0, `interiorArmLimit` present). Same family as rule
     14's raw-vs-src counts: topology is not content, and a revert makes the
     divergence SILENT — no conflict, no marker, no error, just a YES that
-    ships nothing.
+    ships nothing. The ccaf owner's upgrade (credited): grep the SERVED
+    bundle, then confirm at RUNTIME (`window.__feel` counters read in the
+    artifact that actually booted) — "the only merge truth that survives a
+    landed-then-reverted merge is a content grep", and bytes+booted is the
+    form that also survives a stale cache.
 
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
