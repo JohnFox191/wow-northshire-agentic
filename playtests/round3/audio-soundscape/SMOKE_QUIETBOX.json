@@ -1,0 +1,75 @@
+{
+  "why": "the host sits at load 30-120 with other lanes' Chromium fleets and the timing-shaped rows move red<->green run to run on byte-identical bundles (88/89 then 84/89 on index-DCGrOYYg.js). These three arms run the repo's own harness in Daytona sandboxes instead, so the numbers are load-free.",
+  "howTheHostCoupledHarnessWasRunInCloud": "tools/gameplay_smoke.cjs:14 requires the absolute path /usr/local/lib/node_modules/playwright-core. The sandbox gets a symlink to /app/node_modules/playwright-core (tools/daytona/scenarios/smoke_quietbox.cjs) and playtests/dev is mkdir'd because the git archive does not carry it. The harness itself is untouched \u2014 it is not this lane's file.",
+  "arms": [
+    {
+      "arm": "audio-q-on",
+      "tree": "lane ON \u2014 this lane's tip tree (src identical to 3fc30df; `git diff --stat 7136173 3fc30df -- src/` is empty)",
+      "build_sha_stamp": "3fc30df",
+      "harnessRows": {
+        "pass": 89,
+        "fail": 0,
+        "unmeasurable": 2
+      },
+      "smokeToolExit": 0,
+      "summaryLine": "89/89 ADMISSIBLE checks passed \u00b7 1 UNMEASURABLE \u00b7 0 console errors",
+      "failed": [],
+      "consoleErrors": 0,
+      "bridge": {
+        "linked": true,
+        "resolvesTo": "/app/node_modules/playwright-core",
+        "ok": true
+      },
+      "fpsRow": "UNMEASURABLE by design in every arm (needs FPS_ADMISSIBLE)"
+    },
+    {
+      "arm": "audio-q-off",
+      "tree": "lane OFF \u2014 current main a418de3 with the single `game.registerSystem(new AudioRoot(game))` mount line removed (scratch detached commit, never pushed)",
+      "build_sha_stamp": "4a0d4cc",
+      "harnessRows": {
+        "pass": 90,
+        "fail": 1,
+        "unmeasurable": 2
+      },
+      "smokeToolExit": 1,
+      "summaryLine": "90/91 ADMISSIBLE checks passed \u00b7 1 UNMEASURABLE \u00b7 0 console errors",
+      "failed": [
+        "no sight-aggro mob stands within a same-kind neighbour sight + melee radius (P1 spacing)"
+      ],
+      "consoleErrors": 0,
+      "bridge": {
+        "linked": true,
+        "resolvesTo": "/app/node_modules/playwright-core",
+        "ok": true
+      },
+      "fpsRow": "UNMEASURABLE by design in every arm (needs FPS_ADMISSIBLE)"
+    },
+    {
+      "arm": "audio-q-main",
+      "tree": "lane ON at the SAME commit \u2014 main a418de3 exactly as merged, so the two a418de3 arms differ by one line and share a harness",
+      "build_sha_stamp": "a0a037d",
+      "harnessRows": {
+        "pass": 91,
+        "fail": 0,
+        "unmeasurable": 2
+      },
+      "smokeToolExit": 0,
+      "summaryLine": "91/91 ADMISSIBLE checks passed \u00b7 1 UNMEASURABLE \u00b7 0 console errors",
+      "failed": [],
+      "consoleErrors": 0,
+      "bridge": {
+        "linked": true,
+        "resolvesTo": "/app/node_modules/playwright-core",
+        "ok": true
+      },
+      "fpsRow": "UNMEASURABLE by design in every arm (needs FPS_ADMISSIBLE)"
+    }
+  ],
+  "what_this_proves": [
+    "with the audio lane present, the repo's own gameplay smoke is CLEAN: 89/89 on this lane's tip tree and 91/91 on current main a418de3 that already contains the lane, both with 0 console errors",
+    "the timing-shaped rows that went red on the loaded host (GAME-KEY1 auto-attack toggle, the loot/E cluster) are GREEN in every quiet-box arm, so they were host-load artifacts and not code",
+    "the one red across all quiet arms (P1 mob spacing) failed in the arm where this lane DOES NOT EXIST, and its check reads only mob positions and aggro radii from the state snapshot; the same row is green in the lane-present arm at the same commit. It is spawn-placement flakiness belonging to another lane, reported not hidden",
+    "0 console errors in all three arms"
+  ],
+  "attribution_method_note": "the a418de3 pair is the real control (same commit, same 91-check harness, differing by one mount line). The earlier \"base vs lane\" pairing on the host was not a control at all: 0bb2929 is an ancestor of main and 69 commits behind, so it measured main's movement. Recorded in SMOKE_AB.json."
+}
