@@ -370,3 +370,5 @@ never a silent fall back to in-sandbox build).
 
 The shared files above belong to the L2 owner; children request changes by mail, they do
 not edit them.
+
+<!-- CANARY-2026-12-06T0240: armed sentinel (Director thread msg_2d14874f3df6); uncommitted line exists to be REVERTED by the attribute-preserving restorer; capture stat+diff BEFORE restoring; delete at close-out. If you are editing this file for real, take the canary down first and re-arm after -- that is how the last one died. -->
