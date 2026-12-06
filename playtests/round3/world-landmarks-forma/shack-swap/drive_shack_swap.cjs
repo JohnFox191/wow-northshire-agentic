@@ -824,10 +824,25 @@ const HELPERS = () => {
       // wandering Defias: Enemy.ts:230-238 sends a mob to a point def.radius from its own home, and a
       // home is itself up to `radius` from the group centre (spawns.ts:37), with a 9 m sight on top.
       if (!over(24)) {
-        await pose(POSES[0], 4);
+        // Returning from a completed quest BANKS the experience and RESTS the volunteer at the abbey
+        // (the chat line is literally "The Light returns you to the abbey gate."), which is exactly what
+        // happened to the first version of this shot: l3-shack-swap-a8's site_quiet_after_kill_after.jpg
+        // photographed the abbey well, not the site, because the turn-in above moved the body after the
+        // pose. So the stand is asserted, then RE-ASSERTED after the settle, and the picture records the
+        // player's own position plus its distance to the site, so a future drift cannot pass silently.
+        for (let t = 0; t < 2; t++) {
+          await pose(POSES[0], 4);
+          const where = await page.evaluate(() => { const s = window.__st(); return s && s.player ? [s.player.x, s.player.z] : null; });
+          c.quiet_shot_player = where;
+          if (where && Math.hypot(where[0] - POSES[0].at[0], where[1] - POSES[0].at[1]) < 6) break;
+        }
         await page.waitForTimeout(3500);
         const vit = await photoHygiene();
         await page.waitForTimeout(350);
+        c.quiet_shot_stand_ok = !!(c.quiet_shot_player
+          && Math.hypot(c.quiet_shot_player[0] - S.x, c.quiet_shot_player[1] - S.z) < 14);
+        c.quiet_shot_m_to_site = c.quiet_shot_player
+          ? Math.round(Math.hypot(c.quiet_shot_player[0] - S.x, c.quiet_shot_player[1] - S.z) * 10) / 10 : null;
         c.quiet_shot_bytes = await shoot('site_quiet_after_kill_after.jpg');
         c.quiet_shot_hp = vit;
         c.quiet_shot_nearest_mob = await page.evaluate(() => window.__nearestMob());
