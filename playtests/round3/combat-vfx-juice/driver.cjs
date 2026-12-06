@@ -117,6 +117,22 @@ async function boot(page, url, errors, pageErrors) {
   return { build, bundle, cleared: !st.modal, phase: st.phase };
 }
 
+/**
+ * Same-pose rest measurement for the draw-call claim. The base scene's own call count moves with
+ * nameplate culling and the auto-quality governor (413 vs 461 between two samples on the SAME arm),
+ * so a single "at rest" number is meaningless. What CAN be measured honestly is the delta between
+ * the two arms at an identical rest pose — that difference is this layer's resting cost, by
+ * construction, because everything else on screen is the same bytes in the same place.
+ */
+async function restCalls(page) {
+  await page.waitForTimeout(1800);
+  const one = () => page.evaluate(() => window.__game.renderer.info.render.calls);
+  const a = await one(); await page.waitForTimeout(400);
+  const b = await one(); await page.waitForTimeout(400);
+  const c = await one();
+  return [a, b, c];
+}
+
 /** Fixed fight anchor, shared by both arms (the second arm inherits the first arm's coordinates). */
 async function pose(page, anchor) {
   const a = anchor || await page.evaluate(() => {
@@ -353,6 +369,7 @@ async function fight(page, snap, opts) {
     setTimeout(tick, 3000);
   });
   const anchor = await pose(pageA, null);
+  const restA = await restCalls(pageA);
 
   const framesDir = path.join(ART, 'frames');
   fs.mkdirSync(framesDir, { recursive: true });
@@ -412,6 +429,7 @@ async function fight(page, snap, opts) {
     layersDown: (window.__feel && window.__feel.layersDown) || [],
   }));
   await pose(pageB, anchor);
+  const restB = await restCalls(pageB);
   const snapB = async (name) => {
     const f = path.join(ART, `before_${SHOTS.indexOf(name) + 1}_${name}.jpg`);
     await pageB.screenshot({ path: f, type: 'jpeg', quality: 90 });
@@ -435,6 +453,8 @@ async function fight(page, snap, opts) {
     bundleIdentityAsserted: !!(bA.bundle && bA.bundle === bB.bundle && bA.build && bA.build !== 'unknown'),
     expectedBuildSha: EXPECT_SHA || null,
     bootCardsCleared: { after: bA.cleared, before: bB.cleared },
+    restDrawCallsAfterArm: restA, restDrawCallsBeforeArm: restB,
+    restDeltaAtSamePose: restA[1] - restB[1],
     webglRenderer: gl,
     viewport: '1280x720',
     pose: anchor,
@@ -464,6 +484,7 @@ async function fight(page, snap, opts) {
     bundleAfter: bA.bundle, bundleBefore: bB.bundle,
     bundleIdentityAsserted: !!(bA.bundle && bA.bundle === bB.bundle && bA.build && bA.build !== 'unknown'),
     expectedBuildSha: EXPECT_SHA || null,
+    restSamePose: { after: restA, before: restB, delta: restA[1] - restB[1] },
     fpsMedianAfter: tele.fpsMedianAfter, consoleErrors: errors.length, pageErrors: pageErrors.length,
   }));
 })().catch((e) => {
