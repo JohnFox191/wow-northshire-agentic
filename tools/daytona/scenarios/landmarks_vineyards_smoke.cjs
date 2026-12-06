@@ -37,6 +37,11 @@ const OUT = process.argv[3] || '/app/artifacts';
 fs.mkdirSync(OUT, { recursive: true });
 // the smoke's own budget: the exec cap is 240 s, so leave ~35 s for setup + artifacts
 const BUDGET_MS = Number(process.env.SMOKE_BUDGET_MS || 200000);
+// SMOKE_EXTRA_QUERY (e.g. 'noland=1') ablates the landmark packs so a smoke failure can be
+// attributed; SMOKE_FLAGS (e.g. '--fps-admissible') passes the smoke's own fps tri-state flag.
+const EXTRA = (process.env.SMOKE_EXTRA_QUERY || '').trim();
+const FLAGS = (process.env.SMOKE_FLAGS || '').trim();
+const TARGET = EXTRA ? URL_ + (URL_.indexOf('?') >= 0 ? '&' : '?') + EXTRA : URL_;
 const t0 = Date.now();
 const el = () => Math.round((Date.now() - t0) / 100) / 10;
 
@@ -69,7 +74,7 @@ try {
 let smoke = null;
 try {
   if (!link.ok) {
-    smoke = { cmd: 'node /app/tools/gameplay_smoke.cjs ' + URL_, ran: false, exit_code: null,
+    smoke = { cmd: 'node /app/tools/gameplay_smoke.cjs ' + TARGET, ran: false, exit_code: null,
       status: 'NOT-RUNNABLE-IN-SANDBOX',
       reason: 'gameplay_smoke.cjs requires playwright-core at the absolute host path '
         + '/usr/local/lib/node_modules/playwright-core and the symlink could not be created: ' + link.error,
@@ -77,7 +82,7 @@ try {
   } else {
     let out = ''; let code = 0; let timedOut = false;
     try {
-      out = execSync('node /app/tools/gameplay_smoke.cjs ' + JSON.stringify(URL_) + ' 2>&1',
+      out = execSync('node /app/tools/gameplay_smoke.cjs ' + JSON.stringify(TARGET) + (FLAGS ? ' ' + FLAGS : '') + ' 2>&1',
         { encoding: 'utf8', timeout: BUDGET_MS, maxBuffer: 32 * 1024 * 1024 });
     } catch (e) {
       out = String((e.stdout || '') + (e.stderr || '') || e.message);
@@ -110,11 +115,12 @@ try {
       status: timedOut ? 'KILLED AT ' + BUDGET_MS + 'ms SANDBOX BUDGET (the smoke did not finish inside the runner\'s 240 s exec cap)'
         : (code === 0 ? 'GREEN' : 'NON-ZERO EXIT'),
       wall_s: el(), record_file: recPath ? recPath + ' (copied to artifacts/3b_smoke.json)' : 'NOT FOUND',
-      tally, tail: out.slice(-2500) };
+      tally, flags: FLAGS || 'none', tail: out.slice(-2500) };
   }
 } finally {
   const summary = {
     scenario: 'landmarks_vineyards_smoke',
+    url_used: TARGET, ablation_query: EXTRA || 'none', smoke_flags: FLAGS || 'none',
     pass: smoke && smoke.exit_code === 0,
     gameplay_smoke_exit: smoke ? smoke.exit_code : null,
     gameplay_smoke_status: smoke ? smoke.status : 'driver crashed',

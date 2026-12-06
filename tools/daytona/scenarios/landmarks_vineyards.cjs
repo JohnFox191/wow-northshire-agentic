@@ -300,17 +300,26 @@ const ROUND2_BASELINE = { perf_adaptive_idle: [4.3, 4.6], perf_locked: [4.1, 4.3
         family: await page.evaluate((n) => window.__groupStats(n), FAMILY),
         in_frame: inf, pixels: grayStats(path.join(OUT, shot)) };
     }
-    // what a player on THIS gpu actually gets: the governor's tier at the abbey pose under
-    // the DEFAULT url, read from the abbey A/B pass below (a dedicated boot here cost a whole
-    // page load and the driver has a 240 s exec cap to live inside).
-    const defaultTierRead = 'read at the abbey pose: see abbey_fps.without_pack_land_seam.quality and the tier=low reads';
+    // what a player on THIS gpu actually gets: the governor's own tier + row count at the
+    // DEFAULT url (no ?tier=), because that, not tier=full, is what a reviewer will see.
+    await page.goto(q(''), { waitUntil: 'networkidle', timeout: 90000 });
+    for (let i = 0; i < 8; i++) {
+      const ph = await page.evaluate(() => { const s = window.__st(); return s && s.phase; }).catch(() => null);
+      if (ph === 'play') break;
+      try { await page.locator('#boot-card .boot-go').first().click({ timeout: 4000 }); } catch (e) { try { await page.mouse.click(640, 360); } catch (e2) {} }
+      await page.waitForTimeout(500);
+    }
+    await frames(6);
+    const defaultTierRead = { url: q(''), quality: await page.evaluate(() => window.__quality()),
+      family: await page.evaluate((n) => window.__groupStats(n), FAMILY),
+      note: 'the quality governor may step the tier down on SwiftShader; rows below minTier are SKIPPED, not hidden, so this row count is the honest "what a player sees" number' };
 
     // ── PASS 2: the pack OUT (?noland=1), same poses, plus the noise floor ──
     const phaseBefore = await boot(q('tier=full&noland=1'));
     await frames(6);
     const famBefore = await page.evaluate((n) => window.__groupStats(n), FAMILY);
     const before = {};
-    const NOISE = new Set(['vineyards_field', 'garrick_shack', 'raid_camp']);   // 3 of 4: the cap is 240 s
+    const NOISE = new Set(SIGHTS.map((x) => x.key));   // all four: run 3 used 102.5 s of the 240 s cap
     for (const s of SIGHTS) {
       const f = await pose(s);
       const shotA = s.key + '_before.jpg';

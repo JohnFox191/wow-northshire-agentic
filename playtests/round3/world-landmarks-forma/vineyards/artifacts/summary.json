@@ -1,0 +1,63 @@
+{
+  "scenario": "landmarks_vineyards",
+  "pass": true,
+  "pass_note": "THIS file = presence + prop-crop pixels vs a same-load noise floor + abbey with/without ratio + provenance + zero boot errors. The real-gameplay claim is a SEPARATE artifact (smoke_run/summary.json from landmarks_vineyards_smoke.cjs) and the lane verdict is the CONJUNCTION of the two; this file deliberately leaves gameplay_smoke_exit null instead of imputing it.",
+  "placed_rows": 10,
+  "rows_shipped": 10,
+  "family_triangles_at_full": 12838,
+  "hidden_by_noland": true,
+  "landmarks_in_frame": true,
+  "pixel_pairs": [
+    {
+      "sight": "vineyards_field",
+      "crop_pack_mean": 10.587,
+      "crop_noise_mean": 13.181,
+      "crop_pack_pct_over20": 20.73,
+      "crop_noise_pct_over20": 19.72,
+      "fullframe_pack_mean": 6.67445,
+      "fullframe_noise_mean": 7.27992,
+      "landmarks_in_frame": 3,
+      "clearly_visible": false
+    },
+    {
+      "sight": "barn_press",
+      "crop_pack_mean": 12.819,
+      "crop_noise_mean": "NO NOISE FLOOR",
+      "clearly_visible": false,
+      "reason": "no same-load repeat shot at this sightline (time budget) — reported, never passed"
+    },
+    {
+      "sight": "garrick_shack",
+      "crop_pack_mean": 10.477,
+      "crop_noise_mean": 4.369,
+      "crop_pack_pct_over20": 24.3,
+      "crop_noise_pct_over20": 6.68,
+      "fullframe_pack_mean": 6.77452,
+      "fullframe_noise_mean": 3.12277,
+      "landmarks_in_frame": 7,
+      "clearly_visible": true
+    },
+    {
+      "sight": "raid_camp",
+      "crop_pack_mean": 11.818,
+      "crop_noise_mean": 3.939,
+      "crop_pack_pct_over20": 38.52,
+      "crop_noise_pct_over20": 5.74,
+      "fullframe_pack_mean": 4.88854,
+      "fullframe_noise_mean": 5.37381,
+      "landmarks_in_frame": 7,
+      "clearly_visible": true
+    }
+  ],
+  "abbey_fps_with_pack": 2.69,
+  "abbey_fps_without_pack": 2.61,
+  "abbey_fps_ratio": 1.03,
+  "no_abbey_regression": true,
+  "absolute_fps_gate_met": false,
+  "gameplay_smoke_exit": null,
+  "gameplay_smoke_measured_in": "tools/daytona/scenarios/landmarks_vineyards_smoke.cjs",
+  "provenance": "VERIFIED",
+  "vineyard_runtime_log": "[vineyard] rows 5×34 m pitch 2.3 yaw 13.2° · barn @84,39 · clear: river 20.8 m, road 4.8 m",
+  "errors_from_game_before_qa": 0,
+  "duration_s_wall": 102.5
+}
