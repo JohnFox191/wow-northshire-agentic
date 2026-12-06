@@ -357,30 +357,17 @@ function pixelStats(im, file) {
     // step back in whenever it drifts past 11 m — which keeps my swing out of range (auto-attack is
     // melee-only) while the bleed keeps paying. Every sample carries the mob's own state, so the
     // trace says what was happening rather than leaving it to be inferred.
-    // Step out of melee ONCE and stay out. Re-centring on the target every sample turned this
-    // measurement into a chase: a kobold that flees at low health pulled the hero 30 m across the
-    // woods while the driver kept teleporting to keep up with it.
-    const stepOutOfMelee = (mx, mz) => page.evaluate(([x, z]) => {
-      const g = window.__game, w = g.world;
-      const p = g.player ? g.player.position : null;
-      if (!p) return null;
-      const d = Math.hypot(p.x - x, p.z - z);
-      if (d > 7 && d < 12) return +d.toFixed(1);
-      // a compass ring, not nine grid offsets: the kobold woods are forested and a ±9 grid can be
-      // entirely unwalkable (measured: this returned 0 and left the hero at 2 m, which then made
-      // the distance filter throw away a trace that had measured the bleed correctly).
-      for (const r of [9, 11, 13, 7]) { for (let a = 0; a < 8; a++) {
-        const dx = Math.round(Math.cos(a * Math.PI / 4) * r), dz = Math.round(Math.sin(a * Math.PI / 4) * r);
-        try { if (w.isWalkable(x + dx, z + dz)) { window.__WOW_DEBUG__.teleport(x + dx, z + dz); return +Math.hypot(x + dx - p.x, z + dz - p.z).toFixed(1); } } catch (e) { }
-      } }
-      return +d.toFixed(1);
-    }, [mx, mz]);
+    // There is deliberately NO "step out of melee" here any more. Two attempts at distance both
+    // destroyed the thing being measured: re-centring on the target every sample turned the reading
+    // into a chase across 30 m of woods, and standing 21 m away left the kobold in `wander`, where
+    // the bleed simply stops (measured trace: 65, 65, 65 … with a cast Rend on it). The hero's own
+    // weapon is already off via the action-bar toggle, so nothing needs to be out of range — the
+    // fight can stay a fight, and the only damage arriving is the DoT.
     const sampleMob = async () => {
       const mobs = await dbg('mobs');
       const m = (Array.isArray(mobs) ? mobs : []).find((x) => x.id === mob.id);
       return m ? { hp: m.alive ? Math.round(m.hp) : null, state: m.state, dist: m.dist } : null;
     };
-    const steppedTo = await stepOutOfMelee(mob.x, mob.z);
     await frames(8, 30000);
     await simWait(2.2);                                       // let the swing already in the air land
     const trace = [];
@@ -411,7 +398,7 @@ function pixelStats(im, file) {
     const firstHp = trace.length ? trace[0].hp : null;
     const res = { mob: mob.id, mob_hp_at_start: mob.hp, hp_at_first_sample: firstHp, targeted,
       auto_attack_before: autoAttackBefore, auto_attack_off: autoAttack === false,
-      rage_before_cast: rage, stepped_out_to: steppedTo,
+      rage_before_cast: rage, mob_states_seen: Array.from(new Set(trace.map((t) => t.state))),
       trace, damage_drops: drops, tick_mode: mode === undefined ? null : Number(mode), tick_counts: counts };
     // the first sample must still be a healthy target, or the reading measured a dying animal
     step(`rend_tick_${tag}`, targeted && autoAttack === false && firstHp != null && firstHp >= 45
