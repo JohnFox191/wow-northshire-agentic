@@ -1,0 +1,67 @@
+{
+  "url_used": "http://127.0.0.1:4173/?nosave=1&nosave=1",
+  "pose": "teleport(0,22) aimAt(0,-2)",
+  "class": "pose verdict (rule 11): the position IS the input",
+  "boot_phase": "play",
+  "camera_settle": {
+    "settled": true,
+    "method": "camYaw+camPitch+XZ across consecutive polls",
+    "polls": 4,
+    "wall_s": 0.9,
+    "within_turn": false
+  },
+  "tier_settle_wall_s": 4.5,
+  "tier_timeline_tail": [
+    {
+      "at_s": 0,
+      "tier": "minimal",
+      "scale": 0.4
+    },
+    {
+      "at_s": 1.5,
+      "tier": "minimal",
+      "scale": 0.4
+    },
+    {
+      "at_s": 3,
+      "tier": "minimal",
+      "scale": 0.4
+    },
+    {
+      "at_s": 4.5,
+      "tier": "minimal",
+      "scale": 0.4
+    }
+  ],
+  "settled_tier": "minimal",
+  "build": "9c9fc0d",
+  "loadavg_before": "16.59 17.81 21.68 23/4904 1872",
+  "loadavg_after": "15.47 17.38 21.39 15/4841 1923",
+  "seconds": 35,
+  "frames": 194,
+  "fps": 5.5,
+  "pacing": {
+    "frames_in_window": 194,
+    "p50_ms": 200,
+    "p95_ms": 200,
+    "worst_ms": 200,
+    "over_250ms": 0,
+    "pct_frames_over_250ms": 0
+  },
+  "canvas_px": "512x288",
+  "render_scale": 0.4,
+  "effective_mpix": 0.15,
+  "css_px": "1280x720",
+  "gate": {
+    "basis": "CSS 1280x720, live governor, idle at Abbey plaza pose (0,22)->(0,-2), one adaptive row for the final table",
+    "fps_bar": 10,
+    "measured_fps": 5.5,
+    "fps_ok": false,
+    "pct_over_250ms_bar": 5,
+    "measured_pct": 0,
+    "pct_ok": true,
+    "pass": false
+  },
+  "extras_note": "browser process carries the capture extras (--mute-audio, autoplay policy) — NAMED per rule 10; no ?audio=1 on this row, governor UNLOCKED (the governor is the measurement); build identity asserted from the served page: MATCHES 9c9fc0d",
+  "ok": true
+}
