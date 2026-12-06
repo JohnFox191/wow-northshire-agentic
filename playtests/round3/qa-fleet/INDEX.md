@@ -77,7 +77,19 @@ aimed where the corpse *was* while the camera lerped) and will report raw first-
 corrective-press numbers separately; if fleet and lane numbers still disagree post-correction,
 **the fleet number governs the merge decision** — agreed by the owner in writing.
 
-### Gate (b) tracking — combat lane head moved twice during adjudication (`ee5dd72` → `ba65e55`)
+### Gate (b) tracking — combat lane head moved twice during adjudication (`ee5dd72` → `ba65e55` → **`d0ded94` = single candidate**)
+
+**Candidate announced and fleet-verified 2026-12-06:** owner merged the anchor fix and declared
+`d0ded94` (`origin/combat-feel-abilities`, bundle `index-BuA5QOT-.js`, `__northshire.build:"d0ded94"`
+read out of the bundle) the ONE shipping candidate — all six chain commits ancestors, src delta vs
+`ba65e55` exactly the anchor fix's two files (+79/+28). Zones wave-3 gate-(b) pair retargeted to it
+under the no-chase policy (finished `ba65e55` rows publish dated, candidate gets its own pair;
+serve from owner's prebuilt dist — no rebuild may rename the candidate). Owner acceptance was
+INDEPENDENT of their child's receipt: own driver on `d0ded94`, misattribution-clause pose (taken 11
+at 46 px from head, +24 at 64 px, in-frame; clamped-edge x=56 arms; `?text=off` → 0 both poses),
+plus one self-disclosed non-gating follow-up (clamped numbers don't chase camera — my read: correct
+world-anchored default; lifetime-overlap bounds the cosmesis). Their smoke loopback pair died with
+parent shells (runner-death family, 4th victim) — servers must be managed jobs or Daytona-served.
 
 The lane converted the GM seam per Director ruling (`damagePlayer` now emits
 `combat.playerHit`; direct consumer call REMOVED, not kept beside it — replace-not-add is the only
