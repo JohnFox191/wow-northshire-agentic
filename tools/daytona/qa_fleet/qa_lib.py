@@ -493,6 +493,17 @@ class QaFleetPipeline(fleet.FleetPipeline):
             html_sha = hashlib.sha256(served_html.encode()).hexdigest()[:16]
             r = self.run(f"sha256sum /app/dist/index.html | awk '{{print $1}}'", step_timeout=30)
             idx_sha = r.strip()[:16]
+            # Server-instance identity (adopted from the loot lane's
+            # r3served_assert.cjs, 2026-12-06): bundle+sha prove WHICH bytes were
+            # served, but on a multi-arm host they do not prove the same SERVER
+            # answered every row — a silently restarted or second server is exactly
+            # how one arm measures another arm's dist. pid + elapsed-process-time
+            # let two rows prove they talked to the same instance.
+            srv = self.run(
+                f"pid=$(pgrep -f 'http.server {port}' | head -1); "
+                "et=$(ps -o etimes= -p ${pid:-0} 2>/dev/null | tr -d ' '); "
+                "echo ${pid:-none} ${et:-0}", step_timeout=30)
+            spid, setime = (srv.split() + ["none", "0"])[:2]
             self.served_assert = {
                 "served_bundle": served_bundle,
                 "own_bundle": own["bundle"],
@@ -505,6 +516,7 @@ class QaFleetPipeline(fleet.FleetPipeline):
                 "html_match": html_sha == idx_sha == own["html_sha256"],
                 "match": bool(served_bundle == own["bundle"] and html_sha == own["html_sha256"]),
                 "url": f"http://127.0.0.1:{port}/",
+                "server_pid": spid, "server_etimes_s": int(setime or 0),
             }
             log(f"[preview] served={served_bundle} own={own['bundle']} match={self.served_assert['match']}")
             if not self.served_assert["match"]:
