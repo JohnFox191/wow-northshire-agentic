@@ -299,11 +299,11 @@ export class CombatSystem implements System {
   private handleKeys(): void {
     const inp = this.game.input;
     if (RT.phase !== 'play') return;
-    if (inp.pressed('Tab')) { this.cycleTarget(); return; }
+    if (inp.pressed('Tab', 'combat')) { this.cycleTarget(); return; }
     for (const a of ABILITIES) {
-      if (inp.pressed(a.code)) { this.useAbility(a.id); break; }
+      if (inp.pressed(a.code, 'combat')) { this.useAbility(a.id); break; }
     }
-    if (inp.pressed('KeyE') || inp.pressed('KeyF')) this.interactNearest();
+    if (inp.pressed('KeyE', 'combat') || inp.pressed('KeyF', 'combat')) this.interactNearest();
   }
 
   /**

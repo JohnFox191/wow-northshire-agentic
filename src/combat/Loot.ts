@@ -120,7 +120,7 @@ export class LootSystem implements System {
       this.refreshT = 0.2;
       this.refreshBag();
     }
-    if (this.game.input.pressed('KeyB')) this.toggleBag();
+    if (this.game.input.pressed('KeyB', 'loot')) this.toggleBag();
   }
 
   // ---------------------------------------------------------------- crates
@@ -286,6 +286,9 @@ export class LootSystem implements System {
     if (m.copper <= 0 && m.drops.length === 0) { this.closeLoot(); return; }
     this.openLoot(m);
   }
+
+  /** Is the loot window up? (the Escape owner asks; nothing else could tell without the DOM) */
+  get lootOpen(): boolean { return this.lootMob !== null; }
 
   closeLoot(): void {
     if (this.lootMob) {

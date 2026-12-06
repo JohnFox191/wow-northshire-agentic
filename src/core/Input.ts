@@ -9,11 +9,18 @@
  *    New code that shares a key passes its own `who` tag and gets exactly one true per frame:
  *        input.pressed('Escape', 'dialogue')   input.pressed('KeyE', 'loot')
  *  · ROUTING RULE (contract, not code): exactly ONE owner may consume a shared key
- *    destructively (`pressed(code)` with no `who`). In the MERGED build that owner for
- *    KeyE/KeyF is CombatSystem.interactNearest() (crate > corpse > npc dispatch into
- *    Loot/Npc/Quest systems); Escape is the same story — each panel should take its own
- *    with a tag (follow-up for the ui/ files, which the contract does not let this branch
- *    edit) so QuestLog can no longer starve Dialogue/BigMap/menu.
+ *    destructively (`pressed(code)` with no `who`). Every other reader passes its own `who` tag and
+ *    gets exactly one true per frame:
+ *        input.pressed('Escape', 'dialogue')   input.pressed('KeyE', 'loot')
+ *    THE UI FOLLOW-UP NAMED BY THE ORIGINAL PATCH IS DONE: every `pressed()` call site in src/ now
+ *    carries an owner tag, so nothing starves anything by accident. Escape additionally has a single
+ *    DECISION-MAKING owner — src/ui/EscapeRouter.ts — which peeks the press (non-destructive),
+ *    closes the topmost open window (trade > dialogue > loot > quest log > map > bag) or toggles the
+ *    Options menu when nothing is open, and then consumes it. Before that, `Hud.update` took Escape
+ *    destructively and one key press opened Options ON TOP of the merchant / dialogue / bag / quest
+ *    log instead of dismissing them, which is why those windows could not be closed with the key.
+ *    KeyE/KeyF/Tab/ability digits keep CombatSystem as their single owner (crate > corpse > npc
+ *    dispatch into Loot/Npc/Quest systems).
  *  · Clicks are FRAME-STABLE (read them all day, they clear at endFrame) and each owner may
  *    take only what it claims. Routers MUST skip `dragged` clicks: RMB drag IS the orbit
  *    control, so without this every camera orbit ended in a phantom target/attack (P1-3).

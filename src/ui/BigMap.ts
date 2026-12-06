@@ -96,7 +96,7 @@ export class BigMap implements System {
   }
 
   update(dt: number, _now: number): void {
-    if (this.game.input.pressed('KeyM')) this.setOpen(!this.open);
+    if (this.game.input.pressed('KeyM', 'bigmap')) this.setOpen(!this.open);
     if (!this.open || !this.ctx || RT.uiHidden) return;
     const p = this.game.player;
     if (p) trackCorpse(!!RT.combat?.playerDead, p.position.x, p.position.z, p.yaw);
