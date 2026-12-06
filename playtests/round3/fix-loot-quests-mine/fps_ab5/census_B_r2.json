@@ -1,0 +1,234 @@
+{
+ "label": "B_r2",
+ "basis": "CSS 1280x720, renderScale pinned 0.55, pose held, rAF-delta ms",
+ "servedBundle": "assets/index-IdBvV_YL.js",
+ "servedBundleSha256_12": "99f17407815c",
+ "pageBuild": "1858597",
+ "requestedSha": "1858597",
+ "sampleMsPerRow": 9000,
+ "hostLoad": [
+  56.9,
+  79.32,
+  87.05
+ ],
+ "rows": [
+  {
+   "pose": "abbey_first",
+   "lightsInGraph": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "lightsVisible": {
+    "point": 4,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "mineLanternsVisible": 0,
+   "candlePoolLightsVisible": 3,
+   "otherPointLightsVisible": 1,
+   "otherPointColours": [
+    16765184
+   ],
+   "visibleLanternIntensities": [],
+   "draws": 415,
+   "triangles": 137972,
+   "renderScale": null,
+   "tier": "minimal",
+   "canvas": [
+    704,
+    396
+   ],
+   "mpix": 0.279,
+   "player": {
+    "x": -12,
+    "z": 52
+   },
+   "frames": 87,
+   "mean_ms": 102.3,
+   "median_ms": 100,
+   "p95_ms": 133.3,
+   "fps_from_median": 10,
+   "loadAtRow": [
+    63.49,
+    83.25,
+    88.59
+   ]
+  },
+  {
+   "pose": "mine_yard",
+   "lightsInGraph": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "lightsVisible": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "mineLanternsVisible": 4,
+   "candlePoolLightsVisible": 3,
+   "otherPointLightsVisible": 1,
+   "otherPointColours": [
+    16765184
+   ],
+   "visibleLanternIntensities": [
+    26,
+    22,
+    34,
+    30
+   ],
+   "draws": 149,
+   "triangles": 92018,
+   "renderScale": null,
+   "tier": "minimal",
+   "canvas": [
+    704,
+    396
+   ],
+   "mpix": 0.279,
+   "player": {
+    "x": 10.5,
+    "z": -89
+   },
+   "frames": 90,
+   "mean_ms": 99.6,
+   "median_ms": 100,
+   "p95_ms": 166.8,
+   "fps_from_median": 10,
+   "loadAtRow": [
+    63.54,
+    82.29,
+    88.19
+   ]
+  },
+  {
+   "pose": "chamber",
+   "lightsInGraph": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "lightsVisible": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "mineLanternsVisible": 4,
+   "candlePoolLightsVisible": 3,
+   "otherPointLightsVisible": 1,
+   "otherPointColours": [
+    16765184
+   ],
+   "visibleLanternIntensities": [
+    26,
+    22,
+    34,
+    30
+   ],
+   "draws": 466,
+   "triangles": 150010,
+   "renderScale": null,
+   "tier": "minimal",
+   "canvas": [
+    704,
+    396
+   ],
+   "mpix": 0.279,
+   "player": {
+    "x": 8,
+    "z": -125
+   },
+   "frames": 76,
+   "mean_ms": 115.8,
+   "median_ms": 116.7,
+   "p95_ms": 150,
+   "fps_from_median": 8.57,
+   "loadAtRow": [
+    62.58,
+    81.47,
+    87.86
+   ]
+  },
+  {
+   "pose": "abbey_again",
+   "lightsInGraph": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "lightsVisible": {
+    "point": 4,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "mineLanternsVisible": 0,
+   "candlePoolLightsVisible": 3,
+   "otherPointLightsVisible": 1,
+   "otherPointColours": [
+    16765184
+   ],
+   "visibleLanternIntensities": [],
+   "draws": 433,
+   "triangles": 138884,
+   "renderScale": null,
+   "tier": "minimal",
+   "canvas": [
+    704,
+    396
+   ],
+   "mpix": 0.279,
+   "player": {
+    "x": -12,
+    "z": 52
+   },
+   "frames": 103,
+   "mean_ms": 86.9,
+   "median_ms": 83.4,
+   "p95_ms": 100.1,
+   "fps_from_median": 11.99,
+   "loadAtRow": [
+    56.9,
+    79.32,
+    87.05
+   ],
+   "crossMs": 9071
+  }
+ ],
+ "verdict": {
+  "mineLanternsVisibleAtAbbey_first": 0,
+  "mineLanternsVisibleInChamber": 4,
+  "mineLanternsVisibleAtAbbey_again": 0,
+  "gateKeepsTheChamberLit": true,
+  "gateTurnsThemOffAtTheAbbey": true,
+  "candlePoolVisible": [
+   3,
+   3,
+   3,
+   3
+  ],
+  "abbeyMedianMs_first_vs_again": [
+   100,
+   83.4
+  ],
+  "consoleErrors": 0,
+  "failedRequests": 0
+ }
+}

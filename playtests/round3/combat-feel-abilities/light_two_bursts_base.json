@@ -1,0 +1,35 @@
+{
+ "tag": "base_ea8538e",
+ "url": "http://127.0.0.1:4514/",
+ "servedBundle": "assets/index-NJOHoQDV.js",
+ "build": "ea8538e",
+ "rest1": {
+  "lights_counted": 7,
+  "gold_counted": 1,
+  "draws": 611,
+  "programs": 33
+ },
+ "burst1": {
+  "frames": 4,
+  "worstFrameMs": 923.5,
+  "programsSeen": 35
+ },
+ "rest2": {
+  "lights_counted": 7,
+  "gold_counted": 1,
+  "draws": 613,
+  "programs": 35
+ },
+ "burst2": {
+  "frames": 6,
+  "worstFrameMs": 346.2,
+  "programsSeen": 35
+ },
+ "rest3": {
+  "lights_counted": 7,
+  "gold_counted": 1,
+  "draws": 607,
+  "programs": 35
+ },
+ "errors": []
+}

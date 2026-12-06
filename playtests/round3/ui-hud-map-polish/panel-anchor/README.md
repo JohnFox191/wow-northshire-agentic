@@ -54,7 +54,13 @@ the exception ever disappears (the comment can then go) or if the case vanishes 
 is rule 1 of the comment now on `.panel` in `hud2.css`: mount under `#ui-root`, or, if your host is
 animated/scaled, own your geometry the way `#quest-log` does.
 
-## Two rows ship as the guard
+## Rows that ship as the guard
+
+(Superseded in part by `fifth-state/README.md`: the single "every visible .panel is centred" row below
+was replaced by a per-state row that only demands centring of a panel that does not place itself, after
+the vendor pane proved the blanket version would cry wolf. The state list grew from four to eight, and
+the probe no longer measures its panels over the boot card.)
+
 
 | row | behaviour |
 | --- | --- |
@@ -82,12 +88,41 @@ silently.
 | `css-before/panels_esc_open.png` | the shipped Options window before the rule |
 | `css-after/evidence.json` | post-rule run: 11/11, all three mounts at 640,360 |
 | `css-after/panels_esc_open.png` | pixel-identical to the one above (`compare -metric AE` = 0) |
+| `final-tip-evidence.json` | the 12-row run on the shipped tip `index-Cenxrx0L.js`, including the per-panel mount row |
+| `final-tip-esc.png` | the Options window on that tip |
 | `../../../tools/panel_anchor_probe.cjs` | the probe |
 
 (An earlier version of the probe hunted the HUD for a small edge-anchored element instead of making
 one. It found a lucky `#qmarker` mid-screen, both synthetic mounts passed, and the trap looked
 unreproducible — that run's artifacts are gone, superseded, and the reason the shipped probe builds
 its own hostile host rather than depending on what happens to exist.)
+
+## Which shipped windows does the rule actually touch? All 7, and none of them geometrically
+
+The `position: absolute` → `position: fixed` change is geometry-neutral exactly where the two
+declarations share a containing block — true for a direct child of `#ui-root`, which is
+`position: fixed; inset: 0` with no transform. Rather than read `Loot.ts` and assume, the probe now
+asserts it:
+
+    every shipped .panel is a direct child of #ui-root :: 7 panels, all mounted on #ui-root:
+      quest-log, dialogue, bigmap, loot-window, bag-pane, esc-menu, trade-window
+
+That row matters because of how this change was received. The official `gameplay_smoke` on this
+branch in a Daytona sandbox came back 85/91 with the corpse-loot family red (`clicking a corpse opens
+the loot window`, `loot window shows drops`, `loot lands in the bag or purse`, `second kill for the E
+loot path`, `kills tracked`, `crate E answers with lore flavour`) — and `#loot-window` IS a `.panel`,
+so "the lane owner's CSS broke looting" was the obvious story. It is the wrong one, and the evidence
+against it is three independent pieces, in the order a reader should be able to check them:
+
+1. **Mechanism.** All 7 panels are direct children of `#ui-root`, so their containing block is the
+   same box under either declaration; there is no geometry for the change to have broken. Row above.
+2. **The same run contradicts it.** Loot lands fine LATER in that very run — the chat tail at log
+   line 79 reads `You receive loot: Outfitter's Boots … Soft Fur-Lined Shoes`, and the B35 full-bag
+   reward row passes two lines later. The loot pipeline works; only the corpse-CLICK step dropped,
+   which is the fleet's open `B38 corpse loot clicks silently dropped (~33-38 %)` row, not a window
+   that moved.
+3. **Ablation, not argument.** Two more cloud legs on the same scenario: this branch with ONLY
+   `.panel` reverted to `absolute`, and an `origin/main` control — see the table below.
 
 ## Falsifiable
 

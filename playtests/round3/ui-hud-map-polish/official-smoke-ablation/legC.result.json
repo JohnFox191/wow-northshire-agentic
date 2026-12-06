@@ -1,0 +1,18 @@
+{
+  "row": "official_gameplay_smoke",
+  "state": "FAIL",
+  "commit": "unknown",
+  "built": "index-DhK_kbZg.js",
+  "served": "index-DhK_kbZg.js",
+  "css": "index-D6uaDBig.css",
+  "summary": "90/91 ADMISSIBLE checks passed",
+  "passes": 90,
+  "fails": 2,
+  "unmeasurable": 2,
+  "failedRows": "no sight-aggro mob stands within a same-kind neighbour sight + melee radius (P1 spacing)",
+  "exitCode": 1,
+  "killedByResource": false,
+  "host": "daytona-sandbox",
+  "loadavg": "18.00 16.76 18.31",
+  "note": "tools/gameplay_smoke.cjs run unmodified in an ephemeral sandbox. Provenance: built===served is asserted here; the JS hash cannot equal the host build because vite stamps git HEAD into it and `git archive` carries no .git, but the CSS hash has no git stamp, so compare `css` against the host dist on the host."
+}

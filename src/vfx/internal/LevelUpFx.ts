@@ -5,8 +5,10 @@
  *      then fades over 2 s;
  *   2. a flat, canvas-painted gold shockwave band expanding outward across the ground and
  *      thinning to nothing (2 triangles — a torus would inflate its tube with the scale);
- *   3. a brief golden point light (kept in the scene permanently at intensity 0 so the
- *      renderer's light count never changes -> no shader recompile hitch mid-fight).
+ *   3. a brief golden point light (in the scene permanently so the light count never changes
+ *      mid-session, but HIDDEN at rest: three.js compiles a light into every material on
+ *      VISIBILITY, not brightness, so an intensity-0 visible light cost the whole scene —
+ *      see the Abbey-pose census row in playtests/round3/combat-feel-abilities/README.md).
  *
  * The 40 rising sparkle points are NOT here: VfxSystem pushes them through the shared
  * particle pool so the whole game still draws points in one call.
@@ -136,11 +138,13 @@ export class LevelUpFx {
     this.ring.renderOrder = 10;
     this.ring.visible = false;
 
-    // permanent light, intensity animated. Never added/removed at runtime: changing the
-    // scene light count forces every material in the game to recompile.
+    // Added once, animated in place — but INVISIBLE at rest. The scene light count still never
+    // changes (the object stays in the graph); what changes is whether three.js compiles it into
+    // every material's light loop, which it decides from visibility, not intensity.
     this.light = new THREE.PointLight(PAL.questGold, 0, 26, 1.7);
     this.light.name = 'vfx.levelup.light';
     this.light.castShadow = false;
+    this.light.visible = false;
 
     this.group.add(this.pillar);
     this.group.add(this.ring);
@@ -162,6 +166,7 @@ export class LevelUpFx {
     this.pillarMat.uniforms.uTime.value = now;
     if (this.t > TOTAL) {
       if (this.light.intensity !== 0) this.light.intensity = 0;
+      if (this.light.visible) this.light.visible = false;   // back out of every material's light loop
       if (this.pillar.visible) { this.pillar.visible = false; this.ring.visible = false; }
       return;
     }
@@ -195,11 +200,12 @@ export class LevelUpFx {
       this.ring.visible = false;
     }
 
-    // golden light pulse at the chest
+    // golden light pulse at the chest — the only window in which this light is visible at all
     const lk = Math.min(1, t / LIGHT);
     this.light.position.set(this.base.x, this.base.y + 1.25, this.base.z);
     this.light.intensity = lk < 1 ? 21 * Math.pow(1 - lk, 1.8) * Math.min(1, t / 0.06) : 0;
-    if (t > TOTAL - dt) this.light.intensity = 0;
+    this.light.visible = lk < 1;
+    if (t > TOTAL - dt) { this.light.intensity = 0; this.light.visible = false; }
   }
 
   clear(): void {
@@ -207,6 +213,7 @@ export class LevelUpFx {
     this.pillar.visible = false;
     this.ring.visible = false;
     this.light.intensity = 0;
+    this.light.visible = false;
   }
 
   dispose(): void {

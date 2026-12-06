@@ -1,0 +1,35 @@
+{
+ "tag": "fix_de4d18c",
+ "url": "http://127.0.0.1:4515/",
+ "servedBundle": "assets/index-DfYiL734.js",
+ "build": "de4d18c",
+ "rest1": {
+  "lights_counted": 6,
+  "gold_counted": 0,
+  "draws": 808,
+  "programs": 33
+ },
+ "burst1": {
+  "frames": 1,
+  "worstFrameMs": 2672.4,
+  "programsSeen": 54
+ },
+ "rest2": {
+  "lights_counted": 7,
+  "gold_counted": 1,
+  "draws": 623,
+  "programs": 54
+ },
+ "burst2": {
+  "frames": 5,
+  "worstFrameMs": 408,
+  "programsSeen": 54
+ },
+ "rest3": {
+  "lights_counted": 6,
+  "gold_counted": 0,
+  "draws": 618,
+  "programs": 54
+ },
+ "errors": []
+}

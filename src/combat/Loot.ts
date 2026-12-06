@@ -40,6 +40,20 @@ export const BAG_SLOTS = 6;
 export const BAG_CAPACITY = BAG_SLOTS;
 
 /**
+ * How far the hero can reach a corpse with a click or `E` (B38: one number, used by both paths).
+ * Classic's client interact distance is 5 yards, ~4.6 m, so that is the line. Two measurements set
+ * it rather than taste: on the pre-fix build a corpse at 4.5 m OPENED with no message of any kind
+ * (corpse_clicks_before_fair.json, midrange-far rows — the click path had no reach test at all), so
+ * a reach that refused 4.5 m would be shipping a rule stricter than the game being imitated; and a
+ * click further out than this must answer with the words "You are too far away." rather than the
+ * silence that started this ticket. There is no [V] line in the lore table for interact distance, so
+ * the yard figure is stated as canon recall, and the number stays a deliberate design choice.
+ */
+export const LOOT_REACH = 4.6;
+/** a loitable corpse shows its glimmer this far away, so the player can see what is worth walking to */
+export const SPARKLE_RANGE = 16;
+
+/**
  * LootSystem — corpse loot windows, quest-item routing, money, the bag (B),
  * and the eight Milly's Harvest crates in the Northshire Vineyards.
  */
@@ -58,6 +72,19 @@ export class LootSystem implements System {
   private lootMob: Mob | null = null;
   private bagPane!: HTMLElement;
   private refreshT = 0;
+
+  /**
+   * B38 (docs/QA_ROUND3_FEEDBACK.md §1): "there is no visual tell that a corpse can be looted".
+   * Every unlooted corpse that still carries something gets a small spinning gold glimmer over it
+   * while the hero is within SPARKLE_RANGE, so the player knows where to walk and what to click
+   * before the click even happens. Once it is emptied the glimmer goes away with it.
+   */
+  private sparkles = new Map<string, THREE.Mesh>();
+  private sparkleGeo = new THREE.OctahedronGeometry(1, 0);
+  private sparkleMat = new THREE.MeshBasicMaterial({
+    color: 0xffe08a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  private sparkleT = 0;
 
   init(game: Game): void {
     this.game = game;
@@ -78,6 +105,7 @@ export class LootSystem implements System {
   }
 
   update(dt: number, _now: number): void {
+    this.updateSparkles(dt);
     // crate respawn timers (nodes are renewable so the objective is never lost)
     for (const c of this.crates) {
       if (!c.taken) continue;
@@ -123,6 +151,40 @@ export class LootSystem implements System {
     }
   }
 
+  /** evidence seam (used by tools/r3loot_clicks.cjs): which corpses are glowing right now */
+  loitableCorpses(): string[] { return Array.from(this.sparkles.keys()); }
+
+  /** one spinning gold glimmer per loitable corpse near the hero, retired the moment it is empty */
+  private updateSparkles(dt: number): void {
+    this.sparkleT += dt;
+    const p = this.game.player;
+    const live = new Set<string>();
+    if (p) {
+      for (const m of RT.enemy?.mobs ?? []) {
+        if (m.alive || m.vanished || m.looted) continue;
+        if (m.copper <= 0 && m.drops.length === 0) continue;
+        if (dist2D(p.position.x, p.position.z, m.pos.x, m.pos.z) > SPARKLE_RANGE) continue;
+        live.add(m.id);
+        let s = this.sparkles.get(m.id);
+        if (!s) {
+          s = new THREE.Mesh(this.sparkleGeo, this.sparkleMat);
+          this.scene.add(s);
+          this.sparkles.set(m.id, s);
+        }
+        const bob = Math.sin(this.sparkleT * 2.3 + m.pos.x * 0.7) * 0.1;
+        s.position.set(m.pos.x, m.pos.y + 1.0 + bob, m.pos.z);
+        s.rotation.y += dt * 2.1;
+        s.rotation.x = 0.45;
+        s.scale.setScalar(0.17 + 0.025 * Math.sin(this.sparkleT * 3.4 + m.pos.z));
+      }
+    }
+    for (const [id, s] of this.sparkles) {
+      if (live.has(id)) continue;
+      this.scene.remove(s);
+      this.sparkles.delete(id);
+    }
+  }
+
   crateById(id: string): Crate | undefined { return this.crates.find((c) => c.id === id); }
 
   nearestCrate(x: number, z: number, r: number): Crate | null {
@@ -159,8 +221,24 @@ export class LootSystem implements System {
   // ---------------------------------------------------------------- corpse loot
 
   openLoot(m: Mob): void {
-    if (m.vanished || (m.looted && m.copper <= 0 && m.drops.length === 0)) {
-      this.game.bus.emit('chat', { channel: 'loot', text: 'Empty.' });
+    // B38: an unanswerable click is the defect, so every path out of here speaks. "Empty." in the
+    // loot channel was easy to miss against combat spam; this is a sentence in the system channel.
+    const say = (text: string) => {
+      this.game.bus.emit('chat', { channel: 'system', text });
+      this.game.bus.emit('sfx', { name: 'error' });
+    };
+    if (m.vanished) { say('That corpse is gone.'); return; }
+    if (m.looted || (m.copper <= 0 && m.drops.length === 0)) {
+      const p = this.game.player;
+      if (p && dist2D(p.position.x, p.position.z, m.pos.x, m.pos.z) > LOOT_REACH) {
+        say('You are too far away.'); return;
+      }
+      say(`The corpse of ${m.name} is empty.`);
+      return;
+    }
+    const p = this.game.player;
+    if (p && dist2D(p.position.x, p.position.z, m.pos.x, m.pos.z) > LOOT_REACH) {
+      say('You are too far away.');
       return;
     }
     this.lootMob = m;
@@ -330,8 +408,12 @@ export class LootSystem implements System {
       cell.title = `${def.name}${def.desc ? `\n${def.desc}` : ''}`;
       if (slot.count > 1) el('span', 'bag-count', cell, String(slot.count));
     }
-    const money = byId('money-display');
-    if (money) money.textContent = fmtMoney(this.moneyCopper);
+    // There is deliberately no purse write here: the money HUD is #bag-bar .money and Hud.update()
+    // repaints it every frame from loot.moneyCopper (Hud.ts:366 -> :387), which is why a gold change
+    // through the loot path has always looked correct. The `byId('money-display')` write that used to
+    // sit on these two lines named a node that has never existed in the DOM — a silent no-op, now
+    // deleted rather than left for the next reader to trust. (qa-fleet found it, their own L2 check
+    // proved it dead, and the Director routed the correction to me before I spent a commit on it.)
   }
 
   bagIconKeys(): { icon: string; count: number; quality: number; name: string }[] {

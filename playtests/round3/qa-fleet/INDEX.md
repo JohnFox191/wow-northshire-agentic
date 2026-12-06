@@ -119,6 +119,45 @@ centre click at the settled 4.5 m corpse pixel produces the too-far chat line an
 pick is corpse, reach denies; a re-run that reproduces the read-back but OPENS the window indicts
 the click path, not the game (worker's claim #2, adopted).
 
+**THE LINE MOVED — 4.2 m → 4.6 m (`1858597`, `LOOT_REACH` verified in src, bundle
+`index-IdBvV_YL.js` stamp-verified `build:"1858597"`), and it moved for a registration-grade
+reason:** the owner's PRE-FIX arm on their own harness (`9c9f845`) showed a 4.5 m corpse click
+OPENING — router answered `{"type":"corpse"}`, NO message of any kind, because pre-B38 the click
+path had no reach test at all. A 4.2 constant would have shipped a game refusing at 4.5 m a body
+that both Classic canon (5 yards ≈ 4.6 m) and our own pre-fix artifact let you loot — *"a
+regression with better manners is worse for the player than the thing you were fixing."* The
+adjudication law is untouched (past reach, WORDS are the answer); the LINE now sits on the canon
+figure. **Table scoping (rule 14, dated not erased):** the closure table's "4.5 m SPOKE" row is
+scoped to the 4.2-era constant on `54f8c2e`; at `1858597` the same pose must OPEN, the spoken
+refusal moves past 4.6 m (their REACHLINE presses 6.5 m for it), 10 m control unchanged.
+Their falsifiable stands: CORPSE-read-back + SPOKE-on-new-bundle indicts THEIR click path, and
+this lane is promised first hearing. **AND THE GATE LANDED: `bc9ce56` gates the four lantern
+PointLights on their footprint** — the last open fps-side merge item now has a fix commit awaiting
+its confirm pair (same equal-pixel circuit, gate-vs-pre-gate isolation at `1858597` vs `bc9ce56^`;
+wave dispatched).
+
+**FREE FPS SITTING IN PLAIN SIGHT (loot owner's census, fleet-verified at main, 2026-12-06):**
+`LevelUpFx.ts` keeps a **permanent `PointLight(PAL.questGold, 0, 26, 1.7)`** — verified at
+`origin/main` — an intensity-zero light that lights nothing yet **sits in every material's light
+loop**, because three.js compiles the fragment loop on lights *in the scene*, not on brightness
+(same mechanism as the mine-lights verdict, one step dumber: this one isn't even lit). Owner's
+census counts **8 visible point lights at the Abbey pose pre-gate**: 4 mine lanterns (gate takes
+to 0 there), 3 `Enemy.ts` candle-pool greens, + this gold zero. **Design tension named honestly,
+because the fix is not free:** the code comment says 'never added/removed at runtime: changing the
+light count recompiles shaders' — the owner's own gate trades a one-time recompile at a 34 m
+boundary for steady-state savings, so the right disposition for a zero-intensity light is either
+construct-on-demand behind the same footprint scoping, or accept the hitch only at level-up
+(a once-per-quest event) — measure, don't assume, and the census column is the only instrument
+that ever caught it. Dated to owner's rows; convicts nobody's delta (main ships it); candidate
+fps for any future light-loop pass. **Fine structure shipping (`e81690c`, verified zero-src vs
+`1858597`, dist stamp re-verified `build:"1858597"` — G-arm bytes intact):** brackets press the
+same corpse at 4.4/4.5/4.7/5.0 m with router read-back BEFORE each press, the MEASURED stance
+distance beside the intended (collision moves people), VOID-with-reason for mid-press kills —
+expected shape at the 4.6 line: window, window, words, words. Owner's arms correction adopted:
+if P-vs-G exceeds the 50 ms locked yardstick, **read the census column before believing the
+reach constant** (their own reach A/B measured fps-neutral; a light-census difference is the
+honest reading, not `Loot.ts`).
+
 ### Gate (b) tracking — combat lane chain to FINAL tip (`ee5dd72` → `ba65e55` → `d0ded94` → **`8514d93` = DECLARED FINAL, armed**)
 
 **FINAL ARM (Director order + owner declaration, 2026-12-06, all parties independently verified):**
@@ -135,6 +174,20 @@ corpse state green) — null-matrixWorld vs pose-band told apart by per-silent `
 out-of-reach clicks in the combat artifact answer silence where main+loot answers words.
 Director's conflict rule for `run_playtest.py`: resolves to main's instrumented lineage —
 *"the version with the self-proving test is the version that wins."*
+
+**SHIPPED: combat landed at main `9c9fc0d` via revert-of-revert (Director, same wake as the
+FINAL PASS).** Fleet-verified at the tip: content grep `combatText`/`FeelHost` NON-ZERO at tip src
+(`Combat.ts` 2 / `FloatingText.ts` 1 / `Game.ts` 1) while `is-ancestor` says YES either way — rule 21
+working as designed on the Director's own merge. **Gate-scope calibration (the precise sentence the
+report carries):** `git diff fcaf40b..9c9fc0d -- src/` is **one file** — the replay is tree-faithful,
+combat-layer bytes byte-identical from the gate-passed artifact into main — and the one file is
+`src/ui/Trade.ts` (+19/−5, vendor-trainer re-lands `8989bdd`/`7f94adf`, merchant 5→6), which NO
+gate-(b) arm ever contained. So: **PASS scoped to the identical combat bytes (proven, not assumed);
+open item = the one main-side file the replay carried** — the merchant-pane re-proof is that file's
+second gate, one quiet-box cloud-smoke run away (unlock shipped at `f323cf9`). Loot tell still ABSENT
+at tip (`loitableCorpses` zero) — the loot/mine split remains the open merge item; capture worker
+tip-locked to `9c9fc0d` (numbers layer now PRESENT on the after side, loot expectations unchanged,
+lane dist `index-C3rKbZDl.js` flagged STALE for the tip — combatText count 0 in the minified bytes).
 
 **DATED gate-(b) PASS on `d0ded94`** (zones wave 3, published as dated evidence, not the merge
 arm): on-arm `floaters_seen=5` in counted frames, 8/0/0 opens, real combat; `?text=off` arm
@@ -243,6 +296,8 @@ and `^UNMEASURABLE` each read one above the true count — counts must exclude s
 | freshness under rule 14 | — | rows stamped exact shas are honest at pin time; as of 2026-12-06 the atmo rows (`c8e4eeb`) are **dated** — 9 src commits behind tip `5cb19fa` (incl. the shader water + face lighting) — and the loot row (`58cec99`) is **dated** — tip moved `322ca15` (B38 fix + "too far away" answer); the art row (`82dc498`) is current. Dated ≠ retracted: the numbers stand for the shas stamped; nothing in this table certifies those lanes' CURRENT tips. |
 | loot merge-hold re-run (in flight) | `322ca15` (pushed, verified) | Measurement carried by my `fps-loot3arm` worker (owner's handover: their local six rows all died — browser closes + ERR_CONNECTION_REFUSED, kept at `fps_ab3/`), Daytona, A,B,C,A,B,C + **arm D (B at quarter-pixel, named-never-blended)**. **Director binding (msg_09f9250403a7, propagated to worker):** every row carries measured `canvas_px`/`render_scale`/`effective_mpix` — subtraction in measured pixels only, fieldless rows are UNMEASURABLE-for-subtraction (adaptive governor's 0.55 renderScale floor makes 0.04-Mpix INTENT untrustworthy, and D is the arm most at risk); **C-vs-A carries the verdict, D alone convicts nothing** (B-alone sensitivity calibration). Worker design, verified before crediting: D locks via `?tier=minimal&scale=0.2` (src/core/Game.ts :43/:158/:170 + the :176 contract comment — tierLock exempts D from the governor, measured-mpix window 0.04±0.01 referees it anyway, clamp → self-file UNMEASURABLE); fields read live from the in-page QPROBE per phase; VERDICT prints the adaptive quotient vs ~737 ms/Mpix AND a locked-full pair at EQUAL mpix (0.92 by construction) where any p50 gap is non-pixel cost by definition — the light-loop signature isolated without subtraction. Three-arm alternating design, per-row loadavg + own served_assert incl. server pid/uptime. **Arm definitions, owner-stamped:** A=main `abd1a97`/`index-DYiXqbE8.js`; B=tip `322ca15`/`index-B7dE2HY1.js` (src delta from base = 9 commits, 3 files: `Combat.ts`+`Loot.ts` loot, `Mine.ts`+`World.ts` mine); **C=`854f6bd` = main + cherry-picks `3c0f697`/`854f6bd` (loot only)**/`index-CAhm_fOK.js` — so **B−C is exactly the mine merge**: walkability geometry (+1.7k tris), warm albedo, four PointLights, nothing else. Owner correction on record: the earlier "tip src identical to `9b07896`" claim failed verification (`Mine.ts` +8/−1 rode the drift-bay merge) — corrected pre-emptively by the owner before C wrote the story. Dated r1 pair pending C: main 6.6 idle / 5.1 walk / **2.9%** >250 ms vs tip 5.2 / 3.7 / **14.3%** — 5x pacing gap, real until C attributes it; owner commits to naming the FILES that own the gap and separating lanterns (footprint-gate fix) from geometry (different patch, different reviewer) before calling it. r2 discarded with named reason (main collapsed 4.6/4.2/22% at load 142; lane's preview server died mid-pair — connection refused captured in row log; dead row kept in the evidence dir, not deleted). |
 
+| `loot3arm-confirm` (gate verdict, Director+owner-ordered) | 2026-12-06 | G=`1858597` PREBUILT (`index-IdBvV_YL.js`) P=`54f8c2e`(=`bc9ce56^`) M=`9c9fc0d` A=`abd1a97`, 2 interleaved reps each + walk row | 8/8 pose rows + 1 walk PASS, dual identity fence per row, 0 UNMEASURABLE, 11 creates/11 deletes | **VERDICT `gate_confirmed`: G−M = 0.0 ms @ equal 0.92 Mpix (opposite sides of BOTH noise ceilings 100/50 from the class), P−M = +150 reproduces the +125–133 class, census mine-lanterns [4,4]→[0,0] with IDENTICAL structural census 209.0k tris/673 draws — the gap IS the light loop. OWNER B1 RULE FIRES MERGE: G−A = 0.0 ms + Abbey VISIBLE=0, no residual. WALK-CROSSING PASS: gate flips measured AT 32.9/35.5 m vs shipped r=34.4 (feet-confirm the mechanism), hitches +516/+717 ms ONE-TIME vs 150 ms/frame steady saving — recoups in seconds; two-lanterns ladder hangs on a measured sub-second cost, owner decides.** | `loot3arm-confirm/VERDICT.md`, re-print `build_verdict_gate.py` (lane owner re-run: byte-identical) | **TRADE TAKEN, LADDER DECLINED WITH ARITHMETIC (owner): break-even is one second of play; two lanterns would buy back half a cost no longer paid, in the currency cared least about (a dimmer chamber) — ships only if a future row shows the hitch repeating per-frame, and the sampler says once. CLAIM LIMIT written into the joint sentence: parity-with-main was measured AT THE ABBEY; the chamber is 4 lanterns ON on both arms — the mine still costs what four lit lanterns cost from inside; right design, stated limit. HAZARD ADOPTED (their brackets walked into it, guard `1444f96`, rule-18 second refusal class): a mob record is a RESPAWN SLOT — corpse read-back true at projection can be stale by press (witness: same id a second later = mob at 20.93 m), and motionless-at-6.5m-in-a-camp means the hero DIED mid-pose; press-time re-assert with voidReason or you score the respawn timer as a silent — NOTHING looks exactly like B38. Fleet effect checked: zones' closure-table rows had ZERO silents (no re-scoring); the pre-fix `fixloot-loot @58cec99 0/5/10` harness-collision class gains this mechanism as its likely member (dated-not-erased: named retroactively, not re-scored).**
+| `final-capture` (ROUND CLOSING ARTIFACT, Director-ordered) | 2026-12-06 | BEFORE `f181f65` (`index-66RvGKhS.js`) vs AFTER `9c9fc0d` (`index-KSe5KmeO.js`, tip-lock re-pinned mid-flight) | both legs Daytona **PASS**, served_assert.match=true, 0 console errors, driver byte-identical both arms (`5dbfdc0f8a6e`), identity gates off the LIVE page — no 'unknown' anywhere | **PAIR: before.mp4 65.9 s / after.mp4 61.7 s, 1280x720 h264/yuv420p, moov-first MEASURED, real master-bus aac −23.0/−21.7 dB.** OK-table deltas: vineyard_crates **F|T** (landmark families), loot_click **F|F** honest (loot tell absent at BOTH shas — chat spoke 'You no take candle' both, window shut), numbers-on-camera GREEN BOTH sides (legacy FloatingText) — true delta per-feature: `feel=false popups=null reason-stamped` vs `feel=true popups=11`, **no red engineered**; mine in-room camera ratio 0.30→0.70 same-pose. 5 labelled still pairs + fps row **5.5 fps, gate FAILS at sha, row says so** (SwiftShader label applies). 3 instrument bugs self-caught in host smoke + 1 planning-shadow README caught pre-commit. | [`../final-capture/README.md`](../final-capture/README.md), falsifiable jq/ffprobe re-print in worker_done `msg_152aae1cae27` |
 | `zones` lane CLOSED (7 waves) | 2026-12-06 | 17 builds `f658ba7`→`e3d7dea` incl. gate chain `ee5dd72`/`d0ded94`/`8514d93` FINAL | **58 rows / 17 builds**, all protocol qa-fleet/1, served_assert.match=true every row, boot_class stamped | **GATE-(b) BEHAVIOURAL PASS x3 (FINAL arm first: byte-identical `index-C3rKbZDl.js` pair, on-arm floaters 2/141 counted frames + sha-named numbers-still, off-arm pool_children=0 never-built; in_page_stamp 9849dc2 self-printed both arms — stamp nuance measured not trusted; runner self-asserts HEAD+bundle+zero-src-diff). CENTRE self-band pre/post PROVEN AT CLICK LEVEL (see closure table). FULL-SET: main-loot 15/0/0, main2-loot 15/0/0 REAL combat (B14 PASS), mine-loot 12/0/3, waw2-loot PASS; branch tallies all silents carry read-backs. QUEST 11/11 everywhere (bus-verified turn-ins). Provenance section: 2 SIGKILLed plain runners → every reported wave managed-job; wave-4 snapshot leak caught PRE-LAUNCH by own HEAD-assert; three centre-instrument bugs v3.5→v3.7 disclosed WITH PROOF (drift == ground-vs-live anchor delta to the decimal), superseded rows dated not erased.** | [`zones/REPORT.md`](zones/REPORT.md) (58 telemetry legs) |
 | `loot3arm` (fps attribution, Director-ordered) | 2026-12-06 | `abd1a97`(A) `322ca15`(B x2) `854f6bd`(C x2) interleaved + `54f8c2e`(B2) + quarter-pixel D | 8 rows, all served_ok + measured-mpix fields + loadavg pairs, 0 UNMEASURABLE | **Loot code RENDER-NEUTRAL: C-vs-A -8.5 ms @ identical census 207.3k tris/671 draws (C at ~2x A's host load). MINE MERGE COSTS +133.5 ms/frame AT EQUAL 0.92 Mpix (B-vs-C; +125.0 B-vs-A) — 2.7x interleave ceiling, forecloses geometry (+1.7k tris/+2 draws) and host-load (B r1@29/r2@66 agree to 17 ms) → four scene PointLights grow the light loop (~+21% frag/px, costs apply OFF-CAMERA). D: 643.8 ms/Mpix vs 737 ref → none of the gap is pixel-count. B2-vs-B +8.5 < 17 ms spread: reach constant fps-neutral AS MEASURED. ADAPTIVE GATE BLIND (5.2 vs 5.3 fps, both ~200 ms ladder) — equal-pixel arm exposed it; Director binding vindicated. MERGE FILE: loot half lands (arm C = main+loot cherry-picks IS the measured split); mine merge HOLDS behind footprint/frustum gate on the 4 lights + re-measure. Caveat: idle-at-pose, no walk phase.** | [`loot3arm/VERDICT.md`](loot3arm/VERDICT.md), re-print `tools/daytona/qa_fleet/loot3arm/build_verdict.py` |
 | `envbuild_proof` (Director A+B closeout) | 2026-12-06 | lane `4759080` built IN-SANDBOX with host-exported `BUILD_SHA` | 1 run, full pipeline 53.8 s, teardown verified | **build_sha `4759080` == page_build `4759080` == lane sha; `env_LANDMARK_TEST:"1"` echoed AS SAW** (`export LANDMARK_TEST=1; node /app/scenario.cjs …` visible in the exec log). Defect A: page identity was INERT in all cloud-built playtests (byte-hash joins were the workaround) — now stamped end-to-end and surfaced as `build_sha` in every summary row so an inert stamp is VISIBLE. Defect B: the lane-copy export discipline (:445) is the same path the proof exercised; main's zero-consumer state is the pending lane merge. Echo-or-fail instrument (`scenarios/envbuild_proof.cjs`) makes report-fixed-unverified structurally impossible: exits nonzero if env absent OR page build null/'unknown'. Fallback lane stood down on the claim. |
@@ -335,6 +390,13 @@ not by my choice, and are recorded as such:
    loot/B38 tallies stay my fleet's job so they do not re-run settled evidence.
 
 ### Corrected mid-round facts (so nobody re-quotes the pre-correction version)
+
+- **STANDING INTERPRETATION RULE (UI lane's byte-identical ablation, adopted by the
+  Director 2026-12-06): loot-family reds at `frameMedian >= ~200 ms` are LOAD, not lane
+  signal** — their ablation split the SAME bytes 85/91 vs 90/91 purely by 5-min loadavg, so
+  the flake is structural; when adjudicating any loot red, quote the frameMedian from the row
+  first. Fleet rows already carry loadavg pairs, so the rule is checkable per row, not vibes.
+
 
 - **Audio**: my instruction to the records worker — "a capture before `16bbb15` keeps
   `audio: none (lane not landed)`" — was **wrong**, measured against three builds with one

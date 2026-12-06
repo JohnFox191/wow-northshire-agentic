@@ -1,0 +1,433 @@
+{
+  "ok": true,
+  "wall_s": 209.9,
+  "fleet_budget": "45m",
+  "warm_snapshot": "wow-pt-warm-08007833a9",
+  "n_scenarios": 2,
+  "n_ok": 2,
+  "n_failed": 0,
+  "swept_deleted": 0,
+  "teardown": {
+    "verified": true,
+    "polled_s": 5.5,
+    "attempts": 2,
+    "total_alive": 3,
+    "ours_alive": [],
+    "ours_settling": [],
+    "other_alive": [
+      "l3-shack-swap-a4 SANDBOXSTATE.STARTED",
+      "l3-shack-swap-b4 SANDBOXSTATE.STARTED",
+      "ui-fader-smoke SANDBOXSTATE.STARTED"
+    ]
+  },
+  "interrupted": false,
+  "root": "/tmp/opencode/finalcap/waveout",
+  "results": [
+    {
+      "ok": true,
+      "sandbox": "qa3-finalcap-after-r1",
+      "sandbox_id": "9e52b78a-036e-4c8d-be16-a8f77afd506e",
+      "build_sha": "9c9fc0d",
+      "duration_s": 203.9,
+      "phases": {
+        "create": 1.2,
+        "priv": 0.4,
+        "upload": 5.9,
+        "upload-dist": 0.4,
+        "apt": 0.0,
+        "install": 1.8,
+        "build": 0.0,
+        "preview": 0.2,
+        "scenario": 193.3,
+        "download": 0.5
+      },
+      "artifacts": [
+        "/tmp/opencode/finalcap/wave/after/artifacts/audio/take.webm",
+        "/tmp/opencode/finalcap/wave/after/artifacts/telemetry.json",
+        "/tmp/opencode/finalcap/wave/after/artifacts/after.mp4",
+        "/tmp/opencode/finalcap/wave/after/artifacts/still_palette_grass_sunlit_after.jpg",
+        "/tmp/opencode/finalcap/wave/after/artifacts/still_azure_river_after.jpg",
+        "/tmp/opencode/finalcap/wave/after/artifacts/still_abbey_exterior_after.jpg",
+        "/tmp/opencode/finalcap/wave/after/artifacts/still_landmark_road_fingerpost_after.jpg",
+        "/tmp/opencode/finalcap/wave/after/artifacts/still_camp_night_after.jpg",
+        "/tmp/opencode/finalcap/wave/after/artifacts/fps_row.json",
+        "/tmp/opencode/finalcap/wave/after/artifacts/fps_pose_minimal.jpg"
+      ],
+      "boot_json": {
+        "scenario": "final_capture",
+        "ok": true,
+        "arm": "after",
+        "build": "9c9fc0d",
+        "video": {
+          "verify_ok": true,
+          "verify": {
+            "path": "after.mp4",
+            "duration_s": 61.69,
+            "size_bytes": 3664922,
+            "codec": "h264",
+            "pix_fmt": "yuv420p",
+            "width": 1280,
+            "height": 720,
+            "streams": 2,
+            "audio_streams": 1,
+            "audio_codec": "aac",
+            "audio_sample_rate": "48000",
+            "audio_channels": 2,
+            "faststart": true,
+            "audio_mean_db": -21.7,
+            "audio_max_db": -5.1,
+            "silent_carrier": false
+          },
+          "steps": [
+            {
+              "step": "start_pose",
+              "ok": true
+            },
+            {
+              "step": "quest_accept",
+              "ok": true
+            },
+            {
+              "step": "camp_kill",
+              "ok": true
+            },
+            {
+              "step": "loot_click",
+              "ok": false
+            },
+            {
+              "step": "vineyard_crates",
+              "ok": true
+            },
+            {
+              "step": "mine_walkin",
+              "ok": true
+            },
+            {
+              "step": "abbey_exterior",
+              "ok": true
+            },
+            {
+              "step": "night_pose",
+              "ok": true
+            }
+          ],
+          "pad_s": 0,
+          "capture": {
+            "frames": 222,
+            "fps_capture": 3.6,
+            "fps_capture_raw": 3.55,
+            "fps_basis": "cdp_frame_timestamps",
+            "capture_s": 62.2
+          }
+        },
+        "stills": {
+          "palette_grass_sunlit": {
+            "ok": true,
+            "bytes": 193761
+          },
+          "azure_river": {
+            "ok": true,
+            "bytes": 204858
+          },
+          "abbey_exterior": {
+            "ok": true,
+            "bytes": 164538
+          },
+          "landmark_road_fingerpost": {
+            "ok": true,
+            "bytes": 193466
+          },
+          "camp_night": {
+            "ok": true,
+            "bytes": 132575
+          }
+        },
+        "fps_row": {
+          "ok": true,
+          "fps": 5.5,
+          "gate_pass": false
+        },
+        "console_error_count": 0,
+        "total_s": 191.2,
+        "exit_code": 0,
+        "boot_url": "http://127.0.0.1:4173/?nosave=1",
+        "save_isolation": "not-recorded (scenario did not call assertFreshBoot)",
+        "sentinels": "not-harvested (scenario did not drain __WOW_DEBUG__.sentinels)"
+      },
+      "scenario_error": null,
+      "error": null,
+      "served_assert": {
+        "served_bundle": "assets/index-KSe5KmeO.js",
+        "own_bundle": "assets/index-KSe5KmeO.js",
+        "served_html_sha256": "98e8e1c362328acb",
+        "own_html_sha256": "98e8e1c362328acb",
+        "remote_idx_sha256": "98e8e1c362328acb",
+        "served_bytes": 2133,
+        "own_bytes": 2133,
+        "bundle_match": true,
+        "html_match": true,
+        "match": true,
+        "url": "http://127.0.0.1:4173/",
+        "server_pid": "239",
+        "server_etimes_s": null,
+        "server_etimes_trusted": false
+      },
+      "own_dist": {
+        "dist": "/tmp/opencode/finalcap/build_after_tip/dist",
+        "bundle": "assets/index-KSe5KmeO.js",
+        "html_sha256": "98e8e1c362328acb",
+        "bundle_sha256": "59a98f7b4ec65f9f",
+        "n_assets": 2
+      },
+      "protocol": {
+        "version": "qa-fleet/1",
+        "browser_args": [
+          "--no-sandbox",
+          "--disable-dev-shm-usage",
+          "--use-gl=angle",
+          "--use-angle=swiftshader",
+          "--enable-unsafe-swiftshader",
+          "--enable-webgl",
+          "--ignore-gpu-blocklist"
+        ],
+        "raf_unthrottle_flags": false,
+        "served_assert_required": true,
+        "boot_classes": [
+          "cold",
+          "warm"
+        ],
+        "wording": {
+          "unmeasurable_rig": "UNMEASURABLE (rig): the adaptive metric could not resolve the game's cost on this environment; the bar is unrebutted, not missed."
+        }
+      },
+      "env_inventory": {
+        "FC_ARM": "***",
+        "FC_EXPECT_SHA": "***",
+        "FC_FILMED_SHA": "***",
+        "FC_TIP_AT_CAPTURE": "***",
+        "FC_DRIVER_REV": "***",
+        "FC_FPS": "***",
+        "FC_BOOT_CLASS": "***",
+        "FC_LABEL": "***",
+        "QA_PROTOCOL_VERSION": "qa-fleet/1"
+      },
+      "boot_class": "warm",
+      "scenario": "boot",
+      "script": "/tmp/opencode/finalcap/final_capture.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "9c9fc0d",
+        "src": "/tmp/opencode/finalcap/build_after_tip",
+        "tarball": "/tmp/daytona_fleet_0l9jmu_7/src__9c9fc0d.tar.gz",
+        "tarball_sha256": "e5d694b2e6e2f8a9eefc34c9e576e8364141ee69bebe617dc565683b1c9a09e4",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "PASS",
+      "attribution": null,
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "e5d694b2e6e2f8a9eefc34c9e576e8364141ee69bebe617dc565683b1c9a09e4"
+    },
+    {
+      "ok": true,
+      "sandbox": "qa3-finalcap-before-r1",
+      "sandbox_id": "bfe2502f-0adf-4582-a98c-90e17f2e7929",
+      "build_sha": "f181f65",
+      "duration_s": 152.1,
+      "phases": {
+        "create": 1.2,
+        "priv": 0.4,
+        "upload": 3.1,
+        "upload-dist": 0.2,
+        "apt": 0.0,
+        "install": 1.8,
+        "build": 0.0,
+        "preview": 2.2,
+        "scenario": 142.3,
+        "download": 0.7
+      },
+      "artifacts": [
+        "/tmp/opencode/finalcap/wave/before/artifacts/audio/take.webm",
+        "/tmp/opencode/finalcap/wave/before/artifacts/telemetry.json",
+        "/tmp/opencode/finalcap/wave/before/artifacts/before.mp4",
+        "/tmp/opencode/finalcap/wave/before/artifacts/still_palette_grass_sunlit_before.jpg",
+        "/tmp/opencode/finalcap/wave/before/artifacts/still_azure_river_before.jpg",
+        "/tmp/opencode/finalcap/wave/before/artifacts/still_abbey_exterior_before.jpg",
+        "/tmp/opencode/finalcap/wave/before/artifacts/still_landmark_road_fingerpost_before.jpg",
+        "/tmp/opencode/finalcap/wave/before/artifacts/still_camp_night_before.jpg"
+      ],
+      "boot_json": {
+        "scenario": "final_capture",
+        "ok": true,
+        "arm": "before",
+        "build": "f181f65",
+        "video": {
+          "verify_ok": true,
+          "verify": {
+            "path": "before.mp4",
+            "duration_s": 65.88,
+            "size_bytes": 4437771,
+            "codec": "h264",
+            "pix_fmt": "yuv420p",
+            "width": 1280,
+            "height": 720,
+            "streams": 2,
+            "audio_streams": 1,
+            "audio_codec": "aac",
+            "audio_sample_rate": "48000",
+            "audio_channels": 2,
+            "faststart": true,
+            "audio_mean_db": -23,
+            "audio_max_db": -5.8,
+            "silent_carrier": false
+          },
+          "steps": [
+            {
+              "step": "start_pose",
+              "ok": true
+            },
+            {
+              "step": "quest_accept",
+              "ok": true
+            },
+            {
+              "step": "camp_kill",
+              "ok": true
+            },
+            {
+              "step": "loot_click",
+              "ok": false
+            },
+            {
+              "step": "vineyard_crates",
+              "ok": false
+            },
+            {
+              "step": "mine_walkin",
+              "ok": true
+            },
+            {
+              "step": "abbey_exterior",
+              "ok": true
+            },
+            {
+              "step": "night_pose",
+              "ok": true
+            }
+          ],
+          "pad_s": 0,
+          "capture": {
+            "frames": 224,
+            "fps_capture": 3.4,
+            "fps_capture_raw": 3.4,
+            "fps_basis": "cdp_frame_timestamps",
+            "capture_s": 65.6
+          }
+        },
+        "stills": {
+          "palette_grass_sunlit": {
+            "ok": true,
+            "bytes": 178955
+          },
+          "azure_river": {
+            "ok": true,
+            "bytes": 195366
+          },
+          "abbey_exterior": {
+            "ok": true,
+            "bytes": 112554
+          },
+          "landmark_road_fingerpost": {
+            "ok": true,
+            "bytes": 178624
+          },
+          "camp_night": {
+            "ok": true,
+            "bytes": 121880
+          }
+        },
+        "fps_row": null,
+        "console_error_count": 0,
+        "total_s": 140.1,
+        "exit_code": 0,
+        "boot_url": "http://127.0.0.1:4173/?nosave=1",
+        "save_isolation": "not-recorded (scenario did not call assertFreshBoot)",
+        "sentinels": "not-harvested (scenario did not drain __WOW_DEBUG__.sentinels)"
+      },
+      "scenario_error": null,
+      "error": null,
+      "served_assert": {
+        "served_bundle": "assets/index-66RvGKhS.js",
+        "own_bundle": "assets/index-66RvGKhS.js",
+        "served_html_sha256": "66e445ad6e7409e2",
+        "own_html_sha256": "66e445ad6e7409e2",
+        "remote_idx_sha256": "66e445ad6e7409e2",
+        "served_bytes": 2133,
+        "own_bytes": 2133,
+        "bundle_match": true,
+        "html_match": true,
+        "match": true,
+        "url": "http://127.0.0.1:4173/",
+        "server_pid": "233",
+        "server_etimes_s": null,
+        "server_etimes_trusted": false
+      },
+      "own_dist": {
+        "dist": "/tmp/opencode/finalcap/build_before/dist",
+        "bundle": "assets/index-66RvGKhS.js",
+        "html_sha256": "66e445ad6e7409e2",
+        "bundle_sha256": "9d7eb42b2a14ffb2",
+        "n_assets": 2
+      },
+      "protocol": {
+        "version": "qa-fleet/1",
+        "browser_args": [
+          "--no-sandbox",
+          "--disable-dev-shm-usage",
+          "--use-gl=angle",
+          "--use-angle=swiftshader",
+          "--enable-unsafe-swiftshader",
+          "--enable-webgl",
+          "--ignore-gpu-blocklist"
+        ],
+        "raf_unthrottle_flags": false,
+        "served_assert_required": true,
+        "boot_classes": [
+          "cold",
+          "warm"
+        ],
+        "wording": {
+          "unmeasurable_rig": "UNMEASURABLE (rig): the adaptive metric could not resolve the game's cost on this environment; the bar is unrebutted, not missed."
+        }
+      },
+      "env_inventory": {
+        "FC_ARM": "***",
+        "FC_EXPECT_SHA": "***",
+        "FC_FILMED_SHA": "***",
+        "FC_TIP_AT_CAPTURE": "***",
+        "FC_DRIVER_REV": "***",
+        "FC_FPS": "***",
+        "FC_BOOT_CLASS": "***",
+        "FC_LABEL": "***",
+        "QA_PROTOCOL_VERSION": "qa-fleet/1"
+      },
+      "boot_class": "warm",
+      "scenario": "boot",
+      "script": "/tmp/opencode/finalcap/final_capture.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "f181f65",
+        "src": "/tmp/opencode/finalcap/build_before",
+        "tarball": "/tmp/daytona_fleet_0l9jmu_7/src__f181f65.tar.gz",
+        "tarball_sha256": "e1cfd5260075792360a231086b9656c91288e88854e3732ce21a54f9aff2bd4e",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "PASS",
+      "attribution": null,
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "e1cfd5260075792360a231086b9656c91288e88854e3732ce21a54f9aff2bd4e"
+    }
+  ]
+}

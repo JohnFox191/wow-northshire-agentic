@@ -16,7 +16,7 @@ import { Ctx } from './Ctx';
 import { HeightField, buildTerrain, bakeGroundMap, groundHeight, riverDist, riverHalf, nearestRoadInfo } from './Terrain';
 import { buildRiver, waterY, bridgeDeckAt } from './River';
 import { buildAbbey, abbeyFloor, abbeyRoomAt, abbeyWallAt } from './Abbey';
-import { buildMine, tunnelFloor, mineRoomAt, mineCeilAt, mineHillAt } from './Mine';
+import { buildMine, tunnelFloor, mineAirAt, mineRoomAt, mineCeilAt, mineHillAt } from './Mine';
 import { buildVineyard, BARN_RECT, BARN_CLEAR } from './Vineyard';
 import { buildDressing, type Dressing } from './Dressing';
 import { DrawBudget, chunkMesh } from './DrawBudget';
@@ -38,8 +38,12 @@ const WALLS: Array<[number, number, number, number]> = [
   [-7, 16.6, -7.9, -6.8], [-7, 16.6, 0.8, 1.9],
   // crossing piers
   [-4.5, -2.7, -6.3, -4.5], [2.7, 4.5, -6.3, -4.5], [-4.5, -2.7, 0.5, 2.3], [2.7, 4.5, 0.5, 2.3],
-  // mine portal cheeks (walk in through the middle)
-  [5.2, 7.0, -97.0, -95.4], [9.0, 10.8, -97.0, -95.4],
+  // mine portal cheeks (walk in through the middle). Re-centred for the 2 m nav lattice: the
+  // door is x 6.4..9.6 and a nav cell is judged at its up-left corner, so the old cheeks left
+  // exactly ONE 2 m column ([8,10)) through the doorway, off-centre in a 3.2 m opening — the
+  // stall on the threshold. These bands free the columns baked at x=6 and x=8 and still close
+  // the timber at x≤4 and x≥10.
+  [4.3, 5.6, -97.0, -95.4], [9.5, 10.9, -97.0, -95.4],
 ];
 
 const NAV_STEP = 2;
@@ -355,6 +359,10 @@ export class World implements System {
     // W1: campfire pools flicker and gate on distance (cheap: 6 items, only near ones touch a material)
     const gp = this.game.player?.position;
     this.campGlow.animate(dt, now, gp ? gp.x : 0, gp ? gp.z : 0);
+    // Same idea as the campfire pools and the foam, but for lights: three.js builds every material's
+    // light loop from the lights VISIBLE in the scene, so the mine's four lanterns are paid for at
+    // the Abbey until the hero is close enough to see them (measured: +133.5 ms/frame at equal px).
+    this.ctx.gateLights(gp ? gp.x : 0, gp ? gp.z : 0);
     // Sway/banner/flame animation is the governor's first thing to go: on lowFx we stop
     // advancing the shared wind uniform (GPU trig on every foliage vertex) AND skip the
     // per-frame banner vertex-waves + flicker (CPU, incl. a per-mesh computeBoundingSphere).
@@ -625,8 +633,12 @@ export class World implements System {
     // rim walls
     const out = Math.max(VALLEY.rim.n - z, x - VALLEY.rim.e, VALLEY.rim.w - x, z - VALLEY.rim.s);
     if (out > 34) return false;
-    // tunnel and chamber are always walkable (interior)
-    if (tunnelFloor(x, z) !== null) return true;
+    // tunnel and chamber are always walkable (interior). Read off the AIR footprint, not
+    // tunnelFloor(): tunnelFloor also answers in the NAV_SLACK margin around the drift (the
+    // floor a player standing in a nav cell that only partly overlaps the drift is held at),
+    // and baking the nav grid from THAT would let the walkable region chase the floor outward
+    // one 2 m cell at a time.
+    if (mineAirAt(x, z) !== null) return true;
     // D2: the river no longer blocks — wading is allowed anywhere (bridges stay faster).
     // solid walls
     for (const [x0, x1, z0, z1] of WALLS) if (x > x0 && x < x1 && z > z0 && z < z1) return false;

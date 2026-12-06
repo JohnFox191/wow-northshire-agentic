@@ -33,6 +33,23 @@ const held = out
     return HOLD_RE.test(subject);
   });
 
+// Content-aware pass (earned by breach #2, 2026-12-06): conflict-marker TEXT can ride a
+// replay/auto-merge into the tree as ordinary content — no subject says so, and no layer
+// (tsc/build/claims) parses .py. Scan the tree that is about to be pushed.
+let markerHits = '';
+try {
+  markerHits = execSync('git grep -lE "^(<<<<<<<|>>>>>>>|=======$)" HEAD -- src/ tools/ || true', { encoding: 'utf8' }).trim();
+} catch (e) { /* grep exit 1 with no hits is the clean case */ }
+if (markerHits) {
+  console.error('merge_gate: REFUSED — conflict-marker TEXT present in the tree about to be pushed:');
+  for (const f of markerHits.split('\n').filter(Boolean)) {
+    const line = execSync(`git grep -nE "^(<<<<<<<|>>>>>>>|=======$)" HEAD -- ${f} | head -1 || true`, { encoding: 'utf8' }).trim().slice(0, 120);
+    console.error('  ' + line);
+  }
+  console.error('Restore the clean file (git show <clean-sha>:<path>), py_compile any .py, re-commit.');
+  process.exit(1);
+}
+
 if (held.length) {
   console.error(`merge_gate: REFUSED — ${held.length} commit(s) in ${range} carry a hold marker:`);
   for (const h of held) console.error('  ' + h.split('\n')[0].slice(0, 120));
