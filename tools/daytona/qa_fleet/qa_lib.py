@@ -55,6 +55,47 @@ _LEDGER_LOCK = threading.Lock()
 # `<script type="module" crossorigin src="/assets/index-<hash>.js">`
 _BUNDLE_RE = re.compile(r"""(?:src|href)\s*=\s*["']/?([\w./@-]+\.js)""")
 
+# ---------------------------------------------------------------------------
+# Protocol version — the Director's ruling (3) after the fps instrument flag
+# ---------------------------------------------------------------------------
+# A fleet row is only comparable to another row if the whole measurement
+# contract was identical. That contract is NOT just the build: it is also the
+# browser flags, because the Abbey adaptive rows turned out to report p50
+# pinned at exactly 183/200 ms across 2x triangle movement — 200 ms is a 5 Hz
+# rAF supply period, so if `--disable-frame-rate-limit`-class flags change the
+# answer, every pre-flag adaptive number becomes a different measurement, not
+# a better one. So each row carries `protocol` and rows are only ever compared
+# within one version. Pre-version rows are published but marked incomparable —
+# never quietly re-scored — and control arms (quarter-res, ?nodress) are
+# separate ARMS in the same version, never blended into a build's score.
+PROTOCOL_VERSION = os.environ.get("QA_PROTOCOL_VERSION", "qa-fleet/1")
+
+# The exact chromium launch args every qa_fleet scenario uses (see e.g.
+# abbey_fps.cjs). v1 = no rAF-unthrottle flags.
+PROTOCOL_BROWSER_ARGS = [
+    "--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle",
+    "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+    "--enable-webgl", "--ignore-gpu-blocklist",
+]
+
+RIG_UNMEASURABLE_WORDING = (
+    "UNMEASURABLE (rig): the adaptive metric could not resolve the game's cost on this "
+    "environment; the bar is unrebutted, not missed."
+)
+
+
+def protocol_stamp() -> dict:
+    """Machine-readable measurement contract, stamped into every row."""
+    return {
+        "version": PROTOCOL_VERSION,
+        "browser_args": list(PROTOCOL_BROWSER_ARGS),
+        "raf_unthrottle_flags": False,   # flips True only if the flag path is adopted (v2)
+        "served_assert_required": True,
+        "boot_classes": ["cold", "warm"],   # lifetimes comparable only within a class
+        "wording": {"unmeasurable_rig": RIG_UNMEASURABLE_WORDING},
+    }
+
+
 
 def log(msg: str) -> None:
     print(f"[qa-fleet] {msg}", file=sys.stderr, flush=True)
@@ -386,6 +427,22 @@ class QaFleetPipeline(fleet.FleetPipeline):
         summary["served_assert"] = getattr(self, "served_assert", None) or {
             "match": False, "why": "preview never reached the assertion"}
         summary["own_dist"] = getattr(self, "own_dist", None)
+        summary["protocol"] = protocol_stamp()
+        # Boot class, read OUT of the phases map rather than assumed — a row whose apt
+        # phase is ~0 came from a warm snapshot and its lifetime is not comparable to a
+        # cold-boot row (this exact mistake made me accuse the records worker of dead
+        # rows that were real warm-boot captures, 2026-12-05). fleet.py keeps pipeline
+        # phases as plain float-seconds and already reports `warm_snapshot`, so prefer
+        # that and fall back to apt ≈ 0 only when the flag is missing.
+        phases = summary.get("phases") or {}
+        if "warm_snapshot" in summary:
+            summary["boot_class"] = "warm" if summary["warm_snapshot"] else "cold"
+        else:
+            apt = phases.get("apt")
+            try:
+                summary["boot_class"] = "warm" if apt is not None and float(apt) < 5.0 else "cold"
+            except (TypeError, ValueError):
+                summary["boot_class"] = "unknown"
         return summary
 
 
