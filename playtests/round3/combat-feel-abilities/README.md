@@ -135,3 +135,72 @@ camera stopped moving" settle test passed. Settle tests that watch player XZ and
 not enough; they have to watch `camYaw` and even then the turn outlasts them. So the stale-edge
 window is one render frame after the head re-enters, and the only nonzero duration is the camera
 settle BEFORE re-entry (~0.4-0.5 s at these poses, against `taken` life 1.35 s and `heal` 1.95 s).
+
+## Gear layer acceptance, measured by the orchestrator (`driver_gear_accept.cjs`)
+
+One artifact (`index-CPSd6bja.js`, page stamp `8252693`, the same tree rebuilt post-commit as
+`index-wt-cuTvE.js` stamped `39ba5c0`), two arms `?gear=off` vs default, six real items from
+`src/data/items.ts` added to the bag and equipped through `game.__gear.equip(...)`:
+
+| readout | `?gear=off` | kit on |
+|---|---|---|
+| `combat.swingDamage()` min of 20 | **9** | **11** (exactly +2) |
+| `__feel.equips` | 0 | **6**, every `equip()` returned true |
+| HP after 10 × `combat.playerHit` of 5 | 100 → **50** | 100 → **59** (41 taken) |
+| visible meshes under `player.object3d` | 8 | 10 |
+| `game.__gear` present | false | true |
+| `__feel.layersDown` / console errors | `[]` / 0 | `[]` / 0 |
+
+The armour row is arithmetic, not a vibe: my six items carry 12 armour between them and
+`50 × (1 − 12/(12+60)) = 41.7`, measured 41. The child's 29-HP figure is the same curve with a
+44-armour kit. What the frames show (my own crop, `gear_off_39ba5c0.jpg` / `gear_on_39ba5c0.jpg`)
+is a crested helm and a sword at the hand appearing with the kit on; the pauldrons are in BOTH
+frames because the shipped base avatar already wears "steel pauldrons with gold rims"
+(`src/entities/builders/Human.ts:338`), so a hero who starts in Stormwind mail gains less visible
+kit than a naked one. My +2 mesh count is a delta under the avatar root; the layer's own five
+groups are named `gear:<visual>` and the child measures 5 draw calls / 756 triangles with the
+hide-one-at-a-time method, which is the better instrument.
+
+## Juice layer acceptance, measured by the orchestrator (`driver_juice_accept.cjs`)
+
+One artifact (`index-C3rKbZDl.js`, page stamp `9849dc2` both arms), a real 6.3 s auto-attack fight
+against a kobold with the target set through the game's own `combat.setTarget`, counters sampled
+once per sim second:
+
+| counter | `?juice=off` | default |
+|---|---|---|
+| `juiceOn` | **false** | true |
+| telegraph events | 0 | **3** |
+| impacts | 0 | **3** |
+| trail samples (peak) | 0 | **6** |
+| camera punches | 0 | **3** |
+| floating numbers (`popups`) | 6 | 6 (text layer unaffected) |
+| `layersDown` / console+page errors | `[]` / 0 | `[]` / 0 |
+
+Honest limit: my window is 6 sim seconds of auto-attack with no ability press, so `casts` reads 0
+on both arms — the child's scripted fight reports casts 23, impacts 43, telegraphs 78, trail 26,
+which is the same behaviour at a longer window, not a contradiction.
+
+## Full-lane smoke spread, and why the corpse trio is not this lane's
+
+Three runs of `tools/gameplay_smoke.cjs` on `9849dc2` / `index-C3rKbZDl.js`, same host:
+**84/87, 87/87, 87/87** admissible, 0 console errors in all three, 1 UNMEASURABLE (host fps).
+The failing rows in the one bad run were `clicking a corpse opens the loot window`,
+`loot window shows drops`, `loot lands in the bag or purse` — the fleet's known trio. The
+discriminator is in the same log: `the kill left a clickable corpse` **passed** and
+`E on a corpse opens the loot window` **passed**, i.e. the same corpse opened fine from the key and
+failed from the click, so the pointer-pick step is what dropped, not the loot data (the bag was
+`[]` because no window ever opened). That is the shape of the cross-lane pick bug the atmosphere
+lane measured (`Raycaster.intersectObject(scene, true)` throwing `null matrixWorld` and returning
+nothing), and this lane's two pointer-touching layers are clean by inspection: no `Raycaster` in
+`src/gear/**`, and the juice layer never picks, it only reads bus events. Position also moved
+between runs (corpse at 47.5,−38.8 in the failing run vs 49.4,−55.3 in the passing one), which is
+what an obstruction-dependent pick failure looks like.
+
+## `src/ui.css` merge arithmetic (for whoever hand-resolves it next)
+
+Numbers and gear each append one hunk at EOF on a shared base, so the conflict resolves as
+`base + numbersHunk + gearHunk`, each hunk individually brace-balanced. Editing out the three
+conflict markers instead strands **two** closing braces (the `.floater.heal` rule and the
+`gear-sated-warm` keyframes share the marker boundary), which the CSS pipeline will happily ship.
+The resolution here asserts `count('{') === count('}')` per hunk rather than eyeballing it.
