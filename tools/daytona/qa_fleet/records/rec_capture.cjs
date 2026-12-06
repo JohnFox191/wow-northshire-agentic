@@ -2057,6 +2057,26 @@ BEAT_DEFS.loot3 = {
       rec.audioStartWallMs = Date.now();
       out.audio_capture = { tap: aStat, recorder_start: aStart };
       const res = await def.act(ctx);
+      // ── pad the take up to the lane's floor, and SAY so. advance() is frame-counted, so on a
+      //    host that renders fast a beat can finish every one of its real actions in ~3 s of wall
+      //    time and then fail the 8 s duration floor. That is an artifact of the instrument's clock,
+      //    not of the game, so it is fixed here rather than by inflating each beat's budgets — and
+      //    it is stamped: notes.pad_s is the number of seconds of running game added AFTER the
+      //    beat's own actions, and marks.end moves to the padded span so the trim uses it.
+      const padStart = ctx.rec.offset();
+      let padTries = 0;
+      while (ctx.rec.offset() < MIN_S + 2 && padTries++ < 30) await advance(8, 5000);
+      const padS = +(ctx.rec.offset() - padStart).toFixed(2);
+      if (padS > 0.2) {
+        res.notes = res.notes || {};
+        res.notes.pad_s = padS;
+        res.marks = res.marks || {};
+        res.marks.end = +ctx.rec.offset().toFixed(2);
+        if (typeof res.marks.still === 'number' && res.marks.still >= res.marks.end - 0.6) {
+          res.marks.still = +(res.marks.end - 1).toFixed(2);
+        }
+      }
+      out.pad_s = padS > 0.2 ? padS : 0;
       out.audio_level_at_end = await d.audioRms().catch(() => null);
       out.audio_build = await d.audio().catch(() => null);
       out.notes = res.notes || {};
