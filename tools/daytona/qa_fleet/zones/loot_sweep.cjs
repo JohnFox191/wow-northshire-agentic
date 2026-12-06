@@ -273,7 +273,7 @@ function jpgStats(file) {
   //    never connect. floaters_seen=0 while the probe lands hits = B12, by name.
   let floatMaxSwing = 0, floatMaxHit = 0, swingSamples = 0, hitSamples = 0;
   let poolChildren = null, idleClass = null, floatUnreadable = false;
-  let floatShotTaken = false;
+  let floatShotTaken = false, anchorEvidence = null;
   const sampleFloaters = async (where) => {
     const f = await page.evaluate(() => window.__fl()).catch(() => null);
     if (!f) return null;
@@ -284,6 +284,25 @@ function jpgStats(file) {
     const n = f.visible;
     if (where === 'swing') { swingSamples++; if (n > floatMaxSwing) floatMaxSwing = n; }
     else { hitSamples++; if (n > floatMaxHit) floatMaxHit = n; }
+    // v3.4 / ccaf anchor expectation, same synchronous turn (rule-18 class): count + the
+    // visible floaters' rects + the mob's projected pixel + camYaw, read with NO gap, so
+    // "did a number draw at the anchor (x=56 clamp, +11/+24) over the target" is answered
+    // at one camera state. The COUNT itself is DOM-visibility: position-independent.
+    if (n >= 1 && where === 'swing' && anchorEvidence === null) {
+      anchorEvidence = await page.evaluate(() => {
+        const g = window.__game || {};
+        let camYaw = null;
+        try { camYaw = (g.camera && g.camera.yaw) ?? (g.cam && g.cam.yaw) ?? null; } catch (e) {}
+        const vis = Array.from(document.querySelectorAll('#floaters > *'))
+          .filter((x) => (x.style.display || getComputedStyle(x).display) !== 'none')
+          .map((x) => { const r = x.getBoundingClientRect();
+            return { cls: x.className, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width) }; });
+        let tgt = null;
+        try { const t = (g.state && g.state().target) || null;
+          if (t && t.id) tgt = window.__WOW_DEBUG__.enemyScreenPos(t.id); } catch (e) {}
+        return { at: 'first swing frame with n>=1', visible: vis, camYaw, target_screen: tgt };
+      }).catch((e) => ({ error: String(e) }));
+    }
     if (n >= 1 && !floatShotTaken) {
       floatShotTaken = true;
       try {
@@ -665,8 +684,13 @@ function jpgStats(file) {
   const harnessShort = isCentre
     ? (!gates.four_poses_measured || !!playerDeath)
     : (!gates.n_attempts_15 || gates.all_valid_clicks_canvas_received === false || !!playerDeath);
+  const inPageStamp = await page.evaluate(() => {
+    try { return window.__northshire || null; } catch (e) { return null; }
+  }).catch(() => null);
   const summary = {
-    scenario: 'loot_sweep', v: 3.3, centre: isCentre,
+    scenario: 'loot_sweep', v: 3.4, centre: isCentre,
+    in_page_stamp: inPageStamp,
+    anchor_evidence: anchorEvidence,
     floaters: {
       seen_swing_max: floatMaxSwing, seen_player_hit_max: floatMaxHit,
       swing_samples: swingSamples, hit_samples: hitSamples,
