@@ -121,6 +121,21 @@ out-of-reach clicks in the combat artifact answer silence where main+loot answer
 Director's conflict rule for `run_playtest.py`: resolves to main's instrumented lineage —
 *"the version with the self-proving test is the version that wins."*
 
+**Post-arm updates (all fleet-verified, no re-arm):** tip `192d8cd` is two evidence files,
+zero src — artifact still `index-C3rKbZDl.js` off `9849dc2`. That commit is a **five-arm seam
+flag matrix** on the one artifact: all boot, `layersDown` empty, zero errors, `punchMaxDeg`
+2.0 every arm, and `juiceOn` reads false **only where `?juice=off` is named** — the state
+readback that caught their double-`?` query-string typo (off arms had silently run the ON
+code; nearly filed as "seams independent"). Minted as fleet **rule 20**: an off-arm must read
+back its off state; output silence is not proof the flag parsed. **Premise consequence
+(owner checked, I reproduced):** `9b07896` is not an ancestor of `origin/main` either —
+the `{type:self}` pose-band is **main-wide open**, so the corpse-trio intermittents cannot be
+attributed to any lane's add-on, and the arm-C merge recommendation gains a main-wide
+justification: main today ships both the centre band (pre-`2733e37`) and the out-of-reach
+silence (pre-`9b07896`). Owner commits to re-running their trio against their head the day
+the fix merges — the discriminator recorded on BOTH sides of the seam; either verdict
+(self vs null-pick) arrives free on zones' v3.3 read-backs.
+
 **Candidate announced and fleet-verified 2026-12-06:** owner merged the anchor fix and declared
 `d0ded94` (`origin/combat-feel-abilities`, bundle `index-BuA5QOT-.js`, `__northshire.build:"d0ded94"`
 read out of the bundle) the ONE shipping candidate — all six chain commits ancestors, src delta vs
