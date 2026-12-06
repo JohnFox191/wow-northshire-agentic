@@ -29,3 +29,36 @@ output and I am not claiming it. Mob HP differs by 2 because the mob's own swing
 Falsifiable check for anyone: `node driver.cjs http://127.0.0.1:<port>/ /tmp/out 0.40` prints
 `comparable.offNumbers: []` and `comparable.onNumbers` containing an entry starting `17|crit`,
 with `camYawDelta`, `camPitchDelta`, `camDistDelta`, `playerXZDelta` all `0`.
+
+## Variety A/B: origin/main vs the lane (two artifacts, one pose)
+
+`driver_variety.cjs <out-dir> <main-url> <lane-url>` runs an identical scripted sequence on both
+builds (nearest kobold → settle → HP forced full → `damage(21, crit)` → `damage(33)` on a 4-HP
+neighbour → bus `combat.playerHit` 13 → real Bandage) and shoots at a fixed SIM offset. Fingerprint
+of this pair: camYaw 0.785 / camPitch 0.200 / camDist 7.40 and player XZ (1.70, −41.20) **identical**
+on both arms, sim offset 0.533 vs 0.567, 0 console errors both arms, 0 page errors.
+Numbers are read out of the DOM with computed style, so colour and size are measurements, not looks:
+
+| beat | main `0bb2929` (`index-BDOB9wiO.js`) | lane `ee5dd72` (`index-lNyQJ9r7.js`) |
+|---|---|---|
+| crit, 21 on full health | `21` gold **21px** | `21` gold **22px** + pop/tilt + CSS `!` |
+| one-shot, 33 killing a 4-HP mob | `33` **white 15px `.player`** — visually an ordinary swing | `33` **amber 26px `.overkill`** + `!!` + tilt −6° |
+| XP over the corpse | `+35 XP` 12.5px green | `+35 XP` 12.5px green (**parity kept**) |
+| damage taken, 13 | `13` red 15px at head +2.1 | `13` red 15px at head +1.7 |
+| Bandage on a hero at 87/100 | `+30` — the literal main prints even though only 13 was absorbed | **`+13` green 18px `.heal`** — the amount actually healed |
+| readability at one spot | overkill `33` at (667,207) and `+35 XP` at (681,208): **14 px apart, same line, they collide in-frame** | overkill `33` at (671,179) vs XP at (666,208): **29 px of vertical stack**, both legible |
+
+Two honest limits on this pair. (1) It is a two-artifact comparison, not a one-artifact A/B, because
+main has no variety to switch off; the single-artifact seam is the `?text=off` pair at the top of
+this file. (2) `taken`/`heal` are anchored on the hero, and where the hero is out of frame those two
+numbers are dropped by the pooled renderer on BOTH builds (measured at the same kobold: head anchor
+`screenPos` x=9669) — that is the shipped gap the Director assigned to this lane, being fixed on top
+of `ee5dd72`, and it is why this pair was captured at a pose where the hero is in frame (anchor x=737).
+
+Harness note, not a gameplay path: `gm.damagePlayer(v)` (src/ui/Runtime.ts:470) calls
+`Combat.onPlayerHit()` **directly**, which on main also drew the red number and on this head does
+not, because the number now hangs off the `combat.playerHit` event that only `Enemy.ts:276` emits.
+Gameplay is unaffected (a real mob bite always goes through the event, verified by this driver's
+`13|taken` row on both arms), but any QA script that hurts the player through the GM seam should
+emit `combat.playerHit` instead of calling the consumer, or it will read a missing number that a
+player would have seen.
