@@ -1,13 +1,13 @@
 # L3 — Character sheet (Classic paper-doll) + shared tooltip surface
 
 Own branch: `l3-character-sheet-tooltips` · files owned: `src/ui/CharacterPanel.ts`, `src/ui/tooltip.ts`
-Evidence run: `bundleMine=index-YAv0xf1L.js` vs pre-change `bundleBaseline=index-CTSyvrKV.js`
+Evidence run: `bundleMine=index-BH40C0aj.js` vs pre-change `bundleBaseline=index-CTSyvrKV.js`
 
 *(Bundle names on this project are commit-bound, not purely content-bound: `vite.config.ts` bakes
 `__BUILD_SHA__` into the bundle, so committing changes the hash. The screenshots, `evidence.json`
-and this README belong to the `index-YAv0xf1L.js` build; the shared-suite logs under `smoke/` were
-produced from `index-Db4sel90.js`, an earlier commit of this same branch with byte-identical
-`src/`. Every leg asserted the bundle name out of the HTML it actually served before measuring.)*
+and this README belong to the `index-BH40C0aj.js` build; the shared-suite logs under `smoke/` say
+in their own file names which build each leg measured (`Db4sel90`/`YAv0xf1L` are earlier commits of
+this branch — `src/` is identical, only the baked sha moved). Every leg asserted the bundle name out of the HTML it actually served before measuring.)*
 
 ## What changed
 
@@ -15,7 +15,7 @@ produced from `index-Db4sel90.js`, an earlier commit of this same branch with by
 
 | Part | Detail |
 | --- | --- |
-| Doll | 12 absolutely-positioned sockets, Classic order: Head, Neck, Back, Chest, Shirt, Wrists, Waist, Hands, Legs, Feet, Main Hand, Off Hand. Body silhouette + shoulders are CSS shapes; socket icons come from the shipped procedural painter `iconURL()` (`src/ui/icons.ts`) — **no image files were added to the repo**. |
+| Doll | 12 absolutely-positioned sockets, Classic order: Head, Neck, Back, Chest, Shirt, Wrists, Waist, Hands, Legs, Feet, Main Hand, Off Hand. Body silhouette + shoulders are CSS shapes; socket icons come from the shipped procedural painter `iconURL()` (`src/ui/icons.ts`) — **no image files were added to the repo**. A filled socket keeps its caption (icon shrunk above, socket name beneath): this project has no slot art, so a filled cell that loses its label is unidentifiable without hovering, and the right column used to read "Neck / ? / Wrists / ? / Off Hand". |
 | Portrait | procedural `portraitURL()` face in a gold frame + level badge, same source the minimap and quest log already use. |
 | Numbers | Health/Rage/Damage Dealt/Damage Taken/Kills/Critical Hits from `RT.combat.stats()` + `playerDef()`; purse via `fmtMoney(RT.state.money)`; XP against the real curve (`XP_TO_NEXT`, `player.xp`); "Slots in Bags n/16" against the real `BAG_CAPACITY` with an overflow warning. |
 | Honesty | a bag item marks its socket with a gold **B** tick (legend: *"B = carried in your bags, never worn"*), and its tooltip adds *"In Bags — not equipped"*. There is **no equip system in the game**, so the sheet claims none. |
@@ -51,7 +51,7 @@ node tools/gameplay_smoke.cjs http://127.0.0.1:<port>/   # shared suite, on the 
 | `before/tooltip_item_bag.jpg` | **no tooltip at all** over a bag slot with a real cursor (the row is recorded UNMEASURABLE, not passed) |
 | `before/tooltip_ability.jpg` | same gap over an action-bar slot |
 
-`after/` is `index-YAv0xf1L.js` (this branch, lane tip merged in):
+`after/` is `index-BH40C0aj.js` (this branch, lane tip merged in):
 
 | File | What it proves (numbers in `evidence.json`) |
 | --- | --- |
@@ -89,8 +89,9 @@ node tools/gameplay_smoke.cjs http://127.0.0.1:<port>/   # shared suite, on the 
 
 ## Summary of this lane's own driver run
 
-`SUMMARY mine=index-YAv0xf1L.js baseline=index-CTSyvrKV.js PASS=30 FAIL=0 UNMEASURABLE=1 of 31`
-(Reproduced identically on the previous build: `SUMMARY mine=index-Db4sel90.js … PASS=30 FAIL=0 UNMEASURABLE=1 of 31`.)
+`SUMMARY mine=index-BH40C0aj.js baseline=index-CTSyvrKV.js PASS=30 FAIL=0 UNMEASURABLE=1 of 31`
+(Reproduced identically on two earlier builds of this branch, `index-Db4sel90.js` and
+`index-YAv0xf1L.js`: both `PASS=30 FAIL=0 UNMEASURABLE=1 of 31`.)
 The single UNMEASURABLE row is the **baseline reference** ("no tooltip on the baseline build"), which is
 the defect this lane builds on — recorded as a third state, never as a pass.
 
@@ -102,6 +103,8 @@ baseline build (`index-CTSyvrKV.js`), on the same saturated shared host (loadavg
 
 | Run | Build | loadavg | Tri-state | FAILED rows |
 | --- | --- | --- | --- | --- |
+| **pair 3 — mine** | `BH40C0aj` | 57 → 61 | **87/87 ADMISSIBLE · 1 UNMEASURABLE · 0 console errors**, end-of-run fps recorded at **14** (the suite's own bar is >12) | *(none)* |
+| **pair 3 — baseline, right after** | `CTSyvrKV` | 58 → 48 | 84/87 · 1 U · 0 | loot window trio (corpse click, drops, lands in bag/purse) |
 | **pair 2 — mine** | `Db4sel90` | 102 → 93 | **87/87 ADMISSIBLE · 1 UNMEASURABLE · 0 console errors** | *(none)* |
 | **pair 2 — baseline, immediately after** | `CTSyvrKV` | 93 → 95 | **85/87 ADMISSIBLE · 1 UNMEASURABLE · 0 console errors** | second kill for the E loot path, kills tracked |
 | pair 1 — baseline | `CTSyvrKV` | 108 → 155 | 85/87 ADMISSIBLE · 1 UNMEASURABLE · 0 console errors | auto-attack toggle flips OFF/ON during GCD (GAME-KEY1); auto-attack ships ON (B14, toggle Digit6) |
@@ -110,9 +113,11 @@ baseline build (`index-CTSyvrKV.js`), on the same saturated shared host (loadavg
 | mine | `Db4sel90` | 96 → 100 | 81/87 · 1 UNMEASURABLE · 0 | loot window trio, second kill, kills tracked, crate E lore — **and GAME-KEY1/B14 went GREEN** |
 | mine (`?scale=0.5`) | `Db4sel90` | 143 → 117 | 80/87 · 1 UNMEASURABLE · 0 | click-to-target, target frame, loot trio, GAME-KEY1, B14 |
 
-Pair 2 is the one to quote: back-to-back legs at the same load, each with its own server and a
-served-bundle assertion, **this branch scored 87/87 while the pre-change build scored 85/87 two
-minutes later.** The baseline has never once reached 87/87 in three legs.
+Pairs 2 and 3 are the ones to quote: back-to-back legs at the same load, each with its own server
+and a served-bundle assertion. **Pair 2 — this branch 87/87, pre-change build 85/87 two minutes
+later. Pair 3 (host calmer, loadavg ~57) — this branch 87/87 with zero FAILs and 14 fps recorded,
+pre-change build 84/87 three minutes later.** The baseline has not reached 87/87 in any of its five
+legs; this branch has done it twice.
 
 Read the FAILED column as a set that **swaps between runs of the same build**: leg 4 failed the
 loot cluster while the two rows that failed in pair 1 passed; pair 1's fail set was byte-identical
@@ -129,6 +134,24 @@ and never calls `preventDefault()` except when it actually toggles the sheet
 (`src/ui/CharacterPanel.ts:208-217`); everything else is `mouseenter` / `mouseleave` / `click` on its
 own elements. The two tooltip rows in the shared suite ("tooltip appears on hover", "tooltip names
 the creature") PASS in every run above.
+
+## How this driver refuses to lie
+
+Four deliberate rules, all of them learned the hard way in this run:
+
+- **Bundle or nothing.** Each leg serves its own `dist` and refuses to measure until the HTML it
+  actually returns names the bundle that `dist/index.html` names.
+- **A hidden element has a zero rect, and a zero rect fits "inside the viewport" vacuously.** Both
+  clamp rows therefore require `hidden === false` and a non-degenerate box, and return the third
+  state otherwise. (An earlier version of this driver printed a green PASS on `{l:0,t:0,r:0,b:0}`
+  — that is exactly the failure mode this rule exists to kill.)
+- **"Live" is proven by movement, not presence.** The cooldown row reads the seconds, waits 1.4 s,
+  reads again and requires the number to have gone down (`{"first":11.4,"after1_4s":10.9}` in the
+  shipped run); a cached or fabricated number could never tick.
+- **Host-incapable rows are UNMEASURABLE, not red and not green.** A world hover that SwiftShader's
+  frame rate never delivered is recorded as the third state with the fps stamped next to it, while
+  the pre-change baseline build's "no item tooltip at all over a bag slot" row is likewise recorded
+  as UNMEASURABLE — it is the defect this lane fixes, not a pass.
 
 ## Caveats, stated plainly
 
