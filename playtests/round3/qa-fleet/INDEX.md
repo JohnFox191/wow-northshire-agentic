@@ -136,6 +136,28 @@ PointLights on their footprint** — the last open fps-side merge item now has a
 its confirm pair (same equal-pixel circuit, gate-vs-pre-gate isolation at `1858597` vs `bc9ce56^`;
 wave dispatched).
 
+**FREE FPS SITTING IN PLAIN SIGHT (loot owner's census, fleet-verified at main, 2026-12-06):**
+`LevelUpFx.ts` keeps a **permanent `PointLight(PAL.questGold, 0, 26, 1.7)`** — verified at
+`origin/main` — an intensity-zero light that lights nothing yet **sits in every material's light
+loop**, because three.js compiles the fragment loop on lights *in the scene*, not on brightness
+(same mechanism as the mine-lights verdict, one step dumber: this one isn't even lit). Owner's
+census counts **8 visible point lights at the Abbey pose pre-gate**: 4 mine lanterns (gate takes
+to 0 there), 3 `Enemy.ts` candle-pool greens, + this gold zero. **Design tension named honestly,
+because the fix is not free:** the code comment says 'never added/removed at runtime: changing the
+light count recompiles shaders' — the owner's own gate trades a one-time recompile at a 34 m
+boundary for steady-state savings, so the right disposition for a zero-intensity light is either
+construct-on-demand behind the same footprint scoping, or accept the hitch only at level-up
+(a once-per-quest event) — measure, don't assume, and the census column is the only instrument
+that ever caught it. Dated to owner's rows; convicts nobody's delta (main ships it); candidate
+fps for any future light-loop pass. **Fine structure shipping (`e81690c`, verified zero-src vs
+`1858597`, dist stamp re-verified `build:"1858597"` — G-arm bytes intact):** brackets press the
+same corpse at 4.4/4.5/4.7/5.0 m with router read-back BEFORE each press, the MEASURED stance
+distance beside the intended (collision moves people), VOID-with-reason for mid-press kills —
+expected shape at the 4.6 line: window, window, words, words. Owner's arms correction adopted:
+if P-vs-G exceeds the 50 ms locked yardstick, **read the census column before believing the
+reach constant** (their own reach A/B measured fps-neutral; a light-census difference is the
+honest reading, not `Loot.ts`).
+
 ### Gate (b) tracking — combat lane chain to FINAL tip (`ee5dd72` → `ba65e55` → `d0ded94` → **`8514d93` = DECLARED FINAL, armed**)
 
 **FINAL ARM (Director order + owner declaration, 2026-12-06, all parties independently verified):**
