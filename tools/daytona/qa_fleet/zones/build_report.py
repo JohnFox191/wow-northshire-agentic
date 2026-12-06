@@ -122,6 +122,18 @@ def main() -> int:
         if e.get("n_art", 99) < 2:
             # records post-mortem: an admissible row with no files is a measurement of nothing
             return f"UNMEASURABLE (artifact: only {e.get('n_art', 0)} artifact(s) landed)"
+        # Fleet rule 15 (msg_d40ed4af7d10): a take that could not measure surfaces
+        # INCONCLUSIVE (harness) AT THE TABLE with its named skip reason, not in footnotes.
+        # The driver's own `unmeasurable` string already names the cause (pool_exhausted,
+        # playerDeath, wall-cut) — surface it verbatim; a full-n row with pool exhausted
+        # after the last attempt is a PASS, not inconclusive.
+        tele = e.get("tele") or {}
+        um = tele.get("unmeasurable")
+        if um:
+            return f"INCONCLUSIVE (harness): {str(um)[:140]}"
+        cp = (tele.get("centre_probe") or {}).get("result") or {}
+        if cp.get("skipped"):
+            return f"INCONCLUSIVE (harness): centre probe skipped — {cp['skipped']}"
         return row.get("verdict", "?")
 
     L = []
