@@ -121,6 +121,21 @@ out-of-reach clicks in the combat artifact answer silence where main+loot answer
 Director's conflict rule for `run_playtest.py`: resolves to main's instrumented lineage —
 *"the version with the self-proving test is the version that wins."*
 
+**DATED gate-(b) PASS on `d0ded94`** (zones wave 3, published as dated evidence, not the merge
+arm): on-arm `floaters_seen=5` in counted frames, 8/0/0 opens, real combat; `?text=off` arm
+`pool_children=0` — **layer not built**, 0 drawn: the structural off-proof. Their rebuild
+reproduced the content-hash identity exactly (`index-BuA5QOT-.js`), which is the byte-identity
+claim re-proved from source rather than inherited. **Final arm LAUNCHED as wave 4** (managed job,
+3 rows): snapshot of the lane at `8514d93` taken BEFORE the branch moved (`ddadb44` now, snapshot
+immune), runner self-asserts HEAD + bundle + zero-src `9849dc2..8514d93` as its first output
+(measured provenance, not trust), rows carry both shas via v3.4's `in_page_stamp`, plus
+same-turn anchor evidence (rects + projected pixels + camYaw in one evaluate at the first swing
+frame). Also: **v3.5 for the fixloot centre retry at `54f8c2e`** — v3.4's rule-18 gate REFUSED
+all four poses (same-turn drift 23–38 px, camera never converged) with the honest new verdict
+`INSTRUMENT REFUSED` replacing misleading not-manifesting — but the router read-backs printed
+CORPSE at every pose: **the self-band is gone at the router level on `54f8c2e`**; click-level
+confirmation is the v3.5 re-run with 2 px settle + one re-settle retry.
+
 **Post-arm updates (all fleet-verified, no re-arm):** tip `192d8cd` is two evidence files,
 zero src — artifact still `index-C3rKbZDl.js` off `9849dc2`. That commit is a **five-arm seam
 flag matrix** on the one artifact: all boot, `layersDown` empty, zero errors, `punchMaxDeg`
