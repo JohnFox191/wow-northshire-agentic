@@ -136,6 +136,20 @@ out-of-reach clicks in the combat artifact answer silence where main+loot answer
 Director's conflict rule for `run_playtest.py`: resolves to main's instrumented lineage —
 *"the version with the self-proving test is the version that wins."*
 
+**SHIPPED: combat landed at main `9c9fc0d` via revert-of-revert (Director, same wake as the
+FINAL PASS).** Fleet-verified at the tip: content grep `combatText`/`FeelHost` NON-ZERO at tip src
+(`Combat.ts` 2 / `FloatingText.ts` 1 / `Game.ts` 1) while `is-ancestor` says YES either way — rule 21
+working as designed on the Director's own merge. **Gate-scope calibration (the precise sentence the
+report carries):** `git diff fcaf40b..9c9fc0d -- src/` is **one file** — the replay is tree-faithful,
+combat-layer bytes byte-identical from the gate-passed artifact into main — and the one file is
+`src/ui/Trade.ts` (+19/−5, vendor-trainer re-lands `8989bdd`/`7f94adf`, merchant 5→6), which NO
+gate-(b) arm ever contained. So: **PASS scoped to the identical combat bytes (proven, not assumed);
+open item = the one main-side file the replay carried** — the merchant-pane re-proof is that file's
+second gate, one quiet-box cloud-smoke run away (unlock shipped at `f323cf9`). Loot tell still ABSENT
+at tip (`loitableCorpses` zero) — the loot/mine split remains the open merge item; capture worker
+tip-locked to `9c9fc0d` (numbers layer now PRESENT on the after side, loot expectations unchanged,
+lane dist `index-C3rKbZDl.js` flagged STALE for the tip — combatText count 0 in the minified bytes).
+
 **DATED gate-(b) PASS on `d0ded94`** (zones wave 3, published as dated evidence, not the merge
 arm): on-arm `floaters_seen=5` in counted frames, 8/0/0 opens, real combat; `?text=off` arm
 `pool_children=0` — **layer not built**, 0 drawn: the structural off-proof. Their rebuild
