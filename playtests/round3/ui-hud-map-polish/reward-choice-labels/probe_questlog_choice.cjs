@@ -73,7 +73,13 @@ const measure = () => {
     await wait(3200);
 
     const run = async (internal, title, shot, overridePre) => {
-      await page.evaluate((id) => window.__WOW_DEBUG__.gm.accept(id), internal);
+      // BOTH of these quests are gated (minLevel 2 and 4) and the boot character is level 1, so
+      // without XP the accept silently returns false and the row simply is not there — which is
+      // exactly how a "no overlap" claim becomes vacuously true. Level up, then PROVE the accept
+      // and the row-click both happened, and carry those two booleans into every result row.
+      const lvl = await page.evaluate(() => window.__WOW_DEBUG__.gm.grantXp(9000));
+      const accepted = await page.evaluate((id) => ({ ok: window.__WOW_DEBUG__.gm.accept(id),
+        active: window.__WOW_DEBUG__.quests().map((q) => q.internal) }), internal);
       await wait(700);
       if (overridePre) {
         await page.evaluate(() => {
@@ -94,11 +100,17 @@ const measure = () => {
       const m = await page.evaluate(measure);
       await page.screenshot({ path: path.join(OUT, shot) });
       const label = `${title} — quest LOG row (${overridePre ? 'PRE-FIX geometry reproduced' : 'shipped CSS'})`;
-      if (!m.rendered) { results.push({ label, ok: false, why: 'the choice row did not render — a green "no overlap" here would be VACUOUS' }); }
-      else {
+      const facts = { level: lvl, accepted: accepted.ok, rowInLog: accepted.active.includes(internal), clickedRow: clicked };
+      if (!accepted.active.includes(internal)) {
+        // what matters is that the quest is IN the log; re-accepting an already-active quest
+        // legitimately returns false, so `accept===false && inLog===true` is a valid state
+        results.push({ label, ok: false, ...facts, why: `quest not in the log (accept=${accepted.ok}, inLog=false, level=${lvl}) — refusing to report "no overlap" for a row that does not exist` });
+      } else if (!m.rendered) {
+        results.push({ label, ok: false, ...facts, why: 'quest is active but the choice row did not render — a green "no overlap" here would be VACUOUS' });
+      } else {
         const ok = m.overlap === 0 && !m.clipped.length && m.pitch !== null && Math.max(...m.capW) < m.pitch;
-        results.push({ label, ok, choices: m.n, pitch: m.pitch, captionW: m.capW, maxOverlapPx: m.overlap,
-          overlappingPairs: m.pairs, clipped: m.clipped, names: m.names, clickedRow: clicked });
+        results.push({ label, ok, ...facts, choices: m.n, pitch: m.pitch, captionW: m.capW,
+          maxOverlapPx: m.overlap, overlappingPairs: m.pairs, clipped: m.clipped, names: m.names });
       }
       await page.keyboard.press('l'); await wait(600);
       if (overridePre) { await page.evaluate(() => document.getElementById('pre-fix-repro')?.remove()); await wait(400); }

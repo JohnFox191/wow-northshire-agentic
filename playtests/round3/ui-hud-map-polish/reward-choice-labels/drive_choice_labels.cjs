@@ -89,6 +89,20 @@ const OBJECTIVE = {
 
 const results = [];
 function log(...a) { console.log(...a); }
+// The two assertions whose absence let a real, visible defect report GREEN.
+function checkBlindSpots(tag, m) {
+  const hc = m.hintCollide || [];
+  check(tag + ': no caption prints THROUGH the line under the row ("' + (m.nextSiblingText || 'none') + '")',
+    hc.length === 0,
+    hc.length ? hc.map(function (h) { return h.text + ' ' + h.px + 'x' + h.py + 'px'; }).join(', ')
+              : 'clear of "' + (m.nextSiblingText || 'n/a') + '"');
+  const eg = m.edge || [];
+  const bad = eg.filter(function (e) { return e.leftGapPx < 0 || e.rightGapPx < 0; });
+  check(tag + ': no caption is clipped by the panel edge', eg.length > 0 && bad.length === 0,
+    eg.length === 0 ? 'no container found'
+      : (bad.length ? bad.map(function (e) { return e.text + ' left=' + e.leftGapPx + ' right=' + e.rightGapPx; }).join(', ')
+                    : 'inside by ' + eg.map(function (e) { return e.leftGapPx + '/' + e.rightGapPx; }).join(', ') + ' px'));
+}
 function check(name, ok, info) {
   const state = ok === true ? 'PASS' : ok === false ? 'FAIL' : 'UNMEASURABLE';
   results.push({ name, state, info: info === undefined ? '' : String(info) });
@@ -182,7 +196,27 @@ const EV = {
       overlaps.push({ pair: `${i - 1}-${i}`, xOver, yOver, overlapping: xOver && yOver,
         xOverlapPx: +Math.max(0, xpx).toFixed(2), yOverlapPx: +Math.max(0, ypx).toFixed(2) });
     }
-    return { present: true, surface: a.surface || a.sel, cellCount: cells.length, cellW: +cr[0].width.toFixed(2), cellH: +cr[0].height.toFixed(2),
+    // ---- LANE-OWNER REVIEW ADDITIONS (the pairwise caption test cannot see either of these) ----
+    // (A) a caption colliding with whatever SIBLING comes after the row - in the quest log that is
+    //     the 'Choice of one item' hint; captions are position:absolute, so a WRAPPED caption takes
+    //     no layout room and prints straight through the line below it;
+    // (B) a caption whose band hangs outside its container's edge and is CLIPPED: the first cell's
+    //     centred band reaches past the panel, so "Militia Dagger" shipped as "litia Dagger".
+    const container = row.closest('#dialogue, #quest-log') || row.parentElement;
+    const ctRect = container ? container.getBoundingClientRect() : null;
+    const next = row.nextElementSibling;
+    const nxRect = next ? next.getBoundingClientRect() : null;
+    const hintCollide = nxRect ? nr.map((r, i) => {
+      const x = Math.min(r.right, nxRect.right) - Math.max(r.left, nxRect.left);
+      const y = Math.min(r.bottom, nxRect.bottom) - Math.max(r.top, nxRect.top);
+      return (x > 0 && y > 0) ? { text: (names[i].textContent || '').trim(),
+        px: +Math.max(0, x).toFixed(2), py: +Math.max(0, y).toFixed(2) } : null;
+    }).filter(Boolean) : [];
+    const edge = ctRect ? nr.map((r, i) => ({ text: (names[i].textContent || '').trim(),
+      leftGapPx: +(r.left - ctRect.left).toFixed(2), rightGapPx: +(ctRect.right - r.right).toFixed(2) })) : [];
+    return { present: true, surface: a.surface || a.sel,
+      nextSiblingText: next ? (next.textContent || '').trim().slice(0, 40) : null,
+      hintCollide, edge, cellCount: cells.length, cellW: +cr[0].width.toFixed(2), cellH: +cr[0].height.toFixed(2),
       rowGap: +pitches.length ? +(cr[1].left - cr[0].right).toFixed(2) : null,
       pitches, captions, overlaps,
       anyOverlap: overlaps.some((o) => o.overlapping) };
@@ -388,7 +422,8 @@ const EV = {
       const readable = m.captions.every((c) => !c.clipped && c.text.length > 0);
       check(`${q.slug}: captions are readable (full name, wraps, no clip)`, readable,
         `clip=${m.captions.map((c) => c.clipped ? 'CLIP' + c.scrollW + '>' + c.clientW : 'ok').join(',')} texts=${m.captions.map((c) => c.text).join(' | ')}`);
-      log(`  measured ${q.slug}: cell=${m.cellW}x${m.cellH} gap=${m.rowGap} pitch=${m.pitches.join('/')} capW=${m.captions.map((c) => c.width).join('/')} overlap=${m.overlaps.map((o) => o.xOverlapPx + '/' + o.yOverlapPx).join(' , ')}  loadavg=${loadavg()}`);
+
+      checkBlindSpots(`${q.slug}`, m);      log(`  measured ${q.slug}: cell=${m.cellW}x${m.cellH} gap=${m.rowGap} pitch=${m.pitches.join('/')} capW=${m.captions.map((c) => c.width).join('/')} overlap=${m.overlaps.map((o) => o.xOverlapPx + '/' + o.yOverlapPx).join(' , ')}  loadavg=${loadavg()}`);
       // turn the captured quest in so the DAG advances to the next target (sanctioned gm turnIn);
       // the screenshot was taken BEFORE this, so the reward row itself is what is on film.
       await page.evaluate((i) => window.__WOW_DEBUG__.gm.turnIn(i), q.internal).catch(() => {});
@@ -436,7 +471,8 @@ const EV = {
         check(`${qq.slug}: every caption inside its own cell's pitch (74px surface)`, withinPitch, `pitch=${m.pitches.join('/')} capW=${m.captions.map((c) => c.width).join('/')} centreOff=${m.captions.map((c) => c.centerOffset).join('/')}`);
         const readable = m.captions.every((c) => !c.clipped && c.text.length > 0);
         check(`${qq.slug}: quest-log captions readable (full name, wraps, no clip)`, readable, `clip=${m.captions.map((c) => c.clipped ? 'CLIP' : 'ok').join(',')} texts=${m.captions.map((c) => c.text).join(' | ')}`);
-        log(`  measured ${qq.slug}: pitch=${m.pitches.join('/')} capW=${m.captions.map((c) => c.width).join('/')} overlap=${m.overlaps.map((o) => o.xOverlapPx).join('/')}  loadavg=${loadavg()}`);
+
+        checkBlindSpots(`${qq.slug}`, m);        log(`  measured ${qq.slug}: pitch=${m.pitches.join('/')} capW=${m.captions.map((c) => c.width).join('/')} overlap=${m.overlaps.map((o) => o.xOverlapPx).join('/')}  loadavg=${loadavg()}`);
       }
       await page.keyboard.press('KeyL').catch(() => {}); // close the log
     }
