@@ -60,6 +60,68 @@ the same emit path the governor uses.
 | `interior` | §5 interior | nave walk from the most southerly walkable probe point, then pans to pews/altar/piers | interior mesh census, point/spot light count, player y trace |
 | `notice` | §6 notice routing | watches for the governor's own notice, then forces `minimal`/`full` through the live API, then clicks the Info tab | tab list; whether `Auto-quality` text is visible while the **All** tab is up; what the **Info** tab holds |
 | `loot3` | §1 B38 | real kill (no `gm.killAll`), then **3 consecutive** corpse clicks + the `E`-key control in one take | per attempt: click in-bounds, window opened, items, chat tail — plus `all_three_consecutive_opens` |
+| `defias` | main-side P1 | head-on close-up of a live thug, orbit stops + a strafe, head census re-run at every stop | bandana vertexes **on the rig's own body geometry** in the head window (0 fixed / 108 broken) against a positive control (744 / 852), the named `gear_bandana` child, and `double_headwear` per sample |
+
+## Verdict class per beat (lane rule 11: teleport is a seam)
+
+A **pose** verdict may reposition, because position is its input and nothing en route is evidence.
+A **trajectory** verdict must walk with held keys, because it claims something about a player
+walking there. Every row's class is therefore declared, not inferred from the driver:
+
+| beat | class | how it gets to where it measures |
+|---|---|---|
+| `sign` | trajectory | held-W from z=44 through the gate with player-style re-aiming; sight-line probes at z=34/30/26 and in the arch |
+| `parapet` | trajectory | three held-W walks into band edges + a held-W control through the stair corridor (must stay walkable) |
+| `mine` | trajectory | closed-loop real-keyboard walk, entrance → drift → chamber |
+| `silhouette` | trajectory | held-W walk away from camera, then real Tab-target clicks and swings |
+| `interior` | trajectory | held-W nave walk from the most southerly walkable probe |
+| `loot3` | trajectory | real keys to the kill, real cursor for all three corpse clicks |
+| `water` | pose | `d.pose` at the bridge and the falls, then camera pans |
+| `defias` | pose | `d.pose` at a measured distance; a vertex census is pose-indexed, not path-indexed |
+| `notice` | pose | boots at the spawn pose and *waits* for the governor's own notice, so the trigger is authentic load |
+| `quest` | pose (data) | `gm.accept`/`gm.interactNpc` are the same public methods the click path calls (`Runtime.ts:448` → `RT.quests.accept`, `:457` → `RT.npc.interact`); the findings are read from quest **data**, which no route can flatter |
+
+No beat asserts on floating combat text, which is what makes the `gm.damagePlayer` seam trap
+(structurally unable to touch this table): the assertions are geometry projections, raycaster sight
+lines, walkability grids, vertex colour counts, quest data, and ffprobe facts.
+
+## Audio: presence, provenance, content — three different claims
+
+CDP screencast is video-only, so a soundtrack has to come out of the page: `INIT_AUDIO_TAP` patches
+`AudioNode.prototype.connect` to mirror **every** node whose target is `ctx.destination` into one
+per-context `MediaStreamDestination` → `MediaRecorder` → `audio/<beat>.webm`, muxed with a measured
+`-itsoffset`. A row says `present` only with three independent numbers: ffprobe stream facts
+(codec/sample rate/channels/bit rate), volumedetect mean+max out of the *muxed mp4*, and the game's
+own audio state. A muxed track whose `max_volume <= -60 dB` is a **SILENT CARRIER** and fails
+`verify_captures.sh`.
+
+* **Presence** is settled and it is not what the audio lane delivered: `f181f65` measures mean
+  −22.7 dB / max −8.7 dB with `nodes=[DynamicsCompressorNode]`. So `audio: none (lane not landed)`
+  would have been a false cell contradicted by the file in the same row.
+* **Provenance** is what the lane actually contributed, and `mirrored_node_classes` is the honest
+  discriminator: `16bbb15` mirrors `[DynamicsCompressorNode, GainNode]` — the second one is the
+  master fader that the mute/volume panel drives.
+* **Content** (do ambient *beds* differ?) is a separate measurement and needs a quiet pose: the
+  `maintip-atmo` leg films `water`+`interior` at `16bbb15` against the same beats at `f658ba7`,
+  no combat and no clicks on either side, and the dB pair is quoted per pose.
+
+## `driver_rev`, and where commit prose can lag the code
+
+`driver_rev` in every telemetry is **the last commit whose `rec_capture.cjs` is byte-identical to
+the one that filmed the row**, computed with
+`git log -1 --format=%h -- tools/daytona/qa_fleet/records/rec_capture.cjs` and stamped into the
+matrix — never remembered, so a before/after pair can be proven to share measurement code.
+Prose can still lag: `3f9dca1` carries the take-padding loop in its code but its message describes
+only the instrument-history work, because `git add -A` swept the driver edit in. The sha→code
+mapping is what rows rely on; the fuller description of that loop is in `bb728bb`. Fix the habit,
+not just the record: stage the driver path explicitly when the driver changes.
+
+## Superseded instruments
+
+`playtests/round3/qa-fleet/records/_instrument_history/` keeps the instruments this lane retired —
+including a re-film of the position-window census running against a **fixed** build, so anyone can
+see it call a fixed build broken, and reproduce that in about a minute. Read it before writing beat
+eleven.
 
 ## Run form
 
