@@ -133,6 +133,21 @@ not by my choice, and are recorded as such:
    Ruled not-mergeable before that; the owner has been mailed with exactly that protocol, and told the
    loot/B38 tallies stay my fleet's job so they do not re-run settled evidence.
 
+### Corrected mid-round facts (so nobody re-quotes the pre-correction version)
+
+- **Audio**: my instruction to the records worker — "a capture before `16bbb15` keeps
+  `audio: none (lane not landed)`" — was **wrong**, measured against three builds with one
+  instrument (`f181f65`: one node reaching `ctx.destination`, muxed track mean **-22.7 dB /
+  max -8.7 dB** = audible; `0bb2929`: same, -22.6/-7.8; `16bbb15`: **two** nodes,
+  `[DynamicsCompressorNode, GainNode]`, -27.2/-7.2). The `audio-soundscape` lane's measured
+  contribution is the **master GainNode + mute/volume panel**, not the existence of audible
+  sound. Presence claims are three numbers (ffprobe facts + volumedetect mean/max + game
+  audio state); the honest discriminator column is `mirrored_node_classes`. Open boundary:
+  volumedetect proves PRESENCE, not CONTENT — whether the lane made ambient *beds* audible
+  needs a quiet-pose pre/post volumedetect at the same position (proposed to records; a
+  near-silent pre-lane reading at the mine/bridge pose would confirm the content delta, a
+  rich one narrows the lane's claim to control + fader).
+
 ## Videos
 
 | Feature / lane | Build sha | Before | After | Video (size) | Contact sheet |

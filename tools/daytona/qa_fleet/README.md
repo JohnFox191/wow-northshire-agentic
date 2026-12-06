@@ -82,13 +82,20 @@ fixes stay with owners.
     grace (a live parallel sandbox is not a leak), never crashes when the sandbox is
     already absent (closes the row as `absent-ledger-closed` instead), and every path is
     returned, never swallowed.
-13. **An instrument must assert its EFFECT, not its authorship.** `verify.faststart =
-    /faststart/.test(enc.cmd)` proved a flag was typed; reading moov-before-mdat out of
-    `ffprobe -v trace` proves it worked — and the records worker tested both directions on
-    synthetic clips (plain libx264 → `mdat`, flagged → `moov`). Fleet-wide corollary: a
-    verify field that greps my own command line, or a pass condition that checks a flag
-    exists rather than its effect landed, is decoration, not measurement. Same family as
-    rules 9-10: if the claim cannot be false, it cannot be quoted.
+13. **An instrument must assert its EFFECT, not its authorship** — and, in the records
+    worker's tighter form (credited): **an assertion that cannot distinguish two states of
+    the world is not evidence.** `verify.faststart = /faststart/.test(enc.cmd)` proved a
+    flag was typed; reading moov-before-mdat out of `ffprobe -v trace` proves it worked
+    (tested both directions on synthetic clips). The same failure killed my P1-2
+    `hideOnLoad` suggestion (impossible mechanism), nearly killed the Defias census
+    (merged geometry + position window), and would have shipped an `audio: none (lane not
+    landed)` cell contradicted by an ffprobe of the file in the same row. Constructive
+    half, also theirs: **ancestry attribution** (anything under a named gear group is
+    gear) and a **positive control** (count all body vertices in the window whatever
+    their colour — 744 fixed / 852 broken — so a zero means "no bandana", not "the probe
+    reached nothing"). Superseded instruments should be re-filmed as executable artifacts
+    (`records/_instrument_history/`, named driver commit + fixed build + one command):
+    a lie that takes sixty seconds to re-run does not come back.
 
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
