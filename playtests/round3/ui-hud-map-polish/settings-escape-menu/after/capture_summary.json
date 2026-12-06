@@ -1,0 +1,166 @@
+{
+  "greybox": false,
+  "rows": [
+    {
+      "name": "Esc opens the menu (1 press)",
+      "ok": true,
+      "info": {
+        "presses": 1
+      }
+    },
+    {
+      "name": "Esc closes the menu (1 press)",
+      "ok": true,
+      "info": {
+        "presses": 1
+      }
+    },
+    {
+      "name": "Esc reopens the menu (1 press)",
+      "ok": true,
+      "info": {
+        "presses": 1
+      }
+    },
+    {
+      "name": "options pages present",
+      "ok": true,
+      "info": {
+        "tabs": 3
+      }
+    },
+    {
+      "name": "Controls page shows the live ability keymap",
+      "ok": true,
+      "info": "1:charge,2:heroic_strike,3:intimidating_shout,4:rend,5:healing_aid,6:auto_attack"
+    },
+    {
+      "name": "mute button visible on the default page (smoke contract)",
+      "ok": true
+    },
+    {
+      "name": "mute click reads Muted + RT.audio.isMuted true",
+      "ok": true,
+      "info": {
+        "mutedTxt": "Sound: Muted",
+        "audioMuted": true
+      }
+    },
+    {
+      "name": "second mute click restores + RT.audio.isMuted false",
+      "ok": true,
+      "info": {
+        "unmutedTxt": "Sound: On",
+        "audioUnmuted": false
+      }
+    },
+    {
+      "name": "master volume slider emits ui.volume {level,muted} on the real bus",
+      "ok": true,
+      "info": {
+        "emitted": {
+          "level": 0.55,
+          "muted": false
+        },
+        "label": "Master Volume (audio bus pending)55%"
+      }
+    },
+    {
+      "name": "audio page prints live gains",
+      "ok": true
+    },
+    {
+      "name": "volume label is honest: says pending AND the engine really did not move",
+      "ok": true,
+      "info": {
+        "label": "Master Volume (audio bus pending)",
+        "listener": "ui.volume listenerno listener applied it",
+        "masterGain": 0.9
+      }
+    },
+    {
+      "name": "render backing store really changed (512x288 -> 896x504)",
+      "ok": true,
+      "info": {
+        "before": {
+          "scale": null,
+          "w": 512,
+          "h": 288
+        },
+        "after": {
+          "from": 0.4,
+          "want": "0.7"
+        },
+        "measured": {
+          "buffer": [
+            896,
+            504
+          ],
+          "css": [
+            1280,
+            720
+          ],
+          "slider": "0.7",
+          "readout": "Quality tierMinimal (minimal)GovernorLocked by youRender scale0.70Render buffer896x504Viewport (CSS)1280x720Pixels per frame0.45 MpxGovernor fps12Grass · low FXgrass off · low FXDressing · swaylevel 2 · sway off",
+          "tier": {
+            "grass": false,
+            "fps": 12,
+            "tier": "minimal",
+            "lowFx": true
+          }
+        }
+      }
+    },
+    {
+      "name": "Full tier button drives the live governor",
+      "ok": true,
+      "info": [
+        "Fulltier: full",
+        "Reducedtier: low",
+        "Minimaltier: minimal",
+        "Automaticgovernor owns it"
+      ]
+    },
+    {
+      "name": "Automatic clears Game.tierLock (auto-governor resumes)",
+      "ok": true,
+      "info": {
+        "tierLock": false,
+        "readout": "Quality tierFull (full)GovernorAutomatic (fps-driven)Render scale1.00Render buffer1280x720Viewport (CSS)1280x720Pixels p"
+      }
+    },
+    {
+      "name": "menu carries .panel (Input.ts modal guard applies)",
+      "ok": true,
+      "info": {
+        "modal": true
+      }
+    },
+    {
+      "name": "W held with the menu open does not walk (drift 0.00 m)",
+      "ok": true,
+      "info": {
+        "drift": 0
+      }
+    },
+    {
+      "name": "title-bar close button closes the window",
+      "ok": true
+    },
+    {
+      "name": "Quit to Game closes the window",
+      "ok": true
+    },
+    {
+      "name": "Esc closes the menu after the buttons (1 press)",
+      "ok": true,
+      "info": {
+        "presses": {
+          "p4": 1,
+          "p5": 1,
+          "p6": 1
+        }
+      }
+    }
+  ]
+}

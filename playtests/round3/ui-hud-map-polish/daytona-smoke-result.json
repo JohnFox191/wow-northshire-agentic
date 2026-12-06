@@ -1,0 +1,18 @@
+{
+  "row": "official_gameplay_smoke",
+  "state": "PASS",
+  "commit": "unknown",
+  "built": "index-DbEmK8gs.js",
+  "served": "index-DbEmK8gs.js",
+  "css": "index-D6uaDBig.css",
+  "summary": "87/87 ADMISSIBLE checks passed",
+  "passes": 87,
+  "fails": 0,
+  "unmeasurable": 2,
+  "failedRows": "",
+  "exitCode": 0,
+  "killedByResource": false,
+  "host": "daytona-sandbox",
+  "loadavg": "14.00 28.56 36.23",
+  "note": "tools/gameplay_smoke.cjs run unmodified in an ephemeral sandbox. Provenance: built===served is asserted here; the JS hash cannot equal the host build because vite stamps git HEAD into it and `git archive` carries no .git, but the CSS hash has no git stamp, so compare `css` against the host dist on the host."
+}

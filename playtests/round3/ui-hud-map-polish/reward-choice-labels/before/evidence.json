@@ -1,0 +1,683 @@
+{
+  "phase": "before",
+  "bundle": "index-X6wIhSsi.js",
+  "url": "http://127.0.0.1:4753/?headless=1&nosave=1",
+  "host_loadavg": "79.77 87.91 96.43",
+  "stamped_utc": "2026-12-06T00:26:38.968Z",
+  "note": "load-stamped per OPS; the host runs ~100 on 24 cores. before/ = unfixed build, after/ = fixed build.",
+  "quests": [
+    {
+      "slug": "wolves_2_choice",
+      "internal": "wolves_across_the_border",
+      "choices_declared": 2,
+      "npc": "eagan",
+      "status_before": "completable",
+      "rows": [
+        "turnin:Wolves Across the Border"
+      ],
+      "clicked_via": "dom_click(.dq)",
+      "frame_clean": true,
+      "surface": "dialogue turn-in (#dialogue .qd-choice.picks, gap 34 -> pitch 80)",
+      "pick_row_present": true,
+      "cellCount": 2,
+      "cellW": 46,
+      "cellH": 46,
+      "rowGap": 6,
+      "pitch": [
+        52
+      ],
+      "caption_widths": [
+        88,
+        88
+      ],
+      "center_offsets": [
+        0,
+        0
+      ],
+      "captions": [
+        {
+          "text": "Soft Fur-Lined Shoes",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Wolfskin Bracers",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        }
+      ],
+      "overlaps": [
+        {
+          "pair": "0-1",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        }
+      ],
+      "turned_in": true
+    },
+    {
+      "slug": "brotherhood_5_choice",
+      "internal": "brotherhood_of_thieves",
+      "choices_declared": 5,
+      "npc": "willem",
+      "status_before": "completable",
+      "rows": [
+        "turnin:Brotherhood of Thieves"
+      ],
+      "clicked_via": "dom_click(.dq)",
+      "frame_clean": true,
+      "surface": "dialogue turn-in (#dialogue .qd-choice.picks, gap 34 -> pitch 80)",
+      "pick_row_present": true,
+      "cellCount": 5,
+      "cellW": 46,
+      "cellH": 46,
+      "rowGap": 6,
+      "pitch": [
+        52,
+        52,
+        52,
+        52
+      ],
+      "caption_widths": [
+        88,
+        88,
+        88,
+        88,
+        88
+      ],
+      "center_offsets": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "captions": [
+        {
+          "text": "Militia Dagger",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Militia Hammer",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Militia Shortsword",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Militia Warhammer",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Militia Quarterstaff",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        }
+      ],
+      "overlaps": [
+        {
+          "pair": "0-1",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        },
+        {
+          "pair": "1-2",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        },
+        {
+          "pair": "2-3",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        },
+        {
+          "pair": "3-4",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        }
+      ],
+      "turned_in": true
+    },
+    {
+      "slug": "bounty_3_choice",
+      "internal": "bounty_garrick_padfoot",
+      "choices_declared": 3,
+      "npc": "willem",
+      "status_before": "completable",
+      "rows": [
+        "turnin:Bounty on Garrick Padfoot",
+        "offer:Milly Osworth"
+      ],
+      "clicked_via": "dom_click(.dq)",
+      "frame_clean": true,
+      "surface": "dialogue turn-in (#dialogue .qd-choice.picks, gap 34 -> pitch 80)",
+      "pick_row_present": true,
+      "cellCount": 3,
+      "cellW": 46,
+      "cellH": 46,
+      "rowGap": 6,
+      "pitch": [
+        52,
+        52
+      ],
+      "caption_widths": [
+        88,
+        88,
+        88
+      ],
+      "center_offsets": [
+        0,
+        0,
+        0
+      ],
+      "captions": [
+        {
+          "text": "Tapered Pants",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Layered Tunic",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Ensign Cloak",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        }
+      ],
+      "overlaps": [
+        {
+          "pair": "0-1",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        },
+        {
+          "pair": "1-2",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        }
+      ],
+      "turned_in": true
+    },
+    {
+      "slug": "grape_manifest_2_choice",
+      "internal": "grape_manifest",
+      "choices_declared": 2,
+      "npc": "neals",
+      "status_before": "completable",
+      "rows": [
+        "turnin:Grape Manifest"
+      ],
+      "clicked_via": "dom_click(.dq)",
+      "frame_clean": true,
+      "surface": "dialogue turn-in (#dialogue .qd-choice.picks, gap 34 -> pitch 80)",
+      "pick_row_present": true,
+      "cellCount": 2,
+      "cellW": 46,
+      "cellH": 46,
+      "rowGap": 6,
+      "pitch": [
+        52
+      ],
+      "caption_widths": [
+        88,
+        88
+      ],
+      "center_offsets": [
+        0,
+        0
+      ],
+      "captions": [
+        {
+          "text": "Latched Belt",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Wine-Stained Cloak",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        }
+      ],
+      "overlaps": [
+        {
+          "pair": "0-1",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        }
+      ],
+      "turned_in": true
+    },
+    {
+      "slug": "skirmish_3_choice",
+      "internal": "skirmish_at_echo_ridge",
+      "choices_declared": 3,
+      "npc": "mcbride",
+      "status_before": "completable",
+      "rows": [
+        "turnin:Skirmish at Echo Ridge",
+        "offer:Report to Goldshire"
+      ],
+      "clicked_via": "dom_click(.dq)",
+      "frame_clean": true,
+      "surface": "dialogue turn-in (#dialogue .qd-choice.picks, gap 34 -> pitch 80)",
+      "pick_row_present": true,
+      "cellCount": 3,
+      "cellW": 46,
+      "cellH": 46,
+      "rowGap": 6,
+      "pitch": [
+        52,
+        52
+      ],
+      "caption_widths": [
+        88,
+        88,
+        88
+      ],
+      "center_offsets": [
+        0,
+        0,
+        0
+      ],
+      "captions": [
+        {
+          "text": "Outfitter's Belt",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Outfitter's Boots",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Outfitter's Gloves",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        }
+      ],
+      "overlaps": [
+        {
+          "pair": "0-1",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        },
+        {
+          "pair": "1-2",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        }
+      ],
+      "turned_in": true
+    },
+    {
+      "slug": "questlog_wolves_2_choice",
+      "internal": "(quest-log detail)",
+      "choices_declared": 2,
+      "npc": "quest-log UI",
+      "surface": "quest-log detail (#quest-log .ql-detail .qd-choice, base gap 28 -> pitch 74)",
+      "pick_row_present": true,
+      "cellCount": 2,
+      "cellW": 46,
+      "cellH": 46,
+      "rowGap": 6,
+      "pitch": [
+        52
+      ],
+      "caption_widths": [
+        88,
+        88
+      ],
+      "center_offsets": [
+        0,
+        0
+      ],
+      "captions": [
+        {
+          "text": "Soft Fur-Lined Shoes",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Wolfskin Bracers",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        }
+      ],
+      "overlaps": [
+        {
+          "pair": "0-1",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        }
+      ]
+    },
+    {
+      "slug": "questlog_brotherhood_5_choice",
+      "internal": "(quest-log detail)",
+      "choices_declared": 5,
+      "npc": "quest-log UI",
+      "surface": "quest-log detail (#quest-log .ql-detail .qd-choice, base gap 28 -> pitch 74)",
+      "pick_row_present": true,
+      "cellCount": 5,
+      "cellW": 46,
+      "cellH": 46,
+      "rowGap": 6,
+      "pitch": [
+        52,
+        52,
+        52,
+        52
+      ],
+      "caption_widths": [
+        88,
+        88,
+        88,
+        88,
+        88
+      ],
+      "center_offsets": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "captions": [
+        {
+          "text": "Militia Dagger",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Militia Hammer",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Militia Shortsword",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Militia Warhammer",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        },
+        {
+          "text": "Militia Quarterstaff",
+          "w": 88,
+          "scrollW": 88,
+          "clientW": 88,
+          "clipped": false,
+          "pitch": 52
+        }
+      ],
+      "overlaps": [
+        {
+          "pair": "0-1",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        },
+        {
+          "pair": "1-2",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        },
+        {
+          "pair": "2-3",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        },
+        {
+          "pair": "3-4",
+          "xOver": true,
+          "yOver": true,
+          "overlapping": true,
+          "xOverlapPx": 36,
+          "yOverlapPx": 10.44
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "name": "page runs the built bundle",
+      "state": "PASS",
+      "info": "index-X6wIhSsi.js"
+    },
+    {
+      "name": "wolves_2_choice: NO two .choice-name boxes overlap",
+      "state": "FAIL",
+      "info": "max x-overlap 36px across 1 pairs; pairs=36px"
+    },
+    {
+      "name": "wolves_2_choice: every caption sits inside its own cell's pitch, centred",
+      "state": "FAIL",
+      "info": "pitch=52 captionW=88/88 centreOff=0/0"
+    },
+    {
+      "name": "wolves_2_choice: captions are readable (full name, wraps, no clip)",
+      "state": "PASS",
+      "info": "clip=ok,ok texts=Soft Fur-Lined Shoes | Wolfskin Bracers"
+    },
+    {
+      "name": "brotherhood_5_choice: NO two .choice-name boxes overlap",
+      "state": "FAIL",
+      "info": "max x-overlap 36px across 4 pairs; pairs=36px,36px,36px,36px"
+    },
+    {
+      "name": "brotherhood_5_choice: every caption sits inside its own cell's pitch, centred",
+      "state": "FAIL",
+      "info": "pitch=52/52/52/52 captionW=88/88/88/88/88 centreOff=0/0/0/0/0"
+    },
+    {
+      "name": "brotherhood_5_choice: captions are readable (full name, wraps, no clip)",
+      "state": "PASS",
+      "info": "clip=ok,ok,ok,ok,ok texts=Militia Dagger | Militia Hammer | Militia Shortsword | Militia Warhammer | Militia Quarterstaff"
+    },
+    {
+      "name": "bounty_3_choice: NO two .choice-name boxes overlap",
+      "state": "FAIL",
+      "info": "max x-overlap 36px across 2 pairs; pairs=36px,36px"
+    },
+    {
+      "name": "bounty_3_choice: every caption sits inside its own cell's pitch, centred",
+      "state": "FAIL",
+      "info": "pitch=52/52 captionW=88/88/88 centreOff=0/0/0"
+    },
+    {
+      "name": "bounty_3_choice: captions are readable (full name, wraps, no clip)",
+      "state": "PASS",
+      "info": "clip=ok,ok,ok texts=Tapered Pants | Layered Tunic | Ensign Cloak"
+    },
+    {
+      "name": "grape_manifest_2_choice: NO two .choice-name boxes overlap",
+      "state": "FAIL",
+      "info": "max x-overlap 36px across 1 pairs; pairs=36px"
+    },
+    {
+      "name": "grape_manifest_2_choice: every caption sits inside its own cell's pitch, centred",
+      "state": "FAIL",
+      "info": "pitch=52 captionW=88/88 centreOff=0/0"
+    },
+    {
+      "name": "grape_manifest_2_choice: captions are readable (full name, wraps, no clip)",
+      "state": "PASS",
+      "info": "clip=ok,ok texts=Latched Belt | Wine-Stained Cloak"
+    },
+    {
+      "name": "skirmish_3_choice: NO two .choice-name boxes overlap",
+      "state": "FAIL",
+      "info": "max x-overlap 36px across 2 pairs; pairs=36px,36px"
+    },
+    {
+      "name": "skirmish_3_choice: every caption sits inside its own cell's pitch, centred",
+      "state": "FAIL",
+      "info": "pitch=52/52 captionW=88/88/88 centreOff=0/0/0"
+    },
+    {
+      "name": "skirmish_3_choice: captions are readable (full name, wraps, no clip)",
+      "state": "PASS",
+      "info": "clip=ok,ok,ok texts=Outfitter's Belt | Outfitter's Boots | Outfitter's Gloves"
+    },
+    {
+      "name": "quest log opens with the real KeyL press",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "questlog_wolves_2_choice: NO two .choice-name boxes overlap (quest-log detail)",
+      "state": "FAIL",
+      "info": "max x-overlap 36px pitch=52 capW=88/88"
+    },
+    {
+      "name": "questlog_wolves_2_choice: every caption inside its own cell's pitch (74px surface)",
+      "state": "FAIL",
+      "info": "pitch=52 capW=88/88 centreOff=0/0"
+    },
+    {
+      "name": "questlog_wolves_2_choice: quest-log captions readable (full name, wraps, no clip)",
+      "state": "PASS",
+      "info": "clip=ok,ok texts=Soft Fur-Lined Shoes | Wolfskin Bracers"
+    },
+    {
+      "name": "questlog_brotherhood_5_choice: NO two .choice-name boxes overlap (quest-log detail)",
+      "state": "FAIL",
+      "info": "max x-overlap 36px pitch=52/52/52/52 capW=88/88/88/88/88"
+    },
+    {
+      "name": "questlog_brotherhood_5_choice: every caption inside its own cell's pitch (74px surface)",
+      "state": "FAIL",
+      "info": "pitch=52/52/52/52 capW=88/88/88/88/88 centreOff=0/0/0/0/0"
+    },
+    {
+      "name": "questlog_brotherhood_5_choice: quest-log captions readable (full name, wraps, no clip)",
+      "state": "PASS",
+      "info": "clip=ok,ok,ok,ok,ok texts=Militia Dagger | Militia Hammer | Militia Shortsword | Militia Warhammer | Militia Quarterstaff"
+    },
+    {
+      "name": "no console/page errors",
+      "state": "PASS",
+      "info": ""
+    }
+  ],
+  "summary": {
+    "PASS": 10,
+    "FAIL": 14,
+    "UNMEASURABLE": 0
+  }
+}

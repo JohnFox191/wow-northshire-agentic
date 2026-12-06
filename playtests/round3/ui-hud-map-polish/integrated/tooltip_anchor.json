@@ -1,0 +1,36 @@
+{
+  "bundle": "index-u9RIGcwC.js",
+  "ok": true,
+  "rows": [
+    {
+      "label": "item tooltip (bag slot)",
+      "shown": true,
+      "cursor": [
+        943,
+        687
+      ],
+      "box": [
+        959,
+        608,
+        146,
+        67
+      ],
+      "distance": 20
+    },
+    {
+      "label": "ability tooltip (action slot)",
+      "shown": true,
+      "cursor": [
+        545,
+        662
+      ],
+      "box": [
+        561,
+        550,
+        280,
+        100
+      ],
+      "distance": 20
+    }
+  ]
+}

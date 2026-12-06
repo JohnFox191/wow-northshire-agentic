@@ -224,7 +224,19 @@
 .qd-rw-line { display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: #2f2408; }
 .qd-rw-xp { font-weight: bold; }
 .qd-rw-rep { color: #6b5326; font-size: 11px; }
-.qd-choice { display: flex; gap: 6px; flex-wrap: wrap; }
+.qd-choice { display: flex; gap: 28px; flex-wrap: wrap; }
+/* Turn-in reward PICKS row: a wider pitch than a plain icon row, so the per-cell caption band
+   below has room of its own. pitch here = 46 (cell) + 34 (gap) = 80px, > .choice-name width (64). */
+.qd-choice.picks { gap: 34px; }
+/* Captions are position:absolute, so a caption that WRAPS (which the 64px band above deliberately
+   causes for long Classic names) reserves no layout room and printed straight THROUGH the line
+   under the row. Measured on the shipped quest-log before this rule: 55x12px of overlap for
+   'Soft Fur-Lined Shoes' and 64x12px for 'Wolfskin Bracers', all five Militia captions colliding
+   with 'Choice of one item' by 6-12px. The row that carries captions now reserves the room itself:
+   46px cell + 36px covers a 3-line name (3 x 9.5px*1.1 = 31.3 + 2px offset). Listed per surface
+   rather than with :has(.choice-name) so it cannot silently depend on selector support - and the
+   icons-only accept/decline row (Dialogue.ts:125, no .choice-name) keeps its own spacing. */
+.qd-choice.picks, #quest-log .qd-choice { padding-bottom: 36px; }
 .qd-choice-h, .qd-choice-hint { font-size: 11.5px; color: #4a3a1c; }
 .choice-cell {
   width: 46px; height: 46px; border-radius: 3px; background-color: #2a231a; background-size: 36px;
@@ -232,8 +244,13 @@
   position: relative; padding: 0;
 }
 .choice-cell .choice-name {
-  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; width: 88px;
+  /* A caption band NARROWER than the cell pitch (the smallest pitch any .qd-choice row uses is
+     46+28=74px; the picks row is 46+34=80px), so two adjacent captions can never print THROUGH
+     each other. break-word lets a long Classic item name WRAP inside its own column instead of
+     travelling sideways — names are never truncated, so a player can always read the pick. */
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; width: 64px;
   font-size: 9.5px; color: #4a3a1c; text-align: center; line-height: 1.1;
+  overflow-wrap: break-word; word-break: break-word;
 }
 .choice-cell.chosen { box-shadow: 0 0 0 2px #ffd100, 0 0 8px rgba(255, 209, 0, .6); }
 .qd-turn { margin-top: 10px; font-size: 12px; color: #7a4a10; font-style: italic; }
