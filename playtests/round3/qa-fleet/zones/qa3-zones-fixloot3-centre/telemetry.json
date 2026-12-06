@@ -1,0 +1,317 @@
+{
+  "scenario": "loot_sweep",
+  "v": 3.5,
+  "centre": true,
+  "in_page_stamp": {
+    "version": "0.1.0-ci1",
+    "build": "54f8c2e"
+  },
+  "anchor_evidence": null,
+  "floaters": {
+    "seen_swing_max": 0,
+    "seen_player_hit_max": 0,
+    "swing_samples": 0,
+    "hit_samples": 0,
+    "pool_children": null,
+    "idle_class": null,
+    "floaters_unreadable": false,
+    "probe": {
+      "skipped": "CENTRE mode — router instrument only"
+    },
+    "b12_note": "floaters layer exercised; see maxima + samples"
+  },
+  "centre_probe": {
+    "reading": "INSTRUMENT REFUSED (harness): the rule-18 same-turn gate rejected every pose — camera never converged within 3 px between settle and read (drifts 38.5/34.1/38/23.4 px). Router read-backs are still valid (same-turn): NO self answer at any pose",
+    "result": {
+      "corpse_id": "kobold_vermin_1",
+      "rows": [
+        {
+          "stand_off_m": 2.9,
+          "corpse": {
+            "id": "kobold_vermin_1",
+            "drops": 1,
+            "copper": 5
+          },
+          "settled": true,
+          "corpse_px": [
+            640,
+            396.5
+          ],
+          "in_bounds": true,
+          "rule18": "settle+projection+pick trio in ONE synchronous turn; click at the same-turn pixel",
+          "same_turn_fresh": false,
+          "camYaw": null,
+          "same_turn_drift_px": 38.5,
+          "click_pixel": null,
+          "router_at_corpse_px": {
+            "at": [
+              640,
+              358
+            ],
+            "nx": 0,
+            "ny": 0.0056,
+            "hit": {
+              "type": "corpse",
+              "id": "kobold_vermin_1",
+              "dist": 2.8975924828967496
+            }
+          },
+          "router_at_centre_px": {
+            "at": [
+              640,
+              360
+            ],
+            "nx": 0,
+            "ny": 0,
+            "hit": {
+              "type": "corpse",
+              "id": "kobold_vermin_1",
+              "dist": 2.8975924828967496
+            }
+          },
+          "click_result": "not-clicked: same-turn drift >3px (camera moving)",
+          "click_chat_tail": null,
+          "chain_trace": null
+        },
+        {
+          "stand_off_m": 4.5,
+          "corpse": {
+            "id": "kobold_vermin_1",
+            "drops": 1,
+            "copper": 5
+          },
+          "settled": true,
+          "corpse_px": [
+            640,
+            370.1
+          ],
+          "in_bounds": true,
+          "rule18": "settle+projection+pick trio in ONE synchronous turn; click at the same-turn pixel",
+          "same_turn_fresh": false,
+          "camYaw": null,
+          "same_turn_drift_px": 34.1,
+          "click_pixel": null,
+          "router_at_corpse_px": {
+            "at": [
+              640,
+              336
+            ],
+            "nx": 0,
+            "ny": 0.0667,
+            "hit": {
+              "type": "corpse",
+              "id": "kobold_vermin_1",
+              "dist": 4.495653733512036
+            }
+          },
+          "router_at_centre_px": {
+            "at": [
+              640,
+              360
+            ],
+            "nx": 0,
+            "ny": 0,
+            "hit": {
+              "type": "corpse",
+              "id": "kobold_vermin_1",
+              "dist": 4.495653733512036
+            }
+          },
+          "click_result": "not-clicked: same-turn drift >3px (camera moving)",
+          "click_chat_tail": null,
+          "chain_trace": null
+        },
+        {
+          "stand_off_m": 2.9,
+          "corpse": {
+            "id": "kobold_vermin_1",
+            "drops": 1,
+            "copper": 5
+          },
+          "settled": true,
+          "corpse_px": [
+            640,
+            396
+          ],
+          "in_bounds": true,
+          "rule18": "settle+projection+pick trio in ONE synchronous turn; click at the same-turn pixel",
+          "same_turn_fresh": false,
+          "camYaw": null,
+          "same_turn_drift_px": 38,
+          "click_pixel": null,
+          "router_at_corpse_px": {
+            "at": [
+              640,
+              358
+            ],
+            "nx": 0,
+            "ny": 0.0056,
+            "hit": {
+              "type": "corpse",
+              "id": "kobold_vermin_1",
+              "dist": 2.8975924828967496
+            }
+          },
+          "router_at_centre_px": {
+            "at": [
+              640,
+              360
+            ],
+            "nx": 0,
+            "ny": 0,
+            "hit": {
+              "type": "corpse",
+              "id": "kobold_vermin_1",
+              "dist": 2.8975924828967496
+            }
+          },
+          "click_result": "not-clicked: same-turn drift >3px (camera moving)",
+          "click_chat_tail": null,
+          "chain_trace": null
+        },
+        {
+          "stand_off_m": 10,
+          "corpse": {
+            "id": "kobold_vermin_1",
+            "drops": 1,
+            "copper": 5
+          },
+          "settled": true,
+          "corpse_px": [
+            640,
+            314.4
+          ],
+          "in_bounds": true,
+          "rule18": "settle+projection+pick trio in ONE synchronous turn; click at the same-turn pixel",
+          "same_turn_fresh": false,
+          "camYaw": null,
+          "same_turn_drift_px": 23.4,
+          "click_pixel": null,
+          "router_at_corpse_px": {
+            "at": [
+              640,
+              291
+            ],
+            "nx": 0,
+            "ny": 0.1917,
+            "hit": {
+              "type": "corpse",
+              "id": "kobold_vermin_1",
+              "dist": 9.996944416442162
+            }
+          },
+          "router_at_centre_px": {
+            "at": [
+              640,
+              360
+            ],
+            "nx": 0,
+            "ny": 0,
+            "hit": {
+              "type": "self",
+              "id": "player",
+              "dist": 0
+            }
+          },
+          "click_result": "not-clicked: same-turn drift >3px (camera moving)",
+          "click_chat_tail": null,
+          "chain_trace": null
+        }
+      ]
+    }
+  },
+  "ok": false,
+  "unmeasurable": "only 0/15 valid attempts were producible (pool_exhausted=false, playerDeath=none, wall_s=18) — harness-side, do not read a game verdict from this row",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "text_off": false,
+  "branch_short": "fixloot3ctr",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-DDecfcJQ.js"
+    ],
+    "own_dist_bundle": [
+      "index-DDecfcJQ.js"
+    ],
+    "served_matches_own_dist": "VERIFIED"
+  },
+  "trace_installed": {
+    "loot": true,
+    "clicks": true,
+    "dom": true
+  },
+  "combat_state": {
+    "at_spawn": {
+      "autoAttack": true,
+      "fighting": false,
+      "gcd": 0,
+      "charges": 2,
+      "rage": 0,
+      "damageDealt": 0,
+      "damageTaken": 0
+    },
+    "after_first_damage": null
+  },
+  "gates": {
+    "four_poses_measured": false,
+    "page_errors_zero": true
+  },
+  "clock_legend": {
+    "wall": "Date.now s",
+    "frames": "counted rAF frames",
+    "click": "viewport px at the settled projection"
+  },
+  "camp": [
+    -14,
+    -72
+  ],
+  "target_n": 15,
+  "loot_tally": {
+    "n": 0,
+    "opens": 0,
+    "empties": 0,
+    "silents": 0,
+    "invalid_pose_or_settle": 0,
+    "gate": "opens + empties == 15 (a SILENT click is the B38 defect)",
+    "kill_methods": {
+      "real_combat": 0,
+      "gm_killAll": 0
+    },
+    "kills_recorded": 0,
+    "pool_exhausted": false,
+    "e_rescued_silents": 0,
+    "gm_sethp_rescues": 0
+  },
+  "silents_detail": [],
+  "attempts": [],
+  "invalid_attempts": [],
+  "kills": [],
+  "debug_assist": [
+    "centre mode: gm.killAll(\"kobold_vermin\") -> 10 to produce the corpse (this row is the router instrument, not the kill)"
+  ],
+  "stats_end": {
+    "kills": 10,
+    "crits": 0,
+    "damageDealt": 0,
+    "damageTaken": 0,
+    "questsDone": 0,
+    "mobsAlive": 31
+  },
+  "player_end": {
+    "level": 1,
+    "xp": 350,
+    "hp": 100
+  },
+  "bag_end": 0,
+  "context_still": {
+    "file": "loot_context_fixloot3ctr.jpg",
+    "pixels": {
+      "std": 0.151444,
+      "min": 0,
+      "max": 0.999435,
+      "mean": 0.361984
+    }
+  },
+  "errors": [],
+  "duration_s": 18
+}

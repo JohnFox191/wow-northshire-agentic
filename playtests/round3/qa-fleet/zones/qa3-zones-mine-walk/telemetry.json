@@ -1,0 +1,326 @@
+{
+  "scenario": "zone_walk_sweep",
+  "v": 2,
+  "gates": {
+    "all_waypoints_reached": true,
+    "every_zone_has_both_stills": true,
+    "page_errors_zero": true
+  },
+  "ok": true,
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "noland": false,
+  "branch_short": "mine",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-mQwOTo9i.js"
+    ],
+    "own_dist_bundle": [
+      "index-mQwOTo9i.js"
+    ],
+    "served_matches_own_dist": "VERIFIED"
+  },
+  "zones": [
+    {
+      "zone": "abbey_yard",
+      "note": "gate board of fix-camera-collision-ui is on this sight line (arrive still)",
+      "approach": [
+        -1,
+        44
+      ],
+      "waypoints": [
+        {
+          "outcome": "reached",
+          "stopped_at": [
+            -0.03,
+            28.43
+          ],
+          "metres_travelled": 15.6,
+          "metres_to_target": 0,
+          "observed_mps": 2.73,
+          "wall_s": 5.7,
+          "anim_at_end": "idle",
+          "polls": 8,
+          "target": [
+            0,
+            28
+          ]
+        },
+        {
+          "outcome": "reached",
+          "stopped_at": [
+            0,
+            20.63
+          ],
+          "metres_travelled": 7.8,
+          "metres_to_target": 0,
+          "observed_mps": 2.11,
+          "wall_s": 3.7,
+          "anim_at_end": "idle",
+          "polls": 5,
+          "target": [
+            0,
+            20
+          ]
+        },
+        {
+          "outcome": "reached",
+          "stopped_at": [
+            0,
+            11.79
+          ],
+          "metres_travelled": 8.84,
+          "metres_to_target": 0,
+          "observed_mps": 2.01,
+          "wall_s": 4.4,
+          "anim_at_end": "idle",
+          "polls": 6,
+          "target": [
+            0,
+            12
+          ]
+        }
+      ],
+      "debug_assist": "teleport to road-head approach [-1,44] + aimAt (disclosed; every metre after it is real KeyW)",
+      "arrive_still": {
+        "file": "abbey_yard_mine.arrive.jpg",
+        "pixels": {
+          "std": 0.170769,
+          "mean": 0.253281,
+          "min": 0,
+          "max": 1,
+          "spread": 1
+        }
+      },
+      "arrive_player": {
+        "x": -1,
+        "z": 44,
+        "anim": "idle",
+        "level": 1,
+        "hp": 100
+      },
+      "all_waypoints_reached": true,
+      "reached_on_foot": 3,
+      "onfoot_still": {
+        "file": "abbey_yard_mine.jpg",
+        "pixels": {
+          "std": 0.124752,
+          "mean": 0.285337,
+          "min": 0,
+          "max": 1,
+          "spread": 1
+        }
+      },
+      "end_player": {
+        "x": 0,
+        "z": 11.79,
+        "anim": "idle",
+        "level": 1,
+        "hp": 100
+      }
+    },
+    {
+      "zone": "kobold_campA",
+      "note": "off-road west leg: open ground, no painted path",
+      "approach": [
+        2,
+        -58
+      ],
+      "waypoints": [
+        {
+          "outcome": "reached",
+          "stopped_at": [
+            -4.79,
+            -63.1
+          ],
+          "metres_travelled": 8.49,
+          "metres_to_target": 0,
+          "observed_mps": 3.85,
+          "wall_s": 2.2,
+          "anim_at_end": "idle",
+          "polls": 3,
+          "target": [
+            -6,
+            -64
+          ]
+        },
+        {
+          "outcome": "reached",
+          "stopped_at": [
+            -11.23,
+            -68.37
+          ],
+          "metres_travelled": 8.32,
+          "metres_to_target": 0,
+          "observed_mps": 3.95,
+          "wall_s": 2.1,
+          "anim_at_end": "idle",
+          "polls": 3,
+          "target": [
+            -12,
+            -69
+          ]
+        },
+        {
+          "outcome": "reached",
+          "stopped_at": [
+            -13.43,
+            -70.46
+          ],
+          "metres_travelled": 3.03,
+          "metres_to_target": 0,
+          "observed_mps": 3.35,
+          "wall_s": 0.9,
+          "anim_at_end": "idle",
+          "polls": 1,
+          "target": [
+            -14,
+            -71
+          ]
+        }
+      ],
+      "debug_assist": "teleport to road-head approach [2,-58] + aimAt (disclosed; every metre after it is real KeyW)",
+      "arrive_still": {
+        "file": "kobold_campA_mine.arrive.jpg",
+        "pixels": {
+          "std": 0.118103,
+          "mean": 0.256928,
+          "min": 0,
+          "max": 1,
+          "spread": 1
+        }
+      },
+      "arrive_player": {
+        "x": 2,
+        "z": -58,
+        "anim": "idle",
+        "level": 1,
+        "hp": 100
+      },
+      "all_waypoints_reached": true,
+      "reached_on_foot": 3,
+      "onfoot_still": {
+        "file": "kobold_campA_mine.jpg",
+        "pixels": {
+          "std": 0.0825612,
+          "mean": 0.204228,
+          "min": 0,
+          "max": 1,
+          "spread": 1
+        }
+      },
+      "end_player": {
+        "x": -13.43,
+        "z": -70.46,
+        "anim": "idle",
+        "level": 1,
+        "hp": 100
+      }
+    },
+    {
+      "zone": "vineyards",
+      "note": "vineyard spline legs; river crossing happens BEFORE the approach pose",
+      "approach": [
+        50,
+        44
+      ],
+      "waypoints": [
+        {
+          "outcome": "reached",
+          "stopped_at": [
+            64,
+            48
+          ],
+          "metres_travelled": 14.56,
+          "metres_to_target": 0,
+          "observed_mps": 3.1,
+          "wall_s": 4.7,
+          "anim_at_end": "idle",
+          "polls": 7,
+          "target": [
+            64,
+            48
+          ]
+        },
+        {
+          "outcome": "reached",
+          "stopped_at": [
+            78.5,
+            52.14
+          ],
+          "metres_travelled": 15.08,
+          "metres_to_target": 0,
+          "observed_mps": 3.77,
+          "wall_s": 4,
+          "anim_at_end": "idle",
+          "polls": 6,
+          "target": [
+            78,
+            52
+          ]
+        }
+      ],
+      "debug_assist": "teleport to road-head approach [50,44] + aimAt (disclosed; every metre after it is real KeyW)",
+      "arrive_still": {
+        "file": "vineyards_mine.arrive.jpg",
+        "pixels": {
+          "std": 0.0839226,
+          "mean": 0.242918,
+          "min": 0,
+          "max": 1,
+          "spread": 1
+        }
+      },
+      "arrive_player": {
+        "x": 50,
+        "z": 44,
+        "anim": "idle",
+        "level": 1,
+        "hp": 100
+      },
+      "all_waypoints_reached": true,
+      "reached_on_foot": 2,
+      "onfoot_still": {
+        "file": "vineyards_mine.jpg",
+        "pixels": {
+          "std": 0.187373,
+          "mean": 0.282516,
+          "min": 0,
+          "max": 0.999435,
+          "spread": 0.999
+        }
+      },
+      "end_player": {
+        "x": 78.5,
+        "z": 52.14,
+        "anim": "idle",
+        "level": 1,
+        "hp": 80
+      }
+    }
+  ],
+  "chat_channels": {
+    "tab_labels": [
+      "All",
+      "General",
+      "Combat",
+      "Loot"
+    ],
+    "line_class_counts": {
+      "system": 3,
+      "quest": 1,
+      "mob": 1
+    },
+    "last_info_lines": []
+  },
+  "player_end": {
+    "x": 78.5,
+    "z": 52.14,
+    "level": 1
+  },
+  "quests_end": [
+    "a_threat_within:available"
+  ],
+  "errors": [],
+  "duration_s": 51
+}
