@@ -40,8 +40,19 @@ const EAT_KEY = 'KeyQ';
 const PIP_ICON = 'meat';
 
 const CSS = `
-#trade-window { z-index: 27; }
-#trade-window .trade-body { overflow-y: auto; padding: 6px 9px 9px; font-size: 12.5px; }
+/* The pane's GEOMETRY lives here and nowhere else: src/ui.css has no #trade-window rule, and the
+ * shared window rule (src/ui/hud2.css:167 ".panel { position:absolute; top:50%; left:50%;
+ * transform:translate(-50%,-50%) }") leaves a shrink-to-fit column that my own driver measured at
+ * y=-141 — fully above the viewport, so every row failed Playwright's "element is outside of the
+ * viewport" actionability check. One vertical anchor (bottom, clear of the 42px bag bar measured at
+ * y=666) and the content grows up from it. Selector is #ui-root #trade-window because the windows
+ * are children of #ui-root (Trade.ts:138) and two ids outrank the shared .panel rule. */
+#ui-root #trade-window {
+  z-index: 27; left: 50%; bottom: 120px; top: auto; transform: translateX(-50%);
+  width: 356px; min-width: 0; min-height: 0; max-width: none; max-height: min(62vh, 480px);
+  padding: 0; overflow: hidden; display: flex; flex-direction: column;
+}
+#trade-window .trade-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 9px 9px; font-size: 12.5px; }
 #trade-window .trade-purse {
   display: flex; align-items: center; gap: 6px; padding: 5px 9px; font-size: 13px; font-weight: bold;
   color: #2f2408; background: linear-gradient(180deg, rgba(238,225,182,.98), rgba(224,208,158,.96));
@@ -285,13 +296,24 @@ export class TradeUi implements System {
 
     // SELL — junk the mobs dropped, at Classic's fraction of the price.
     const sellable = loot.bag.filter((s) => !itemDef(s.item).questItem && (itemDef(s.item).value ?? 0) > 0);
-    const junkTotal = sellable.reduce((n, s) => n + this.sellPrice(s.item) * s.count, 0);
+    // "Sell All Junk" must never eat the player's day. My own driver proved it did: one click sold
+    // all twelve hunks of bread the hero had just bought, because every item with a value looked
+    // like a candidate. So the sweep is limited to trash the shop itself does not deal in and the
+    // hero cannot use — the mob loot. Food, gear and this vendor's own stock stay behind; they can
+    // still be sold one row at a time, which is exactly Classic's division of labour.
+    const stocked = new Set(stock.map((o) => o.item));
+    const isJunk = (id: string) => !consumableFor(id) && !itemDef(id).equip && !stocked.has(id);
+    const junk = sellable.filter((s) => isJunk(s.item));
+    const junkTotal = junk.reduce((n, s) => n + this.sellPrice(s.item) * s.count, 0);
     const sellHead = el('div', 'trade-h', this.winBody, 'Sell');
     if (sellable.length) {
       const all = el('button', 'trade-mini clickable', sellHead, 'Sell All Junk');
       all.dataset.trade = 'sell-all';
-      all.title = `Sell every sellable item you are carrying for ${fmtMoney(junkTotal)} total.`;
-      all.addEventListener('click', () => this.sellAll(sellable.map((s) => s.item)));
+      all.title = junk.length
+        ? `Sells the trash the mobs dropped (${junk.map((j) => itemDef(j.item).name).join(', ')}) for ${fmtMoney(junkTotal)}.`
+          + ' Keeps anything you can eat or wear, and anything Danil himself stocks.'
+        : 'Nothing in your bags is trash: what you carry is food, kit or stock.';
+      all.addEventListener('click', () => this.sellAll(junk.map((j) => j.item)));
     }
     if (!sellable.length) el('div', 'trade-empty', this.winBody, 'Nothing in your bags is worth selling.');
     for (const slot of sellable) {
@@ -388,7 +410,7 @@ export class TradeUi implements System {
   /** Sell every sellable slot in the bag, one credit for the lot (Classic's "sell all"). */
   private sellAll(itemIds: string[]): void {
     const loot = RT.loot;
-    if (!loot || !itemIds.length) return;
+    if (!loot || !itemIds.length) { this.refuse('Nothing in your bags is trash.'); return; }
     let total = 0, sold = 0;
     for (const id of itemIds) {
       while (loot.takeFromBag(id, 1) > 0) {

@@ -64,6 +64,13 @@ const INIT = () => {
     }));
     return {
       tradeOpen: vis('#trade-window'),
+      // geometry is part of the evidence: a pane that is open but off-screen is not readable
+      rects: (() => { const r = {}; for (const k of ['trade-window', 'trade-purse', 'provisions-tray', 'trade-pips', 'bag-bar', 'dialogue']) {
+        const e = document.getElementById(k) || document.querySelector(k); if (!e) { r[k] = null; continue; }
+        const b = e.getBoundingClientRect(); r[k] = [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; } return r; })(),
+      firstRow: (() => { const e = document.querySelector('#trade-window [data-trade="buy"], #trade-window [data-trade="train"]');
+        if (!e) return null; const b = e.getBoundingClientRect(); const c = document.elementFromPoint(Math.round(b.x + b.width / 2), Math.round(b.y + b.height / 2));
+        return { rect: [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)], hitIsRowOrChild: !!(c && e.contains(c)), hit: c ? (c.id || c.className || c.tagName) : null }; })(),
       tradeTitle: txt('#trade-window .pane-title'),
       dialogueOpen: vis('#dialogue'),
       bootVisible: !!document.querySelector('#boot-card:not(.gone), #boot-card:not([style*="display: none"])'),
@@ -161,7 +168,7 @@ function pixelStats(im, file) {
     return r;
   }
   const run = { scenario: 'npcs-vendor-trainer', url: URL_, budget_s: BUDGET_S };
-  let video = null, chatter = null, patrolReport = null, rendBefore = null, rendAfter = null, prov = null;
+  let video = null, chatter = null, patrolReport = null, rendBefore = null, rendAfter = null, bandBefore = null, bandAfter = null, prov = null;
   function writeTelemetry(extra) {
     const failed = checks.filter((c) => !c.ok);
     const out = Object.assign({
@@ -169,7 +176,9 @@ function pixelStats(im, file) {
       wall_s: Math.round((Date.now() - t0) / 100) / 10,
       shots: Object.keys(shots).length, provenance: prov, lore_content_console: loreLines.slice(0, 4),
       boot_errors: errors.slice(0, 12), error_count: errors.length,
-      simple_letter: run.simple_letter || null, rend_tick: { untrained: rendBefore && rendBefore.tick_mode, trained: rendAfter && rendAfter.tick_mode },
+      simple_letter: run.simple_letter || null,
+      bandage_heal: { untrained: bandBefore && bandBefore.healed, trained: bandAfter && bandAfter.healed, before: bandBefore, after: bandAfter },
+      rend_tick: { untrained: rendBefore && rendBefore.tick_mode, trained: rendAfter && rendAfter.tick_mode },
       chatter, patrols: patrolReport, video, checks, failed: failed.map((f) => f.name),
     }, extra || {});
     try { fs.writeFileSync(path.join(OUT, 'telemetry.json'), JSON.stringify(out, null, 2)); } catch (e) { }
@@ -272,19 +281,46 @@ function pixelStats(im, file) {
   writeTelemetry();
 
   // ═════════════ PHASE 2 — REND BASELINE (untrained rank-1 tick) ══════════════
+  /** Bandage (Digit5) is the ladder's deterministic read: Combat.ts:697 heals
+   *  30 + 6×level + abilityRankBonus.healing_aid, so one cast at a known hp answers "did the rank
+   *  I just bought do anything?" with a single subtraction — no crit roll, no swing timer, no mob
+   *  that has to survive long enough to be sampled. There are exactly two charges, so this runs
+   *  once before training and once after. */
+  async function measureBandage(tag) {
+    const sBefore = await page.evaluate(() => {
+      window.__WOW_DEBUG__.gm.setHp(40);
+      const st0 = window.__WOW_DEBUG__.state();
+      return { hp: st0.player.hp, max: st0.player.hpMax, charges: st0.charges };
+    });
+    await frames(6, 30000);
+    await page.keyboard.press('Digit5');                      // REAL Bandage keypress
+    await frames(12, 30000);
+    const sAfter = await st();
+    const res = {
+      hp_before: sBefore.hp, hp_after: sAfter.player.hp, max: sBefore.max,
+      charges_before: sBefore.charges, charges_after: sAfter.charges,
+      healed: sAfter.player.hp - sBefore.hp,
+    };
+    step(`bandage_heal_${tag}`, res.healed > 0 && res.charges_after === res.charges_before - 1, res);
+    return res;
+  }
   async function measureRendTick(tag) {
+    // Rend's evidence is a Damage-over-Time PER SECOND reading, so the only honest way to take it
+    // is with nothing else damaging the target: pick akobold, apply Rend with a real keypress, then
+    // walk out of melee range (a teleport 20 m away) and read the mob's own hp record once a
+    // simulated second. Standing next to it would only measure my own auto-attack.
     await teleport(2, -48);                                  // the kobold woods north of the Abbey
     await frames(24, 60000);
     let mob = null;
     for (let i = 0; i < 6; i++) {
       const mobs = await dbg('mobs');
-      const alive = (Array.isArray(mobs) ? mobs : []).filter((m) => m.alive && m.kind === 'kobold_vermin');
+      const alive = (Array.isArray(mobs) ? mobs : []).filter((m) => m.alive && m.kind === 'kobold_vermin' && m.hp >= 40);
       alive.sort((a, b) => a.dist - b.dist);
       if (alive.length) { mob = alive[0]; break; }
       await simWait(6);                                       // corpse-time + respawn is ~27 simulated seconds
     }
-    if (!mob) { const r = { ok: false, why: 'no alive kobold_vermin' }; step(`rend_tick_${tag}`, false, r); return r; }
-    await teleport(mob.x + 1.6, mob.z + 1.6);
+    if (!mob) { const r = { ok: false, why: 'no healthy alive kobold_vermin' }; step(`rend_tick_${tag}`, false, r); return r; }
+    await teleport(mob.x + 1.8, mob.z + 1.8);
     await frames(24, 60000);
     const sp = await dbg('enemyScreenPos', mob.id);
     if (!sp || sp.__missing || !sp.inFront) { const r = { ok: false, why: 'mob not on screen', sp }; step(`rend_tick_${tag}`, false, r); return r; }
@@ -292,7 +328,7 @@ function pixelStats(im, file) {
     await frames(12, 30000);
     let sBefore = await st();
     if (!sBefore.target || sBefore.target.id !== mob.id) {
-      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');                        // the same Tab-target the player uses
       await frames(10, 30000);
       sBefore = await st();
     }
@@ -301,22 +337,53 @@ function pixelStats(im, file) {
     await frames(8, 30000);
     const rage = ((await st()) || {}).player.rage;
     await page.keyboard.press('Digit4');                     // REAL Rend keypress
-    await frames(16, 30000);
-    const seq = [];
-    for (let i = 0; i < 6; i++) {
-      const s = await st();
-      seq.push(s.target ? Math.round(s.target.hp) : null);
-      await simWait(1);
+    await frames(12, 30000);
+    // Out of melee range, but NOT out of the fight: 20 m away the kobold leashes and runs home,
+    // and the reading is a corpse. So the hero kites — teleport out whenever the mob closes to 7 m,
+    // step back in whenever it drifts past 11 m — which keeps my swing out of range (auto-attack is
+    // melee-only) while the bleed keeps paying. Every sample carries the mob's own state, so the
+    // trace says what was happening rather than leaving it to be inferred.
+    const holdDistance = (mx, mz) => page.evaluate(([x, z]) => {
+      const g = window.__game, w = g.world;
+      const p = g.player ? g.player.position : null;
+      if (!p) return null;
+      const d = Math.hypot(p.x - x, p.z - z);
+      if (d > 7 && d < 11) return +d.toFixed(1);
+      const tx = x + 9, tz = z;
+      try { if (w.isWalkable(tx, tz)) { window.__WOW_DEBUG__.teleport(tx, tz); return 9; } } catch (e) { }
+      return +d.toFixed(1);
+    }, [mx, mz]);
+    const sampleMob = async () => {
+      const mobs = await dbg('mobs');
+      const m = (Array.isArray(mobs) ? mobs : []).find((x) => x.id === mob.id);
+      return m ? { hp: m.alive ? Math.round(m.hp) : null, state: m.state, dist: m.dist } : null;
+    };
+    await holdDistance(mob.x, mob.z);
+    await frames(8, 30000);
+    const trace = [];
+    for (let i = 0; i < 16; i++) {
+      const k = await sampleMob();
+      const keep = await holdDistance(mob.x, mob.z);
+      trace.push({ i, hp: k ? k.hp : null, state: k ? k.state : 'gone', dist: k ? k.dist : null, kept_at: keep });
+      if (!k || k.hp === null) break;
+      await simWait(0.5);
     }
-    const deltas = [];
-    for (let i = 1; i < seq.length; i++) if (seq[i] != null && seq[i - 1] != null) deltas.push(seq[i - 1] - seq[i]);
+    // damage attributed to the bleed only: strictly-decreasing consecutive samples, summed over
+    // each whole simulated second, and the mode of the nonzero per-second totals is the tick.
+    const drops = [];
+    for (let i = 1; i < trace.length; i++) {
+      const a = trace[i - 1].hp, b = trace[i].hp;
+      if (a != null && b != null && b < a) drops.push(a - b);
+    }
     const counts = {};
-    for (const d of deltas) counts[d] = (counts[d] || 0) + 1;
-    const mode = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
-    const res = { mob: mob.id, targeted, rage_before_cast: rage, hp_sequence: seq, per_second_deltas: deltas, tick_mode: mode === undefined ? null : Number(mode) };
-    step(`rend_tick_${tag}`, targeted && res.tick_mode != null, res);
+    for (const d of drops) counts[d] = (counts[d] || 0) + 1;
+    const mode = Object.keys(counts).sort((a, b) => (counts[b] - counts[a]) || (b - a))[0];
+    const res = { mob: mob.id, mob_hp_at_start: mob.hp, targeted, rage_before_cast: rage,
+      trace, damage_drops: drops, tick_mode: mode === undefined ? null : Number(mode), tick_counts: counts };
+    step(`rend_tick_${tag}`, targeted && res.tick_mode != null && drops.length >= 2, res);
     return res;
   }
+  bandBefore = await measureBandage('before_training');
   rendBefore = await measureRendTick('rank1_before_training');
   shots.rend_before = await shot('11_rend_rank1_tick_untrained');
 
@@ -360,7 +427,7 @@ function pixelStats(im, file) {
   const recStart = Date.now() / 1000;
 
   // ── PHASE 3 — Danil's wagon ─────────────────────────────────────────────────
-  await fund(1500);                                           // the purse this drive starts with: 15 silver
+  await fund(500);                                            // the purse this drive starts with: 5 silver
   const purseStart = await purseNum();
   const danil = await npcPos('danil');
   if (danil) { await teleport(danil.x + 2.6, danil.z + 2.2); await frames(26, 60000); }
@@ -386,18 +453,15 @@ function pixelStats(im, file) {
   const bagAfter = await bagNames();
   const dAfter = await dom();
   step('buy_deletes_exactly_25c_twice', purseBefore - purseMid === 25 && purseMid - purseAfter === 25, { purse: [purseBefore, purseMid, purseAfter] });
-  step('bag_gained_two_breads', !!bagAfter && bagAfter.some((b) => /tough_hunk_of_bread x2/.test(b)), { before: bagBefore, after: bagAfter });
+  step('bag_gained_two_breads', !!bagAfter && bagAfter.some((b) => /tough_hunk_of_bread ?x2/.test(b)), { before: bagBefore, after: bagAfter });
   step('purse_line_and_hud_follow_the_buy', !!dAfter.purse && dAfter.purse === dAfter.hudPurse && purseAfter === purseBefore - 50,
     { window: dAfter.purse, hud: dAfter.hudPurse, hudBag: dAfter.hudBag });
   shots.afterBuy = await shot('03_after_buy_purse_and_bag');
 
-  // genuinely short for the pouch's 5 silver, and short by a MECHANISM the player has: 9 breads
-  // bulk-bought for 225c on top of the two 25c ones. No purse teleport, so the numbers stay live.
-  for (let i = 0; i < 9; i++) await page.locator('#trade-window [data-trade="buy"][data-item="tough_hunk_of_bread"]').first().click({ timeout: 5000 });
-  await frames(14, 30000);
-  const bulkPurse = await purseNum();
-  step('bulk_buy_deletes_ten_times_the_price', purseStart - bulkPurse === 25 * 12, { purse: [purseStart, bulkPurse], note: '2 singles + 9 bulk clicks = 12 breads' });
+  // 500c in, 50c of bread out: the pouch's 5 silver is now genuinely out of reach, and the
+  // shortness was produced by the shop, not by a purse teleport, so the row's poverty is a fact.
   const poorDom = await dom();
+  step('purse_genuinely_short_of_the_pouch', (await purseNum()) < 500, { purse: await purseNum(), price: 500 });
   const pouch = (poorDom.buyRows || []).find((r) => r.item === 'small_brown_pouch');
   step('unaffordable_row_marked_poor', !!pouch && /\bpoor\b/.test(pouch.cls), { row: pouch && pouch.cls, text: pouch && pouch.text });
   const chatBeforePouch = poorDom.chat || '';
@@ -405,6 +469,17 @@ function pixelStats(im, file) {
   const chatAfterPouch = (await dom()).chat || '';
   step('unaffordable_buy_refuses_with_a_line', /enough money/i.test(chatAfterPouch) && chatAfterPouch !== chatBeforePouch, { tail: chatAfterPouch.slice(-180) });
   shots.poor = await shot('04_unaffordable_row_and_refusal');
+  // The bulk gesture, on the wagon's cheapest staple, while there is still coin for it: a
+  // shift-click buys 10 Rough Arrows for 100c. Rough Arrow is also Danil's OWN stock, so it is the
+  // row that proves "Sell All Junk" leaves a vendor's wares (and the food) where they are.
+  const bulkBefore = await purseNum();
+  const bulkBagBefore = await bagNames();
+  await page.locator('#trade-window [data-trade="buy"][data-item="rough_arrow"]').first().click({ modifiers: ['Shift'], timeout: 5000 });
+  await frames(12, 30000);
+  const bulkAfter = await purseNum();
+  const bulkBagAfter = await bagNames();
+  step('shift_click_bulk_buys_ten_at_once', bulkBefore - bulkAfter === 100 && !!bulkBagAfter && bulkBagAfter.some((b) => /rough_arrow ?x10/.test(b)),
+    { purse: [bulkBefore, bulkAfter], before: bulkBagBefore, after: bulkBagAfter, unit: 10 });
 
   await gm('addBag', 'kobold_scalp', 3);
   await gm('addBag', 'small_wooden_hammer', 2);
@@ -437,45 +512,64 @@ function pixelStats(im, file) {
 
   // ── PHASE 4 — eating is discoverable and visibly heals ──────────────────────
   await closeTrade();
-  await gm('setHp', 45);
-  // the provisions tray is drawn by the HUD's per-frame tick, so give it frames before claiming
-  // it is missing; a 12-frame wait read as "absent" at 11 s of SwiftShader time.
-  try { await page.waitForSelector('#provisions-tray:not(.hidden)', { timeout: 12000 }); } catch (e) { }
-  await frames(20, 60000);
-  const low = await st();
+  // Read the number in the SAME breath as setting it: out-of-combat regeneration is ~4 health a
+  // second at Level 3, so a setHp followed by a frames() wait is a different hp by the time it is
+  // asserted (this driver reported "hp 74" for a 45 the game really had been set to).
+  const low = await page.evaluate(() => {
+    window.__WOW_DEBUG__.gm.setHp(45);
+    const p = window.__WOW_DEBUG__.state().player;
+    return { hp: p.hp, max: p.hpMax };
+  });
+  // the provisions tray is drawn by the HUD's per-frame tick, so give it frames before claiming it
+  // is missing — and give it the CELL, not just the frame: the frame is drawn even when empty.
+  try { await page.waitForSelector('#provisions-tray:not(.hidden) [data-provision]', { timeout: 12000 }); } catch (e) { }
+  await frames(8, 60000);
   const trayDom = await dom();
-  step('tray_visible_and_labelled', trayDom.trayOpen && !!trayDom.trayLabel, { label: trayDom.trayLabel, cells: trayDom.trayCells });
-  step('hp_deliberately_low', !!low && low.player.hp <= 46, { hp: low && low.player.hp, max: low && low.player.hpMax });
-  await clickRow('#provisions-tray [data-provision="tough_hunk_of_bread"]', 'eat_bread_click');
-  await frames(8, 30000);
-  const sEat = await st();
-  const eatDom = await dom();
-  step('eating_heals_instantly', sEat.player.hp >= low.player.hp + 10, { before: low.player.hp, after: sEat.player.hp });
-  step('wellfed_pip_shows', eatDom.pip === true, { pip: eatDom.pip, dur: eatDom.pipText });
-  shots.eating = await shot('07_eating_wellfed_health');
+  step('tray_visible_and_labelled', trayDom.trayOpen && !!trayDom.trayLabel && (trayDom.trayCells || []).length > 0,
+    { label: trayDom.trayLabel, cells: trayDom.trayCells, rect: trayDom.rects && trayDom.rects['provisions-tray'] });
+  step('hp_deliberately_low', !!low && low.hp <= 46, { hp: low && low.hp, max: low && low.max });
+
   // "health visibly rises" is only worth claiming if it rises FASTER than the hero's own
-  // out-of-combat regeneration (maxHp*0.02 + 1.2 ≈ 4.1/s at Level 3). So measure that baseline
-  // first, then the rate with the pip running, and compare the rates, not the endpoints.
+  // out-of-combat regeneration (maxHp*0.02 + 1.2 ≈ 4.1/s at Level 3), and only if there is room
+  // under the ceiling to see it. So the baseline is taken FIRST, below the food, and the food
+  // window is measured where hp can still climb — a run that saturates at 144/144 measures nothing.
   const regenA = (await st()).player.hp;
   const wBase = await simWait(3);
   const regenB = (await st()).player.hp;
   const regenRate = (regenB - regenA) / (wBase.sim_s || 3);
+
+  const beforeEat = (await st()).player.hp;
+  const bagEatBefore = await bagNames();
+  await clickRow('#provisions-tray [data-provision="tough_hunk_of_bread"]', 'eat_bread_click');
+  await frames(8, 30000);
+  const sEat = await st();
+  const eatDom = await dom();
+  step('eating_heals_instantly', sEat.player.hp >= beforeEat + 15, { set_to: low.hp, before_eat: beforeEat, after_eat: sEat.player.hp });
+  step('wellfed_pip_shows', eatDom.pip === true, { pip: eatDom.pip, dur: eatDom.pipText, rect: eatDom.rects && eatDom.rects['trade-pips'] });
+  const bagEatAfter = await bagNames();
+  step('eating_consumes_one_from_the_stack', !!bagEatAfter && bagEatAfter.some((b) => /tough_hunk_of_bread ?x11/.test(b)) && !!bagEatBefore && bagEatBefore.some((b) => /tough_hunk_of_bread ?x12/.test(b)),
+    { before: bagEatBefore, after: bagEatAfter });
   const trickleFrom = (await st()).player.hp;
   const wFood = await simWait(6);                             // the Well Fed trickle, live on camera
   const trickleTo = (await st()).player.hp;
   const foodRate = (trickleTo - trickleFrom) / (wFood.sim_s || 6);
-  step('wellfed_trickle_beats_plain_regen', trickleTo > trickleFrom && foodRate > regenRate + 0.5,
-    { regen_rate: +regenRate.toFixed(2), food_rate: +foodRate.toFixed(2), from: trickleFrom, to: trickleTo, sim_s: wFood.sim_s });
-  await gm('setHp', 50);
-  await frames(8, 30000);
+  step('wellfed_trickle_beats_plain_regen', trickleTo > trickleFrom && trickleTo < (low.max || 144) && foodRate > regenRate + 1,
+    { regen_rate: +regenRate.toFixed(2), food_rate: +foodRate.toFixed(2), from: trickleFrom, to: trickleTo, max: low.max, sim_s: wFood.sim_s });
+  shots.eating = await shot('07_eating_wellfed_health');
+
+  await page.evaluate(() => window.__WOW_DEBUG__.gm.setHp(50));
+  await frames(6, 30000);
   const beforeKey = (await st()).player.hp;
   await page.keyboard.press('KeyQ');                          // the unbound key this lane claims
   await frames(10, 30000);
   const afterKey = await st();
   const afterKeyDom = await dom();
-  step('keyq_eats_top_provision', afterKey.player.hp >= beforeKey + 10, { before: beforeKey, after: afterKey.player.hp });
-  step('tray_empties_when_provisions_run_out', afterKeyDom.trayOpen === false || (afterKeyDom.trayCells || []).length === 0,
-    { open: afterKeyDom.trayOpen, cells: afterKeyDom.trayCells });
+  step('keyq_eats_top_provision', afterKey.player.hp >= beforeKey + 15, { before: beforeKey, after: afterKey.player.hp });
+  const bagKeyAfter = await bagNames();
+  const cellsLeft = (afterKeyDom.trayCells || []).length;
+  step('tray_tracks_the_stack_and_stays_open_while_food_remains',
+    !!bagKeyAfter && bagKeyAfter.some((b) => /tough_hunk_of_bread ?x10/.test(b)) && cellsLeft === 1 && afterKeyDom.trayOpen === true,
+    { bag: bagKeyAfter, open: afterKeyDom.trayOpen, cells: afterKeyDom.trayCells });
   shots.keyQ = await shot('08_after_keyq_eat');
   writeTelemetry();
 
@@ -518,9 +612,18 @@ function pixelStats(im, file) {
   step('training_cost_spent_and_row_now_known', trainPurseBefore - trainPurseAfter === 150 && !!bought && /Known/.test(bought.text),
     { purse: [trainPurseBefore, trainPurseAfter], row: bought && bought.text });
   step('training_line_in_chat', /learned Rend, Rank 2/.test(tDom2.chat || ''), { tail: (tDom2.chat || '').slice(-180) });
+
+  // Bandage Rank 2 (100c, level 2): the rank whose effect is read as one deterministic number.
+  const bandPurseBefore = await purseNum();
+  await clickRow('#trade-window [data-trade="train"][data-ability="healing_aid"][data-rank="2"]', 'train_bandage_rank2');
+  const bandPurseAfter = await purseNum();
+  const tDom3 = await dom();
+  const boughtBand = (tDom3.trainRows || []).find((r) => r.item === 'healing_aid' && r.rank === '2');
+  step('bandage_rank2_bought_and_known', bandPurseBefore - bandPurseAfter === 100 && !!boughtBand && /Known/.test(boughtBand.text),
+    { purse: [bandPurseBefore, bandPurseAfter], row: boughtBand && boughtBand.text });
   shots.trainAfter = await shot('12_llane_after_rank2_known');
 
-  const gated2 = (tDom2.trainRows || []).find((r) => r.item === 'rend' && r.rank === '3');
+  const gated2 = (tDom3.trainRows || []).find((r) => r.item === 'rend' && r.rank === '3');
   const chatBeforeGate = (await dom()).chat || '';
   if (gated2) await clickRow('#trade-window [data-trade="train"][data-ability="rend"][data-rank="3"]', 'train_gate_refusal');
   const chatAfterGate = (await dom()).chat || '';
@@ -528,9 +631,13 @@ function pixelStats(im, file) {
   shots.gate = await shot('13_level_gate_refusal');
 
   // the Complete button belongs to the DIALOGUE window, not to the trainer frame, and Dialogue
-  // only repaints when its open target changes — so click the trainer once more to reopen it.
+  // only repaints when its open target changes — so click the trainer once more to reopen it, then
+  // close the trade frame again: at z-index 27 it covers the dialogue's buttons at 50% width.
   await closeTrade();
   await clickNpc('llane');
+  await closeTrade();
+  const dlgNow = await dom();
+  step('dialogue_reopened_for_the_turnin', dlgNow.dialogueOpen, { rects: dlgNow.rects });
   try { await page.locator('#dialogue .stone-btn.complete').first().click({ timeout: 6000 }); await frames(14, 30000); }
   catch (e) { step('simple_letter_complete_click', false, { err: String(e).slice(0, 140), dom: await dom() }); }
   const letterFinal = (((await st()) || {}).quests || []).find((q) => q.internal === 'simple_letter');
@@ -586,8 +693,12 @@ function pixelStats(im, file) {
 
   if (left() > 60000) {
     const patrolIds = ['guard_vendors', 'guard_road', 'guard_east'];
-    const wpCounts = await gameEval('(() => { const s = (g.systems||[]).find(x => x.name === "npcs"); if (!s) return null; const o = {}; for (const id of '
-      + JSON.stringify(patrolIds) + ') { const n = s.npcs.find(x => x.id === id); o[id] = n && n.patrol ? n.patrol.map(p => [p.x, p.z]) : null; } return o; })()');
+    // the waypoint list itself, read off the live NPC record: game.npcs is the NpcsView
+    // (src/state/types.ts:302) whose .npcs array is the same NpcRuntime the system walks, and
+    // NpcRuntime.patrol is the loop it lerps along (src/entities/Npc.ts:18).
+    const wpCounts = await gameEval('(() => { const list = (g.npcs && g.npcs.npcs) || (g.systems ? (g.systems.find(x => x.name === "npcs") || {}).npcs : null);'
+      + ' if (!list) return null; const o = {}; for (const id of ' + JSON.stringify(patrolIds) + ') {'
+      + ' const n = list.find(x => x.id === id); o[id] = n && n.patrol ? n.patrol.map(p => [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10]) : null; } return o; })()');
     const samples = {};
     for (let i = 0; i < 14; i++) {
       for (const id of patrolIds) {
@@ -620,11 +731,24 @@ function pixelStats(im, file) {
     writeTelemetry();
   }
 
-  if (left() > 45000) {
+  if (left() > 120000) {
+    bandAfter = await measureBandage('after_rank2_training');
+    step('bandage_heal_grew_after_training', !!bandBefore && !!bandAfter && bandAfter.healed > bandBefore.healed,
+      { before: bandBefore && bandBefore.healed, after: bandAfter && bandAfter.healed,
+        expected: 'Combat.ts:697 30 + 6*level + bonus: 48 at L3 untrained, +12 more once Rank 2 of Bandage is bought' });
+    shots.bandage = await shot('17_bandage_rank2_heal');
+  }
+  if (left() > 60000) {
     rendAfter = await measureRendTick('rank2_after_training');
-    shots.rend_after = await shot('17_rend_rank2_tick_trained');
-    step('rend_tick_grew_after_training', !!rendBefore && !!rendAfter && rendBefore.tick_mode != null && rendAfter.tick_mode != null && rendAfter.tick_mode > rendBefore.tick_mode,
-      { before: rendBefore.tick_mode, after: rendAfter.tick_mode, before_seq: rendBefore.hp_sequence, after_seq: rendAfter.hp_sequence });
+    shots.rend_after = await shot('18_rend_rank2_tick_trained');
+    step('rend_bled_harder_after_training', !!rendBefore && !!rendAfter && rendBefore.tick_mode != null && rendAfter.tick_mode != null
+      && rendAfter.tick_mode >= rendBefore.tick_mode + 1,
+      { before: rendBefore.tick_mode, after: rendAfter.tick_mode,
+        before_drops: rendBefore.damage_drops, after_drops: rendAfter.damage_drops,
+        expected: 'Combat.ts:686 dotDmg = 3 + abilityRankBonus.rend → 5 a second once Rend Rank 2 is bought' });
+  } else {
+    step('bandage_heal_grew_after_training', false, { skipped: 'budget', left_ms: left() });
+    step('rend_bled_harder_after_training', false, { skipped: 'budget', left_ms: left() });
   }
 
   // ── contact sheet + final telemetry ─────────────────────────────────────────
@@ -643,6 +767,7 @@ function pixelStats(im, file) {
   console.log(JSON.stringify({
     ok: out.ok, ok_count: checks.length - out.failed.length, fail_count: out.failed.length, failed: out.failed,
     video: video && video.ok ? video.file + ':' + video.bytes : null, provenance: prov && prov.match,
+    bandage_heal: out.bandage_heal && { untrained: out.bandage_heal.untrained, trained: out.bandage_heal.trained },
     rend_tick: out.rend_tick, chatter: !!chatter, shots: Object.keys(shots).length, wall_s: out.wall_s,
   }));
   await browser.close();
