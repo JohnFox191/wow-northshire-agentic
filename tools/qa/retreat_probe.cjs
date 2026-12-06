@@ -1,3 +1,12 @@
+// STATUS, READ BEFORE TRUSTING A GREEN: this instrument does NOT complete yet, and the reason is a seam,
+// not a bug in it. It exits with { error: 'could not target the wolf (aim/Tab seam)' } because Tab will not
+// acquire a mob beyond roughly 2.5 m even when the mob is dead-centre on screen (enemyScreenPos -> x 639,
+// y 271, inFront true at 16 m). Fleeing therefore cannot be set up from outside the fight, and a driver has
+// to stand inside melee to start the very fight it wants to escape, which biases the question. The fix
+// requested is HOOK-TARGET (docs/QA_HOOK_REQUESTS.md Part J): __WOW_DEBUG__.target(id), or a tabRange
+// number on the snapshot. Everything below is written and self-checked; it is waiting on that seam, and it
+// is committed in this state deliberately so the next seat does not re-derive the wall.
+//
 // Contract: node tools/qa/retreat_probe.cjs <URL> -> can a Level-1 player who breaks off a wolf fight
 // ACTUALLY BREAK IT OFF, and does the recovery channel the game already has ever start paying?
 // From the gameplay-data lane (H-10b, docs/GAMEPLAY_AUDIT.md 11n). This exists because my own first
