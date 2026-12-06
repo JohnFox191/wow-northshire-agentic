@@ -3,9 +3,11 @@ import { NPCS, NPC_PATROLS } from '../data/npcs';
 import { QUESTS, QUEST_BY_ID, QUEST_ANY_OF, QUEST_AUTO_EXTRA } from '../data/quests';
 import { SPAWNS } from '../data/spawns';
 import { loreChains, type LoreChain } from './registry';
+import { addCanonProgress } from './canonDialogue';
 import './millyEcho';
 import './vendorTrainer';
 import './wolvesDefias';
+import './canonDialogue';
 
 /**
  * Folds every registered lore chain into the shared data arrays. Runs ONCE from main.ts before
@@ -76,6 +78,31 @@ function apply(chain: LoreChain): void {
   for (const [internal, gate] of Object.entries(chain.anyOf ?? {})) {
     if (QUEST_ANY_OF[internal]) continue;
     QUEST_ANY_OF[internal] = gate;
+  }
+
+  // Canon dialogue overrides. Progress lines go to a lookup the gossip branch reads; completion
+  // lines overwrite a field the turn-in page ALREADY renders, so that half costs no UI change.
+  for (const line of chain.canonProgress ?? []) {
+    if (!NPCS.some((n) => n.id === line.npcId)) {
+      console.warn(`[lore-content] ${chain.key}: canonProgress targets unknown npc "${line.npcId}" — skipped`);
+      continue;
+    }
+    if (!QUEST_BY_ID[line.quest]) {
+      console.warn(`[lore-content] ${chain.key}: canonProgress for unknown quest "${line.quest}" — skipped`);
+      continue;
+    }
+    addCanonProgress(line);
+  }
+
+  for (const over of chain.canonCompletion ?? []) {
+    const q = QUEST_BY_ID[over.quest];
+    if (!q) {
+      console.warn(`[lore-content] ${chain.key}: canonCompletion for unknown quest "${over.quest}" — skipped`);
+      continue;
+    }
+    if (q.completionText === over.text) continue;
+    console.log(`[lore-content] ${chain.key}: completionText "${over.quest}" → canon (${over.source})`);
+    q.completionText = over.text;
   }
 }
 

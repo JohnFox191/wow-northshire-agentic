@@ -36,6 +36,23 @@ export interface LoreChain {
   autoRewards?: Record<string, string[]>;
   /** "any N of these branches done" gates the frozen QuestDef cannot express (QuestSystem.QUEST_ANY_OF) */
   anyOf?: Record<string, { ids: string[]; min: number }>;
+  /**
+   * Canon dialogue the shipped rows never carried. Two kinds, and both are DATA overrides:
+   *
+   *  · `canonProgress` — the Classic quest page's `==Progress==` line, spoken by `npcId` while
+   *    `quest` is active and NOT yet completable. `data/quests.ts` `progressText` is a counter
+   *    prefix ("Red Burlap Bandana: "), and `Dialogue.ts` never reads it, so before this seam a
+   *    player mid-quest got the same greeting as before the quest. Rendered by the gossip branch
+   *    through content/canonDialogue.ts.
+   *  · `canonCompletion` — replaces `QUEST_BY_ID[quest].completionText` at install time (the
+   *    turn-in page already renders that field, so this half needs no UI change).
+   *
+   * `source` is mandatory because these are canon claims: the repo's rule is that a canon line
+   * without a citation is an authored line, and authored lines are tagged [A], not passed off as
+   * verbatim. Every row here was pulled from the wiki's own API (action=parse, prop=wikitext).
+   */
+  canonProgress?: { npcId: string; quest: string; text: string; source: string }[];
+  canonCompletion?: { quest: string; text: string; source: string }[];
 }
 
 const CHAINS: LoreChain[] = [];
