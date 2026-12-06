@@ -406,7 +406,13 @@ class Pipeline:
 
     def build(self):
         with self.phase("build"):
-            out = self.run("npx vite build", cwd="/app", step_timeout=420, check=False)
+            # BUILD_SHA has to reach the BUILD, not just the scenario: the artifact bakes its own
+            # commit identity at build time, and the sandbox has no .git to derive it from. Without
+            # this the page self-reports build="unknown" and every before/after pair from a sandbox
+            # is unattributable — which is exactly what a driver that refuses 'unknown' caught.
+            env = {kv.split("=", 1)[0]: kv.split("=", 1)[1]
+                   for kv in self.a.scenario_env if "=" in kv} or None
+            out = self.run("npx vite build", cwd="/app", step_timeout=420, check=False, env=env)
             log("[build] tail:\n" + out[-800:])
             if "dist/" not in out and "dist\\" not in out:
                 # tsc+vite build prints dist paths; sanity-check the dir exists.
