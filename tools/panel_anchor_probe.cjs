@@ -280,6 +280,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     } else {
       check('a small edge-anchored host exists to test', false, 'no such element found on this build');
     }
+    // Which shipped windows does the fixed default actually protect? The geometry change is only
+    // neutral where absolute and fixed share a containing block — true for a direct child of
+    // #ui-root, which is position:fixed/inset:0 with no transform. Every .panel in this tree is
+    // supposed to satisfy that; a panel mounted elsewhere (inside a transformed control, or inside
+    // another window) is the one that changes behaviour when the rule changes, and this row names it
+    // instead of leaving it to whoever's screenshot looks wrong.
+    const mounted = await page.evaluate(() => [...document.querySelectorAll('.panel')].map((p) => ({
+      id: p.id || '(no id)',
+      directChildOfUiRoot: p.parentElement && p.parentElement.id === 'ui-root',
+    })));
+    const stray = mounted.filter((p) => !p.directChildOfUiRoot);
+    check(`every shipped .panel is a direct child of #ui-root (so absolute and fixed share its containing block)`,
+      mounted.length > 0 && stray.length === 0,
+      stray.length ? stray.map((p) => p.id).join(', ')
+        : `${mounted.length} panels, all mounted on #ui-root: ${mounted.map((p) => p.id).join(', ')}`);
+
     check('no console/page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 
     const machine = {
