@@ -1,0 +1,82 @@
+{
+  "label": "combat",
+  "at": "2026-12-05T23:20:40.608Z",
+  "url": "http://127.0.0.1:45749/?nosave=1&audio=1",
+  "servedBundle": "assets/index-BlRvFiez.js",
+  "expectedBundle": "assets/index-BlRvFiez.js",
+  "bundleMatch": true,
+  "panelOpen": true,
+  "maxRms": 0.0472,
+  "rmsSamples": [
+    0.0388,
+    0.0299,
+    0.0299,
+    0.0299,
+    0.032,
+    0.032,
+    0.032,
+    0.0151,
+    0.0151,
+    0.0118,
+    0.0118,
+    0.0137,
+    0.0137,
+    0.0253,
+    0.0253,
+    0.0253,
+    0.0472,
+    0.0472,
+    0.0472,
+    0.0281,
+    0.0281,
+    0.0281,
+    0.0281,
+    0.0281
+  ],
+  "lane": {
+    "attached": true,
+    "modules": [
+      "sfx-combat",
+      "sfx-ui",
+      "footsteps",
+      "ambient",
+      "music"
+    ],
+    "moduleErrors": {},
+    "cues": {},
+    "levels": {
+      "master": 0.85,
+      "music": 0.7,
+      "ambient": 0.6,
+      "sfx": 1
+    },
+    "muted": false,
+    "ctx": "running",
+    "rms": 0.0425,
+    "forced": true
+  },
+  "bank": {
+    "enabled": true,
+    "muted": false,
+    "ctx": "running",
+    "bars": 4,
+    "music": 0.385,
+    "beds": true,
+    "headless": false,
+    "reverb": true,
+    "ring": true,
+    "pending": 0,
+    "gains": {
+      "master": 0.765,
+      "music": 0.385,
+      "amb": 0.18,
+      "sfx": 0.9
+    },
+    "lastCue": "error",
+    "cues": {
+      "boot": 1,
+      "error": 1
+    }
+  },
+  "consoleErrors": []
+}
