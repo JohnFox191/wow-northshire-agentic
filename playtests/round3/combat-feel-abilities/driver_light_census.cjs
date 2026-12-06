@@ -85,16 +85,38 @@ const TAG = process.argv[3] || 'run';
       requestAnimationFrame(tick);
     }));
 
-    const after = await page.evaluate(() => {
+    // Wait on STATE, not on the wall clock. The loop clamps the sim step (`dt = Math.min(0.1, raw)`,
+    // src/core/Game.ts:198), so a 2.3 s effect needs ~23 FRAMES — and this box draws one frame every
+    // 1-3.6 s under SwiftShader, so 2.3 seconds of game time is dozens of seconds of wall time. The
+    // first version of this row sampled the instant the burst promise resolved (t ~ 1.2 s wall,
+    // mid-pulse) and printed gold_phantom_counted_settled: 1 / intensity 16.76; the second version
+    // waited a fixed 2.8 s and still caught the pulse at intensity 3.22, decaying but alive. Both are
+    // the same mistake, and it is the one this fleet has already paid for once: a settle is a PREDICATE
+    // on state, never a timeout. If the predicate is not met inside the budget the row says so instead
+    // of asserting a settled scene it never observed.
+    const READ = () => {
       const g = window.__game;
       const chainVisible = (o) => { let n = o; while (n) { if (!n.visible) return false; n = n.parent; } return true; };
       let vis = 0; g.scene.traverse((o) => { if (o.isLight && chainVisible(o)) vis++; });
       const phantom = g.scene.getObjectByName('vfx.levelup.light');
-      return { lights_counted_settled: vis, gold_phantom_counted_settled: phantom && chainVisible(phantom) ? 1 : 0,
+      return { lights_counted: vis, gold_phantom_counted: phantom && chainVisible(phantom) ? 1 : 0,
         phantomSelfVisible: phantom ? !!phantom.visible : null, phantomIntensity: phantom ? +phantom.intensity.toFixed(2) : null,
         draws: g.renderer.info.render.calls, programs: g.renderer.info.programs.length };
-    });
+    };
+    const during = await page.evaluate(READ);            // ~1.2 s wall in: still inside the effect
+    const t0 = Date.now();
+    let predicateMet = true;
+    try {
+      await page.waitForFunction(() => {
+        const g = window.__game;
+        const l = g && g.scene && g.scene.getObjectByName('vfx.levelup.light');
+        return !!l && l.visible === false;
+      }, undefined, { timeout: 90000, polling: 500 });
+    } catch (e) { predicateMet = false; }
+    const settleWallMs = Date.now() - t0;
+    const after = await page.evaluate(READ);             // settled, or the honest failure to settle
 
-    console.log(JSON.stringify({ tag: TAG, url, census, burst, after, errors }, null, 1));
+    console.log(JSON.stringify({ tag: TAG, url, census, burst, during,
+      after: Object.assign({ settledByPredicate: predicateMet, settleWallMs }, after), errors }, null, 1));
   } finally { await browser.close(); }
 })().catch((e) => { console.error('FAIL', e); process.exit(1); });

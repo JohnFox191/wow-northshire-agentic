@@ -367,3 +367,25 @@ errors []`, and all six gesture rows reproduce (bare → Options opens, second p
 merchant / dialogue / bag each close, two windows → topmost closes and the bag stays). This is also why
 the two arms' `stamp` fields can agree while their bundles differ, which is what bit me on the phantom
 light: bundle name and stamp together are the identity, neither alone.
+
+### Correction to my own census instrument: a settle is a predicate, never a timeout (`feel-census-settle`)
+
+Re-verifying the phantom light on main's own artifact (`index-BKvblor.js`, stamp `2a7e99a`) the
+committed `driver_light_census.cjs` printed `gold_phantom_counted_settled: 1` with
+`phantomIntensity: 16.76` — apparently contradicting the row above it. Neither the fix nor the headline
+claim was wrong; the **sampling site** was. `Game.ts:198` clamps the step
+(`dt = Math.min(0.1, raw)`), so `LevelUpFx`'s 2.3 s effect advances in ≤0.1 s pieces and needs ~23
+*frames* to expire, while this box draws one frame every 1–3.6 s under SwiftShader. The burst window the
+driver measures is 1.2 s of wall time, so its "after" read landed deep inside a pulse that is still, in
+game time, barely past its peak. My first correction — wait a fixed 2.8 s — failed the same way and
+caught the light at intensity 3.22, decaying but alive; that is the same mistake twice, and it is the
+mistake this fleet already paid for once with `camYaw`: **a settle must be a predicate on state.**
+
+The driver now reads the in-window state under its own honest name (`during`), then
+`waitForFunction(light.visible === false)` with a 90 s budget and reports
+`settledByPredicate` + `settleWallMs`, so a scene that never settles says so instead of printing a
+number that looks like one. Measured that way on main: rest 6 counted lights with the gold phantom
+**0**, burst 7 counted with the phantom visible and peak intensity **18.83**, settled (predicate met in
+**5274 ms** of wall time for 2.3 s of game time) back to 6 counted, phantom invisible, intensity **0**,
+programs 54, 0 console errors — which is the table above, now backed by a row that can actually observe
+it. `light_census_main_2a7e99a.json` is that run.
