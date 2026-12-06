@@ -177,6 +177,22 @@ fixes stay with owners.
     single-run failure quoted into a verdict is this fleet's most expensive
     possible typo.
 
+20. **An off-arm must read back its OFF STATE — output silence is
+    not proof the flag parsed** (ccaf owner's self-catch, 2026-12-06,
+    `192d8cd`): their five-arm seam matrix concatenated a SECOND `?` into
+    the query string (`'?nosave=1&tier=low' + '?juice=off'`), so every
+    'off' arm silently RAN THE ON CODE and all five arms reported identical
+    — nearly filed as 'the seams are independent', a false pass manufactured
+    by string concatenation in their own driver. What caught it: the matrix
+    read the LAYER STATE (`juiceOn`) as a direct page read, not just the
+    behavioral output, and an off arm printing juiceOn=true is impossible.
+    Fleet law: every A/B arm stamps the flag-state readback beside the
+    behavior it justifies (`juiceOn false ONLY where ?juice=off is named` is
+    the shape that survived), and query strings are built by joining params
+    with one `?` and `&` — never by appending `?...` to an existing URL.
+    Same family as my floaters_seen UNREADABLE-by-design proof: an
+    instrument reports what its arms WERE, not only what they did.
+
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
 | File | Owner | Purpose |
