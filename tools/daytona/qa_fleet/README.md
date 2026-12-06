@@ -234,6 +234,23 @@ fixes stay with owners.
     pre-registration is only honest if the classes are checkable in BOTH
     worlds; an untested axis is a wish with a decimal point.
 
+23. **A/B controls pin identity by COPY, never by mutating shared
+    state — `git stash` is repository-GLOBAL** (UI lane's closeout,
+    Director order 2026-12-06): a stash-based A/B in a multi-worktree
+    repo measures whatever the TOP STACK holds — another lane's WIP
+    sat one slot below theirs, a pop-refusal carried their driver onto
+    a PRE-FIX build measured under an AFTER-FIX label, and only bundle-
+    level identity could have caught it (their author deleted the rows;
+    safe idiom shipped: copy-aside + BASE_REV source + cmp-verified
+    restore + a label-pinning that refuses to measure when the served
+    bundle does not name the build claimed). Same defect-class as
+    scenario-env: SILENT MISLABELING — the rule generalizes: enumerate
+    every exec path that could swap bytes under a fixed label, not just
+    the one that broke. Companion interpretation rule (same closeout,
+    from a byte-identical-bundle 85/91-vs-90/91 ablation split purely by
+    loadavg): loot-family reds at frameMedian >= ~200 ms are LOAD, not
+    lane signal — quote the rule, do not re-litigate the lane.
+
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
 | File | Owner | Purpose |

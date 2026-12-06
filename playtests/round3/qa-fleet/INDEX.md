@@ -390,6 +390,13 @@ not by my choice, and are recorded as such:
 
 ### Corrected mid-round facts (so nobody re-quotes the pre-correction version)
 
+- **STANDING INTERPRETATION RULE (UI lane's byte-identical ablation, adopted by the
+  Director 2026-12-06): loot-family reds at `frameMedian >= ~200 ms` are LOAD, not lane
+  signal** — their ablation split the SAME bytes 85/91 vs 90/91 purely by 5-min loadavg, so
+  the flake is structural; when adjudicating any loot red, quote the frameMedian from the row
+  first. Fleet rows already carry loadavg pairs, so the rule is checkable per row, not vibes.
+
+
 - **Audio**: my instruction to the records worker — "a capture before `16bbb15` keeps
   `audio: none (lane not landed)`" — was **wrong**, measured against three builds with one
   instrument (`f181f65`: one node reaching `ctx.destination`, muxed track mean **-22.7 dB /

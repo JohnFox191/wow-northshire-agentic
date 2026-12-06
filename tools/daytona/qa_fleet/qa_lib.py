@@ -22,6 +22,29 @@ scenario launch + short polling, name-conflict resolution, teardown sweep,
     file to `/app/scenario.cjs`; a sibling `require()` CANNOT resolve in the sandbox.
     Be self-contained, or stage helpers under `/app/tools/` yourself and require
     those absolute paths. Copy helpers from `qa_fleet/probes.cjs` into your file.
+  * **click-timing rows wait on CONDITIONS, not delays** (UI lane's ablation,
+    Director order 2026-12-06): the loot clicker polling the world while frames
+    run 100-283 ms under load flakes STRUCTURALLY — the same byte-identical
+    bundle scored 85/91 vs 90/91 split purely by 5-min loadavg. Kill rows
+    already return corpse.x/z: read them and wait on world state (corpse
+    present, window open, chat line counted), never a sleep. Standing
+    interpretation rule while conversions land: **loot-family reds at
+    frameMedian >= ~200 ms are LOAD, not lane signal — quote the rule when
+    adjudicating.**
+  * **git stash is REPOSITORY-GLOBAL, not per-worktree** (UI lane's A/B
+    disaster, same silent-mislabel class as scenario-env): another lane's WIP
+    sat one slot below theirs in the same repo; a pop-refusal carried THEIR
+    script onto a pre-fix build measured under an after-fix label. This fleet
+    runs many workers on ONE repo — the safe idiom is mandatory: copy-aside +
+    BASE_REV source selection + cmp-verified restore + bundle-identity label
+    pinning that REFUSES to measure otherwise. No stash in this lineage today
+    (audited 2026-12-06); this bullet is what keeps it that way.
+  * **cited_evidence_sweep runs as PART OF WRITING evidence, before commit**
+    (UI lane's 7-unfalsifiable-citations hour, adopted wording): every path a
+    doc row cites gets git ls-files --error-unmatch AT WRITE TIME, not at
+    close-out — a citation verified after the doc has sat an hour is a
+    citation that could have rotted (and theirs: 2 wrong paths in READMEs
+    they themselves had written that same hour).
   * **quest turn-in flows must click the QUEST ROW first** (Director driver-trap,
     2026-12-06, from vendor/trainer re-land): `Dialogue.ts:102` sets
     `mode=turnin` ONLY inside the quest-row click handler — a gossip-mode window
