@@ -256,8 +256,8 @@ def main() -> int:
         L.append("One corpse per row; poses 2.9 / 4.5 / 2.9 / 10 m; the click is REAL at the settled "
                  "corpse pixel; `router` is the game's own Combat.pick answer at that pixel and at "
                  "dead-centre. Pre-fix expectation: `{type:\"self\"}` at 2.9 m + SILENT.\n")
-        L.append("| build (sha) | pose m | router@corpse_px | router@centre_px | click | chat tail |")
-        L.append("|---|---|---|---|---|---|")
+        L.append("| build (sha) | pose m | router@corpse_px | router@centre_px | click | chat tail | settle class |")
+        L.append("|---|---|---|---|---|---|---|")
         for name, e in centre_rows:
             t = e.get("tele") or {}
             cp = (t.get("centre_probe") or {})
@@ -265,10 +265,14 @@ def main() -> int:
             for cr in res.get("rows") or []:
                 rc = json.dumps((cr or {}).get("router_at_corpse_px") or {}, default=str)[:80]
                 rn = json.dumps((cr or {}).get("router_at_centre_px") or {}, default=str)[:80]
+                r18 = "rule18-full" if cr.get("rule18") else "projection-settled, inter-turn gap"
+                st = ""
+                if cr.get("same_turn_drift_px") is not None:
+                    st = f" drift={cr['same_turn_drift_px']}px"
                 L.append(f"| {name} `{str(e['row'].get('build_sha',''))[:9]}` | {fmt(cr.get('stand_off_m'))} "
-                         f"| {rc} | {rn} | {cr.get('click_result','—')} "
-                         f"| {('; '.join(cr.get('click_chat_tail') or []))[:70]} |")
-            L.append(f"| **reading** | | {cp.get('reading','—')[:280]} | | | row {verdict_cell(e)} |")
+                         f"| {rc} | {rn} | {cr.get('click_result','—')}{st} "
+                         f"| {('; '.join(cr.get('click_chat_tail') or []))[:60]} | {r18} |")
+            L.append(f"| **reading** | | {cp.get('reading','—')[:280]} | | | | row {verdict_cell(e)} |")
         L.append("")
 
     # ---------- Table C3: combat state at spawn (B14 / GAME-KEY1) ----------
