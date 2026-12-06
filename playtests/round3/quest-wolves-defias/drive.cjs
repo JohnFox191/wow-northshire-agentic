@@ -783,7 +783,11 @@ const EV = {
         // Level-4 volunteer in 9.1 s of game clock on the first bandana of an 8-bandana quest.
         // The pickets this lane added sit 17-19 m off the door fight for exactly that reason.
         const world = await page.evaluate(EV.mobs);
-        const alone = (t, world0) => { const W = world0 || world; return !t.packId && !W.some((o) => o.alive && o.id !== t.id && Math.hypot(o.x - t.x, o.z - t.z) < 12); };
+        // (Array.filter hands the callback an INDEX as its second argument — a `world0` default
+        //  parameter there becomes a number and `W.some is not a function` takes the whole run
+        //  down with it, which is exactly how b7 died. Two names, no optional-argument trick.)
+        const aloneIn = (t, w) => !t.packId && !w.some((o) => o.alive && o.id !== t.id && Math.hypot(o.x - t.x, o.z - t.z) < 12);
+        const alone = (t) => aloneIn(t, world);
         let list = (await page.evaluate(EV.thugsNear, { x: me.x, z: me.z }))
           .filter((t) => t.kind === 'defias_thug' && t.d < 70 && (PHASE === 'brotherhood' || vineyardOnly(t)));
         let quiet = list.filter(alone);
@@ -799,7 +803,7 @@ const EV = {
             const w2 = await page.evaluate(EV.mobs);
             const l2 = (await page.evaluate(EV.thugsNear, { x: sx, z: sz }))
               .filter((t) => t.kind === 'defias_thug' && t.d < 34
-                && (PHASE === 'brotherhood' || vineyardOnly(t)) && alone(t, w2));
+                && (PHASE === 'brotherhood' || vineyardOnly(t)) && aloneIn(t, w2));
             if (l2.length) { moved = true; result.hunt_style = 'walked_to_singly_pullable@' + sx + ',' + sz; break; }
           }
           if (!moved) {
@@ -812,7 +816,9 @@ const EV = {
         }
         result.hunt_style = result.hunt_style || 'singly_pullable';
         list = quiet;
-        const t = list[0];
+        let t;
+        try { t = list[0]; }
+        catch (e) { result.hunt_style += '→hunt_iteration_error:' + String(e).slice(0, 60); break; }
         if (t.d > 24) { await page.evaluate(EV.tp, { x: t.x + 5, z: t.z + 5, face: [t.x, t.z] }); await waitFrames(6, 6000); }
         const f = await fight(t.id, { maxWallMs: 34000, reserveS: 60 });
         await page.evaluate(EV.tp, { x: t.x + 1.2, z: t.z + 1.2, face: [t.x, t.z] });
