@@ -6,7 +6,7 @@
  *  dry warm dirt. Nothing here changed hue class — no grass went yellow, no dirt went red. */
 export const PAL = {
   grassBase: 0x5a8a30,
-  grassSun: 0xb6ae52,
+  grassSun: 0x8cb24a,
   grassShadow: 0x3c5222,
   oliveDeep: 0x46522a,
   roofTile: 0xb0503a,

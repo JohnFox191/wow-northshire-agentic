@@ -362,6 +362,11 @@ export function buildDressing(ctx: Ctx, mats: Mats, budget: DrawBudget): Dressin
   const grassCards = chunkInstanced(budget, grass, { cell: 60, cullDist: GRASS_FAR, fracs: [1, 0.6], thinByDistance: true });
 
   // ---------------------------------------------------------------- bushes + rocks
+  // GROUNDING (round 3 floating-prop audit): crossCard() grows UP from its origin (geo y
+  // 0..2.0), so the grass-card habit of lifting the instance by half its height left all 150
+  // bushes hovering 0.77-1.80 m over the ground the player walks (measured against world.hf.at).
+  // The base now sits AT the ground, sunk a few cm so the card's bottom edge cannot catch light
+  // on a slope.
   const k = new Kit();
   const bushPts: Array<[number, number]> = [];
   scatter(150, 2002, (x, z) => canPlace(x, z, 0.6) && groundHeight(x, z) < 21, bushPts);
@@ -374,7 +379,7 @@ export function buildDressing(ctx: Ctx, mats: Mats, budget: DrawBudget): Dressin
       const sc = 0.8 + hash1(i * 13) * 1.1;
       ee.set(0, hash1(i) * 3.14, 0);
       qq.setFromEuler(ee);
-      mm.compose(vv.set(x, y + 0.95 * sc, z), qq, new THREE.Vector3(sc, sc, sc));
+      mm.compose(vv.set(x, y - 0.06 * sc, z), qq, new THREE.Vector3(sc, sc, sc));
       bushes.setMatrixAt(i, mm);
       col.setHex(hash1(i * 7) < 0.3 ? LEAF_SUN : hash1(i * 11) < 0.5 ? LEAF_SHADE : LEAF_MID);
       bushes.setColorAt(i, col);
@@ -429,6 +434,8 @@ export function buildDressing(ctx: Ctx, mats: Mats, budget: DrawBudget): Dressin
     cropPts.push([px, pz]);
   }
   // every crop row in one instanced draw
+  // GROUNDING (round 3): crossCard grows up from its origin, so the old +0.48 lift left all 308
+  // crop cards standing 0.48 m above the tilled soil. The card base now sits in the soil.
   {
     const cropGeo = crossCards(1.15, 1.0);
     const nCrop = cropPts.length * 7 * 11;
@@ -442,7 +449,7 @@ export function buildDressing(ctx: Ctx, mats: Mats, budget: DrawBudget): Dressin
           const rx = px - 6.6 + c * 1.32;
           ee.set(0, c * 0.7 + r, 0);
           qq.setFromEuler(ee);
-          mm.compose(vv.set(rx, groundHeight(rx, rz) + 0.48, rz), qq, new THREE.Vector3(1, 1, 1));
+          mm.compose(vv.set(rx, groundHeight(rx, rz) - 0.04, rz), qq, new THREE.Vector3(1, 1, 1));
           crops.setMatrixAt(ci, mm);
           col.setHex(ci % 5 === 0 ? 0xe4dfa8 : ci % 5 === 4 ? 0xb9cc92 : 0xcddcae);
           crops.setColorAt(ci, col);

@@ -1,0 +1,23 @@
+{
+ "url": "http://127.0.0.1:4393/",
+ "servedJs": "assets/index-BDOB9wiO.js",
+ "pageBuild": "0bb2929",
+ "views": [
+  {
+   "label": "03_east_road_midday",
+   "hour": 12,
+   "player": {
+    "x": 24,
+    "y": 0.15,
+    "z": 2
+   },
+   "camera": {
+    "x": 21.9,
+    "y": 2,
+    "z": 2.5
+   },
+   "fps": 2
+  }
+ ],
+ "errors": []
+}

@@ -162,6 +162,15 @@ export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex
     m.position.set(x, y, z);
     m.scale.set(sx * (0.9 + ((x * 31 + z * 17) % 1 + 1) % 1 * 0.24), sy, sz);
     m.rotation.y = (x * 7 + z * 13) % 6.28;
+    // W1 (grounding audit): every gorge boulder is SEATED, never perched. The authored heights
+    // above are written against the water levels (crestY / poolY), but the gorge is carved steep,
+    // so a mass placed "3.4 under the crest" can end up metres clear of the slope it stands on —
+    // the round-3 sweep measured the flank rocks hanging 7-9 m over the gorge floor. geoSphere is
+    // symmetric in y, so the contact point is y - r*sy: lower anything whose underside is above the
+    // surface it should be resting on, and bury it 0.25 m so it reads as settled rock, not a ball.
+    const halfY = r * sy;
+    const gy = ctx.hf.at(x, z);
+    if (m.position.y - halfY > gy - 0.25) m.position.y = gy - 0.25 + halfY;
     return m;
   };
   const falls = new THREE.Group();
@@ -288,7 +297,10 @@ export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex
     const off = (riverHalf(s.z) + 0.4 + Math.random() * 2.2) * side;
     const x = s.x + s.nx * off, z = s.z + s.nz * off;
     if (Math.abs(x) > 170 || Math.abs(z) > 170) continue;
-    const y = groundHeight(x, z);
+    // W1: same source of truth the collision/visual terrain uses (hf.at), not the analytic
+    // groundHeight - the carved banks are exactly where the two disagree, and reeds planted on the
+    // pre-carve number hung over the trench they were meant to grow out of.
+    const y = ctx.hf.at(x, z);
     if (y > waterY(s.x, s.z) + 1.2) continue;
     rk.quad(mats.reed, 1.5 + Math.random(), 1.5 + Math.random() * 1.2, { p: [x, y + 0.8, z], r: [0, Math.random() * 3.14, 0] });
     if (i % 6 === 0) rk.sphereT(mats.atlas, 'rock', 0.45 + Math.random() * 0.6, { p: [x - s.nx * side, y - 0.1, z - s.nz * side], s: [1, 0.7, 1] }, 6, 4, 2, 0.9);
@@ -312,7 +324,12 @@ export function buildRiver(ctx: Ctx, mats: Mats): { group: THREE.Group; waterTex
   }
   for (let i = 0; i < 10; i++) {
     const q = new THREE.Mesh(twoSided(new THREE.PlaneGeometry(2.4, 2.0)), mats.bush);
-    q.position.set(bx - 4 + Math.random() * 8, by + 1.1 + Math.random(), bz - 2 + Math.random() * 4);
+    // W1 (grounding audit): the brush used to be hung off the blockade's own centre height, so on
+    // the sloping bank each card inherited the wrong ground and the ones downhill floated up to
+    // 2.4 m clear of the earth (the sweep caught all of them). Sample the ground under each card
+    // and bury its base 0.15 m - a plane is centred on its origin, so the base is y - h/2.
+    const px = bx - 4 + Math.random() * 8, pz = bz - 2 + Math.random() * 4;
+    q.position.set(px, ctx.hf.at(px, pz) + 1.0 - 0.15, pz);
     q.rotation.y = Math.random() * 3.14;
     g.add(q);
   }
