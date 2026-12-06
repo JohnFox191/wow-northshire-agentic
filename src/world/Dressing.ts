@@ -1,12 +1,19 @@
 /**
  * Dressing — the stuff that turns a heightfield into Elwynn Forest: instanced oaks and
- * pines, 1600 wind-swayed grass cards, rocks, fences, farm plots, the graveyard, signposts
- * and the far silhouettes outside the walls. Every category is ONE instanced draw call and
- * all foliage shares a single wind uniform so sway costs nothing.
+ * pines, 1700 wind-swayed grass cards, rocks, fences, farm plots, the graveyard, signposts
+ * and the far silhouettes outside the walls. Every category is instanced and shares a single
+ * wind uniform so sway costs nothing.
+ *
+ * DRAW COST RULE (Round 3 perf lane): every world-spanning category is registered with
+ * DrawBudget, which splits it into grid cells so whole cells are frustum-culled and swaps in
+ * leaner geometry / hides cells past a distance. One valley-wide InstancedMesh cannot be
+ * culled at all — its bounding sphere contains the valley — which measured as ~2/3 of the
+ * foliage rasterised off-screen at the Abbey hero viewpoint.
  */
 import * as THREE from 'three';
 import { LANDMARKS, ABBEY, ROADS } from '../data/layout';
-import { Kit, geoCyl, geoQuad, retile, hash1, lam, uni, crossCard, twoSided } from './Kit';
+import { Kit, geoCyl, geoQuad, retile, hash1, lam, uni } from './Kit';
+import { DrawBudget, chunkInstanced, chunkMesh, crossCards, mergeCards } from './DrawBudget';
 import { boulderTexture, signBoardTexture } from './ProceduralTextures';
 import type { Mats } from './Mats';
 import type { Ctx } from './Ctx';
@@ -60,23 +67,48 @@ function scatter(n: number, seed: number, test: (x: number, z: number) => boolea
 
 export interface Dressing {
   group: THREE.Group;
-  grass: THREE.InstancedMesh;
+  /** grass container (chunked cells live inside it) — the governor switches this one `.visible` */
+  grass: THREE.Object3D;
   /** shared clock every wind-swayed card material samples */
   windU: { value: number };
-  /** tier density: 0 full, 1 low, 2 minimal — thins farm/bush/rock/pine instance counts */
+  /** chunk/frustum/LOD manager for everything built here — World drives `budget.update` */
+  budget: DrawBudget;
+  /** tier density: 0 full, 1 low, 2 minimal — thins per-cell counts for farm/bush/rock/pine */
   setTier(level: 0 | 1 | 2): void;
 }
 
-export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
+/** grid edge for the broad sparse categories (bush/rock/crop/props). This is NOT chosen by
+ *  "what looks culled" — it is a draw-call budget: on SwiftShader each submitted draw call
+ *  costs ~0.5-1 ms of CPU no matter how few triangles it carries, and the canopy pose (camera
+ *  pitched up: the frustum then spans most of the map) measured 535 draws at CELL 55 against
+ *  the base's 89, i.e. 2.5 fps vs 3.7. 90 m cells keep the off-frustum win (the Abbey hero
+ *  view still rejects everything behind/beside it) at ~a quarter of the cell count. */
+const CELL = 90;
+/** trees get a tighter grid: they are the one category whose cull is worth the extra calls,
+ *  a copse cell is 60-300 leaf cards and the hero views are all tree-framed */
+const TREE_CELL = 75;
+/** oak limbs are stubby and live INSIDE the leaf mass: past this they are sub-pixel noise */
+const LIMB_FAR = 48;
+/** 1 m grass cards: gone from the frame at this range long before they leave the frustum */
+const GRASS_FAR = 42;
+/** far boulders read as speckle on the heightfield; their 80-tri shells do not need drawing */
+const ROCK_FAR = 96;
+/** bushes: a 2.4 m crossed pair is a green smudge past this, at ~20 px tall */
+const BUSH_FAR = 66;
+/** farm crops: a 1.15 m cross card in a plot the player walks past, not through */
+const CROP_FAR = 110;
+/** The lean-swap distance. This is NOT a "when it stops being a tree" distance, it is the
+ *  distance at which a 5.2 × 4.2 m leaf card is under ~60 px on screen: past it, four crossed
+ *  cards and two are indistinguishable in a still frame, and the rasteriser pays for half the
+ *  leaf fragments it was paying for. Chosen from the Abbey hero pose, where the copses that
+ *  dominate the frame sit at 25-90 m: they are exactly what this switch moves. */
+const LO_FAR = 46;
+
+export function buildDressing(ctx: Ctx, mats: Mats, budget: DrawBudget): Dressing {
   const g = new THREE.Group();
   g.name = 'dressing';
   const wU = { value: 0 };
   void ctx;
-
-  // Thinable instanced categories collected so setTier() can lower .count per tier
-  // (reduces vertices + fragments processed on software raster without changing layout).
-  type Thin = { mesh: THREE.InstancedMesh; full: number; low: number; min: number };
-  const tiers: Thin[] = [];
 
   /** wind sway injected into any card material (phase from the instance/camera-free world pos) */
   const windify = (m: THREE.Material, amp: number): void => {
@@ -155,7 +187,9 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
     trunks.setMatrixAt(i, mm);
   });
   trunks.instanceMatrix.needsUpdate = true;
+  trunks.name = 'oakTrunk';
   g.add(trunks);
+  chunkInstanced(budget, trunks, { cell: TREE_CELL });
 
   // ---- scaffold limbs (NOTES_ART_FLORA §2): bare oak trunks carry 5 stubby limbs that
   // run out into the leaf mass. Without them every tree is a perfect lollipop.
@@ -181,37 +215,29 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
     });
     limbs.count = li;
     limbs.instanceMatrix.needsUpdate = true;
+    limbs.name = 'oakLimb';
     g.add(limbs);
+    // limbs are INSIDE the leaf mass: at the minimal tier half of them can go with zero
+    // visible change (the cards draw over them), and the adaptive row is exactly where a
+    // frame needs the relief. Canopies are NOT thinned — dropping crown instances would
+    // leave bare trunks; crown relief already comes from the LO swap + far distance bands.
+    chunkInstanced(budget, limbs, { cell: TREE_CELL, cullDist: LIMB_FAR, fracs: [1, 0.5] });
   }
 
-  // canopy: 5 crossed leaf cards per tree (N/E/S/W + 45° pair + top cap facing UP),
-  // one instanced draw — denser silhouette, and some plane always presents a lit face
-  const cg = new THREE.BufferGeometry();
-  {
-    const parts = [geoQuad(5.2, 4.2), geoQuad(5.2, 4.2), geoQuad(5.2, 4.2), geoQuad(5.2, 4.2), geoQuad(4.4, 3.6)];
-    parts[0]!.rotateY(Math.PI / 4);
-    parts[1]!.rotateY(Math.PI / 4 + Math.PI / 2);
-    parts[2]!.rotateY(0);
-    parts[3]!.rotateY(Math.PI / 2);
-    parts[4]!.rotateX(-Math.PI / 2);   // top cap, texture facing the SKY (was facing down)
-    parts[4]!.translate(0, 1.1, 0);
-    const posArr: number[] = [], uvArr: number[] = [], normArr: number[] = [];
-    for (const p of parts) {
-      const pa = p.getAttribute('position'), ua = p.getAttribute('uv'), na = p.getAttribute('normal'), ia = p.getIndex();
-      const trig = ia ? [0, 1, 2, 2, 3, 0] : null;
-      const order = trig ?? Array.from({ length: pa.count }, (_, j) => j);
-      for (const j of order) {
-        posArr.push(pa.getX(j), pa.getY(j), pa.getZ(j));
-        uvArr.push(ua.getX(j), ua.getY(j));
-        normArr.push(na.getX(j), na.getY(j), na.getZ(j));
-      }
-    }
-    cg.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
-    cg.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
-    cg.setAttribute('normal', new THREE.Float32BufferAttribute(normArr, 3));
-    for (let i = 0; i < oakPts.length; i++) { /* keep count for colours */ }
-  }
-  const canopy = new THREE.InstancedMesh(twoSided(cg), leafMat, oakPts.length);
+  // canopy: crossed leaf cards per tree — one instanced draw, and some plane always presents
+  // a lit face. Two geometries: FULL (4 verticals + sky-facing cap) near the camera, LEAN
+  // (2 crossed verticals + cap) past LO_FAR, where a 5 m card is a couple of pixels wide.
+  // Neither is passed through Kit.twoSided(): three.js already flips the shading normal for
+  // back faces of a DoubleSide material, so the duplicated triangle set shaded identically
+  // and only doubled the triangles AND the fragments every card costs.
+  const canopyGeo = (yaws: number[], cap: boolean): THREE.BufferGeometry => {
+    const parts = yaws.map((y) => { const q = geoQuad(5.2, 4.2); q.rotateY(y); return q; });
+    if (cap) { const c = geoQuad(4.4, 3.6); c.rotateX(-Math.PI / 2); c.translate(0, 1.1, 0); parts.push(c); }   // cap faces the SKY
+    return mergeCards(parts);
+  };
+  const canopyHi = canopyGeo([Math.PI / 4, Math.PI / 4 + Math.PI / 2, 0, Math.PI / 2], true);
+  const canopyLo = canopyGeo([0, Math.PI / 2], false);
+  const canopy = new THREE.InstancedMesh(canopyHi, leafMat, oakPts.length);
   canopy.frustumCulled = false;
   const col = new THREE.Color();
   oakPts.forEach(([x, z], i) => {
@@ -227,7 +253,9 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
   });
   canopy.instanceMatrix.needsUpdate = true;
   if (canopy.instanceColor) canopy.instanceColor.needsUpdate = true;
+  canopy.name = 'oakCanopy';
   g.add(canopy);
+  chunkInstanced(budget, canopy, { cell: TREE_CELL, loGeometry: canopyLo, loDist: LO_FAR });
 
   // ---------------------------------------------------------------- pines (rim forest)
   const pinePts: Array<[number, number]> = [];
@@ -237,28 +265,21 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
     if (out < -30 && !high) return false;
     return canPlace(x, z, 1.2);
   }, pinePts);
-  const crown = new THREE.BufferGeometry();
+  const crown = pineCrownGeo(3);
+  // LEAN far pine: one open spire that covers the same silhouette as the three stacked cones
+  // (base y 2.1 → apex y 10.4), 7 tris instead of 42 and none of their interpenetrating
+  // internal surfaces — the near pine's three overlapping cones are themselves overdraw.
+  const crownLo = new THREE.BufferGeometry();
   {
-    const cones = [
-      new THREE.ConeGeometry(2.5, 4.6, 7).toNonIndexed(),
-      new THREE.ConeGeometry(2.0, 4.2, 7).toNonIndexed(),
-      new THREE.ConeGeometry(1.35, 3.6, 7).toNonIndexed(),
-    ];
-    cones[0]!.translate(0, 4.4, 0);
-    cones[1]!.translate(0, 6.6, 0);
-    cones[2]!.translate(0, 8.6, 0);
+    const c = new THREE.ConeGeometry(2.5, 8.3, 7, 1, true).toNonIndexed();
+    c.translate(0, 6.25, 0);
+    const pa = c.getAttribute('position'), ua = c.getAttribute('uv') as THREE.BufferAttribute;
     const posArr: number[] = [], uvArr: number[] = [];
-    for (const c of cones) {
-      const pa = c.getAttribute('position'), ua = c.getAttribute('uv') as THREE.BufferAttribute;
-      for (let j = 0; j < pa.count; j++) {
-        posArr.push(pa.getX(j), pa.getY(j), pa.getZ(j));
-        uvArr.push(ua.getX(j) * 4 / 2.2, ua.getY(j) * 5 / 2.2);
-      }
-    }
-    crown.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
-    crown.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
-    crown.computeVertexNormals();
-    retile(crown, 'pineNeedle');
+    for (let j = 0; j < pa.count; j++) { posArr.push(pa.getX(j), pa.getY(j), pa.getZ(j)); uvArr.push(ua.getX(j) * 4 / 2.2, ua.getY(j) * 5 / 2.2); }
+    crownLo.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+    crownLo.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
+    crownLo.computeVertexNormals();
+    retile(crownLo, 'pineNeedle');
   }
   const pineTrunk = retile(geoCyl(0.26, 0.5, 5.2, 6, 2.0), 'bark');
   // pine crowns are solid cones on the atlas tile whose base IS PAL.pine — tinting them
@@ -283,9 +304,10 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
   pineCrown.instanceMatrix.needsUpdate = true;
   pineTrunks.instanceMatrix.needsUpdate = true;
   if (pineCrown.instanceColor) pineCrown.instanceColor.needsUpdate = true;
+  pineCrown.name = 'pineCrown'; pineTrunks.name = 'pineTrunk';
   g.add(pineCrown, pineTrunks);
-  tiers.push({ mesh: pineCrown, full: pinePts.length, low: Math.floor(pinePts.length * 0.6), min: Math.floor(pinePts.length * 0.3) });
-  tiers.push({ mesh: pineTrunks, full: pinePts.length, low: Math.floor(pinePts.length * 0.6), min: Math.floor(pinePts.length * 0.3) });
+  chunkInstanced(budget, pineCrown, { cell: TREE_CELL, loGeometry: crownLo, loDist: LO_FAR, fracs: [0.6, 0.3] });
+  chunkInstanced(budget, pineTrunks, { cell: TREE_CELL, fracs: [0.6, 0.3] });
 
   // ---------------------------------------------------------------- grass cards
   const N_GRASS = 1700;
@@ -332,14 +354,19 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
   grass.count = gi;
   grass.instanceMatrix.needsUpdate = true;
   if (grass.instanceColor) grass.instanceColor.needsUpdate = true;
+  grass.name = 'grass';
   g.add(grass);
+  // grass is the single largest card count in the valley (1 700 crosses = 4 tris + 4 card
+  // faces each). Two cheap wins: chunked cells are frustum-culled, and a 1 m card is NOT a
+  // readable object past ~46 m, so its cells stop drawing at all past that range.
+  const grassCards = chunkInstanced(budget, grass, { cell: 60, cullDist: GRASS_FAR, fracs: [1, 0.6], thinByDistance: true });
 
   // ---------------------------------------------------------------- bushes + rocks
   const k = new Kit();
   const bushPts: Array<[number, number]> = [];
   scatter(150, 2002, (x, z) => canPlace(x, z, 0.6) && groundHeight(x, z) < 21, bushPts);
   {
-    const bushGeo = crossCard(2.4, 2.0);
+    const bushGeo = crossCards(2.4, 2.0);
     const bushes = new THREE.InstancedMesh(bushGeo, bushMat, bushPts.length);
     bushes.frustumCulled = false;
     bushPts.forEach(([x, z], i) => {
@@ -354,8 +381,9 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
     });
     bushes.instanceMatrix.needsUpdate = true;
     if (bushes.instanceColor) bushes.instanceColor.needsUpdate = true;
+    bushes.name = 'bush';
     g.add(bushes);
-    tiers.push({ mesh: bushes, full: bushPts.length, low: Math.floor(bushPts.length * 0.5), min: Math.floor(bushPts.length * 0.2) });
+    chunkInstanced(budget, bushes, { cell: CELL, cullDist: BUSH_FAR, fracs: [1, 0.45], thinByDistance: true });
   }
   // ---------------------------------------------------------------- rocks (V1-01 rework)
   const rockPts: Array<[number, number]> = [];
@@ -382,8 +410,9 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
   });
   rocks.instanceMatrix.needsUpdate = true;
   if (rocks.instanceColor) rocks.instanceColor.needsUpdate = true;
+  rocks.name = 'rock';
   g.add(rocks);
-  tiers.push({ mesh: rocks, full: rockPts.length, low: Math.floor(rockPts.length * 0.55), min: 0 });
+  chunkInstanced(budget, rocks, { cell: CELL, cullDist: ROCK_FAR, fracs: [0.8, 0.35], thinByDistance: true });
 
   // ---------------------------------------------------------------- farms, fences, litter
   const fp = LANDMARKS.farmPlots;
@@ -401,7 +430,7 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
   }
   // every crop row in one instanced draw
   {
-    const cropGeo = crossCard(1.15, 1.0);
+    const cropGeo = crossCards(1.15, 1.0);
     const nCrop = cropPts.length * 7 * 11;
     const crops = new THREE.InstancedMesh(cropGeo, bushMat, nCrop);
     crops.frustumCulled = false;
@@ -424,8 +453,9 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
     crops.count = ci;
     crops.instanceMatrix.needsUpdate = true;
     if (crops.instanceColor) crops.instanceColor.needsUpdate = true;
+    crops.name = 'cropRow';
     g.add(crops);
-    tiers.push({ mesh: crops, full: ci, low: 0, min: 0 });
+    chunkInstanced(budget, crops, { cell: CELL, cullDist: Math.min(CROP_FAR, 140), fracs: [0, 0] });
   }
 
   // fence along the farm road + abbey garden + farm plots
@@ -553,11 +583,16 @@ export function buildDressing(ctx: Ctx, mats: Mats): Dressing {
   for (const s of [-1, 1]) k.box(mats.plankDark, 0.3, 5.2, 0.3, { p: [sg.x + s * 3.2, groundHeight(sg.x, sg.z) + 2.6, sg.z] }, 1.1, 1);
   k.box(mats.plankDark, 7, 0.4, 0.5, { p: [sg.x, groundHeight(sg.x, sg.z) + 5.4, sg.z] }, 1.2, 1);
 
-  g.add(k.build('props'));
-  const setTier = (level: 0 | 1 | 2): void => {
-    for (const t of tiers) t.mesh.count = level === 0 ? t.full : level === 1 ? t.low : t.min;
-  };
-  return { group: g, grass, windU: wU, setTier };
+  const props = k.build('props');
+  g.add(props);
+  // Kit merges every prop that shares a material into ONE mesh — right for draw calls, but a
+  // merged mesh whose parts span the valley carries a valley-sized bounding sphere and is
+  // therefore never culled. Chunking the merged RESULT keeps the per-material merge and gets
+  // the culling back (the graveyard does not draw when the player is at the mine).
+  for (const m of props.children.slice()) if ((m as THREE.Mesh).isMesh) chunkMesh(budget, m as THREE.Mesh, { cell: CELL, cullDist: 150 });
+
+  const setTier = (level: 0 | 1 | 2): void => { budget.setLevel(level); };
+  return { group: g, grass: grassCards, windU: wU, budget, setTier };
 }
 
 function ROOFRED(mats: Mats): THREE.Material {
@@ -592,6 +627,35 @@ function boulderGeo(): THREE.BufferGeometry {
 /** Bright boulder surface + a grey emissive floor so sun-averted faces stay granite, not void. */
 function rockMat(): THREE.MeshLambertMaterial {
   return lam('rockBoulder', { map: boulderTexture(), flat: true, color: 0xe9e5da, emissive: 0x303538 });
+}
+
+/**
+ * Pine crown builder: the shipped near pine stacks 3 capped cones (42 tris); `levels` picks how
+ * many of them, which is how the far-LOD single spire is made to match the same silhouette.
+ * UVs are re-scaled to the needle tile exactly as the original hand-rolled merge did.
+ */
+function pineCrownGeo(levels: number): THREE.BufferGeometry {
+  const all = [
+    { geo: new THREE.ConeGeometry(2.5, 4.6, 7).toNonIndexed(), y: 4.4 },
+    { geo: new THREE.ConeGeometry(2.0, 4.2, 7).toNonIndexed(), y: 6.6 },
+    { geo: new THREE.ConeGeometry(1.35, 3.6, 7).toNonIndexed(), y: 8.6 },
+  ].slice(0, levels);
+  const posArr: number[] = [], uvArr: number[] = [];
+  for (const c of all) {
+    c.geo.translate(0, c.y, 0);
+    const pa = c.geo.getAttribute('position'), ua = c.geo.getAttribute('uv') as THREE.BufferAttribute;
+    for (let j = 0; j < pa.count; j++) {
+      posArr.push(pa.getX(j), pa.getY(j), pa.getZ(j));
+      uvArr.push(ua.getX(j) * 4 / 2.2, ua.getY(j) * 5 / 2.2);
+    }
+    c.geo.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+  out.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
+  out.computeVertexNormals();
+  retile(out, 'pineNeedle');
+  return out;
 }
 
 /** north rim line (kept local so this file does not need the whole VALLEY import) */

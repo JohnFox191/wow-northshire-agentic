@@ -19,6 +19,7 @@ import { buildAbbey, abbeyFloor, abbeyRoomAt, abbeyWallAt } from './Abbey';
 import { buildMine, tunnelFloor, mineRoomAt, mineCeilAt, mineHillAt } from './Mine';
 import { buildVineyard, BARN_RECT, BARN_CLEAR } from './Vineyard';
 import { buildDressing, type Dressing } from './Dressing';
+import { DrawBudget, chunkMesh } from './DrawBudget';
 import { buildSky, type Sky, type DayState } from './Sky';
 import { buildCampGlow, type CampGlow } from './CampGlow';
 
@@ -67,13 +68,15 @@ export class World implements System {
   name = 'world';
   game!: Game;
   scene = new THREE.Group();
-  terrain!: THREE.Mesh;
+  terrain!: THREE.Object3D;
 
   ctx = new Ctx();
   mats!: Mats;
   hf!: HeightField;
   sky!: Sky;
   dressing!: Dressing;
+  /** chunk/frustum/distance-LOD manager for terrain + dressing (see src/world/DrawBudget.ts) */
+  drawBudget = new DrawBudget();
   waterLevelY = waterY(RIVER_PATH[4]![0], RIVER_PATH[4]![1]);
 
   private nav!: Uint8Array;
@@ -152,8 +155,12 @@ export class World implements System {
 
     // ---- terrain
     const [ground, paved] = bakeGroundMap(this.hf);
-    this.terrain = buildTerrain(ground, paved);
-    this.scene.add(this.terrain);
+    const terrainMesh = buildTerrain(ground, paved);
+    this.scene.add(terrainMesh);
+    // DRAW BUDGET: the heightfield is ONE 400 × 400 m mesh with frustumCulled = false, so all
+    // 28.8k of its triangles were submitted at every pose — including the part of the valley
+    // behind the camera. Chunked into 55 m cells, three.js culls whole cells of it.
+    this.terrain = chunkMesh(this.drawBudget, terrainMesh, { cell: 100 });
 
     // ---- features
     const river = buildRiver(this.ctx, this.mats);
@@ -170,7 +177,7 @@ export class World implements System {
     // V0-04: the barn is a sealed shell (no interior content) — block its footprint so the
     // player and the follow-camera can never end up inside it, as they did in vp1_09.
     WALLS.push([BARN_RECT.x0, BARN_RECT.x1, BARN_RECT.z0, BARN_RECT.z1]);
-    this.dressing = buildDressing(this.ctx, this.mats);
+    this.dressing = buildDressing(this.ctx, this.mats, this.drawBudget);
     this.scene.add(this.dressing.group);
     this.sky = buildSky(this.mats);
     this.scene.add(this.sky.group);
@@ -203,6 +210,10 @@ export class World implements System {
     if (nodress.length) {
       this.hideTokens = nodress;
       this.hideUntil = performance.now() + 8000;
+      // The chunk LOD re-asserts cell visibility every frame, so it must be told what the seam
+      // hides — otherwise the ?nodress A/B lever measures nothing for chunked categories.
+      this.drawBudget.suppress = (name) => this.matchesHide(name);
+      this.drawBudget.suppressDirty = true;
       this.applyDressingRemoval();
     }
     // D10 perf: bake world-matrices once, then stop re-composing the static forest every
@@ -222,6 +233,7 @@ export class World implements System {
     // IMPORTANT: totalDraws/byTopLevel are SCENE-TOTAL (every mesh with a material, regardless of
     // frustum). The REAL per-frame cost the rasteriser pays is `info.calls` after a render (the
     // renderer.info.render snapshot); a hidden/off-screen mesh counts here but costs nothing live.
+    (window as unknown as { __DRAW_BUDGET__?: () => unknown }).__DRAW_BUDGET__ = () => this.drawBudget.stats();
     (window as unknown as { __PERF_CENSUS__?: () => unknown }).__PERF_CENSUS__ = () => {
       const rows: Array<{ child: string; draws: number; tris: number; objects: number; instances: number }> = [];
       let tDraws = 0, tTris = 0, tObj = 0;
@@ -260,13 +272,19 @@ export class World implements System {
    *  prefix, or `*`). Setting `.visible = false` on a Group prunes its whole subtree from render.
    *  Re-run by update() for a few seconds so async ModelLibrary props are also caught. On-demand/
    *  transient only — never a per-frame cost once the deadline passes. */
+  /** Does a scene object name match a ?nodress token (exact, `<token>_…` / `<token>.…` prefix,
+   *  or `*`)? Shared by the object-hiding pass and the DrawBudget suppression predicate so both
+   *  agree on what the seam means. */
+  private matchesHide(name: string): boolean {
+    const tok = this.hideTokens;
+    return tok.some((t) => t === '*' || name === t || name.startsWith(t + '_') || name.startsWith(t + '.'));
+  }
+
   private applyDressingRemoval(): void {
     if (!this.hideTokens.length) return;
-    const tok = this.hideTokens;
-    const match = (name: string) => tok.some((t) => t === '*' || name === t || name.startsWith(t + '_') || name.startsWith(t + '.'));
     this.game.scene.traverse((o) => {
       const nm = o.name;
-      if (nm && match(nm)) o.visible = false;
+      if (nm && this.matchesHide(nm)) o.visible = false;
     });
   }
 
@@ -313,6 +331,9 @@ export class World implements System {
   update(dt: number, now: number): void {
     // keep the ?nodress seam applied while props stream in asynchronously (bounded, transient)
     if (this.hideTokens.length && performance.now() < this.hideUntil) this.applyDressingRemoval();
+    // DRAW BUDGET: three.js already frustum-culls the chunked cells for free; this is the
+    // distance half of the LOD (lean canopy/pine swap, far-cell suppression), ~300 cheap tests.
+    this.drawBudget.update(this.game.camera);
     // river scroll + sparkle (B8): ribbon drifts downstream, the patch's finer ripple layer
     // drifts at its own rate/angle, the sun-glint sheen slides — two layers + a moving specular.
     if (this.riverTex) {
