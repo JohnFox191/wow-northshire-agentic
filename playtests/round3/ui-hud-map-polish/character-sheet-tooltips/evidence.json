@@ -1,9 +1,9 @@
 {
-  "bundleMine": "index-Db4sel90.js",
+  "bundleMine": "index-YAv0xf1L.js",
   "bundleBaseline": "index-CTSyvrKV.js",
-  "url": "http://127.0.0.1:4701/?headless=1&nosave=1",
+  "url": "http://127.0.0.1:4761/?headless=1&nosave=1",
   "artifacts": {
-    "bundleMine": "index-Db4sel90.js",
+    "bundleMine": "index-YAv0xf1L.js",
     "bundleBaseline": "index-CTSyvrKV.js",
     "beforeSheetMarkup": "Northshire Volunteer Level 1 Warrior Damage 0 Kills 0 Health 100 / 100 Rage 0 / 100 Experience: 0 / 400 (0%) 400 XP to level 2 Abilities Charge Leap to an enemy up to 18 yards away and stun it for 1.5 sec. Requires 20 Ra",
     "beforeSocketCount": 0,
@@ -14,10 +14,10 @@
     "revivedDuringFight": false,
     "combatBeforeSheet": {
       "autoAttackAtBoot": true,
-      "targetedVia": "tab",
-      "damageDealt": 22,
+      "targetedVia": "click",
+      "damageDealt": 32,
       "kills": 0,
-      "rage": 14,
+      "rage": 21,
       "level": 1,
       "target": "Kobold Vermin"
     },
@@ -29,7 +29,7 @@
       "small_wooden_hammer",
       "tough_wolf_meat"
     ],
-    "sheetMarkup": "Character Information ✕ 1 Northshire Volunteer Level 1 Warrior Vitals Health 90 / 100 Rage 21 / 100 Combat Damage Dealt 33 Damage Taken 10 Kills 0 Critical Hits 0 Character Money 0 Slots in Bags 6 / 6 Experience 0 / 400 (0%) 400 XP to level 2 Head Neck Back B B Shirt Wrists Waist B B Legs Off Hand B = carried in your b",
+    "sheetMarkup": "Character Information ✕ 1 Northshire Volunteer Level 1 Warrior Vitals Health 86 / 100 Rage 33 / 100 Combat Damage Dealt 42 Damage Taken 14 Kills 0 Critical Hits 0 Character Money 0 Slots in Bags 6 / 6 Experience 0 / 400 (0%) 400 XP to level 2 Head Neck Back B B Shirt Wrists Waist B B Legs Off Hand B = carried in your b",
     "geometry": {
       "panel": {
         "l": 396,
@@ -71,29 +71,29 @@
       "vw": 1280,
       "vh": 720
     },
-    "walkedWithSheetOpen": 3.64,
+    "walkedWithSheetOpen": 4.15,
     "itemTip": "Militia Shortsword Uncommon · Main Hand Damage: 4.8 per second",
     "sellPriceTip": "Small Wooden Hammer Common · Item Stackable: 5 A kobold tool. Still has some use. Sell Price: 30 Copper",
     "questTip": "Tough Wolf Meat Common · Item Stackable: 20 The meat of a timber or young wolf. Eagan Peltskinner is hungry for it. Quest Item",
     "dollTip": "Militia Shortsword Uncommon · Main Hand Damage: 4.8 per second In Bags — not equipped",
     "emptySocketTip": "Head — Empty Socket Head Worn here Nothing Bag items that fit None A B tick means an item is carried in your bags, not worn.",
-    "statTip": "Health Current 86 Maximum 100 Missing 14",
+    "statTip": "Health Current 81 Maximum 100 Missing 19",
     "revivedBeforeAbilities": false,
-    "abilityTip": "Rend Key 4 8 Rage · 6 sec cooldown Wound the target, causing 3 damage every 1 sec for 5 sec.",
+    "abilityTip": "Rend Key 4 8 Rage · 6 sec cooldown Wound the target, causing 3 damage every 1 sec for 5 sec. Target too far",
     "aidCharges": 1,
-    "cooldownTip": "Bandage Key 5 12 sec cooldown · 2 charges Bandage your wounds for 30 health. Two uses before you must resupply. Cooldown: 11.3 sec Uses left: 1 of 2",
+    "cooldownTip": "Bandage Key 5 12 sec cooldown · 2 charges Bandage your wounds for 30 health. Two uses before you must resupply. Cooldown: 10.6 sec Uses left: 1 of 2",
     "tooltipRect": {
-      "l": 645,
-      "t": 209,
-      "r": 812,
-      "b": 303,
+      "l": 656,
+      "t": 257,
+      "r": 823,
+      "b": 351,
       "vw": 1280,
       "vh": 720
     },
     "unitTip": "Kobold Vermin Level 2 Humanoid · Defensive Health 100% Attack Kobold Vermin",
     "unitPos": {
-      "x": 629,
-      "y": 195,
+      "x": 640,
+      "y": 243,
       "inFront": true,
       "name": "Kobold Vermin",
       "alive": true
@@ -115,7 +115,7 @@
     {
       "name": "the page is running MY bundle",
       "state": "PASS",
-      "info": "index-Db4sel90.js"
+      "info": "index-YAv0xf1L.js"
     },
     {
       "name": "phase = play",
@@ -125,7 +125,7 @@
     {
       "name": "real damage dealt before the sheet opens (live numbers, not staged)",
       "state": "PASS",
-      "info": "{\"autoAttackAtBoot\":true,\"targetedVia\":\"tab\",\"damageDealt\":22,\"kills\":0,\"rage\":14,\"level\":1,\"target\":\"Kobold Vermin\"}"
+      "info": "{\"autoAttackAtBoot\":true,\"targetedVia\":\"click\",\"damageDealt\":32,\"kills\":0,\"rage\":21,\"level\":1,\"target\":\"Kobold Vermin\"}"
     },
     {
       "name": "gear + a sellable item + a quest item are really in the bag",
@@ -150,7 +150,7 @@
     {
       "name": "sheet prints real live state (hp line, level, damage dealt, curve XP, purse)",
       "state": "PASS",
-      "info": "Character Information ✕ 1 Northshire Volunteer Level 1 Warrior Vitals Health 90 / 100 Rage 21 / 100 Combat Damage Dealt 33 Damage Taken 10 Kills 0 Critical Hits 0 Character Money 0 Slots in Bags 6 / 6"
+      "info": "Character Information ✕ 1 Northshire Volunteer Level 1 Warrior Vitals Health 86 / 100 Rage 33 / 100 Combat Damage Dealt 42 Damage Taken 14 Kills 0 Critical Hits 0 Character Money 0 Slots in Bags 6 / 6"
     },
     {
       "name": "sheet overlaps NEITHER chat log NOR action bar NOR bag bar",
@@ -165,7 +165,7 @@
     {
       "name": "WASD still walks with the sheet open (non-modal, like Classic)",
       "state": "PASS",
-      "info": "3.64 m walked while the sheet stayed open"
+      "info": "4.15 m walked while the sheet stayed open"
     },
     {
       "name": "item tooltip names the looted item on a bag slot",
@@ -200,17 +200,17 @@
     {
       "name": "hovering a stat row tooltips real values",
       "state": "PASS",
-      "info": "Health Current 86 Maximum 100 Missing 14"
+      "info": "Health Current 81 Maximum 100 Missing 19"
     },
     {
       "name": "ability tooltip: name + hotkey + rage cost + the real description",
       "state": "PASS",
-      "info": "Rend Key 4 8 Rage · 6 sec cooldown Wound the target, causing 3 damage every 1 sec for 5 sec."
+      "info": "Rend Key 4 8 Rage · 6 sec cooldown Wound the target, causing 3 damage every 1 sec for 5 sec. Target too far"
     },
     {
       "name": "ability tooltip reads the LIVE cooldown seconds off CombatSystem",
       "state": "PASS",
-      "info": "Bandage Key 5 12 sec cooldown · 2 charges Bandage your wounds for 30 health. Two uses before you must resupply. Cooldown: 11.3 sec Uses left: 1 of 2"
+      "info": "Bandage Key 5 12 sec cooldown · 2 charges Bandage your wounds for 30 health. Two uses before you must resupply. Cooldown: 10.6 sec Uses left: 1 of 2"
     },
     {
       "name": "tooltip stays clamped inside 1280x720 (measured while visible)",
@@ -220,12 +220,12 @@
     {
       "name": "unit tooltip still names the creature (smoke contract) and adds live HP%",
       "state": "PASS",
-      "info": "Kobold Vermin Level 2 Humanoid · Defensive Health 100% Attack Kobold Vermin @{\"x\":629,\"y\":195,\"inFront\":true,\"name\":\"Kobold Vermin\",\"alive\":true}"
+      "info": "Kobold Vermin Level 2 Humanoid · Defensive Health 100% Attack Kobold Vermin @{\"x\":640,\"y\":243,\"inFront\":true,\"name\":\"Kobold Vermin\",\"alive\":true}"
     },
     {
       "name": "tooltip stays clamped inside 1280x720",
       "state": "PASS",
-      "info": "{\"l\":645,\"t\":209,\"r\":812,\"b\":303,\"vw\":1280,\"vh\":720}"
+      "info": "{\"l\":656,\"t\":257,\"r\":823,\"b\":351,\"vw\":1280,\"vh\":720}"
     },
     {
       "name": "typing c in the chat box does NOT toggle the sheet",
