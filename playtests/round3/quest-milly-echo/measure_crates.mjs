@@ -52,7 +52,14 @@ if (arg) {
     entryPoints: [path.join(ROOT, 'src/data/harvestCrates.ts')],
     bundle: true, platform: 'node', format: 'cjs', outfile: path.join(TMP, 'harvest.cjs'), logLevel: 'error',
   });
-  spots = require(path.join(TMP, 'harvest.cjs')).HARVEST_SPOTS.map((s) => ({ x: s.pos.x, z: s.pos.z, id: s.id }));
+  const H = require(path.join(TMP, 'harvest.cjs'));
+  // The flavour barrels are measured in the same pass: a barrel is scenery, but a barrel in the
+  // lane's bed or 1.5 m from a harvest crate is a readability defect of exactly the kind round 3 QA
+  // reported, so the harness has to see them. nn() below ignores them; `nearestBarrel` does not.
+  spots = [
+    ...H.HARVEST_SPOTS.map((s) => ({ x: s.pos.x, z: s.pos.z, id: s.id, kind: 'crate' })),
+    ...H.VINEYARD_BARRELS.map((p, i) => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), id: `barrel_${i + 1}`, kind: 'barrel' })),
+  ];
 }
 
 const rows = spots.map((s) => {
@@ -60,34 +67,50 @@ const rows = spots.map((s) => {
   const m = P.sample(frame, w.x, w.z);
   const canopy = P.inCanopy(frame, m);
   return {
-    id: s.id ?? `${(m.along / 8 + 2).toFixed(1)},${m.perp.toFixed(1)}`, ...w, ...m,
+    id: s.id ?? `${(m.along / 8 + 2).toFixed(1)},${m.perp.toFixed(1)}`, kind: s.kind ?? 'crate', ...w, ...m,
     idLabel: s.id, canopy,
+    // "beyond the fence" is NOT a defect here: the harvest apron (the strip between the trellis
+    // fence and the vineyard lane) is exactly where a farmer leaves crates for the cart, and it is
+    // the only ground in the vineyard where a 0.6 m crate is not read against a wall of leaves.
+    // What IS a defect is being in the lane's painted bed, in the canopy, on a slope, or by a
+    // scenery crate of the same plank skin.
+    beyond_fence: !m.insideFence,
     flags: [
       !m.walkable ? 'SLOPE-UNWALKABLE' : null,
       m.slope > 0.45 ? 'SLOPE-STEEP' : null,
       canopy ? 'IN-CANOPY' : null,
-      !m.insideFence ? 'OUTSIDE-FENCE' : null,
+      m.roadClear < 0 ? 'IN-LANE-BED' : null,
       m.dScenery < 2.5 ? 'CONFUSES-WITH-SCENERY-CRATE' : null,
       m.riverClear < 2 ? 'IN-RIVER' : null,
     ].filter(Boolean),
   };
 });
 
-// nearest-neighbour spacing: "never hunting for the next one" but not a stack
-for (let i = 0; i < rows.length; i++) {
+// nearest-neighbour spacing: "never hunting for the next one" but not a stack. Barrels are excluded
+// from nn (they are not nodes) but each crate records how far the nearest one is, because an
+// identical-toned prop a metre from the thing you are hunting for is how a crate stops being findable.
+const crates = rows.filter((r) => !r.kind || r.kind === 'crate');
+for (const r of crates) {
   let nn = Infinity;
-  for (let j = 0; j < rows.length; j++) {
-    if (i === j) continue;
-    nn = Math.min(nn, Math.hypot(rows[i].x - rows[j].x, rows[i].z - rows[j].z));
+  for (const o of crates) {
+    if (o === r) continue;
+    nn = Math.min(nn, Math.hypot(r.x - o.x, r.z - o.z));
   }
-  rows[i].nearestCrate = +nn.toFixed(2);
-  if (nn < 3) rows[i].flags.push('CRATES-TOO-CLOSE');
-  if (nn > 18) rows[i].flags.push('NEXT-CRATE-HARD-TO-FIND');
+  r.nearestCrate = +nn.toFixed(2);
+  if (nn < 3) r.flags.push('CRATES-TOO-CLOSE');
+  if (nn > 18) r.flags.push('NEXT-CRATE-HARD-TO-FIND');
+  let nb = Infinity;
+  for (const b of rows.filter((x) => x.kind === 'barrel')) nb = Math.min(nb, Math.hypot(r.x - b.x, r.z - b.z));
+  if (isFinite(nb)) {
+    r.nearestBarrel = +nb.toFixed(2);
+    if (nb < 3) r.flags.push('BARREL-CONFUSES-CRATE');
+  }
 }
 
 const fmt = (r) => `${String(r.idLabel ?? r.id).padEnd(9)} x=${String(r.x).padStart(6)} z=${String(r.z).padStart(6)} y=${String(r.y).padStart(5)} `
   + `slope=${String(r.slope).padStart(5)} along=${String(r.along).padStart(6)} perp=${String(r.perp).padStart(6)} `
-  + `dRow=${String(r.dRow).padStart(5)} dScenery=${String(r.dScenery).padStart(5)} nn=${String(r.nearestCrate).padStart(5)} `
+  + `dRow=${String(r.dRow).padStart(5)} dScenery=${String(r.dScenery).padStart(5)} roadClear=${String(r.roadClear).padStart(6)} nn=${String(r.nearestCrate ?? 'n/a').padStart(5)} bar=${String(r.nearestBarrel ?? 'n/a').padStart(5)} `
+  + `${r.beyond_fence ? '[apron] ' : '[in-block] '}`
   + `${r.flags.length ? '⚠ ' + r.flags.join(',') : 'ok'}`;
 
 console.log(`vineyard block: centre (${frame.vx.toFixed(2)}, ${frame.vz.toFixed(2)}) yaw ${(frame.yaw * 57.2958).toFixed(1)}° `
@@ -95,7 +118,11 @@ console.log(`vineyard block: centre (${frame.vx.toFixed(2)}, ${frame.vz.toFixed(
 console.log(`scenery crates (Vineyard.ts, look identical): ${frame.scenery.map((s) => `${s.x.toFixed(1)},${s.z.toFixed(1)}`).join(' | ')}`);
 for (const r of rows) console.log('  ' + fmt(r));
 const bad = rows.filter((r) => r.flags.length);
-console.log(`\n${rows.length} crates measured · ${rows.length - bad.length} clean · ${bad.length} with defects`);
+console.log(`\n${crates.length} harvest crates · ${crates.length - crates.filter((r) => r.flags.length).length} clean`
+  + ` · ${rows.length - crates.length} scenery barrels · ${(rows.length - crates.length) - rows.filter((r) => r.kind === 'barrel' && r.flags.length).length} clean`);
+if (bad.length) console.log('DEFECTS: ' + bad.map((r) => `${r.idLabel ?? r.id}[${r.flags.join('+')}]`).join('  '));
+// loud in CI: a harvest objective that is hard to read is a defect, not a warning
+process.exitCode = crates.length !== 8 || crates.some((r) => r.flags.length) ? 1 : 0;
 
 mkdirSync(OUT, { recursive: true });
 writeFileSync(path.join(OUT, 'crate_geometry.json'), JSON.stringify({
