@@ -69,7 +69,6 @@ async function settledWait(page, name, predicateFn, ceilingMs = 30000) {
   }
 }
 module.exports = { ...module.exports, settledWait };
-// CANARY-2026-12-06T0220: sentinel for the attribute-preserving-restorer investigation (Director data-call). This uncommitted line exists to be REVERTED; if you (human/agent) see it, the restorer struck again — capture stat first, per protocol. Delete once the actor is identified.
 
 // Row-shape guards (loot lane's self-caughts, Director routing 2026-12-06).
 // (i) A rate that embeds its own audit trail: a sampler passed an 8 s WINDOW
