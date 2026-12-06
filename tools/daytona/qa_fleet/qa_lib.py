@@ -564,6 +564,24 @@ class QaFleetPipeline(fleet.FleetPipeline):
 # ---------------------------------------------------------------------------
 # Row-level admissibility helper the sub-lanes use when they tabulate
 # ---------------------------------------------------------------------------
+def tip_distance(film_sha: str, lane_tip: str, repo: str = ".") -> dict:
+    """Rule 14 (records worker, 2026-12-06): an AFTER row filmed at a stale lane
+    tip certifies work that no longer exists. Every after-row carries the sha it
+    filmed, the lane tip AT FILMING TIME, and the src-commit distance between
+    them — a row three src-commits behind is not WRONG, it is DATED, and a dated
+    row without a date reads as current. The `-- src/` filter is load-bearing:
+    raw topology counts merge commits main already has; row claims are about
+    pixels, so distance is counted over src/ only. Read-only git."""
+    import subprocess
+    def n(rng: str) -> int:
+        r = subprocess.run(["git", "-C", repo, "rev-list", "--count", rng, "--", "src/"],
+                           capture_output=True, text=True)
+        return int(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip().isdigit() else -1
+    behind = n(f"{film_sha}..{lane_tip}")
+    return {"filmed": film_sha, "lane_tip": lane_tip, "src_commits_behind_tip": behind,
+            "freshness": "current" if behind == 0 else f"dated ({behind} src commits behind tip)"}
+
+
 def admissible(row: dict, require_artifacts: int = 0) -> bool:
     """A fleet row is only quotable if it served its own artifact.
 

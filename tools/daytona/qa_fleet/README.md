@@ -99,6 +99,16 @@ fixes stay with owners.
     reached nothing"). Superseded instruments should be re-filmed as executable artifacts
     (`records/_instrument_history/`, named driver commit + fixed build + one command):
     a lie that takes sixty seconds to re-run does not come back.
+14. **An AFTER row carries three cells, not one**: the sha it filmed, the lane tip
+    AT FILMING TIME, and the src-commit distance (`qa_lib.tip_distance`, one
+    `git rev-list --count A..B -- src/`). A row behind its tip is not wrong, it is
+    **dated**, and a dated row without a date reads as current — the records worker
+    found three of its ten legs silently certifying work three and nine src commits
+    stale. The `-- src/` filter is load-bearing: raw topology counts merge commits
+    main already has (camera lane: raw counts diverge, src distance is 0, the row
+    genuinely is current). My fps table survives this rule honestly (exact shas,
+    "at pin time" in the wave row) but two lane rows in it are now DATED — atmo 9
+    src behind, loot tip moved `58cec99`→`322ca15` — and the register says so.
 
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
