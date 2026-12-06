@@ -45,19 +45,36 @@ const HOLD = ([uuid, on, ms]) => new Promise((res) => {
   const mob = g.enemies.mobs.find((m) => m.id === uuid);
   if (!mob) return res({ err: 'no-mob' });
   const rigRoot = mob.rig && mob.rig.root;
-  let light = null;
+  let light = null, borrowed = false;
   g.scene.traverse((o) => {
     if (!o.isPointLight || !o.color || o.color.getHex() !== 0x9dff6a) return;
     let p = o.parent;
     while (p) { if (p === rigRoot) { light = o; return; } p = p.parent; }
   });
-  if (!light) return res({ err: 'this mob holds no pooled light' });
+  if (!light) {
+    // On the gated build a 60 m mob is deliberately not holding anything — that IS the change — so
+    // the comparison cannot use its own light. The pool is three interchangeable lights, so the
+    // measurement borrows one, parks it at the flame anchor of THIS mob's candle, and holds it; the
+    // game's own 500 ms reassignment takes it back on the next tick. Marked in the row, because a
+    // borrowed light is a different thing from an owned one and the reader is owed the difference.
+    const candle = rigRoot && mob.rig.candle;
+    if (!candle) return res({ err: 'no candle rig' });
+    const pool = [];
+    g.scene.traverse((o) => { if (o.isPointLight && o.color && o.color.getHex() === 0x9dff6a) pool.push(o); });
+    light = pool.find((l) => !l.visible) || pool[0];
+    if (!light) return res({ err: 'no pooled lights exist at all' });
+    const anchor = candle.userData.flameAnchor;
+    candle.add(light);
+    if (anchor) light.position.set(anchor[0], anchor[1], anchor[2]); else light.position.set(0, 1.12, 0.11);
+    borrowed = true;
+  }
   const t0 = performance.now();
   const tick = () => {
     light.visible = on;
     if (on) light.intensity = 2.6;
     if (performance.now() - t0 < ms) requestAnimationFrame(tick);
-    else res({ ok: true, heldForMs: Math.round(performance.now() - t0), intensity: +light.intensity.toFixed(2) });
+    else res({ ok: true, heldForMs: Math.round(performance.now() - t0), borrowed,
+      intensity: +light.intensity.toFixed(2) });
   };
   tick();
 });
