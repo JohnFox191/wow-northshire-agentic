@@ -72,10 +72,20 @@ def motion_line(beat: str, b: dict) -> str:
                 f"{g('start_level')}, xp {json.dumps(n.get('xp_after'))}); offer rows seen: "
                 f"{str(g('offer_rows'))[:90]!r}")
     if beat == "silhouette":
+        r = n.get("roster") or {}
+        if r.get("err"):
+            rc = f"roster census FAILED ({r.get('err')}) — no §4 distinguishability number from this take"
+        else:
+            nsub = len(r.get("subjects") or [])
+            rc = ("roster census (what §4 is actually about — distinguishability, not animation): "
+                  f"{nsub} rigs censused, {r.get('pairs_distinguishable')}/{r.get('pairs_checked')} "
+                  f"pairs distinguishable ({r.get('distinguishable_pct')}%), mounted gear children "
+                  f"total {r.get('gear_children_total')}; per-rig bbox-height spread "
+                  f"{r.get('bbox_height_spread_m') if r.get('bbox_height_spread_m') is not None else 'unmeasured'} m")
         return ("rear-view idle -> held-W walk -> Tab-target auto-attack: swing_happened="
                 f"{g('swing_happened')}, fighting samples {g('fighting_samples')}, damageDealt "
                 f"{g('damage_dealt_start')}->{g('damage_dealt_end')}, anim labels "
-                f"{json.dumps(n.get('anim_label_histogram'))}")
+                f"{json.dumps(n.get('anim_label_histogram'))}; " + rc)
     if beat == "water":
         meshes = n.get("water_mesh_found") or []
         return (f"locked-pose pans at the bridge and the falls ({'; '.join(p['label'] for p in n.get('pans', []))}); "
@@ -167,7 +177,17 @@ def verdict_inputs(beat: str, b: dict) -> dict:
         return {"swing_happened": n.get("swing_happened"), "fighting_samples": n.get("fighting_samples"),
                 "anim_histogram": n.get("anim_label_histogram"),
                 "rule": "read the SILHOUETTE off the frames (pauldrons/sword/shield); the motion only proves the "
-                        "idle/walk/swing states exist"}
+                        "idle/walk/swing states exist",
+                "roster_subjects": len(((n.get("roster") or {}).get("subjects")) or []),
+                "roster_pairs_checked": (n.get("roster") or {}).get("pairs_checked"),
+                "roster_pairs_distinguishable": (n.get("roster") or {}).get("pairs_distinguishable"),
+                "roster_distinguishable_pct": (n.get("roster") or {}).get("distinguishable_pct"),
+                "roster_gear_children_total": (n.get("roster") or {}).get("gear_children_total"),
+                "rule": "§4 is FIXED when a clear majority of rig pairs are distinguishable (bbox height "
+                        ">5% apart, or different mounted gear-name sets, or disjoint top-3 palettes) AND the "
+                        "gear layer that provides the distinction is actually mounted (gear_children_total > 0). "
+                        "swing_happened is not the claim: it could be true on a build where every humanoid is the "
+                        "same grey sack, which is the complaint."}
     if beat == "water":
         return {"palette_meshes": sorted(((n.get("palette_at_falls") or {}).get("meshes") or {}).keys()),
                 "water_mesh_found": n.get("water_mesh_found"),

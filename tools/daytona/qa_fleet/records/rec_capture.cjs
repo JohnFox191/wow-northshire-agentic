@@ -1056,6 +1056,103 @@ const INIT_PROBES = () => {
     } catch (e) { return { err: String(e).slice(0, 160) }; }
   };
 
+  /** §4 "mob/NPC silhouettes are indistinguishable" — measured, not implied. A census of every rig
+   *  the game is holding (the hero, every alive mob, every NPC) reads the things that actually make
+   *  two humanoids look different: world bbox height/width (a Box3 computed by hand from local
+   *  geometry corners through matrixWorld, because there is no global THREE to borrow a Box3 from),
+   *  mesh count, total vertexes, baked vertex-colour palette, and the NAMED gear children
+   *  CharacterGear mounts (gear_bandana, cloak, belt, weapon…). The verdict-relevant number is not
+   *  "the hero can swing" — it is how many subject PAIRS are distinguishable, and whether the gear
+   *  layer that would distinguish them exists at all. Fail-open by design: on a build with no gear
+   *  the census returns rows with zero gear children, which is the before-side finding.
+   */
+  window.__qaRoster = () => {
+    try {
+      const g = G();
+      const V = g.camera.position.constructor;
+      const lin2srgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
+      const hexOf = (col) => '#' + [col.r, col.g, col.b]
+        .map((c) => Math.round(Math.max(0, Math.min(1, lin2srgb(c))) * 255).toString(16).padStart(2, '0')).join('');
+      const GEAR_RE = /^gear_|hood|cowl|cloak|cape|belt|boot|glove|gauntlet|quiver|shield|sword|dagger|axe|staff|mace|hammer|robe|apron|hat|helmet/i;
+      const box = (root) => {                       // hand-rolled Box3 in world space
+        let min = null, max = null;
+        root.traverse((o) => {
+          if (!o.isMesh || !o.geometry) return;
+          const bb = o.geometry.boundingBox || (o.geometry.computeBoundingBox(), o.geometry.boundingBox);
+          if (!bb) return;
+          for (const ix of [0, 1]) for (const iy of [0, 1]) for (const iz of [0, 1]) {
+            const v = new V(ix ? bb.max.x : bb.min.x, iy ? bb.max.y : bb.min.y, iz ? bb.max.z : bb.min.z);
+            o.localToWorld(v);
+            if (!min) { min = { x: v.x, y: v.y, z: v.z }; max = { x: v.x, y: v.y, z: v.z }; }
+            min.x = Math.min(min.x, v.x); min.y = Math.min(min.y, v.y); min.z = Math.min(min.z, v.z);
+            max.x = Math.max(max.x, v.x); max.y = Math.max(max.y, v.y); max.z = Math.max(max.z, v.z);
+          }
+        });
+        return min ? { h: +(max.y - min.y).toFixed(2), w: +(Math.max(max.x - min.x, max.z - min.z)).toFixed(2),
+                       base_y: +min.y.toFixed(2) } : null;
+      };
+      const one = (label, root, extra) => {
+        if (!root) return null;
+        let meshes = 0, verts = 0; const gear = [], colors = {};
+        root.traverse((o) => {
+          if (o !== root && o.name && GEAR_RE.test(String(o.name)) && gear.indexOf(String(o.name)) < 0) gear.push(String(o.name));
+          if (!o.isMesh || !o.geometry) return;
+          meshes++;
+          const pa = o.geometry.attributes && o.geometry.attributes.position;
+          if (pa) verts += pa.count;
+          const ca = o.geometry.attributes && o.geometry.attributes.color;
+          if (ca && ca.count) {   // baked vertex colours: sample up to 240 vertexes per mesh
+            const n = Math.min(ca.count, 240);
+            for (let i = 0; i < n; i++) {
+              const r = ca.itemSize > 3 ? ca.array[i * ca.itemSize] : ca.array[i * 3];
+              const gg = ca.itemSize > 3 ? ca.array[i * ca.itemSize + 1] : ca.array[i * 3 + 1];
+              const bb = ca.itemSize > 3 ? ca.array[i * ca.itemSize + 2] : ca.array[i * ca.itemSize + 2];
+              const hx = '#' + [r, gg, bb].map((c) => Math.round(Math.max(0, Math.min(1, lin2srgb(c))) * 255).toString(16).padStart(2, '0')).join('');
+              colors[hx] = (colors[hx] || 0) + 1;
+            }
+          } else if (o.material && o.material.color) { colors[hexOf(o.material.color)] = (colors[hexOf(o.material.color)] || 0) + 1; }
+        });
+        const top = Object.keys(colors).sort((a, b) => colors[b] - colors[a]).slice(0, 6);
+        return Object.assign({ label, meshes, verts, gear_children: gear, gear_count: gear.length,
+          palette: top, distinct_colours: Object.keys(colors).length }, extra || {}, { bbox: box(root) });
+      };
+      const rows = [];
+      const hero = one('hero', (g.player && (g.player.object3d || g.player.mesh || g.player.root)) || null,
+        { kind: 'player' });
+      if (hero) rows.push(hero);
+      const mobs = (g.enemies && g.enemies.mobs) ? Array.from(g.enemies.mobs) : [];
+      const byKind = {};
+      for (const m of mobs) { if (!m.alive) continue; const k = m.kind || (m.def && m.def.kind) || 'mob'; if (byKind[k]) continue; byKind[k] = 1;
+        const r = one(k, m.object3d, { kind: k, name: m.name || null, level: m.level || null }); if (r) rows.push(r); }
+      const npcs = g.npcs ? (g.npcs.list || g.npcs.npcs || Array.from(g.npcs.items || [])) : [];
+      for (const q of npcs) {
+        const k = 'npc:' + (q.id || q.key || q.name || 'npc');
+        const r = one(k, q.object3d || q.root, { kind: 'npc', name: q.name || null }); if (r) rows.push(r);
+      }
+      // distinguishability: a pair is distinguishable if their heights differ by >5% OR their gear-name
+      // sets differ at all OR their top-3 palettes share no colour. That is the complaint, measured.
+      const pairs = [];
+      for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++) {
+        const a = rows[i], b = rows[j];
+        const dh = (a.bbox && b.bbox) ? Math.abs(a.bbox.h - b.bbox.h) / Math.max(0.01, Math.max(a.bbox.h, b.bbox.h)) : null;
+        const ga = a.gear_children.join('|'), gb = b.gear_children.join('|');
+        const pal = (a.palette || []).slice(0, 3), palb = (b.palette || []).slice(0, 3);
+        const shared = pal.filter((c) => palb.indexOf(c) >= 0).length;
+        pairs.push({ pair: a.label + ' vs ' + b.label, height_diff_pct: dh === null ? null : Math.round(dh * 100),
+          gear_differs: ga !== gb, shared_top_colours: shared,
+          distinguishable: !!(dh > 0.05 || ga !== gb || shared === 0) });
+      }
+      const dis = pairs.filter((p) => p.distinguishable).length;
+      const hs = rows.map((r) => (r.bbox ? r.bbox.h : null)).filter((v) => typeof v === 'number');
+      return { subjects: rows, pairs_checked: pairs.length, pairs_distinguishable: dis,
+        bbox_height_spread_m: hs.length > 1 ? +(Math.max.apply(null, hs) - Math.min.apply(null, hs)).toFixed(2) : null,
+        distinguishable_pct: pairs.length ? Math.round((dis / pairs.length) * 1000) / 10 : null,
+        gear_children_total: rows.reduce((s, r) => s + r.gear_count, 0),
+        pair_detail: pairs.slice(0, 28),
+        rule: 'a pair counts as distinguishable when bbox height differs >5%, OR the mounted gear-name sets differ, OR their top-3 colour palettes share nothing' };
+    } catch (e) { return { err: String(e).slice(0, 200) }; }
+  };
+
   /** interior census: pews/altar/sconces/lectern meshes + interior lights, by name or geometry. */
   window.__qaInterior = () => {
     try {
@@ -1161,6 +1258,7 @@ function makeDriver(page) {
   d.dialogue = () => call('__qaDialogue');
   d.loot = () => call('__qaLootWindow');
   d.lootTell = () => call('__qaLootTell');
+  d.roster = () => call('__qaRoster');
   d.interior = () => call('__qaInterior');
   d.pose = (x, z, fx, fz, pitch, dist) => call('__qaSetPose', x, z, fx, fz, pitch === undefined ? null : pitch, dist === undefined ? null : dist);
   d.cam = (yaw, pitch, dist) => call('__qaCamPose', yaw === undefined ? null : yaw, pitch === undefined ? null : pitch, dist === undefined ? null : dist);
@@ -1606,6 +1704,11 @@ BEAT_DEFS.silhouette = {
     // (1) IDLE: no input at all
     for (let i = 0; i < 5; i++) { await ctx.advance(3, 8000); await sample(); }
     marks.idle_end = ctx.rec.offset();
+    // §4's complaint is about SILHOUETTES, not about animation, so the beat censuses every rig the
+    // game is holding (the hero, one alive mob per kind, every NPC) for the features that would tell
+    // them apart: bbox height, mounted gear names, palette. "swing_happened" alone could be true on
+    // a build where every humanoid is the same grey sack, which is precisely the complaint.
+    const rosterIdle = await ctx.d.roster().catch(() => null);
     // (2) WALK away from camera (real held W), so the gait is on show from behind
     ctx.page.keyboard.down('KeyW');
     const t0 = Date.now();
@@ -1638,6 +1741,7 @@ BEAT_DEFS.silhouette = {
       marks: { start: 0, end: marks.swing_end, still: Math.min(marks.swing_end - 0.5, marks.walk_end + 2) },
       notes: {
         marks, anim_label_histogram: anims,
+        roster: rosterIdle && rosterIdle.err ? { err: rosterIdle.err, note: 'census threw' } : rosterIdle,
         target_before_swing: tgt0 && tgt0.target ? { id: tgt0.target.id, name: tgt0.target.name, hp: tgt0.target.hp } : null,
         fighting_samples: tr.filter((t) => t.fighting).length,
         damage_dealt_start: dmg0, damage_dealt_end: st1 && st1.stats ? st1.stats.damageDealt : null,
@@ -1946,8 +2050,9 @@ BEAT_DEFS.loot3 = {
     //      "You hit Kobold Vermin for 9", which a naive reader files as "loot clicks silently drop".
     const KILL_BUDGET_S = parseFloat(process.env.REC_KILL_BUDGET || '48') || 48;
     const k0 = Date.now();
-    let dead = false, last = null, lowW = false, rounds = 0;
-    const hpTrail = [];
+    let dead = false, last = null, lowW = false, rounds = 0, abandoned = null;
+    let lastClose = Date.now();
+    const hpTrail = [], abandonedTargets = [];
     const releaseW = async () => { if (lowW) { ctx.page.keyboard.up('KeyW'); lowW = false; } };
     for (rounds = 1; rounds <= 4 && !dead; rounds++) {
       const t0 = await ctx.d.state();
@@ -1961,18 +2066,31 @@ BEAT_DEFS.loot3 = {
         const st = await ctx.d.state();
         const m = await ctx.d.mobById(targetId);
         if (m && m.found) last = m;
+        let d = null;
         if (st && st.player && m && m.found) {
-          const d = Math.hypot(st.player.x - m.x, st.player.z - m.z);
+          d = Math.hypot(st.player.x - m.x, st.player.z - m.z);
           hpTrail.push({ off: +ctx.rec.offset().toFixed(1), hp: st.target ? st.target.hp : null, d: +d.toFixed(2) });
-          if (d > 3.4 && !lowW) { ctx.page.keyboard.down('KeyW'); lowW = true; }  // close only from out of range
-          else if (d <= 2.6 && lowW) await releaseW();                            // AutoInteractFollow owns the rest
+          // Face the target whenever it is not point-blank. W moves the hero where the CAMERA
+          // points, so an unaimed chase runs in whatever direction the last frame left — which is
+          // how the first fix ended up with a target at 83 m and hp 14, i.e. a nearly dead mob the
+          // hero was walking away from.
+          if (d > 3.4) await ctx.d.aim(m.x, m.z);
+          if (d > 6.0 && !lowW) { ctx.page.keyboard.down('KeyW'); lowW = true; }   // out of follow range: walk
+          else if (d <= 3.0 && lowW) await releaseW();                             // AutoInteractFollow owns the rest
+          // Charge is the game's own gap-closer (Combat.ts:583 accepts d in (AUTO_RANGE*0.8, 18]).
+          if (d > 4.2 && d <= 17) await ctx.page.keyboard.press('Digit1').catch(() => {});
+          else if (st.combat && st.combat.fighting === false && st.target) await ctx.page.keyboard.press('Digit1').catch(() => {});
+          if (d <= 9) lastClose = Date.now();
+          // A leashed/terrified mob that outruns the follow system (which stops at 30 m) is not a
+          // fight, it is a walk to the horizon: drop it and pick the nearest live mob instead.
+          if (d > 12 && Date.now() - lastClose > 4000) { abandoned = targetId; break; }
         }
         if (m && m.found && m.alive === false) { dead = true; break; }
-        if (m && m.found === false) break;                                       // vanished: next round re-picks
-        if (st && st.combat && st.combat.fighting === false && st.target) await ctx.page.keyboard.press('Digit1').catch(() => {});
+        if (m && m.found === false) { abandoned = targetId; break; }              // vanished: next round re-picks
         await ctx.advance(3, 6000);
       }
       await releaseW();
+      if (abandoned) { abandonedTargets.push({ target: abandoned, at_off: +(ctx.rec.offset() || 0).toFixed(1) }); abandoned = null; lastClose = Date.now(); }
     }
     await releaseW();
     const killAt = ctx.rec.offset();
@@ -1983,6 +2101,7 @@ BEAT_DEFS.loot3 = {
       via: 'real auto-attack/heroic-strike input (no gm.killAll)', target_id: targetId,
       died: !!dead, corpse_confirmed: corpseConfirmed, fights_rounds: rounds,
       kill_budget_s: KILL_BUDGET_S, wall_s: +((Date.now() - k0) / 1000).toFixed(1),
+      targets_dropped_as_unreachable: abandonedTargets,
       hp_trail_tail: hpTrail.slice(-20),
       damage_dealt_start: dmg0, damage_dealt_end: post && post.stats ? post.stats.damageDealt : null,
       real_damage_applied: !!(dmg0 != null && post && post.stats && post.stats.damageDealt > dmg0),
