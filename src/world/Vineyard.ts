@@ -22,6 +22,41 @@ import { barnPlankTexture, signBoardTexture } from './ProceduralTextures';
 import type { Mats } from './Mats';
 import type { Ctx } from './Ctx';
 import { groundHeight, riverDist, riverHalf, nearestRoadInfo } from './Terrain';
+import { ModelLibrary } from '../models/ModelLibrary';
+
+/**
+ * GARRICK'S HUT — the footprint of the shipped `garrick_shack.glb` at its site rotY (-PI/2, door
+ * facing WEST down the vineyard lane), in world metres, plus the 1.2 m margin the trellis guard
+ * uses. Both numbers are MEASURED, not guessed: `x` spans the glb's local -2.478..2.598 and `z`
+ * its -3.784..0.837 (playtests/round3/world-landmarks-forma/shack-swap/glb_hull.cjs reads them out
+ * of the .glb accessors), and rotY = -PI/2 maps a local point onto world (dz = +lx, dx = -lz) —
+ * which is how the same hull is documented in landmarks/Vineyards.ts. The rect below is therefore
+ * the hut's own plan, roof overhangs included: x 109.96..116.98, z 56.32..63.80.
+ *
+ * WHY A GUARD AT ALL: `shack_plinth.ts` (same directory) re-derives the real trellis math of this
+ * file and prints that ZERO posts/canopy cards fall inside this rect on today's ground — the rows
+ * stop ~4 m short of the site. So this is not a workaround for a visible overlap; it is the
+ * invariant that keeps it invisible: the rows ride the road chord (ROADS.vineyard's last leg), the
+ * hut sits on the chord's terminus, and any future move of either would otherwise start growing
+ * vines through the walls, which is exactly the class of defect the vineyards scan was written
+ * for. Skipping is free in all four loops: they already set `.count` from the index they filled.
+ */
+const SHACK_ROT = -Math.PI / 2;
+const SHACK_RECT = (() => {
+  const c = Math.cos(SHACK_ROT), s = Math.sin(SHACK_ROT);
+  const xs: number[] = [], zs: number[] = [];
+  for (const lx of [-2.478, 2.598]) for (const lz of [-3.784, 0.837]) {
+    xs.push(lx * c + lz * s); zs.push(-lx * s + lz * c);
+  }
+  const G = LANDMARKS.garrickShack;
+  return {
+    x0: G.x + Math.min(...xs) - 1.2, x1: G.x + Math.max(...xs) + 1.2,
+    z0: G.z + Math.min(...zs) - 1.2, z1: G.z + Math.max(...zs) + 1.2,
+  };
+})();
+/** true when a trellis element would stand in the hut's footprint (+1.2 m of wall breathing room) */
+const underShack = (x: number, z: number): boolean =>
+  x > SHACK_RECT.x0 && x < SHACK_RECT.x1 && z > SHACK_RECT.z0 && z < SHACK_RECT.z1;
 
 /** G-spec (NOTES_MINE_CAMPS §5 / VISUAL_MOTION_REFERENCES): 5 rows × 34 m, pitch 2.3 m,
  *  posts every ~1.4 m, rows PARALLEL to the vineyard road spline, view corridor to barn. */
@@ -129,6 +164,7 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
     for (let i = 0; i < NPOST; i++) {
       const along = -ROW_LEN / 2 + (i / (NPOST - 1)) * ROW_LEN;
       const [x, z, y] = at(r, along);
+      if (underShack(x, z)) continue;              // no post inside Garrick's walls (see SHACK_RECT)
       eu.set(0, yaw + (i % 3 - 1) * 0.04, 0);
       qt.setFromEuler(eu);
       m4.compose(new THREE.Vector3(x, y + 0.85, z), qt, new THREE.Vector3(1, 1, 1));
@@ -144,6 +180,7 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
       for (let sI = 0; sI < SEGS; sI++) {
         const [ax, az, ay] = at(r, -ROW_LEN / 2 + (sI / SEGS) * ROW_LEN);
         const [bx, bz, by] = at(r, -ROW_LEN / 2 + ((sI + 1) / SEGS) * ROW_LEN);
+        if (underShack(ax, az) || underShack(bx, bz)) continue;   // a wire must not cross the hut
         const dx = bx - ax, dy = by - ay, dz = bz - az;
         const len = Math.hypot(dx, dy, dz);
         const wg = new THREE.BoxGeometry(0.05, 0.05, len);
@@ -179,6 +216,7 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
       for (let i = 0; i < 40; i++) {
         const along = -ROW_LEN / 2 + (i / 39) * ROW_LEN;
         const [x, z, y] = at(r, along);
+        if (underShack(x, z)) continue;              // no canopy inside the hut's footprint
         const sc = 0.85 + Math.sin(i * 1.7 + r) * 0.18;
         ee.set(-0.12, yaw + Math.sin(i * 0.7) * 0.1, 0);
         qq.setFromEuler(ee);
@@ -202,6 +240,7 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
     let qi = 0;
     for (let r = 0; r < ROWS; r++) for (let i = 0; i < 12; i++) {
       const [x, z, y] = at(r, -ROW_LEN / 2 + (i / 11) * ROW_LEN + 0.7);
+      if (underShack(x, z)) continue;              // no bunch hanging through a wall
       ee.set(0, yaw + (i % 2) * 0.9, 0);
       qq.setFromEuler(ee);
       mm.compose(vv.set(x, y + 1.0, z), qq, new THREE.Vector3(1, 1, 1));
@@ -337,27 +376,60 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
   const fenceLines = [northA, northB, eastEnd, south, westEnd];
   for (const line of fenceLines) addFence(k, mats, line);
 
-  // ---- Garrick's shack
+  // ---- Garrick's shack — the SHIPPED FORMA HUT, on a cut stone terrace (was 40 plank kit boxes)
+  //
+  // WHY: `LANDMARKS.garrickShack` (112,60) is the terminus of ROADS.vineyard and the anchor every
+  // dependent reads — Deputy Willem's bounty ("Garrick Padfoot … was seen at a shack near the
+  // vineyards"), spawns.ts:40-41 (Garrick + his one linked thug), the two bounty pickets in
+  // content/wolvesDefias.ts, CampGlow.ts:36, footsteps.ts:86, AudioEngine.ts:383, Minimap.ts, and
+  // the G-relative Defias lookout pack in FormaProps.ts. Retiring the procedural camp HERE, rather
+  // than moving the anchor, is the only edit that moves nothing: the anchor, the road terminus and
+  // the objective point all stay exactly where the lore lane solved them.
+  //
+  // WHY A PLINTH: the site sits on the centreline of a bank that rises east at a measured 0.355 m
+  // per metre, and garrick_shack.glb carries its datum at the doorway with a FLAT floor — set down
+  // bare it buries 1.49 m at the back and stands 0.28 m proud at the door. That is why the
+  // vineyards scan (landmarks/Vineyards.ts, which is where this asset's other row lives) found
+  // ZERO admissible cells within 17 m of the anchor and left a note for the lane owner: "retire the
+  // procedural camp in Vineyard.ts — the hut then wants the anchor plus a terraced foundation".
+  // This is that foundation: garrick_shack_plinth.glb is a flat cut terrace 0.44 m over the site's
+  // natural ground, retaining-faced downhill, buried uphill, reached by a five-riser stone stair off
+  // the lane, with the DOORWAY left as a recess down to natural ground — because World.heightAt
+  // (World.ts:375-386) knows the abbey floors and the bridge decks ONLY, so a raised deck is
+  // invisible to characters, and Enemy.spawnMob gives Garrick home 112.41,60.9, INSIDE the hut's own
+  // plan. The recess is what keeps him standing on grass instead of inside solid stone.
+  // playtests/round3/world-landmarks-forma/shack-swap/shack_plinth.ts derives every number here.
   const sh = LANDMARKS.garrickShack;
   const sy = groundHeight(sh.x, sh.z);
-  // PERF: walls/roof keep the plank texture but share mats.plank with a folded tint
-  const SH_WOOD = 0x8b7448, SH_ROOF = 0x5d4529;
-  k.box(mats.plank, 5.6, 2.9, 4.8, { p: [sh.x, sy + 1.45, sh.z], r: [0, 0.35, 0.035] }, 1.4, tintLin(SH_WOOD));
-  k.box(mats.plank, 6.4, 0.24, 5.6, { p: [sh.x - 0.2, sy + 3.25, sh.z - 0.2], r: [0.12, 0.35, -0.14] }, 1.3, tintLin(SH_ROOF));
-  k.box(mats.plank, 6.4, 0.24, 5.6, { p: [sh.x + 0.5, sy + 3.5, sh.z + 0.4], r: [-0.3, 0.35, 0.1] }, 1.3, tintLin(SH_ROOF, 0.9));
-  for (let i = 0; i < 5; i++) k.box(mats.plank, 0.18, 3.0, 0.18, { p: [sh.x - 2.6 + i * 1.3, sy + 1.5, sh.z + 2.5], r: [0, 0.35, (i % 2 ? 1 : -1) * 0.05] }, 1, tintLin(SH_WOOD, 1.08));
-  k.flatBox(0x3a2a18, 1.3, 2.2, 0.14, { p: [sh.x + 1.3, sy + 1.1, sh.z + 2.4], r: [0, 0.35 + 0.5, 0] });
-  k.flatBox(0x14100a, 1.1, 0.9, 0.1, { p: [sh.x - 1.6, sy + 1.8, sh.z + 2.45], r: [0, 0.35, 0] });
-  // torn Stormwind banner nailed up, still flying the wrong way
+  /** terrace top over the site's natural ground — the hut's floor line (shack_plinth.ts §1-2) */
+  const SHACK_LIFT = 0.44;
+  const placeSiteProp = (file: string, y: number, tag: string): void => {
+    void ModelLibrary
+      .place(`/models/landmarks/vineyards/${file}.glb`, new THREE.Vector3(sh.x, y, sh.z), SHACK_ROT, 1, undefined, { merge: true })
+      .then((obj) => {
+        if (!obj) return;                       // a missing .glb resolves null: never a boot gate
+        obj.name = `forma-${tag}`;
+        obj.userData.landmark = { pack: 'vineyard-site', tag: `Garrick’s shack: ${tag} (LANDMARKS.garrickShack ${sh.x},${sh.z})`, minTier: 'minimal' };
+        g.add(obj);
+      });
+  };
+  placeSiteProp('garrick_shack_plinth', sy, 'cut stone terrace');
+  placeSiteProp('garrick_shack', sy + SHACK_LIFT, 'the hut itself, door open west down the lane');
+  // torn Stormwind banner nailed up, still flying the wrong way — re-homed to the door's south-west
+  // cheek: the old post stood at (sh.x+2.9, sh.z+1.0), which is now INSIDE the hut's hull.
   const torn = new THREE.Mesh(wavePlane(1.5, 1.9, 5, 4), mats.banner);
-  torn.position.set(sh.x + 2.9, sy + 2.2, sh.z + 1.0);
+  torn.position.set(sh.x - 2.6, sy + 2.2, sh.z - 1.5);
   torn.rotation.y = 1.2;
   ctx.registerBanner(torn, 0.16, 2.4);
   g.add(torn);
-  k.cylT(mats.plankDark, 'bark', 0.1, 0.12, 3.2, 5, { p: [sh.x + 2.9, sy + 1.6, sh.z + 1.0], r: [0, 0, 0.1] }, 1.1, 1);
-  // campfire, bedroll, crate-stool, and the Battered Chest
+  // the banner post moved with the hut (its old spot was on top of the new hull), so it too is posed
+  // off the ground under its own base rather than the anchor's sample
+  k.cylT(mats.plankDark, 'bark', 0.1, 0.12, 3.2, 5, { p: [sh.x - 2.6, groundHeight(sh.x - 2.6, sh.z - 1.5) + 1.6, sh.z - 1.5], r: [0, 0, 0.1] }, 1.1, 1);
+  // campfire, bedroll, crate-stool, and the Battered Chest — the camp's dressing stays exactly
+  // where it stood: all five props are on natural ground OUTSIDE the terrace footprint, and the
+  // fire's offset is load-bearing (CampGlow.ts:36 lights point+(-3.2,+3.4) — same offset here).
   const cf = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), mats.glowWarm);
-  cf.position.set(sh.x - 3.2, sy + 0.7, sh.z + 3.4);
+  cf.position.set(sh.x - 3.2, groundHeight(sh.x - 3.2, sh.z + 3.4) + 0.7, sh.z + 3.4);
   cf.rotation.x = -Math.PI / 2.6;
   ctx.registerFlicker(mats.glowWarm, 0.85, 0.25, 6.5);
   g.add(cf);
@@ -370,14 +442,19 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
     k.sphereT(mats.atlas, 'rock', 0.3, { p: [rx, groundHeight(rx, rz) + 0.13, rz], s: [1, 0.7, 1] }, 6, 4, 1.4, 0.9);
   }
   k.cylT(mats.hay, 'plaster', 0.34, 0.34, 1.7, 7, { p: [sh.x - 1.2, groundHeight(sh.x - 1.2, sh.z + 4.6) + 0.3, sh.z + 4.6], r: [0, 0.7, Math.PI / 2] }, 1.3, 0.9);
+  // the chest, moved 3 m in from the lane side of the doorway so it sits on the fire apron where a
+  // player walking up the lane finds it (the old spot was against the plank shack's south wall, which
+  // the Forma hut's terrace now covers). Because it moves, it takes the round-3 grounding rule with
+  // it: `sy` is the ground at the ANCHOR, and the apron it now stands on is 0.59 m lower, so posed on
+  // `sy` the chest would float over the very prop the bounty points at (same rule this block now
+  // applies to the fire ring and the bedroll).
   const chest = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.85, 0.9), lam('chest', { map: mats.plank.map ?? null, color: 0x7a5a33 }));
-  chest.position.set(sh.x + 0.6, sy + 0.42, sh.z + 4.2);
+  chest.position.set(sh.x - 2.05, groundHeight(sh.x - 2.05, sh.z + 2.35) + 0.42, sh.z + 2.35);
   chest.rotation.y = 0.8;
   chest.name = 'batteredChest';       // the quest handle — stays its own named mesh
   g.add(chest);
   // iron band: was a loose Mesh, now merged into the flat bucket (same place/size/tilt)
-  k.flatBox(0x63666a, 1.36, 0.14, 0.96, { p: [sh.x + 0.6, sy + 0.52, sh.z + 4.2], r: [0, 0.8, 0] });
-  // crooked signpost
+  k.flatBox(0x63666a, 1.36, 0.14, 0.96, { p: [sh.x - 2.05, groundHeight(sh.x - 2.05, sh.z + 2.35) + 0.52, sh.z + 2.35], r: [0, 0.8, 0] });
   // crooked signpost — V2-17: two posts, near-upright, board text fitted so it cannot
   // run off the edge, and the board is big enough to read at quest distance
   for (const s of [-1, 1]) k.cylT(mats.plankDark, 'bark', 0.1, 0.12, 2.5, 5, { p: [sh.x - 5.4 + s * 1.0, sy + 1.25, sh.z + 5.6], r: [0.03, 0, s * 0.05] }, 1.1, 1);
