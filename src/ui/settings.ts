@@ -180,19 +180,27 @@ function emitVolume(level: number, muted: boolean): void {
 }
 
 /**
- * Is anyone listening? The frozen bus exposes no listener count and this lane does not poke
- * at private maps, so the answer is MEASURED, not assumed: a subscriber exists iff the
- * engine's own master gain MOVED in response to the emit.
+ * Did the audio engine take the intent? Measured, never assumed — but measured DIRECTLY now.
  *
- * Why not "master equals the level I sent": the engine applies its own base
- * (`MASTER_BASE * level`), so equality under-reports by exactly that factor — measured on
- * the merged tree, fader 40 % produced master 0.360, and the old equality test kept the
- * label on "pending" while the slider was in fact driving the bus. A change detector cannot
- * be fooled by the scale factor, and it only ever claims "applied" after actually observing
- * one; a re-emit of the same value leaves the previous verdict alone, since nothing can move.
+ * The old test could only watch the master GAIN move, because the frozen bus exposes no listener
+ * count and this lane does not poke at private maps. A change detector is the right shape when the
+ * level is the only thing you can see, and it did prove a listener exists (the audio lane: 10/10 of
+ * this window's emits moved the gain). Its weakness is the no-op: re-emit the level the engine
+ * already holds, nothing moves, and the row falls back to whatever verdict was last true — which is
+ * how a WORKING control ended up labelled "audio bus pending" for a whole session.
+ *
+ * So: if the engine stores the level it was given, compare against that. `getLevels().master`
+ * equal to what I emitted is positive proof of application, and unlike gain-movement it cannot
+ * false-negative on a change that did not need to move anything. Gain-movement stays as the
+ * fallback for a build whose engine exposes no level read.
  */
 function volumeIsApplied(): boolean {
   if (!emitted) return false;
+  const lv = RT.audio?.getLevels?.().master;
+  if (typeof lv === 'number' && lv >= 0) {
+    if (Math.abs(lv - emitted.level) <= 0.005) return true;    // the engine holds exactly what I sent
+    appliedToEngine = false;                                   // and if it holds something else, say so
+  }
   const g = RT.audio?.debugState?.().gains?.master;
   if (typeof g !== 'number' || g < 0) return appliedToEngine;
   if (emitted.beforeMaster === null) return appliedToEngine;
@@ -393,7 +401,7 @@ function buildAudio(body: HTMLElement): HTMLElement {
   muteBtn.addEventListener('click', () => { refreshMute(); refresh(); });
 
   const vrow = el('div', 'esc-opt', p);
-  volLabel = el('div', 'esc-opt-l', vrow, 'Master Volume (audio bus pending)');
+  volLabel = el('div', 'esc-opt-l', vrow, 'Master Volume');
   volInput = el('input', 'esc-range', vrow) as HTMLInputElement;
   volInput.type = 'range';
   volInput.min = '0';
@@ -403,13 +411,17 @@ function buildAudio(body: HTMLElement): HTMLElement {
   volInput.dataset.vol = 'master';
   audioEls.volVal = el('span', 'esc-v', vrow, '—');
   volInput.addEventListener('input', () => {
-    emitVolume(currentLevel(), audioMuted());                 // the sanctioned escape-hatch row
+    // The player's literal intent, read off the slider. NOT currentLevel(): that defers to the
+    // engine whenever the slider is not the focused element, and a pointer drag does not reliably
+    // focus a range input — deferring mid-drag would discard the gesture the player just made.
+    emitVolume(clamp(parseFloat(volInput!.value) / 100, 0, 1), audioMuted());
     refreshAudio();
   });
   el('div', 'esc-note', p, 'Mute Sound drives the real engine (AudioEngine.toggleMute). The '
-    + 'slider puts { level, muted } on the ui.volume bus; the row below reports whether an '
-    + 'audio listener actually answered it (measured: the engine master gain moving in '
-    + 'response, not a name match).');
+    + 'slider puts { level, muted } on the ui.volume bus; the row below reports whether the '
+    + 'engine took it (measured: the level it now holds, gain movement as fallback — not a name '
+    + 'match). This fader and the audio chip are the same number: both read and write the '
+    + 'engine\'s master level, and this one re-reads it every time it is refreshed.');
 
   el('div', 'esc-sec', p, 'Audio engine (read back live)');
   const live = el('div', 'esc-live-a', p);
@@ -483,7 +495,19 @@ function buildGraphics(body: HTMLElement): HTMLElement {
 
 /** The window's current volume intent, in 0..1 (seeded from the engine's own master gain). */
 function currentLevel(): number {
+  if (volInput && document.activeElement === volInput) return clamp(parseFloat(volInput.value) / 100, 0, 1);
+  // Not being dragged: the engine is the authority, and the authority is `levels.master`, not the
+  // scaled gain. Reading the gain here would emit 0.9x of what the player sees on the fader.
+  const lv = RT.audio?.getLevels?.().master;
+  if (typeof lv === 'number' && lv >= 0 && volInput) {
+    const pct = Math.round(lv * 100);
+    if (parseFloat(volInput.value) / 100 !== lv) volInput.value = String(pct);
+    return lv;
+  }
   if (volInput) return clamp(parseFloat(volInput.value) / 100, 0, 1);
+  // Last resort, and knowingly imprecise: a build with no slider AND no getLevels() only exposes
+  // the scaled gain, so this returns a gain where a level is wanted (0.9x low). Both are gone on
+  // the shipped tree; it stays so the page is inert rather than wrong-loud on an engine-less boot.
   const g = RT.audio?.debugState?.().gains;
   return g && g.master >= 0 ? g.master : 1;
 }
@@ -537,13 +561,28 @@ function refreshAudio(): void {
     : appliedToEngine ? 'applied by the audio engine'
       : 'no listener applied it';
   if (volLabel) {
-    volLabel.textContent = appliedToEngine ? 'Master Volume' : 'Master Volume (audio bus pending)';
-    volLabel.classList.toggle('esc-warn', !appliedToEngine);
+    // The label is not where a verdict belongs, and before the first emit it had no verdict to
+    // print — yet it read "audio bus pending", which advertised a defect that does not exist
+    // (the audio lane: 10/10 of this window's emits moved the master gain). The two `ui.volume`
+    // live rows above already carry the measurement; the label only accuses the ENGINE when an
+    // emit actually went un-applied, which is a claim this function can see.
+    const unapplied = !!emitted && !appliedToEngine;
+    volLabel.textContent = unapplied ? 'Master Volume (engine did not apply it)' : 'Master Volume';
+    volLabel.classList.toggle('esc-warn', unapplied);
   }
   if (volInput && audioEls.volVal) {
-    // seed from what the engine really holds until the player moves it, then echo the player
-    if (document.activeElement !== volInput && !emitted && g && g.master >= 0) {
-      volInput.value = String(Math.round(g.master * 100));
+    // Seed from the engine's LEVEL, never its GAIN. `gains.master` is `MASTER_BASE (0.9) * level`
+    // (src/audio/AudioEngine.ts:126), so the previous seed printed the player's 85 % as "77" and
+    // 75 % as "67" — measured by the audio lane in tools/audio_two_surface.cjs, which reads the
+    // authoritative `levels.master` and therefore disagreed with this slider by exactly 0.9x.
+    // getLevels() is the same read the audio lane's own chip uses (src/audio/AudioOptions.ts:66
+    // and its `value !== pct` guard at :126, copied here because it is what lets a re-read coexist
+    // with a drag in progress). The old `!emitted` latch is gone: it froze this window at the last
+    // value the player touched HERE, which is how a level change made from the chip stayed invisible.
+    const lv = RT.audio?.getLevels?.().master;
+    if (document.activeElement !== volInput && typeof lv === 'number' && lv >= 0) {
+      const pct = String(Math.round(lv * 100));
+      if (volInput.value !== pct) volInput.value = pct;
     }
     audioEls.volVal.textContent = `${volInput.value}%`;
   }
