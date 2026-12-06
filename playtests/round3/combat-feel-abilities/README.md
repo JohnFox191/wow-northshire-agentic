@@ -238,3 +238,50 @@ same click path working on its own artifact (click lands on `CANVAS#game`, `Comb
 corpse, `Loot.openLoot` fires, window opens) and it recorded the trio failing 2/2 on one port and
 passing on another with byte-identical served files. My reading, stated as mine: pointer-pick flake
 under host load, and I am not claiming a fix or an attribution beyond what the read-backs show.
+
+## Phantom light closed: the level-up PointLight is hidden at rest (`de4d18c`, branch `vfx-phantom-light`)
+
+The loot lane's Abbey-pose light census found `LevelUpFx`'s `PointLight(questGold, 0, 26, 1.7)` sitting
+VISIBLE at intensity 0 in every pose on both arms: it lights nothing and still joins every material's
+light loop, because three.js compiles on visibility, not brightness. Fix is four lines — invisible at
+construction, visible only inside the `LIGHT` pulse window, hidden by the same pass that fades the
+pillar, hidden by `clear()` — plus rewriting the two comments that defended the old shape.
+
+Measured pair, one variable, **served bundle name asserted out of each arm's own HTML before any
+reading** (the two arms are different trees: `index-NJOHoQDV.js` vs `index-DfYiL734.js`, and a
+source grep of `this.light.visible = false` returns 0 in the baseline tree and 4 in the fix tree):
+
+| Abbey plaza (`teleport(0,22)`, `aimAt(0,-2)`, `?tier=full` so `lowFx` is false and the light is mounted at all) | baseline `ea8538e` | fix `de4d18c` |
+|---|---|---|
+| visible lights at rest | 7 | **6** |
+| gold phantom at rest | **1** | **0** |
+| visible lights during a triggered `levelup` | 7 | 7 |
+| gold phantom during the burst | 1 (intensity peak 18.83) | 1 (**intensity peak 18.83**) |
+| programs at rest → first burst | 33 → 35 (+2) | 33 → **54** (+21) |
+| second burst, same page | +0 programs, worst frame 346 ms | **+0 programs**, worst frame 408 ms |
+| visible lights after the burst expires | 7 (back in the loop for good) | **6 and stays** |
+| boot | `ready=true` | `ready=true std 0.134189 errors []` |
+| smoke | (lane rows) | **91 of 91 admissible** (pre-rebase artifact), **90 of 91** (rebased artifact) — 0 console errors in both |
+
+So the census row is exactly what was asked (1 → 0 at rest, 1 during a real burst triggered through the
+`levelup` bus event, the light's own peak intensity unchanged), and the cost the original comment was
+afraid of is real but **paid once**: the first burst compiles 21 programs here, the second compiles
+none and its worst frame is within noise of baseline's. On this box those 21 compiles land as one
+long frame (2.7 s of SwiftShader); the reasonable inference is ms-scale on a real GPU, and I label
+that inference as an inference.
+
+Two honesty notes. (1) Draw calls are not a usable discriminator on this instrument: at the same pose
+I read 577, 607, 611, 618, 623 and 808 across runs of both builds, so the acceptance is the census
+read, not a draw-call claim — lights are uniforms, they never add draw calls anyway. (2) My first
+"pair" was invalid and I caught it after the fact: I had two `http.server`s pointed at the **same
+`dist` directory**, so when the fix rebuild replaced it, the "baseline" arm was silently serving the
+fixed bundle and both arms produced identical numbers. That is why every driver in this section prints
+`servedBundle` read from the served HTML. Screenshot pair committed
+(`levelup_rest_*` / `levelup_burst_*`); the burst frames are at different animation phases because
+frames land at different sim times on this box, so they prove the burst still fires, not pixel
+identity — the identity claim lives in the intensity and light-count readbacks.
+
+The one row the rebased run failed, `no sight-aggro mob stands within a same-kind neighbour sight +
+melee radius (P1 spacing)`, is spawn-dependent and unrelated to a light: it is the same row that failed
+one of my two `feel-tick-fix` runs earlier tonight (which passed 90/91 on the other), and it passes on
+this artifact in the pre-rebase run.
