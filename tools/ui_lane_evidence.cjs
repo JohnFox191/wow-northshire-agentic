@@ -185,6 +185,12 @@ async function assertFreePort(port) {
     check('Escape closes the options menu (1st)', await until(page, () => document.getElementById('esc-menu').classList.contains('hidden'), 6000));
     await page.keyboard.press('Escape');
     check('Escape reopens the options menu', await until(page, () => !document.getElementById('esc-menu').classList.contains('hidden'), 6000));
+    // Copy honesty, measured: a control may not promise something the game cannot do. The
+    // Options footer used to read "Quit to Game" while its handler only closed the window,
+    // and there is no login phase to quit back to.
+    const footBtns = await page.evaluate(() => [...document.querySelectorAll('#esc-menu .esc-foot button')].map((b) => b.textContent.trim()));
+    check('no Options button promises an action the game cannot perform',
+      footBtns.length > 0 && !footBtns.some((t) => /quit|exit|logout/i.test(t)), footBtns.join(' | '));
     await page.keyboard.press('Escape');
     check('Escape closes the options menu (2nd)', await until(page, () => document.getElementById('esc-menu').classList.contains('hidden'), 6000));
     check('mute button still id-addressable', await page.evaluate(() => !!document.getElementById('menu-mute')));

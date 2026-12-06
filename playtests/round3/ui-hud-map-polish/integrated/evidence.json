@@ -1,8 +1,8 @@
 {
-  "bundle": "index-u9RIGcwC.js",
-  "url": "http://127.0.0.1:4675/?headless=1&nosave=1",
-  "host_loadavg": "100.47 110.19 112.03",
-  "stamped_utc": "2026-12-06T00:05:47.258Z",
+  "bundle": "index-DVbXP9eM.js",
+  "url": "http://127.0.0.1:4693/?headless=1&nosave=1",
+  "host_loadavg": "85.68 97.94 106.49",
+  "stamped_utc": "2026-12-06T00:17:06.396Z",
   "note": "OPS rule: every number here is stamped with the host load it was measured under (load-stamped numbers are quotable, unlabeled ones are not)",
   "results": [
     {
@@ -13,7 +13,7 @@
     {
       "name": "page runs MY bundle",
       "state": "PASS",
-      "info": "index-u9RIGcwC.js"
+      "info": "index-DVbXP9eM.js"
     },
     {
       "name": "phase = play",
@@ -69,6 +69,11 @@
       "name": "Escape reopens the options menu",
       "state": "PASS",
       "info": ""
+    },
+    {
+      "name": "no Options button promises an action the game cannot perform",
+      "state": "PASS",
+      "info": "Okay"
     },
     {
       "name": "Escape closes the options menu (2nd)",

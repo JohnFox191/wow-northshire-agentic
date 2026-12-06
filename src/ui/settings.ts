@@ -20,7 +20,8 @@
  *     "the menu must never trap movement keys" was really protecting (no hero steering blind).
  *
  * ROUND 3 (written by this file's owner). The greybox body is now a three-page Options
- * window — Controls · Audio · Graphics — with a title-bar ✕ and a Quit to Game button.
+ * window — Controls · Audio · Graphics — with a title-bar ✕ and an Okay button (see the note
+ * at the footer: it used to be labelled "Quit to Game" while doing nothing of the kind).
  * Two decisions are deliberate and reported, not accidental:
  *   1. `#esc-menu` ALSO carries the `panel` class, so Input.ts's modal guard swallows
  *      WASD/arrows/Space while the window is open (Classic freezes movement behind the
@@ -627,8 +628,13 @@ export function installSettingsMenu(game: Game): void {
   pageEls.graphics = buildGraphics(body);
 
   const foot = el('div', 'esc-foot', panel);
-  const quit = el('button', 'stone-btn clickable esc-quit', foot, 'Quit to Game');
-  quit.addEventListener('click', () => toggleSettingsMenu(false));
+  // Named after what it DOES. It used to read "Quit to Game" while its handler was only
+  // toggleSettingsMenu(false) — a player pressing it would expect their session to end and
+  // nothing would happen. There is no login phase to quit back to, and every control in this
+  // window is already applied live, so the honest label is Classic's own: Okay closes the
+  // Options panel. (The smoke contract never touches this button; it clicks #menu-mute.)
+  const ok = el('button', 'stone-btn clickable esc-quit', foot, 'Okay');
+  ok.addEventListener('click', () => toggleSettingsMenu(false));
   el('div', 'esc-hint', foot, 'Esc closes · movement is frozen while open');
 
   showPage('audio');                                          // smoke contract opens on the mute toggle
