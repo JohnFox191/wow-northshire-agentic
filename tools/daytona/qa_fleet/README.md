@@ -112,6 +112,9 @@ fixes stay with owners.
     read, never measured. The measured triple is art 3 / atmo 9 / camera 0,
     camera raw also 0, merge-base = tip = fully merged. Unmeasured numbers
     reproduce through discussion faster than measured ones.)
+    My fps table survives this rule honestly (exact shas, "at pin time" in the wave
+    row) but two lane rows in it are now DATED — atmo 9 src behind, loot tip moved
+    `58cec99`→`322ca15` — and the register says so.
 15. **A row that asserts an outcome must prove its premise existed — and a row
     whose premise failed is INCONCLUSIVE (harness), never NOT FIXED and never a
     silent pass.** The records worker's §1 beat clicked a LIVING mob for years
@@ -135,9 +138,20 @@ fixes stay with owners.
     attributes its own ledger rows. The fps-instrument recovery — runner died
     mid-poll, both sandboxes and scenarios intact, no recreate needed — is the
     template. Wave runners themselves run as MANAGED background jobs, staged
-    (≈4 tars/stage), preflighted per stage. My fps table survives this rule honestly (exact shas,
-    "at pin time" in the wave row) but two lane rows in it are now DATED — atmo 9
-    src behind, loot tip moved `58cec99`→`322ca15` — and the register says so.
+    (≈4 tars/stage), preflighted per stage.
+
+17. **A lane head must survive the reader's scan before it reaches the reader's
+    eyes** (Director ruling, 2026-12-06): his merge protocol runs
+    `git grep -lE '^(<<<<<<<|>>>>>>>|=======$)'` over tracked `src/` + `tools/`
+    as a step BEFORE tsc, and a head carrying markers is returned UNREAD. My
+    ordered-before-staging scan (rule 7) is the producer-side twin. No CI
+    framework this round — the gate surface is tsc+build+smoke+claims+marker-scan,
+    and "a CI service would be another unverified claim about checking"; a
+    `tools/merge_gate.cjs` is earned by two more marker recurrences, not
+    speculatively. This lane ran the Director's exact check on its pushed head
+    immediately: clean in src/+tools/, clean in docs/playtests, and zero bare
+    `=======` lines in tracked markdown (the pattern's one false-positive
+    hazard, pre-cleared rather than discovered).
 
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
