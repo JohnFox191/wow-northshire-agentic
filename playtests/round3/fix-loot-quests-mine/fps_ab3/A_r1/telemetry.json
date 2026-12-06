@@ -1,0 +1,5 @@
+{
+  "scenario": "perf_adaptive",
+  "ok": false,
+  "error": "page.waitForTimeout: Target page, context or browser has been closed\n    at /root/orca/workspaces/wow-northshire-agentic/fix-loot-quests-mine/tools/daytona/scenarios/perf_adaptive.cjs:245:16"
+}

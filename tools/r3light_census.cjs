@@ -25,7 +25,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { launchBrowser, webglProbe } = require('./lib/browser.cjs');
+const { launchBrowser, webglProbe, shot } = require('./lib/browser.cjs');
 
 const args = {};
 for (let i = 2; i < process.argv.length; i++) {
@@ -113,6 +113,38 @@ const CENSUS = () => {
   };
 };
 
+/**
+ * A window sampler that keeps running while the DRIVER does something: started, then read later.
+ * The footprint gate trades a steady per-pixel cost for a ONE-TIME material recompile when the hero
+ * crosses the boundary, and a held-pose median is exactly the statistic that hides a spike. So the
+ * crossing gets its own continuous delta series, with max and the count of frames over 500 ms and
+ * over 1000 ms reported, because SwiftShader compiles shaders on the CPU and a recompile shows up as
+ * one ugly hitch rather than as a lower average.
+ */
+const SAMPLER_START = (ms) => {
+  window.__fr = [];
+  window.__frStats = null;
+  let last = performance.now();
+  const t0 = last;
+  const tick = (t) => {
+    window.__fr.push(+(t - last).toFixed(1)); last = t;
+    if (t - t0 < ms) requestAnimationFrame(tick);
+    else {
+      const s = window.__fr.slice(2).sort((a, b) => a - b);
+      window.__frStats = {
+        frames: s.length,
+        median_ms: +s[Math.floor(s.length / 2)].toFixed(1),
+        p95_ms: +(s[Math.floor(s.length * 0.95)] || s[s.length - 1]).toFixed(1),
+        max_ms: s[s.length - 1],
+        over_500ms: s.filter((v) => v > 500).length,
+        over_1000ms: s.filter((v) => v > 1000).length,
+      };
+    }
+  };
+  requestAnimationFrame(tick);
+  return 'sampling';
+};
+
 /** rAF-delta frame times over a window, with the pose held (no input, camera settled) */
 const FRAMES = (ms) => new Promise((res) => {
   const out = [];
@@ -180,6 +212,78 @@ const FRAMES = (ms) => new Promise((res) => {
       if (name === 'abbey_again') row.crossMs = Date.now() - crossT0;
     }
 
+    // ── churn: how often does a pooled light change hands or state while the player stands in a
+    // kobold camp? A gate that flips twice a second is a strobe, and a strobe is worse than the
+    // cost it saves, so the count is measured before anyone is allowed to trust the radius. Holder
+    // identity is the object the light is parented to (the candle on that mob's rig), so a swap of
+    // holders counts even when the visible COUNT does not change.
+    await page.evaluate(([mouth]) => {
+      window.__WOW_DEBUG__.teleport(mouth[0] + 2.5, mouth[1] + 6, { face: [mouth[0], mouth[1] - 20], seat: true });
+    }, [MINE_MOUTH]);
+    await sleep(2500);
+    const churn = await page.evaluate((ms) => new Promise((res) => {
+      const samples = [];
+      const grab = () => {
+        const g = window.__game;
+        const lights = [];
+        g.scene.traverse((o) => { if (o.isPointLight && o.color && o.color.getHex() === 0x9dff6a) lights.push(o); });
+        samples.push({
+          t: Date.now(),
+          visible: lights.filter((l) => l.visible).length,
+          holders: lights.filter((l) => l.visible).map((l) => (l.parent ? l.parent.uuid.slice(0, 8) : 'none')).sort().join(','),
+        });
+      };
+      grab();
+      const iv = setInterval(grab, 100);
+      setTimeout(() => {
+        clearInterval(iv);
+        const v = samples.map((x) => x.visible), h = samples.map((x) => x.holders);
+        res({
+          samples: samples.length, windowMs: Date.now() - samples[0].t,
+          visibleMin: Math.min(...v), visibleMax: Math.max(...v),
+          visibleChanges: v.filter((x, i) => i && x !== v[i - 1]).length,
+          holderChanges: h.filter((x, i) => i && x !== h[i - 1]).length,
+          perSecond: +((v.filter((x, i) => i && x !== v[i - 1]).length + h.filter((x, i) => i && x !== h[i - 1]).length) /
+            ((Date.now() - samples[0].t) / 1000)).toFixed(2),
+        });
+      }, ms);
+    }), 8000);
+    rows.push({ pose: 'churn_kobold_camp', ...churn, loadAtRow: load() });
+    log(`  churn 8s       candle visible ${churn.visibleMin}-${churn.visibleMax} · visible flips ${churn.visibleChanges}` +
+      ` · holder swaps ${churn.holderChanges} · ${(churn.perSecond).toFixed(2)}/s · load=${churn.loadAtRow}`);
+
+    // the screenshot the reviewer asked for: a mob in the near field has to still be LIT
+    await shot(page, path.dirname(OUT), `candles_${LABEL}`);
+
+    // ── the crossing itself: the gate's one honest cost, measured as a spike, not an average ──
+    // The hero is parked at the Abbey (lights off on a gated build), the sampler is running, and the
+    // hero is put into the mine yard mid-window. A teleport rather than a walk is deliberate here:
+    // the gate decision is a distance test, so the crossing event is identical either way, and the
+    // WALK that a player actually makes is what tools/r3mine_walk.cjs already proves works.
+    await page.evaluate(([spawn, face]) => {
+      window.__WOW_DEBUG__.teleport(spawn[0], spawn[1], { face, seat: true });
+    }, [SPAWN, ABBEY_FACE]);
+    await sleep(3500);
+    const beforeCross = await page.evaluate(CENSUS);
+    await page.evaluate(SAMPLER_START, 9000);
+    await sleep(2500);
+    const tFlip0 = Date.now();
+    await page.evaluate(([mouth]) => {
+      window.__WOW_DEBUG__.teleport(mouth[0] + 2.5, mouth[1] + 6, { face: [mouth[0], mouth[1] - 20], seat: true });
+    }, [MINE_MOUTH]);
+    await sleep(7000);
+    const crossStats = await page.evaluate(() => window.__frStats);
+    const afterCross = await page.evaluate(CENSUS);
+    const cross = {
+      pose: 'crossing_abbey_to_yard',
+      lanternsBefore: beforeCross.mineLanternsVisible, lanternsAfter: afterCross.mineLanternsVisible,
+      teleportedAtMsIntoWindow: 2500, flipWallMs: Date.now() - tFlip0,
+      ...crossStats, mpix: afterCross.mpix, draws: afterCross.draws, loadAtRow: load(),
+    };
+    rows.push(cross);
+    log(`  crossing     lanterns ${cross.lanternsBefore} -> ${cross.lanternsAfter} · median ${cross.median_ms} ms` +
+      ` · max ${cross.max_ms} ms · >500 ms ${cross.over_500ms} · >1000 ms ${cross.over_1000ms} · load=${cross.loadAtRow}`);
+
     const first = rows[0], back = rows[3];
     const verdict = {
       mineLanternsVisibleAtAbbey_first: first.mineLanternsVisible,
@@ -190,7 +294,12 @@ const FRAMES = (ms) => new Promise((res) => {
       gateTurnsThemOffAtTheAbbey: (back.mineLanternsVisible || 0) === 0,
       // context, not a verdict: the enemy candle pool is main's own cost (Enemy.ts:78) and every
       // arm here carries the same number of them, so it cannot explain a between-arm difference
-      candlePoolVisible: rows.map((r) => r.candlePoolLightsVisible),
+      candlePoolVisible: rows.filter((r) => r.candlePoolLightsVisible !== undefined).map((r) => r.candlePoolLightsVisible),
+      crossing: cross.median_ms === undefined ? null : {
+        lanterns: [cross.lanternsBefore, cross.lanternsAfter],
+        medianMs: cross.median_ms, maxMs: cross.max_ms,
+        framesOver500ms: cross.over_500ms, framesOver1000ms: cross.over_1000ms,
+      },
       abbeyMedianMs_first_vs_again: [first.median_ms, back.median_ms],
       consoleErrors: errs.length, failedRequests: collectors.failedRequests.length,
     };

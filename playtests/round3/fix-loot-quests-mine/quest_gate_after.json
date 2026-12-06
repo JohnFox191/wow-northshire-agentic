@@ -1,0 +1,474 @@
+{
+  "label": "after",
+  "servedBundle": "index-IdBvV_YL.js",
+  "pageBuild": "1858597",
+  "checkoutSha": "1858597",
+  "steps": [
+    {
+      "step": "fresh_L1",
+      "detail": {
+        "level": 1,
+        "status": {
+          "a_threat_within": "available",
+          "kobold_camp_cleanup": "locked",
+          "riverbend_piroshki": "locked",
+          "the_universal_test": "locked"
+        },
+        "mcbride": {
+          "offers": [],
+          "turnIns": [],
+          "active": []
+        },
+        "willem": {
+          "offers": [
+            "a_threat_within"
+          ],
+          "turnIns": [],
+          "active": []
+        },
+        "markers": [
+          "o:willem/a_threat_within"
+        ]
+      }
+    },
+    {
+      "step": "willem_dialog_open",
+      "detail": {
+        "open": true,
+        "rows": [
+          "dq clickable offer|!A Threat Within"
+        ]
+      }
+    },
+    {
+      "step": "accept_a_threat_within",
+      "detail": {
+        "clicked": true,
+        "status": {
+          "a_threat_within": "active",
+          "kobold_camp_cleanup": "locked",
+          "riverbend_piroshki": "locked",
+          "the_universal_test": "locked"
+        },
+        "chat": [
+          "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+          "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+          "A Threat Within — speak with Deputy Willem at the gate.",
+          "A Threat Within accepted."
+        ]
+      }
+    },
+    {
+      "step": "first_speak_mcbride",
+      "detail": {
+        "rows": [
+          "dq clickable turnin|?A Threat WithinReady for turn-in"
+        ],
+        "buttons": [
+          "+",
+          "−",
+          "All",
+          "General",
+          "Combat",
+          "Loot",
+          "Info ·1",
+          "B",
+          "✕",
+          "?A Threat WithinReady for turn-in",
+          "Farewell"
+        ],
+        "status": {
+          "a_threat_within": "completable",
+          "kobold_camp_cleanup": "locked",
+          "riverbend_piroshki": "locked",
+          "the_universal_test": "locked"
+        },
+        "level": 1
+      }
+    },
+    {
+      "step": "reopened_for_turnin",
+      "detail": {
+        "found": true,
+        "note": "turn-in row was present on the first conversation"
+      }
+    },
+    {
+      "step": "dialog_right_after_complete",
+      "detail": {
+        "panelVisible": false,
+        "who": "Marshal McBride",
+        "rows": [
+          "turnin sel|?A Threat WithinReady for turn-in"
+        ],
+        "buttons": [
+          "+",
+          "−",
+          "All",
+          "General",
+          "Combat",
+          "Loot",
+          "Info ·1",
+          "B"
+        ],
+        "markerDom": [
+          "!",
+          "!",
+          "Llane Beshere",
+          "Marshal McBride",
+          "Brother Neals",
+          "Brother Sammuel",
+          "Priestess Anetta",
+          "Khelden Bremen"
+        ]
+      }
+    },
+    {
+      "step": "right_after_turnin",
+      "detail": {
+        "a_threat_within": "done",
+        "kobold_camp_cleanup": "available",
+        "riverbend_piroshki": "locked",
+        "the_universal_test": "locked"
+      },
+      "gateNow": {
+        "level": 1,
+        "status_kobold": "available",
+        "mcbrideOffers": [
+          "kobold_camp_cleanup"
+        ],
+        "markers": [
+          "o:mcbride/kobold_camp_cleanup",
+          "o:willem/eagan_peltskinner"
+        ],
+        "def": {
+          "minLevel": 2,
+          "requiresLevel": 2,
+          "requires": [
+            "a_threat_within"
+          ]
+        },
+        "tracker": [],
+        "chat": [
+          "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+          "A Threat Within — speak with Deputy Willem at the gate.",
+          "A Threat Within accepted.",
+          "Speak with Marshal McBride completed.",
+          "A Threat Within: ready for turn-in.",
+          "You receive 40 experience.",
+          "A Threat Within completed.",
+          "New quests available!"
+        ]
+      }
+    },
+    {
+      "step": "accept_kobold_cleanup",
+      "detail": {
+        "offerRowSeen": true,
+        "offerTexts": [
+          "dq clickable offer|!Kobold Camp Cleanup"
+        ],
+        "acceptedNow": true,
+        "status": {
+          "a_threat_within": "done",
+          "kobold_camp_cleanup": "active",
+          "riverbend_piroshki": "locked",
+          "the_universal_test": "locked"
+        },
+        "tracker": {
+          "a_threat_within": "done",
+          "kobold_camp_cleanup": "active",
+          "riverbend_piroshki": "locked",
+          "the_universal_test": "locked"
+        }
+      }
+    },
+    {
+      "step": "slay_8_vermin",
+      "detail": {
+        "killed": 10,
+        "level": 1,
+        "xp": 390,
+        "xpToNext": 400,
+        "killCount": null,
+        "status": {
+          "a_threat_within": "done",
+          "kobold_camp_cleanup": "completable",
+          "riverbend_piroshki": "locked",
+          "the_universal_test": "locked"
+        },
+        "chat": [
+          "Kobold Vermin slain: 4/8 completed.",
+          "Kobold Vermin slain: 5/8 completed.",
+          "Kobold Vermin slain: 6/8 completed.",
+          "Kobold Vermin slain: 7/8 completed.",
+          "Kobold Vermin slain: 8/8 completed.",
+          "Kobold Camp Cleanup: ready for turn-in."
+        ]
+      }
+    },
+    {
+      "step": "after_cleanup_turnin",
+      "detail": {
+        "turnedIn": true,
+        "level": 2,
+        "xp": 160,
+        "xpToNext": 750,
+        "killCount": null,
+        "cleanup": "done",
+        "echo": "available",
+        "mcbrideOffers": [
+          "investigate_echo_ridge"
+        ],
+        "markers": [
+          "o:mcbride/investigate_echo_ridge",
+          "o:willem/eagan_peltskinner"
+        ],
+        "nextDef": {
+          "minLevel": 3,
+          "requiresLevel": 3,
+          "requires": [
+            "kobold_camp_cleanup"
+          ]
+        }
+      }
+    },
+    {
+      "step": "quest_log",
+      "detail": {
+        "logTxt": "Quest LogQuests: 0/12✕!Investigate Echo RidgeAvailable!Eagan PeltskinnerAvailable·A Threat WithinDone·Kobold Camp CleanupDoneInvestigate Echo RidgeLevel 3AvailableMarshal McBride wants you to:Slay 10 Kobold Workers at Echo Ridge Mine.DescriptionThe vermin are only the beginning. Word from the woods is that the kobolds have taken Echo Ridge Mine, and the miners who worked there have been driven off"
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "id": "willem",
+      "stand": 5.2,
+      "side": 1,
+      "h": 1.6,
+      "px": [
+        640,
+        330
+      ],
+      "hover": null,
+      "dialogue": {
+        "vis": true,
+        "who": "Deputy Willem",
+        "rows": 1
+      }
+    },
+    {
+      "id": "mcbride",
+      "stand": 5.2,
+      "side": 1,
+      "h": 1.6,
+      "px": [
+        640,
+        330
+      ],
+      "hover": null,
+      "dialogue": {
+        "vis": false,
+        "who": "Deputy Willem",
+        "rows": 1
+      }
+    },
+    {
+      "id": "mcbride",
+      "stand": 5.2,
+      "side": 1,
+      "h": 1.25,
+      "px": [
+        566,
+        350
+      ],
+      "hover": null,
+      "dialogue": {
+        "vis": false,
+        "who": "Deputy Willem",
+        "rows": 1
+      }
+    },
+    {
+      "id": "mcbride",
+      "stand": 5.2,
+      "side": 1,
+      "h": 1.9,
+      "px": [
+        589,
+        317
+      ],
+      "hover": null,
+      "dialogue": {
+        "vis": true,
+        "who": "Marshal McBride",
+        "rows": 1
+      }
+    },
+    {
+      "id": "mcbride",
+      "stand": 5.2,
+      "side": 1,
+      "h": 1.6,
+      "px": [
+        640,
+        330
+      ],
+      "hover": null,
+      "dialogue": {
+        "vis": false,
+        "who": "Marshal McBride",
+        "rows": 1
+      }
+    },
+    {
+      "id": "mcbride",
+      "stand": 5.2,
+      "side": 1,
+      "h": 1.25,
+      "px": [
+        568,
+        350
+      ],
+      "hover": null,
+      "dialogue": {
+        "vis": false,
+        "who": "Marshal McBride",
+        "rows": 1
+      }
+    },
+    {
+      "id": "mcbride",
+      "stand": 5.2,
+      "side": 1,
+      "h": 1.9,
+      "px": [
+        590,
+        317
+      ],
+      "hover": null,
+      "dialogue": {
+        "vis": true,
+        "who": "Marshal McBride",
+        "rows": 1
+      }
+    },
+    {
+      "id": "mcbride",
+      "stand": 5.2,
+      "side": 1,
+      "h": 1.6,
+      "px": [
+        640,
+        330
+      ],
+      "hover": null,
+      "dialogue": {
+        "vis": false,
+        "who": "Marshal McBride",
+        "rows": 1
+      }
+    },
+    {
+      "id": "mcbride",
+      "stand": 5.2,
+      "side": 1,
+      "h": 1.25,
+      "px": [
+        566,
+        350
+      ],
+      "hover": null,
+      "dialogue": {
+        "vis": false,
+        "who": "Marshal McBride",
+        "rows": 1
+      }
+    },
+    {
+      "id": "mcbride",
+      "stand": 5.2,
+      "side": 1,
+      "h": 1.9,
+      "px": [
+        589,
+        317
+      ],
+      "hover": null,
+      "dialogue": {
+        "vis": true,
+        "who": "Marshal McBride",
+        "rows": 1
+      }
+    }
+  ],
+  "flow": {
+    "levelAfterATW": 2,
+    "level": 2,
+    "xp": 160,
+    "xpToNext": 750,
+    "killCount": null,
+    "questAfterChain": {
+      "a_threat_within": "done",
+      "kobold_camp_cleanup": "done",
+      "riverbend_piroshki": "locked",
+      "the_universal_test": "locked"
+    },
+    "nextQuest": {
+      "cleanup": "done",
+      "echo": "available",
+      "mcbrideOffers": [
+        "investigate_echo_ridge"
+      ],
+      "markers": [
+        "o:mcbride/investigate_echo_ridge",
+        "o:willem/eagan_peltskinner"
+      ],
+      "nextDef": {
+        "minLevel": 3,
+        "requiresLevel": 3,
+        "requires": [
+          "kobold_camp_cleanup"
+        ]
+      }
+    }
+  },
+  "verdict": {
+    "levelAtTurnIn": 1,
+    "koboldStatusRightAfterTurnIn": "available",
+    "koboldOfferedAtMcbride": true,
+    "markerOverMcbride": true,
+    "acceptedWithRealClicks": true,
+    "gate": {
+      "minLevel": 2,
+      "requiresLevel": 2,
+      "requires": [
+        "a_threat_within"
+      ]
+    },
+    "pass": true
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "shots": [
+    "playtests/round3/fix-loot-quests-mine/after_01_L1_start.jpg",
+    "playtests/round3/fix-loot-quests-mine/after_02_dialog_offer.jpg",
+    "playtests/round3/fix-loot-quests-mine/after_03_mcbride_first_speak.jpg",
+    "playtests/round3/fix-loot-quests-mine/after_04_mcbride_turnin.jpg",
+    "playtests/round3/fix-loot-quests-mine/after_05_after_turnin.jpg",
+    "playtests/round3/fix-loot-quests-mine/after_06_mcbride_after_turnin.jpg",
+    "playtests/round3/fix-loot-quests-mine/after_07_kobold_accepted.jpg",
+    "playtests/round3/fix-loot-quests-mine/after_09_after_cleanup_turnin.jpg",
+    "playtests/round3/fix-loot-quests-mine/after_08_quest_log.jpg"
+  ],
+  "measuredAt": "2026-12-06T01:43:27.197Z",
+  "hostLoad": {
+    "load": [
+      38.5,
+      33.2,
+      42.3
+    ],
+    "cpus": 24,
+    "at": "2026-12-06T01:43:27.197Z"
+  }
+}

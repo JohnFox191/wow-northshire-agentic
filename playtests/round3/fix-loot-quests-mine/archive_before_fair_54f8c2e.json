@@ -1,0 +1,2351 @@
+{
+  "label": "before_fair",
+  "servedBundle": "index-Dhqc5WkB.js",
+  "pageBuild": "9c9f845",
+  "checkoutSha": "9c9f845",
+  "url": "http://127.0.0.1:4441/?nosave=1",
+  "measuredAt": "2026-12-06T00:49:04.923Z",
+  "fpsAtEnd": 8,
+  "hostLoadAtStart": {
+    "load": [
+      64.5,
+      58,
+      71.8
+    ],
+    "cpus": 24,
+    "at": "2026-12-06T00:41:50.600Z"
+  },
+  "hostLoadAtEnd": {
+    "load": [
+      109.9,
+      71.6,
+      70.3
+    ],
+    "cpus": 24,
+    "at": "2026-12-06T00:49:04.924Z"
+  },
+  "attempts": 39,
+  "opens": 6,
+  "empties": 0,
+  "silentDrops": 8,
+  "voidHeroDied": 13,
+  "voidPointerOffCanvas": 0,
+  "tooFarAnswers": 0,
+  "openPhase": {
+    "attempts": 16,
+    "opens": 1,
+    "empties": 0,
+    "tooFar": 0,
+    "answeredAttack": 0,
+    "answeredBandage": 9,
+    "rawSilent": 2,
+    "correctivePresses": 0,
+    "correctiveOpens": 0,
+    "silent": 2,
+    "firstAttemptSuccess": 6.3
+  },
+  "selfBandageAttempts": 16,
+  "setupsRejected": 5,
+  "rejectedSetups": [
+    {
+      "id": "kobold_worker_12",
+      "kind": "kobold_worker",
+      "why": "off-screen"
+    },
+    {
+      "id": "kobold_worker_11",
+      "kind": "kobold_worker",
+      "why": "live-mob-in-front",
+      "blocker": "kobold_vermin_3",
+      "px": [
+        635,
+        376
+      ]
+    },
+    {
+      "id": "kobold_vermin_1",
+      "kind": "kobold_vermin",
+      "why": "off-screen"
+    },
+    {
+      "id": "kobold_vermin_1",
+      "kind": "kobold_vermin",
+      "why": "off-screen"
+    },
+    {
+      "id": "kobold_laborer_22",
+      "kind": "kobold_laborer",
+      "why": "live-mob-in-front",
+      "blocker": "kobold_vermin_5",
+      "px": [
+        639,
+        374
+      ]
+    }
+  ],
+  "glimmerProof": {
+    "loitable": null,
+    "thisOne": null
+  },
+  "byPhase": {
+    "open": {
+      "attempts": 16,
+      "opens": 1,
+      "empties": 0,
+      "tooFar": 0,
+      "answeredAttack": 0,
+      "answeredBandage": 9,
+      "rawSilent": 2,
+      "correctivePresses": 0,
+      "correctiveOpens": 0,
+      "silent": 2
+    },
+    "edge": {
+      "attempts": 7,
+      "opens": 1,
+      "empties": 0,
+      "tooFar": 0,
+      "answeredAttack": 1,
+      "answeredBandage": 3,
+      "rawSilent": 1,
+      "correctivePresses": 0,
+      "correctiveOpens": 0,
+      "silent": 1
+    },
+    "midfight": {
+      "attempts": 4,
+      "opens": 0,
+      "empties": 0,
+      "tooFar": 0,
+      "answeredAttack": 0,
+      "answeredBandage": 2,
+      "rawSilent": 1,
+      "correctivePresses": 0,
+      "correctiveOpens": 0,
+      "silent": 1
+    },
+    "midrange-far": {
+      "attempts": 4,
+      "opens": 3,
+      "empties": 0,
+      "tooFar": 0,
+      "answeredAttack": 0,
+      "answeredBandage": 0,
+      "rawSilent": 1,
+      "correctivePresses": 0,
+      "correctiveOpens": 0,
+      "silent": 1
+    },
+    "midrange-stepin": {
+      "attempts": 4,
+      "opens": 0,
+      "empties": 0,
+      "tooFar": 0,
+      "answeredAttack": 0,
+      "answeredBandage": 2,
+      "rawSilent": 1,
+      "correctivePresses": 0,
+      "correctiveOpens": 0,
+      "silent": 1
+    },
+    "empty-corpse": {
+      "attempts": 1,
+      "opens": 0,
+      "empties": 0,
+      "tooFar": 0,
+      "answeredAttack": 0,
+      "answeredBandage": 0,
+      "rawSilent": 0,
+      "correctivePresses": 0,
+      "correctiveOpens": 0,
+      "silent": 0
+    },
+    "drag": {
+      "attempts": 1,
+      "opens": 0,
+      "empties": 0,
+      "tooFar": 0,
+      "answeredAttack": 0,
+      "answeredBandage": 0,
+      "rawSilent": 1,
+      "correctivePresses": 0,
+      "correctiveOpens": 0,
+      "silent": 1
+    },
+    "slowpress": {
+      "attempts": 1,
+      "opens": 0,
+      "empties": 0,
+      "tooFar": 0,
+      "answeredAttack": 0,
+      "answeredBandage": 0,
+      "rawSilent": 1,
+      "correctivePresses": 0,
+      "correctiveOpens": 0,
+      "silent": 1
+    },
+    "eke": {
+      "attempts": 1,
+      "opens": 1,
+      "empties": 0,
+      "tooFar": 0,
+      "answeredAttack": 0,
+      "answeredBandage": 0,
+      "rawSilent": 0,
+      "correctivePresses": 0,
+      "correctiveOpens": 0,
+      "silent": 0
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "shots": [
+    "../../../root/orca/workspaces/wow-northshire-agentic/fix-loot-quests-mine/playtests/round3/fix-loot-quests-mine/before_fair_02_loot_window.jpg",
+    "../../../root/orca/workspaces/wow-northshire-agentic/fix-loot-quests-mine/playtests/round3/fix-loot-quests-mine/before_fair_03_corpse_after_loot.jpg"
+  ],
+  "rows": [
+    {
+      "phase": "open",
+      "id": "kobold_vermin_1",
+      "name": "Kobold Vermin",
+      "kind": "kobold_vermin",
+      "hadLoot": true,
+      "copper": 5,
+      "drops": [
+        "kobold_scalpx1"
+      ],
+      "playerDist": 2.9,
+      "setupsBeforeReady": 1,
+      "corpseScreen": [
+        640,
+        377
+      ],
+      "playerTorsoScreen": [
+        640,
+        406
+      ],
+      "pxFromPlayerTorso": 29,
+      "clickX": 628,
+      "clickY": 367,
+      "jitter": [
+        -12,
+        -10
+      ],
+      "trackId": "kobold_vermin_1",
+      "targetBefore": null,
+      "plannedClick": [
+        628,
+        367
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        377
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [
+        "You have died."
+      ],
+      "evtsAfterClick": 64,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": true,
+      "answeredAttack": null,
+      "heroDied": true,
+      "answeredBandage": true,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": true,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 1,
+      "hpBefore": 100,
+      "hpAfter": 0,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "open",
+      "id": "kobold_worker_11",
+      "name": "Kobold Worker",
+      "kind": "kobold_worker",
+      "hadLoot": true,
+      "copper": 7,
+      "drops": [
+        "kobold_scalpx1"
+      ],
+      "playerDist": 2.9,
+      "setupsBeforeReady": 2,
+      "corpseScreen": [
+        640,
+        377
+      ],
+      "playerTorsoScreen": [
+        640,
+        406
+      ],
+      "pxFromPlayerTorso": 29,
+      "clickX": 640,
+      "clickY": 378,
+      "jitter": [
+        0,
+        1
+      ],
+      "trackId": "kobold_worker_11",
+      "targetBefore": null,
+      "plannedClick": [
+        640,
+        378
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        377
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 0,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": true,
+      "answeredBandage": false,
+      "answered": false,
+      "pointerOffCanvas": null,
+      "void": true,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 2,
+      "hpBefore": 0,
+      "hpAfter": 0,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "open",
+      "id": "kobold_laborer_21",
+      "name": "Kobold Laborer",
+      "kind": "kobold_laborer",
+      "hadLoot": true,
+      "copper": 13,
+      "drops": [],
+      "playerDist": 2.9,
+      "setupsBeforeReady": 0,
+      "corpseScreen": [
+        640,
+        415
+      ],
+      "playerTorsoScreen": [
+        639,
+        482
+      ],
+      "pxFromPlayerTorso": 67,
+      "clickX": 652,
+      "clickY": 406,
+      "jitter": [
+        12,
+        -9
+      ],
+      "trackId": "kobold_laborer_21",
+      "targetBefore": null,
+      "plannedClick": [
+        652,
+        406
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        415
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 54,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": true,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": true,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 1,
+      "hpBefore": 100,
+      "hpAfter": 100,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "open",
+      "id": "kobold_vermin_1",
+      "name": "Kobold Vermin",
+      "kind": "kobold_vermin",
+      "hadLoot": true,
+      "copper": 5,
+      "drops": [
+        "kobold_scalpx1"
+      ],
+      "playerDist": 2.9,
+      "setupsBeforeReady": 0,
+      "corpseScreen": [
+        640,
+        378
+      ],
+      "playerTorsoScreen": [
+        640,
+        406
+      ],
+      "pxFromPlayerTorso": 28,
+      "clickX": 639,
+      "clickY": 380,
+      "jitter": [
+        -1,
+        2
+      ],
+      "trackId": "kobold_vermin_1",
+      "targetBefore": null,
+      "plannedClick": [
+        639,
+        380
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        378
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [
+        "You have died."
+      ],
+      "evtsAfterClick": 70,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": true,
+      "answeredBandage": false,
+      "answered": false,
+      "pointerOffCanvas": null,
+      "void": true,
+      "silent": false,
+      "chargesBefore": 1,
+      "chargesAfter": 1,
+      "hpBefore": 100,
+      "hpAfter": 0,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "open",
+      "id": "kobold_worker_11",
+      "name": "Kobold Worker",
+      "kind": "kobold_worker",
+      "hadLoot": true,
+      "copper": 10,
+      "drops": [
+        "kobold_scalpx1",
+        "small_wooden_hammerx1"
+      ],
+      "playerDist": 2.9,
+      "setupsBeforeReady": 0,
+      "corpseScreen": [
+        640,
+        379
+      ],
+      "playerTorsoScreen": [
+        639,
+        406
+      ],
+      "pxFromPlayerTorso": 27,
+      "clickX": 651,
+      "clickY": 371,
+      "jitter": [
+        11,
+        -8
+      ],
+      "trackId": "kobold_worker_11",
+      "targetBefore": null,
+      "plannedClick": [
+        651,
+        371
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        379
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 54,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": true,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": true,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 1,
+      "hpBefore": 100,
+      "hpAfter": 100,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "open",
+      "id": "kobold_laborer_21",
+      "name": "Kobold Laborer",
+      "kind": "kobold_laborer",
+      "hadLoot": true,
+      "copper": 10,
+      "drops": [],
+      "playerDist": 2.9,
+      "setupsBeforeReady": 0,
+      "corpseScreen": [
+        644,
+        503
+      ],
+      "playerTorsoScreen": [
+        653,
+        600
+      ],
+      "pxFromPlayerTorso": 97,
+      "clickX": 638,
+      "clickY": 508,
+      "jitter": [
+        -2,
+        3
+      ],
+      "trackId": "kobold_laborer_21",
+      "targetBefore": null,
+      "plannedClick": [
+        642,
+        506
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        505
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [
+        "You have died."
+      ],
+      "evtsAfterClick": 54,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": true,
+      "answeredBandage": false,
+      "answered": false,
+      "pointerOffCanvas": null,
+      "void": true,
+      "silent": false,
+      "chargesBefore": 1,
+      "chargesAfter": 1,
+      "hpBefore": 72,
+      "hpAfter": 0,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "open",
+      "id": "kobold_vermin_1",
+      "name": "Kobold Vermin",
+      "kind": "kobold_vermin",
+      "hadLoot": true,
+      "copper": 6,
+      "drops": [],
+      "playerDist": 2.9,
+      "setupsBeforeReady": 0,
+      "corpseScreen": [
+        640,
+        377
+      ],
+      "playerTorsoScreen": [
+        639,
+        405
+      ],
+      "pxFromPlayerTorso": 28,
+      "clickX": 650,
+      "clickY": 371,
+      "jitter": [
+        10,
+        -7
+      ],
+      "trackId": "kobold_vermin_1",
+      "targetBefore": null,
+      "plannedClick": [
+        650,
+        370
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        378
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 45,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": true,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": true,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 1,
+      "hpBefore": 100,
+      "hpAfter": 100,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "open",
+      "id": "kobold_worker_11",
+      "name": "Kobold Worker",
+      "kind": "kobold_worker",
+      "hadLoot": true,
+      "copper": 10,
+      "drops": [],
+      "playerDist": 2.9,
+      "setupsBeforeReady": 0,
+      "corpseScreen": [
+        639,
+        375
+      ],
+      "playerTorsoScreen": [
+        638,
+        403
+      ],
+      "pxFromPlayerTorso": 28,
+      "clickX": 638,
+      "clickY": 381,
+      "jitter": [
+        -3,
+        4
+      ],
+      "trackId": "kobold_worker_11",
+      "targetBefore": null,
+      "plannedClick": [
+        636,
+        379
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        641,
+        377
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [
+        "You have died."
+      ],
+      "evtsAfterClick": 56,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": true,
+      "answeredBandage": false,
+      "answered": false,
+      "pointerOffCanvas": null,
+      "void": true,
+      "silent": false,
+      "chargesBefore": 1,
+      "chargesAfter": 1,
+      "hpBefore": 99,
+      "hpAfter": 0,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "open",
+      "id": "kobold_laborer_22",
+      "name": "Kobold Laborer",
+      "kind": "kobold_laborer",
+      "hadLoot": true,
+      "copper": 10,
+      "drops": [],
+      "playerDist": 2.9,
+      "setupsBeforeReady": 1,
+      "corpseScreen": [
+        640,
+        482
+      ],
+      "playerTorsoScreen": [
+        640,
+        360
+      ],
+      "pxFromPlayerTorso": 122,
+      "clickX": 649,
+      "clickY": 476,
+      "jitter": [
+        9,
+        -6
+      ],
+      "trackId": "kobold_laborer_22",
+      "targetBefore": null,
+      "plannedClick": [
+        649,
+        476
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        482
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 5,
+      "opened": true,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": false,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 2,
+      "hpBefore": 122,
+      "hpAfter": 122,
+      "targetAfterClick": null,
+      "rawOpened": true,
+      "rawSilent": false,
+      "tilesTaken": 1
+    },
+    {
+      "phase": "open",
+      "id": "kobold_vermin_2",
+      "name": "Kobold Vermin",
+      "kind": "kobold_vermin",
+      "hadLoot": true,
+      "copper": 4,
+      "drops": [],
+      "playerDist": 2.9,
+      "setupsBeforeReady": 0,
+      "corpseScreen": [
+        640,
+        378
+      ],
+      "playerTorsoScreen": [
+        639,
+        406
+      ],
+      "pxFromPlayerTorso": 28,
+      "clickX": 636,
+      "clickY": 383,
+      "jitter": [
+        -4,
+        5
+      ],
+      "trackId": "kobold_vermin_2",
+      "targetBefore": null,
+      "plannedClick": [
+        636,
+        383
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        378
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 59,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": true,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": true,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 1,
+      "hpBefore": 122,
+      "hpAfter": 92,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "open",
+      "id": "kobold_worker_13",
+      "name": "Kobold Worker",
+      "kind": "kobold_worker",
+      "hadLoot": true,
+      "copper": 7,
+      "drops": [],
+      "playerDist": 2.9,
+      "setupsBeforeReady": 0,
+      "corpseScreen": [
+        640,
+        378
+      ],
+      "playerTorsoScreen": [
+        640,
+        406
+      ],
+      "pxFromPlayerTorso": 28,
+      "clickX": 648,
+      "clickY": 373,
+      "jitter": [
+        8,
+        -5
+      ],
+      "trackId": "kobold_worker_13",
+      "targetBefore": null,
+      "plannedClick": [
+        648,
+        373
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        378
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 53,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": true,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": true,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 1,
+      "hpBefore": 122,
+      "hpAfter": 122,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "open",
+      "id": "kobold_laborer_21",
+      "name": "Kobold Laborer",
+      "kind": "kobold_laborer",
+      "hadLoot": true,
+      "copper": 11,
+      "drops": [
+        "small_wooden_hammerx1"
+      ],
+      "playerDist": 2.9,
+      "setupsBeforeReady": 1,
+      "corpseScreen": [
+        640,
+        385
+      ],
+      "playerTorsoScreen": [
+        640,
+        434
+      ],
+      "pxFromPlayerTorso": 49,
+      "clickX": 635,
+      "clickY": 391,
+      "jitter": [
+        -5,
+        6
+      ],
+      "trackId": "kobold_laborer_21",
+      "targetBefore": null,
+      "plannedClick": [
+        635,
+        391
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        385
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 61,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": false,
+      "answered": false,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": true,
+      "chargesBefore": 1,
+      "chargesAfter": 1,
+      "hpBefore": 122,
+      "hpAfter": 33,
+      "targetAfterClick": null,
+      "pickAtSilent": {
+        "type": "self",
+        "id": "player",
+        "dist": null
+      },
+      "rawOpened": false,
+      "rawSilent": true,
+      "corrective": {
+        "hunting": {
+          "type": "self",
+          "id": "player",
+          "dist": null
+        }
+      }
+    },
+    {
+      "phase": "open",
+      "id": "kobold_vermin_1",
+      "name": "Kobold Vermin",
+      "kind": "kobold_vermin",
+      "hadLoot": true,
+      "copper": 5,
+      "drops": [],
+      "playerDist": 2.9,
+      "setupsBeforeReady": 0,
+      "corpseScreen": [
+        640,
+        377
+      ],
+      "playerTorsoScreen": [
+        640,
+        406
+      ],
+      "pxFromPlayerTorso": 29,
+      "clickX": 647,
+      "clickY": 373,
+      "jitter": [
+        7,
+        -4
+      ],
+      "trackId": "kobold_vermin_1",
+      "targetBefore": null,
+      "plannedClick": [
+        647,
+        373
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        377
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 53,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": true,
+      "answeredAttack": null,
+      "heroDied": true,
+      "answeredBandage": true,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": true,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 1,
+      "hpBefore": 122,
+      "hpAfter": 0,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "open",
+      "id": "kobold_worker_12",
+      "name": "Kobold Worker",
+      "kind": "kobold_worker",
+      "hadLoot": true,
+      "copper": 8,
+      "drops": [],
+      "playerDist": 2.9,
+      "setupsBeforeReady": 0,
+      "corpseScreen": [
+        640,
+        378
+      ],
+      "playerTorsoScreen": [
+        640,
+        406
+      ],
+      "pxFromPlayerTorso": 28,
+      "clickX": 634,
+      "clickY": 385,
+      "jitter": [
+        -6,
+        7
+      ],
+      "trackId": "kobold_worker_12",
+      "targetBefore": null,
+      "plannedClick": [
+        634,
+        385
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        378
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 52,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": true,
+      "answeredAttack": null,
+      "heroDied": true,
+      "answeredBandage": true,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": true,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 1,
+      "hpBefore": 122,
+      "hpAfter": 0,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "open",
+      "id": "kobold_laborer_21",
+      "name": "Kobold Laborer",
+      "kind": "kobold_laborer",
+      "hadLoot": true,
+      "copper": 14,
+      "drops": [
+        "kobold_scalpx1"
+      ],
+      "playerDist": 2.9,
+      "setupsBeforeReady": 0,
+      "corpseScreen": [
+        640,
+        404
+      ],
+      "playerTorsoScreen": [
+        639,
+        465
+      ],
+      "pxFromPlayerTorso": 61,
+      "clickX": 646,
+      "clickY": 401,
+      "jitter": [
+        6,
+        -3
+      ],
+      "trackId": "kobold_laborer_21",
+      "targetBefore": null,
+      "plannedClick": [
+        646,
+        401
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        404
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 47,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": false,
+      "answered": false,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": true,
+      "chargesBefore": 2,
+      "chargesAfter": 2,
+      "hpBefore": 122,
+      "hpAfter": 122,
+      "targetAfterClick": null,
+      "pickAtSilent": {
+        "type": "self",
+        "id": "player",
+        "dist": null
+      },
+      "rawOpened": false,
+      "rawSilent": true,
+      "corrective": {
+        "hunting": {
+          "type": "self",
+          "id": "player",
+          "dist": null
+        }
+      }
+    },
+    {
+      "phase": "open",
+      "id": "kobold_vermin_1",
+      "name": "Kobold Vermin",
+      "kind": "kobold_vermin",
+      "hadLoot": true,
+      "copper": 5,
+      "drops": [],
+      "playerDist": 2.9,
+      "setupsBeforeReady": 0,
+      "corpseScreen": [
+        640,
+        378
+      ],
+      "playerTorsoScreen": [
+        640,
+        406
+      ],
+      "pxFromPlayerTorso": 28,
+      "clickX": 633,
+      "clickY": 386,
+      "jitter": [
+        -7,
+        8
+      ],
+      "trackId": "kobold_vermin_1",
+      "targetBefore": null,
+      "plannedClick": [
+        633,
+        386
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        378
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 58,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": true,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": true,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 1,
+      "hpBefore": 122,
+      "hpAfter": 68,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "edge",
+      "id": "kobold_vermin_2",
+      "name": "Kobold Vermin",
+      "kind": "kobold_vermin",
+      "hadLoot": true,
+      "playerDist": 2.08,
+      "setupsBeforeReady": 0,
+      "clickX": 778,
+      "clickY": 468,
+      "jitter": [
+        -28,
+        -24
+      ],
+      "aim": "off-silhouette ±28..38 px",
+      "trackId": "kobold_vermin_2",
+      "targetBefore": null,
+      "plannedClick": [
+        778,
+        468
+      ],
+      "playerDistAtPress": 2.08,
+      "corpseScreenAtPress": [
+        806,
+        492
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 0,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": true,
+      "answeredBandage": false,
+      "answered": false,
+      "pointerOffCanvas": null,
+      "void": true,
+      "silent": false,
+      "chargesBefore": 1,
+      "chargesAfter": 1,
+      "hpBefore": 0,
+      "hpAfter": 0,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "edge",
+      "id": "kobold_worker_11",
+      "name": "Kobold Worker",
+      "kind": "kobold_worker",
+      "hadLoot": true,
+      "playerDist": 2.9,
+      "setupsBeforeReady": 0,
+      "clickX": 673,
+      "clickY": 407,
+      "jitter": [
+        33,
+        30
+      ],
+      "aim": "off-silhouette ±28..38 px",
+      "trackId": "kobold_worker_11",
+      "targetBefore": null,
+      "plannedClick": [
+        673,
+        407
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        377
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 47,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": "target:kobold_worker_12",
+      "heroDied": false,
+      "answeredBandage": false,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 2,
+      "hpBefore": 144,
+      "hpAfter": 111,
+      "targetAfterClick": "kobold_worker_12",
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "edge",
+      "id": "kobold_laborer_21",
+      "name": "Kobold Laborer",
+      "kind": "kobold_laborer",
+      "hadLoot": true,
+      "playerDist": 2.9,
+      "setupsBeforeReady": 0,
+      "clickX": 602,
+      "clickY": 407,
+      "jitter": [
+        -38,
+        24
+      ],
+      "aim": "off-silhouette ±28..38 px",
+      "trackId": "kobold_laborer_21",
+      "targetBefore": "kobold_worker_12",
+      "plannedClick": [
+        602,
+        407
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        383
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 60,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": true,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": true,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 1,
+      "hpBefore": 99,
+      "hpAfter": 91,
+      "targetAfterClick": "kobold_worker_12",
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "edge",
+      "id": "kobold_worker_11",
+      "name": "Kobold Worker",
+      "kind": "kobold_worker",
+      "hadLoot": true,
+      "playerDist": 2.9,
+      "setupsBeforeReady": 0,
+      "clickX": 607,
+      "clickY": 403,
+      "jitter": [
+        -33,
+        24
+      ],
+      "aim": "off-silhouette ±28..38 px",
+      "trackId": "kobold_worker_11",
+      "targetBefore": null,
+      "plannedClick": [
+        607,
+        403
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        379
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 44,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": true,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": true,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 1,
+      "hpBefore": 144,
+      "hpAfter": 144,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "edge",
+      "id": "kobold_laborer_21",
+      "name": "Kobold Laborer",
+      "kind": "kobold_laborer",
+      "hadLoot": true,
+      "playerDist": 2.9,
+      "setupsBeforeReady": 0,
+      "clickX": 678,
+      "clickY": 535,
+      "jitter": [
+        38,
+        30
+      ],
+      "aim": "off-silhouette ±28..38 px",
+      "trackId": "kobold_laborer_21",
+      "targetBefore": null,
+      "plannedClick": [
+        678,
+        535
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        505
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 45,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": false,
+      "answered": false,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": true,
+      "chargesBefore": 1,
+      "chargesAfter": 1,
+      "hpBefore": 144,
+      "hpAfter": 144,
+      "targetAfterClick": null,
+      "pickAtSilent": {
+        "type": "self",
+        "id": "player",
+        "dist": null
+      },
+      "rawOpened": false,
+      "rawSilent": true,
+      "corrective": {
+        "hunting": {
+          "type": "self",
+          "id": "player",
+          "dist": null
+        }
+      }
+    },
+    {
+      "phase": "edge",
+      "id": "kobold_vermin_1",
+      "name": "Kobold Vermin",
+      "kind": "kobold_vermin",
+      "hadLoot": true,
+      "playerDist": 2.9,
+      "setupsBeforeReady": 0,
+      "clickX": 612,
+      "clickY": 354,
+      "jitter": [
+        -28,
+        -24
+      ],
+      "aim": "off-silhouette ±28..38 px",
+      "trackId": "kobold_vermin_1",
+      "targetBefore": null,
+      "plannedClick": [
+        612,
+        354
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        378
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 5,
+      "opened": true,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": false,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": false,
+      "chargesBefore": 1,
+      "chargesAfter": 1,
+      "hpBefore": 144,
+      "hpAfter": 144,
+      "targetAfterClick": null,
+      "rawOpened": true,
+      "rawSilent": false
+    },
+    {
+      "phase": "edge",
+      "id": "kobold_worker_12",
+      "name": "Kobold Worker",
+      "kind": "kobold_worker",
+      "hadLoot": true,
+      "playerDist": 2.9,
+      "setupsBeforeReady": 0,
+      "clickX": 673,
+      "clickY": 409,
+      "jitter": [
+        33,
+        30
+      ],
+      "aim": "off-silhouette ±28..38 px",
+      "trackId": "kobold_worker_12",
+      "targetBefore": null,
+      "plannedClick": [
+        673,
+        409
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        379
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 60,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": true,
+      "answeredAttack": null,
+      "heroDied": true,
+      "answeredBandage": true,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": true,
+      "silent": false,
+      "chargesBefore": 1,
+      "chargesAfter": 0,
+      "hpBefore": 144,
+      "hpAfter": 0,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "midfight",
+      "id": "kobold_vermin_2",
+      "name": "Kobold Vermin",
+      "kind": "kobold_vermin",
+      "hadLoot": true,
+      "playerDist": 2.03,
+      "clickX": 718,
+      "clickY": 407,
+      "trackId": "kobold_vermin_2",
+      "jitter": [
+        0,
+        0
+      ],
+      "liveNear": [],
+      "targetBefore": null,
+      "plannedClick": [
+        717,
+        407
+      ],
+      "playerDistAtPress": 2.03,
+      "corpseScreenAtPress": [
+        718,
+        407
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 0,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": true,
+      "answeredBandage": false,
+      "answered": false,
+      "pointerOffCanvas": null,
+      "void": true,
+      "silent": false,
+      "chargesBefore": 0,
+      "chargesAfter": 0,
+      "hpBefore": 0,
+      "hpAfter": 0,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "midfight",
+      "id": "kobold_worker_11",
+      "name": "Kobold Worker",
+      "kind": "kobold_worker",
+      "hadLoot": true,
+      "playerDist": 2.9,
+      "clickX": 639,
+      "clickY": 377,
+      "trackId": "kobold_worker_11",
+      "jitter": [
+        0,
+        0
+      ],
+      "liveNear": [],
+      "targetBefore": null,
+      "plannedClick": [
+        638,
+        377
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        639,
+        377
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 71,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": true,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": true,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 1,
+      "hpBefore": 116,
+      "hpAfter": 20,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "midfight",
+      "id": "kobold_laborer_21",
+      "name": "Kobold Laborer",
+      "kind": "kobold_laborer",
+      "hadLoot": true,
+      "playerDist": 2.9,
+      "clickX": 640,
+      "clickY": 459,
+      "trackId": "kobold_laborer_21",
+      "jitter": [
+        0,
+        0
+      ],
+      "liveNear": [],
+      "targetBefore": null,
+      "plannedClick": [
+        641,
+        459
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        459
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 48,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": false,
+      "answered": false,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": true,
+      "chargesBefore": 2,
+      "chargesAfter": 2,
+      "hpBefore": 144,
+      "hpAfter": 144,
+      "targetAfterClick": null,
+      "pickAtSilent": {
+        "type": "self",
+        "id": "player",
+        "dist": null
+      },
+      "rawOpened": false,
+      "rawSilent": true,
+      "corrective": {
+        "hunting": {
+          "type": "self",
+          "id": "player",
+          "dist": null
+        }
+      }
+    },
+    {
+      "phase": "midfight",
+      "id": "kobold_vermin_1",
+      "name": "Kobold Vermin",
+      "kind": "kobold_vermin",
+      "hadLoot": true,
+      "playerDist": 2.9,
+      "clickX": 640,
+      "clickY": 378,
+      "trackId": "kobold_vermin_1",
+      "jitter": [
+        0,
+        0
+      ],
+      "liveNear": [],
+      "targetBefore": null,
+      "plannedClick": [
+        640,
+        378
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        378
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 63,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": true,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": true,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 1,
+      "hpBefore": 144,
+      "hpAfter": 18,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "midrange-far",
+      "id": "kobold_vermin_2",
+      "name": "Kobold Vermin",
+      "kind": "kobold_vermin",
+      "hadLoot": true,
+      "playerDist": 4.5,
+      "clickX": 640,
+      "clickY": 344,
+      "jitter": [
+        0,
+        0
+      ],
+      "trackId": "kobold_vermin_2",
+      "aim": "dead centre on the corpse, standing outside loot reach",
+      "pickBeforePress": {
+        "type": "corpse",
+        "id": "kobold_vermin_2",
+        "dist": null
+      },
+      "targetBefore": null,
+      "plannedClick": [
+        640,
+        344
+      ],
+      "playerDistAtPress": 4.5,
+      "corpseScreenAtPress": [
+        640,
+        344
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 5,
+      "opened": true,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": false,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 2,
+      "hpBefore": 144,
+      "hpAfter": 144,
+      "targetAfterClick": null,
+      "rawOpened": true,
+      "rawSilent": false
+    },
+    {
+      "phase": "midrange-stepin",
+      "id": "kobold_vermin_2",
+      "name": "Kobold Vermin",
+      "kind": "kobold_vermin",
+      "hadLoot": true,
+      "playerDist": 3,
+      "clickX": 640,
+      "clickY": 374,
+      "jitter": [
+        0,
+        0
+      ],
+      "trackId": "kobold_vermin_2",
+      "aim": "same corpse after one step inside loot reach",
+      "targetBefore": null,
+      "plannedClick": [
+        640,
+        374
+      ],
+      "playerDistAtPress": 3,
+      "corpseScreenAtPress": [
+        640,
+        374
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 52,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": true,
+      "answeredBandage": false,
+      "answered": false,
+      "pointerOffCanvas": null,
+      "void": true,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 2,
+      "hpBefore": 144,
+      "hpAfter": 0,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "midrange-far",
+      "id": "kobold_worker_11",
+      "name": "Kobold Worker",
+      "kind": "kobold_worker",
+      "hadLoot": true,
+      "playerDist": 4.5,
+      "clickX": 640,
+      "clickY": 345,
+      "jitter": [
+        0,
+        0
+      ],
+      "trackId": "kobold_worker_11",
+      "aim": "dead centre on the corpse, standing outside loot reach",
+      "pickBeforePress": {
+        "type": "corpse",
+        "id": "kobold_worker_11",
+        "dist": null
+      },
+      "targetBefore": null,
+      "plannedClick": [
+        640,
+        345
+      ],
+      "playerDistAtPress": 4.5,
+      "corpseScreenAtPress": [
+        640,
+        345
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 7,
+      "opened": true,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": false,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 2,
+      "hpBefore": 144,
+      "hpAfter": 144,
+      "targetAfterClick": null,
+      "rawOpened": true,
+      "rawSilent": false
+    },
+    {
+      "phase": "midrange-stepin",
+      "id": "kobold_worker_11",
+      "name": "Kobold Worker",
+      "kind": "kobold_worker",
+      "hadLoot": true,
+      "playerDist": 3,
+      "clickX": 640,
+      "clickY": 377,
+      "jitter": [
+        0,
+        0
+      ],
+      "trackId": "kobold_worker_11",
+      "aim": "same corpse after one step inside loot reach",
+      "targetBefore": null,
+      "plannedClick": [
+        640,
+        377
+      ],
+      "playerDistAtPress": 3,
+      "corpseScreenAtPress": [
+        640,
+        377
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 64,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": true,
+      "answeredAttack": null,
+      "heroDied": true,
+      "answeredBandage": true,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": true,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 1,
+      "hpBefore": 144,
+      "hpAfter": 0,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "midrange-far",
+      "id": "kobold_laborer_21",
+      "name": "Kobold Laborer",
+      "kind": "kobold_laborer",
+      "hadLoot": true,
+      "playerDist": 4.5,
+      "clickX": 640,
+      "clickY": 354,
+      "jitter": [
+        0,
+        0
+      ],
+      "trackId": "kobold_laborer_21",
+      "aim": "dead centre on the corpse, standing outside loot reach",
+      "pickBeforePress": {
+        "type": "self",
+        "id": "player",
+        "dist": null
+      },
+      "targetBefore": null,
+      "plannedClick": [
+        640,
+        354
+      ],
+      "playerDistAtPress": 4.5,
+      "corpseScreenAtPress": [
+        640,
+        354
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 46,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": false,
+      "answered": false,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": true,
+      "chargesBefore": 2,
+      "chargesAfter": 2,
+      "hpBefore": 144,
+      "hpAfter": 144,
+      "targetAfterClick": null,
+      "pickAtSilent": {
+        "type": "self",
+        "id": "player",
+        "dist": null
+      },
+      "rawOpened": false,
+      "rawSilent": true,
+      "corrective": {
+        "hunting": {
+          "type": "self",
+          "id": "player",
+          "dist": null
+        }
+      }
+    },
+    {
+      "phase": "midrange-stepin",
+      "id": "kobold_laborer_21",
+      "name": "Kobold Laborer",
+      "kind": "kobold_laborer",
+      "hadLoot": true,
+      "playerDist": 3,
+      "clickX": 640,
+      "clickY": 381,
+      "jitter": [
+        0,
+        0
+      ],
+      "trackId": "kobold_laborer_21",
+      "aim": "same corpse after one step inside loot reach",
+      "targetBefore": null,
+      "plannedClick": [
+        640,
+        381
+      ],
+      "playerDistAtPress": 3,
+      "corpseScreenAtPress": [
+        640,
+        381
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 46,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": true,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": true,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": false,
+      "chargesBefore": 2,
+      "chargesAfter": 1,
+      "hpBefore": 144,
+      "hpAfter": 144,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "midrange-far",
+      "id": "kobold_vermin_1",
+      "name": "Kobold Vermin",
+      "kind": "kobold_vermin",
+      "hadLoot": true,
+      "playerDist": 4.5,
+      "clickX": 640,
+      "clickY": 345,
+      "jitter": [
+        0,
+        0
+      ],
+      "trackId": "kobold_vermin_1",
+      "aim": "dead centre on the corpse, standing outside loot reach",
+      "pickBeforePress": {
+        "type": "corpse",
+        "id": "kobold_vermin_1",
+        "dist": null
+      },
+      "targetBefore": null,
+      "plannedClick": [
+        639,
+        344
+      ],
+      "playerDistAtPress": 4.5,
+      "corpseScreenAtPress": [
+        640,
+        345
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 5,
+      "opened": true,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": false,
+      "answered": true,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": false,
+      "chargesBefore": 1,
+      "chargesAfter": 1,
+      "hpBefore": 144,
+      "hpAfter": 144,
+      "targetAfterClick": null,
+      "rawOpened": true,
+      "rawSilent": false
+    },
+    {
+      "phase": "midrange-stepin",
+      "id": "kobold_vermin_1",
+      "name": "Kobold Vermin",
+      "kind": "kobold_vermin",
+      "hadLoot": true,
+      "playerDist": 3,
+      "clickX": 640,
+      "clickY": 375,
+      "jitter": [
+        0,
+        0
+      ],
+      "trackId": "kobold_vermin_1",
+      "aim": "same corpse after one step inside loot reach",
+      "targetBefore": null,
+      "plannedClick": [
+        640,
+        375
+      ],
+      "playerDistAtPress": 3,
+      "corpseScreenAtPress": [
+        640,
+        375
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 58,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": false,
+      "answered": false,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": true,
+      "chargesBefore": 1,
+      "chargesAfter": 1,
+      "hpBefore": 144,
+      "hpAfter": 76,
+      "targetAfterClick": null,
+      "pickAtSilent": {
+        "type": "self",
+        "id": "player",
+        "dist": null
+      },
+      "rawOpened": false,
+      "rawSilent": true,
+      "corrective": {
+        "hunting": {
+          "type": "self",
+          "id": "player",
+          "dist": null
+        }
+      }
+    },
+    {
+      "phase": "empty-corpse",
+      "id": "kobold_vermin_2",
+      "name": "Kobold Vermin",
+      "playerDist": 2.05,
+      "clickX": 763,
+      "clickY": 426,
+      "aim": "looted corpse, dead centre",
+      "trackId": "kobold_vermin_2",
+      "targetBefore": null,
+      "plannedClick": [
+        764,
+        426
+      ],
+      "playerDistAtPress": 2.05,
+      "corpseScreenAtPress": [
+        763,
+        426
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 0,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": true,
+      "answeredBandage": false,
+      "answered": false,
+      "pointerOffCanvas": null,
+      "void": true,
+      "silent": false,
+      "chargesBefore": 1,
+      "chargesAfter": 1,
+      "hpBefore": 0,
+      "hpAfter": 0,
+      "targetAfterClick": null,
+      "rawOpened": false,
+      "rawSilent": false
+    },
+    {
+      "phase": "drag",
+      "id": "kobold_worker_11",
+      "name": "Kobold Worker",
+      "playerDist": 2.9,
+      "clickX": 640,
+      "clickY": 377,
+      "aim": "press-move-release (12 px of hand jitter)",
+      "drag": true,
+      "trackId": "kobold_worker_11",
+      "targetBefore": null,
+      "plannedClick": [
+        640,
+        377
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        377
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 50,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": false,
+      "answered": false,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": true,
+      "chargesBefore": 2,
+      "chargesAfter": 2,
+      "hpBefore": 144,
+      "hpAfter": 124,
+      "targetAfterClick": null,
+      "pickAtSilent": {
+        "type": "self",
+        "id": "player",
+        "dist": null
+      },
+      "rawOpened": false,
+      "rawSilent": true,
+      "corrective": {
+        "hunting": {
+          "type": "self",
+          "id": "player",
+          "dist": null
+        }
+      }
+    },
+    {
+      "phase": "slowpress",
+      "id": "kobold_laborer_21",
+      "name": "Kobold Laborer",
+      "playerDist": 2.9,
+      "clickX": 640,
+      "clickY": 294,
+      "aim": "press 1.3 s then release",
+      "hold": true,
+      "trackId": "kobold_laborer_21",
+      "targetBefore": null,
+      "plannedClick": [
+        640,
+        293
+      ],
+      "playerDistAtPress": 2.9,
+      "corpseScreenAtPress": [
+        640,
+        294
+      ],
+      "pointerTarget": "canvas#game",
+      "hoverUnderCursor": null,
+      "chatAfter": [],
+      "evtsAfterClick": 58,
+      "opened": false,
+      "emptyMessage": null,
+      "tooFar": null,
+      "selfBandage": false,
+      "answeredAttack": null,
+      "heroDied": false,
+      "answeredBandage": false,
+      "answered": false,
+      "pointerOffCanvas": null,
+      "void": false,
+      "silent": true,
+      "chargesBefore": 2,
+      "chargesAfter": 2,
+      "hpBefore": 103,
+      "hpAfter": 70,
+      "targetAfterClick": null,
+      "pickAtSilent": {
+        "type": "mob",
+        "id": "kobold_laborer_27",
+        "dist": null
+      },
+      "rawOpened": false,
+      "rawSilent": true,
+      "corrective": {
+        "hunting": {
+          "type": "mob",
+          "id": "kobold_laborer_27",
+          "dist": null
+        }
+      }
+    },
+    {
+      "phase": "eke",
+      "id": "kobold_worker_11",
+      "name": "Kobold Worker",
+      "playerDist": 2.9,
+      "clickX": 641,
+      "clickY": 377,
+      "trackId": "kobold_worker_11",
+      "targetBefore": null,
+      "opened": true,
+      "chatAfter": [],
+      "emptyMessage": null,
+      "silent": false
+    }
+  ]
+}

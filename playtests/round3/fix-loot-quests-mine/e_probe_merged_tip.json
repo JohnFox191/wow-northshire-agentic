@@ -1,0 +1,111 @@
+{
+ "url": "http://127.0.0.1:4488/",
+ "requestedSha": "1858597",
+ "hostLoad": [
+  20.56,
+  26.68,
+  42.63
+ ],
+ "steps": [
+  {
+   "step": "boot",
+   "ok": true
+  },
+  {
+   "step": "press_e_0",
+   "killed": "kobold_laborer_25",
+   "name": "Kobold Laborer",
+   "lootAtSpawn": 13,
+   "crateDistAtKill": 188.16,
+   "corpseDistAtPress": 2.26,
+   "nearestBody": {
+    "id": "kobold_laborer_25",
+    "d": 2.26,
+    "looted": false
+   },
+   "nearestCrate": {
+    "id": "crate_1",
+    "d": 186.12
+   },
+   "deadHero": false,
+   "windowBefore": false,
+   "windowAfter": true,
+   "title": "Kobold Laborer",
+   "tiles": 1,
+   "chat": [
+    "Kobold Laborer: You no take candle!",
+    "Defias Thug: This land belongs to the Defias Brotherhood now!",
+    "Garrick Padfoot: For the People's Brotherhood!"
+   ]
+  },
+  {
+   "step": "press_e_1",
+   "killed": "kobold_laborer_26",
+   "name": "Kobold Laborer",
+   "lootAtSpawn": 16,
+   "crateDistAtKill": 186.52,
+   "corpseDistAtPress": 2.26,
+   "nearestBody": {
+    "id": "kobold_laborer_26",
+    "d": 2.26,
+    "looted": false
+   },
+   "nearestCrate": {
+    "id": "crate_1",
+    "d": 184.49
+   },
+   "deadHero": false,
+   "windowBefore": false,
+   "windowAfter": true,
+   "title": "Kobold Laborer",
+   "tiles": 3,
+   "chat": [
+    "Kobold Laborer: You no take candle!",
+    "Defias Thug: This land belongs to the Defias Brotherhood now!",
+    "Garrick Padfoot: For the People's Brotherhood!"
+   ]
+  },
+  {
+   "step": "press_e_2",
+   "killed": "kobold_laborer_24",
+   "name": "Kobold Laborer",
+   "lootAtSpawn": 10,
+   "crateDistAtKill": 184.93,
+   "corpseDistAtPress": 2.26,
+   "nearestBody": {
+    "id": "kobold_laborer_24",
+    "d": 2.26,
+    "looted": false
+   },
+   "nearestCrate": {
+    "id": "crate_1",
+    "d": 182.9
+   },
+   "deadHero": false,
+   "windowBefore": false,
+   "windowAfter": true,
+   "title": "Kobold Laborer",
+   "tiles": 2,
+   "chat": [
+    "Kobold Laborer: You no take candle!",
+    "Defias Thug: This land belongs to the Defias Brotherhood now!",
+    "Garrick Padfoot: For the People's Brotherhood!"
+   ]
+  }
+ ],
+ "servedBundle": "assets/index-IdBvV_YL.js",
+ "bundleBytesMatch": true,
+ "pageBuild": "1858597",
+ "consoleErrors": 0,
+ "errors": [],
+ "loadAtEnd": [
+  30.05,
+  28.39,
+  42.85
+ ],
+ "verdict": {
+  "presses": 3,
+  "windows": 3,
+  "anyCrateNearerThanCorpse": false
+ }
+}

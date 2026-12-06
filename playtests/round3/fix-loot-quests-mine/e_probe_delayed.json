@@ -1,0 +1,111 @@
+{
+ "url": "http://127.0.0.1:4488/",
+ "requestedSha": "1858597",
+ "hostLoad": [
+  35.56,
+  29.7,
+  43.05
+ ],
+ "steps": [
+  {
+   "step": "boot",
+   "ok": true
+  },
+  {
+   "step": "press_e_0",
+   "killed": "kobold_laborer_25",
+   "name": "Kobold Laborer",
+   "lootAtSpawn": 14,
+   "crateDistAtKill": 188.16,
+   "corpseDistAtPress": 2.26,
+   "nearestBody": {
+    "id": "kobold_laborer_25",
+    "d": 2.26,
+    "looted": false
+   },
+   "nearestCrate": {
+    "id": "crate_1",
+    "d": 186.12
+   },
+   "deadHero": true,
+   "windowBefore": false,
+   "windowAfter": false,
+   "title": null,
+   "tiles": 0,
+   "chat": [
+    "Defias Thug: This land belongs to the Defias Brotherhood now!",
+    "Garrick Padfoot: For the People's Brotherhood!",
+    "You have died."
+   ]
+  },
+  {
+   "step": "press_e_1",
+   "killed": "kobold_laborer_26",
+   "name": "Kobold Laborer",
+   "lootAtSpawn": 15,
+   "crateDistAtKill": 186.5,
+   "corpseDistAtPress": 1.96,
+   "nearestBody": {
+    "id": "kobold_laborer_26",
+    "d": 1.96,
+    "looted": false
+   },
+   "nearestCrate": {
+    "id": "crate_1",
+    "d": 186.12
+   },
+   "deadHero": true,
+   "windowBefore": false,
+   "windowAfter": false,
+   "title": null,
+   "tiles": 0,
+   "chat": [
+    "Kobold Worker: You no take candle!",
+    "Defias Thug: This land belongs to the Defias Brotherhood now!",
+    "Garrick Padfoot: For the People's Brotherhood!"
+   ]
+  },
+  {
+   "step": "press_e_2",
+   "killed": "kobold_laborer_24",
+   "name": "Kobold Laborer",
+   "lootAtSpawn": 14,
+   "crateDistAtKill": 188.18,
+   "corpseDistAtPress": 1.96,
+   "nearestBody": {
+    "id": "kobold_laborer_26",
+    "d": 1.96,
+    "looted": false
+   },
+   "nearestCrate": {
+    "id": "crate_1",
+    "d": 186.12
+   },
+   "deadHero": true,
+   "windowBefore": false,
+   "windowAfter": false,
+   "title": null,
+   "tiles": 0,
+   "chat": [
+    "Kobold Laborer: You no take candle!",
+    "Defias Thug: This land belongs to the Defias Brotherhood now!",
+    "Garrick Padfoot: For the People's Brotherhood!"
+   ]
+  }
+ ],
+ "servedBundle": "assets/index-IdBvV_YL.js",
+ "bundleBytesMatch": true,
+ "pageBuild": "1858597",
+ "consoleErrors": 0,
+ "errors": [],
+ "loadAtEnd": [
+  42.29,
+  32.45,
+  43.29
+ ],
+ "verdict": {
+  "presses": 3,
+  "windows": 0,
+  "anyCrateNearerThanCorpse": false
+ }
+}

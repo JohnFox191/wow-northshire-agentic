@@ -42,6 +42,20 @@ function serve() {
   const child = spawn_(`npm run preview -- --host 127.0.0.1 --port ${PORT} --strictPort`);
   return { child };
 }
+/**
+ * Fetch with the guard on the RIGHT promise. The first version of this line read
+ *   await (await fetch(URL)).text().catch(() => '')
+ * which protects .text() and NOT the await of fetch itself: the very first poll — before the preview
+ * server had finished booting — threw 'fetch failed' out of the retry loop and killed the whole
+ * ladder on its first real run. A poll that cannot survive a closed port is not a poll.
+ */
+async function fetchText(u) {
+  try {
+    const r = await fetch(u);
+    if (!r.ok) return '';
+    return await r.text();
+  } catch { return ''; }
+}
 function spawn_(cmd) {
   const { spawn } = require('child_process');
   const c = spawn(cmd, { cwd: ROOT, shell: true, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -81,8 +95,8 @@ const PROBE = ({ done, q }) => {
   log('host load at start:', JSON.stringify(hostLoad()));
   serve();
   let bundle = null;
-  for (let i = 0; i < 40; i++) {
-    const html = await (await fetch(URL)).text().catch(() => '');
+  for (let i = 0; i < 80; i++) {
+    const html = await fetchText(URL);
     const m = html.match(/assets\/index-[^"]+\.js/);
     if (m) { bundle = m[0]; break; }
     await sleep(1500);
