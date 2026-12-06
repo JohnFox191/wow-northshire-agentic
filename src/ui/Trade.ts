@@ -203,7 +203,7 @@ export class TradeUi implements System {
     this.renderTray();
     this.renderPips(now);
     if (!this.game.input) return;
-    if (this.npcId && this.game.input.pressed('Escape', 'trade')) { this.close(); return; }
+    // Escape is routed by src/ui/EscapeRouter.ts, which closes this window first when it is open.
     if (this.game.input.pressed(EAT_KEY, 'trade')) this.eatTop();
     if (!this.npcId) return;
     // The purse and the bag move from outside the window (loot, quest reward, the coin seam), and a

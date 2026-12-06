@@ -42,7 +42,7 @@ export class QuestLog implements System {
   }
 
   update(): void {
-    if (this.game.input.pressed('KeyL')) this.setOpen(!this.open);
+    if (this.game.input.pressed('KeyL', 'questlog')) this.setOpen(!this.open);
   }
 
   setOpen(v: boolean): void {

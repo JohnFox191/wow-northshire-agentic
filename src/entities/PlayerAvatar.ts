@@ -217,7 +217,7 @@ export class PlayerAvatar implements System {
 
     // ---------------- gravity + ground snap
     const groundY = game.world ? game.world.heightAt(this.position.x, this.position.z) : 0;
-    if (!dead && inp.pressed('Space') && this.grounded) { this.velY = 5.2; this.grounded = false; }
+    if (!dead && inp.pressed('Space', 'avatar') && this.grounded) { this.velY = 5.2; this.grounded = false; }
     this.velY -= 16 * dt;
     this.position.y += this.velY * dt;
     if (this.position.y <= groundY) { this.position.y = groundY; this.velY = 0; this.grounded = true; }

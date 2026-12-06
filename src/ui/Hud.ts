@@ -67,8 +67,10 @@ export class Hud implements System {
 
   update(dt: number, _now: number): void {
     const inp = this.game.input;
-    if (inp.pressed('KeyH')) this.toggleUi();
-    if (inp.pressed('Escape')) this.toggleMenu();
+    if (inp.pressed('KeyH', 'hud')) this.toggleUi();
+    // Escape is NOT read here any more. Six windows wanted that key and `pressed('Escape')` here was
+    // destructive, so the Options menu opened on top of every one of them and nothing closed; the one
+    // owner is src/ui/EscapeRouter.ts, which closes the topmost window and falls back to this menu.
 
     if (RT.uiHidden) return;
     this.acc += dt;

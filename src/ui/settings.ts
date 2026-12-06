@@ -1,9 +1,10 @@
 /**
  * settings.ts — the Escape-menu contract + the Classic Options window (lane: ui-hud-map-polish, R3).
  *
- * WHY THIS FILE EXISTS AS A SHARED CONTRACT: the Esc key is routed by Hud.ts
- * (`inp.pressed('Escape') → this.toggleMenu()`). Hud.ts is edited by more than one lane,
- * so the menu CONTENT lives here instead and Hud.ts now only calls the two functions
+ * WHY THIS FILE EXISTS AS A SHARED CONTRACT: the Esc key is routed by src/ui/EscapeRouter.ts, which
+ * falls back to `Hud.toggleMenu()` when no window is open (it used to be `inp.pressed('Escape')` read
+ * inside Hud.update, which starved every other window that wanted the key). Hud.ts is edited by more
+ * than one lane, so the menu CONTENT lives here instead and Hud.ts now only calls the two functions
  * below. THAT DELEGATION IS THE CONTRACT:
  *
  *   installSettingsMenu(game)   — called once from Hud.init (builds the panel)

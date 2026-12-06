@@ -726,6 +726,20 @@ async function killOne(page, tag) {
   check('typing did not leak into movement', Math.hypot(midType.x - before.x, midType.z - before.z) < 0.6);
 
   // ---------------------------------------------------------------- Esc menu + hide UI
+  // The bag pane is still open from the bag rows above, and Escape now has a single owner
+  // (src/ui/EscapeRouter.ts) that closes the TOPMOST open window before it will consider the Options
+  // menu. Pressing it with the bag up therefore closes the bag — which is the fix, but not what this
+  // section means to assert. Leave the world bare with the bag's own key, then test the bare world.
+  if (await page.evaluate(() => {
+    const e = document.getElementById('bag-pane');
+    return !!e && e.getBoundingClientRect().width > 0;
+  })) {
+    await page.keyboard.press('b');
+    await wait(page, 250);
+  }
+  check('the Esc-menu section starts from a bare world (bag dismissed by its own key)', await page.evaluate(() =>
+    [...document.querySelectorAll('.panel, .esc-menu')]
+      .every((e) => e.getBoundingClientRect().width === 0)));
   await page.keyboard.press('Escape');
   await wait(page, 300);
   check('Escape opens the menu', await page.evaluate(() => !document.getElementById('esc-menu').classList.contains('hidden')));

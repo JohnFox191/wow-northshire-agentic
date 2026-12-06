@@ -285,3 +285,85 @@ The one row the rebased run failed, `no sight-aggro mob stands within a same-kin
 melee radius (P1 spacing)`, is spawn-dependent and unrelated to a light: it is the same row that failed
 one of my two `feel-tick-fix` runs earlier tonight (which passed 90/91 on the other), and it passes on
 this artifact in the pre-rebase run.
+
+## Escape gets one owner: the topmost window closes, Options is the fallback (`5256657`, branch `ui-escape-precedence`)
+
+**The bug, measured on `origin/main` (`index-Djvl0WZv.js`):** one Escape with a merchant window open
+opened the Options window **on top of it and left the merchant window open** — `trade=open
+esc-menu=open dialogue=open`. A player could not dismiss a merchant/dialogue/bag/quest-log/map window
+with Escape at all, only with its ✕ or by walking away.
+
+**Mechanism, exactly as the UI lane found it:** `Input.pressed(code)` with no owner tag is
+destructive — *"the first reader wins and everyone else starves"* (`src/core/Input.ts`) — and
+`Hud.update` (registered before every other UI system) took Escape that way, so `Trade.ts`'s
+*correctly-tagged* `pressed('Escape','trade')` never saw the key. The contract at `Input.ts:11-16`
+named this as a follow-up and nobody did it.
+
+**The fix is the contract's own medicine, plus one decision-maker.** `src/ui/EscapeRouter.ts` is now
+Escape's single owner: it **peeks** (`peekPressed`, non-destructive) so the choice happens before
+anybody acts, closes the topmost open window in one stated order
+(trade > dialogue > loot > quest log > map > bag), falls back to `Hud.toggleMenu()` when nothing is
+open, then consumes the press so a window that grows its own Escape read later cannot double-act on a
+spent key. It is registered ahead of every UI system. `Hud` and `Dialogue` no longer read Escape at
+all and `Trade`'s tagged read is deleted with a comment pointing at the router, so there is one place
+that decides.
+
+**Defect-class sweep (every exec path, not just the one that was reported):** baseline had **12
+untagged `pressed()` call sites**; the fix tree has **11 tagged and exactly one untagged read left in
+all of `src/` — `EscapeRouter.ts:62`, the router's own consume** (machine-counted with a script that
+parses every `.pressed(...)` argument in `src/**/*.ts`, not eyeballed). Combat keeps
+`Tab`/ability-digit/`KeyE`/`KeyF`, loot `KeyB`, avatar `Space`, chat `Enter`, hud `KeyH`, quest log
+`KeyL`, big map `KeyM`; the three Escape reads — `Hud`, `Dialogue`, and `Trade`'s now-redundant tagged
+one — are deleted, each leaving a comment pointing at the router. `Input.ts`'s ROUTING RULE comment
+now records the follow-up as done instead of naming it as owed. One honest scope limit: the new tags
+are behaviour-neutral — every pre-existing untagged read except Escape's had exactly one real
+consumer, so nothing else was starving. Which is why smoke moves by exactly the rows below, and why
+the real risk in this change was never the tags, it was the policy.
+
+**Measured pair, one variable, served bundle asserted out of each arm's own HTML:**
+
+| gesture entered the way a player enters it (real click on a projected NPC) | baseline `faf182a` `index-Djvl0WZv.js` | fix `5256657` `index-eiI1dAy1.js` |
+|---|---|---|
+| bare world, one Escape | Options opens | Options opens |
+| Options open, one Escape | Options closes | Options closes |
+| merchant window open (dialogue open behind it), one Escape | **trade=open, esc-menu=open** | **trade=closed, esc-menu=closed** |
+| dialogue open, one Escape | dialogue=open, esc-menu=open | dialogue=closed, esc-menu=closed |
+| bag open, one Escape | bag=open, esc-menu=open | bag=closed, esc-menu=closed |
+| two windows (bag + quest log), one Escape | quest-log open → esc-menu opens, bag stays | quest-log closes, **bag stays open** (topmost only) |
+| `panel_anchor_probe.cjs` flipped row | **FAIL** | **PASS**, 32/32 |
+| boot | `ready=true` | `ready=true std 0.134199 errors []` |
+| smoke | 91/91 admissible, 0 errors | 92/92 admissible, 0 errors (after the harness fix below) |
+
+`tools/panel_anchor_probe.cjs`'s pinned row is flipped from asserting the double-open to asserting the
+fixed behaviour, and the ✕-click teardown keeps its loop but its comment now says *why it stays*: one
+Escape closes one window by design, and that sweep has to clear two or three at a time.
+
+**The one thing I got a red row out of, disclosed rather than smoothed:** my first smoke run on the
+fix failed `Escape opens the menu` and then died clicking `#esc-menu #menu-mute`. Cause: the harness
+opens the bag with `B` earlier and never closes it, so under the new precedence Escape closed the bag
+instead of opening Options — the fix behaving as specified, against a row written for the old blanket
+behaviour. Baseline passes that same row *because* it is broken (Options opens, the bag is left
+behind). I did not weaken the policy to keep the row green; I made the harness state explicit — it now
+dismisses the bag with the bag's own key and asserts `the Esc-menu section starts from a bare world`
+before pressing Escape. That is the 92nd row: the section asserts the state it assumes, instead of
+assuming it.
+
+Isolated repro of both sides of that, same script on both arms (`esc_chatfocus.cjs`): with nothing
+open, Escape opens Options on **both** builds (`menu:true`), so the red was never "Escape stopped
+working" — it was precedence, which is the whole point of the change.
+
+The same gesture, one frame each, hash-asserted (`driver_escape_frames.cjs`): after one Escape the
+baseline (`index-Djvl0WZv.js`) reports `dialogue + esc-menu + trade-window` **all three open** — that
+is `escape_merchant_before_after_base_faf182a_after.jpg`, the picture a player actually gets — while
+the fix (`index-eiI1dAy1.js`) reports only `dialogue`, the merchant window dismissed and the menu never
+opened (`..._fix_5256657_after.jpg`). The `_before` frames show the same merchant window on both arms,
+so the pair differs by the key press and nothing else.
+
+**One instrument fact worth carrying forward:** the commit stamp is inlined into the bundle, so the
+artifact hash is *not* a pure hash of the code — re-measuring at the evidence commit produced
+`index-FPOkclm2.js` (stamp `8716c71`) where the measured pair was taken on `index-eiI1dAy1.js` (stamp
+`5256657`), sources identical. That new artifact is re-run, not assumed: boot `ready=true std 0.134196
+errors []`, and all six gesture rows reproduce (bare → Options opens, second press closes it,
+merchant / dialogue / bag each close, two windows → topmost closes and the bag stays). This is also why
+the two arms' `stamp` fields can agree while their bundles differ, which is what bit me on the phantom
+light: bundle name and stamp together are the identity, neither alone.

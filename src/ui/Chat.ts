@@ -81,7 +81,7 @@ export class Chat implements System {
   update(dt: number): void {
     this.clock += dt;
     if (RT.textFocus) return;
-    if (this.game.input.pressed('Enter')) {
+    if (this.game.input.pressed('Enter', 'chat')) {
       this.inputEl?.focus();
       this.game.bus.emit('sfx', { name: 'page_turn' });
     }
