@@ -66,16 +66,24 @@ const CHEST_NAME = 'batteredChest';
 const SIBLING_NAME = "Garrick Padfoot's vineyard hut, door open to the lane";
 
 // Byte-comparable sightlines: identical keys/poses in both builds.
+// Every stand-off here is >= 12 m from Garrick's home (111.6, 60.9) on purpose: his passive aggro
+// radius is 9 m (spawns.ts:132) and the first cut of this scenario discovered that the hard way — the
+// base-arm sightline taken from 5.5 m out shows the level-1 volunteer mid-kill by Garrick and his
+// thug, with the death overlay and its veil across the picture. A dead player is not a camera.
+// 13 m still puts a 4.6 m hut across ~330 of the 1280 pixels, which is plenty to read walls, terrace
+// and chest, and it is the same distance in both builds.
 const POSES = [
-  { key: 'site_lane_approach', at: [106.5, 60.6], aim: [112.6, 60.9],
+  { key: 'site_lane_approach', at: [98.6, 60.8], aim: [112.6, 60.9], stand_off_m: 13.0,
     why: 'up the vineyard lane to the door: terrace, hut frontage, fire apron and the Battered Chest' },
-  { key: 'site_three_quarter', at: [107.5, 56.0], aim: [113.0, 61.5],
+  { key: 'site_three_quarter', at: [101.0, 52.6], aim: [113.0, 61.5], stand_off_m: 13.5,
     why: 'south-west three-quarter: the terrace retaining face, the stair, and the hill banking the rear wall' },
-  { key: 'site_from_the_bank', at: [117.5, 63.5], aim: [113.0, 60.5],
+  { key: 'site_from_the_bank', at: [121.5, 69.0], aim: [113.0, 60.5], stand_off_m: 12.8,
     why: 'looking back west down the bank: the terrace edge that dies in the hill and the roofline over it' },
-  { key: 'both_huts_wide', at: [100.0, 68.0], aim: [104.5, 56.6],
+  { key: 'both_huts_wide', at: [100.0, 68.0], aim: [104.5, 56.6], stand_off_m: 13.6,
     why: 'the duplicate-hut record: this site and the vineyards lane\u2019s own shipped garrick_shack row at (96,51) in one frame (12.0 m hull-to-hull)' },
 ];
+/** Garrick's home, derived exactly the way Enemy.spawnMob does it for a packId mob (Enemy.ts:96-99). */
+const GARRICK_HOME = [111.6, 60.9];
 // The perf fleet's own abbey pose (perf_auto/perf_native), so the A/B is quotable against round 2.
 const ABBEY_POSE = { at: [0, 22], aim: [0, -2] };
 
@@ -310,11 +318,38 @@ const HELPERS = () => {
         note: 'vite names the asset by a content hash AND the sha256 below is of the exact bytes read off disk in this sandbox, so "VERIFIED" means the page ran the bytes this sandbox built from the uploaded tree' };
     }).catch((e) => ({ error: String(e) }));
 
+    // ── (0) put BOTH builds in the same photographic state before a single pixel ────────────────
+    // Two confounders are removed here, in both arms, before any shot: the sun's hour (gm.setTimeOfDay
+    // is the documented clock seam, B20) and the volunteer's level (the same gm.grantXp the chain
+    // uses, so the pictures are taken by the same L5 body in both builds — and, as the base arm
+    // proved, by a body that a 9 m aggro radius cannot simply execute).
+    const revive = async (tag) => {
+      const dead = await page.evaluate(() => { const s = window.__st(); return !!(s && s.player && s.player.dead); });
+      if (!dead) return false;
+      await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#death-overlay .release, .death-overlay .release'))[0]; if (b) b.click(); });
+      await page.waitForTimeout(700);
+      R.notes.push('revived at ' + tag + ' (the death overlay was up)');
+      return true;
+    };
+    const level0 = await page.evaluate(() => { const s = window.__st(); return s && s.player ? s.player.level : null; });
+    if (level0 !== null && level0 < 5) await page.evaluate(() => window.__WOW_DEBUG__.gm.grantXp(4000));
+    R.prephoto = {
+      level_before: level0,
+      level_after: await page.evaluate(() => { const s = window.__st(); return s && s.player ? s.player.level : null; }),
+      hour_applied: await page.evaluate(() => window.__WOW_DEBUG__.gm.setTimeOfDay(12)),
+      hp: await page.evaluate(() => { const s = window.__st(); return { hp: s.player.hp, hpMax: s.player.hpMax }; }),
+      note: 'both arms run these two calls, so the before/after pixels are the same hour and the same body. gm.setTimeOfDay is the documented clock seam (B20) and noon is the shipped default, so asking for it explicitly costs the picture nothing and forecloses "was that the sun?" — the sky here is a POSED state (Runtime.ts:204-207), it never drifts on its own.',
+    };
+    await revive('prephoto');
+
     // ── (A) presence ──────────────────────────────────────────────────────────────────────────
     // The two new assets fill in ASYNCHRONOUSLY (ModelLibrary resolves each .glb and Vineyard.ts adds
     // it to the vineyard group when it lands — a missing file simply never appears), so presence is
     // polled, not assumed. The wait itself is recorded: it is the honest shape of the claim.
-    await tp(S.x - 8, S.z, [S.x, S.z]);
+    // the presence probe stands 15 m up the lane, not 8 m: it only reads the scene graph, and 8 m is
+    // inside Garrick's sight, which starts a fight that has nothing to do with this lane
+    await tp(S.x - 15, S.z + 2, [S.x, S.z]);
+    R.presence_stand_off_m = Math.round(Math.hypot((S.x - 15) - GARRICK_HOME[0], (S.z + 2) - GARRICK_HOME[1]) * 10) / 10;
     const waitNamed = async (name, budgetMs) => {
       const t = Date.now(); let info = null;
       for (;;) {
@@ -346,7 +381,9 @@ const HELPERS = () => {
     R.shots = [];
     for (const p of POSES) {
       if (over(60)) { R.skipped.push('pose ' + p.key + ' (self-imposed deadline)'); continue; }
+      await revive('before shot ' + p.key);
       const f = await pose(p, 5);
+      const alive = await page.evaluate(() => { const s = window.__st(); return !!(s && s.player && !s.player.dead); });
       const file = p.key + '_' + R.mode + '.jpg';
       const bytes = await shoot(file);
       const inf = {};
@@ -354,7 +391,8 @@ const HELPERS = () => {
         ['sibling_hut_placed_by_the_vineyards_lane', SIBLING_NAME]]) {
         inf[k] = await page.evaluate((nm) => window.__inFrame(nm), n);
       }
-      R.shots.push({ key: p.key, shot: file, bytes, settle_frames: f, why: p.why, in_frame: inf });
+      R.shots.push({ key: p.key, shot: file, bytes, settle_frames: f, stand_off_m: p.stand_off_m,
+        player_alive_for_shot: alive, why: p.why, in_frame: inf });
       save();
     }
 
@@ -445,7 +483,8 @@ const HELPERS = () => {
       // ARRIVING at level 5, which bounty_garrick_padfoot's requiresLevel demands — costs 3,650 total.
       // The fleet's usual 3200 stops at L4, so this lane pays 4000: L5, and still under the 5,600 that
       // would make L6 (a level-6 player would change the fight, which is not what this lane is testing).
-      c.level_after_xp = await gm('grantXp', 4000);
+      c.level_before_chain = await page.evaluate(() => { const s = window.__st(); return s && s.player ? s.player.level : null; });
+      c.level_after_xp = (c.level_before_chain >= 5) ? 'already L5 from the pre-photo step' : await gm('grantXp', 4000);
       c.level_from_state = await page.evaluate(() => { const s = window.__st(); return s && s.player ? s.player.level : null; });
       // Brotherhood of Thieves is gated on A Threat Within (src/data/quests.ts:109), so that
       // prerequisite is closed the real way first: accept, satisfy its `interact:mcbride` objective
