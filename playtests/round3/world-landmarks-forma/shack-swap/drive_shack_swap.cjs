@@ -419,8 +419,13 @@ const HELPERS = () => {
     R.shots = [];
     for (const p of POSES) {
       if (over(60)) { R.skipped.push('pose ' + p.key + ' (self-imposed deadline)'); continue; }
-      const vit = await photoHygiene();
+      // the level-up float text ("Level 5!") is drawn in world space and it sat across the hut's doorway
+      // in the first two pairs, so the shutter waits for it to expire, and vitals are topped once more
+      // immediately before the picture because the settle below is a few seconds of being hit.
       const f = await pose(p, 5);
+      await page.waitForTimeout(3500);
+      const vit = await photoHygiene();
+      await page.waitForTimeout(350);
       const alive = await page.evaluate(() => { const s = window.__st(); return !!(s && s.player && !s.player.dead); });
       const nearMob = await page.evaluate(() => window.__nearestMob());
       const file = p.key + '_' + R.mode + '.jpg';
@@ -748,8 +753,10 @@ const HELPERS = () => {
       // wandering Defias: Enemy.ts:230-238 sends a mob to a point def.radius from its own home, and a
       // home is itself up to `radius` from the group centre (spawns.ts:37), with a 9 m sight on top.
       if (!over(24)) {
-        const vit = await photoHygiene();
         await pose(POSES[0], 4);
+        await page.waitForTimeout(3500);
+        const vit = await photoHygiene();
+        await page.waitForTimeout(350);
         c.quiet_shot_bytes = await shoot('site_quiet_after_kill_after.jpg');
         c.quiet_shot_hp = vit;
         c.quiet_shot_nearest_mob = await page.evaluate(() => window.__nearestMob());

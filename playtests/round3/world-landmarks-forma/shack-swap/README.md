@@ -103,29 +103,75 @@ node playtests/round3/world-landmarks-forma/shack-swap/glb_hull.cjs  # hull of e
   (`src/content/wolvesDefias.ts` does not exist on this base, so their maths is replicated here rather than
   imported — and the reproduction matching their numbers to 0.1 m is what shows the replication is faithful.)
 * `grid_probe.ts` — the ground grid the terrace's numbers were read off.
-* `npx tsc --noEmit` → 0, `npm run build` → green (`dist/assets/index-COOx0GOo.js`).
+* `stand_survey.{ts,txt}` — where the playtest camera stands, against the same heightfield and the same
+  spawn table: all four stands sit inside `Dressing.ts:19`'s 11 m forest keepout (so no dressed tree can
+  block a picture) and 9.6-27.2 m from the nearest trellis element, and the file prints the reach model
+  that shows no stand framing this hut can be outside the camp's aggro reach — plus the three stands that
+  were rejected and why.
+* `npx tsc --noEmit` → 0 errors, `npm run build` → green. (The bundle's basename is derived from the
+  `BUILD_SHA` that `vite.config.ts` bakes in, so it moves with every commit; the current one and its
+  sha256 are in `host_stamp.json`.)
 
 ## 5 · Live evidence (Daytona only — nothing here was measured on the host)
 
-`drive_shack_swap.cjs` is the scenario; it is self-contained (the runner uploads one file) and carries its
-own knobs. It **self-detects** which side of the pair it is on, so the identical file and the identical
-poses produced both arms:
+`drive_shack_swap.cjs` is the scenario. It is self-contained (the runner uploads exactly one file, so
+every knob lives inside it), it **self-detects which side of the pair it is on**, and it rewrites
+`telemetry.json` after every phase because `run_playtest.py` hard-caps the scenario exec at 240 s. The
+identical file and the identical poses produced both arms.
 
-* `after_run/` — sandbox `l3-shack-swap-after`, built from the after sha.
-* `before_run/` — sandbox `l3-shack-swap-before`, built from the before sha.
-* `host_stamp.json` — the host-side anchor of the provenance chain: both shas, the `git archive` sha256 of
-  each tree, the host build's bundle sha256, and the host load average at the time (which is why nothing
-  was measured here).
+| run | sandbox | tree | wall |
+|---|---|---|---|
+| `after_run/` | `l3-shack-swap-a4` | after sha | — |
+| `before_run/` | `l3-shack-swap-b4` | before sha | — |
+| `before_run2/` | `l3-shack-swap-before` / `-b3` | before sha | 114.8 s / 118 s — kept: an independent second abbey A/B on the base build |
+| `host_stamp.json` | — | both | the host-side anchor: the two shas, the `git archive` sha256 of each tree (the exact bytes uploaded), the host build's bundle hash, and the host load average at the time — which is why nothing was measured here |
 
-| file | what it proves |
-|---|---|
-| `site_lane_approach_{before,after}.jpg` | same pose (106.5, 60.6 → 112.6, 60.9): plank camp vs hut-on-terrace, chest on the fire apron |
-| `site_three_quarter_{before,after}.jpg` | same pose (107.5, 56.0 → 113.0, 61.5): the retaining face, the stair, the hill banking the rear |
-| `site_from_the_bank_{before,after}.jpg` | same pose (117.5, 63.5 → 113.0, 60.5): the terrace edge that dies in the hill |
-| `both_huts_wide_after.jpg` | the duplicate-hut record (§7) |
-| `garrick_targeted_after.jpg` | Garrick at the new site, targeted, with the HUD target frame |
-| `willem_bounty_row_after.jpg`, `willem_turnin_panel_after.jpg` | the real dialogue DOM: the bounty row, then the turn-in panel |
-| `telemetry.json` (in each run dir) | scene-graph presence with triangle counts and the wait each asset took, the instanced-trellis-in-rect measurement, the walk distance under real `W` input, the fight's `combat.hit` count and key presses, the loot rows, the quest statuses, the fps windows, the abbey `?noland=1` A/B, and the bundle provenance |
+**The pictures** (`_before.jpg` / `_after.jpg` exist for every pose, same file, same stand, same aim;
+the stands are chosen in `stand_survey.{ts,txt}`, all four inside the 11 m forest keepout so no dressed
+tree can stand in front of the hut):
+
+| file | stand → aim | what it should show |
+|---|---|---|
+| `site_lane_approach_*` | (102.5, 57.7) → (112.4, 60.9) | up the lane at the door: the terrace, the hut frontage, the fire apron, the Battered Chest |
+| `site_three_quarter_*` | (105.0, 55.0) → (113.0, 61.2) | the retaining face, the five-riser stair, the hill banking the rear wall |
+| `site_from_the_bank_*` | (120.5, 62.5) → (113.0, 60.3) | from 4 m above the ridge, looking back down the bank: the terrace edge that dies in the hill |
+| `both_huts_wide_*` | (104.0, 66.5) → (106.5, 52.5) | §7's duplicate: this site and the vineyards lane's own `garrick_shack` row at (96, 51) |
+| `garrick_targeted_after` | framed on Garrick | the bounty at the new site, target frame up |
+| `willem_bounty_row_after`, `willem_turnin_panel_after` | Abbey gate | the real dialogue DOM: the bounty row, then the turn-in panel |
+| `site_quiet_after_kill_after` | (102.5, 57.7) → (112.4, 60.9) | the same lane sightline with the bounty dead: the quiet architectural read |
+
+**The chain, as measured in the after sandbox** (all of it on real input; the two seams that are not
+real keystrokes are named in the telemetry, and neither was needed):
+
+```
+mode after · pass true · gates a…i all true · console/page errors 0 · 146.3 s
+prephoto           L1 → L5, hour 12 (posed, it never drifts), hp 188/188
+assets in scene    forma-garrick-shack 812 tris · forma-shack-plinth 196 tris · batteredChest 12 tris
+trellis in the hut's plan 0 instances · in the terrace's plan 0 instances
+walk under W       4.16 m up the lane (100.5,60.4 → 104.7,60.2)
+Garrick            found at the site, level 5, 190 hp · targeted via Tab
+kill               real auto-attack loop, 58.3 s, 14 swings, 7 combat.hit rows, hp → 0 (no gm fallback)
+loot               one E at 1.6 m off the corpse → the window's rows read
+                   "1 Silver, 3 Copper | Garrick's Head" → that tile clicked → head_looted true
+turn-in            Willem's dialogue DOM: row "?Bounty on Garrick Padfoot — Ready for turn-in" →
+                   3 reward cells → the Complete button → status 'done' (gm.turnIn never used)
+bundle             served basename == the basename this sandbox built, sha256 recorded; page-side
+                   window.__northshire.build == 'unknown', which is what an archive-built sandbox
+                   bundle must say, and is the anti-stranger-server proof vite.config.ts:3-11 exists for
+```
+
+**What the pair costs at the two sightlines the perf fleet actually uses** (median rAF delta):
+
+| | with the packs | through `?noland=1` | ratio |
+|---|---|---|---|
+| abbey plaza, after build | 2.50 fps | 2.50 fps | **1.00** |
+| abbey plaza, before build | 2.50 fps | 2.61 fps | 0.96 |
+| the vineyards lane's own quote of this pose | 2.58 fps | 2.50 fps | 1.03 |
+
+The three measurements of the same pose straddle 1.00 (1.03 / 0.96 / 1.00), so the swap's cost at that
+sightline is inside SwiftShader's own noise and **the abbey is neutral**. The absolute 10 fps gate is
+not met on this renderer by any lane and is not what is being claimed; the site sightline measures
+3.16 fps at `tier=full` on SwiftShader.
 
 ## 6 · Known limits, stated rather than discovered by the reviewer
 
@@ -134,8 +180,14 @@ poses produced both arms:
   player can get inside it.
 * The hut's rear is banked 1.05 m rather than freed. Freeing it requires the character-grounding seam in
   `World.ts`, which this task does not own.
-* The terrace is at `tier`-independent visibility (always on) because the retired camp was always on: the
-  swap must not change the prop census of any tier.
+* **The sightline pictures contain Garrick and his thugs, on purpose.** No stand that frames this hut
+  sits outside the camp's reach — the reach model and the three rejected stands are in
+  `stand_survey.{ts,txt}` — so the shots are taken with health topped and the overlay dismissed, and
+  each one records `hp_for_shot`, `player_alive_for_shot` and `nearest_mob`. `both_huts_wide_after.jpg`
+  and `site_quiet_after_kill_after.jpg` are the quiet reads.
+* The dressing (fire, bedroll, sign, banner, chest) is exactly what was already there, re-homed; the
+  swap does not change the prop census of any tier, so the terrace and hut are visible at every tier
+  the retired camp was.
 
 ## 7 · One thing this task cannot fix inside its ownership — flagged, not fixed
 
