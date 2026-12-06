@@ -383,8 +383,19 @@ function jpgStats(file) {
       await frames(4, 20000);
       const settledRes = await settledProject(corpse.pos, 0.25, 3, 12);
       const proj = settledRes.proj || {};
-      const router = await page.evaluate((p) => {
-        const c = window.__game.combat;
+      // v3.3 / fleet rule 18 FULL: final projection read + Combat.pick read-backs happen
+      // inside ONE synchronous page.evaluate — on a single-threaded runtime rAF cannot move
+      // the camera mid-turn, so the pixel and the router answer are guaranteed same-camera.
+      // camYaw is sampled in the same turn (defensively: whichever handle the tree exposes).
+      const sameTurn = await page.evaluate((p) => {
+        const g = window.__game || {};
+        let camYaw = null;
+        try { camYaw = (g.camera && g.camera.yaw) ?? (g.cam && g.cam.yaw) ?? (g.thirdPerson && g.thirdPerson.yaw) ?? null; }
+        catch (e) { camYaw = null; }
+        let cur = null;
+        try { cur = window.__WOW_DEBUG__.enemyScreenPos(p.id) || null; } catch (e) { cur = null; }
+        const drift = (cur && cur.x != null && p.sx != null) ? Math.hypot(cur.x - p.sx, cur.y - p.sy) : null;
+        const c = g.combat;
         const read = (sx, sy) => {
           const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
           const nx = (sx / w) * 2 - 1, ny = -((sy / h) * 2 - 1);
@@ -392,13 +403,17 @@ function jpgStats(file) {
             hit: c.pick(nx, ny) || null }; }
           catch (e) { return { at: [Math.round(sx), Math.round(sy)], threw: String(e) }; }
         };
-        return { corpse_px: read(p.sx, p.sy), centre_px: read(window.innerWidth / 2, window.innerHeight / 2) };
-      }, proj).catch((e) => ({ error: String(e) }));
+        const use = (cur && cur.x != null) ? cur : { x: p.sx, y: p.sy };
+        return { camYaw, proj_now: use, drift_px: drift,
+          corpse_px: read(use.x, use.y), centre_px: read(window.innerWidth / 2, window.innerHeight / 2) };
+      }, { id: corpse.id, sx: proj.sx, sy: proj.sy }).catch((e) => ({ error: String(e) }));
+      const router = sameTurn;
+      const sameTurnFresh = sameTurn && !sameTurn.error && sameTurn.drift_px != null && sameTurn.drift_px <= 3;
       let click = null;
-      if (settledRes.settled && proj.in_bounds) {
+      if (settledRes.settled && proj.in_bounds && sameTurnFresh) {
         await page.evaluate(() => { window.__tap.window.length = 0; window.__trace.length = 0; });
         const cb = await page.evaluate(() => (document.querySelector('#chat-log') || {}).childElementCount || 0);
-        await page.mouse.click(Math.round(proj.sx), Math.round(proj.sy));
+        await page.mouse.click(Math.round(sameTurn.proj_now.x), Math.round(sameTurn.proj_now.y));
         await frames(4, 20000);
         click = await page.evaluate((c) => {
           const win = document.querySelector('#loot-window');
@@ -415,8 +430,13 @@ function jpgStats(file) {
       const saidMsg = click && (click.chat || []).some((x) => /empty|looted|nothing|too far/i.test(x));
       rows.push({ stand_off_m: distM, corpse: { id: corpse.id, drops: corpse.drops, copper: corpse.copper },
         settled: settledRes.settled, corpse_px: [proj.sx, proj.sy], in_bounds: !!proj.in_bounds,
+        rule18: 'settle+projection+pick trio in ONE synchronous turn; click at the same-turn pixel',
+        same_turn_fresh: !!sameTurnFresh, camYaw: sameTurn ? sameTurn.camYaw : null,
+        same_turn_drift_px: sameTurn ? (sameTurn.drift_px != null ? +sameTurn.drift_px.toFixed(2) : null) : null,
+        click_pixel: click ? [Math.round(sameTurn.proj_now.x), Math.round(sameTurn.proj_now.y)] : null,
         router_at_corpse_px: (router || {}).corpse_px, router_at_centre_px: (router || {}).centre_px,
-        click_result: !click ? 'not-clicked' : (click.win_visible ? 'OPENED' : (saidMsg ? 'EMPTY-MESSAGE' : 'SILENT')),
+        click_result: !click ? (sameTurnFresh ? 'not-clicked' : 'not-clicked: same-turn drift >3px (camera moving)')
+          : (click.win_visible ? 'OPENED' : (saidMsg ? 'EMPTY-MESSAGE' : 'SILENT')),
         click_chat_tail: click ? (click.chat || []).slice(-2) : null, chain_trace: click ? click.trace : null });
     }
     try {
@@ -633,7 +653,8 @@ function jpgStats(file) {
         ? 'router answers self at some poses but no click went SILENT there — self-band present, click still resolved'
         : 'NO self answer and NO silent at 2.9/4.5/2.9 m centre poses — self-band not manifesting on these bytes'));
   const gates = isCentre ? {
-    four_poses_measured: centreRows.length === 4,
+    four_poses_measured: centreRows.length === 4 &&
+      centreRows.every((r) => !String(r.click_result).startsWith('not-clicked')),
     page_errors_zero: errors.length === 0,
   } : {
     n_attempts_15: tally.n >= TARGET_N,
@@ -645,7 +666,7 @@ function jpgStats(file) {
     ? (!gates.four_poses_measured || !!playerDeath)
     : (!gates.n_attempts_15 || gates.all_valid_clicks_canvas_received === false || !!playerDeath);
   const summary = {
-    scenario: 'loot_sweep', v: 3.2, centre: isCentre,
+    scenario: 'loot_sweep', v: 3.3, centre: isCentre,
     floaters: {
       seen_swing_max: floatMaxSwing, seen_player_hit_max: floatMaxHit,
       swing_samples: swingSamples, hit_samples: hitSamples,
