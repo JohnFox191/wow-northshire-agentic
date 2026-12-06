@@ -204,3 +204,37 @@ Numbers and gear each append one hunk at EOF on a shared base, so the conflict r
 conflict markers instead strands **two** closing braces (the `.floater.heal` rule and the
 `gear-sated-warm` keyframes share the marker boundary), which the CSS pipeline will happily ship.
 The resolution here asserts `count('{') === count('}')` per hunk rather than eyeballing it.
+
+## Tick fix landed on main (`870a53d` on `feel-tick-fix`): the affordance is on 8 of 8 samples
+
+Same probe, same pose, same six equippables, two artifacts, one variable:
+
+| artifact | `.bag-slot.gearable` count over 8 samples at 500 ms | lit fraction |
+|---|---|---|
+| main `9c9fc0d` (`index-KSe5KmeO.js`) | `0 6 0 0 0 0 0 0` | 2 / 8 |
+| `870a53d` (`index-Dg3gF1bG.js`) | `6 6 6 6 6 6 6 6` | **8 / 8** |
+
+Mechanism and fix are the child's: `Hud.renderBagSlots` wipes and rewrites the cells and assigns
+`className`, so the 2.5 Hz poll lost the class more often than it drew it; a `MutationObserver`
+scoped to `#bag-bar` (class/`data-item` in the filter) draws it on the repaint itself, and the clock
+is demoted to a retry for a bag bar that did not exist at `init`.
+
+Nothing else moved, checked rather than assumed: `npx tsc --noEmit` exit 0; `npm run build` green;
+`tools/boot_check.cjs` `ready=true std 0.134195 errors []`; and the gear acceptance pair on THIS
+artifact reproduces the shipped pair exactly — `?gear=off` swing min-of-20 9 / `__feel.equips` 0 /
+10x5 incoming costs 50 HP / no `__gear` API, default swing 11 / equips 6 / costs 59 HP / API present,
+`layersDown []` and 0 console errors on both arms.
+
+### Smoke spread on `870a53d`, quoted by row name (denominators shift between runs)
+
+| run | result | failing rows |
+|---|---|---|
+| 1 | 87 of 91 admissible, 0 console errors | `tooltip names the creature`, `clicking a corpse opens the loot window`, `loot window shows drops`, `loot lands in the bag or purse` — while `E on a corpse opens the loot window` and `the kill left a clickable corpse` PASSED |
+| 2 | 90 of 91 admissible, 0 console errors | `no sight-aggro mob stands within a same-kind neighbour sight + melee radius (P1 spacing)`; every pointer row PASSED |
+
+Two runs of the same artifact fail different rows, and the pointer rows that failed in run 1 all pass
+in run 2, so they are not this commit. The gear child's instrumented probe independently shows the
+same click path working on its own artifact (click lands on `CANVAS#game`, `Combat.pick` returns the
+corpse, `Loot.openLoot` fires, window opens) and it recorded the trio failing 2/2 on one port and
+passing on another with byte-identical served files. My reading, stated as mine: pointer-pick flake
+under host load, and I am not claiming a fix or an attribution beyond what the read-backs show.
