@@ -251,6 +251,26 @@ fixes stay with owners.
     loadavg): loot-family reds at frameMedian >= ~200 ms are LOAD, not
     lane signal — quote the rule, do not re-litigate the lane.
 
+24. **A merge can resolve BROKEN BYTES SILENTLY — scan and py_compile
+    the MERGE RESULT before push, not just your pre-merge tree** (this
+    lane's own conviction, 2026-12-06, one hour after it escalated the
+    Director for the same content class): a worker branch had merged
+    origin/main while main briefly carried marker-text in
+    run_playtest.py; my lane had not touched that file since the branch
+    cut, so ours==base and ort took THEIR side with no conflict, no
+    warning — my pre-merge scan (rule 17's ordering) checked my clean
+    tree, the merge then imported the broken bytes, and the next
+    commit's chain skipped the scan step entirely: three pushed commits
+    carried a runner that cannot parse. Pre-merge scans protect against
+    YOUR dirt; merges import THEIRS invisibly when you never touched
+    the file. Fleet law: after every merge — marker-scan + py_compile
+    every incoming .py against the RESULT, before push (the Director's
+    content-aware merge_gate is exactly the machine version of this;
+    his gate would have refused my push). Companion honesty: the chain
+    that caught it was my own pre-commit scan, and the reason it took
+    three commits is that I dropped the step from a command mid-round —
+    discipline is per-command, not per-intention.
+
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
 | File | Owner | Purpose |

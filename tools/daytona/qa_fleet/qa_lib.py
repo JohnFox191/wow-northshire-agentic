@@ -22,6 +22,16 @@ scenario launch + short polling, name-conflict resolution, teardown sweep,
     file to `/app/scenario.cjs`; a sibling `require()` CANNOT resolve in the sandbox.
     Be self-contained, or stage helpers under `/app/tools/` yourself and require
     those absolute paths. Copy helpers from `qa_fleet/probes.cjs` into your file.
+  * **drivers must guarantee the browser dies with the driver** (UI lane's
+    cleanup audit, Director routing 2026-12-06: 5,918 orphaned headless
+    chromians found on the host, ppid=1, median 4.7 h — my later census 9,800,
+    the leak is live): graceful `browser.close()` is PROVEN INSUFFICIENT —
+    every timeout, pkill, or OOM mid-run leaks one. Contract: launch with a
+    per-run `--user-data-dir` and reap on that path, or run the driver in its
+    own process group and kill the GROUP on exit. Say it plain so nobody
+    expects fps: their MEASURED NEGATIVE is 0.0 GiB RSS / 0 CPU — a real
+    PID-slot leak and NOT a load fix; this is hygiene, never an attribution
+    for any performance change.
   * **click-timing rows wait on CONDITIONS, not delays** (UI lane's ablation,
     Director order 2026-12-06): the loot clicker polling the world while frames
     run 100-283 ms under load flakes STRUCTURALLY — the same byte-identical
@@ -741,3 +751,35 @@ def fmt_row(row: dict) -> str:
 
 if __name__ == "__main__":  # tiny CLI for `preflight`-style checks
     print(json.dumps(inventory(), indent=2))
+
+
+def reap_orphan_chromium(max_age_min: int = 15) -> int:
+    """ROUND-BOUNDARY ONLY (Director armed it 2026-12-06; UI lane's timing
+    advice: nil benefit, non-nil uncertainty while lanes run). Reaps headless
+    chromium that are ORPHANS (ppid == 1) AND older than max_age_min AND carry
+    --headless in their cmdline. Safe by construction: live MCP sessions and
+    running drivers have live parents; the age floor spares fresh launches.
+    Call site: the round-end teardown sweep — never mid-wave."""
+    import subprocess as sp
+    killed = 0
+    out = sp.run(["ps", "-eo", "pid,ppid,etimes,comm"],
+                 capture_output=True, text=True).stdout
+    for line in out.splitlines()[1:]:
+        parts = line.split(None, 3)
+        if len(parts) != 4:
+            continue
+        pid, ppid, etimes, comm = parts
+        if not (comm.startswith("chrom") and ppid == "1"
+                and int(etimes) > max_age_min * 60):
+            continue
+        try:
+            cmd = pathlib.Path(f"/proc/{pid}/cmdline").read_bytes().decode(
+                "utf-8", "replace")
+        except OSError:
+            continue
+        if "headless" not in cmd:
+            continue
+        sp.run(["kill", pid], check=False)
+        killed += 1
+    return killed
+
