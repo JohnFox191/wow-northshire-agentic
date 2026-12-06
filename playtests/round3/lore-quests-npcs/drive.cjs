@@ -231,6 +231,47 @@ let LIVE_BROWSER = null;   // OPS rule 1: the failure path must still close the 
   shots.llane_trainer_after = await shot('07_llane_trainer_after');
   await closeUi();
 
+  // ------------------------------------------------- canon quest dialogue (lane's own seam)
+  // Classic's Progress line: what the giver says WHILE the quest is active. Before this lane's
+  // seam a player holding 4 of 8 bandanas heard Willem's pre-quest greeting again, because
+  // data/quests.ts progressText is a counter prefix and no UI read it.
+  const dlgBody = () => page.evaluate(() => {
+    const b = document.querySelector('#dialogue .dlg-body');
+    return b ? (b.innerText || '').replace(/\s+/g, ' ') : '';
+  });
+  assist.push("gm.accept('brotherhood_of_thieves') then re-talking to Willem (real KeyE)");
+  await closeUi();
+  await gm('accept', 'brotherhood_of_thieves');
+  await talkTo('willem');
+  const willemProgress = await dlgBody();
+  put('Willem speaks the canon Progress line mid-quest', /gathered those bandanas/i.test(willemProgress), willemProgress.slice(0, 200));
+  shots.willem_progress_line = await shot('08_willem_progress_line');
+
+  assist.push("gm.accept('wolves_across_the_border') then re-talking to Eagan");
+  await closeUi();
+  await gm('accept', 'wolves_across_the_border');
+  await talkTo('eagan');
+  const eaganProgress = await dlgBody();
+  put('Eagan speaks the canon wolf Progress line', /getting hungry/i.test(eaganProgress), eaganProgress.slice(0, 200));
+  shots.eagan_progress_line = await shot('09_eagan_progress_line');
+
+  // and the canon Completion line (install.ts overwrites completionText, the turn-in page renders it)
+  assist.push("gm.accept('eagan_peltskinner') then the real turn-in row");
+  await closeUi();
+  await gm('accept', 'eagan_peltskinner');
+  await talkTo('eagan');
+  let clicked = false;
+  try {
+    const row = page.locator('#dialogue .dq', { hasText: 'Eagan Peltskinner' }).first();
+    await row.click({ timeout: 6000 }); clicked = true;
+  } catch { assist.push('turn-in row not clickable via locator; recording the miss'); }
+  await page.waitForTimeout(900);
+  const eaganCompletion = await dlgBody();
+  put('Eagan\'s turn-in page carries the canon completion line', /hunt me some wolves/i.test(eaganCompletion),
+    { clicked, text: eaganCompletion.slice(0, 200) });
+  shots.eagan_completion = await shot('10_eagan_canon_completion');
+  await closeUi();
+
   const snapEnd = await page.evaluate(SNAP);
   const telemetry = {
     row: 'lore-quests-npcs-trade-windows', scenario: 'trade_windows', url: URL_,
