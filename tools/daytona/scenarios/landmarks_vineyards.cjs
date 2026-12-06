@@ -24,6 +24,10 @@
 //       this scenario's browser is closed. It hard-requires playwright-core at an absolute
 //       host path, so the sandbox gets a symlink into /app/node_modules first; if that is
 //       not creatable the run is reported NOT-RUNNABLE rather than as a game failure.
+//   (E) THE BARN THE PRESS SITS BESIDE — Vineyard.ts prints the site its runtime solver
+//       picked ("[vineyard] ... barn @x,z"); that console line is captured from the live page
+//       so the barn= clearances in Vineyards.ts are checked against the shipped build, not
+//       only against my node-side replay of the solver.
 //
 // Shared discipline (from the round's one prelude): every wait is on COUNTED rAF frames,
 // never a blind sleep; bundle provenance is asserted from inside the page against the
@@ -222,6 +226,7 @@ const ROUND2_BASELINE = { perf_adaptive_idle: [4.3, 4.6], perf_locked: [4.1, 4.3
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader',
       '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   const errors = [];
+  const vineyardLogs = [];   // Vineyard.ts logs the site its solver picked: runtime proof of BARN_RECT
   let page = null, RESULT = null;
   try {
     const ctx = await browser.newContext({ viewport: { width: W, height: H } });
@@ -229,7 +234,11 @@ const ROUND2_BASELINE = { perf_adaptive_idle: [4.3, 4.6], perf_locked: [4.1, 4.3
     await ctx.addInitScript(HELPERS);
     page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push('pageerror: ' + String(e)));
-    page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+    page.on('console', (m) => {
+      const t = m.text();
+      if (t.indexOf('[vineyard]') >= 0 && vineyardLogs.length < 4) vineyardLogs.push(t.slice(0, 300));
+      if (m.type() === 'error') errors.push('console: ' + t);
+    });
 
     const frames = async (n, capMs) => {
       const s = await page.evaluate(() => window.__frames()); const t = Date.now();
@@ -394,6 +403,9 @@ const ROUND2_BASELINE = { perf_adaptive_idle: [4.3, 4.6], perf_locked: [4.1, 4.3
       phases: { with_pack: phaseAfter, without_pack: phaseBefore },
       canvas: await page.evaluate(() => window.__canvasInfo()),
       provenance,
+      // runtime proof of the barn site the press cluster is placed against: Vineyard.ts's own
+      // console line, read out of the live page (it prints the solved @x,z plus its clearances)
+      vineyard_runtime_log: vineyardLogs,
       errors_from_game_before_qa: gameErrors, errors_all: errors.slice(0, 40),
     };
     await page.screenshot({ path: path.join(OUT, 'context_last_frame.jpg'), type: 'jpeg', quality: 90 });
@@ -452,6 +464,8 @@ const ROUND2_BASELINE = { perf_adaptive_idle: [4.3, 4.6], perf_locked: [4.1, 4.3
     absolute_fps_gate_met: !!(outAll.abbey_fps && outAll.abbey_fps.absolute_gate.met),
     gameplay_smoke_exit: smoke.exit_code, gameplay_smoke_playwright_linkable: smoke.playwright_linkable,
     provenance: outAll.provenance ? outAll.provenance.served_matches_own_dist : null,
+    vineyard_runtime_log: outAll.vineyard_runtime_log && outAll.vineyard_runtime_log.length
+      ? outAll.vineyard_runtime_log[0] : 'NOT SEEN (Vineyard.ts logged no [vineyard] line at this SHA)',
     errors_from_game_before_qa: outAll.errors_from_game_before_qa ? outAll.errors_from_game_before_qa.length : null,
     duration_s_wall: outAll.duration_s_wall,
   };

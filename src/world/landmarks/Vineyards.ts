@@ -66,17 +66,22 @@
  * wanders 6 m — so that mob can brush the arbor's west end; every other row is >= 8.9 m
  * from any spawn centre).
  *
- * THE BARN IS NOT A CONSTANT. src/world/Vineyard.ts solves its site at run time (the
- * candidate nearest the row block with riverClear >= 8 m and roadClear >= 4.5 m). The
- * probe replays that solver and it lands the barn at (84, 39) — footprint x 76.5..91.5
- * z 34..44. (An earlier pass of mine read (84, 26) because the tie-break compared NaN
- * distances and so kept the first candidate; the press cluster that pass produced was
- * standing INSIDE the barn. Recorded here so nobody re-runs that mistake.) The pressing
- * floor below is therefore laid on the barn's east/NE apron, where Vineyard.ts puts
- * nothing of its own: its dressing is press-vat (73.9,40.4), hay at the door (88.2,45.3),
- * barrel stacks (90.4,32.8) and (76.8,33.6), and the closest my four pressing-floor rows
- * come to any of it is 7.61 m (barrels#2's centre, 9.22 m from stack A's anchor, less that
- * anchor's 1.6 m radius; the prop's own hull clears it by more).
+ * THE BARN IS NOT A CONSTANT. src/world/Vineyard.ts solves its site at run time: candidates
+ * on a 1 m grid over x 84..112, z 26..48 with footprint-edge riverClear >= 8 m and
+ * roadClear >= 4.5 m, excluded if the 15 x 10 m shell (plus a 3 m margin) would overlap the
+ * trellis block or stand within 15 m of LANDMARKS.garrickShack, tie-broken by distance to the
+ * row block's CENTRE. Replayed, it lands the barn at (84, 39) — footprint x 76.5..91.5
+ * z 34..44; BARN_RECT, the collider World.ts walls off, pads that by 0.25 m to
+ * 76.25..91.75 / 33.75..44.25, so the barn= numbers below are up to 0.25 m generous against
+ * the collider (worst case is the press at 3.08 m, so 2.83 m). (An earlier pass of my probe
+ * compared NaN distances in that tie-break and so kept its first candidate at (84, 26);
+ * believing it I laid the pressing floor at z 35-45 — which is inside the REAL barn's
+ * footprint, z 34..44. Recorded here so nobody re-runs that mistake.) The pressing floor is
+ * therefore laid on the barn's east/NE apron, where Vineyard.ts puts nothing of its own: its
+ * dressing is press-vat (73.9,40.4), hay at the door (88.2,45.3), barrel stacks (90.4,32.8)
+ * and (76.8,33.6), and the closest my four pressing-floor rows come to any of it is 7.61 m
+ * (barrels#2's centre, 9.22 m from stack A's anchor, less that anchor's 1.6 m radius; the
+ * prop's own hull clears it by more).
  */
 import * as THREE from 'three';
 import type { Game } from '../../state/types';
