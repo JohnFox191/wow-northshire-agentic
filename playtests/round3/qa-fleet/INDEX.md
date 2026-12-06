@@ -92,6 +92,18 @@ off-arm proof). **B14/GAME-KEY1 settled on quiet hosts:** `autoAttack=true` at s
 15-click sweep @`0bb2929` with real combat engaged = **15/0/0 GATE PASS**, retiring the
 `f658ba7` zero-damage framing as predicted by the auto-attack switch fix.
 
+**RESIDUAL-BAND RESOLUTION (owner, verified by this lane, 2026-12-06):** the 4.5 m silent was
+measured on `58cec99`, where the corpse volume entered the ray only if already reachable — my
+`{type:"self"}` was measuring **the absence of a candidate**, the second half of the same bug.
+`9b07896` separates ray-sees-body (24 m) from can-reach (tested on the pick RESULT). Current tip
+**`54f8c2e`** (`index-DDecfcJQ.js`, stamp verified off their dist): reach `3.6→4.2 m` (Classic
+~5 yards; `04f2806` = `Loot.ts` +9/−2 verified) plus a midrange sweep phase (router read BEFORE
+press; 4.5 m spoken refusal / 3.0 m window, both sides of the line). **Adjudication law adopted:
+past reach, a SPOKEN REFUSAL SCORES AS AN ANSWER — the ticket's defect was the *nothing*; a sweep
+demanding a window at 4.5 m is re-speccing Classic at the harness.** fps: B arm dated to
+`322ca15` (owner's "fps-neutral by inspection" self-labelled as inspection, then paid for a
+measurement — B2 arm on `54f8c2e` dispatched as additive row, never blended).
+
 ### Gate (b) tracking — combat lane head moved twice during adjudication (`ee5dd72` → `ba65e55` → **`d0ded94` = single candidate**)
 
 **Candidate announced and fleet-verified 2026-12-06:** owner merged the anchor fix and declared
