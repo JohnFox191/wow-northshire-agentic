@@ -214,6 +214,27 @@ function jpgStats(file) {
     return { settled: false, proj: prev };
   }
 
+  // v3.6: settle on the SAME anchor the trio and the click will use — enemyScreenPos is
+  // the entity's live screen point; the ground projection sits 23-39 px below it (height
+  // semantics, proven arithmetically on 54f8c2e wave-4 telemetry). Settling the ground and
+  // checking drift against the live anchor measures the anchor delta, not camera motion:
+  // that instrument-vs-semantics artifact is what made rule-18 refuse all four poses.
+  async function settledLiveAnchor(id, maxDelta, tries) {
+    const read = () => page.evaluate((i) => window.__WOW_DEBUG__.enemyScreenPos(i) || null, id)
+      .catch(() => null);
+    let prev = await read();
+    for (let i = 0; i < tries; i++) {
+      await page.waitForTimeout(350);
+      const cur = await read();
+      const d = (prev && cur && cur.x != null) ? Math.hypot(cur.x - prev.x, cur.y - prev.y) : null;
+      if (d != null && d <= maxDelta) {
+        return { settled: true, anchor: 'enemyScreenPos', proj: { sx: cur.x, sy: cur.y } };
+      }
+      prev = cur;
+    }
+    return { settled: false, anchor: 'enemyScreenPos', proj: prev ? { sx: prev.x, sy: prev.y } : {} };
+  }
+
   const assist = [];
   let rescues = 0, gmKills = 0;
   let playerDeath = null;
@@ -400,7 +421,7 @@ function jpgStats(file) {
       await page.evaluate((a) => { window.__WOW_DEBUG__.teleport(a.px, a.pz, { face: [a.tx, a.tz] });
         window.__WOW_DEBUG__.aimAt(a.tx, a.tz); }, { px, pz, tx: corpse.pos.x, tz: corpse.pos.z });
       await frames(4, 20000);
-      let settledRes = await settledProject(corpse.pos, 0.25, 2, 16);
+      let settledRes = await settledLiveAnchor(corpse.id, 2, 16);
       const proj = settledRes.proj || {};
       // v3.3 / fleet rule 18 FULL: final projection read + Combat.pick read-backs happen
       // inside ONE synchronous page.evaluate — on a single-threaded runtime rAF cannot move
@@ -429,7 +450,7 @@ function jpgStats(file) {
       const router = sameTurn;
       let sameTurnFresh = sameTurn && !sameTurn.error && sameTurn.drift_px != null && sameTurn.drift_px <= 3;
       if (!sameTurnFresh) {   // v3.5: one re-settle + one re-read before refusing the pose
-        settledRes = await settledProject(corpse.pos, 0.25, 2, 16);
+        settledRes = await settledLiveAnchor(corpse.id, 2, 16);
         const again = await page.evaluate((p) => {
           const g = window.__game || {};
           let camYaw = null; try { camYaw = (g.camera && g.camera.yaw) ?? (g.cam && g.cam.yaw) ?? null; } catch (e) {}
@@ -469,7 +490,7 @@ function jpgStats(file) {
       const saidMsg = click && (click.chat || []).some((x) => /empty|looted|nothing|too far/i.test(x));
       rows.push({ stand_off_m: distM, corpse: { id: corpse.id, drops: corpse.drops, copper: corpse.copper },
         settled: settledRes.settled, corpse_px: [proj.sx, proj.sy], in_bounds: !!proj.in_bounds,
-        rule18: 'settle+projection+pick trio in ONE synchronous turn; click at the same-turn pixel',
+        rule18: 'v3.6 live-anchor settle + pick trio in ONE synchronous turn; drift = camera motion only; click at the same-turn live pixel',
         same_turn_fresh: !!sameTurnFresh, camYaw: sameTurn ? sameTurn.camYaw : null,
         same_turn_drift_px: sameTurn ? (sameTurn.drift_px != null ? +sameTurn.drift_px.toFixed(2) : null) : null,
         click_pixel: click ? [Math.round(sameTurn.proj_now.x), Math.round(sameTurn.proj_now.y)] : null,
@@ -714,7 +735,7 @@ function jpgStats(file) {
     try { return window.__northshire || null; } catch (e) { return null; }
   }).catch(() => null);
   const summary = {
-    scenario: 'loot_sweep', v: 3.5, centre: isCentre,
+    scenario: 'loot_sweep', v: 3.6, centre: isCentre,
     in_page_stamp: inPageStamp,
     anchor_evidence: anchorEvidence,
     floaters: {
