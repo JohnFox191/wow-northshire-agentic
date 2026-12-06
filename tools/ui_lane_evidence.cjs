@@ -12,9 +12,9 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn, execSync } = require('child_process');
-const { chromium } = require('/usr/local/lib/node_modules/playwright-core');
+const { chromium } = (() => { for (const m of ['playwright-core', '/usr/local/lib/node_modules/playwright-core', '/app/node_modules/playwright-core']) { try { return require(m); } catch (e) { /* next */ } } throw new Error('playwright-core not resolvable'); })();
 
-const ROOT = '/root/orca/workspaces/wow-northshire-agentic/ui-hud-map-polish';
+const ROOT = path.resolve(__dirname, '..');   // the repo that CONTAINS this driver: it must measure its own tree, never a hard-coded lane worktree that may not exist for the next reviewer
 const OUT = process.argv[2] || path.join(ROOT, 'playtests/round3/ui-hud-map-polish');
 const PORT = Number(process.env.PORT || 4621);
 const URL = `http://127.0.0.1:${PORT}/?headless=1&nosave=1`;
