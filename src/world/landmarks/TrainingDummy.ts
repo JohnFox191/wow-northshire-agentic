@@ -96,7 +96,6 @@ function makeMob(obj: THREE.Object3D, id: string, x: number, z: number): Mob {
     id, kind: 'defias_thug', name: stats.name, level: stats.level,
     hp: stats.hp, maxHp: stats.hp, pos: obj.position.clone(), object3d: obj,
     alive: true, targetable: true,
-    tell: 0, tellArmed: false,
     stats, rig, def,
     home: obj.position.clone(),
     state: 'idle', stateT: 0, speed: 0, swingT: stats.swingTime,

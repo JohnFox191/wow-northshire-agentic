@@ -7,9 +7,6 @@ import type {
 } from '../state/types';
 import type { World } from '../world/World';
 import type { PlayerAvatar } from '../entities/PlayerAvatar';
-// combat-feel lane: the hitstop guard threshold lives in the lane's shared seam file. The import
-// is a number from a module whose own imports are type-only, so it adds no cycle to core.
-import { HITSTOP_MAX_FRAME } from '../feel/contract';
 
 const params = new URLSearchParams(location.search);
 
@@ -197,20 +194,9 @@ export class Game implements GameContract {
       // delta; clamping both ends here is belt-and-braces (anti-tunnel + no accumulator debt).
       const dt = Math.min(0.1, Math.max(0, raw));      // …physics stays clamped
       last = now;
-      this.lastRawDt = raw;                            // the hitstop guard reads THIS frame's length
-      // combat-feel lane seam: a hitstop slows the SIM clock only — `game.time` and every system's
-      // dt — while the renderer keeps presenting frames at full rate. sampleFps still sees the raw
-      // delta, so the quality governor can never be fooled by a slowed clock, and the hitstop is
-      // capped at 0.12 s of real time, so it cannot be mistaken for a stall by any pacing metric.
-      let sim = dt;
-      if (this.hitStopT > 0) {
-        this.hitStopT -= raw;
-        sim = dt * this.hitStopScale;
-        if (this.hitStopT <= 0) { this.hitStopT = 0; this.hitStopScale = 1; }
-      }
-      this.time += sim;
+      this.time += dt;
       this.sampleFps(raw, now);                        // governor must see the UCLAMPED delta
-      for (const s of this.systems) s.update(sim, this.time);
+      for (const s of this.systems) s.update(dt, this.time);
       this.input.endFrame();
       this.renderer.render(this.scene, this.camera);
       requestAnimationFrame(loop);
@@ -317,33 +303,6 @@ export class Game implements GameContract {
   /** B20: stable game-level hook for day/night (delegates to world.setTimeOfDay); the ui-vfx
    *  lane wraps gm.setTimeOfDay on top of this. No-op until the world exists / is driven. */
   setTimeOfDay(t01: number): void { this.world?.setTimeOfDay(t01); }
-
-  // ─────────────────────── combat-feel lane seam (src/feel/contract.ts) ───────────────────────
-  /** Seconds of REAL time left on the current hitstop, and the sim-dt multiplier it applies. */
-  private hitStopT = 0;
-  private hitStopScale = 1;
-  /** This frame's unclamped delta, refreshed once per frame before any system runs. */
-  private lastRawDt = 0;
-
-  /**
-   * Slows the sim clock to `scale` × real time for `seconds` of REAL time (micro-slow-mo: the
-   * "hitstop" that makes a crit land). Refuses — returning false, changing nothing — when the
-   * frame currently being rendered is already longer than HITSTOP_MAX_FRAME: on a 10 fps box a
-   * freeze is not punch, it is latency added on top of stutter the player can already see. The
-   * lane's `?hitstop=force` evidence seam passes `force` to bypass that guard.
-   * Not part of the frozen `Game` contract: src/feel/FeelHost.ts duck-types for it, so a build
-   * without this seam degrades to "no hitstop" rather than a crash.
-   */
-  requestHitStop(seconds: number, scale: number, force = false): boolean {
-    if (!Number.isFinite(seconds) || seconds <= 0) return false;
-    if (!force && this.lastRawDt > HITSTOP_MAX_FRAME) return false;
-    this.hitStopT = Math.max(this.hitStopT, Math.min(seconds, 0.12));
-    this.hitStopScale = Math.min(1, Math.max(0.05, Number.isFinite(scale) ? scale : 1));
-    return true;
-  }
-
-  /** Seconds of hitstop left (playtest inspection). */
-  get hitStopRemaining(): number { return this.hitStopT; }
 
   private startedAt = performance.now();
 }
