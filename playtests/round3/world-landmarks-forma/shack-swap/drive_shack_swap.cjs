@@ -460,9 +460,7 @@ const HELPERS = () => {
           + 'means a picket was relocated and the distances in `rows`, not the model, are the finding.',
       };
     }, { deck: DECK, hull: HULL });
-    R.gates.j_pickets_singly_pullable_live = !!(R.spawn_census.min_unpacked_edge_m !== undefined
-      && R.spawn_census.min_unpacked_edge_m !== null && R.spawn_census.min_unpacked_edge_m >= 14
-      && !R.spawn_census.any_body_inside_deck && !R.spawn_census.any_body_inside_hull);
+    // (the gate itself is composed with the others, further down, where R.gates is built)
     save();
 
     // ── (B) the sightlines ────────────────────────────────────────────────────────────────────
@@ -545,6 +543,10 @@ const HELPERS = () => {
       g_bounty_turned_in_at_willem: c.turnin_status === 'done' || c.turnin_status === 'complete',
       h_provenance_not_mismatch: R.provenance.served_matches_own_dist !== 'MISMATCH',
       i_no_page_errors: errors.length === 0,
+      // (A2) measured, not modelled, since main's spawn-isolation slide can MOVE a picket up to 16 m
+      j_pickets_singly_pullable_live: !!(R.spawn_census && R.spawn_census.min_unpacked_edge_m != null
+        && R.spawn_census.min_unpacked_edge_m >= 14
+        && !R.spawn_census.any_body_inside_deck && !R.spawn_census.any_body_inside_hull),
     };
     if (R.mode === 'before') {
       // The before arm cannot pass the gameplay gates; it exists to produce the pair.

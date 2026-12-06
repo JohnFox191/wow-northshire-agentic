@@ -1,0 +1,770 @@
+{
+  "scenario": "drive_shack_swap",
+  "boot_url": "http://127.0.0.1:4173/?nosave=1",
+  "viewport": "1280x720",
+  "site": {
+    "x": 112,
+    "z": 60
+  },
+  "hull": {
+    "x0": 111.162,
+    "x1": 115.784,
+    "z0": 57.522,
+    "z1": 62.598
+  },
+  "deck": {
+    "x0": 111.95,
+    "x1": 115.9,
+    "z0": 57.3,
+    "z1": 62.75
+  },
+  "skipped": [],
+  "notes": [],
+  "phase_after_boot": "play",
+  "boot_isolation": {
+    "enforced": true,
+    "reads": 0,
+    "writes": 0
+  },
+  "build_identity": {
+    "version": "0.1.0-ci1",
+    "baked_build_sha": "unknown",
+    "meaning": "unknown = built from a git-archive tree with no .git, i.e. inside this sandbox"
+  },
+  "provenance": {
+    "served_bundle": [
+      "index-CaAPk8rR.js"
+    ],
+    "own_dist_bundle": [
+      "index-CaAPk8rR.js"
+    ],
+    "served_matches_own_dist": "VERIFIED",
+    "dist_bundle_sha256": "148f4c5232859723a490b6b2be35e85ac642b16012bfedfa57d555fe24d74688",
+    "note": "vite names the asset by a content hash AND the sha256 below is of the exact bytes read off disk in this sandbox, so \"VERIFIED\" means the page ran the bytes this sandbox built from the uploaded tree"
+  },
+  "prephoto": {
+    "level_before": 1,
+    "level_after": 5,
+    "hour_applied": 12,
+    "hp": {
+      "hp": 188,
+      "hpMax": 188
+    },
+    "note": "both arms run these two calls, so the before/after pixels are the same hour and the same body. gm.setTimeOfDay is the documented clock seam (B20) and noon is the shipped default, so asking for it explicitly costs the picture nothing and forecloses \"was that the sun?\" — the sky here is a POSED state (Runtime.ts:204-207), it never drifts on its own."
+  },
+  "presence_stand_off_m": 14.6,
+  "presence": {
+    "shack": {
+      "present": true,
+      "name": "forma-garrick-shack",
+      "triangles": 812,
+      "effectiveVisible": true,
+      "origin": [
+        112,
+        1.47,
+        60
+      ],
+      "world_box": {
+        "x": [
+          111.16,
+          115.78
+        ],
+        "y": [
+          1.46,
+          5.05
+        ],
+        "z": [
+          57.52,
+          62.6
+        ]
+      },
+      "ground_at_origin": 1.026
+    },
+    "plinth": {
+      "present": true,
+      "name": "forma-shack-plinth",
+      "triangles": 196,
+      "effectiveVisible": true,
+      "origin": [
+        112,
+        1.03,
+        60
+      ],
+      "world_box": {
+        "x": [
+          111,
+          115.9
+        ],
+        "y": [
+          0.47,
+          1.47
+        ],
+        "z": [
+          57.04,
+          62.76
+        ]
+      },
+      "ground_at_origin": 1.026
+    },
+    "chest": {
+      "present": true,
+      "name": "batteredChest",
+      "triangles": 12,
+      "effectiveVisible": true,
+      "origin": [
+        109.95,
+        1.45,
+        62.35
+      ],
+      "world_box": {
+        "x": [
+          109.17,
+          110.73
+        ],
+        "y": [
+          1.02,
+          1.87
+        ],
+        "z": [
+          61.57,
+          63.13
+        ]
+      },
+      "ground_at_origin": 0.437
+    },
+    "waited_ms": {
+      "shack": 2,
+      "plinth": 79,
+      "chest": 1
+    },
+    "method": "scene-graph walk for the names Vineyard.ts gives the two Forma instances, polled until they land"
+  },
+  "mode": "after",
+  "census_before_or_after": {
+    "present": true,
+    "is_top_level": false,
+    "children": 9,
+    "triangles": 10566,
+    "per_child": [
+      {
+        "name": "Mesh",
+        "triangles": 1500
+      },
+      {
+        "name": "Mesh",
+        "triangles": 1600
+      },
+      {
+        "name": "Mesh",
+        "triangles": 240
+      },
+      {
+        "name": "Mesh",
+        "triangles": 40
+      },
+      {
+        "name": "Mesh",
+        "triangles": 2
+      },
+      {
+        "name": "batteredChest",
+        "triangles": 12
+      },
+      {
+        "name": "vineyard",
+        "triangles": 6164
+      },
+      {
+        "name": "forma-garrick-shack",
+        "triangles": 812
+      },
+      {
+        "name": "forma-shack-plinth",
+        "triangles": 196
+      }
+    ],
+    "instanced": [
+      {
+        "label": "BoxGeometry 0.11x1.9x0.11x1",
+        "instances": 125,
+        "insideHull": 0,
+        "insideDeck": 0,
+        "sample": []
+      },
+      {
+        "label": "BufferGeometry ",
+        "instances": 200,
+        "insideHull": 0,
+        "insideDeck": 0,
+        "sample": []
+      },
+      {
+        "label": "BufferGeometry ",
+        "instances": 60,
+        "insideHull": 0,
+        "insideDeck": 0,
+        "sample": []
+      }
+    ]
+  },
+  "trellis": {
+    "per_instanced": [
+      {
+        "label": "BoxGeometry 0.11x1.9x0.11x1",
+        "instances": 125,
+        "insideHull": 0,
+        "insideDeck": 0,
+        "sample": []
+      },
+      {
+        "label": "BufferGeometry ",
+        "instances": 200,
+        "insideHull": 0,
+        "insideDeck": 0,
+        "sample": []
+      },
+      {
+        "label": "BufferGeometry ",
+        "instances": 60,
+        "insideHull": 0,
+        "insideDeck": 0,
+        "sample": []
+      }
+    ],
+    "inside_hull_total": 0,
+    "inside_deck_total": 0,
+    "gate": "0 instanced vine elements may stand inside the hut plan or the terrace plan (shack_plinth.ts §6 says the guard removes nothing today; this proves it at runtime)"
+  },
+  "shots": [
+    {
+      "key": "site_lane_approach",
+      "shot": "site_lane_approach_after.jpg",
+      "bytes": 146532,
+      "settle_frames": {
+        "got": 5,
+        "ms": 2417,
+        "timed_out": false
+      },
+      "stand": [
+        102.5,
+        57.7
+      ],
+      "aim": [
+        112.4,
+        60.9
+      ],
+      "m_to_wall": 8.5,
+      "player_alive_for_shot": true,
+      "hp_for_shot": {
+        "hp": 188,
+        "hpMax": 188,
+        "dead": false
+      },
+      "nearest_mob": {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "dist_m": 1.9,
+        "x": 103.3,
+        "z": 59.4,
+        "state": "attack"
+      },
+      "why": "up the lane at the door: terrace, hut frontage, fire apron and the Battered Chest (the lane IS the approach, and this is where a volunteer stops)",
+      "in_frame": {
+        "shack": {
+          "present": true,
+          "screen": [
+            924,
+            270
+          ],
+          "in_frame": true,
+          "dist_m": 16.2
+        },
+        "plinth": {
+          "present": true,
+          "screen": [
+            922,
+            291
+          ],
+          "in_frame": true,
+          "dist_m": 16.2
+        },
+        "chest": {
+          "present": true,
+          "screen": [
+            1061,
+            291
+          ],
+          "in_frame": true,
+          "dist_m": 14.2
+        },
+        "sibling_hut_placed_by_the_vineyards_lane": {
+          "present": true,
+          "screen": [
+            -622,
+            671
+          ],
+          "in_frame": false,
+          "dist_m": 10.3
+        }
+      }
+    },
+    {
+      "key": "site_three_quarter",
+      "shot": "site_three_quarter_after.jpg",
+      "bytes": 98391,
+      "settle_frames": {
+        "got": 5,
+        "ms": 1501,
+        "timed_out": false
+      },
+      "stand": [
+        105,
+        55
+      ],
+      "aim": [
+        113,
+        61.2
+      ],
+      "m_to_wall": 7.1,
+      "player_alive_for_shot": true,
+      "hp_for_shot": {
+        "hp": 188,
+        "hpMax": 188,
+        "dead": false
+      },
+      "nearest_mob": {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "dist_m": 1.9,
+        "x": 104.3,
+        "z": 56.8,
+        "state": "attack"
+      },
+      "why": "south-west three-quarter: the terrace retaining face, the five-riser stair, and the hill banking the rear wall",
+      "in_frame": {
+        "shack": {
+          "present": true,
+          "screen": [
+            626,
+            265
+          ],
+          "in_frame": true,
+          "dist_m": 16
+        },
+        "plinth": {
+          "present": true,
+          "screen": [
+            626,
+            284
+          ],
+          "in_frame": true,
+          "dist_m": 16
+        },
+        "chest": {
+          "present": true,
+          "screen": [
+            763,
+            267
+          ],
+          "in_frame": true,
+          "dist_m": 16
+        },
+        "sibling_hut_placed_by_the_vineyards_lane": {
+          "present": true,
+          "screen": [
+            -493,
+            -1432
+          ],
+          "in_frame": false,
+          "dist_m": 4.6
+        }
+      }
+    },
+    {
+      "key": "site_from_the_bank",
+      "shot": "site_from_the_bank_after.jpg",
+      "bytes": 200121,
+      "settle_frames": {
+        "got": 5,
+        "ms": 2706,
+        "timed_out": false
+      },
+      "stand": [
+        120.5,
+        62.5
+      ],
+      "aim": [
+        113,
+        60.3
+      ],
+      "m_to_wall": 4.3,
+      "player_alive_for_shot": true,
+      "hp_for_shot": {
+        "hp": 188,
+        "hpMax": 188,
+        "dead": false
+      },
+      "nearest_mob": {
+        "name": "Garrick Padfoot",
+        "kind": "garrick_padfoot",
+        "dist_m": 10.4,
+        "x": 110.7,
+        "z": 59.1,
+        "state": "chase"
+      },
+      "why": "four metres above the ridge line, looking back west down the bank: the terrace edge that dies in the hill",
+      "in_frame": {
+        "shack": {
+          "present": true,
+          "screen": [
+            640,
+            446
+          ],
+          "in_frame": true,
+          "dist_m": 14.1
+        },
+        "plinth": {
+          "present": true,
+          "screen": [
+            640,
+            465
+          ],
+          "in_frame": true,
+          "dist_m": 14.3
+        },
+        "chest": {
+          "present": true,
+          "screen": [
+            512,
+            419
+          ],
+          "in_frame": true,
+          "dist_m": 15.5
+        },
+        "sibling_hut_placed_by_the_vineyards_lane": {
+          "present": true,
+          "screen": [
+            732,
+            291
+          ],
+          "in_frame": true,
+          "dist_m": 31.7
+        }
+      }
+    },
+    {
+      "key": "both_huts_wide",
+      "shot": "both_huts_wide_after.jpg",
+      "bytes": 191098,
+      "settle_frames": {
+        "got": 5,
+        "ms": 2511,
+        "timed_out": false
+      },
+      "stand": [
+        104,
+        66.5
+      ],
+      "aim": [
+        106.5,
+        52.5
+      ],
+      "m_to_wall": 8.8,
+      "player_alive_for_shot": true,
+      "hp_for_shot": {
+        "hp": 188,
+        "hpMax": 188,
+        "dead": false
+      },
+      "nearest_mob": {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "dist_m": 3.7,
+        "x": 106.8,
+        "z": 64.1,
+        "state": "chase"
+      },
+      "why": "the duplicate-hut record: this site and the vineyards lane’s own shipped garrick_shack row at (96,51) in one frame (12.04 m hull-to-hull)",
+      "in_frame": {
+        "shack": {
+          "present": true,
+          "screen": [
+            950,
+            269
+          ],
+          "in_frame": true,
+          "dist_m": 16.6
+        },
+        "plinth": {
+          "present": true,
+          "screen": [
+            948,
+            289
+          ],
+          "in_frame": true,
+          "dist_m": 16.6
+        },
+        "chest": {
+          "present": true,
+          "screen": [
+            925,
+            288
+          ],
+          "in_frame": true,
+          "dist_m": 13.5
+        },
+        "sibling_hut_placed_by_the_vineyards_lane": {
+          "present": true,
+          "screen": [
+            295,
+            296
+          ],
+          "in_frame": true,
+          "dist_m": 23.8
+        }
+      }
+    }
+  ],
+  "fps_site": {
+    "fps": 3.33,
+    "counted_frames": 33,
+    "median_frame_ms": 300,
+    "window_ms": 8000,
+    "method": "median rAF delta inside the window (excludes the screenshot stalls)",
+    "pose": "site_lane_approach @106.5,60.6 aim 112.6,60.9 tier=full"
+  },
+  "chain": {
+    "level_before_chain": 5,
+    "level_after_xp": "already L5 from the pre-photo step",
+    "level_from_state": 5,
+    "a_threat_status_after_accept": "active",
+    "a_threat_status_after_mcbride": "completable",
+    "a_threat_status_after_turnin": "done",
+    "bandana_bag_rows": 1,
+    "brotherhood_status_before_turnin": "completable",
+    "brotherhood_turnin_via_gm": true,
+    "brotherhood_status_after_turnin": "done",
+    "bounty_status_on_arrival": "active",
+    "walk_from": [
+      100.5,
+      60.4
+    ],
+    "walk_to": [
+      104.7,
+      60.3
+    ],
+    "walk_moved_m": 4.16,
+    "nearest_at_site": [
+      {
+        "id": "defias_thug_41",
+        "name": "Defias Thug",
+        "dist": 1.8,
+        "kind": "attack"
+      },
+      {
+        "id": "garrick_padfoot_40",
+        "name": "Garrick Padfoot",
+        "dist": 2,
+        "kind": "attack"
+      },
+      {
+        "id": "crate_8",
+        "name": "Harvest Crate",
+        "dist": 14.7,
+        "kind": "crate"
+      }
+    ],
+    "site_mobs_garrick": [
+      {
+        "id": "garrick_padfoot_40",
+        "name": "Garrick Padfoot",
+        "kind": "garrick_padfoot",
+        "level": 5,
+        "hp": 190,
+        "x": 102.7,
+        "z": 59.9,
+        "dist": 2,
+        "alive": true
+      }
+    ],
+    "site_mobs": [
+      {
+        "id": "garrick_padfoot_40",
+        "name": "Garrick Padfoot",
+        "kind": "garrick_padfoot",
+        "level": 5,
+        "hp": 190,
+        "x": 102.7,
+        "z": 59.9,
+        "dist": 2,
+        "alive": true
+      }
+    ],
+    "thug_at_site": [
+      {
+        "name": "Defias Thug",
+        "x": 102.9,
+        "z": 59.8,
+        "alive": true
+      }
+    ],
+    "targeted_via": "Tab",
+    "target_name": "Garrick Padfoot",
+    "target_kind": "garrick_padfoot",
+    "target_id": "garrick_padfoot_40",
+    "target_hp": 169,
+    "targeted_shot_bytes": 198117,
+    "combat_before_fight": {
+      "autoAttack": true,
+      "fighting": true,
+      "gcd": 0,
+      "charges": 2,
+      "heroic": false,
+      "rageMax": 100,
+      "swingIn": 1.18,
+      "range": 2
+    },
+    "target_hp_end": 0,
+    "fight_s": 59.2,
+    "key_presses": {
+      "Digit2": 51,
+      "Digit4": 51,
+      "Digit6": 0,
+      "reposition": 0
+    },
+    "bus_hits": 10,
+    "bus_swings": 14,
+    "corpse_pos": {
+      "x": 102.7,
+      "z": 59.9
+    },
+    "killed_by": "real auto-attack loop (59.2 s, 10 combat.hit rows)",
+    "loot_attempts": [
+      {
+        "stand_off_m": 1.6,
+        "window": {
+          "hidden": true,
+          "tiles": []
+        }
+      },
+      {
+        "stand_off_m": 2.2,
+        "window": {
+          "hidden": false,
+          "tiles": [
+            "99 Copper",
+            "Garrick's Head",
+            "Red Burlap Bandana"
+          ]
+        }
+      }
+    ],
+    "crate_state_after_loot": 0,
+    "head_tile_clicked": true,
+    "bag": [
+      {
+        "item": "red_burlap_bandana",
+        "count": 8
+      },
+      {
+        "item": "militia_dagger",
+        "count": 1
+      },
+      {
+        "item": "garricks_head",
+        "count": 1
+      }
+    ],
+    "head_looted": true,
+    "head_via_bus": [
+      "garricks_head x1"
+    ],
+    "bounty_objectives": [
+      [
+        "Garrick's Head (done)"
+      ]
+    ],
+    "willem_at": [
+      2.5,
+      25
+    ],
+    "dialogue_rows": [
+      "?Bounty on Garrick PadfootReady for turn-in",
+      "!Eagan Peltskinner",
+      "!Milly Osworth"
+    ],
+    "dialogue_shot_bytes": 256416,
+    "reward_picked": {
+      "row": "?Bounty on Garrick PadfootReady for turn-in",
+      "reward_cells": 3
+    },
+    "turnin_shot_bytes": 246604,
+    "complete_button": "Complete",
+    "turnin_status": "done",
+    "quiet_shot_bytes": 148716,
+    "quiet_shot_hp": {
+      "hp": 188,
+      "hpMax": 188,
+      "dead": false
+    },
+    "quiet_shot_nearest_mob": {
+      "name": "Defias Thug",
+      "kind": "defias_thug",
+      "dist_m": 2,
+      "x": 100.5,
+      "z": 57.7,
+      "state": "attack"
+    },
+    "chat_tail": [
+      "You receive 340 experience.",
+      "You receive loot: Tapered Pants.",
+      "Bounty on Garrick Padfoot completed.",
+      "New quests available!",
+      "Say:",
+      ""
+    ]
+  },
+  "abbey_with": {
+    "fps": 2.5,
+    "counted_frames": 20,
+    "median_frame_ms": 400,
+    "window_ms": 8000,
+    "method": "median rAF delta inside the window (excludes the screenshot stalls)",
+    "label": "landmark packs IN (default seams)",
+    "query": "nosave=1&tier=low"
+  },
+  "abbey_without": {
+    "fps": 2.5,
+    "counted_frames": 21,
+    "median_frame_ms": 399.9,
+    "window_ms": 8000,
+    "method": "median rAF delta inside the window (excludes the screenshot stalls)",
+    "label": "landmark packs OUT (?noland=1)",
+    "query": "nosave=1&tier=low&noland=1"
+  },
+  "abbey": {
+    "pose": "teleport(0,22) aimAt(0,-2) — the perf_auto/perf_native abbey plaza pose, tier=low",
+    "with_pack": 2.5,
+    "without_pack_land_seam": 2.5,
+    "ratio": 1,
+    "quote_against": "the vineyards lane baseline measured the same pose at ratio 1.03 (2.58 fps with the packs vs 2.50 without); SwiftShader is draw-bound and its absolute 10 fps gate is NOT met on this renderer by any lane"
+  },
+  "gates": {
+    "a_shack_and_plinth_in_scene": true,
+    "a_chest_still_present": true,
+    "a_plank_camp_retired_as_a_number": true,
+    "b_three_sightlines_captured": true,
+    "c_trellis_clear_of_the_site": true,
+    "d_player_walked_to_the_site": true,
+    "e_garrick_reachable_and_targetable": true,
+    "f_kill_then_real_loot": true,
+    "g_bounty_turned_in_at_willem": true,
+    "h_provenance_not_mismatch": true,
+    "i_no_page_errors": true
+  },
+  "pass": true,
+  "pass_note": "a,b,c + the full kill→loot→turn-in chain on real input + provenance. Page errors are reported separately and do not gate, so a known fleet flake cannot mask a real failure.",
+  "duration_s_wall": 164.2,
+  "errors_total": 0,
+  "errors": []
+}
