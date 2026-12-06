@@ -1,0 +1,32 @@
+{
+  "scenario": "landmarks_mine_smoke",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "smoke_url": "http://127.0.0.1:4173/?nosave=1&scale=0.5",
+  "budget_s": 215,
+  "build_sha_note": "gameplay_smoke runs against the same git-archive-HEAD build as landmarks_mine.cjs; page build==unknown by design (git stripped from the sandbox tarball)",
+  "elapsed_s_wall": 119.9,
+  "exit_code": 1,
+  "killed": false,
+  "stdout_tail": "FAIL  auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)  → {\"auto\":false,\"gcd\":1.2,\"swingIn\":2,\"heroic\":false,\"charges\":1}\nPASS  a cue barrage incl. an unknown name never throws and the audio snapshot still answers  → {\"thrown\":null,\"ctx\":\"running\"}\nPASS  the chain-integrity block leaves no UI or position residue  → {\"phase\":\"play\"}\nUNMEASURABLE  game still running smoothly  → \"60 fps (recorded, not adjudicated)\"  [UNMEASURABLE (host): pass FPS_ADMISSIBLE=1 / --fps-admissible in a low-load sandbox to adjudicate]\nPASS  mobs persist (nothing exploded)  → 32\nPASS  zone label follows the player into a documented sub-zone  → {\"valley\":\"Elwynn forest\",\"end\":\"The Abbey Courtyard\",\"documented\":true,\"changed\":true}\nPASS  zero console errors  → []\n\n84/87 ADMISSIBLE checks passed · 1 UNMEASURABLE · 0 console errors\nNOTE  UNMEASURABLE rows are NOT passes and are excluded from the fraction above.\nFAILED: L closes the quest log | the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1) | auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)\nUNMEASURABLE (not counted either way): game still running smoothly [UNMEASURABLE (host): pass FPS_ADMISSIBLE=1 / --fps-admissible in a low-load sandbox to adjudicate]",
+  "stderr_tail": "",
+  "fail_rows": 4,
+  "fail_list": [
+    "FAIL  L closes the quest log",
+    "FAIL  the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)  → {\"pre\":true,\"afterFirstPress\":false,\"afterSecondPress\":false,\"gcdAtFirstPress\":1.3,\"gcdAtSecondPress\":1.2,\"gcdWasLive\":true,\"key\":\"Digit6\",\"keyResolvedFromTable\":true}",
+    "FAIL  auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)  → {\"auto\":false,\"gcd\":1.2,\"swingIn\":2,\"heroic\":false,\"charges\":1}",
+    "FAILED: L closes the quest log | the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1) | auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)"
+  ],
+  "smoke_counts": {
+    "pass": 84,
+    "fail": 3,
+    "unmeasurable": 1
+  },
+  "failed_names": [
+    "L closes the quest log",
+    "the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)",
+    "auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)",
+    "game still running smoothly"
+  ],
+  "pass": false,
+  "ok": false
+}

@@ -1,0 +1,270 @@
+{
+  "scenario": "landmarks_mine",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "phases_done": [
+    "boot+provenance",
+    "after_shot+probe",
+    "before_shot+seam",
+    "fps15s+yard",
+    "fps_noland"
+  ],
+  "budget_s": 205,
+  "elapsed_s_wall": 105.4,
+  "phase_after": true,
+  "provenance": {
+    "served_bundle": [
+      "index-D3TrzsUu.js"
+    ],
+    "own_dist_bundle": [
+      "index-D3TrzsUu.js"
+    ],
+    "served_matches_own_dist": "VERIFIED",
+    "page_self_report": {
+      "version": "0.1.0-ci1",
+      "build": "unknown"
+    },
+    "executed_bytes": {
+      "src": "index-D3TrzsUu.js",
+      "bytes": 1050914,
+      "sha256": "28b4353b3c72c07abe6d864423c123ba14eccde21eebca8c97655ee99ee4f4fb"
+    },
+    "note": "__northshire.build is the vite-baked SHA; this runner strips .git from the sandbox tarball, so the fallback value is the documented \"unknown\" — the byte-hash of the executed bundle is the bit-exact identity, cross-checked by the driver against `npm run build` of the same commit"
+  },
+  "errors_from_game_before_qa": [],
+  "ok": true,
+  "clock_legend": {
+    "wall": "Date.now ms",
+    "frames": "counted rAF frames"
+  },
+  "errors_all": [],
+  "presence": {
+    "at": "tier=full",
+    "expected_total": 12,
+    "dy_histogram_expected": {
+      "0": 6,
+      "-0.35": 2,
+      "-0.3": 3,
+      "2.7": 1
+    },
+    "dy_histogram_actual": {
+      "0": 6,
+      "2.7": 1,
+      "-0.3": 3,
+      "-0.35": 2
+    },
+    "tier_histogram_expected": {
+      "low": 7,
+      "full": 5
+    },
+    "tier_histogram_actual": {
+      "low": 7,
+      "full": 5
+    },
+    "per_url_note": "the 7 asset urls and their intended counts are in MineProps.ts; the page-side histograms above are what a missing/re-placed/duplicated row cannot evade",
+    "children": 12,
+    "all_visible": true,
+    "group_triangles_in_scene": 13006
+  },
+  "rows": [
+    {
+      "name": "loaded copper cart on its own 4.0 m yard stub, flat apron knee b",
+      "visible": true,
+      "x": 2.5,
+      "y": -0.48,
+      "z": -89.2,
+      "ground": -0.48,
+      "dy": 0,
+      "minTier": "low",
+      "meshes": 7
+    },
+    {
+      "name": "5.4 m of half-buried rail with a derailed tipped wheel, scrap pi",
+      "visible": true,
+      "x": -9.5,
+      "y": -0.36,
+      "z": -88.6,
+      "ground": -0.36,
+      "dy": 0,
+      "minTier": "low",
+      "meshes": 5
+    },
+    {
+      "name": "timbered A-frame gate strut, west side of the yard path (echo of",
+      "visible": true,
+      "x": 5.1,
+      "y": 0.38,
+      "z": -92.3,
+      "ground": 0.38,
+      "dy": 0,
+      "minTier": "low",
+      "meshes": 3
+    },
+    {
+      "name": "matching gate strut, east side of the yard path (3.2 m off the m",
+      "visible": true,
+      "x": 12,
+      "y": 0.08,
+      "z": -91.4,
+      "ground": 0.08,
+      "dy": 0,
+      "minTier": "low",
+      "meshes": 3
+    },
+    {
+      "name": "mine lantern hung in the west gate strut's cap beam (same x/z as",
+      "visible": true,
+      "x": 5.1,
+      "y": 3.08,
+      "z": -92.3,
+      "ground": 0.38,
+      "dy": 2.7,
+      "minTier": "full",
+      "meshes": 2
+    },
+    {
+      "name": "post lantern behind the north end of the rail scrap pile, arm sw",
+      "visible": true,
+      "x": -7.2,
+      "y": -0.43,
+      "z": -86.9,
+      "ground": -0.43,
+      "dy": 0,
+      "minTier": "full",
+      "meshes": 4
+    },
+    {
+      "name": "post lantern beside the winding/lift frame, arm facing north to ",
+      "visible": true,
+      "x": 17.4,
+      "y": 0.89,
+      "z": -93.6,
+      "ground": 0.89,
+      "dy": 0,
+      "minTier": "full",
+      "meshes": 4
+    },
+    {
+      "name": "copper seam chunk on the west rim foot, face turned east into th",
+      "visible": true,
+      "x": -2,
+      "y": 4.12,
+      "z": -98.4,
+      "ground": 4.42,
+      "dy": -0.3,
+      "minTier": "low",
+      "meshes": 5
+    },
+    {
+      "name": "upper west-rim copper seam above the siding (0.9 m clear of the ",
+      "visible": true,
+      "x": -6.4,
+      "y": 6.7,
+      "z": -101.2,
+      "ground": 7.05,
+      "dy": -0.35,
+      "minTier": "low",
+      "meshes": 5
+    },
+    {
+      "name": "second east-slope copper seam, north of the winding frame (0.9 m",
+      "visible": true,
+      "x": 17.2,
+      "y": 4.32,
+      "z": -99.6,
+      "ground": 4.67,
+      "dy": -0.35,
+      "minTier": "full",
+      "meshes": 5
+    },
+    {
+      "name": "low wide copper seam below the west cribbing line (1.7 m clear o",
+      "visible": true,
+      "x": 1.6,
+      "y": 4.72,
+      "z": -99.2,
+      "ground": 5.02,
+      "dy": -0.3,
+      "minTier": "full",
+      "meshes": 5
+    },
+    {
+      "name": "copper seam on the east slope above the lift frame, face turned ",
+      "visible": true,
+      "x": 19,
+      "y": 2.62,
+      "z": -97.4,
+      "ground": 2.92,
+      "dy": -0.3,
+      "minTier": "low",
+      "meshes": 5
+    }
+  ],
+  "grounding": {
+    "legal_dy": [
+      -0.35,
+      -0.3,
+      0,
+      2.7
+    ],
+    "every_row_dy_legal": true,
+    "hung_lantern_count": 1,
+    "note": "dy = instance world y minus game world.heightAt at its own x/z; ground rows MUST read dy=0, hill seams -0.30/-0.35, and exactly one +2.70 (the lantern hung inside its strut cap)"
+  },
+  "seam": {
+    "before_group": {
+      "present": false
+    },
+    "image_diff": {
+      "differing_pixels": 286231,
+      "pct_of_frame": 31.1,
+      "tool": "convert"
+    },
+    "same_pose": {
+      "at": [
+        7.2,
+        -84.5
+      ],
+      "aim": [
+        3.2,
+        -91.5
+      ]
+    }
+  },
+  "fps": {
+    "pose": {
+      "at": [
+        0,
+        22
+      ]
+    },
+    "tier": {
+      "tier": "low",
+      "locked": true
+    },
+    "window_s": 15,
+    "frames": 28,
+    "fps_with_pack": 1.9,
+    "fps_no_pack_same_pose": 1.9,
+    "fps_with_pack_at_mine_yard": 3.3,
+    "yard_pacing": {
+      "frames_sampled": 83,
+      "p50_ms": 467,
+      "p95_ms": 1000,
+      "worst_ms": 1117,
+      "pct_frames_over_250ms": 90.4
+    },
+    "pack_fps_cost_plaza": 0,
+    "cost_gate_max_fps": 1,
+    "cost_gate_ok": true,
+    "contract_abs_fps": 10,
+    "contract_abs_met": false,
+    "abs_note": "the ≥10 absolute is unmeetable on Daytona SwiftShader at THIS tree (round-1 baseline df5088e, a far lighter tree, measured 7 fps at this same pose) — so the pack claim is adjudicated as the A/B cost, and the absolute is reported verbatim, not hidden",
+    "pacing": {
+      "frames_sampled": 40,
+      "p50_ms": 500,
+      "p95_ms": 1017,
+      "worst_ms": 1117,
+      "pct_frames_over_250ms": 95
+    }
+  }
+}
