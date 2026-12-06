@@ -220,18 +220,21 @@ function jpgStats(file) {
   // checking drift against the live anchor measures the anchor delta, not camera motion:
   // that instrument-vs-semantics artifact is what made rule-18 refuse all four poses.
   async function settledLiveAnchor(id, maxDelta, tries) {
-    const read = () => page.evaluate((i) => window.__WOW_DEBUG__.enemyScreenPos(i) || null, id)
-      .catch(() => null);
+    const read = () => page.evaluate((a) => {
+      const p = window.__WOW_DEBUG__.enemyScreenPos(a.i);
+      if (!p || p.x == null) return null;
+      return { x: p.x, y: p.y,
+        in_bounds: p.x >= a.m && p.x <= window.innerWidth - a.m
+          && p.y >= a.m && p.y <= window.innerHeight - a.m };
+    }, { i: id, m: MARGIN }).catch(() => null);
     let prev = await read();
     for (let i = 0; i < tries; i++) {
       await page.waitForTimeout(350);
       const cur = await read();
       const d = (prev && cur && cur.x != null) ? Math.hypot(cur.x - prev.x, cur.y - prev.y) : null;
       if (d != null && d <= maxDelta) {
-        const inb = cur.x >= MARGIN && cur.x <= window.innerWidth - MARGIN
-          && cur.y >= MARGIN && cur.y <= window.innerHeight - MARGIN;
         return { settled: true, anchor: 'enemyScreenPos',
-          proj: { sx: cur.x, sy: cur.y, in_bounds: inb } };
+          proj: { sx: cur.x, sy: cur.y, in_bounds: cur.in_bounds } };
       }
       prev = cur;
     }
