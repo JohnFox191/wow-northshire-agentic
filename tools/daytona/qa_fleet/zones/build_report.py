@@ -308,11 +308,18 @@ def main() -> int:
             fl = (e.get("tele") or {}).get("floaters") or {}
             pr = fl.get("probe") or {}
             unread = " **UNREADABLE**" if fl.get("floaters_unreadable") else ""
+            # the sha-named NUMBERS still is itself the gate-(b) signature: it is taken
+            # only at a frame with visible floaters, so on-arm rows have it and off-arm
+            # rows never can. Report actual bytes on disk, never a wildcard promise.
+            adir = Path(e["wave"]) / (e.get("sandbox") or name) / "artifacts"
+            numbers_still = bool(adir.is_dir() and any(adir.glob("kobold_hit_numbers_*")))
+            still_cell = ("kobold_hit_numbers_*.jpg PRESENT" if numbers_still
+                          else "no numbers still (never a visible-floater frame)")
             L.append(f"| {name} `{str(e['row'].get('build_sha',''))[:9]}`{unread} | {fl.get('seen_swing_max','—')} "
                      f"| {fl.get('seen_player_hit_max','—')} | {fmt(pr.get('damage_taken_delta'))} "
                      f"| {fmt(fl.get('pool_children'),0)} | {fl.get('idle_class','—')} "
                      f"| {'YES' if (e.get('tele') or {}).get('text_off') else 'no'} "
-                     f"| kobold_hit_numbers_*.jpg |")
+                     f"| {still_cell} |")
         L.append("")
 
     # ---------- walkable summary + notes ----------
