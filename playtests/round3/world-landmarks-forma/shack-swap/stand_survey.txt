@@ -1,0 +1,20 @@
+stand                        ground   d(hut ctr) d(body)  d(deck)  reach-margins (Garrick / linked thug / vineyard gang)  dressing  trellis
+lane_approach  (on the lane, door-on)   -0.14     11.22     8.53     8.96    -13.23  -15.14  -13.85     -1.23     9.61
+three_quarter  (SW of the terrace, face + stair)  -0.13      9.87     7.13     7.54    -14.40  -13.00  -11.83     -2.40    12.97
+from_the_bank  (up the bank, looking back W)   5.09      7.44     4.34     4.33    -14.14   -5.49    4.78     -2.14    27.15
+both_huts_wide (N shoulder, site + the (96,51) row)  -0.16     11.45     8.78     9.15    -12.69  -17.36   -9.23     -0.69    12.04
+REJECTED first cut (6 m, inside the camp)  -0.07      6.99     4.32     4.75    -17.47  -18.17   -9.23     -5.47    13.10
+REJECTED second cut (13 m, in the dressed trees)  -0.08     14.89    12.22    12.64     -9.58  -14.23  -16.60      2.42     5.20
+REJECTED third cut (12.8 m, still 0.3 m outside the keepout)  -0.13     12.77    10.08    10.51    -11.67  -14.04  -15.40      0.33     8.37
+
+columns: ground = walkable height at the stand; d(hut ctr) = metres to the hull centre;
+d(body)/d(deck) ≈ metres to the wall line / terrace edge (0 = touching, negative = standing on it);
+reach-margin = metres of slack before a worst-case wandering mob of that group can see the
+camera (negative = the mob can be standing there when the shutter opens); dressing = slack
+outside the 11 m forest keepout (negative = no dressed tree can be here); trellis = metres
+to the nearest trellis element, so the picture cannot be blocked by a post.
+
+Verdict: none of these stands is outside every mob reach — the site is a defended camp on
+a lane that ends at its door, and the lane runs through the reach. So the sightlines are
+taken with gm.setHp topped and the hover mouse parked, the fight is recorded per shot as
+nearest_mob, and the after arm adds one quiet picture once the bounty is actually dead.

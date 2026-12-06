@@ -66,23 +66,39 @@ const CHEST_NAME = 'batteredChest';
 const SIBLING_NAME = "Garrick Padfoot's vineyard hut, door open to the lane";
 
 // Byte-comparable sightlines: identical keys/poses in both builds.
-// Every stand-off here is >= 12 m from Garrick's home (111.6, 60.9) on purpose: his passive aggro
-// radius is 9 m (spawns.ts:132) and the first cut of this scenario discovered that the hard way — the
-// base-arm sightline taken from 5.5 m out shows the level-1 volunteer mid-kill by Garrick and his
-// thug, with the death overlay and its veil across the picture. A dead player is not a camera.
-// 13 m still puts a 4.6 m hut across ~330 of the 1280 pixels, which is plenty to read walls, terrace
-// and chest, and it is the same distance in both builds.
+// Where the camera stands, and why — the whole survey is committed as stand_survey.{ts,txt}, which
+// reads the same heightfield the game walks on and the same spawn table it spawns from. Two rules:
+//
+//   1. every stand sits INSIDE Dressing.ts:19's 11 m forest keepout around the site, because a
+//      dressed tree is what actually ruined the first candidate (a leaf card across 400 px of the
+//      picture at 13 m), and inside that keepout no dressed tree can exist at all. They are also on
+//      the metalled lane or on the bank, so nothing procedural stands between the lens and the hut:
+//      the nearest trellis element is 9.6-27.2 m from each stand (shack_plinth.ts §6's list).
+//   2. no stand is outside the mobs' reach, because no stand that still frames this hut is. An idle
+//      Defias walks to a point def.radius from its own home (Enemy.ts:230-238), that home is itself
+//      up to `radius` from the group centre (spawns.ts:37-41), and aggro is a plain 9 m distance test
+//      with no facing or line of sight (Enemy.ts:183-185) — so the camp's worst-case occupancy runs
+//      14-18 m out and the lane that ends at Garrick's door runs straight through it. That is a fact
+//      about the shipped spawn table, not a defect of this lane, and it is not something to fix by
+//      moving a spawn point this task does not own.
+//
+// So the pictures are taken the way a player would take them — standing in front of the camp with
+// their health topped (gm.setHp, the documented vitals seam), the hover mouse parked off-world so no
+// tooltip lands in the frame, and Release Spirit tapped if the overlay is ever up — and each shot
+// records hp_for_shot, player_alive_for_shot and nearest_mob. The after arm then adds one quiet
+// picture of the same lane sightline taken after the bounty is actually dead, which is the clean
+// architectural read.
 const POSES = [
-  { key: 'site_lane_approach', at: [98.6, 60.8], aim: [112.6, 60.9], stand_off_m: 13.0,
-    why: 'up the vineyard lane to the door: terrace, hut frontage, fire apron and the Battered Chest' },
-  { key: 'site_three_quarter', at: [101.0, 52.6], aim: [113.0, 61.5], stand_off_m: 13.5,
-    why: 'south-west three-quarter: the terrace retaining face, the stair, and the hill banking the rear wall' },
-  { key: 'site_from_the_bank', at: [121.5, 69.0], aim: [113.0, 60.5], stand_off_m: 12.8,
-    why: 'looking back west down the bank: the terrace edge that dies in the hill and the roofline over it' },
-  { key: 'both_huts_wide', at: [100.0, 68.0], aim: [104.5, 56.6], stand_off_m: 13.6,
-    why: 'the duplicate-hut record: this site and the vineyards lane\u2019s own shipped garrick_shack row at (96,51) in one frame (12.0 m hull-to-hull)' },
+  { key: 'site_lane_approach', at: [102.5, 57.7], aim: [112.4, 60.9], m_to_wall: 8.5,
+    why: 'up the lane at the door: terrace, hut frontage, fire apron and the Battered Chest (the lane IS the approach, and this is where a volunteer stops)' },
+  { key: 'site_three_quarter', at: [105.0, 55.0], aim: [113.0, 61.2], m_to_wall: 7.1,
+    why: 'south-west three-quarter: the terrace retaining face, the five-riser stair, and the hill banking the rear wall' },
+  { key: 'site_from_the_bank', at: [120.5, 62.5], aim: [113.0, 60.3], m_to_wall: 4.3,
+    why: 'four metres above the ridge line, looking back west down the bank: the terrace edge that dies in the hill' },
+  { key: 'both_huts_wide', at: [104.0, 66.5], aim: [106.5, 52.5], m_to_wall: 8.8,
+    why: 'the duplicate-hut record: this site and the vineyards lane\u2019s own shipped garrick_shack row at (96,51) in one frame (12.04 m hull-to-hull)' },
 ];
-/** Garrick's home, derived exactly the way Enemy.spawnMob does it for a packId mob (Enemy.ts:96-99). */
+/** Garrick's spawn home, derived exactly the way Enemy.spawnMob does it for a packId mob (Enemy.ts:96-99). */
 const GARRICK_HOME = [111.6, 60.9];
 // The perf fleet's own abbey pose (perf_auto/perf_native), so the A/B is quotable against round 2.
 const ABBEY_POSE = { at: [0, 22], aim: [0, -2] };
@@ -187,6 +203,20 @@ const HELPERS = () => {
       });
       return out;
     } catch (e) { return { present: null, error: String(e) }; }
+  };
+  /** the closest alive mob to the player, whatever it is: the number that decides whether a
+   *  sightline is a photograph of a site or a photograph of a fight */
+  window.__nearestMob = () => {
+    try {
+      const s = window.__WOW_DEBUG__.state(); const p = s.player;
+      let best = null;
+      for (const m of window.__WOW_DEBUG__.mobs() || []) {
+        if (!m.alive) continue;
+        const d = Math.hypot(m.x - p.x, m.z - p.z);
+        if (!best || d < best.dist_m) best = { name: m.name, kind: m.kind, dist_m: +d.toFixed(1), x: +m.x.toFixed(1), z: +m.z.toFixed(1), state: m.state };
+      }
+      return best;
+    } catch (e) { return { error: String(e) }; }
   };
   /** is a named object inside the camera frustum right now (and where on screen) */
   window.__inFrame = (name) => {
@@ -331,6 +361,14 @@ const HELPERS = () => {
       R.notes.push('revived at ' + tag + ' (the death overlay was up)');
       return true;
     };
+    // gm.setHp is the documented player-vitals seam (Runtime.ts:256 — it clamps to hpMax and emits the
+    // real health.changed), and a mouse parked off-world is how a hover tooltip gets dismissed.
+    const photoHygiene = async () => {
+      await revive('photo');
+      await page.evaluate(() => window.__WOW_DEBUG__.gm.setHp(1e9));
+      await page.mouse.move(6, 714);
+      return page.evaluate(() => { const s = window.__WOW_DEBUG__.state(); return { hp: s.player.hp, hpMax: s.player.hpMax, dead: s.player.dead }; });
+    };
     const level0 = await page.evaluate(() => { const s = window.__st(); return s && s.player ? s.player.level : null; });
     if (level0 !== null && level0 < 5) await page.evaluate(() => window.__WOW_DEBUG__.gm.grantXp(4000));
     R.prephoto = {
@@ -381,9 +419,10 @@ const HELPERS = () => {
     R.shots = [];
     for (const p of POSES) {
       if (over(60)) { R.skipped.push('pose ' + p.key + ' (self-imposed deadline)'); continue; }
-      await revive('before shot ' + p.key);
+      const vit = await photoHygiene();
       const f = await pose(p, 5);
       const alive = await page.evaluate(() => { const s = window.__st(); return !!(s && s.player && !s.player.dead); });
+      const nearMob = await page.evaluate(() => window.__nearestMob());
       const file = p.key + '_' + R.mode + '.jpg';
       const bytes = await shoot(file);
       const inf = {};
@@ -391,8 +430,8 @@ const HELPERS = () => {
         ['sibling_hut_placed_by_the_vineyards_lane', SIBLING_NAME]]) {
         inf[k] = await page.evaluate((nm) => window.__inFrame(nm), n);
       }
-      R.shots.push({ key: p.key, shot: file, bytes, settle_frames: f, stand_off_m: p.stand_off_m,
-        player_alive_for_shot: alive, why: p.why, in_frame: inf });
+      R.shots.push({ key: p.key, shot: file, bytes, settle_frames: f, stand: p.at, aim: p.aim, m_to_wall: p.m_to_wall,
+        player_alive_for_shot: alive, hp_for_shot: vit, nearest_mob: nearMob, why: p.why, in_frame: inf });
       save();
     }
 
@@ -702,6 +741,19 @@ const HELPERS = () => {
         c.turnin_note = 'the DOM path did not close the quest (status ' + c.turnin_status + '); gm.turnIn is the same QuestSystem.turnIn the button calls — used and disclosed';
         await gm('turnIn', 'bounty_garrick_padfoot', 'tapered_pants');
         c.turnin_status_after_gm = await statusOf('bounty_garrick_padfoot');
+      }
+      // (g) the site AFTER the bounty is dead: the same lane sightline, taken while the camp is quiet
+      // (Garrick respawns in 45 s, spawns.ts:40, so this window is real but short). The after arm's
+      // clean architectural read, since no stand within ~20 m of this site is ever guaranteed free of a
+      // wandering Defias: Enemy.ts:230-238 sends a mob to a point def.radius from its own home, and a
+      // home is itself up to `radius` from the group centre (spawns.ts:37), with a 9 m sight on top.
+      if (!over(24)) {
+        const vit = await photoHygiene();
+        await pose(POSES[0], 4);
+        c.quiet_shot_bytes = await shoot('site_quiet_after_kill_after.jpg');
+        c.quiet_shot_hp = vit;
+        c.quiet_shot_nearest_mob = await page.evaluate(() => window.__nearestMob());
+        save();
       }
       c.chat_tail = await page.evaluate(() => { const el = document.querySelector('#chat-log, .chat-log'); return el ? Array.from(el.querySelectorAll('div')).slice(-6).map((d) => d.textContent.trim()) : null; });
       return c;
