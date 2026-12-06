@@ -703,6 +703,15 @@ const HELPERS = () => {
       c.combat_before_fight = await ensureAuto();
       const fightStart = Date.now();
       let alive = true, lastSeen = null, presses = { Digit2: 0, Digit4: 0, Digit6: 0, reposition: 0 };
+      // Deaths are measured, not assumed away. The first version of this loop never looked at
+      // st.p.dead, so when the fight went against the volunteer the release flow (Combat.ts:586-597,
+      // "The Light returns you to the abbey gate.") put the body at LANDMARKS.spawn ≈ (-12, 52), the
+      // gap test below saw 120 m and teleported it straight back next to the mob, and the loop spent
+      // its whole budget ping-ponging a corpse across the valley: 6 combat.hit rows in 75 s, the
+      // disclosed killAll fallback, no loot window, and a later sightline photographing the abbey.
+      // That is §4b's four-body fight showing up as an instrumentation artefact, so it is now counted
+      // and named rather than misattributed to the swap.
+      const deaths = [];
       while ((Date.now() - fightStart) / 1000 < FIGHT_BUDGET_S && !over(14)) {
         const st = await page.evaluate((id) => {
           const s = window.__st(); const m = (window.__WOW_DEBUG__.mobs() || []).find((x) => x.id === id);
@@ -712,6 +721,15 @@ const HELPERS = () => {
         if (!st || !st.mob) { alive = false; break; }
         lastSeen = st.mob;
         if (!st.mob.alive) { alive = false; c.target_hp_end = st.mob.hp; break; }
+        if (st.p && st.p.dead) {
+          deaths.push({ at_m_to_mob: +Math.hypot(st.p.x - st.mob.x, st.p.z - st.mob.z).toFixed(1),
+                        player_xy: [+st.p.x.toFixed(1), +st.p.z.toFixed(1)], mob_hp: st.mob.hp,
+                        elapsed_s: Math.round((Date.now() - fightStart) / 100) / 10 });
+          await revive('fight-death-' + deaths.length);
+          await tp(st.mob.x - 1.6, st.mob.z, [st.mob.x, st.mob.z]);
+          await page.waitForTimeout(400);
+          continue;
+        }
         const gap = Math.hypot(st.p.x - st.mob.x, st.p.z - st.mob.z);
         if (gap > 3.2) { await tp(st.mob.x - 1.4, st.mob.z, [st.mob.x, st.mob.z]); presses.reposition++; }
         if (st.combat && st.combat.autoAttack !== true) { await page.keyboard.press('Digit6'); presses.Digit6++; }
@@ -721,6 +739,8 @@ const HELPERS = () => {
         await page.waitForTimeout(600);
       }
       c.fight_s = Math.round((Date.now() - fightStart) / 100) / 10;
+      c.player_deaths_during_fight = deaths.length;
+      c.deaths = deaths;
       c.key_presses = presses;
       c.bus_hits = await page.evaluate(() => window.__hits || 0);
       c.bus_swings = await page.evaluate(() => window.__swings || 0);
@@ -783,6 +803,45 @@ const HELPERS = () => {
         c.head_looted_after_fallback = ((await page.evaluate(() => (window.__st() || {}).bag || [])).some((b) => b.item === 'garricks_head'));
       }
 
+      // (g) the site AFTER the bounty is dead, taken HERE — before the trip to Willem. It used to sit
+      // after the turn-in, and twice it photographed the abbey well instead (a8, a9). Nothing teleports
+      // the player on quest completion; what actually happened is that the four-body fight §4b creates
+      // KILLED the volunteer, and the spirit release (Combat.ts:586-597, "The Light returns you to the
+      // abbey gate.") put the body at LANDMARKS.spawn ≈ (-12, 52), so the state row and the pixels had
+      // both genuinely moved. Garrick respawns in 45 s (spawns.ts:40), so this window is real but short,
+      // and it is the after arm's clean architectural read of the terrace. The camera is waited on
+      // because the frame is drawn from game.camera, a spring that travels to the body
+      // (PlayerAvatar.ts:310), not from player.position.
+      if (!over(24)) {
+        await revive('quiet-shot');
+        let cam = null, stand = null;
+        for (let t = 0; t < 3; t++) {
+          await pose(POSES[0], 4);
+          stand = await page.evaluate(() => { const s2 = window.__st(); return s2 && s2.player ? [s2.player.x, s2.player.z] : null; });
+          if (stand && Math.hypot(stand[0] - POSES[0].at[0], stand[1] - POSES[0].at[1]) < 6) break;
+        }
+        await page.waitForTimeout(3000);
+        c.quiet_shot_hp = await photoHygiene();
+        for (let i = 0; i < 28; i++) {
+          cam = await page.evaluate(() => {
+            const s2 = window.__st(); if (!s2 || !s2.player || !s2.camera) return null;
+            return { cam: [s2.camera.x, s2.camera.z], p: [s2.player.x, s2.player.z],
+                     d: +Math.hypot(s2.camera.x - s2.player.x, s2.camera.z - s2.player.z).toFixed(1),
+                     dead: !!s2.player.dead };
+          });
+          if (cam && cam.d < 30) break;
+          await page.waitForTimeout(500);
+        }
+        c.quiet_shot_player = stand;
+        c.quiet_shot_camera = cam;
+        c.quiet_shot_camera_followed = !!(cam && cam.d < 30);
+        c.quiet_shot_stand_ok = !!(cam && cam.p && Math.hypot(cam.p[0] - S.x, cam.p[1] - S.z) < 14);
+        c.quiet_shot_m_to_site = cam && cam.p ? Math.round(Math.hypot(cam.p[0] - S.x, cam.p[1] - S.z) * 10) / 10 : null;
+        c.quiet_shot_bytes = await shoot('site_quiet_after_kill_after.jpg');
+        c.quiet_shot_nearest_mob = await page.evaluate(() => window.__nearestMob());
+        save();
+      }
+
       // 7 · turn it in at Deputy Willem through the real dialogue DOM
       const willem = await page.evaluate(() => { const n = (window.__WOW_DEBUG__.npcs() || []).find((x) => x.id === 'willem'); return n ? { x: n.x, z: n.z } : null; });
       c.willem_at = willem ? [Math.round(willem.x * 10) / 10, Math.round(willem.z * 10) / 10] : null;
@@ -817,51 +876,6 @@ const HELPERS = () => {
         c.turnin_note = 'the DOM path did not close the quest (status ' + c.turnin_status + '); gm.turnIn is the same QuestSystem.turnIn the button calls — used and disclosed';
         await gm('turnIn', 'bounty_garrick_padfoot', 'tapered_pants');
         c.turnin_status_after_gm = await statusOf('bounty_garrick_padfoot');
-      }
-      // (g) the site AFTER the bounty is dead: the same lane sightline, taken while the camp is quiet
-      // (Garrick respawns in 45 s, spawns.ts:40, so this window is real but short). The after arm's
-      // clean architectural read, since no stand within ~20 m of this site is ever guaranteed free of a
-      // wandering Defias: Enemy.ts:230-238 sends a mob to a point def.radius from its own home, and a
-      // home is itself up to `radius` from the group centre (spawns.ts:37), with a 9 m sight on top.
-      if (!over(24)) {
-        // Two revisions of this shot came out of the ABBEY while the site was what the run had earned
-        // (l3-shack-swap-a8 and -a9's copies are both the well at Northshire). The cause is not a
-        // scripted travel — QuestSystem has none, and "The Light returns you to the abbey gate." is
-        // flavour text — it is that the turn-in happens at the abbey, and a cross-valley teleport is a
-        // two-step business: the seam writes player.position at once, but the SPRING camera, which is
-        // what the frame is actually drawn from (PlayerAvatar.ts:310 copies game.camera), travels to the
-        // body over time. state().player therefore reads the site while the pixels are still the abbey.
-        // So: assert the stand, re-assert it if the body drifted, and then WAIT ON THE CAMERA ITSELF,
-        // recording both positions so this can never ship a mislabelled picture again.
-        for (let t = 0; t < 2; t++) {
-          await pose(POSES[0], 4);
-          const where = await page.evaluate(() => { const s = window.__st(); return s && s.player ? [s.player.x, s.player.z] : null; });
-          c.quiet_shot_player = where;
-          if (where && Math.hypot(where[0] - POSES[0].at[0], where[1] - POSES[0].at[1]) < 6) break;
-        }
-        await page.waitForTimeout(3500);
-        const vit = await photoHygiene();
-        await page.waitForTimeout(350);
-        c.quiet_shot_stand_ok = !!(c.quiet_shot_player
-          && Math.hypot(c.quiet_shot_player[0] - S.x, c.quiet_shot_player[1] - S.z) < 14);
-        c.quiet_shot_m_to_site = c.quiet_shot_player
-          ? Math.round(Math.hypot(c.quiet_shot_player[0] - S.x, c.quiet_shot_player[1] - S.z) * 10) / 10 : null;
-        let cam = null;
-        for (let i = 0; i < 28; i++) {
-          cam = await page.evaluate(() => {
-            const s = window.__st(); if (!s || !s.player || !s.camera) return null;
-            return { cam: [s.camera.x, s.camera.z], p: [s.player.x, s.player.z],
-                     d: +Math.hypot(s.camera.x - s.player.x, s.camera.z - s.player.z).toFixed(1) };
-          });
-          if (cam && cam.d < 30) break;
-          await page.waitForTimeout(500);
-        }
-        c.quiet_shot_camera = cam;
-        c.quiet_shot_camera_followed = !!(cam && cam.d < 30);
-        c.quiet_shot_bytes = await shoot('site_quiet_after_kill_after.jpg');
-        c.quiet_shot_hp = vit;
-        c.quiet_shot_nearest_mob = await page.evaluate(() => window.__nearestMob());
-        save();
       }
       c.chat_tail = await page.evaluate(() => { const el = document.querySelector('#chat-log, .chat-log'); return el ? Array.from(el.querySelectorAll('div')).slice(-6).map((d) => d.textContent.trim()) : null; });
       return c;

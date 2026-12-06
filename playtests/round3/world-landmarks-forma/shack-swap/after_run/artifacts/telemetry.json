@@ -30,18 +30,18 @@
   },
   "build_identity": {
     "version": "0.1.0-ci1",
-    "baked_build_sha": "d05bc30",
+    "baked_build_sha": "32da200",
     "meaning": "unknown = built from a git-archive tree with no .git, i.e. inside this sandbox"
   },
   "provenance": {
     "served_bundle": [
-      "index-BS-QBZlf.js"
+      "index-BeUIv0sL.js"
     ],
     "own_dist_bundle": [
-      "index-BS-QBZlf.js"
+      "index-BeUIv0sL.js"
     ],
     "served_matches_own_dist": "VERIFIED",
-    "dist_bundle_sha256": "cdd77f80096ffc24604e604b22ce856d6e508b5bcc61bdcf30d695152811ba37",
+    "dist_bundle_sha256": "722fc7b3855fdaba17507db5203fc0796b97fb345453c1d85f8d27d3a1c2cd2c",
     "note": "vite names the asset by a content hash AND the sha256 below is of the exact bytes read off disk in this sandbox, so \"VERIFIED\" means the page ran the bytes this sandbox built from the uploaded tree"
   },
   "spawn_census": {
@@ -50,16 +50,16 @@
       {
         "name": "Defias Thug",
         "kind": "defias_thug",
-        "x": 77.7,
-        "z": 51.5,
-        "state": "wander",
+        "x": 77.2,
+        "z": 51.3,
+        "state": "idle",
         "aggro": 9,
-        "d_garrick_m": 35.18,
-        "near_edge_m": 32.18,
+        "d_garrick_m": 35.71,
+        "near_edge_m": 32.71,
         "in_deck": false,
         "in_hull": false,
-        "deck_gap_m": 34.74,
-        "hull_gap_m": 34
+        "deck_gap_m": 35.26,
+        "hull_gap_m": 34.53
       },
       {
         "name": "Defias Thug",
@@ -78,16 +78,16 @@
       {
         "name": "Defias Thug",
         "kind": "defias_thug",
-        "x": 92.2,
-        "z": 38.5,
-        "state": "idle",
+        "x": 92.1,
+        "z": 38.9,
+        "state": "wander",
         "aggro": 9,
-        "d_garrick_m": 29.63,
-        "near_edge_m": 26.63,
+        "d_garrick_m": 29.4,
+        "near_edge_m": 26.4,
         "in_deck": false,
         "in_hull": false,
-        "deck_gap_m": 27.27,
-        "hull_gap_m": 26.86
+        "deck_gap_m": 27.07,
+        "hull_gap_m": 26.65
       },
       {
         "name": "Defias Thug",
@@ -220,16 +220,16 @@
       {
         "name": "Defias Thug",
         "kind": "defias_thug",
-        "x": 77.7,
-        "z": 51.5,
-        "state": "wander",
+        "x": 77.2,
+        "z": 51.3,
+        "state": "idle",
         "aggro": 9,
-        "d_garrick_m": 35.18,
-        "near_edge_m": 32.18,
+        "d_garrick_m": 35.71,
+        "near_edge_m": 32.71,
         "in_deck": false,
         "in_hull": false,
-        "deck_gap_m": 34.74,
-        "hull_gap_m": 34
+        "deck_gap_m": 35.26,
+        "hull_gap_m": 34.53
       },
       {
         "name": "Defias Thug",
@@ -248,16 +248,16 @@
       {
         "name": "Defias Thug",
         "kind": "defias_thug",
-        "x": 92.2,
-        "z": 38.5,
-        "state": "idle",
+        "x": 92.1,
+        "z": 38.9,
+        "state": "wander",
         "aggro": 9,
-        "d_garrick_m": 29.63,
-        "near_edge_m": 26.63,
+        "d_garrick_m": 29.4,
+        "near_edge_m": 26.4,
         "in_deck": false,
         "in_hull": false,
-        "deck_gap_m": 27.27,
-        "hull_gap_m": 26.86
+        "deck_gap_m": 27.07,
+        "hull_gap_m": 26.65
       },
       {
         "name": "Defias Thug",
@@ -490,9 +490,9 @@
       "ground_at_origin": 0.437
     },
     "waited_ms": {
-      "shack": 2,
+      "shack": 1,
       "plinth": 1,
-      "chest": 0
+      "chest": 1
     },
     "method": "scene-graph walk for the names Vineyard.ts gives the two Forma instances, polled until they land"
   },
@@ -596,10 +596,10 @@
     {
       "key": "site_lane_approach",
       "shot": "site_lane_approach_after.jpg",
-      "bytes": 228712,
+      "bytes": 230398,
       "settle_frames": {
-        "got": 6,
-        "ms": 1958,
+        "got": 5,
+        "ms": 1693,
         "timed_out": false
       },
       "stand": [
@@ -618,11 +618,11 @@
         "dead": false
       },
       "nearest_mob": {
-        "name": "Defias Thug",
-        "kind": "defias_thug",
-        "dist_m": 1.8,
-        "x": 103.3,
-        "z": 59.3,
+        "name": "Garrick Padfoot",
+        "kind": "garrick_padfoot",
+        "dist_m": 1.9,
+        "x": 104.3,
+        "z": 58.3,
         "state": "attack"
       },
       "why": "up the lane at the door: terrace, hut frontage, fire apron and the Battered Chest (the lane IS the approach, and this is where a volunteer stops)",
@@ -630,7 +630,7 @@
         "shack": {
           "present": true,
           "screen": [
-            920,
+            923,
             270
           ],
           "in_frame": true,
@@ -639,7 +639,7 @@
         "plinth": {
           "present": true,
           "screen": [
-            918,
+            921,
             290
           ],
           "in_frame": true,
@@ -648,8 +648,8 @@
         "chest": {
           "present": true,
           "screen": [
-            1052,
-            323
+            1055,
+            324
           ],
           "in_frame": true,
           "dist_m": 14.3
@@ -657,21 +657,21 @@
         "sibling_hut_placed_by_the_vineyards_lane": {
           "present": true,
           "screen": [
-            -645,
-            681
+            -625,
+            670
           ],
           "in_frame": false,
-          "dist_m": 10.2
+          "dist_m": 10.3
         }
       }
     },
     {
       "key": "site_three_quarter",
       "shot": "site_three_quarter_after.jpg",
-      "bytes": 125812,
+      "bytes": 120059,
       "settle_frames": {
         "got": 5,
-        "ms": 1319,
+        "ms": 1092,
         "timed_out": false
       },
       "stand": [
@@ -693,8 +693,8 @@
         "name": "Defias Thug",
         "kind": "defias_thug",
         "dist_m": 1.8,
-        "x": 104.3,
-        "z": 56.7,
+        "x": 103.4,
+        "z": 55.9,
         "state": "attack"
       },
       "why": "south-west three-quarter: the terrace retaining face, the five-riser stair, and the hill banking the rear wall",
@@ -702,17 +702,17 @@
         "shack": {
           "present": true,
           "screen": [
-            624,
-            266
+            625,
+            269
           ],
           "in_frame": true,
-          "dist_m": 16
+          "dist_m": 15.9
         },
         "plinth": {
           "present": true,
           "screen": [
-            624,
-            286
+            625,
+            288
           ],
           "in_frame": true,
           "dist_m": 16
@@ -720,8 +720,8 @@
         "chest": {
           "present": true,
           "screen": [
-            760,
-            294
+            761,
+            297
           ],
           "in_frame": true,
           "dist_m": 16.1
@@ -729,21 +729,21 @@
         "sibling_hut_placed_by_the_vineyards_lane": {
           "present": true,
           "screen": [
-            -474,
-            -1448
+            -482,
+            -1478
           ],
           "in_frame": false,
-          "dist_m": 4.6
+          "dist_m": 4.7
         }
       }
     },
     {
       "key": "site_from_the_bank",
       "shot": "site_from_the_bank_after.jpg",
-      "bytes": 254866,
+      "bytes": 255729,
       "settle_frames": {
         "got": 5,
-        "ms": 1914,
+        "ms": 1515,
         "timed_out": false
       },
       "stand": [
@@ -762,11 +762,11 @@
         "dead": false
       },
       "nearest_mob": {
-        "name": "Defias Thug",
-        "kind": "defias_thug",
-        "dist_m": 2.3,
-        "x": 121.4,
-        "z": 64.6,
+        "name": "Garrick Padfoot",
+        "kind": "garrick_padfoot",
+        "dist_m": 10.7,
+        "x": 110.4,
+        "z": 59,
         "state": "chase"
       },
       "why": "four metres above the ridge line, looking back west down the bank: the terrace edge that dies in the hill",
@@ -812,10 +812,10 @@
     {
       "key": "both_huts_wide",
       "shot": "both_huts_wide_after.jpg",
-      "bytes": 229819,
+      "bytes": 228270,
       "settle_frames": {
         "got": 5,
-        "ms": 2195,
+        "ms": 1726,
         "timed_out": false
       },
       "stand": [
@@ -834,12 +834,12 @@
         "dead": false
       },
       "nearest_mob": {
-        "name": "Garrick Padfoot",
-        "kind": "garrick_padfoot",
-        "dist_m": 1.8,
-        "x": 105.3,
-        "z": 65.2,
-        "state": "chase"
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "dist_m": 1.9,
+        "x": 105.2,
+        "z": 65,
+        "state": "attack"
       },
       "why": "the duplicate-hut record: this site and the vineyards lane’s own shipped garrick_shack row at (96,51) in one frame (12.04 m hull-to-hull)",
       "in_frame": {
@@ -884,8 +884,8 @@
   ],
   "fps_site": {
     "fps": 5,
-    "counted_frames": 41,
-    "median_frame_ms": 200.1,
+    "counted_frames": 49,
+    "median_frame_ms": 200,
     "window_ms": 8000,
     "method": "median rAF delta inside the window (excludes the screenshot stalls)",
     "pose": "site_lane_approach @106.5,60.6 aim 112.6,60.9 tier=full"
@@ -907,13 +907,13 @@
       60.4
     ],
     "walk_to": [
-      105.7,
+      107.8,
       60.2
     ],
-    "walk_moved_m": 5.2,
+    "walk_moved_m": 7.28,
     "nearest_at_site": [
       {
-        "id": "defias_thug_53",
+        "id": "defias_thug_52",
         "name": "Defias Thug",
         "dist": 1.8,
         "kind": "attack"
@@ -931,27 +931,15 @@
         "kind": "attack"
       },
       {
-        "id": "defias_thug_52",
-        "name": "Defias Thug",
-        "dist": 2,
-        "kind": "attack"
-      },
-      {
         "id": "defias_thug_39",
         "name": "Defias Thug",
-        "dist": 4.6,
+        "dist": 3.9,
         "kind": "chase"
       },
       {
         "id": "crate_4",
         "name": "Harvest Crate",
-        "dist": 11.8,
-        "kind": "crate"
-      },
-      {
-        "id": "crate_5",
-        "name": "Harvest Crate",
-        "dist": 14.6,
+        "dist": 13.8,
         "kind": "crate"
       }
     ],
@@ -962,7 +950,7 @@
         "kind": "garrick_padfoot",
         "level": 5,
         "hp": 190,
-        "x": 103.8,
+        "x": 105.9,
         "z": 60,
         "dist": 1.9,
         "alive": true
@@ -975,7 +963,7 @@
         "kind": "garrick_padfoot",
         "level": 5,
         "hp": 190,
-        "x": 103.8,
+        "x": 105.9,
         "z": 60,
         "dist": 1.9,
         "alive": true
@@ -984,26 +972,20 @@
     "thug_at_site": [
       {
         "name": "Defias Thug",
-        "x": 101.3,
-        "z": 61.6,
-        "alive": true
-      },
-      {
-        "name": "Defias Thug",
-        "x": 103.8,
-        "z": 60,
-        "alive": true
-      },
-      {
-        "name": "Defias Thug",
-        "x": 103.7,
-        "z": 59.9,
-        "alive": true
-      },
-      {
-        "name": "Defias Thug",
         "x": 103.9,
-        "z": 59.9,
+        "z": 60.9,
+        "alive": true
+      },
+      {
+        "name": "Defias Thug",
+        "x": 105.9,
+        "z": 60.1,
+        "alive": true
+      },
+      {
+        "name": "Defias Thug",
+        "x": 106,
+        "z": 60,
         "alive": true
       }
     ],
@@ -1011,8 +993,8 @@
     "target_name": "Garrick Padfoot",
     "target_kind": "garrick_padfoot",
     "target_id": "garrick_padfoot_40",
-    "target_hp": 164,
-    "targeted_shot_bytes": 158665,
+    "target_hp": 166,
+    "targeted_shot_bytes": 98003,
     "combat_before_fight": {
       "autoAttack": true,
       "fighting": true,
@@ -1021,20 +1003,20 @@
       "charges": 2,
       "heroic": false,
       "rageMax": 100,
-      "swingIn": 1.18,
+      "swingIn": 1.07,
       "range": 1.9
     },
-    "fight_s": 75.8,
+    "fight_s": 75.4,
     "key_presses": {
       "Digit2": 66,
       "Digit4": 66,
       "Digit6": 0,
       "reposition": 0
     },
-    "bus_hits": 6,
-    "bus_swings": 33,
+    "bus_hits": 2,
+    "bus_swings": 27,
     "corpse_pos": {
-      "x": 103.8,
+      "x": 105.9,
       "z": 60
     },
     "killed_by": "gm.killAll(garrick_padfoot) — FALLBACK, disclosed: the real auto-attack loop did not finish inside 75 s of SwiftShader frames",
@@ -1090,31 +1072,43 @@
     "dialogue_rows": [
       "?A Threat WithinReady for turn-in"
     ],
-    "dialogue_shot_bytes": 78456,
+    "dialogue_shot_bytes": 73827,
     "reward_picked": null,
-    "turnin_shot_bytes": 78040,
+    "turnin_shot_bytes": 73932,
     "complete_button": null,
     "turnin_status": "completable",
     "turnin_note": "the DOM path did not close the quest (status completable); gm.turnIn is the same QuestSystem.turnIn the button calls — used and disclosed",
     "turnin_status_after_gm": "done",
     "quiet_shot_player": [
-      105.7,
-      60.22
+      107.78,
+      60.15
     ],
     "quiet_shot_stand_ok": true,
-    "quiet_shot_m_to_site": 6.3,
-    "quiet_shot_bytes": 249582,
+    "quiet_shot_m_to_site": 4.2,
+    "quiet_shot_camera": {
+      "cam": [
+        -12,
+        59.8
+      ],
+      "p": [
+        -12,
+        52
+      ],
+      "d": 7.8
+    },
+    "quiet_shot_camera_followed": true,
+    "quiet_shot_bytes": 250944,
     "quiet_shot_hp": {
       "hp": 210,
       "hpMax": 210,
       "dead": false
     },
     "quiet_shot_nearest_mob": {
-      "name": "Training Dummy",
-      "kind": "defias_thug",
-      "dist_m": 50,
-      "x": 13.5,
-      "z": 9,
+      "name": "Young Wolf",
+      "kind": "young_wolf",
+      "dist_m": 47.1,
+      "x": -43.7,
+      "z": 17.1,
       "state": "idle"
     },
     "chat_tail": [
@@ -1127,18 +1121,18 @@
     ]
   },
   "abbey_with": {
-    "fps": 2.5,
+    "fps": 2.61,
     "counted_frames": 21,
-    "median_frame_ms": 399.9,
+    "median_frame_ms": 383.3,
     "window_ms": 8000,
     "method": "median rAF delta inside the window (excludes the screenshot stalls)",
     "label": "landmark packs IN (default seams)",
     "query": "nosave=1&tier=low"
   },
   "abbey_without": {
-    "fps": 2.5,
-    "counted_frames": 21,
-    "median_frame_ms": 399.9,
+    "fps": 3,
+    "counted_frames": 23,
+    "median_frame_ms": 333.3,
     "window_ms": 8000,
     "method": "median rAF delta inside the window (excludes the screenshot stalls)",
     "label": "landmark packs OUT (?noland=1)",
@@ -1146,9 +1140,9 @@
   },
   "abbey": {
     "pose": "teleport(0,22) aimAt(0,-2) — the perf_auto/perf_native abbey plaza pose, tier=low",
-    "with_pack": 2.5,
-    "without_pack_land_seam": 2.5,
-    "ratio": 1,
+    "with_pack": 2.61,
+    "without_pack_land_seam": 3,
+    "ratio": 0.87,
     "quote_against": "the vineyards lane baseline measured the same pose at ratio 1.03 (2.58 fps with the packs vs 2.50 without); SwiftShader is draw-bound and its absolute 10 fps gate is NOT met on this renderer by any lane"
   },
   "gates": {
@@ -1167,7 +1161,7 @@
   },
   "pass": false,
   "pass_note": "a,b,c,j + the full kill→loot→turn-in chain on real input + provenance. Page errors are reported separately and do not gate, so a known fleet flake cannot mask a real failure.",
-  "duration_s_wall": 184.4,
+  "duration_s_wall": 178.8,
   "errors_total": 0,
   "errors": []
 }

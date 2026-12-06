@@ -295,13 +295,26 @@ the margin of that claim is the 0.83-1.09 spread above, not a single number. The
 not met on this renderer by any lane and is not what is claimed; the site sightline itself measures
 5.0 fps at `tier=full` on this base (`a8`; 3.33 fps on the old base).
 
-**On the current base the chain does not close, and §4b is why** (`a8`, same file, same stands):
+**On the current base the chain does not close, and §4b is why** (`a8`/`a9`, same file, same stands):
 bounty `active` on arrival, 6.24 m walked under real `W`, Garrick found at the site and targeted with
 `Tab` — then 6 `combat.hit` rows in 75 s against a target that died in 59.2 s when the picket was where
 it was designed, so the run took the disclosed `gm.killAll` fallback and reported `f`/`g` false rather
-than hiding it. The head-loot-and-turn-in proof of acceptance (b) is the archived `a5` record above;
-re-creating it on this base needs §4b fixed first, because the picket in the doorway is the difference
-between a solo bounty and a two-body fight.
+than padding them. The loot window never opened either (three attempts at 1.6 / 2.2 / 2.8 m off the
+corpse all read `hidden`, 0 tiles) with four living Defias in melee with the volunteer. Gate `f` is
+deliberately strict — it demands the head came out of the corpse's own window, and the `gm` bag seam
+would have made it true for nothing. The head-loot-and-turn-in proof of acceptance (b) is the archived
+`a5` record above; re-creating it on this base needs §4b fixed first, because the picket in the doorway
+is the difference between a solo bounty and a two-body fight.
+
+One scenario defect the after arm found about *itself*: the quiet shot came out of the abbey twice
+(`a8`, `a9`). Nothing teleports the player on quest completion — `QuestSystem` has no such code and "The
+Light returns you to the abbey gate." is flavour text — but the turn-in leaves the body at the abbey and
+a cross-valley teleport is a two-step business: the seam writes `player.position` immediately while
+`game.camera`, which is what the frame is actually drawn from (`PlayerAvatar.ts:310`), is a spring that
+travels to the body. `state().player` read the stand; the pixels did not. The shutter now waits on
+`state().camera` and records `quiet_shot_camera` / `quiet_shot_camera_followed` (§8 of `stand_survey`
+says two of the four stands are inside the slid picket's sight, which is why every shot also carries
+`hp_for_shot`, `player_alive_for_shot` and `nearest_mob`).
 
 ## 6 · Known limits, stated rather than discovered by the reviewer
 
