@@ -217,6 +217,23 @@ fixes stay with owners.
     landed-then-reverted merge is a content grep", and bytes+booted is the
     form that also survives a stale cache.
 
+22. **Pre-registered verdict classes must be SIGN-COHERENT — write them
+    as a truth table over SIGNED differences, never as English** (the
+    gate-confirm worker's pre-launch catch, 2026-12-06): my spec said
+    'gate_confirmed iff |G−P| within noise AND P−M reproduces the class'
+    — but a WORKING gate makes G−P approximately MINUS the class (large,
+    negative), so the absolute-value reading would have fired
+    'confirmed' exactly when the gate did NOTHING and 'failed' exactly
+    when it worked: a pre-registered instrument with an inverted axis.
+    Fixed axis (now binding): classify on G-vs-M (confirmed: |G−M|
+    within noise AND P−M ≈ class; failed: G−M above noise in P−M's
+    direction; else inconclusive); the mechanism delta G−P is printed
+    and quoted, never classified. Fleet law: before any wave launches,
+    substitute the FIX-WORKS world and the FIX-DOES-NOTHING world into
+    every verdict class and check each fires where intended —
+    pre-registration is only honest if the classes are checkable in BOTH
+    worlds; an untested axis is a wish with a decimal point.
+
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
 | File | Owner | Purpose |
