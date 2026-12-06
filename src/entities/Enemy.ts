@@ -43,6 +43,14 @@ export interface Mob extends MobHandle {
 
 const CORPSE_SECONDS = 25;
 const ATTACK_RANGE = 2.2;
+/**
+ * P1 spacing: how much room to leave beyond `aggro + ATTACK_RANGE` when separating sight-aggro spawns.
+ * 7 m is not arbitrary: a thug wanders at 1.2 m/s (stats.wanderSpeed), so 5 s of idle wandering before a
+ * pull is spotted covers 6 m of drift, and the player is knocked/moved mid-pull. The threshold the lore
+ * lane quotes as their acceptance oracle is therefore: same-kind, non-pack neighbours must sit no closer
+ * than stats.aggro + 2.2 + 7 (defias_thug: 9 + 2.2 + 7 = 18.2 m), measured on live spawn positions.
+ */
+const SPAWN_CLEARANCE_MARGIN = 7;
 
 /**
  * EnemySystem — bestiary spawns + Classic AI FSM (plan §5, lore §6).
@@ -67,6 +75,10 @@ export class EnemySystem implements System {
    * rather than a second estimate kept somewhere else. Surfaced on the debug snapshot for every QA sweep.
    */
   spawnNudged = 0;
+  /** how many sight-aggro spawns had to be slid apart for spacing (see clearanceFrom) */
+  spawnSeparated = 0;
+  /** how many could NOT be separated legally -- the harness row asserts this is 0 */
+  spawnCrowded = 0;
   private scene = new THREE.Group();
   private nextId = 1;
   /** up to 3 kobold candle lights (plan §1 light budget) */
@@ -118,6 +130,49 @@ export class EnemySystem implements System {
    * exists to free. Same-volume instead: a mine mob slides onto the mine floor beside it, an outdoor mob
    * stays outdoors, and nothing is ever teleported out of a building through a wall.
    */
+  /**
+   * P1 (spawns.ts:38, assigned) — no spawn lattice may park sight-aggro mobs inside each other's eye shot.
+   *
+   * The mechanism, because the data comment got it wrong once already: `assistRadius: 0` and no `packId`
+   * do NOT make a camp pullable one at a time. `stats.aggro` is aggro-ON-SIGHT, tested per mob against
+   * the player's own position, so a neighbour standing within `aggro` of where the player has to be to
+   * swing (ATTACK_RANGE) joins any fight with no link of any kind. For `defias_thug` that radius is 9 m,
+   * so the chain threshold is 11.2 m while the old `count: 5, radius: 15` lattice produced neighbours
+   * 6.5–8.1 m apart.
+   *
+   * Two deliberate exclusions. A `packId` is a DESIGNED group — Garrick and his companion are supposed
+   * to stand together, and separating them would be me editing someone else's intent with a formula — so
+   * packs are exempt. And kinds with `aggro: 0` (the kobold vermin: they only engage what they are told
+   * to, proven in docs/GAMEPLAY_AUDIT.md 11i) cannot chain by geometry at all, so they are left alone
+   * rather than shuffled for a hazard they do not have.
+   *
+   * When no legal separated point exists inside 16 m the mob stays where it is and `spawnCrowded`
+   * increments: a placement the world could not honour has to be visible, not smoothed over.
+   */
+  private clearanceFrom(spot: { x: number; z: number }, def: SpawnDef, stats: MobStats): { x: number; z: number } {
+    const w = this.game.world;
+    if (!w || def.packId || !(stats.aggro > 0)) return spot;
+    const required = stats.aggro + ATTACK_RANGE + SPAWN_CLEARANCE_MARGIN;
+    const tooClose = (x: number, z: number) => this.mobs.some((m) =>
+      m.alive && m.kind === def.kind && !m.def.packId
+      && Math.hypot(m.pos.x - x, m.pos.z - z) < required);
+    if (!tooClose(spot.x, spot.z)) return spot;
+    const indoors = w.isIndoors(spot.x, spot.z);
+    for (let r = 2; r <= 16; r += 1.5) {
+      for (let k = 0; k < 20; k++) {
+        const a = (k / 20) * Math.PI * 2 + r * 0.7;          // spiral, so rings do not share angles
+        const nx = spot.x + Math.cos(a) * r, nz = spot.z + Math.sin(a) * r;
+        if (!w.isWalkable(nx, nz) || w.inRiver(nx, nz)) continue;
+        if (w.isIndoors(nx, nz) !== indoors) continue;        // same-volume rule as walkableNear
+        if (tooClose(nx, nz)) continue;
+        this.spawnSeparated++;
+        return { x: nx, z: nz };
+      }
+    }
+    this.spawnCrowded++;
+    return spot;
+  }
+
   private walkableNear(x: number, z: number): { x: number; z: number } {
     const w = this.game.world;
     if (!w || w.isWalkable(x, z)) return { x, z };
@@ -147,7 +202,8 @@ export class EnemySystem implements System {
 
     // One validated point fixes all three, because pos, home and wander are all clones of this transform
     // (lines 108-117) - and respawn walks a mob back to `home`, so the guard covers respawns for free.
-    const spot = this.walkableNear(hx, hz);
+    // one validated, separated point fixes all three, because pos/home/wander clone this transform
+    const spot = this.clearanceFrom(this.walkableNear(hx, hz), def, stats);
     rig.root.position.set(spot.x, this.ground(spot.x, spot.z), spot.z);
     rig.root.rotation.y = Math.random() * Math.PI * 2;
     const id = `${def.kind}_${this.nextId++}`;

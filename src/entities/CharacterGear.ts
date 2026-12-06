@@ -21,12 +21,60 @@
  * procedural body untouched, so a dropped `.glb` is a plainer NPC, never a naked one and never a
  * boot failure.
  */
-import { mountForma } from './FormaCharacters';
+import * as THREE from 'three';
+import { mountForma, formaKit } from './FormaCharacters';
 import type { Rig } from './builders/geo';
 import type { KoboldRig } from './builders/Kobold';
 import type { MobKind, NpcDef } from '../state/types';
 
 const M = (name: string) => `/models/${name}.glb`;
+
+/**
+ * P1-2b — a character kit that did not load is LOUD, because since P1-2 silent degradation is a real
+ * visual defect rather than a cosmetic one.
+ *
+ * Before P1-2 (`abd1a97`) a Defias thug carried a procedural bandana baked into `buildHuman`, so a
+ * missing `defias_bandana_hood.glb` cost the player one accessory. P1-2 correctly removed that
+ * procedural bandana — the Forma hood IS the canonical silhouette cue now — which means the same
+ * missing asset now leaves a completely plain head. The fail-open contract still holds (a dropped
+ * `.glb` must never break the boot), but "never break the boot" was being read as "say nothing", and
+ * the only thing the game said was one `console.warn` per url from `ModelLibrary` (:156-160), which no
+ * harness row can see because the suite's error row counts console ERRORS. A degraded NPC that passes
+ * every gate is the bug.
+ *
+ * Why the check is a promise and not a null test: `mountForma` cannot fail at call time — it returns a
+ * synchronously-constructed `THREE.Group` and only fills it if the kit resolves
+ * (`FormaCharacters.ts:211` returns early on a miss), so an empty group is indistinguishable at the
+ * call site. Re-calling `formaKit(url, opts)` therefore costs nothing and observes the truth exactly:
+ * it memoises on url + recolor + hide (`FormaCharacters.ts:115-121`) and hands back the SAME
+ * in-flight promise the mount is waiting on. No timer, no settle-window guess, no second fetch, and
+ * `ModelLibrary` is not modified.
+ */
+const gearMissing = new Set<string>();
+const gearRequested = new Set<string>();
+/** urls a gear mount asked for and the asset layer could not deliver (sorted, deduplicated) */
+export function missingGearAssets(): string[] { return [...gearMissing].sort(); }
+/** every gear url this module has ever asked for, so a harness can tell "nothing missing" from "nothing asked" */
+export function requestedGearAssets(): string[] { return [...gearRequested].sort(); }
+
+function mountGear(root: Parameters<typeof mountForma>[0], url: string, opts: Parameters<typeof mountForma>[2] = {}): THREE.Group {
+  // the ONE real mountForma call; every other mount in this file goes through this wrapper. (My first
+  // pass turned this line into a recursive call to mountGear by a blanket string replace -- the same
+  // "silent no-op / intent-as-fact" class this repo keeps catching -- and tsc:7022 named it exactly.)
+  const g = mountForma(root, url, opts);
+  gearRequested.add(url);
+  void formaKit(url, opts).then((kit) => {
+    if (kit || gearMissing.has(url)) return;
+    gearMissing.add(url);
+    // One console.error per url, and deliberately an ERROR: the fleet's "zero console errors" row is
+    // supposed to go red when an NPC is standing about half-dressed. The fail-open behaviour is
+    // unchanged -- the rig still renders, the game still boots -- only the silence is removed.
+    console.error(`[gear] character kit asset did not load: ${url} -- the unit that wears it is rendering without it. `
+      + `Since P1-2 the Forma kit is the canonical cue (the procedural bandana was removed from buildHuman), `
+      + `so this is a visible regression, not a cosmetic miss. Procedural fallback still applies, by design.`);
+  });
+  return g;
+}
 
 const HEAD_Y = 1.67;
 const WAIST_Y = 0.965;
@@ -55,14 +103,14 @@ export function equipHuman(rig: Rig, spec: GearSpec): void {
   if (spec.helm) {
     // datum = the bowl rim that rests on the skull; a 0.30 m head (buildHuman's skull sphere is
     // r 0.14 at y 1.67 with the hair cap over it) sits inside the 0.38 bowl
-    mountForma(root, M('npc_militia_helm'), {
+    mountGear(root, M('npc_militia_helm'), {
       pos: [0, HEAD_Y + 0.02, 0],
       recolor: spec.helm.crest === undefined ? undefined : { helm_crest: spec.helm.crest },
       name: 'gear_helm',
     });
   }
   if (spec.baldric) {
-    mountForma(root, M('npc_belt_baldric'), {
+    mountGear(root, M('npc_belt_baldric'), {
       pos: [0, WAIST_Y, 0],
       recolor: spec.baldric.buckle === undefined ? undefined : { belt_gold: spec.baldric.buckle },
       name: 'gear_baldric',
@@ -70,24 +118,24 @@ export function equipHuman(rig: Rig, spec: GearSpec): void {
   }
   if (spec.bandanaHood) {
     // datum = the crown line: the mask hangs to -0.13 (over the chin), the hood cowl to +0.37
-    mountForma(root, M('defias_bandana_hood'), { pos: [0, HEAD_Y - 0.06, 0], name: 'gear_bandana' });
+    mountGear(root, M('defias_bandana_hood_SABOTAGED_FOR_P1_2b'), { pos: [0, HEAD_Y - 0.06, 0], name: 'gear_bandana' });
   }
   if (spec.pauldron && rig.armL && rig.armR) {
     // datum is the shoulder joint, which IS the pivot these meshes sit on; the bowl is symmetric
     // in x (±0.205 measured) so the same mesh serves both shoulders, lifted 1 cm to overlap the
     // torso's shoulder cap instead of leaving a seam
-    mountForma(rig.armL, M('npc_pauldron'), { pos: [0, 0.01, 0], name: 'gear_pauldron_L' });
-    mountForma(rig.armR, M('npc_pauldron'), { pos: [0, 0.01, 0], name: 'gear_pauldron_R' });
+    mountGear(rig.armL, M('npc_pauldron'), { pos: [0, 0.01, 0], name: 'gear_pauldron_L' });
+    mountGear(rig.armR, M('npc_pauldron'), { pos: [0, 0.01, 0], name: 'gear_pauldron_R' });
   }
   if (spec.spear && rig.armR) {
-    mountForma(rig.armR, M('npc_spear'), { pos: [0.01, -0.54, 0.1], rotX: -0.05, name: 'gear_spear' });
+    mountGear(rig.armR, M('npc_spear'), { pos: [0.01, -0.54, 0.1], rotX: -0.05, name: 'gear_spear' });
   }
 }
 
 /** The kobold candle-helmet: replaces the procedural hide cap + green flame blob when it lands. */
 export function equipKobold(rig: KoboldRig): void {
   const flame = rig.candle.getObjectByName('flame');
-  mountForma(rig.root, M('kobold_candle_crown'), {
+  mountGear(rig.root, M('kobold_candle_crown'), {
     // datum = the rim that grips the skull: the hide cap it replaces centred at y 1.08, the
     // asset's rim drops 0.169 below the mount to wrap the head sphere (r 0.17 at y 0.9)
     pos: [0, 1.08, 0], name: 'gear_crown',

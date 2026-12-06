@@ -1102,6 +1102,60 @@ Consequences, stated carefully:
   and I refuse to file a defect I cannot show a player experiencing.
 - **Do not read the 3/3 as a regression.** If the fleet re-runs this row on a quiet box it should clear, and if
   it reds on a quiet box then my mechanism is wrong and the row deserves a real investigation.
+## 11l. Five Defias in one radius: the camp was never pullable one at a time (assigned, fixed, measured)
+
+`spawns.ts:38` was `{ kind: 'defias_thug', count: 5, center: LANDMARKS.vineyard, radius: 15 }`, and its
+comment explained the density thus: *"nothing links them, so a denser camp is pullable one at a time rather
+than a wipe"*. That is true of **assist** (`assistRadius: 0`, no `packId`) and irrelevant to what actually
+links them: **`stats.aggro: 9`, aggro-on-sight**, evaluated per mob against the *player's* position. Melee is
+`ATTACK_RANGE = 2.2`, so any same-kind neighbour inside **11.2 m of where the player has to stand** joins the
+fight with no link of any kind. `spawnMob`'s lattice (`spread = radius * 0.55`, jitter 0.5–1.11) parks a
+`count: 5 / radius: 15` camp 4.1–9.2 m out from the centre, i.e. **6.5–8.1 m apart**. The comment looked for
+one kind of link and missed the one the mob has.
+
+Measured before the change, both numbers asked of the running game rather than derived here:
+
+| instrument | BEFORE |
+|---|---|
+| `tools/qa/spacing_probe.cjs` | nearest-neighbour `[6.48, 6.48, 6.76, 7.65, 8.11, 22.66]` m, **5 of 6 CHAIN-PRONE** (only the Garrick companion, 22.66 m out, was clean) |
+| `tools/qa/presence_probe.cjs` | standing at melee of one thug engaged **2+ mobs in 5 of 6 targets, worst 4** (`thug_35`: 35 attack + 36/38/39 chase) |
+
+The lore lane's independent measurement — a Level-4 volunteer erased in **9.1 s** on the first of eight
+required bandanas — is the same fact experienced as a quest that cannot be done.
+
+### What changed
+
+1. **`src/data/spawns.ts`** — the camp is **six single spawns in a quincunx around the landmark (±13 m)**,
+   same kind, same count, same `respawn: 30`, design separation **18.4 m**. Nothing about the camp's
+   location, density in the fiction, or the number of bandanas changed; only the geometry that made a
+   single pull mean three.
+2. **`src/entities/Enemy.ts` — `clearanceFrom()`**, the systemic half: at placement, any spawn of a
+   **sight-aggro** kind is slid (same spiral + same-volume + no-river rules as `walkableNear`) until no
+   same-kind, non-pack neighbour is closer than `stats.aggro + ATTACK_RANGE + 7`. The margin is 7 m because
+   a thug wanders at 1.2 m/s — 5 s of idle drift is 6 m — and the player moves mid-pull. Two exclusions,
+   both deliberate: a `packId` is a designed group (Garrick and his companion are *meant* to stand together;
+   separating them would be my formula editing someone else's intent), and kinds with `aggro: 0` cannot
+   chain by geometry at all — which is exactly what §11i proved for the kobold vermin, so they are left
+   where they are rather than shuffled for a hazard they do not have. When no legal separated point exists
+   within 16 m the mob stays put and **`spawnCrowded` increments**, so an unresolvable crowding is visible
+   instead of smoothed over. On this build the game reports `nudged 3, separated 1, crowded 0`.
+
+### After, same instruments, same host
+
+| instrument | AFTER |
+|---|---|
+| `spacing_probe.cjs` | nearest-neighbour `[13.81, 13.81, 18.42, 18.42, 19.34, 19.72]` m, **0 of 6 CHAIN-PRONE** |
+| `presence_probe.cjs` | **0 of 6 stands pull 2+; worst single stand = 1 mob**, exactly the target itself |
+
+One honest caveat: two thugs sit at 13.81 m — the Garrick companion is pack-exempt, so it was not pushed.
+That is above the physical chain threshold (11.2 m) and below my engineering margin (18.2 m), which is the
+correct outcome of the exemption rule, and the reason the two numbers are reported separately rather than
+collapsed into one green light.
+
+**Acceptance oracle for the lore lane** (they keep the clearance math): for every alive mob with
+`stats.aggro > 0`, nearest same-kind non-pack neighbour must be `>= aggro + 2.2` m to clear the physics, and
+`>= aggro + 9.2` m to clear the design margin. `mobs[].aggro` is on the snapshot now, so the check needs no
+copy of 9.
 ## 12. Open, outside this lane
 
 Two rows in this table were **my own mis-specifications**, corrected here rather than left for

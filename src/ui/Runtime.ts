@@ -12,6 +12,10 @@
 import * as THREE from 'three';
 import type { Game, NpcHandle, QualityTier } from '../state/types';
 import type { NpcSystem } from '../entities/Npc';
+// P1-2b (nodded by the Director, same additive family as HOOK-SNAP): the gear layer reports which kit
+// assets it asked for and which ones did not arrive, so a harness row can distinguish "nothing missing"
+// from "nothing asked" -- see docs/GAMEPLAY_AUDIT.md and src/entities/CharacterGear.ts.
+import { missingGearAssets, requestedGearAssets } from '../entities/CharacterGear';
 import type { EnemySystem, MobState } from '../entities/Enemy';
 import type { CombatSystem } from '../combat/Combat';
 import type { LootSystem } from '../combat/Loot';
@@ -232,7 +236,7 @@ export interface DebugSnapshot {
   // chain_probe.cjs (now tools/qa/) carried that hardcoded 65 and indoors_census.cjs showed why the
   // answer mattered (75 of 88 indoor mine points are walkable, so "indoors" is no excuse for a mob
   // stuck in a rock).
-  mobs: { id: string; name: string; kind: string; level: number; hp: number; maxHp: number; aggroed: boolean; state: MobState; x: number; z: number; dist: number; alive: boolean }[];
+  mobs: { id: string; name: string; kind: string; level: number; hp: number; maxHp: number; aggroed: boolean; aggro: number; state: MobState; x: number; z: number; dist: number; alive: boolean }[];
   markers: { npcId: string; kind: string }[];
   bag: { item: string; count: number }[];
   crates: { id: string; x: number; z: number; taken: boolean }[];
@@ -240,7 +244,10 @@ export interface DebugSnapshot {
   // chargesMax is one field BEYOND the approved HOOK-SNAP spec, and is flagged as such in the report:
   // without it an oracle can assert "charges went up" but not "charges came back FULL", which is the
   // whole claim H-10 makes. Same additive family, same single mapping line, read from the ability table.
-  stats: { kills: number; crits: number; damageDealt: number; damageTaken: number; questsDone: number; mobsAlive: number; spawnNudged: number };
+  // P1-2b: missingGearAssets is the nod; requestedGearAssets is one field further and is flagged as such in
+  // docs/QA_HOOK_REQUESTS.md, because without a denominator "zero missing" is indistinguishable from
+  // "the gear layer never ran" -- a row that cannot be made vacuous is not yet a row.
+  stats: { kills: number; crits: number; damageDealt: number; damageTaken: number; questsDone: number; mobsAlive: number; spawnNudged: number; spawnSeparated: number; spawnCrowded: number; missingGearAssets: string[]; requestedGearAssets: string[] };
 }
 
 declare global {
@@ -606,7 +613,10 @@ function buildSnapshot(game: Game): DebugSnapshot {
     })),
     mobs: enemies.map((m) => ({
       id: m.id, name: m.name, kind: m.kind, level: m.level, hp: Math.round(m.hp),
-      maxHp: Math.round(m.maxHp), aggroed: !!m.aggroed, state: m.state,
+      maxHp: Math.round(m.maxHp), aggroed: !!m.aggroed,
+      // P1 spacing needs the per-kind sight radius in the snapshot: without it a spacing row has to
+      // hardcode 9 out of spawns.ts, which is the same coupling HOOK-SNAP was raised to remove
+      aggro: m.stats?.aggro ?? 0, state: m.state,
       x: +m.pos.x.toFixed(1), z: +m.pos.z.toFixed(1), dist: +dist2D(px, pz, m.pos.x, m.pos.z).toFixed(1),
       alive: m.alive,
     })),
@@ -617,7 +627,9 @@ function buildSnapshot(game: Game): DebugSnapshot {
     })),
     money: RT.loot?.moneyCopper ?? 0,
     timeOfDay: gmHour,
-    stats: { kills: c?.stats.kills ?? 0, crits: c?.stats.crits ?? 0, damageDealt: c?.stats.damageDealt ?? 0, damageTaken: c?.stats.damageTaken ?? 0, questsDone: qs?.doneCount() ?? 0, mobsAlive: enemies.filter((m) => m.alive).length, spawnNudged: RT.enemy?.spawnNudged ?? 0 },
+    stats: { kills: c?.stats.kills ?? 0, crits: c?.stats.crits ?? 0, damageDealt: c?.stats.damageDealt ?? 0, damageTaken: c?.stats.damageTaken ?? 0, questsDone: qs?.doneCount() ?? 0, mobsAlive: enemies.filter((m) => m.alive).length, spawnNudged: RT.enemy?.spawnNudged ?? 0, spawnSeparated: RT.enemy?.spawnSeparated ?? 0,
+    // P1 spacing: a crowding the world could not resolve is reported, never smoothed over
+    spawnCrowded: RT.enemy?.spawnCrowded ?? 0, missingGearAssets: missingGearAssets(), requestedGearAssets: requestedGearAssets() },
   };
   return out;
 }
