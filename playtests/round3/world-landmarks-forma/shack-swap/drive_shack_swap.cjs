@@ -59,6 +59,11 @@ const DECK = { x0: 111.95, x1: 115.90, z0: 57.30, z1: 62.75 };       // garrick_
 const SHACK_NAME = 'forma-garrick-shack';
 const PLINTH_NAME = 'forma-shack-plinth';
 const CHEST_NAME = 'batteredChest';
+/** The vineyards lane's OWN shipped row (src/world/landmarks/Vineyards.ts:166, tag = the object's
+ *  name). It is a different worker's frozen table and this task may not edit it, so after the swap
+ *  the valley contains TWO copies of garrick_shack.glb: this site, and that row 12.0 m hull-to-hull
+ *  to the west. Measured here rather than argued about, and flagged in the worker report. */
+const SIBLING_NAME = "Garrick Padfoot's vineyard hut, door open to the lane";
 
 // Byte-comparable sightlines: identical keys/poses in both builds.
 const POSES = [
@@ -68,6 +73,8 @@ const POSES = [
     why: 'south-west three-quarter: the terrace retaining face, the stair, and the hill banking the rear wall' },
   { key: 'site_from_the_bank', at: [117.5, 63.5], aim: [113.0, 60.5],
     why: 'looking back west down the bank: the terrace edge that dies in the hill and the roofline over it' },
+  { key: 'both_huts_wide', at: [100.0, 68.0], aim: [104.5, 56.6],
+    why: 'the duplicate-hut record: this site and the vineyards lane\u2019s own shipped garrick_shack row at (96,51) in one frame (12.0 m hull-to-hull)' },
 ];
 // The perf fleet's own abbey pose (perf_auto/perf_native), so the A/B is quotable against round 2.
 const ABBEY_POSE = { at: [0, 22], aim: [0, -2] };
@@ -127,19 +134,32 @@ const HELPERS = () => {
         ground_at_origin: ground };
     } catch (e) { return { present: null, error: String(e) }; }
   };
-  /** geometry census of the procedural vineyard group + every instanced draw inside it */
+  /** census of the procedural vineyard group. There are TWO objects named 'vineyard' in this scene
+   *  (buildVineyard's group, and Kit.build('vineyard')'s merged bucket group inside it), so the
+   *  search takes the one parented straight to the scene root, and the report breaks the total out
+   *  per direct child so the composition is explicit rather than one opaque number. */
   window.__vineyardCensus = (rects) => {
     try {
       const root = g().scene; let grp = null;
-      root.traverse((n) => { if (!grp && n.name === 'vineyard') grp = n; });
+      root.traverse((n) => { if (n.name === 'vineyard' && (n.parent === root || !n.parent)) grp = n; });
+      if (!grp) root.traverse((n) => { if (!grp && n.name === 'vineyard') grp = n; });
       if (!grp) return { present: false };
-      const out = { present: true, children: grp.children.length, meshes: 0, triangles: 0, instanced: [] };
+      const trisOf = (n) => {
+        let t = 0;
+        n.traverse((k) => {
+          if (!k.isMesh && !k.isInstancedMesh) return;
+          const geo = k.geometry; const idx = geo && geo.index ? geo.index.count
+            : (geo && geo.attributes && geo.attributes.position ? geo.attributes.position.count : 0);
+          t += Math.floor(idx / 3) * (k.isInstancedMesh ? k.count : 1);
+        });
+        return t;
+      };
+      const out = { present: true, is_top_level: grp.parent === root, children: grp.children.length,
+        triangles: trisOf(grp), per_child: [], instanced: [] };
+      for (const c of grp.children) out.per_child.push({ name: c.name || c.type, triangles: trisOf(c) });
       grp.traverse((n) => {
-        if (!n.isMesh && !n.isInstancedMesh) return;
-        const geo = n.geometry; const idx = geo && geo.index ? geo.index.count
-          : (geo && geo.attributes && geo.attributes.position ? geo.attributes.position.count : 0);
-        out.meshes++; out.triangles += Math.floor(idx / 3) * (n.isInstancedMesh ? n.count : 1);
         if (!n.isInstancedMesh) return;
+        const geo = n.geometry;
         const p = geo && geo.parameters ? geo.parameters : {};
         const label = (geo.type || 'geo') + ' ' + [p.width, p.height, p.depth, p.widthSegments].filter((v) => v != null).join('x');
         // instance translations straight out of the raw matrix array (elements 12/13/14), so no
@@ -278,12 +298,26 @@ const HELPERS = () => {
     }).catch((e) => ({ error: String(e) }));
 
     // ── (A) presence ──────────────────────────────────────────────────────────────────────────
+    // The two new assets fill in ASYNCHRONOUSLY (ModelLibrary resolves each .glb and Vineyard.ts adds
+    // it to the vineyard group when it lands — a missing file simply never appears), so presence is
+    // polled, not assumed. The wait itself is recorded: it is the honest shape of the claim.
     await tp(S.x - 8, S.z, [S.x, S.z]);
-    await frames(6, 40000);
+    const waitNamed = async (name, budgetMs) => {
+      const t = Date.now(); let info = null;
+      for (;;) {
+        info = await page.evaluate((n) => window.__objInfo(n), name);
+        if (info && info.present) return { info, waited_ms: Date.now() - t };
+        if (Date.now() - t > budgetMs) return { info, waited_ms: Date.now() - t, timed_out: true };
+        await page.waitForTimeout(600);
+      }
+    };
+    const wShack = await waitNamed(SHACK_NAME, 30000);
+    const wPlinth = await waitNamed(PLINTH_NAME, 15000);
+    const wChest = await waitNamed(CHEST_NAME, 8000);
     R.presence = {
-      shack: await page.evaluate((n) => window.__objInfo(n), SHACK_NAME),
-      plinth: await page.evaluate((n) => window.__objInfo(n), PLINTH_NAME),
-      chest: await page.evaluate((n) => window.__objInfo(n), CHEST_NAME),
+      shack: wShack.info, plinth: wPlinth.info, chest: wChest.info,
+      waited_ms: { shack: wShack.waited_ms, plinth: wPlinth.waited_ms, chest: wChest.waited_ms },
+      method: 'scene-graph walk for the names Vineyard.ts gives the two Forma instances, polled until they land',
     };
     R.mode = (R.presence.shack && R.presence.shack.present && R.presence.plinth && R.presence.plinth.present) ? 'after' : 'before';
     R.census_before_or_after = await page.evaluate((rects) => window.__vineyardCensus(rects), { hull: HULL, deck: DECK });
@@ -302,7 +336,8 @@ const HELPERS = () => {
       const file = p.key + '_' + R.mode + '.jpg';
       const bytes = await shoot(file);
       const inf = {};
-      for (const [k, n] of [['shack', SHACK_NAME], ['plinth', PLINTH_NAME], ['chest', CHEST_NAME]]) {
+      for (const [k, n] of [['shack', SHACK_NAME], ['plinth', PLINTH_NAME], ['chest', CHEST_NAME],
+        ['sibling_hut_placed_by_the_vineyards_lane', SIBLING_NAME]]) {
         inf[k] = await page.evaluate((nm) => window.__inFrame(nm), n);
       }
       R.shots.push({ key: p.key, shot: file, bytes, settle_frames: f, why: p.why, in_frame: inf });

@@ -400,18 +400,18 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
   const sy = groundHeight(sh.x, sh.z);
   /** terrace top over the site's natural ground — the hut's floor line (shack_plinth.ts §1-2) */
   const SHACK_LIFT = 0.44;
-  const placeSiteProp = (file: string, y: number, tag: string): void => {
+  const placeSiteProp = (file: string, y: number, name: string, tag: string): void => {
     void ModelLibrary
       .place(`/models/landmarks/vineyards/${file}.glb`, new THREE.Vector3(sh.x, y, sh.z), SHACK_ROT, 1, undefined, { merge: true })
       .then((obj) => {
         if (!obj) return;                       // a missing .glb resolves null: never a boot gate
-        obj.name = `forma-${tag}`;
+        obj.name = name;                        // the handle playtests search the scene graph for
         obj.userData.landmark = { pack: 'vineyard-site', tag: `Garrick’s shack: ${tag} (LANDMARKS.garrickShack ${sh.x},${sh.z})`, minTier: 'minimal' };
         g.add(obj);
       });
   };
-  placeSiteProp('garrick_shack_plinth', sy, 'cut stone terrace');
-  placeSiteProp('garrick_shack', sy + SHACK_LIFT, 'the hut itself, door open west down the lane');
+  placeSiteProp('garrick_shack_plinth', sy, 'forma-shack-plinth', 'cut stone terrace');
+  placeSiteProp('garrick_shack', sy + SHACK_LIFT, 'forma-garrick-shack', 'the hut itself, door open west down the lane');
   // torn Stormwind banner nailed up, still flying the wrong way — re-homed to the door's south-west
   // cheek: the old post stood at (sh.x+2.9, sh.z+1.0), which is now INSIDE the hut's hull.
   const torn = new THREE.Mesh(wavePlane(1.5, 1.9, 5, 4), mats.banner);
