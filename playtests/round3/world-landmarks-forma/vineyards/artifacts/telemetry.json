@@ -39,7 +39,33 @@
       "placed": 0,
       "tags": []
     },
-    "default_tier_read": "read at the abbey pose: see abbey_fps.without_pack_land_seam.quality and the tier=low reads",
+    "default_tier_read": {
+      "url": "http://127.0.0.1:4173/?nosave=1&",
+      "quality": {
+        "tier": "minimal",
+        "fps": 7,
+        "grass": false,
+        "lowFx": true
+      },
+      "family": {
+        "present": true,
+        "group": "landmark-vineyards",
+        "children": 6,
+        "meshes": 47,
+        "visibleMeshes": 47,
+        "triangles": 8678,
+        "placed": 6,
+        "tags": [
+          "Vine arbor trained with table grapes, in line with the trellis rows",
+          "Second vine arbor, fruiting over the lane-side headland",
+          "Timber wine press and stone trough, worked beside the barn",
+          "Barrels and vintagero crates at the press",
+          "Defias raid camp: red banners on spears, campfire and spilled loot",
+          "Garrick Padfoot's vineyard hut, door open to the lane"
+        ]
+      },
+      "note": "the quality governor may step the tier down on SwiftShader; rows below minTier are SKIPPED, not hidden, so this row count is the honest \"what a player sees\" number"
+    },
     "any_landmark_in_frame": true,
     "note": "a row whose .glb 404s never appears in PropTable, so placed_rows == 10 at tier=full is also the proof that all five assets resolve from /models/landmarks/vineyards/"
   },
@@ -233,8 +259,8 @@
         ]
       },
       "pixels": {
-        "mean": 0.248755,
-        "sd": 0.0971139,
+        "mean": 0.248817,
+        "sd": 0.0971062,
         "min": 0,
         "max": 1
       }
@@ -428,8 +454,8 @@
         ]
       },
       "pixels": {
-        "mean": 0.298833,
-        "sd": 0.144068,
+        "mean": 0.298822,
+        "sd": 0.144071,
         "min": 0,
         "max": 1
       }
@@ -623,8 +649,8 @@
         ]
       },
       "pixels": {
-        "mean": 0.26989,
-        "sd": 0.098455,
+        "mean": 0.27002,
+        "sd": 0.0977559,
         "min": 0,
         "max": 1
       }
@@ -818,8 +844,8 @@
         ]
       },
       "pixels": {
-        "mean": 0.291593,
-        "sd": 0.118389,
+        "mean": 0.292203,
+        "sd": 0.117881,
         "min": 0,
         "max": 1
       }
@@ -847,30 +873,30 @@
         "group": "landmark-vineyards"
       },
       "pixels": {
-        "mean": 0.249678,
-        "sd": 0.0967596,
+        "mean": 0.250111,
+        "sd": 0.0969858,
         "min": 0,
         "max": 1
       },
       "full_frame": {
         "pack_vs_noland": {
-          "mean_abs_diff": 6.67445,
-          "sd_abs_diff": 13.9428
+          "mean_abs_diff": 8.47065,
+          "sd_abs_diff": 15.663
         },
         "same_load_noise": {
-          "mean_abs_diff": 7.27992,
-          "sd_abs_diff": 15.3336
+          "mean_abs_diff": 6.04626,
+          "sd_abs_diff": 14.0641
         }
       },
       "prop_crop": {
         "pack_vs_noland": {
-          "mean_abs_diff": 10.587,
-          "pct_pixels_over_20_levels": 20.73,
+          "mean_abs_diff": 12.476,
+          "pct_pixels_over_20_levels": 22.24,
           "crop": "288x318 at +544+185 of a 1280x720 still — probe-scale, not a presentation-scale claim"
         },
         "same_load_noise": {
-          "mean_abs_diff": 13.181,
-          "pct_pixels_over_20_levels": 19.72,
+          "mean_abs_diff": 10.709,
+          "pct_pixels_over_20_levels": 18.24,
           "crop": "288x318 at +544+185 of a 1280x720 still — probe-scale, not a presentation-scale claim"
         }
       }
@@ -890,31 +916,38 @@
       },
       "frames_settled": 5,
       "shot": "barn_press_before.jpg",
-      "repeat_shot": null,
+      "repeat_shot": "barn_press_before_repeat.jpg",
       "family": {
         "present": false,
         "group": "landmark-vineyards"
       },
       "pixels": {
-        "mean": 0.292653,
-        "sd": 0.137818,
+        "mean": 0.293115,
+        "sd": 0.138007,
         "min": 0,
         "max": 1
       },
       "full_frame": {
         "pack_vs_noland": {
-          "mean_abs_diff": 9.59142,
-          "sd_abs_diff": 15.9747
+          "mean_abs_diff": 9.72964,
+          "sd_abs_diff": 16.3151
         },
-        "same_load_noise": "NO REPEAT (noise floor not shot at this sightline)"
+        "same_load_noise": {
+          "mean_abs_diff": 4.88195,
+          "sd_abs_diff": 12.3441
+        }
       },
       "prop_crop": {
         "pack_vs_noland": {
-          "mean_abs_diff": 12.819,
-          "pct_pixels_over_20_levels": 29.37,
+          "mean_abs_diff": 12.938,
+          "pct_pixels_over_20_levels": 29.48,
           "crop": "1030x531 at +164+189 of a 1280x720 still — probe-scale, not a presentation-scale claim"
         },
-        "same_load_noise": "NO CROP/NO REPEAT"
+        "same_load_noise": {
+          "mean_abs_diff": 3.079,
+          "pct_pixels_over_20_levels": 3.75,
+          "crop": "1030x531 at +164+189 of a 1280x720 still — probe-scale, not a presentation-scale claim"
+        }
       }
     },
     "garrick_shack": {
@@ -930,7 +963,7 @@
         ],
         "why": "looking east at the vineyard hut door-on (door plane sits at x~95.2), raid-camp knoll off to the right"
       },
-      "frames_settled": 6,
+      "frames_settled": 5,
       "shot": "garrick_shack_before.jpg",
       "repeat_shot": "garrick_shack_before_repeat.jpg",
       "family": {
@@ -938,30 +971,30 @@
         "group": "landmark-vineyards"
       },
       "pixels": {
-        "mean": 0.272056,
-        "sd": 0.0910804,
+        "mean": 0.271869,
+        "sd": 0.0920353,
         "min": 0,
         "max": 1
       },
       "full_frame": {
         "pack_vs_noland": {
-          "mean_abs_diff": 6.77452,
-          "sd_abs_diff": 14.2961
+          "mean_abs_diff": 4.6252,
+          "sd_abs_diff": 12.3265
         },
         "same_load_noise": {
-          "mean_abs_diff": 3.12277,
-          "sd_abs_diff": 10.129
+          "mean_abs_diff": 3.9059,
+          "sd_abs_diff": 11.2573
         }
       },
       "prop_crop": {
         "pack_vs_noland": {
-          "mean_abs_diff": 10.477,
-          "pct_pixels_over_20_levels": 24.3,
+          "mean_abs_diff": 8.478,
+          "pct_pixels_over_20_levels": 20.81,
           "crop": "1280x356 at +0+181 of a 1280x720 still — probe-scale, not a presentation-scale claim"
         },
         "same_load_noise": {
-          "mean_abs_diff": 4.369,
-          "pct_pixels_over_20_levels": 6.68,
+          "mean_abs_diff": 5.256,
+          "pct_pixels_over_20_levels": 8.48,
           "crop": "1280x356 at +0+181 of a 1280x720 still — probe-scale, not a presentation-scale claim"
         }
       }
@@ -979,7 +1012,7 @@
         ],
         "why": "looking south at the Defias raid camp knoll + the looted barrel cluster off the lane"
       },
-      "frames_settled": 5,
+      "frames_settled": 6,
       "shot": "raid_camp_before.jpg",
       "repeat_shot": "raid_camp_before_repeat.jpg",
       "family": {
@@ -987,30 +1020,30 @@
         "group": "landmark-vineyards"
       },
       "pixels": {
-        "mean": 0.286785,
-        "sd": 0.113238,
+        "mean": 0.28647,
+        "sd": 0.112358,
         "min": 0,
         "max": 1
       },
       "full_frame": {
         "pack_vs_noland": {
-          "mean_abs_diff": 4.88854,
-          "sd_abs_diff": 11.7852
+          "mean_abs_diff": 6.26409,
+          "sd_abs_diff": 13.126
         },
         "same_load_noise": {
-          "mean_abs_diff": 5.37381,
-          "sd_abs_diff": 13.1655
+          "mean_abs_diff": 6.13813,
+          "sd_abs_diff": 14.1119
         }
       },
       "prop_crop": {
         "pack_vs_noland": {
-          "mean_abs_diff": 11.818,
-          "pct_pixels_over_20_levels": 38.52,
+          "mean_abs_diff": 13.779,
+          "pct_pixels_over_20_levels": 39.9,
           "crop": "782x371 at +0+177 of a 1280x720 still — probe-scale, not a presentation-scale claim"
         },
         "same_load_noise": {
-          "mean_abs_diff": 3.939,
-          "pct_pixels_over_20_levels": 5.74,
+          "mean_abs_diff": 6.855,
+          "pct_pixels_over_20_levels": 12.19,
           "crop": "782x371 at +0+177 of a 1280x720 still — probe-scale, not a presentation-scale claim"
         }
       }
@@ -1019,41 +1052,45 @@
   "pixel_pairs": [
     {
       "sight": "vineyards_field",
-      "crop_pack_mean": 10.587,
-      "crop_noise_mean": 13.181,
-      "crop_pack_pct_over20": 20.73,
-      "crop_noise_pct_over20": 19.72,
-      "fullframe_pack_mean": 6.67445,
-      "fullframe_noise_mean": 7.27992,
+      "crop_pack_mean": 12.476,
+      "crop_noise_mean": 10.709,
+      "crop_pack_pct_over20": 22.24,
+      "crop_noise_pct_over20": 18.24,
+      "fullframe_pack_mean": 8.47065,
+      "fullframe_noise_mean": 6.04626,
       "landmarks_in_frame": 3,
       "clearly_visible": false
     },
     {
       "sight": "barn_press",
-      "crop_pack_mean": 12.819,
-      "crop_noise_mean": "NO NOISE FLOOR",
-      "clearly_visible": false,
-      "reason": "no same-load repeat shot at this sightline (time budget) — reported, never passed"
+      "crop_pack_mean": 12.938,
+      "crop_noise_mean": 3.079,
+      "crop_pack_pct_over20": 29.48,
+      "crop_noise_pct_over20": 3.75,
+      "fullframe_pack_mean": 9.72964,
+      "fullframe_noise_mean": 4.88195,
+      "landmarks_in_frame": 6,
+      "clearly_visible": true
     },
     {
       "sight": "garrick_shack",
-      "crop_pack_mean": 10.477,
-      "crop_noise_mean": 4.369,
-      "crop_pack_pct_over20": 24.3,
-      "crop_noise_pct_over20": 6.68,
-      "fullframe_pack_mean": 6.77452,
-      "fullframe_noise_mean": 3.12277,
+      "crop_pack_mean": 8.478,
+      "crop_noise_mean": 5.256,
+      "crop_pack_pct_over20": 20.81,
+      "crop_noise_pct_over20": 8.48,
+      "fullframe_pack_mean": 4.6252,
+      "fullframe_noise_mean": 3.9059,
       "landmarks_in_frame": 7,
       "clearly_visible": true
     },
     {
       "sight": "raid_camp",
-      "crop_pack_mean": 11.818,
-      "crop_noise_mean": 3.939,
-      "crop_pack_pct_over20": 38.52,
-      "crop_noise_pct_over20": 5.74,
-      "fullframe_pack_mean": 4.88854,
-      "fullframe_noise_mean": 5.37381,
+      "crop_pack_mean": 13.779,
+      "crop_noise_mean": 6.855,
+      "crop_pack_pct_over20": 39.9,
+      "crop_noise_pct_over20": 12.19,
+      "fullframe_pack_mean": 6.26409,
+      "fullframe_noise_mean": 6.13813,
       "landmarks_in_frame": 7,
       "clearly_visible": true
     }
@@ -1066,15 +1103,15 @@
     "with_pack": {
       "url": "http://127.0.0.1:4173/?nosave=1&tier=low",
       "phase": "play",
-      "window_ms": 15249,
-      "counted_frames": 41,
-      "fps": 2.69,
+      "window_ms": 15096,
+      "counted_frames": 39,
+      "fps": 2.58,
       "pacing": {
-        "frames_sampled": 41,
+        "frames_sampled": 39,
         "p50_ms": 383,
-        "p95_ms": 400,
-        "worst_ms": 417,
-        "over_250ms": 41,
+        "p95_ms": 417,
+        "worst_ms": 433,
+        "over_250ms": 39,
         "pct_frames_over_250ms": 100,
         "pacing_gate_max_pct": 5,
         "pacing_ok": false
@@ -1089,15 +1126,15 @@
     "without_pack_land_seam": {
       "url": "http://127.0.0.1:4173/?nosave=1&tier=low&noland=1",
       "phase": "play",
-      "window_ms": 15299,
-      "counted_frames": 40,
-      "fps": 2.61,
+      "window_ms": 15197,
+      "counted_frames": 38,
+      "fps": 2.5,
       "pacing": {
-        "frames_sampled": 40,
+        "frames_sampled": 38,
         "p50_ms": 400,
-        "p95_ms": 400,
+        "p95_ms": 417,
         "worst_ms": 417,
-        "over_250ms": 40,
+        "over_250ms": 38,
         "pct_frames_over_250ms": 100,
         "pacing_gate_max_pct": 5,
         "pacing_ok": false
@@ -1114,7 +1151,7 @@
     "no_abbey_regression": true,
     "absolute_gate": {
       "gate_fps": 10,
-      "measured_fps_with_pack": 2.69,
+      "measured_fps_with_pack": 2.58,
       "met": false,
       "round2_swiftshader_baseline_for_this_renderer": {
         "perf_adaptive_idle": [
@@ -1182,7 +1219,7 @@
     "wall": "Date.now ms",
     "frames": "counted rAF frames (no blind sleeps)"
   },
-  "duration_s_wall": 102.5,
+  "duration_s_wall": 112.7,
   "pass": true,
   "pass_note": "THIS file = presence + prop-crop pixels vs a same-load noise floor + abbey with/without ratio + provenance + zero boot errors. The real-gameplay claim is a SEPARATE artifact (smoke_run/summary.json from landmarks_vineyards_smoke.cjs) and the lane verdict is the CONJUNCTION of the two; this file deliberately leaves gameplay_smoke_exit null instead of imputing it."
 }
