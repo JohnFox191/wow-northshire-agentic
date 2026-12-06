@@ -1,0 +1,15 @@
+══ the anchor is unchanged (the swap moves a SITE, not a coordinate) ══
+  LANDMARKS.garrickShack = (112, 60) → still exactly (112, 60): PASS
+  natural ground there 1.026 m; the terrace top is +0.44 m over it (1.466 m absolute)
+
+══ Garrick, his thug, and the two bounty pickets ══
+  Garrick Padfoot                    home 111.6,60.9 r 7 m · dGarrick 0.0 m · edge 0.0 m · the site mob itself · home on the terrace: no · leash reach off the terrace 1.48 m
+  linked thug (spawns.ts:41)         home 105.5,63.9 r 6 m · dGarrick 6.8 m · edge 0.8 m · linked to Garrick — not meant to be single · home on the terrace: no · leash reach off the terrace 0.94 m
+  lane picket (anchor + (-14,-13))   home 99.0,47.2 r 3 m · dGarrick 18.6 m · edge 15.6 m · ≥ 14 m singly pullable: PASS · home on the terrace: no · leash reach off the terrace 13.48 m
+     its author's gate was dGarrick − r > 12 (placement_math.cjs); the contract's is ≥ 14: PASS
+  east picket (anchor + (+14,+12))   home 125.2,71.4 r 3 m · dGarrick 17.2 m · edge 14.2 m · ≥ 14 m singly pullable: PASS · home on the terrace: no · leash reach off the terrace 9.70 m
+     its author's gate was dGarrick − r > 12 (placement_math.cjs); the contract's is ≥ 14: PASS
+
+══ the lane picket vs the hut it now stands beside ══
+  lane picket's roam circle reaches within 13.0 m of the hut hull (hull edge is 16.0 m from his home)
+  → the picket still patrols the lane below the terrace, and the terrace's own face is 0.47 m high, so nothing about the pull radius changed when the planks came down.

@@ -1,0 +1,56 @@
+══ 1 · the (112,60) bank, measured (groundHeight, 0.5 m grid) ══
+anchor (112,60) groundHeight = 1.026 m
+x 108..120 × z 55..65: min 0.061 @(108,65) · max 4.799 @(120,65) · spread 4.737 m
+east rise per metre: 0.355 m/m over x -2..+4 at z=60
+hull at the anchor rotY -PI/2: x 111.16..115.78 z 57.52..62.60 (4.62 × 5.08 m)
+  datum 1.026 · ground under hull 0.745..2.516 → BURY 1.490 m, SINK 0.281 m (scan gates: bury<=0.14, sink<=0.08)
+  door plane x=111.163 (ground 0.776) · east wall x=115.784 (ground 2.506)
+
+══ 2 · the vineyards admissibility scan (header_audit.ts gates), camp IN and camp RETIRED ══
+camp standing (as committed): 70 admissible cells; closest to the anchor 17.7 m at (96,52.5); cells within 17 m: 1464, mix {"own+road":138,"own":230,"pack+own+road":41,"pack+own":140,"sink+pack+own":18,"sink+own":3,"road":5,"pack+road":10,"bury+own":110,"bury+proc+own":31,"bury+proc+own+road":31,"bury+proc+road":7,"bury+proc+pack+road":37,"bury+proc+pack+own+road":15,"bury+proc+pack+own":68,"proc+pack+own":4,"bury+pack+own":17,"bury+proc+pack":18,"bury+sink+own":211,"bury+sink+proc+own":46,"bury+sink+proc+own+road":9,"bury+sink+proc+road":68,"bury+sink+proc+pack+road":63,"bury+sink+proc+pack":58,"bury+sink+proc+pack+own":1,"bury+sink+pack+own":2,"bury+sink+pack":10,"bury+sink+proc":64,"bury+sink":9}
+  the anchor cell itself: bury=1.49 sink=0.28 road=-2.50 pack=3.06 own=7.56 → bury+sink+proc+road
+camp RETIRED, anchor unmoved: 70 admissible cells; closest to the anchor 17.7 m at (96,52.5); cells within 17 m: 1464, mix {"own+road":138,"own":230,"pack+own+road":41,"pack+own":144,"sink+pack+own":18,"sink+own":3,"road":5,"pack+road":10,"bury+own":141,"bury+own+road":31,"bury+road":7,"bury+pack+road":37,"bury+pack+own+road":15,"bury+pack+own":85,"bury+pack":18,"bury+sink+own":257,"bury+sink+own+road":9,"bury+sink+road":68,"bury+sink+pack+road":63,"bury+sink+pack":68,"bury+sink+pack+own":3,"bury+sink":73}
+  the anchor cell itself: bury=1.49 sink=0.28 road=-2.50 pack=3.06 own=7.56 → bury+sink+road
+  → retiring the camp does NOT make the anchor placeable: the bank buries the door-datum hull by 1.49 m on its own.
+
+══ 3 · OPTION 1 collateral — anchor → the scan-winning cell near the shipped (96,51) hut ══
+3a row yaw from ROADS.vineyard chord: today 0.2311 rad (13.2°) → terminus (96,51): -0.0555 rad (-3.2°) = -16.4° off. 5 trellis rows + canopy + wire + fence all rotate.
+  today           arbor rotY 0.2311 is 0.0° off the row direction · arbor#1 local a=23.2 r=-0.8 (outside the fenced ±21) · arbor#2 a=26.6 r=3.9 (outside) · barrels#4 a=19.9 r=-5.0
+  terminus moved  arbor rotY 0.2311 is 16.4° off the row direction · arbor#1 local a=19.8 r=5.4 (INSIDE the fenced ±21) · arbor#2 a=21.7 r=10.8 (outside) · barrels#4 a=17.8 r=0.4
+3b Vineyard.ts's own barn solver replay: anchor (112,60) → barn (84,39) collider 76.25..91.75 × 33.75..44.25 · anchor (96,51) → barn (84,39) collider 76.25..91.75 × 33.75..44.25
+   the press cluster's shipped clearance is quoted against the (84,39) barn (press 3.08 m): against the moved barn it is 2.83 m — every barn= number in the vineyards pack's audited table is void if the anchor moves.
+   lane picket home today 99.0,47.2 = 7.8 m from the barn collider → after the move (81.7,37.1) = INSIDE the barn collider (0.0 m in); east picket → (109.8,64.0)
+   that moved picket stands 19.72 m from a trellis row line (a thug waist-deep in the vines), and 30.10 m from the retired camp ground
+3c FormaProps.ts 'Defias lookout pack by Garrick's shack' = G+(-6.5,+4.5): today (105.5,64.5) → after the move (89.5,55.5): 0.98 m from a trellis row line, 2.71 m from the shipped vineyard props (its audited box-to-box gap was 0.95 m to arbor#1).
+3d Garrick home after the move (97.0,50.9) · linked thug (89.5,53.2) — both 5.4 m / 3.2 m from a trellis row line; the vineyard's own 5-thug pile (spawns.ts:38) centres on (78,52) r15
+
+══ 4 · OPTION 2 spec — a terraced stone plinth that makes the anchor placeable ══
+4a required terrace top = max ground under the hull + 2 cm = 2.536 m (datum at the door plane today: 1.026)
+   terrace footprint x 110.01..116.23 × z 56.37..63.75 (6.22 × 7.38 m)
+   exposed face height around that outline: -0.19..2.10 m (tallest @(110.0,63.7))
+   door-threshold step above the lane ground at the road terminus: 2.35 m
+   the anchor IS the road terminus: nearestRoadInfo = 0.00 m from a 5.0 m lane (the scan's ≥0.6 m off-metalled rule cannot be met here by design — the lane exists to arrive at this door)
+   terrace vs the shipped lookout pack rect: 1.91 m · vs the nearest trellis row line 16.63 m · vs the (96,51) hut hull 10.60 m
+   Dressing.ts keepout is a 11.00 m ring on the anchor: the terrace's farthest corner is 5.65 m out → grass/trees stay off it
+4b grounding reality: World.heightAt knows the abbey terrace and bridge decks ONLY (World.ts:375-386), so a
+   plinth top of 2.54 m would stand 1.65 m OVER Garrick's own spawn home (111.6,60.9, ground 0.89) — he is inside the hull footprint: PASS (that overlap exists TODAY with the plank camp, so it is not new, but a 1.5 m terrace would bury him to the waist).
+   linked thug home (105.5,63.9) ground -0.15 · lane picket A home (99.0,47.2) · east picket B (125.2,71.4)
+   → the plinth must therefore be a LOW terrace whose top the heightfield is allowed to reach, OR the
+     hut's own datum has to ride the hill (accept the back being banked in) with a kerb only where the
+     door apron needs it. Printed candidates:
+     top = datum + 0.00 = 1.03 m → hull bury 1.49 m, kerb above the low ground 0.28 m
+     top = datum + 0.25 = 1.28 m → hull bury 1.24 m, kerb above the low ground 0.53 m
+     top = datum + 0.50 = 1.53 m → hull bury 0.99 m, kerb above the low ground 0.78 m
+     top = datum + 0.75 = 1.78 m → hull bury 0.74 m, kerb above the low ground 1.03 m
+     top = datum + 1.00 = 2.03 m → hull bury 0.49 m, kerb above the low ground 1.28 m
+     top = datum + 1.25 = 2.28 m → hull bury 0.24 m, kerb above the low ground 1.53 m
+     top = datum + 1.50 = 2.53 m → hull bury 0.00 m, kerb above the low ground 1.78 m
+
+══ 5 · verdict ══
+option 1: the hut can move to (96,51) (18.4 m west of the anchor) but the
+  terminus edit that (b) demands rotates the vineyard 16.4°, moves Vineyard.ts's barn solver, voids every
+  barn=/row=/fence= number the vineyards lane certified, drops the G-relative Defias lookout pack among the trellis
+  rows and buries the lore lane's lane picket INSIDE the barn collider — four edits this task is forbidden to make.
+option 2: the anchor stands where every dependent point already is (road terminus, objective ping,
+  minimap label, spawn centre, pickets, campfire glow, dressing ring, ambience, footsteps), and the only
+  new thing is stone under the hut. CHOSEN: option 2, with the plinth height set by 4b's grounding ceiling.
