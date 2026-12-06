@@ -113,3 +113,25 @@ which passed, `levelling up ...` which came back unmeasurable); no row disappear
 smoke claim in this file quotes names. Trap for anyone re-deriving counts with grep: the tool also
 prints summary lines starting `FAILED:` and `UNMEASURABLE (not counted either way)`, so `grep -c
 ^FAIL` and `grep -c ^UNMEASURABLE` each read one higher than the true row count.
+
+## Hero-anchor clamp: live follow, measured (not a stale-number bug)
+
+Invariant, falsifiable: on any frame where the hero head projects inside the 56 px view insets, a
+live `taken`/`heal` node sits on it; the clamp is a pure function of THAT frame's projection and is
+rewritten every `FloatingText.update()` pass, so a number never sticks at the edge. Measured on the
+shipped artifact (`index-BuA5QOT-.js`, `clamp_sameturn.cjs`, all reads inside one synchronous turn
+so the camera cannot change between the projection read and the node read):
+
+| sample | hero head projection | number `style.left` | gap |
+|---|---|---|---|
+| same turn as the emit | (743, 207) | 732.9 px | ~11 px = half the width of `11`, the glyph centre is on the head |
+| +1 rAF | (289, 127) | 277.5 px | rides it |
+| +0.45 s sim | (106, 411) | 82.2 px | rides it |
+
+Why I had believed the opposite: an earlier sample showed a clamped `left: 56` beside a head
+projection that read on-screen. Both numbers were true and taken at different camera states — the
+third row above is the proof, because the camera is still swinging 0.45 s after my own "player and
+camera stopped moving" settle test passed. Settle tests that watch player XZ and camera height are
+not enough; they have to watch `camYaw` and even then the turn outlasts them. So the stale-edge
+window is one render frame after the head re-enters, and the only nonzero duration is the camera
+settle BEFORE re-entry (~0.4-0.5 s at these poses, against `taken` life 1.35 s and `heal` 1.95 s).
