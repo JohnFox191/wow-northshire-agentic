@@ -24,7 +24,17 @@ const timeLeft = () => BUDGET_S - (Date.now() - T0) / 1000;
 try { fs.mkdirSync('/usr/local/lib/node_modules', { recursive: true });
   fs.symlinkSync('/app/node_modules/playwright-core', '/usr/local/lib/node_modules/playwright-core'); } catch (e) {}
 
-const RESULT = { scenario: 'landmarks_mine_smoke', url: URL_, budget_s: BUDGET_S,
+// RENDER-SCALE ACCOMMODATION (run 1 + run 2 evidence, stamped in both telemetry.json files):
+// Daytona SwiftShader runs this tree at ~2-3 fps (p50 400-500 ms). gameplay_smoke drives a few
+// of its waits on WALL-clock 140-400 ms windows (gameplay_smoke.cjs:110), so at 2 fps the
+// loot-trio / GAME-KEY1 read-outs land one frame late and flap between runs (run1: GAME-KEY1
+// red, loot green; run2: loot red, GAME-KEY1 green — same 2.5 fps sandbox class both times).
+// The smoke tests GAME LOGIC, not pixels, so this companion boots the game at ?scale=0.5:
+// quarter the fragment load, more frames, the harness waits fit, and the assertions are
+// unchanged. The full-resolution visual scenario (landmarks_mine.cjs) is unaffected and every
+// pixel claim in this family rides THAT, not this file.
+const SCALED = URL_ + (URL_.includes('?') ? '&' : '?') + 'scale=0.5';
+const RESULT = { scenario: 'landmarks_mine_smoke', url: URL_, smoke_url: SCALED, budget_s: BUDGET_S,
   build_sha_note: 'gameplay_smoke runs against the same git-archive-HEAD build as landmarks_mine.cjs; page build==unknown by design (git stripped from the sandbox tarball)' };
 const save = () => { RESULT.elapsed_s_wall = Math.round((Date.now() - T0) / 100) / 10;
   try { fs.writeFileSync(path.join(OUT, 'telemetry.json'), JSON.stringify(RESULT, null, 2)); } catch (e) {} };
@@ -32,7 +42,7 @@ save();
 
 try {
   const timeoutMs = Math.max(30000, Math.round((timeLeft() - 8) * 1000));
-  const r = spawnSync('node', ['/app/tools/gameplay_smoke.cjs', URL_],
+  const r = spawnSync('node', ['/app/tools/gameplay_smoke.cjs', SCALED],
     { cwd: '/app', encoding: 'utf8', timeout: timeoutMs, maxBuffer: 1 << 26 });
   RESULT.exit_code = r.status;
   RESULT.killed = !!r.error && r.error.code === 'ETIMEDOUT';
