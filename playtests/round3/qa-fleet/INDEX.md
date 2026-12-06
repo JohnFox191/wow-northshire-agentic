@@ -59,10 +59,23 @@ band resolved to self, bandaged twice silently (the old self branch only called 
 charges > 0), then did nothing — so `handleClicks` consumed the queue and `openLoot` never ran.
 **My fleet's "all three silents were mid-fight" correlation was coincidence, not cause**: the defect
 is aim-position dependent, not fight dependent, which is exactly why the 15/15 sweep looked clean.
-The lane fix ports the fix as a depth-ordered candidate pass with self last, a body-size corpse
-volume, travel-based press classification, no silent exits in the corpse path, `E` looting the
-selected corpse, and a gold glimmer over loitable corpses in range. New sweep target: 15/15 with 0
-silent on `2733e37`, plus the empty and out-of-range messages actually appearing.
+The lane fix (first at `2733e37`, current tip `58cec99`) ports the fix as a depth-ordered candidate
+pass with self last, a body-size corpse volume, travel-based press classification, no silent exits
+in the corpse path, `E` looting the selected corpse, and a gold glimmer over loitable corpses in
+range. New sweep target: 15/15 with 0 silent, plus the empty and out-of-range messages appearing.
+
+**Classifier contract for centre-mode sweeps (from the lane owner, adopted for my fleet):**
+score an **answered** click, not only a loot window — a click on a live mob between hero and corpse
+targets and swings (correct play, not a drop); a re-click on an emptied corpse answers
+`"The corpse of X is empty."`; an out-of-reach one answers `"You are too far away."` (usually a
+harness collision artifact pushing the hero out). `interact.focus {kind:"corpse",id}` on the bus is
+the cleanest router-saw-it tap; the **glimmer** within 16 m is the ground-truth oracle — corpse with
+no glimmer on camera = genuinely empty, score as empty not failure. Pixel read-back (`pick()` output
+type/id) is now recorded on every silent row and names the culprit in one line, because `pick()` is
+a pure function of the pixel. The lane owner also disclosed their own harness artifact (old sweeps
+aimed where the corpse *was* while the camera lerped) and will report raw first-attempt and
+corrective-press numbers separately; if fleet and lane numbers still disagree post-correction,
+**the fleet number governs the merge decision** — agreed by the owner in writing.
 
 ### Review flags I refuted rather than forwarded
 
