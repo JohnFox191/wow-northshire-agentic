@@ -44,7 +44,7 @@ Northshire Abbey (rose window, bell tower, interiors), cobble roads, the Northsh
 
 ## Performance on software rasterisers — honest numbers
 
-**The original target — ≥10 fps at CSS 1280×720 on SwiftShader — is not met at the Abbey, and we have now measured both what causes it and what does not fix it.**
+**Pending (2026-12-06):** the QA fleet's round-3 matrix found its own adaptive instrument suspect — every row's p50 frame time is exactly 183 or 200 ms regardless of triangle count (200.0 ms = a 5 Hz rAF supply), so the adaptive readings on this rig, **including the ones in this section**, may be environment-bound rather than game-bound. An instrument check (rAF supply control, three clocks, sensitivity arms) is in flight; until it lands, read "not met" as "not met under an adaptive metric whose sensitivity is under adjudication." The native `renderScale = 1.0` readings are not adaptive and do not depend on this question.\n\n**The original target — ≥10 fps at CSS 1280×720 on SwiftShader — is not met at the Abbey, and we have now measured both what causes it and what does not fix it.**
 
 An independent acceptance fleet, run blind on the frozen gate SHA and on the gate's own basis, reached the same
 verdict from different samples: **4.3 and 4.6 fps** at CSS 1280×720 with **27.1 % and 23.8 %** of frames over
