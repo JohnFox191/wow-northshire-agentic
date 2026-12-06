@@ -18,7 +18,17 @@ const show = (ref, p) => execSync(`git -C ${REPO} show ${ref}:"${p}" 2>/dev/null
   { maxBuffer: 1e8 }).toString();
 const read = (p) => (REF ? show(REF, p) : fs.readFileSync(`${REPO}/${p}`, 'utf8'));
 
+// Prose is not code. The first version scanned raw text and so flagged a DOC COMMENT describing the
+// defect as a defect — the sweeper's own header line did it, which is how I found it: the tool exited 1
+// on a functionally clean main, and a gate that fails on prose is a gate people route around. Full-line
+// comments (`// …` and JSDoc ` * …`) are therefore blanked before scanning; executable demo arms are
+// not, and stay reported (they are named in the output and excluded from the exit code by path).
+// Known limit, stated rather than hidden: an INLINE trailing comment containing the pattern, or the
+// pattern inside a template string, is still counted. Making that structural is a parser's job.
+function stripLineComments(s) { return s.replace(/^[ \t]*(?:\/\/|\*)[^\n]*$/gm, ''); }
+
 function scan(s) {
+  s = stripLineComments(s);
   let i = 0, calls = 0, offenders = [];
   while ((i = s.indexOf('waitForFunction(', i)) !== -1) {
     let d = 1, j = i + 16; calls++; const a = []; let cur = '';

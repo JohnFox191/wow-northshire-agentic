@@ -446,3 +446,23 @@ against `143b18a:tools/daytona/qa_fleet/probes.cjs`, the known-bad helper, and r
 if that positive is not flagged. It sweeps the **working tree** by default (that is the state a merge
 commit swallows; `--ref origin/main` for the ref, which still shows 8 until this lands) and exits non-zero
 for any offender outside the fixtures.
+
+### The gate I shipped failed on prose, and self-caught it by running it once on main (`feel-sweep-comment-skip`)
+
+`repo_argslot_sweep.cjs` merged at `e23295c`, and the first thing worth doing with a new gate is running
+it on the tree it is supposed to gate. It exited **1** on a functionally clean `main`, because one of the
+hits it counted was the **doc comment on its own first line**, which describes the defect and therefore
+contains the pattern. A gate that fails on prose is a gate people route around, so the scanner now blanks
+full-line comments (`// …`, JSDoc ` * …`) before scanning. Known limit, written in the file: an inline
+trailing comment or the pattern inside a template string still counts — that is a parser's job, not a
+regex's.
+
+Measured after the fix, on `origin/main`: **127 calls / 2 offenders / exit 0.** The composition is the
+part worth recording, because it corrects a count in the register: the pre-calibration tool reported
+**4** hits on main and the register read all four as "deliberate demo arms", but only two are executable
+demo arms — `playtests/round3/combat-feel-abilities/wait_sig_proof.cjs:9` and
+`tools/qa/wait_sig_proof.cjs:25`, which must contain the wrong-slot call or the proof has nothing to
+demonstrate. The other two were **prose**: `repo_argslot_sweep.cjs:1` and
+`wait_sig_proof.cjs:1`, both header comments describing the shape. So main carries zero real arg-slot
+defects, two intentional executable demos (still reported, excluded from the exit code by path, and
+counted nowhere as a pass), and it took a self-run of my own tool to tell those three categories apart.
