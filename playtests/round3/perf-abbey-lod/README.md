@@ -37,7 +37,27 @@ asserted before every sample:
 | approach | adaptive | 7.4, 8.6 → 8.0 | 9.7, 9.2 → **9.5** | **+18.8 %** | no |
 
 Within-arm spread ≤ 8 %; every arm separated. Raw: `daytona_ab2/ab_results.json` (also
-`/tmp/opencode/abbey-gate/daytona_ab2/`).
+`/tmp/opencode/abbey-gate/daytona_ab2/`). A SECOND independent sandbox (`ab3`, tip with the
+Phase-2 cell rebalance, `daytona_ab3/ab_results.json`) reproduced direction and magnitude AND
+separated 9/9 arms — it is also the call-count artifact the Phase-2 brief asked for:
+
+| pose | condition | A fps → B fps | Δ | A calls → B calls | A tris → B tris |
+|---|---|---|---|---|---|
+| abbey | low · 0.65 | 3.2 → 3.6 | +12.5 % | 458 → 510 | 144 k → **116 k** |
+| approach | low · 0.65 | 3.1 → 3.6 | +16.1 % | 461 → 519 | 144 k → **119 k** |
+| **canopy (under the tree, pitched up)** | low · 0.65 | 3.5 → **5.1** | **+45.7 %** | 89 → 120 | 92 k → **51 k** |
+| abbey | full · 1.0 | 1.6 → 2.0 | +25 % | 472 → 529 | 166 k → 122 k |
+| approach | full · 1.0 | 1.6 → 2.2 | +37.5 % | 475 → 538 | 166 k → 126 k |
+| canopy | full · 1.0 | 1.7 → 2.7 | **+58.8 %** | 93 → 129 | 113 k → **57 k** |
+| abbey | adaptive | 4.8 → 5.4 | +12.5 % | 414 → 467 | 126 k → 103 k |
+| approach | adaptive | 4.7 → 5.4 | +14.9 % | 368 → 424 | 121 k → 101 k |
+| canopy | adaptive | 5.7 → **7.6** | **+33.3 %** | 82 → 113 | 81 k → 47 k |
+
+That the WINNER is the arm with ~+50 draw calls and ~25 % fewer triangles is itself the
+Phase-2(1) answer: triangles are worth more than calls at this scene's sizes, and the calls
+buy the culling. The base arm's absolute fps drifted between the two sandboxes (the fleet's
+own symptom); only the WITHIN-RUN A/B ratio is quoted, which is why the harness interleaves.
+
 
 **The ≥10 fps-at-0.65 bar is NOT met by this lane alone, and the cost model says no dressing-
 side change can meet it**: the hide-ladder below attributes the Abbey hero frame's fill, and
@@ -120,7 +140,20 @@ base's 458 draws for 30 % fewer triangles and the Daytona arms say the net is +1
 cell also never submits both LODs, and per-cell cull distance is additionally bounded by the
 camera's own far plane (the tier governor's `far` tightening now culls geometry too).
 
-## 6. Reproduce
+## 6. Gameplay smoke on the shipped tip (bundle `index-c9vht9gT.js`, sha `87b565f`)
+
+* local served-dist run (`tools/perf/run_with_dist.cjs -- node tools/gameplay_smoke.cjs`,
+  bundle printed from the served index.html before the run): **85/87 admissible, 0 console
+  errors** — LOAD-STAMPED: host load 154.8 at start (OPS broadcast rule 4). The two reds
+  (`second kill`, `kills tracked`) are the wait-shaped family: the BASE build flaked a
+  different pair (tooltip) at load 114, and the 4 vCPU Daytona sandbox (≈3 fps render loop)
+  flaked the loot-trio rows — red rows track frame rate, not code; every kill/loot row
+  passed in at least one run per arm, and the tip diff is minimal-tier occluded geometry.
+* Daytona `--mode smoke` on the immediate-predecessor bundle (`index-BvIl5S-a.js`): 81/87,
+  0 console errors, same loot-wait-shape reds at ~3 fps SwiftShader.
+* `npx tsc --noEmit` and `npm run build` green at every commit.
+
+## 7. Reproduce
 
 ```
 export NODE_PATH=/usr/local/lib/node_modules
