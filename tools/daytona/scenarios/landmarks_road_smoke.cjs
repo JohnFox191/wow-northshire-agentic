@@ -87,9 +87,20 @@ function harvest(log) {
   //   --fps-admissible  tells gameplay_smoke.cjs it MAY adjudicate the FPS row instead of
   //              recording it UNMEASURABLE. That flag exists for exactly this host: an
   //              exclusive 4-vCPU sandbox, not a shared desktop.
-  const url = (() => { try { const x = new URL(URL_); x.searchParams.set('tier', 'low'); x.searchParams.set('hour', '13'); x.searchParams.set('scale', '0.5'); return x.toString(); } catch (e) { return URL_; } })();
+  // Both knobs are env-overridable, because the two archived attempts measured a trade-off
+  // that belongs in the open rather than buried in a default:
+  //   scale=0.5  fixes the harness's 140 ms wait seam (attempt 3: quest log + loot trio green)
+  //              but the two `auto_attack` rows then fail - and the mine family's archived run
+  //              at the same scale fails the SAME two rows (84/3/1), while abbey-yard's clean
+  //              87/87 run was at FULL scale. So scale changes which rows go red.
+  //   ROAD_SMOKE_SCALE='' selects full resolution; --fps-admissible stays on so the FPS row is
+  //              adjudicated instead of UNMEASURABLE. Attempt files for every configuration are
+  //              kept, and telemetry records the configuration each run used.
+  const SCALE = process.env.ROAD_SMOKE_SCALE === undefined ? '0.5' : process.env.ROAD_SMOKE_SCALE;
+  const FPSAD = process.env.ROAD_SMOKE_FPS_ADMISSIBLE !== '0';
+  const url = (() => { try { const x = new URL(URL_); x.searchParams.set('tier', 'low'); x.searchParams.set('hour', '13'); if (SCALE) x.searchParams.set('scale', SCALE); return x.toString(); } catch (e) { return URL_; } })();
   const out = fs.openSync(LOG, 'w');
-  const child = spawn('node', [SMOKE, url, '--fps-admissible'], { cwd: '/app', detached: true, stdio: ['ignore', out, out],
+  const child = spawn('node', [SMOKE, url].concat(FPSAD ? ['--fps-admissible'] : []), { cwd: '/app', detached: true, stdio: ['ignore', out, out],
     env: Object.assign({}, process.env, { GIT_SHA: process.env.BUILD_SHA || 'unlabelled', BUILD_CLASS: 'daytona in-sandbox (road lane)' }) });
   child.on('exit', (code) => { try { fs.writeFileSync(MARK, String(code == null ? -1 : code)); } catch (e) { /* gone */ } });
   child.unref();
@@ -129,7 +140,7 @@ function harvest(log) {
     wall_s: Math.round((Date.now() - t0) / 100) / 10,
     cmd: `node ${SMOKE} ${url}`,
     playwright_core_shim: shim,
-    smoke_boot_params: { tier: 'low', hour: '13', scale: '0.5', flag: '--fps-admissible',
+    smoke_boot_params: { tier: 'low', hour: '13', scale: SCALE || 'full resolution', flag: FPSAD ? '--fps-admissible' : 'none',
       why: 'lane seams for software rendering: scale=0.5 keeps the harness wait seam honest at SwiftShader frame rates; --fps-admissible lets the FPS row be adjudicated on an exclusive sandbox' },
     load_at_start: load(),
     load_at_end: load(),
