@@ -418,6 +418,7 @@ class Pipeline:
 
     def build(self):
         with self.phase("build"):
+<<<<<<< HEAD
             # Director-verified defect A (2026-12-06): plain `npx vite build` in the
             # git-less tarball stamped every cloud bundle __BUILD_SHA__='unknown',
             # so the page-reported build identity (c317f0a) was INERT in all
@@ -438,6 +439,15 @@ class Pipeline:
             log(f"[build] BUILD_SHA={sha} (host git -C {self.a.src})")
             out = self.run(f"BUILD_SHA={shlex.quote(sha)} npx vite build",
                            cwd="/app", step_timeout=420, check=False)
+=======
+            # BUILD_SHA has to reach the BUILD, not just the scenario: the artifact bakes its own
+            # commit identity at build time, and the sandbox has no .git to derive it from. Without
+            # this the page self-reports build="unknown" and every before/after pair from a sandbox
+            # is unattributable — which is exactly what a driver that refuses 'unknown' caught.
+            env = {kv.split("=", 1)[0]: kv.split("=", 1)[1]
+                   for kv in self.a.scenario_env if "=" in kv} or None
+            out = self.run("npx vite build", cwd="/app", step_timeout=420, check=False, env=env)
+>>>>>>> origin/combat-feel-abilities
             log("[build] tail:\n" + out[-800:])
             if "dist/" not in out and "dist\\" not in out:
                 # tsc+vite build prints dist paths; sanity-check the dir exists.
@@ -473,6 +483,7 @@ class Pipeline:
             # is a harmless no-op there while still recording the boot intent.
             if os.environ.get("QASAVE") != "1":
                 url += ("&" if "?" in url else "?") + "nosave=1"
+<<<<<<< HEAD
             # (a) --scenario-env was parsed since Round 1 and NEVER passed through:
             # `node /app/scenario.cjs <url>` ran with a bare environment, so every
             # scenario relying on env silently defaulted (lore lane, measured,
@@ -500,6 +511,14 @@ class Pipeline:
                 scenario_error = f"{type(e).__name__}: {e}"
                 out = ""
                 log(f"[scenario] FAILED visibly: {scenario_error}")
+=======
+            out = self.run(f"node /app/scenario.cjs {url} /app/artifacts",
+                           cwd="/app", step_timeout=240, check=False,
+                           # --scenario-env KEY=VAL was parsed but never reached the process, so a
+                           # scenario could never be told which SHA it is supposed to be measuring.
+                           env={kv.split("=", 1)[0]: kv.split("=", 1)[1]
+                                for kv in self.a.scenario_env if "=" in kv} or None)
+>>>>>>> origin/combat-feel-abilities
             log("[scenario] stdout tail:\n" + out[-1200:])
             # The script prints one JSON summary line last; also persisted to telemetry.json.
             line = ""

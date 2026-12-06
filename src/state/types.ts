@@ -126,7 +126,11 @@ export interface BusEvents {
   'target.changed': { mob: MobHandle | null };
   'combat.swing': { source: 'player' | 'mob'; hit: boolean; crit: boolean };
   'combat.hit': { target: MobHandle | null; amount: number; crit: boolean; overkill?: boolean };
-  'combat.playerHit': { amount: number; source: MobHandle };
+  // `source` is the mob that landed the blow. It is optional because the GM seam
+  // (gm.damagePlayer) emits this event with no attacker present, and every shipped listener
+  // derives its position from the player, never from `source` — do not start reading it without
+  // handling the synthetic case.
+  'combat.playerHit': { amount: number; source?: MobHandle };
   'combat.fight': { inCombat: boolean };
   'rage.changed': { rage: number; max: number };
   'health.changed': { hp: number; max: number };
