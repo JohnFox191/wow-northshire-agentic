@@ -59,6 +59,17 @@ fixes stay with owners.
     must state the extras in its comparison. The records worker's escalation of this idea
     is the real rule: protocol comparability ≠ measurement comparability, so the
     MEASUREMENT rule travels in the row too.
+11. **Teleportation is a seam too — the rule splits by verdict type, not by driver.**
+    `__WOW_DEBUG__.teleport` cannot fire what a walk fires: aggro lines, zone triggers,
+    auto-accept on approach. A **pose verdict** (fps at a fixed pose, a projection at a
+    fixed position, a vertex census at a fixed camera) may teleport — the position is the
+    input, nothing en route is the evidence. A **trajectory verdict** (walkability,
+    aggro-range, approach triggers, anything claiming "a player walking there…") MUST walk
+    with held keys, and each row declares its class. This binds my own rows too:
+    `abbey_fps`'s `teleport(0,22)` is a pose verdict and clean; loot sweeps'
+    teleport-then-real-combat is a post-kill verdict and clean; the zones walk sweeps
+    walk. The records worker found this for their lane at the line level before the rule
+    existed — the rule only keeps the finding alive for whoever writes beat eleven.
 
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
