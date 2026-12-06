@@ -33,7 +33,7 @@ the loot mechanism is independently proven at tap level) · boot with 0 console 
   Director, three times) corrected their own published number, dated, never erased.
 
 ## Deliberate carry-forwards
-Perceptibility curve + boundary strobe (candle claim currently carries its disclosed borrow); smoke's loot
+Perceptibility curve + boundary strobe (candle claim currently carries its disclosed borrow; the strobe RATE is UNMEASURED on this host — the v2 sampler aborted, honestly retracted by the lane — and the ceiling hold-off fix ca2d6c3 waits on its lane branch with its measurement); smoke's loot
 rows need the camera-settle law applied to the harness; GATE-j's acceptance finder-scenario extends to the
 other two approach-aggro members. None blocks playability; all are named above with owners' wording.
 
