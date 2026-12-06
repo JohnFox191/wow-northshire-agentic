@@ -108,6 +108,59 @@ const CHAT = () => Array.from((document.querySelector('#chat-log .chat-body') ||
         return typeof (sys && sys.pick); })(),
     }));
 
+    // THE ROUTER, WIRED UP. The first run of this ladder printed rows like
+    //   4.7 m / body · pick={corpse, 4.7} · press -> SILENT
+    // — my pick says the corpse is under the cursor, the game says nothing. Two readings are possible
+    // (the handler's own pick disagrees, or an answer went somewhere I am not reading) and they mean
+    // opposite things about the ticket's P0. So the same tap used by tools/r3click_tap.cjs is installed
+    // here: Combat.prototype.isCleanClick and handleClicks are wrapped, and each row carries the GAME's
+    // own pick at the press instant plus a flag proving the click reached the handler. TypeScript's
+    // `private` is a compile-time opinion; at runtime these are plain fields on the prototype chain.
+    out.tapInstalled = await page.evaluate(() => {
+      const g = window.__game;
+      const sys = (g.systems || []).find((z) => z.name === 'combat') || g.combat;
+      const K = sys.constructor, T = (window.__R3TAP = { enterCount: 0, last: null, errors: [] });
+      const oc = Object.getOwnPropertyDescriptor(K.prototype, 'isCleanClick');
+      if (!oc || typeof oc.value !== 'function') return { ok: false, why: 'isCleanClick not on prototype' };
+      const orig = oc.value;
+      Object.defineProperty(K.prototype, 'isCleanClick', {
+        configurable: true, writable: true,
+        value: function () {
+          const v = orig.apply(this, arguments);
+          const cs = this.ownClicks || [];
+          const rec = cs[cs.length - 1] || null;
+          T.last = { ownClicksLen: cs.length, verdict: v && v.verdict, travelPx: v && v.travelPx,
+            downInfo: this.downInfo ? { x: this.downInfo.x, y: this.downInfo.y, button: this.downInfo.button } : null,
+            clickRec: rec ? { x: rec.x, y: rec.y } : null };
+          return v;
+        },
+      });
+      const hc = Object.getOwnPropertyDescriptor(K.prototype, 'handleClicks');
+      if (hc && typeof hc.value === 'function') {
+        const oh = hc.value;
+        Object.defineProperty(K.prototype, 'handleClicks', {
+          configurable: true, writable: true,
+          value: function () {
+            T.enterCount++;
+            try {
+              const cs = this.ownClicks || [];
+              const rec = cs[cs.length - 1];
+              if (rec && T.last) {
+                T.last.pick = this.pick((rec.x / window.innerWidth) * 2 - 1, -((rec.y / window.innerHeight) * 2 - 1));
+              } else if (rec) {
+                T.last = { note: 'handleClicks before isCleanClick in this frame',
+                  pick: this.pick((rec.x / window.innerWidth) * 2 - 1, -((rec.y / window.innerHeight) * 2 - 1)) };
+              }
+            } catch (e) { T.errors.push(String(e)); }
+            return oh.apply(this, arguments);
+          },
+        });
+      } else return { ok: false, why: 'handleClicks not on prototype' };
+      return { ok: true, sysName: sys.name || 'g.combat',
+        isCleanClickReplaced: K.prototype.isCleanClick !== orig,
+        handleClicksReplaced: K.prototype.handleClicks !== oh };
+    });
+
     for (const want of DISTANCES) {
       for (const [hName, hY] of Object.entries(HEIGHTS)) {
         // ---- setup: a real dead body, parked, quiet, hero at exactly `want` metres
@@ -244,6 +297,12 @@ const CHAT = () => Array.from((document.querySelector('#chat-log .chat-body') ||
             bodyAfter: m ? { alive: m.alive, vanished: m.vanished, looted: !!m.looted } : 'gone',
           };
         }, [setup.id, before]);
+        // the handler's own answer, at the press instant, from inside the handler
+        row.tap = await page.evaluate(() => (window.__R3TAP && window.__R3TAP.last)
+          ? { verdict: window.__R3TAP.last.verdict, travelPx: window.__R3TAP.last.travelPx,
+              enterCount: window.__R3TAP.enterCount, pick: window.__R3TAP.last.pick,
+              ownClicksLen: window.__R3TAP.last.ownClicksLen, note: window.__R3TAP.last.note }
+          : { absent: true, tapInstalled: (window.__R3TAP ? 'installed, last null' : 'not installed') });
         post.hpAtPlace = row.hpAtPlace;
         post.pickAtPressPixel = await page.evaluate(PICK_AT, pre.at);
         post.windowMs = Date.now() - t0;
@@ -257,6 +316,7 @@ const CHAT = () => Array.from((document.querySelector('#chat-log .chat-body') ||
         out.rows.push(row);
         console.log(`  ${String(want).padStart(5)} m / ${hName.padEnd(5)} · pick=${JSON.stringify(row.pickBefore)} ·` +
           ` press -> ${row.answered}${row.tooFarWords ? ' [TOO-FAR SPOKEN]' : ''} · said=[${spoke}] · win=${row.windowOpen}` +
+          ` · handler-pick=${JSON.stringify(row.tap && row.tap.pick)} entered=${row.tap && row.tap.enterCount}` +
           ` · load=${load()}`);
         // close any window so the next row starts bare, and let the corpse respawn naturally
         await page.evaluate(() => { const c = document.querySelector('.loot-win .loot-close'); if (c) c.click(); });

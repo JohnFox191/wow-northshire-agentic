@@ -53,6 +53,8 @@ const ATTACK_RANGE = 2.2;
  * the borrowing.
  */
 const CANDLE_LIGHT_RANGE = 46;
+/** how many consecutive 0.5 s checks a candle must sit beyond the ceiling before its light is dropped */
+const CANDLE_HOLDOFF_CHECKS = 4;
 
 /**
  * EnemySystem — bestiary spawns + Classic AI FSM (plan §5, lore §6).
@@ -76,6 +78,8 @@ export class EnemySystem implements System {
   /** up to 3 kobold candle lights (plan §1 light budget) */
   private candleLights: THREE.PointLight[] = [];
   private candleReassign = 0;
+  /** mob id -> consecutive 0.5 s checks on which it sat past CANDLE_LIGHT_RANGE (candle hysteresis) */
+  private candleOutFor = new Map<string, number>();
   private clock = 0;
 
   init(game: Game): void {
@@ -525,8 +529,34 @@ export class EnemySystem implements System {
       // which is worse than the cost being saved. The radius is checked against perceptibility in
       // tools/r3candle_percept.cjs (crop RMSE with the same light forced on and off), and a lit mob
       // in the near field is proved unchanged by the screenshot pair in the same evidence folder.
-      const seen = lit.filter((m) => dist2D(m.pos.x, m.pos.z, pPos.x, pPos.z) <= CANDLE_LIGHT_RANGE);
-      for (let i = 0; i < this.candleLights.length; i++) {
+      // HYSTERESIS, and why it is here rather than in a measurement. Distance was chosen over a frustum
+      // test because this block re-runs every 0.5 s; but a bare distance ceiling has the same disease at
+      // its own edge. The churn instrument (tools/r3candle_churn.cjs) watched the boundary for 8 s and
+      // recorded the nearest candle-holder swinging from 1.9 m to 13.4 m inside one window — kobolds
+      // wander, and a camp sitting near the ceiling therefore crosses it routinely. Without a memory a
+      // light there blinks once per crossing, which is the strobe this whole block exists to avoid.
+      //
+      // The rate could not be measured on this host (every churn row reports `samplingHonest: false`: an
+      // 8 s window at a 100 ms cadence yielded 3 grabs under the fleet's load, so no rate is quotable),
+      // so the class is closed BY CONSTRUCTION instead of by a number, which is the cheap and honest
+      // option the QA lead pre-approved. Rule: a candle LIGHTS IMMEDIATELY on entering the ceiling, and
+      // goes out only after CANDLE_HOLDOFF_CHECKS consecutive checks beyond it — about two seconds of
+      // real distance, so a player who walks away does see the flame go out, but a kobold pacing at the
+      // edge cannot make it flicker. Entering is never delayed, so nothing is dimmer than it should be.
+      const inside = new Map<string, boolean>();
+      for (const m of lit) {
+        const far = dist2D(m.pos.x, m.pos.z, pPos.x, pPos.z) > CANDLE_LIGHT_RANGE;
+        const streak = far ? (this.candleOutFor.get(m.id) ?? 0) + 1 : 0;
+        this.candleOutFor.set(m.id, streak);
+        inside.set(m.id, !far || streak < CANDLE_HOLDOFF_CHECKS);
+      }
+      const seen = lit.filter((m) => inside.get(m.id));
+      // forget mobs that no longer exist so the map cannot grow with the bestiary
+      if (this.candleOutFor.size > lit.length + 8) {
+        const live = new Set(lit.map((m) => m.id));
+        for (const id of [...this.candleOutFor.keys()]) if (!live.has(id)) this.candleOutFor.delete(id);
+      }
+            for (let i = 0; i < this.candleLights.length; i++) {
         const light = this.candleLights[i];
         const m = seen[i];
         if (!m) { light.visible = false; light.intensity = 0; continue; }

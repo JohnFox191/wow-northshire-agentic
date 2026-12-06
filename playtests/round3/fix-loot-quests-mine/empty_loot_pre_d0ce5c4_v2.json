@@ -1,0 +1,246 @@
+{
+ "label": "after",
+ "url": "http://127.0.0.1:4604/",
+ "requestedSha": "d0ce5c4",
+ "hostLoadAtStart": [
+  13.83,
+  23.17,
+  28.39
+ ],
+ "cases": [
+  {
+   "case": "in-reach unlooted with loot",
+   "expect": {
+    "window": true,
+    "tiles": 1,
+    "empty": false,
+    "says": null
+   },
+   "setup": {
+    "id": "timber_wolf_33",
+    "name": "Timber Wolf",
+    "copper": 42,
+    "drops": 1,
+    "looted": false,
+    "dist": 2.3
+   },
+   "distAtPress": 2.3,
+   "heroDeadAtPress": false,
+   "windowBefore": false,
+   "window": true,
+   "tiles": 2,
+   "emptyFrame": false,
+   "title": "Timber Wolf",
+   "chat": [
+    "Defias Thug: This land belongs to the Defias Brotherhood now!",
+    "Garrick Padfoot: For the People's Brotherhood!"
+   ],
+   "newest": "Garrick Padfoot: For the People's Brotherhood!",
+   "saidNew": [],
+   "pass": false,
+   "closedOk": {
+    "windowGone": true,
+    "subjectLooted": true
+   }
+  },
+  {
+   "case": "in-reach unlooted EMPTY roll",
+   "expect": {
+    "window": true,
+    "tiles": 0,
+    "empty": true,
+    "says": null
+   },
+   "setup": {
+    "id": "young_wolf_34",
+    "name": "Young Wolf",
+    "copper": 0,
+    "drops": 0,
+    "looted": false,
+    "dist": 2.3
+   },
+   "distAtPress": 2.3,
+   "heroDeadAtPress": false,
+   "windowBefore": false,
+   "window": true,
+   "tiles": 0,
+   "emptyFrame": true,
+   "title": "Young Wolf",
+   "chat": [
+    "You receive loot: Tough Wolf Meat.",
+    "Your quest items are secured from the corpse."
+   ],
+   "newest": "Your quest items are secured from the corpse.",
+   "saidNew": [],
+   "pass": false,
+   "closedOk": {
+    "windowGone": true,
+    "subjectLooted": true
+   },
+   "repress": {
+    "window": false,
+    "said": [
+     "The corpse of Young Wolf is empty."
+    ]
+   },
+   "repressPass": true
+  },
+  {
+   "case": "in-reach already looted",
+   "expect": {
+    "window": false,
+    "says": {}
+   },
+   "setup": {
+    "id": "kobold_vermin_2",
+    "name": "Kobold Vermin",
+    "copper": 0,
+    "drops": 0,
+    "looted": true,
+    "dist": 2.3
+   },
+   "distAtPress": 2.3,
+   "heroDeadAtPress": false,
+   "windowBefore": false,
+   "window": false,
+   "tiles": 0,
+   "emptyFrame": null,
+   "title": null,
+   "chat": [
+    "The corpse of Young Wolf is empty.",
+    "The corpse of Kobold Vermin is empty."
+   ],
+   "newest": "The corpse of Kobold Vermin is empty.",
+   "saidNew": [
+    "The corpse of Kobold Vermin is empty."
+   ],
+   "pass": true,
+   "closedOk": {
+    "windowGone": true,
+    "subjectLooted": true
+   }
+  },
+  {
+   "case": "out-of-reach unlooted with loot",
+   "expect": {
+    "window": false,
+    "says": {}
+   },
+   "setup": {
+    "id": "defias_thug_36",
+    "name": "Defias Thug",
+    "copper": 42,
+    "drops": 1,
+    "looted": false,
+    "dist": 6.5
+   },
+   "distAtPress": 6.5,
+   "heroDeadAtPress": false,
+   "windowBefore": false,
+   "window": false,
+   "tiles": 0,
+   "emptyFrame": null,
+   "title": null,
+   "chat": [
+    "The corpse of Kobold Vermin is empty.",
+    "A crate of Milly Osworth's grapes — she will want these back."
+   ],
+   "newest": "A crate of Milly Osworth's grapes — she will want these back.",
+   "saidNew": [
+    "A crate of Milly Osworth's grapes — she will want these back."
+   ],
+   "pass": false,
+   "closedOk": {
+    "windowGone": true,
+    "subjectLooted": false
+   }
+  },
+  {
+   "case": "out-of-reach unlooted EMPTY roll",
+   "expect": {
+    "window": false,
+    "says": {}
+   },
+   "setup": {
+    "id": "kobold_laborer_22",
+    "name": "Kobold Laborer",
+    "copper": 0,
+    "drops": 0,
+    "looted": false,
+    "dist": 6.5
+   },
+   "distAtPress": 6.5,
+   "heroDeadAtPress": false,
+   "windowBefore": false,
+   "window": false,
+   "tiles": 0,
+   "emptyFrame": null,
+   "title": null,
+   "chat": [
+    "The corpse of Kobold Vermin is empty.",
+    "A crate of Milly Osworth's grapes — she will want these back."
+   ],
+   "newest": "A crate of Milly Osworth's grapes — she will want these back.",
+   "saidNew": [],
+   "pass": false,
+   "closedOk": {
+    "windowGone": true,
+    "subjectLooted": false
+   }
+  },
+  {
+   "case": "out-of-reach already looted",
+   "expect": {
+    "window": false,
+    "says": {}
+   },
+   "setup": {
+    "id": "garrick_padfoot_40",
+    "name": "Garrick Padfoot",
+    "copper": 0,
+    "drops": 0,
+    "looted": true,
+    "dist": 6.5
+   },
+   "distAtPress": 6.5,
+   "heroDeadAtPress": false,
+   "windowBefore": false,
+   "window": false,
+   "tiles": 0,
+   "emptyFrame": null,
+   "title": null,
+   "chat": [
+    "Level 2! The valley seems a little less daunting.",
+    "You are now level 2."
+   ],
+   "newest": "You are now level 2.",
+   "saidNew": [],
+   "pass": false,
+   "closedOk": {
+    "windowGone": true,
+    "subjectLooted": true
+   }
+  }
+ ],
+ "servedBundle": "assets/index-mNlnCl9N.js",
+ "bundleBytesMatch": true,
+ "pageBuild": "d0ce5c4",
+ "consoleErrors": 0,
+ "errors": [],
+ "verdict": {
+  "cases": 6,
+  "passed": 1,
+  "repressPass": true,
+  "consoleErrors": 0,
+  "hostLoadAtEnd": [
+   17.88,
+   23.48,
+   28.39
+  ]
+ },
+ "hostLoadAtEnd": [
+  17.88,
+  23.48,
+  28.39
+ ]
+}

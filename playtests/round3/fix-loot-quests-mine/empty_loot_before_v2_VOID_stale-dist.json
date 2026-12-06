@@ -1,0 +1,15 @@
+{
+ "label": "before",
+ "url": "http://127.0.0.1:4603/",
+ "requestedSha": "1858597",
+ "hostLoadAtStart": [
+  15.16,
+  23.74,
+  28.63
+ ],
+ "cases": [],
+ "servedBundle": "assets/index-MkRFPrvF.js",
+ "bundleBytesMatch": true,
+ "pageBuild": "dad9262",
+ "fatal": "page build dad9262 != 1858597 — stale/wrong dist"
+}

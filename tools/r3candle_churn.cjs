@@ -86,8 +86,15 @@ const PLACE = ({ want, ceil }) => {
   if (bestIso) { best = { x: bestIso.x, z: bestIso.z, nearer: Math.hypot(bestIso.x - g.player.position.x, bestIso.z - g.player.position.z) }; }
   D.teleport(best.x, best.z, { face: [pick.pos.x, pick.pos.z], seat: true });
   D.aimAt(pick.pos.x, pick.pos.z);
-  if (want > CEIL_FOR_ISO && bestIso && bestIso.nearestOther < want - 6) {
-    return { err: `not-isolated(nearest candle-holder ${bestIso.nearestOther.toFixed(1)} m, wanted ${want} m)` };
+  // REFUSE, do not fall back. The first version of this guard only fired when a walkable isolated
+  // direction EXISTED, so on the arm that could not find one it quietly used the non-isolated pose and
+  // the row reported "three candles visible at 60 m" while its own nearestHolder column read 7.6 m —
+  // a camp measurement wearing a boundary label. A far pose that cannot be isolated is not a far pose.
+  if (want > CEIL_FOR_ISO) {
+    if (!bestIso) return { err: `not-isolated(no walkable direction ${want} m from a holder at all)` };
+    if (bestIso.nearestOther < want - 6) {
+      return { err: `not-isolated(nearest candle-holder ${bestIso.nearestOther.toFixed(1)} m, wanted ${want} m)` };
+    }
   }
   return { id: pick.id, dist: +Math.hypot(g.player.position.x - pick.pos.x, g.player.position.z - pick.pos.z).toFixed(2),
     neighbours: holders.filter((o) => o !== pick
