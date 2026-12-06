@@ -19,7 +19,7 @@ const url = process.argv[2], out = process.argv[3];
       return { visibleRightAfter: !!l.visible, selfVisible: !!l.visible };
     });
     // wait for sim time to advance a little so the pillar has grown, then shoot
-    await page.waitForFunction(() => { const g = window.__game; const l = g.scene.getObjectByName('vfx.levelup.light'); return l && l.visible && l.intensity > 5; }, { timeout: 60000, polling: 100 }).catch(()=>null);
+    await page.waitForFunction(() => { const g = window.__game; const l = g.scene.getObjectByName('vfx.levelup.light'); return l && l.visible && l.intensity > 5; }, undefined, { timeout: 60000, polling: 100 }).catch(()=>null);
     const during = await page.evaluate(() => { const g = window.__game; const l = g.scene.getObjectByName('vfx.levelup.light');
       let vis=0; const chain=(o)=>{let n=o;while(n){if(!n.visible)return false;n=n.parent;}return true;}; g.scene.traverse(o=>{if(o.isLight&&chain(o))vis++;});
       return { lightsCounted: vis, goldVisible: !!l.visible, intensity: +l.intensity.toFixed(2) }; });

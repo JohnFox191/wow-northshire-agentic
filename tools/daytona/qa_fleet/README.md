@@ -283,6 +283,25 @@ fixes stay with owners.
     three commits is that I dropped the step from a command mid-round —
     discipline is per-command, not per-intention.
 
+25. **A helper lands with its governing parameter PROVEN at a value,
+    or it does not land** (combat lane's proof, Director routing
+    2026-12-06): the dt-clamp helper itself shipped the dt-clamp law's
+    costume — `waitForFunction(fn, { timeout })` puts options in
+    playwright's ARG slot, so the ceiling NEVER applied and every
+    caller silently got the 30 s default (proved in isolation:
+    ceiling 1500 measured 30008 ms arg-slot vs 1505 ms options-slot,
+    tools/qa/wait_sig_proof.cjs is the standing regression). The
+    consequence is the exact silent-mislabel class: a caller passing
+    ceiling 90000 receives a CONFIDENT 'scene-never-settled-within-
+    ceiling' at 30 s. Fleet law two-part: (a) new helpers run their
+    proof at a value that distinguishes applied-from-ignored before
+    commit; (b) when a defect-class is found, sweep every call site
+    COUNTED-NOT-EYEBALLED (this sweep: 120 waitForFunction sites under
+    tools/ + playtests/, 4 true-bug hits fixed same commit, 2 truncated
+    lookalikes verified safe 3-arg, 20 predicate-only sites carry no
+    ceiling claim and are honest defaults) — enumeration is the
+    deliverable, eyeballing is the costume.
+
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
 | File | Owner | Purpose |

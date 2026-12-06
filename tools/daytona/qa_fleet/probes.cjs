@@ -56,7 +56,10 @@ module.exports = { visibleAncestors, censusVisible }; // for HOST-side tests onl
 async function settledWait(page, name, predicateFn, ceilingMs = 30000) {
   const t0 = Date.now();
   try {
-    await page.waitForFunction(predicateFn, { timeout: ceilingMs });
+    // options MUST ride argument slot 3 — slot 2 is playwright's ARG slot
+    // (combat lane proved at msg_711281e2dd23: options-in-slot-2 silently ships
+    // the 30 s default; regression: tools/qa/wait_sig_proof.cjs).
+    await page.waitForFunction(predicateFn, undefined, { timeout: ceilingMs });
     return { settledByPredicate: name, settled: true,
              settleWallMs: Date.now() - t0 };
   } catch {
