@@ -425,7 +425,7 @@ Things in this folder that do not mean what a reader might assume. Naming them i
 
 ## 7. Bugs found by running the instrument, not by reading it
 
-Thirteen in one night, which is the argument for the instruments existing — and every one of them was invisible
+Sixteen in one night, which is the argument for the instruments existing — and every one of them was invisible
 to reading, including two in files I had already read twice.
 
 1. `r3quest_gate.cjs` — `let results_loadAtStart` declared below its first use: a temporal-dead-zone
@@ -478,6 +478,29 @@ to reading, including two in files I had already read twice.
     pair was keyed off the boolean instead of the tag, so the second ON overwrote the first file, no `on_b`
     key ever existed, and every row of the curve printed `floor —`. Control shots existed on disk while the
     manifest denied them.
+14. `r3candle_churn.cjs` — **a variable that only existed in Node.** My isolation fix declared
+    `CEIL_FOR_ISO` at module scope and then read it from inside `PLACE`, which is a function handed to
+    `page.evaluate` and executed in the browser, where no such binding exists. Three arms died with
+    `ReferenceError: CEIL_FOR_ISO is not defined` (`churn_after_v2`, `churn_hyst`, `churn_merged_preview`
+    — all fatal rows, all kept), and the value now travels through `PLACE`'s own argument list. The lesson
+    is not "declare it earlier", it is: a page.evaluate body is a different program, and anything it needs
+    must be passed to it.
+15. `r3candle_percept.cjs` — **my fix for one bug caused the next.** Moving the per-shot distance read
+    above the `const tag` that defines the tag produced `Cannot access 'tag' before initialization` and
+    killed the floor curve at its first measured distance, so `rmse_before_v4.json` contains one refused
+    row and no image pairs. Same family as the lane's first temporal-dead-zone crash nine hours earlier;
+    the second time in one night, so the rule is now: after reordering lines inside a loop, `node --check`
+    is not enough — the file has to run one distance before it is believed.
+16. **my own driver, twice over.** `rebuild_lane.sh` replaced the lane's `dist` while other arms were still
+    requesting the sha it used to carry, so four arms aborted on their own served-vs-sha guard
+    (`empty_loot_before_v2`, `churn_before_v2`, `reach_seam_tap` — every one naming the mismatch and
+    refusing to measure the wrong bytes), and separately port 4621 was already owned by somebody else's
+    vite, so `--strictPort` made my bind fail and the driver grepped a bundle name off a stranger's page
+    before the run refused itself with "served bundle is not dist/index.html's". Both are fixed the same
+    way: never rebuild a tree that has live arms against it, and preflight the served bundle name against
+    my own `dist` before a browser starts. The 1858597 bytes were destroyed by that rebuild and no copy
+    survived, which is why the floor curve is now photographed on that commit rebuilt in a scratch worktree
+    and judged by the tool's own hash assertion rather than by my memory.
 13. `r3light_census.cjs` — the churn row's log line printed `load=undefined` while the JSON row carried
    the loadavg: same shape, `churn.loadAtRow` instead of the pushed row's field. Both of these are the
    same lesson twice: a log line is not an artifact, and only the JSON can be trusted to be quoted.
