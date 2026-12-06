@@ -179,8 +179,13 @@ let LIVE_BROWSER = null;   // OPS rule 1: the failure path must still close the 
   const chatSell = await page.evaluate(CHAT);
   put('selling paid copper', !!beforeSell && !!afterSell && afterSell.money > beforeSell.money,
     { before: beforeSell && beforeSell.money, after: afterSell && afterSell.money });
-  put('a quest item is not sellable', !trade.rows.some((r) => /Tough Wolf Meat/.test(r.text)) || chatSell.some((t) => /quest pack/i.test(t)),
-    trade.rows.filter((r) => /Meat/.test(r.text)));
+  // A quest item must not be sellable. The merged build prints it as a BLOCKED row ("Not for
+  // sale — the Abbey asked for this one."), which is the correct Classic behaviour: the row is
+  // visible so the player learns why, and it pays nothing. The old assertion only accepted the
+  // row's absence, so it failed on a build that was actually right.
+  const meatRows = trade.rows.filter((r) => /Tough Wolf Meat/.test(r.text));
+  put('a quest item is not sellable', meatRows.length === 0 || meatRows.every((r) => /not for sale/i.test(r.text)),
+    { meatRows, afterSell: afterSell && afterSell.money });
   await closeUi();
 
   // ---------------------------------------------------------------- eating
@@ -235,41 +240,53 @@ let LIVE_BROWSER = null;   // OPS rule 1: the failure path must still close the 
   // Classic's Progress line: what the giver says WHILE the quest is active. Before this lane's
   // seam a player holding 4 of 8 bandanas heard Willem's pre-quest greeting again, because
   // data/quests.ts progressText is a counter prefix and no UI read it.
+  // gm.accept REFUSES a quest whose prerequisites are unmet, so the chain is walked in order and
+  // every seam result is recorded — a silent refusal here is exactly the thing a driver must not
+  // hide behind a failing text assertion.
   const dlgBody = () => page.evaluate(() => {
     const b = document.querySelector('#dialogue .dlg-body');
     return b ? (b.innerText || '').replace(/\s+/g, ' ') : '';
   });
-  assist.push("gm.accept('brotherhood_of_thieves') then re-talking to Willem (real KeyE)");
   await closeUi();
-  await gm('accept', 'brotherhood_of_thieves');
+  await gm('grantXp', 4000);                       // the Defias line gates at quest level 4
+  const at = await gm('accept', 'a_threat_within');
+  await gm('interactNpc', 'mcbride');              // its one objective is interact:mcbride
+  const atDone = await gm('turnIn', 'a_threat_within');
+  assist.push(`prerequisite walk: accept(a_threat_within)=${JSON.stringify(at)} turnIn=${JSON.stringify(atDone)}`);
+
+  const accB = await gm('accept', 'brotherhood_of_thieves');
   await talkTo('willem');
   const willemProgress = await dlgBody();
-  put('Willem speaks the canon Progress line mid-quest', /gathered those bandanas/i.test(willemProgress), willemProgress.slice(0, 200));
+  put('Willem speaks the canon Progress line mid-quest', /gathered those bandanas/i.test(willemProgress),
+    { accepted: accB, text: willemProgress.slice(0, 180) });
   shots.willem_progress_line = await shot('08_willem_progress_line');
 
-  assist.push("gm.accept('wolves_across_the_border') then re-talking to Eagan");
+  // Eagan: first the canon COMPLETION text on the real turn-in row, then (after the turn-in) the
+  // wolf Progress line — in that order, because while the wolf quest is active his Progress line
+  // is what the gossip branch prints.
   await closeUi();
-  await gm('accept', 'wolves_across_the_border');
-  await talkTo('eagan');
-  const eaganProgress = await dlgBody();
-  put('Eagan speaks the canon wolf Progress line', /getting hungry/i.test(eaganProgress), eaganProgress.slice(0, 200));
-  shots.eagan_progress_line = await shot('09_eagan_progress_line');
-
-  // and the canon Completion line (install.ts overwrites completionText, the turn-in page renders it)
-  assist.push("gm.accept('eagan_peltskinner') then the real turn-in row");
-  await closeUi();
-  await gm('accept', 'eagan_peltskinner');
+  const accE = await gm('accept', 'eagan_peltskinner');
+  await gm('interactNpc', 'eagan');                // the objective is "speak with Eagan" itself
   await talkTo('eagan');
   let clicked = false;
   try {
-    const row = page.locator('#dialogue .dq', { hasText: 'Eagan Peltskinner' }).first();
-    await row.click({ timeout: 6000 }); clicked = true;
-  } catch { assist.push('turn-in row not clickable via locator; recording the miss'); }
+    await page.locator('#dialogue .dq', { hasText: 'Eagan Peltskinner' }).first().click({ timeout: 6000 });
+    clicked = true;
+  } catch { assist.push('Eagan turn-in row not clickable — recorded, not hidden'); }
   await page.waitForTimeout(900);
   const eaganCompletion = await dlgBody();
   put('Eagan\'s turn-in page carries the canon completion line', /hunt me some wolves/i.test(eaganCompletion),
-    { clicked, text: eaganCompletion.slice(0, 200) });
-  shots.eagan_completion = await shot('10_eagan_canon_completion');
+    { clicked, accepted: accE, text: eaganCompletion.slice(0, 180) });
+  shots.eagan_completion = await shot('09_eagan_canon_completion');
+
+  await closeUi();
+  const turnE = await gm('turnIn', 'eagan_peltskinner');
+  const accW = await gm('accept', 'wolves_across_the_border');
+  await talkTo('eagan');
+  const eaganProgress = await dlgBody();
+  put('Eagan speaks the canon wolf Progress line', /getting hungry/i.test(eaganProgress),
+    { turnedIn: turnE, accepted: accW, text: eaganProgress.slice(0, 180) });
+  shots.eagan_progress_line = await shot('10_eagan_progress_line');
   await closeUi();
 
   const snapEnd = await page.evaluate(SNAP);
