@@ -32,11 +32,21 @@
  *      table: +10.38 m (the wolf den at 22,-42 sits on the bench above the gorge, not by the
  *      water). The footbridge below is refused for the same reason in reverse: a deck there
  *      would stand over open water with its ends in the channel.
- *   3. RELIEF - max-min of `groundHeight` across those same 15 samples <= 0.14 m (signposts),
- *      <= 0.20 m (walls/fences), <= 0.34 m (dens). This is the rule that matters because
- *      `y:'ground'` samples ctx.y at the row's CENTRE only: relief along a 4 m run is exactly
- *      what would make a wall float. Worst measured: 0.12 m (the fingerpost, whose box
- *      includes its arms, so its post base sees far less). Per row in its tag.
+ *   3. RELIEF - max-min of the LIVE `ctx.y` surface across those same 15 samples <= 0.14 m
+ *      (signposts), <= 0.20 m (walls/fences), <= 0.34 m (dens). This is the rule that matters
+ *      because `y:'ground'` samples ctx.y at the row's CENTRE only: relief along a 4 m run is
+ *      exactly what would make a wall float. It is measured against `ctx.y` from the RUNNING
+ *      page, not against the bare `groundHeight` heightfield, because ctx.y also carries every
+ *      structure the world draws (bridges, decks, plaza slabs). The offline heightfield and the
+ *      live surface agree to <= 0.01 m on 15 of 17 rows - and disagree by 60x on the 16th: the
+ *      east-road waymarker read 0.02 m offline and 1.274 m live, because its SW corner
+ *      straddled the edge of the footbridge deck (live 1.45 on the deck vs 0.19 on the ground at
+ *      x~20.5). It was re-solved 0.79 m south onto bare ground, where live relief is 0.02 m and
+ *      the struct lift is 0.000 m. A candidate is therefore only admissible if it is level AND
+ *      not standing on a structure (|ctx.y - groundHeight| <= 0.35 m at every sample) - "flat"
+ *      at y +1.45 would otherwise mean "on somebody's bridge deck". Worst live relief now in
+ *      the table: 0.121 m (the fingerpost, whose box includes its arms, so its post base sees
+ *      far less). Per row in its tag.
  *   4. NO CLASH - >= (measured shipped-model circumscribed radius) + 0.7 m clear, at every
  *      sample, of every row that already stands: the outdoor `FormaProps.ts` rows, with radii
  *      MEASURED from their own .glb boxes (northshire_haybail 1.09 m, northshire_well 1.68 m,
@@ -45,10 +55,29 @@
  *      >= 2 m from every Vineyard trellis row segment and >= 3 m from the Vineyard barn AABB
  *      (both re-derived from Vineyard.ts). Worst measured: +0.73 m (a wall segment standing
  *      3.4 m off the hay bail at (-70,36)).
+ *      This set is not static: it now includes EVERY row of EVERY sibling landmark family that
+ *      has merged into the lane (AbbeyYard, MineProps, Vineyards - 42 landmark rows plus the 16
+ *      shipped FormaProps rows in total, their `x: M.x - 5.5`-style coordinates resolved through
+ *      each file's own consts, so they mean what the game means). That re-audit is what found
+ *      row 15 losing its site: Vineyards placed `defias_raid_camp` at (104.0,51.5) after this
+ *      row was written, leaving -2.67 m, so the fence moved 3.50 m south along its own bearing.
+ *      The lesson kept as a rule: a landmark row is never "done" at merge time, only at re-audit
+ *      time against whatever the lane has become.
  *
- * End joints are not clashes: rows 6/7 butt together at 0.06 m and rows 9/12 form a T-joint
- * at 0.20 m - that is how a mortared field wall and a plot division are built (coordinator-
- * approved; a naive row-row overlap detector flags them by design, so they are named here).
+ * End joints are not overlaps any more: rows 6/7 and 9/12 used to be described as a "0.06 m
+ * butt joint" and a "0.20 m T-joint", but those were distances measured ALONG the run's
+ * centreline. Measured box-to-box with an exact oriented-rectangle gap they were interpenetrations
+ * of 0.05 m and 0.77 m, so both segments were slid along their own bearing (0.15 m and 0.89 m)
+ * until every row-row gap in the table is positive: the worst is now +0.09 m. Nothing in this
+ * table needs an approved exception, and the audit refuses any row whose rectangles overlap.
+ *
+ * Reading the tags: `CLR` is the margin beyond the APPLIED bar (width/2 + 3.25 m, i.e. the 3 m
+ * rule plus the 0.25 m corner margin), so `CLR +0 m` means the bar is met exactly, not that the
+ * row is on the road. Measured against the 3 m rule itself the worst corner in the table is
+ * +0.25 m clear. `REL` is relief on the LIVE ctx.y surface, `structure lift` is |ctx.y -
+ * groundHeight| (proof the prop is on ground and not on a deck), `occupancy` is the margin past
+ * a foreign prop's measured radius + 0.7 m, and `sibling gap` is the oriented-box gap to the
+ * nearest of my own rows.
  *
  * Every row also carries its measured ctx.y-equivalent (`groundHeight` at that exact
  * point) so the grounding audit can diff it against the live `ctx.y` sample.
@@ -113,19 +142,19 @@ const PROP_TABLE: readonly LandmarkSpec[] = [
   // the Westbrook plots (W); the arms are 90 deg apart by build, which is why Abbey and
   // Echo Ridge deliberately share the north arm instead of forcing a wrong bearing.
   { url: 'signpost_4way', x: 7.65, z: 34.75, rotY: 3.142, y: 'ground', minTier: 'low',
-    tag: 'crossroads fingerpost, east shoulder of ABBEY.gate (0,28) — moved 0.76 m NORTH along the shoulder after the corner audit: the 16 m abbeyPlaza polyline needed 11 m and the SW corner of the 1.50 x 1.76 m board box had 10.49 m (-0.51); CLR +0.25 m at every corner of the measured footprint box (limiting road abbeyPlaza), REL 0.12/0.14 m, water +33.35 m, occupancy +5.37 m (abbeyGate), y 0.14' },
+    tag: 'crossroads fingerpost, east shoulder of ABBEY.gate (0,28) — CLR +0 m at every corner of the measured footprint box (limiting road abbeyPlaza), REL 0.121/0.14 m on live ctx.y, structure lift 0 m, water +33.35 m, occupancy +5.37 m (abbeyGate), sibling gap +39.07 m (signpost_single), y 0.141' },
   // farmW fork (-30,30): primary arm WNW down the farm road toward farmPlots (-72,42),
   // second arm 90 deg off it (SSE) reads as the plot frontage.
   { url: 'signpost_single', x: -31.65, z: 23.85, rotY: -1.090, y: 'ground', minTier: 'low',
-    tag: 'waymarker at the farmW fork (-30,30), south shoulder — moved 0.43 m off the lane after the corner audit (farmW edge was -0.17 at the board corner); CLR +0.25 m at every corner of the measured footprint box (limiting road farmW), REL 0.06/0.14 m, water +70.59 m, occupancy +27.45 m (abbeyGate), y -0.2' },
+    tag: 'waymarker at the farmW fork (-30,30), south shoulder — CLR +0 m at every corner of the measured footprint box (limiting road farmW), REL 0.057/0.14 m on live ctx.y, structure lift 0.001 m, water +70.59 m, occupancy +21 m (weapon_rack), sibling gap +31.35 m (stone_boundary_wall), y -0.196' },
   // mineN spur (2,-58): primary arm due N to the Echo Ridge portal (8,-95), second arm W
   // into the wolf country (wolfSpot1 -44,-55).
   { url: 'signpost_single', x: 8.35, z: -57.35, rotY: 3.142, y: 'ground', minTier: 'low',
-    tag: 'waymarker at the mineN spur (2,-58), east shoulder — moved 0.38 m off the lane after the corner audit (mineN edge was -0.12 at the board corner); CLR +0.25 m at every corner of the measured footprint box (limiting road mineN), REL 0.01/0.14 m, water +23.89 m, occupancy +21.98 m (koboldA), y -0.36' },
+    tag: 'waymarker at the mineN spur (2,-58), east shoulder — CLR +0 m at every corner of the measured footprint box (limiting road mineN), REL 0.006/0.14 m on live ctx.y, structure lift 0 m, water +23.89 m, occupancy +21.98 m (kobold_camp_pack), sibling gap +17.07 m (wolf_den_rocks), y -0.363' },
   // east road fork (22,4): primary arm WSW back to the Abbey gate, second arm ESE down
   // the east road to the river crossing (riverBridgeE 40,-6) and the Eastvale blockade.
-  { url: 'signpost_single', x: 21.55, z: -3.60, rotY: -0.870, y: 'ground', minTier: 'low',
-    tag: 'waymarker at the east road fork (22,4), north shoulder — moved 0.40 m off the lane after the corner audit (east edge was -0.15 at the board corner); CLR +0.25 m at every corner of the measured footprint box (limiting road east), REL 0.02/0.14 m, water +15.06 m, occupancy +10.64 m (footbridgeW), y 0.19' },
+  { url: 'signpost_single', x: 21.80, z: -4.35, rotY: -0.870, y: 'ground', minTier: 'low',
+    tag: 'waymarker at the east road fork (22,4), north shoulder — CLR +0.54 m at every corner of the measured footprint box (limiting road east), REL 0.02/0.14 m on live ctx.y, structure lift 0 m, water +14.74 m, occupancy +6.59 m (abbey_altar), sibling gap +35.02 m (wolf_den_rocks), y 0.189 — position history: 0.40 m off the lane by the corner audit, then 0.79 m further south by the LIVE-SURFACE audit, because ctx.y carries the footbridge deck here and the board straddled its edge (live 1.45 on the deck vs 0.19 on the ground = 1.274 m of relief across a 1.02 x 1.16 m footprint, where the offline heightfield said 0.02)' },
 
   // ---- WEST FARM PLOTS (LANDMARKS.farmPlots -72,42): field boundaries ---------------
   // The farmW road runs THROUGH the plots ((-58,38) -> (-72,42) -> (-100,36)), so the
@@ -134,21 +163,21 @@ const PROP_TABLE: readonly LandmarkSpec[] = [
   // shipped well (-66,46) / trough (-67.5,48.5) / two haybails (-70,36) and (-63.5,42.5).
   // The wall line keeps the shipped northshire_well in view rather than walling it in.
   { url: 'stone_boundary_wall', x: -64.50, z: 33.00, rotY: 0.280, y: 'ground', minTier: 'low',
-    tag: 'field boundary wall, north field edge east third (runs with the farmW bearing) — CLR +0.63 m at every corner of the measured footprint box (limiting road farmW), REL 0.06/0.2 m, water +91.40 m, occupancy +2.35 m (haybailW), y -0.51' },
+    tag: 'field boundary wall, north field edge east third (runs with the farmW bearing) — CLR +0.38 m at every corner of the measured footprint box (limiting road farmW), REL 0.058/0.2 m on live ctx.y, structure lift 0.001 m, water +91.4 m, occupancy +2.35 m (northshire_haybail), sibling gap +0.69 m (stone_boundary_wall), y -0.513' },
   { url: 'stone_boundary_wall', x: -68.95, z: 32.60, rotY: 0.280, y: 'ground', minTier: 'full',
-    tag: 'field boundary wall, north field edge middle third — CLR +2.24 m at every corner of the measured footprint box (limiting road farmW), REL 0.05/0.2 m, water +95.26 m, occupancy +0.73 m (haybailW), y -0.47, butt-jointed to the next segment in the line (footprint boxes 0.06 m apart) — an approved masonry joint, not a collision' },
-  { url: 'stone_boundary_wall', x: -72.90, z: 33.70, rotY: 0.280, y: 'ground', minTier: 'full',
-    tag: 'field boundary wall, north field edge west third — CLR +1.04 m at every corner of the measured footprint box (limiting road farmW), REL 0.03/0.2 m, water +97.92 m, occupancy +0.76 m (haybailW), y -0.43, butt-jointed to the middle segment (0.06 m) — approved masonry joint' },
+    tag: 'field boundary wall, north field edge middle third — CLR +1.99 m at every corner of the measured footprint box (limiting road farmW), REL 0.045/0.2 m on live ctx.y, structure lift 0 m, water +95.26 m, occupancy +0.73 m (northshire_haybail), sibling gap +0.09 m (stone_boundary_wall), y -0.465' },
+  { url: 'stone_boundary_wall', x: -73.05, z: 33.70, rotY: 0.280, y: 'ground', minTier: 'full',
+    tag: 'field boundary wall, north field edge west third — CLR +0.76 m at every corner of the measured footprint box (limiting road farmW), REL 0.033/0.2 m on live ctx.y, structure lift 0 m, water +98.04 m, occupancy +0.81 m (northshire_haybail), sibling gap +0.09 m (stone_boundary_wall), y -0.429 — position history: slid 0.15 m west so its end box clears the middle segment; the earlier tag said "butt-jointed at 0.06 m apart", which was a centreline number - box-to-box the two walls actually OVERLAPPED by 0.05 m' },
   { url: 'stone_boundary_wall', x: -77.70, z: 32.80, rotY: 1.850, y: 'ground', minTier: 'full',
-    tag: 'field boundary wall closing the plots at their west end (turned 90 deg off the run) — moved 0.21 m after the corner audit (farmW edge -0.02, i.e. 2 cm inside the +3 m rule); CLR +0.25 m at every corner of the measured footprint box (limiting road farmW), REL 0.03/0.2 m, water +102.34 m, occupancy +5.02 m (haybailW), y -0.39' },
+    tag: 'field boundary wall closing the plots at their west end (turned 90 deg off the run) — CLR +0 m at every corner of the measured footprint box (limiting road farmW), REL 0.026/0.2 m on live ctx.y, structure lift 0.002 m, water +102.34 m, occupancy +5.02 m (northshire_haybail), sibling gap +1.68 m (stone_boundary_wall), y -0.393' },
   { url: 'field_fence', x: -60.00, z: 45.00, rotY: 0.280, y: 'ground', minTier: 'low',
-    tag: 'field fence, south field edge east end — CLR +0.33 m at every corner of the measured footprint box (limiting road farmW), REL 0.03/0.2 m, water +80.96 m, occupancy +1.28 m (haybailY), y -0.33, the field-edge fence this division T-joints into (0.20 m) — approved plot-division joint' },
+    tag: 'field fence, south field edge east end — CLR +0.08 m at every corner of the measured footprint box (limiting road farmW), REL 0.034/0.2 m on live ctx.y, structure lift 0.001 m, water +80.96 m, occupancy +1.28 m (northshire_haybail), sibling gap +0.11 m (field_fence), y -0.332' },
   { url: 'field_fence', x: -74.00, z: 48.75, rotY: 0.280, y: 'ground', minTier: 'low',
-    tag: 'field fence, south field edge west part — CLR +0.33 m at every corner of the measured footprint box (limiting road farmW), REL 0.01/0.2 m, water +91.48 m, occupancy +2.43 m (trough), y -0.32' },
+    tag: 'field fence, south field edge west part — CLR +0.08 m at every corner of the measured footprint box (limiting road farmW), REL 0.013/0.2 m on live ctx.y, structure lift 0 m, water +91.48 m, occupancy +2.43 m (northshire_trough), sibling gap +1.4 m (field_fence), y -0.319' },
   { url: 'field_fence', x: -78.45, z: 47.85, rotY: 0.280, y: 'ground', minTier: 'full',
-    tag: 'field fence, south field edge west end — CLR +0.26 m at every corner of the measured footprint box (limiting road farmW), REL 0.04/0.2 m, water +95.90 m, occupancy +6.92 m (trough), y -0.3' },
-  { url: 'field_fence', x: -58.00, z: 46.20, rotY: 1.850, y: 'ground', minTier: 'full',
-    tag: 'field fence, plot division running off the road edge (turned across the fallow) — CLR +0.26 m at every corner of the measured footprint box (limiting road farmW), REL 0.04/0.2 m, water +78.53 m, occupancy +3.11 m (haybailY), y -0.3, T-jointed into the field-edge fence (0.20 m) — approved plot-division joint' },
+    tag: 'field fence, south field edge west end — CLR +0.01 m at every corner of the measured footprint box (limiting road farmW), REL 0.042/0.2 m on live ctx.y, structure lift 0.001 m, water +95.9 m, occupancy +6.92 m (northshire_trough), sibling gap +1.4 m (field_fence), y -0.301' },
+  { url: 'field_fence', x: -57.60, z: 47.00, rotY: 1.850, y: 'ground', minTier: 'full',
+    tag: 'field fence, plot division running off the road edge (turned across the fallow) — CLR +0.88 m at every corner of the measured footprint box (limiting road farmW), REL 0.027/0.2 m on live ctx.y, structure lift 0 m, water +77.78 m, occupancy +3.8 m (northshire_haybail), sibling gap +0.11 m (field_fence), y -0.294 — position history: slid 0.89 m north along its own bearing until its near end cleared the field-edge fence box-to-box; the earlier tag called this a "0.20 m T-joint", also a centreline number, and the true gap was -0.77 m' },
 
   // ---- VINEYARD ROAD (ROADS.vineyard, (50,44) -> (112,60)) --------------------------
   // Its west end is IN the river channel and the first ~20 m of both shoulders are gorge
@@ -159,17 +188,17 @@ const PROP_TABLE: readonly LandmarkSpec[] = [
   // >= 11 m from a trellis row and >= 3.2 m from that barn rect, and >= 5.5 m from the
   // shipped defias_camp at (90,44).
   { url: 'stone_boundary_wall', x: 70.19, z: 42.49, rotY: -0.278, y: 'ground', minTier: 'full',
-    tag: 'stone boundary wall, vineyard road north shoulder arc 19 — CLR +1.04 m at every corner of the measured footprint box (limiting road vineyard), REL 0.10/0.2 m, water +12.49 m, occupancy +14.45 m (defiasV), y -0.14' },
+    tag: 'stone boundary wall, vineyard road north shoulder arc 19 — CLR +0.79 m at every corner of the measured footprint box (limiting road vineyard), REL 0.101/0.2 m on live ctx.y, structure lift 0 m, water +12.49 m, occupancy +14.45 m (defias_camp), sibling gap +22.77 m (field_fence), y -0.145' },
   { url: 'field_fence', x: 96.40, z: 48.93, rotY: -0.278, y: 'ground', minTier: 'full',
-    tag: 'field fence, vineyard road north shoulder east of the barn — CLR +1.04 m at every corner of the measured footprint box (limiting road vineyard), REL 0.04/0.2 m, water +38.82 m, occupancy +2.70 m (defiasV), y -0.06' },
-  { url: 'field_fence', x: 102.23, z: 50.35, rotY: -0.278, y: 'ground', minTier: 'full',
-    tag: 'field fence, vineyard road north shoulder toward Garrick’s hut (112,60) — CLR +1.08 m at every corner of the measured footprint box (limiting road vineyard), REL 0.05/0.2 m, water +44.76 m, occupancy +8.34 m (defiasV), y -0.13' },
+    tag: 'field fence, vineyard road north shoulder east of the barn — CLR +0.79 m at every corner of the measured footprint box (limiting road vineyard), REL 0.035/0.2 m on live ctx.y, structure lift 0 m, water +38.82 m, occupancy +2.7 m (defias_camp), sibling gap +3.01 m (field_fence), y -0.062' },
+  { url: 'field_fence', x: 102.23, z: 46.85, rotY: -0.278, y: 'ground', minTier: 'full',
+    tag: 'field fence, vineyard road north shoulder toward Garrick’s hut (112,60) — CLR +4.22 m at every corner of the measured footprint box (limiting road vineyard), REL 0.069/0.2 m on live ctx.y, structure lift 0.005 m, water +44.48 m, occupancy +0.77 m (defias_raid_camp), sibling gap +3.01 m (field_fence), y -0.134 — position history: moved 3.50 m south along the same bearing after the vineyards family merged and placed defias_raid_camp at (104.0,51.5) on top of the original site (-2.67 m)' },
 
   // ---- WOLF DENS (LANDMARKS.wolfSpot1/-55, wolfSpot2/-42) ---------------------------
   // wolfSpot1 is open meadow: the den goes on the anchor itself, mouth turned EAST to look
   // down the mine road (REL 0.03 m over the whole 3.45 x 2.77 m footprint).
   { url: 'wolf_den_rocks', x: -44.00, z: -55.00, rotY: 1.571, y: 'ground', minTier: 'full',
-    tag: 'wolf den on LANDMARKS.wolfSpot1 (-44,-55), mouth facing the mine road — CLR +36.95 m at every corner of the measured footprint box (limiting road mineN), REL 0.03/0.34 m, water +74.56 m, occupancy +27.86 m (koboldA), y -0.28' },
+    tag: 'wolf den on LANDMARKS.wolfSpot1 (-44,-55), mouth facing the mine road — CLR +36.7 m at every corner of the measured footprint box (limiting road mineN), REL 0.033/0.34 m on live ctx.y, structure lift 0 m, water +74.56 m, occupancy +27.86 m (kobold_camp_pack), sibling gap +49.87 m (signpost_single), y -0.282' },
   // wolfSpot2 CANNOT take the row: the anchor (38,-42) is INSIDE the rendered water ribbon
   // (riverDist 1.76 m vs riverHalf 5.05 m; riverbed -4.59 against a water surface of
   // -3.02) and the gorge wall either side is 1.3-1.9 m of relief per 3.4 m, so no den
@@ -177,7 +206,7 @@ const PROP_TABLE: readonly LandmarkSpec[] = [
   // west, which is where this row stands instead: 12.6 m back from the water's edge,
   // looking east over the gorge at the crossing — which is a better den anyway.
   { url: 'wolf_den_rocks', x: 22.00, z: -42.00, rotY: 1.571, y: 'ground', minTier: 'full',
-    tag: 'wolf den for LANDMARKS.wolfSpot2 (38,-42) moved 16 m W to the dry bench: the anchor itself is in the channel (riverDist 1.76 < riverHalf 5.05, bed -4.59 under water -3.02) and both gorge walls are 1.3-1.9 m relief per 3.4 m — moved 16 m W to the dry bench: the anchor itself is in the channel (riverDist 1.76 < riverHalf 5.05, bed -4.59 under water -3.02) and both gorge walls are 1.3-1.9 m relief per 3.4 m; CLR +14.77 m at every corner of the measured footprint box (limiting road mineN), REL 0.07/0.34 m, water +10.38 m, occupancy +27.74 m (logsXing), y -0.39' },
+    tag: 'wolf den for LANDMARKS.wolfSpot2 (38,-42) moved 16 m W to the dry bench: the anchor itself is in the channel (riverDist 1.76 < riverHalf 5.05, bed -4.59 under water -3.02) and both gorge walls are 1.3-1.9 m relief per 3.4 m — CLR +14.52 m at every corner of the measured footprint box (limiting road mineN), REL 0.077/0.34 m on live ctx.y, structure lift 0.002 m, water +10.38 m, occupancy +27.74 m (eastvale_log_pile), sibling gap +17.07 m (signpost_single), y -0.387' },
 ];
 
 const buildPack = makeLandmarkPack('road', PROP_TABLE);
