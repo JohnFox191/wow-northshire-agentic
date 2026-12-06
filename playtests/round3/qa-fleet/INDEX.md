@@ -75,7 +75,18 @@ silent on `2733e37`, plus the empty and out-of-range messages actually appearing
 
 | Wave | Date | Builds measured (sha) | Sandboxes | Result | Artifacts |
 |---|---|---|---|---|---|
-| `fps wave_a..wave_g` | 2026-12-05/06 | `aa2bf95`, `0bb2929`, `16bbb15` + every Round-3 lane tip with commits at pin time (13 builds) | 23 (all `served_assert.match`, verified 1+9+5+1+2+2+3) | **0 of 16 scored adaptive rows clear ≥10 fps — read with the instrument caveat below.** Best `perf-abbey-lod@ae30937` 6.6 fps / 0% >250 ms; worst `fix-loot-quests-mine@58cec99` 4.8 fps **and** 8.9% >250 ms (only row failing both); native `renderScale=1.0` 1.3–2.2 fps, ~100% >250 ms, published unsoftened | [`fps/TABLE.md`](fps/TABLE.md) (54 rows), [`fps/REPORT.md`](fps/REPORT.md), [`fps/ATTRIBUTION.md`](fps/ATTRIBUTION.md) |
+| `fps wave_a..wave_g` | 2026-12-05/06 | `aa2bf95`, `0bb2929`, `16bbb15` + every Round-3 lane tip with commits at pin time (13 builds) | 23 (all `served_assert.match`, verified 1+9+5+1+2+2+3) | **0 of 16 scored adaptive rows clear ≥10 fps — Director-frozen wording: "0 of 16 under an adaptive metric whose sensitivity is under adjudication (fps-instrument-check)".** Best `perf-abbey-lod@ae30937` 6.6 fps / 0% >250 ms; worst `fix-loot-quests-mine@58cec99` 4.8 fps **and** 8.9% >250 ms (only row failing both); native `renderScale=1.0` 1.3–2.2 fps, ~100% >250 ms, published unsoftened | [`fps/TABLE.md`](fps/TABLE.md) (54 rows), [`fps/REPORT.md`](fps/REPORT.md), [`fps/ATTRIBUTION.md`](fps/ATTRIBUTION.md) |
+
+### Protocol `qa-fleet/1` (Director ruling 3, landed at `a258b51`)
+
+Every row through `QaFleetPipeline.execute()` now stamps `protocol` (version, exact 7 chromium args,
+`raf_unthrottle_flags=false`) and `boot_class` (`warm`/`cold` from `warm_snapshot`). Rows compare only
+within one version; if the unthrottle flags change the answer the version bumps and **pre-flag rows stay
+published but marked incomparable, never quietly re-scored**; control arms (quarter-res, `?nodress`,
+`?text=off`) are arms, never blended. Broadcast to all live workers; the finished fps worker stays on
+pre-protocol rows, which are published-and-incomparable by this same rule. Pre-adjudication the register's
+approved alternative wording for any capped metric is: *"UNMEASURABLE (rig): the adaptive metric could not
+resolve the game's cost on this environment; the bar is unrebutted, not missed."*
 
 ### Instrument caveat on the adaptive rows (open, `fps-instrument-check` dispatched)
 
