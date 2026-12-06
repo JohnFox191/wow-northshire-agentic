@@ -94,6 +94,7 @@ export class GearSystem {
   private slots = new Map<EquipSlot, string>();
   private unsubs: Array<() => void> = [];
   private hintT = 0;
+  private bagWatched = false;
   private gestureName = '';
   private gestureAt = -1e4;
   private combatWrapped = false;
@@ -108,14 +109,13 @@ export class GearSystem {
     this.restoreLedger();
     this.recompute();
 
-    // NO `loot.acquired` LISTENER THAT MUTATES ANYTHING. The bag contract says a drop stays in the
-    // bag; this listener only RE-PAINTS the tick (see `syncBagHints`), which is a CSS class and needs
-    // no state change. Without it a freshly landed item waits up to 2.5 s for its green tick, because
-    // the clock below is deliberately slow — the HUD re-renders the bag bar on every bag write, so any
-    // cached cell list is stale by design and the cheap answer is to re-read it a few times a second.
-    // (A previous draft auto-equipped on this event and then printed a hint on it; both are gone — the
-    // class header records exactly which gameplay_smoke rows each one broke.)
+    // A paint-only listener: the tick class and nothing else (see `syncBagHints`). It does not touch
+    // the bag, the state, or the chat log. (A previous draft auto-equipped on this event and then
+    // printed a hint on it; both are gone — the class header records which gameplay_smoke rows each
+    // one broke.) It is not sufficient on its own: the HUD replaces the cells after this fires, so
+    // the real mechanism is the observer below.
     this.unsubs.push(this.game.bus.on('loot.acquired', () => this.syncBagHints()));
+    this.watchBag();
 
     // Right-click (and the pointerdown that precedes its context menu) on a filled bag cell.
     // Delegated on `document`, so src/ui/Hud.ts never changes and never needs to know we exist.
@@ -149,8 +149,10 @@ export class GearSystem {
 
   update(dt: number): void {
     this.wearer.update(dt);
+    // The observer is the mechanism; this slow clock is the retry for a bag bar that did not exist
+    // when init ran, and for a host with no MutationObserver.
     this.hintT -= dt;
-    if (this.hintT <= 0) { this.hintT = 0.4; this.syncBagHints(); }
+    if (this.hintT <= 0) { this.hintT = 0.4; this.watchBag(); this.syncBagHints(); }
   }
 
   // ------------------------------------------------------------ the equip loop
@@ -318,6 +320,31 @@ export class GearSystem {
   }
 
   /** A small gold tick on every cell that right-clicks onto something — the affordance QA asked for. */
+  /**
+   * The tick is the ONLY discoverability this layer has left (auto-equip is gone), so it has to be
+   * on the cell the moment the cell exists. A 2.5 Hz clock cannot promise that: `Hud.renderBagSlots`
+   * wipes and rebuilds the cells on its own cadence and `slot.className = 'bag-slot filled'`
+   * (Hud.ts:382) erases a class this layer added, so polling applied a tick that was thrown away more
+   * often than it was drawn — measured, only 1 of 6 cells ever showed it.
+   *
+   * So the bag bar tells us when it changed. Scoped to `#bag-bar` (not `#ui-root`), because the chat
+   * log and the floaters mutate constantly and this callback must stay rare. `attributes` is in the
+   * filter because a className write is not a childList mutation; that also means our own toggle
+   * re-enters this callback once, which is why `syncBagHints` only ever writes when the state
+   * actually differs — the second pass emits nothing and the loop closes itself.
+   */
+  private watchBag(): void {
+    if (this.bagWatched || !window.MutationObserver) return;
+    const bar = document.getElementById('bag-bar');
+    if (!bar) return;                       // no bar yet: update() retries on its slow clock
+    this.bagWatched = true;
+    const obs = new MutationObserver(() => this.syncBagHints());
+    obs.observe(bar, { childList: true, subtree: true, attributes: true,
+      attributeFilter: ['class', 'data-item'] });
+    this.unsubs.push(() => { obs.disconnect(); this.bagWatched = false; });
+    this.syncBagHints();
+  }
+
   private syncBagHints(): void {
     const cells = document.querySelectorAll<HTMLElement>('.bag-slot[data-item], .bag-cell[data-item]');
     for (let i = 0; i < cells.length; i++) {
