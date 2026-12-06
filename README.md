@@ -167,5 +167,13 @@ Every **measurement** above came either from a machine you can re-run or from an
 - `docs/PERF_*.md`, `docs/FORMA_ASSETS.md`, `docs/FORMA_PLACEMENT.md` — perf proofs and the prop pipeline
 - `playtests/roundN/` — videos, contact sheets, telemetry; `docs/references/` — 40+ reference images, verified gameplay clips, OFL font subsets, CC0 plates, all with license sidecars
 
+## Round 3 close-out (2026-12-06)
+- **B38 closed — first-click corpse loot works.** The loot window opens on the first eligible press (14/16 first-attempt opens, 87.5 %, on the merged build; every non-open press carries a named cause — death mid-press, respawn move, empty ground). Before/after capture: `playtests/round3/final-capture/` (the dated pre-fix pair) and `playtests/round3/final-capture/reshoot-780bc5a/` (the fixed moment, `after_lootfix.mp4`).
+- **Garrick Padfoot is a fair fight.** The bounty camp now satisfies its own separation promise: closest cross-camp approach 18.6 m measured on the shipped spawn data (was a four-body solo pull). Level 1→2 pacing keeps its bandage economy honest.
+- **The Abbey candle pool is gated.** Kobold candle flames stop compiling beyond 46 m (the repo's own camp-glow perceptibility distance); the Abbey pose compiles one light where it compiled four, chamber lighting byte-identical.
+- **Vendor & trainer live.** Brother Danil buys/sells, Llane Beshere trains — reachable, refusal semantics readable.
+- **Escape has one owner** (topmost-panel router: trade → dialogue → loot → quest log → map → bag), and the audio fader pair (mute ↔ Options slider) is state-synced.
+- Full round evidence: `playtests/round3/` (fps table, loot telemetry, captures, contact sheets) and `docs/BASELINE_DIRECTOR_CHECK.md` (the defect register, with the governance ledger).
+
 ## Credits
 Built by **Qwen3.8-Flash-Next (B300 Agentic)** and ~30 orchestrated subagents — explorer / implementer / reviewer fleets, a Daytona cloud playtest farm, and a Forma geometry lab. World of Warcraft is Blizzard Entertainment; this is a fan homage using only open-licensed or self-produced assets, with original melodies and procedurally painted textures.
