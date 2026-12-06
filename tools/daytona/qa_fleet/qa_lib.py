@@ -84,12 +84,30 @@ RIG_UNMEASURABLE_WORDING = (
 )
 
 
-def protocol_stamp() -> dict:
-    """Machine-readable measurement contract, stamped into every row."""
+def protocol_stamp(browser_args: list[str] | None = None) -> dict:
+    """Machine-readable measurement contract, stamped into every row.
+
+    Arm-aware by design (fps-instrument-check, 2026-12-06): an instrument audit
+    relaunches the browser inside one row with extra flags
+    (`--disable-frame-rate-limit` …). If the stamp were a constant, that arm
+    would file itself under qa-fleet/1 and blend with the very numbers it is
+    testing. So: pass the arm's ACTUAL launch args and a differing set derives
+    its own version tag (`qa-fleet/1+args-<hash>`). The fleet default stays 1
+    until the Director adopts unthrottled as the new normal — at which point
+    PROTOCOL_BROWSER_ARGS gains the flags and rows re-stamp to qa-fleet/2.
+    """
+    args = list(browser_args) if browser_args is not None else list(PROTOCOL_BROWSER_ARGS)
+    canonical = args == list(PROTOCOL_BROWSER_ARGS)
+    version = PROTOCOL_VERSION if canonical else (
+        PROTOCOL_VERSION + "+args-"
+        + hashlib.sha256("\n".join(args).encode()).hexdigest()[:8])
     return {
-        "version": PROTOCOL_VERSION,
-        "browser_args": list(PROTOCOL_BROWSER_ARGS),
-        "raf_unthrottle_flags": False,   # flips True only if the flag path is adopted (v2)
+        "version": version,
+        "browser_args": args,
+        "raf_unthrottle_flags": any(
+            f in args for f in ("--disable-frame-rate-limit", "--disable-gpu-vsync",
+                                "--bursting-rate-limit")) or
+            any(a.startswith("--bursting-rate-limit") for a in args),
         "served_assert_required": True,
         "boot_classes": ["cold", "warm"],   # lifetimes comparable only within a class
         "wording": {"unmeasurable_rig": RIG_UNMEASURABLE_WORDING},
