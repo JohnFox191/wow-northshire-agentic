@@ -322,7 +322,7 @@ async function cueCrop(page, name, cx, cy, half = 80, avoid = []) {
   const png = path.join(OUT, `${name}_crop.png`);
   const ctrlPng = path.join(OUT, `${name}_control.png`);
   const work = path.join(OUT, `${name}_w.png`);
-  const FRAMES_N = Math.max(1, parseInt(process.env.CUE_FRAMES || '3', 10) || 3);
+  const FRAMES_N = Math.max(1, parseInt(process.env.CUE_FRAMES || '2', 10) || 2);
   const boxOf = (px, py) => {
     const x = Math.max(0, Math.min(W - half * 2, Math.round(px - half)));
     const y = Math.max(0, Math.min(H - half * 2, Math.round(py - half)));
