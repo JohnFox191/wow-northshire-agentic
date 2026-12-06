@@ -1,0 +1,310 @@
+# Lane evidence — `fix-loot-quests-mine`
+
+P0 items from `docs/QA_ROUND3_FEEDBACK.md`: (A) corpse looting reliable on the first click with no
+silent drops, (B) `A Threat Within` → `Kobold Camp Cleanup` gating with no grind wall, (C) Echo Ridge
+Mine walkable and lit. Everything below is at 1280×720 on SwiftShader WebGL2, every row carries the
+host `loadavg` it was taken at, and every tool asserts it is serving the artifact it claims before it
+measures anything (bundle named from the served HTML + sha256 against its own `dist` +
+`window.__northshire.build`).
+
+## 0. How to read this folder
+
+* **The frozen artifact.** Most rows here are measured against `dist/assets/index-IdBvV_YL.js`,
+  stamped `build "1858597"`. The branch tip is later and every commit past `1858597` is
+  tools/evidence only, so the bytes under test are still the src tip's bytes. Where an arm used a
+  different artifact it is named in the row.
+* **Passing `--sha` is not optional.** Each harness compares the page's build string to the sha you
+  pass and aborts with `page build X != checkout Y — stale dist` if they disagree. That assert caught
+  two real mistakes during this lane (a stage that forgot the flag, and a rebuilt `dist`), which is
+  the only reason it is worth the keystrokes.
+* **A refused row is not a discarded row.** Refusals (camera not converged, hero dead, corpse left
+  its respawn slot, pointer on the HUD) are recorded with a reason and kept out of the denominator.
+  Nothing measured here is averaged across a row that was thrown away; where a row is dead it is named
+  in §6 with its cause, not quietly removed.
+
+## 1. What the ticket asked, and what was actually there
+
+| | Premise as filed | What the measurement says |
+|---|---|---|
+| **A** | Loot drops are silently missing | True, and the cause is the click router, not the loot table: `Combat.pick()` returned the hero's own torso whenever he stood nearer along the ray than the corpse. Proven by per-pixel read-back (`tools/r3pick_inside.cjs`), which is also why the harnesses now record the pick at press time instead of trusting the aim. |
+| **B** | *Kobold Camp Cleanup* is gated behind a level the player cannot reach, so the chain walls | **Refuted by measurement, on both arms.** `quest_gate_before.json` (main `9c9f845`) and `quest_gate_after.json` (lane `1858597`) print the identical verdict: turn-in at level 1, `Kobold Camp Cleanup` `available` immediately, accepted with real clicks. `meetsGate` already applies Classic's `questLevel − 1`. The premise came with an assignment (Defias quests `requiresLevel 4/5 → 1/2`) that was also measured, refuted, and retracted by the Director; what this lane ships instead of that change is the level ladder as an instrument (§4). |
+| **C** | The mine is unwalkable and unlit | Walk is fine and was already traced; the real defect was a sky slit at the mine mouth (fixed in the merged mine delta, `c027c07`) and a light cost paid everywhere including poses with no mine in them (§5). |
+
+## 2. Artifact index
+
+| File | Proves | Artifact under test | Host load | Status |
+|---|---|---|---|---|
+| `corpse_clicks_before_fair.json` | the pre-fix click sweep on the same harness as the after-arm | `index-Dhqc5WkB.js` / `9c9f845` | 42.8 / 50.4 / 69.5 | measured |
+| `corpse_clicks_after.json` | the post-fix click sweep | `index-IdBvV_YL.js` / `1858597` | 40.1 / 46.7 / 59.8 | measured |
+| `corpse_clicks_before_main.json` | first pre-fix attempt, before the fair-setup rework | main | — | dated, superseded by `_before_fair` |
+| `archive_{before_fair,after}_54f8c2e.json` | the same sweeps one commit earlier | `54f8c2e` | — | dated, kept for the delta |
+| `quest_gate_before.json` / `quest_gate_after.json` | the B premise, both arms | `9c9f845` / `1858597` | — | measured, identical verdicts |
+| `mine/walk_{before,after,after_merged}.json` + 3 `.mp4` (< 1.7 MB each) | C: traced walk, mouth geometry, 9/9 assertions | see file | 37 | measured |
+| `fps_ab5/census_{A,B}_r{1,2}.json` | the mechanism: which lights are VISIBLE per pose, at fixed pixels | `54f8c2e` / `1858597` | per row | measured |
+| `fps_ab5/crossing_{A_pre_gate,B_gated}.json` | the gate's one-time recompile hitch while actually walking | `54f8c2e` / `1858597` | 42.3 / 36.8 | measured |
+| `e_probe_merged_tip.json` / `e_probe_delayed.json` | the shipped smoke's E-check FAIL is the hero dying, not the loot path | `1858597` | 25–33 | measured |
+| `empty_loot_{before,after}.json` | the full answer table for pressing E at a corpse | `1858597` / `d0ce5c4` | — | **PENDING** (queued) |
+| `fps_ab6/census_{before,after}.json` | the candle gate: visible lights + camp churn flips/s | `1858597` / `e638cd8` | — | **PENDING** (queued) |
+| `candle_percept/{manifest,rmse}_{before,after}.json` | whether 46 m is the perceptibility number or is wrong | `1858597` / `e638cd8` | — | **PENDING** (queued) |
+| `corpse_clicks_main_merged.json` | the trio/brackets prophecy on merged bytes | `faf182a` | — | **PENDING** (queued) |
+| `fps_ab3/` | — | — | — | **DEAD**, all six rows, see §6 |
+| `fps_ab/` | an earlier two-arm frame pair | `58cec99`-era | 82–101 | **DATED**, see §6 |
+
+## 3. A — the corpse click
+
+**Root cause.** The pick pool returned the nearest candidate along the ray, and the hero's own torso
+was a candidate nearer than any corpse he was standing next to. So the click that looked dead was
+bandaging him. Fixed with a depth-ordered candidate pool, `self` demoted to a last resort, a generous
+corpse pick volume visible to the ray at 24 m, reach applied to the pick *result*, a glimmer tell on
+loitable corpses, and every press answered: `…is empty.` / `You are too far away.` /
+`That corpse is gone.` `E` loots `corpseFocus` the way Classic does. `LOOT_REACH` is 4.6 m
+(Classic's 5 yards) — it moved 3.6 → 4.2 → 4.6 because the pre-fix build opened a corpse at 4.5 m with
+no message at all (the click path had no reach test), so shipping 4.2 would have been a regression
+with better manners. The 5-yard number is canon recall, not a quoted line: there is no `[V]` cite for
+it in this repo.
+
+**The pair, same harness, two artifacts.** Presses are classified by what the screen did, not by what
+the tool hoped:
+
+| | pre-fix `9c9f845` | post-fix `1858597` |
+|---|---|---|
+| scored presses | 40 | 45 |
+| opened | 8 | 25 |
+| answered (attacked / spoke) | 11 — of which **8 bandaged the hero**, i.e. the bug itself | 3 — all attacks on a live packmate, **0 bandages** |
+| silent | 7 | 5 |
+| refused (void) | 14 (all: hero dead) | 12 (11 hero dead, 1 pointer on HUD) |
+| **open phase** (the ticket's first-click bar) | 2/16 opens, 5 silent, 8 self-bandages, 12.5 % first-attempt | **11/16 opens, 0 silent, 0 self-bandages**, 3 answered attacks, 68.8 % first-attempt |
+
+The number that closes the ticket is the last row: on the fixed build the open phase contains **no
+silent press at all**, and the press that used to heal the hero instead attacks something or says a
+sentence.
+
+**The 5 remaining silences, each with its read-back.** All five are `pick == null` (or `self` after
+the hero moved) at the silent frame — nothing was under the cursor when the button went down — and the
+corrective loop then reports the id it had been aiming at as `{"type":"mob", "dist":20.93}`. A mob
+record in this game is a **respawn slot**: killing it produces the corpse you see, and the timer
+revives the body somewhere else. Between the projection and the press the body left, so the press hit
+empty ground and the attempt measured a timer.
+
+| row | id | dist at press | pick at silent frame |
+|---|---|---|---|
+| `outrange-6.5m` | kobold_laborer_23 | 6.50 | null |
+| `inrange-4.5m` | kobold_laborer_23 | 6.54 (drifted) | self / player |
+| `bracket-4.5m` | kobold_worker_20 | 4.50 | null |
+| `bracket-5m` | kobold_worker_20 | 5.00 | null |
+| `empty-corpse` | kobold_vermin_2 | 2.90 | null |
+
+That is why `r3loot_clicks.cjs` now refuses rather than presses: before the button goes down it calms
+the camp (unless the phase deliberately wants a fight) and re-asserts that the thing aimed at is still
+`!alive && !vanished && unmoved`, with the hero alive. If not, the row is a named `voidReason`:
+`respawned` / `vanished` / `corpse-moved` / `hero-died-mid-press`. Consequence to expect when reading
+the queued re-run: the void count grows and the open-phase denominator shrinks, because refusal is now
+honest at the far poses. The QA fleet adopted this as rule 18's second refusal class (entities), so it
+is a repo rule and not just this sweep's habit.
+
+**The 5-yard line, bracketed.** `bracket-4.4m` opened 2/2 as prophesied. `bracket-4.7m`'s single
+attempt opened — correctly, because the hero had moved to 1.97 m, and the bracket's *intended*
+distance is not the measured one. `4.5` and `5.0` produced the two `pick == null` rows above. So the
+line itself is not yet demonstrated by the sweep, and this lane does not claim it is: the claim lives
+in `empty_loot_{before,after}.json` (PENDING), which tests out-of-reach in all three corpse states
+with a living hero and a calmed camp and expects `You are too far away.` on every path. If those rows
+show a window where words belong, the too-far path is broken and §3 gets rewritten.
+
+## 4. B — the quest gate, and the ladder
+
+Both arms agree, so there is nothing to fix and the honest deliverable is the refutation plus the
+instrument that produced it. `tools/r3quest_gate.cjs` walks a fresh level-1 character with real
+clicks (dialogue → turn-in → offer → accept), reads status only through the game's own
+`__WOW_DEBUG__.state()`, and refuses to score a step whose click produced nothing. Verdict on both
+artifacts: `levelAtTurnIn 1`, `koboldStatusRightAfterTurnIn "available"`, `acceptedWithRealClicks
+true`, and `Investigate Echo Ridge` gated at level 3 — which is the *correct* Classic gate, and the
+reason the "grind wall" premise does not survive contact with the game.
+
+`tools/r3quest_ladder.cjs` is the thing I built instead of the refuted level edit: it asks
+`QuestSystem` one quest at a time, with the others forced `done` through the system's own state map,
+and reports the level at which each becomes available. Re-running as `quest_ladder` (PENDING) after
+two instrument failures of mine — a temporal-dead-zone crash, and a poll whose `.catch` protected
+`.text()` and not the `fetch()` it was supposed to survive.
+
+## 5. C — the mine, and the light cost the ticket never named
+
+**Walk.** `mine/walk_after_merged.json`: traced from the mouth into the laborer chamber
+(`reachedChamber: true`, 27 samples over 7.74 s), `walkableTrueFrac 1`, `stuckWindows2s: []`,
+`totalStalledSeconds 0`, `maxYJump 0.87` at t=2.2 s (a step, not a wall), 0 console errors, 0 failed
+requests, 9/9 assertions PASS, 1.24 MB video. The sky slit at the mine mouth is closed by the merged
+mine delta (`c027c07`, drift-bay wall overlap) and rides this branch.
+
+**The gate.** Four PointLights in the mine footprint were being compiled at every pose in the game,
+including the Abbey, which is the pose every fps row here is scored at. They are now a single
+registered set flipped by `Ctx.gateLights()` from `World.update`, outside the `lowFx` branch, using
+the repo's own footprint idiom (CampGlow hides its campfire pools past 46 m, the falls foam past
+60 m). One set flips once, so the recompile hitch is single.
+
+**Mechanism, measured at fixed pixels** (`fps_ab5`, both arms at 0.279 Mpix, identical 415 draw calls
+at the Abbey, 137,966–137,972 triangles):
+
+| row | artifact | lanterns visible at the Abbey | point lights visible | chamber lanterns | Abbey median | load |
+|---|---|---|---|---|---|---|
+| `census_A_r1` | `54f8c2e` (pre-gate) | **4** | 8 of 8 | 4 | 200.0 ms | 93.98 |
+| `census_A_r2` | `54f8c2e` | **4** | 8 of 8 | 4 | 150.0 ms | 65.55 |
+| `census_B_r1` | `1858597` (gated) | **0** | 4 of 8 | 4 | 116.6 ms | 73.39 |
+| `census_B_r2` | `1858597` | **0** | 4 of 8 | 4 | 100.0 ms | 63.49 |
+
+Three things are worth reading off that table and three are not. **Are**: the gate removes exactly four
+visible lights at the Abbey and none in the chamber; draw calls and triangles are identical, so
+geometry is excluded as the mechanism by measurement rather than by argument; and the census counted
+three kobold candle-pool lights visible at *every* pose on *both* arms plus one gold `0xffd100` point
+light sitting at intensity 0 and permanently registered visible (that phantom belongs to
+`src/vfx/internal/LevelUpFx.ts:141` and the Director routed it to the vfx owner — this lane does not
+touch it). **Are not**: these medians are not a magnitude. The pre-gate arm's own host load fell from
+94 to 66 between its two reps while its median moved 50 ms, which is larger than most of the
+A-to-B gap. The magnitude in §5's conclusion comes from the QA fleet's sha-matched, equal-pixel,
+interleaved locked rows, and this lane's contribution to the joint sentence is the mechanism.
+
+**The hitch, priced while walking** (`fps_ab5/crossing_*`, 0.279 Mpix both arms): pre-gate leg
+median 100 ms, max 183.4 ms; gated leg median 66.7 ms, max 133.3 ms, lanterns going 0 → 4 across the
+boundary; **zero frames over 500 ms and zero over 1000 ms on either arm**. The QA fleet's locked
+instrument, on a different box-load regime, measured the same event as +516 ms entering and +717 ms
+leaving, one time per boundary, with the flip at 32.9 m in / 35.5 m out against the shipped 34.4 m.
+Two instruments, same shape, and my sampler's honest limit is that its noise floor is above the
+event, so it can say "no multi-second stall while walking" and cannot say "+516".
+
+**The claim, at its limit.** *The gate removes a measured +150 ms/frame cost at equal pixels —
+mechanism the census (4 → 0 visible lanterns at identical draws), magnitude the equal-pixel
+arithmetic (parity with main, 0.0 ms).* What that sentence is **not** allowed to grow into: parity at
+the Abbey is what was measured. Standing inside the mine footprint, the chamber is four lit lanterns on
+both arms, and four lit lanterns cost what four lit lanterns cost. That is the right design and it is
+also the boundary of the claim.
+
+## 6. The fps honesty ledger
+
+Things in this folder that do not mean what a reader might assume. Naming them is the deliverable.
+
+* **`fps_ab3/` — all six rows dead.** `A_r1…C_r2` end in `Target page, context or browser has been
+  closed` / `net::ERR_CONNECTION_REFUSED`. Partly collateral of an orphan-port sweep, not a measurement
+  of anything. No number from these files is quoted anywhere in this lane, and they are kept so nobody
+  re-runs the same pose and thinks the folder was empty.
+* **`fps_ab/` — dated, not re-scored.** main 6.6 / 5.1 / 2.9 % vs lane 5.2 / 3.7 / 14.3 % slow frames
+  at load 82–101, taken at `58cec99`. The lane's 14.3 % is an artifact of that moment's host load and
+  that commit; it is quoted with its date and load or not at all.
+* **Census medians are not magnitudes** (§5) and this lane refused them twice: once at load 94 → 65,
+  once at 73 → 56, both while the numbers were convenient.
+* **`walk_*.json` abbey rows have inverted labels.** `tools/r3mine_walk.cjs` forced
+  `o.visible = !y` on the four lanterns but named the rows `mineLightsOn` / `mineLightsOff`, so the
+  row called "On" is the lights *hidden* and the row called "Off" is the lights *forced visible*. The
+  numbers are right, the words were backwards. Read `walk_after_merged.json`'s abbey block as:
+  hidden 10.82 fps, visible 9.74 fps, hidden-again 9.91 fps at 525 calls / 163,870 triangles / scale 1
+  — a spread (−0.91 between two identical states) at least as large as the difference, which is why
+  this pose prices nothing about the gate. The tool is renamed (`lightsHidden` / `lightsVisible` /
+  `lightsHiddenAgain`, plus a `labelNote` in the JSON) and the old files are kept as measured. Nothing
+  in the gate decision used these rows: the verdict rests on the census and the fleet's arithmetic.
+* **Different instruments are not comparable.** The gated walk's 10.82 fps at load 37 and the fleet's
+  6.6 % slow frames at load 82–101 are different tiers, scales, and boxes. They are reported side by
+  side as agreement in direction only, never averaged.
+
+## 7. Bugs found by running the instrument, not by reading it
+
+Five in one night, which is the argument for the instruments existing.
+
+1. `r3quest_gate.cjs` — `let results_loadAtStart` declared below its first use: a temporal-dead-zone
+   crash on the tool's first real run.
+2. `r3quest_ladder.cjs` — `await (await fetch(URL)).text().catch(() => '')` protects `.text()` and not
+   the `await` of `fetch` itself, so the first poll against a booting server threw the loop's one
+   error and killed the ladder.
+3. `r3mine_walk.cjs` — the inverted light-row labels above.
+4. `r3loot_clicks.cjs` — pressed corpses that had already left their respawn slot, scoring a timer as
+   a silent drop (§3). Also: its summary line once reported a phase under the wrong label.
+5. `r3empty_loot.cjs` and `r3e_probe.cjs` — an argv parser that turned a bare `--flag` into `true` and
+   then handed that boolean to `path.resolve`.
+
+And one in the game, found by reading my own guard for the third time rather than by running anything:
+`openLoot`'s `if (m.looted || (copper <= 0 && drops.length === 0))` collapses "you already looted
+this" with "you have not opened this yet", which makes `Loot.ts`'s own `'Empty.'` frame unreachable by
+construction. Fixed on `d0ce5c4`. Scope stated small on purpose: **with today's drop tables this state
+cannot occur in play** — all 7 mob defs that roll copper roll at least 4 (Kobold Vermin `[4,6]` up to
+Garrick Padfoot `[90,145]`), the eighth entry is `PET_STATS` (the Hunter Pet, not a looted corpse),
+and `m.copper = 0` outside a respawn re-roll appears only inside `markLooted`, which sets
+`looted = true` in the same breath. So behaviour is provably identical on every reachable state — a
+looted body takes the same branch, an unlooted body with copper fell through both old guards to the
+same window code — and what changes is the unreachable-by-construction state plus the reach test being
+written once instead of once per branch.
+
+## 8. The shipped smoke's `E on a corpse opens the loot window`, measured both ways
+
+`tools/gameplay_smoke.cjs` prints FAIL for that check on this tip. It is a false failure and it is
+measured, not argued: `tools/r3e_probe.cjs` kills a mob, stands at the smoke's own 1.6 m / 1.6 m
+offset (2.26 m, deep inside the 4.6 m line, nearest harvest crate 180+ m away, hero alive) and presses
+`e`. Three presses, three windows, correct titles, 1–3 tiles (`e_probe_merged_tip.json`). Give it the
+smoke's own spacing with `--delay 12000`, because the suite lets screenshots and other checks sit
+between the kill and the press: three presses, three failures, every one with `deadHero: true` and
+`"You have died."` as the newest chat line while the corpse sits unlooted at 2.26 m
+(`e_probe_delayed.json`). A dead hero cannot loot, in Classic or here. The suite is scoring a
+respawn-and-die sequence as a loot defect. The recommended patch is the entity refusal from §3 applied
+to the suite's own press — re-assert the hero is alive, release spirit and retry, refuse rather than
+score — and it is deliberately not applied here, because `gameplay_smoke.cjs` is not this lane's file
+mid-wave and the QA fleet runs a byte-identical copy of it as an experiment whose value depends on
+that.
+
+Also measured in the same run: `game still running smoothly` FAILs at 10 fps on SwiftShader under a
+load-26 host, which is this renderer's baseline and not this lane's delta.
+
+## 9. Post-merge commitments
+
+* **Candle pool** (`src/entities/Enemy.ts:78`): three PointLights reassigned every 500 ms to the three
+  living candle-holders nearest the hero, with no ceiling on "nearest" — so the Abbey pose was
+  compiling three flames for kobolds 90 m away and off camera. Gate: a holder past 46 m (CampGlow's
+  own number) gets no compiled light. Distance, not a frustum test, deliberately: the block runs every
+  500 ms and a frustum test would flip a light every time a player orbits with a kobold near the frame
+  edge — a gate that ships a strobe to save milliseconds is the failure mode being avoided. Churn is
+  measured (visible-state flips and holder swaps per second over 8 s in a camp, holder identity read
+  off the object each light is parented to, so a swap counts even when the count stands still) and the
+  radius is measured (perceptibility RMSE at 8/20/30/40/46/60 m with the light held on/off per frame).
+  **If the curve says a candle still reads at 60 m, the radius moves or the claim narrows — a borrowed
+  number is not defended.** Pre-approved fallbacks if the churn strobes: one-frame hysteresis, or one
+  light per camp. Strobing is not shippable. Rows: PENDING.
+* **`LevelUpFx.ts:141`** gold light at intensity 0, permanently registered visible: found by this
+  lane's census, routed by the Director to the vfx owner. Not touched here.
+* **Bounty-chain smoke row after the shack swap** moves `OBJECTIVE_POINTS.garrick` on main: owed by
+  this lane, one row, after merge.
+
+## 10. Re-run commands
+
+Every artifact above is falsifiable with a copy-pasteable line. `<sha>` is the artifact you believe
+the file was measured on; the tool aborts rather than measure a lie.
+
+```bash
+LANE=/root/orca/workspaces/wow-northshire-agentic/fix-loot-quests-mine
+EV=$LANE/playtests/round3/fix-loot-quests-mine
+cd $LANE
+
+# A — the click sweep on the lane's artifact (open-phase bar: raw opens, silentDrops == 0)
+node tools/r3loot_clicks.cjs --label=after --sha=1858597 --attempts=16 --port=4501 --out=$EV
+
+# A — the pre-fix arm, from the pinned pre-fix worktree, same harness file
+cd /tmp/opencode/baseline-9c9f845 && node tools/r3loot_clicks.cjs \
+    --label=before --sha=9c9f845 --attempts=16 --port=4502 --out=$EV
+
+# A — the E answer table (§7): 6 cases, out-of-reach must speak on every path
+node tools/r3empty_loot.cjs --url http://127.0.0.1:4503/ --dist dist --sha 1858597 \
+     --out $EV/empty_loot_before.json
+
+# B — the gate with real clicks, and the level ladder
+node tools/r3quest_gate.cjs --label=after --sha=1858597 --port=4504 --out=$EV
+node tools/r3quest_ladder.cjs --sha=1858597 --port=4505
+
+# C — the walk, the census (which lights are visible per pose), and the crossing hitch
+node tools/r3mine_walk.cjs --tag=after_merged --abbey --video --sha=1858597 --port=4506
+node tools/r3light_census.cjs --url http://127.0.0.1:4507/ --dist dist --sha 1858597 \
+     --out $EV/fps_ab5/census_B_r3.json --label B_r3
+node tools/r3candle_percept.cjs --url http://127.0.0.1:4508/ --dist dist --sha 1858597 \
+     --dir $EV/candle_percept --label before && \
+  python3 tools/r3candle_rmse.py $EV/candle_percept/manifest_before.json
+
+# what the page was actually served, before you believe any of the above
+node tools/r3served_assert.cjs --url http://127.0.0.1:4509/ --dist dist --sha 1858597
+```
+
+Servers are started by the tools themselves (`vite preview` on `--port`); every driver closes its
+browser and its server on every exit path, including the crash paths, via
+`python3 /tmp/opencode/cleanup_ports.py <port>`. Never `pkill -f` a pattern that also appears in the
+invoking shell.

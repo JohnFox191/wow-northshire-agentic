@@ -132,17 +132,29 @@ async function abbeyLightAB(page, tag) {
     return L.map((o) => [+o.position.x.toFixed(1), +o.position.y.toFixed(1), +o.position.z.toFixed(1), +o.intensity.toFixed(2), +o.distance.toFixed(1)]);
   });
   const all = await page.evaluate(() => { let n = 0, pt = 0; window.__game.scene.traverse((o) => { if (o.isLight) { n++; if (o.isPointLight) pt++; } }); return { total: n, point: pt }; });
+  /**
+   * NAMING, and it is a correction not a cosmetic pass. This block used to write rows called
+   * `mineLightsOn` / `mineLightsOff`, but `hide(y)` sets `o.visible = !y`, so the row labelled "On" is
+   * the one where the four mine lantern PointLights are visible=false and the row labelled "Off" is
+   * the one where they are forced visible. Every fps number in those files was right; the words next
+   * to them were backwards, which is exactly the class of defect that lets a reader quote "10.82 fps
+   * with the mine lights on" as evidence that lights are free. The older artifacts are kept (dated,
+   * not erased) and this file now names the state it actually forces. Also note that on a build with
+   * the footprint gate installed this loop OVERRIDES the gate for the duration of the pose, so these
+   * rows price the light loop by force and never the gate.
+   */
   const hide = async (yes) => page.evaluate((y) => { for (const o of window.__mineLights) o.visible = !y; }, yes);
-  const out = { tag, mineLights, lightsInScene: all, renderScale: await page.evaluate(() => window.__game.renderer.getPixelRatio()) };
-  for (const [name, on] of [['mineLightsOn', true], ['mineLightsOff', false], ['mineLightsOnAgain', true]]) {
-    await hide(on); await sleep(2500);
+  const out = { tag, mineLights, lightsInScene: all, renderScale: await page.evaluate(() => window.__game.renderer.getPixelRatio()),
+    labelNote: 'rows are named for the state forced on the 4 mine lantern PointLights: lightsHidden = visible:false, lightsVisible = forced visible (this overrides the footprint gate for the pose). The pre-rename keys mineLightsOn/mineLightsOff meant the OPPOSITE of their names.' };
+  for (const [name, hidden] of [['lightsHidden', true], ['lightsVisible', false], ['lightsHiddenAgain', true]]) {
+    await hide(hidden); await sleep(2500);
     await fpsWindowOpen(page); await sleep(12000);
     out[name] = await fpsWindowClose(page);
     log(`abbey[${tag}] ${name}: ${out[name].fps} fps (${out[name].frames} frames / ${out[name].seconds}s, slow ${out[name].slowPct}%), calls=${out[name].drawCalls}, tris=${out[name].frameTris}`);
   }
   await hide(false);
-  out.deltaOnMinusOffFps = +(out.mineLightsOn.fps - out.mineLightsOff.fps).toFixed(2);
-  out.noiseAgainMinusOnFps = +(out.mineLightsOnAgain.fps - out.mineLightsOn.fps).toFixed(2);
+  out.deltaVisibleMinusHiddenFps = +(out.lightsVisible.fps - out.lightsHidden.fps).toFixed(2);
+  out.noiseHiddenAgainMinusHiddenFps = +(out.lightsHiddenAgain.fps - out.lightsHidden.fps).toFixed(2);
   return out;
 }
 
@@ -272,7 +284,7 @@ async function abbeyLightAB(page, tag) {
     assert('console errors empty', collectors.consoleErrors.length === 0, JSON.stringify(collectors.consoleErrors.slice(0, 3)));
     fs.writeFileSync(OUT, JSON.stringify(T, null, 2));
     log(`wrote ${OUT}`);
-    if (args.abbey) log(`abbey summary: ${JSON.stringify(T.abbey && { on: T.abbey.mineLightsOn && T.abbey.mineLightsOn.fps, off: T.abbey.mineLightsOff && T.abbey.mineLightsOff.fps, again: T.abbey.mineLightsOnAgain && T.abbey.mineLightsOnAgain.fps, calls: T.abbey.mineLightsOn && T.abbey.mineLightsOn.drawCalls, mineLights: T.abbey.mineLights.length })}`);
+    if (args.abbey) log(`abbey summary: ${JSON.stringify(T.abbey && { hidden: T.abbey.lightsHidden && T.abbey.lightsHidden.fps, visible: T.abbey.lightsVisible && T.abbey.lightsVisible.fps, again: T.abbey.lightsHiddenAgain && T.abbey.lightsHiddenAgain.fps, calls: T.abbey.lightsHidden && T.abbey.lightsHidden.drawCalls, mineLights: T.abbey.mineLights.length })}`);
     if (T.video) log(`video: ${T.video.file || ''} ${T.video.human || ''} fps=${T.video.fps} frames=${T.video.frames}`);
     log(`fps: ${JSON.stringify(fps && { median: fps.median, min: fps.min, peak: fps.peak, slowFrames: fps.slowFrames })}`);
     log(`walk: ${JSON.stringify({ ...T.walk, jumpAt: T.walk.jumpAt && T.walk.jumpAt.t })}`);
