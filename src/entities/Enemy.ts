@@ -75,7 +75,7 @@ export class EnemySystem implements System {
    * rather than a second estimate kept somewhere else. Surfaced on the debug snapshot for every QA sweep.
    */
   spawnNudged = 0;
-  /** how many sight-aggro spawns had to be slid apart for spacing (see clearanceFrom) */
+  /** how many spawns had to be slid for spacing -- mob/mob clearance or off a quest interactable */
   spawnSeparated = 0;
   /** how many could NOT be separated legally -- the harness row asserts this is 0 */
   spawnCrowded = 0;
@@ -151,12 +151,25 @@ export class EnemySystem implements System {
    */
   private clearanceFrom(spot: { x: number; z: number }, def: SpawnDef, stats: MobStats): { x: number; z: number } {
     const w = this.game.world;
-    if (!w || def.packId || !(stats.aggro > 0)) return spot;
+    if (!w) return spot;
+    // A mob may not be PARKED on a quest interactable either, and that rule is for every kind: Milly's
+    // harvest crates sit in the same vineyard as the Defias camp, and a thug standing in the apron wins
+    // the hover raycast there (measured with tools/qa/spawn_band_audit.cjs: the tooltip at a crate's own
+    // projected pixel read "Defias Thug Level 4 ... Attacks on sight" instead of "Harvest Crate / Open
+    // Crate"). Note what this does NOT claim: E-harvest is distance-based (Combat.interactNearest asks
+    // nearestCrate(x, z, 3.4)) and quest-gated (Loot.ts:132-138), so a mob cannot block the objective --
+    // the exposure is the tooltip and the click affordance. Placement-time separation reduces the overlap
+    // at spawn and after every respawn; wander drift is a behaviour change this lane will not make while
+    // the Enemy seam is shared with combat-feel (the H-10b precedent), and the probe above is its
+    // acceptance oracle whenever it is made.
+    const crateClear = this.awayFromInteractables(spot);
+    if (def.packId || !(stats.aggro > 0)) return crateClear;
     const required = stats.aggro + ATTACK_RANGE + SPAWN_CLEARANCE_MARGIN;
     const tooClose = (x: number, z: number) => this.mobs.some((m) =>
       m.alive && m.kind === def.kind && !m.def.packId
       && Math.hypot(m.pos.x - x, m.pos.z - z) < required);
-    if (!tooClose(spot.x, spot.z)) return spot;
+    const free = this.awayFromInteractables(spot);
+    if (!tooClose(free.x, free.z)) return free;
     const indoors = w.isIndoors(spot.x, spot.z);
     for (let r = 2; r <= 16; r += 1.5) {
       for (let k = 0; k < 20; k++) {
@@ -170,6 +183,43 @@ export class EnemySystem implements System {
       }
     }
     this.spawnCrowded++;
+    return spot;
+  }
+
+  /**
+   * Slides a spawn off a quest interactable (a harvest crate) if it landed on one. 2.5 m: the shipped
+   * harvest range is 3.4 m, so a mob at 2.5 m or more is no longer the nearest thing to the player's
+   * click, and the crate's own hover pixel is its own.
+   */
+  private awayFromInteractables(spot: { x: number; z: number }): { x: number; z: number } {
+    // LIMIT, stated because an inert guard is worse than none: main.ts constructs EnemySystem (line 55)
+    // BEFORE LootSystem (line 57) and the crate list is built from scene geometry inside LootSystem's own
+    // constructor, so during the BOOT placement pass this sees no crates and returns untouched -- the rule
+    // binds from the first RESPAWN onward. Whether boot placement actually parks anything in an apron is
+    // therefore answered by measurement (tools/qa/spawn_band_audit.cjs samples crate distances at rest,
+    // before the probe moves the player), not by the existence of this code. Making it bind at boot needs
+    // either loot constructed first or the crate table handed to Enemy -- both are a main.ts change, which
+    // is outside this lane's fence, so it is reported rather than done.
+    const crates = (this.game.loot && (this.game.loot as unknown as { crates?: { pos: { x: number; z: number }; taken: boolean }[] }).crates)
+      || (RT.loot && (RT.loot as unknown as { crates?: { pos: { x: number; z: number }; taken: boolean }[] }).crates);
+    if (!crates || !crates.length) return spot;
+    const onOne = (x: number, z: number) => crates.some((c) => !c.taken && Math.hypot(c.pos.x - x, c.pos.z - z) < 2.5);
+    if (!onOne(spot.x, spot.z)) return spot;
+    const w = this.game.world;
+    if (!w) return spot;
+    const indoors = w.isIndoors(spot.x, spot.z);
+    for (let r = 1; r <= 8; r += 1) {
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2 + r * 0.7;
+        const nx = spot.x + Math.cos(a) * r, nz = spot.z + Math.sin(a) * r;
+        if (!w.isWalkable(nx, nz) || w.inRiver(nx, nz)) continue;
+        if (w.isIndoors(nx, nz) !== indoors) continue;
+        if (onOne(nx, nz)) continue;
+        this.spawnSeparated++;
+        return { x: nx, z: nz };
+      }
+    }
+    this.spawnCrowded++;            // same honesty rule as the spacing guard: report what it could not fix
     return spot;
   }
 

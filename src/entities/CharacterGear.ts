@@ -118,7 +118,7 @@ export function equipHuman(rig: Rig, spec: GearSpec): void {
   }
   if (spec.bandanaHood) {
     // datum = the crown line: the mask hangs to -0.13 (over the chin), the hood cowl to +0.37
-    mountGear(root, M('defias_bandana_hood_SABOTAGED_FOR_P1_2b'), { pos: [0, HEAD_Y - 0.06, 0], name: 'gear_bandana' });
+    mountGear(root, M('defias_bandana_hood'), { pos: [0, HEAD_Y - 0.06, 0], name: 'gear_bandana' });
   }
   if (spec.pauldron && rig.armL && rig.armR) {
     // datum is the shoulder joint, which IS the pivot these meshes sit on; the bowl is symmetric

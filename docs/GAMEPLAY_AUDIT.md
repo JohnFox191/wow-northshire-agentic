@@ -1156,6 +1156,49 @@ collapsed into one green light.
 `stats.aggro > 0`, nearest same-kind non-pack neighbour must be `>= aggro + 2.2` m to clear the physics, and
 `>= aggro + 9.2` m to clear the design margin. `mobs[].aggro` is on the snapshot now, so the check needs no
 copy of 9.
+## 11m. The lore lane's two add-ons: the bandana arithmetic, and who really owns a crate's pixel
+
+### 1. Bandana economy — the objective needs **one** respawn cycle, not five
+
+From the shipped table, not an impression: `need: 8` of `loot:red_burlap_bandana` (`quests.ts:110`);
+`defias_thug` rolls `{ item: 'red_burlap_bandana', chance: 1, count: 1 }` (`spawns.ts:141`) and
+`garrick_padfoot` `{ chance: 0.5 }` (`:153`); drops are rolled at spawn (`rollDrops`), so every live thug
+already carries one. Live thugs are **6** (the split camp's five + Garrick's companion) plus Garrick, so the
+first sweep yields 6 guaranteed + 0.5 expected, and the remaining 2 come from the **first respawn wave** —
+`respawn: 30` on every thug SpawnDef, six independent respawn points, so the wait is one ~30 s cycle rather
+than the "~5 respawns" the add-on feared. That is arithmetic on the shipped data and the `respawn` constant;
+I did **not** time the respawn clock live, and the pacing row is the register's to publish. What *was* true
+is the coupling the Director named: before §11l, only one to three thugs were killable per attempt because a
+single pull became a three- to four-mob fight that killed the player, so the objective's cost was measured in
+*deaths and run-ups*, not in respawn waits. Fixing the cluster fixed most of the perceived economy.
+
+### 2. "A thug patrols straight through Milly's crate" — the mob is not patrolling, it is chasing *you*
+
+The claim was routed here as a placement/validation defect. Measured with `tools/qa/spawn_band_audit.cjs`
+(extended with two sections), and the answer splits cleanly:
+
+| | result |
+|---|---|
+| **At rest, before anything moves the player** | nearest mob to any of the 8 crates is **4.62 m** (`crate_8`), the rest 5.7–10.8 m — **no spawn sits in an apron**, so nothing is mis-placed |
+| **After the probe parks the player 2.83 m from a crate** | `defias_thug_35` closes to **1.2–2.8 m**, because it is a `aggro: 9, chase: 4.6` mob walking toward the player — the overlap is *induced by standing at the crate*, which is exactly what harvesting requires |
+| **Who wins the hover raycast at the crate's own projected pixel** | **the mob, in 2 of 4 sampled crates** (`"Defias Thug Level 4 · Attacks on sight"` where the tooltip should read `"Harvest Crate — Milly Osworth's grapes — Open Crate"`) — reproduces the lore lane's report |
+| **Does that block the objective?** | **No.** E-harvest is distance-based and mob-proof: `Combat.interactNearest` asks `nearestCrate(x, z, 3.4)` and crates take priority over corpses and NPCs (`Combat.ts:250-256`). The exposure is the **tooltip and the click affordance**, not the keyboard path |
+| **Is a crate harvestable at all from a legal spot?** | gated by design, and correctly: `Loot.harvestCrate` refuses unless `counterActive('loot:millys_harvest')` (`Loot.ts:132-138`); `gm.accept('millys_harvest')` returns false on a fresh page (it is a Level-4 quest with prerequisites), so the E column is *not judged* rather than judged falsely |
+
+Four of my own premises failed before that answer held, and all four are now checks in the instrument:
+parking at the diagonal `[3,3]` = **4.24 m**, outside the shipped 3.4 m harvest range, which produced a
+confident "E did not harvest" on all four crates; then a **300 ms key hold** at frame gaps of 250–900 ms,
+which is §11k biting the very lane that wrote §11k; then the **quest gate**, which makes a refusal correct
+rather than a defect; then the unverified teleport, which is why the instrument now prints the player's real
+position and distance instead of the one it asked for. Every one of them would have been reported as a game
+bug if I had trusted the first number.
+
+One systemic thing this did surface: `main.ts` constructs `EnemySystem` (:55) **before** `LootSystem` (:57),
+and crates are built from scene geometry inside LootSystem's constructor, so a placement-time rule in Enemy
+cannot see them during the boot pass — `awayFromInteractables` therefore binds **from the first respawn
+onward**, which is stated in the code rather than assumed away. Making it bind at boot is a `main.ts`
+construction-order change, outside this lane's fence, so it is reported for the Director rather than done.
+The measured boot placement is clean anyway (4.62 m minimum), so no hazard is being papered over.
 ## 12. Open, outside this lane
 
 Two rows in this table were **my own mis-specifications**, corrected here rather than left for
