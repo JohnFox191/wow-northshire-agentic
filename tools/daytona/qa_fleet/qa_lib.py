@@ -22,6 +22,20 @@ scenario launch + short polling, name-conflict resolution, teardown sweep,
     file to `/app/scenario.cjs`; a sibling `require()` CANNOT resolve in the sandbox.
     Be self-contained, or stage helpers under `/app/tools/` yourself and require
     those absolute paths. Copy helpers from `qa_fleet/probes.cjs` into your file.
+  * **lane-copy HARDENING: extract-to-scratch-then-copy, never tar into a
+    worktree root** (Director hardening order, 2026-12-06, from the silent-
+    restore investigation): the confirmed restore fits `git archive <ref> --
+    tools/daytona/qa_fleet | tar -x` landing in a FOREIGN worktree root via
+    one mistargeted -C or cwd drift — every seat lawfully runs this idiom
+    (the contract's own copy law), so the fix is mechanical, not accusatory:
+    `git archive ... | tar -x -C /tmp/opencode/pull-<lane>-$$` then `cp` the
+    files you need; if a script pipes with -C, it must FIRST assert
+    `[[ "$DEST" == /tmp/* ]] || exit` (one echo + one test). This lib's own
+    tar verbs are create-only host-side (run_playtest.py:110-132) and its
+    extracts run IN-SANDBOX (/app) — worktree roots are not in the lineage;
+    keep it that way. A worktree root is somebody's LIVE EDITING TREE: untar
+    over it and attribute-preserving entries silently revert in-flight edits
+    — the commit is the witness, but the scratch is the safe landing zone.
   * **the close-out gate list runs as its own steps, in-order, per command**
     (Director routings, 2026-12-06): (1) marker scan; (2) py_compile sweep of
     every .py touched; (3) the Director's content-aware merge_gate on any
