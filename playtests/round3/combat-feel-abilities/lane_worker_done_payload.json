@@ -1,0 +1,45 @@
+{
+  "taskId": "task_a268d6e7541c",
+  "dispatchId": "ctx_911a15c2331b",
+  "lane": "combat-feel-abilities",
+  "outcome": "SHIPPED: three player-visible layers on main at 9c9fc0d (each verified at merge time and again on main); follow-up tick fix delivered as feel-tick-fix @ 6d71db3 awaiting same-wake merge",
+  "srcTipShipped": "9849dc2 (lane src) replayed into main as 9c9fc0d",
+  "followUp": {
+    "branch": "origin/feel-tick-fix",
+    "fix": "870a53d (cherry-pick of the gear child's f075990, clean, no hand resolution)",
+    "evidence": "6d71db3",
+    "artifact": "dist/assets/index-Dg3gF1bG.js",
+    "gate": "two artifacts one variable: main 9c9fc0d draws .bag-slot.gearable in 2 of 8 samples, 870a53d in 8 of 8; tsc 0; boot std 0.134195 errors []; gear acceptance pair reproduces exactly (swing 9->11, equips 0->6, 50 vs 59 HP); smoke 87/91 then 90/91 with different failing rows and every pointer row green in run 2"
+  },
+  "laneArtifact": "dist/assets/index-C3rKbZDl.js",
+  "mainArtifactBuiltByMe": "dist/assets/index-KSe5KmeO.js",
+  "children": {
+    "numbers": "ctx_f4fce28087da / task_0a0a02f56079 succeeded; merged b26b594 + anchor fix d0ded94",
+    "gear": "ctx_629d33a9225c + close-out ctx_436cb50cff1e / task_97a78970b223 succeeded; merged 39ba5c0; addendum + verifier JSONs at ba1ff87; self-caught the tick defect and fixed it",
+    "juice": "ctx_e0b6269c23fd succeeded; merged 9849dc2; rebuilt my merge tree and reproduced index-C3rKbZDl.js byte-for-byte"
+  },
+  "claims": [
+    "git grep -l combatText origin/main -- src/ | wc -l  ->  4 (FeelHost 8, GearSystem 2, RibbonTrail 2); ancestry is NOT used because after the breach+revert is-ancestor says YES for a tree that shipped nothing",
+    "cd <worktree at 9c9fc0d> && npx tsc --noEmit -> 0 ; npm run build -> index-KSe5KmeO.js ; cmp served vs dist -> identical ; node tools/boot_check.cjs <url> -> ready=true std 0.13419 errors []",
+    "node playtests/round3/combat-feel-abilities/driver.cjs <lane> <main> <dir> ->  ?text=off numbers 0; taken 46 px, heal 64 px from the hero head projection; in-viewport; layersDown []",
+    "node playtests/round3/combat-feel-abilities/driver_gm_seam.cjs <before> <after> <dir> ->  before ee5dd72 numbers 0/events 1; after ba65e55 numbers 1/events 1 (no double-fire)",
+    "node playtests/round3/combat-feel-abilities/driver_gear_accept.cjs <url> <dir> ->  ?gear=off swing-min20 9 / equips 0 / hp 50 after 10x5 / no __gear; default 11 / 6 / 59 / __gear true (12 armour: 50*(1-12/72)=41.7 vs measured 41)",
+    "node playtests/round3/combat-feel-abilities/driver_juice_accept.cjs <url> <dir> ->  default telegraphs 3 / impacts 3 / trail peak 6 / punches 3; ?juice=off all zero, juiceOn false; popups 6 both arms",
+    "node playtests/round3/combat-feel-abilities/driver_flag_matrix.cjs <url> ->  5 arms boot and play, punchMaxDeg 2.0 every arm, layersDown [], 0 errors, juiceOn false ONLY where ?juice=off is named",
+    "node playtests/round3/combat-feel-abilities/driver_crit_beat.cjs <url> ->  crits 1, punches 1 (non-crit 0), popups 2, crit glyph rgb(255, 209, 0); hitStops 0 by design (long-frame refusal)",
+    "node playtests/round3/combat-feel-abilities/driver_merge_tree_accept.cjs <url> ->  bandage at 100/100 prints NOTHING; at 40/100 +36 HP and prints +36 rgb(91,224,122); identical on lane head, merge tree fcaf40b, main 9c9fc0d",
+    "node playtests/round3/combat-feel-abilities/driver_tick_coverage.cjs <url> ->  main 9c9fc0d: 0 6 0 0 0 0 0 0 (2/8 lit); feel-tick-fix 870a53d: 6 6 6 6 6 6 6 6 (8/8 lit)",
+    "node tools/gameplay_smoke.cjs <url> ->  lane head 87/87 twice and 84/87 once; merge tree 88/91 at load 105; tick-fix 87/91 then 90/91; 0 console errors in every run; bad runs always show E-on-corpse PASSing while the click rows fail"
+  ],
+  "disclosedDefects": [
+    "gearable tick flicker shipped in 9c9fc0d (2/8 samples lit) — fix delivered on feel-tick-fix, not yet on main",
+    "hitstop has no measured evidence on this host (Game.requestHitStop refuses on long frames)",
+    "corpse-click + tooltip pointer rows are flaky on every artifact including the merge tree and main-shaped trees; 9b07896 absent from main; E-path always passes"
+  ],
+  "instrumentConfessionsFiledInLaneReadme": [
+    "a settle test that ignored camYaw produced a false 'number stuck at the screen edge' (fleet rule 18)",
+    "a URL built with two '?' made five A/B arms silently run the on-code (fleet rule 20)",
+    "a leftover 12 s bandage cooldown fakes a 'heal number missing' P1",
+    "a 2-frame sample window fakes punches 0 on BOTH arms, so only the control arm saves it"
+  ]
+}
