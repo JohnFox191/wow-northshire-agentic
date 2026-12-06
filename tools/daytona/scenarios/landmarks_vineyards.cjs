@@ -20,10 +20,11 @@
 //       evidence: perf_adaptive idle 4.3/4.6 fps, perf_locked 4.1-4.3, perf_native 1.6-1.7
 //       — playtests/round2/analysis/headline_numbers.json), so the absolute number is
 //       reported as NOT-MET-with-reasons and the claim actually tested is the RATIO.
-//   (D) REAL GAMEPLAY — `node /app/tools/gameplay_smoke.cjs <URL>` run for real, after
-//       this scenario's browser is closed. It hard-requires playwright-core at an absolute
-//       host path, so the sandbox gets a symlink into /app/node_modules first; if that is
-//       not creatable the run is reported NOT-RUNNABLE rather than as a game failure.
+//   (D) REAL GAMEPLAY — `node /app/tools/gameplay_smoke.cjs <URL>` is run for real, but in
+//       ITS OWN sandbox run (tools/daytona/scenarios/landmarks_vineyards_smoke.cjs), because
+//       run_playtest.py caps any scenario exec at 240 s and the smoke does not fit inside that
+//       next to this work. This driver therefore reports the smoke as NOT MEASURED HERE — it
+//       never infers or imputes a smoke result.
 //   (E) THE BARN THE PRESS SITS BESIDE — Vineyard.ts prints the site its runtime solver
 //       picked ("[vineyard] ... barn @x,z"); that console line is captured from the live page
 //       so the barn= clearances in Vineyards.ts are checked against the shipped build, not
@@ -54,6 +55,7 @@ const BASE = URL_.split('?')[0];
 const q = (extra) => BASE + '?nosave=1&' + extra;
 
 const FAMILY = 'landmark-vineyards';
+const FPS_WINDOW_MS = Number(process.env.FPS_WINDOW_MS || 15000);   // spec: 15 s of counted frames
 const PACK = 'landmarkPacks';
 const ROWS_SHIPPED = 10;
 
@@ -261,7 +263,7 @@ const ROUND2_BASELINE = { perf_adaptive_idle: [4.3, 4.6], perf_locked: [4.1, 4.3
     const pose = async (s, settle) => {
       await page.evaluate((a) => { window.__WOW_DEBUG__.teleport(a[0], a[1], { face: [a[2], a[3]] }); window.__WOW_DEBUG__.aimAt(a[2], a[3]); },
         [s.at[0], s.at[1], s.aim[0], s.aim[1]]);
-      return frames(settle || 8);
+      return frames(settle || 5);
     };
     const shoot = async (file) => { await page.screenshot({ path: path.join(OUT, file), type: 'jpeg', quality: 92 }); return file; };
 
@@ -298,35 +300,32 @@ const ROUND2_BASELINE = { perf_adaptive_idle: [4.3, 4.6], perf_locked: [4.1, 4.3
         family: await page.evaluate((n) => window.__groupStats(n), FAMILY),
         in_frame: inf, pixels: grayStats(path.join(OUT, shot)) };
     }
-    // what a player on THIS gpu actually gets: the governor's own tier at the default URL
-    await page.goto(q(''), { waitUntil: 'networkidle', timeout: 90000 });
-    for (let i = 0; i < 8; i++) {
-      const ph = await page.evaluate(() => { const s = window.__st(); return s && s.phase; }).catch(() => null);
-      if (ph === 'play') break;
-      try { await page.locator('#boot-card .boot-go').first().click({ timeout: 4000 }); } catch (e) { try { await page.mouse.click(640, 360); } catch (e2) {} }
-      await page.waitForTimeout(500);
-    }
-    await frames(6);
-    const defaultTierRead = { url: q(''), quality: await page.evaluate(() => window.__quality()),
-      family: await page.evaluate((n) => window.__groupStats(n), FAMILY) };
+    // what a player on THIS gpu actually gets: the governor's tier at the abbey pose under
+    // the DEFAULT url, read from the abbey A/B pass below (a dedicated boot here cost a whole
+    // page load and the driver has a 240 s exec cap to live inside).
+    const defaultTierRead = 'read at the abbey pose: see abbey_fps.without_pack_land_seam.quality and the tier=low reads';
 
     // ── PASS 2: the pack OUT (?noland=1), same poses, plus the noise floor ──
     const phaseBefore = await boot(q('tier=full&noland=1'));
     await frames(6);
     const famBefore = await page.evaluate((n) => window.__groupStats(n), FAMILY);
     const before = {};
+    const NOISE = new Set(['vineyards_field', 'garrick_shack', 'raid_camp']);   // 3 of 4: the cap is 240 s
     for (const s of SIGHTS) {
       const f = await pose(s);
       const shotA = s.key + '_before.jpg';
       await shoot(shotA);
-      await frames(6);                                       // same page, same pose, later frames
-      const shotB = s.key + '_before_repeat.jpg';
-      await shoot(shotB);
+      let shotB = null;
+      if (NOISE.has(s.key)) {                                // same page, same pose, later frames
+        await frames(4);
+        shotB = s.key + '_before_repeat.jpg';
+        await shoot(shotB);
+      }
       const full = diffFull(path.join(OUT, s.key + '_after.jpg'), path.join(OUT, shotA));
-      const noiseFull = diffFull(path.join(OUT, shotA), path.join(OUT, shotB));
+      const noiseFull = shotB ? diffFull(path.join(OUT, shotA), path.join(OUT, shotB)) : 'NO REPEAT (noise floor not shot at this sightline)';
       const box = boxes[s.key];
       const crop = box ? diffCrop(path.join(OUT, s.key + '_after.jpg'), path.join(OUT, shotA), box, s.key) : 'NO CROP (no landmark projected into frame)';
-      const noiseCrop = box ? diffCrop(path.join(OUT, shotA), path.join(OUT, shotB), box, s.key + '_n') : 'NO CROP';
+      const noiseCrop = box && shotB ? diffCrop(path.join(OUT, shotA), path.join(OUT, shotB), box, s.key + '_n') : 'NO CROP/NO REPEAT';
       before[s.key] = { pose: s, frames_settled: f.got, shot: shotA, repeat_shot: shotB,
         family: await page.evaluate((n) => window.__groupStats(n), FAMILY),
         pixels: grayStats(path.join(OUT, shotA)),
@@ -339,7 +338,7 @@ const ROUND2_BASELINE = { perf_adaptive_idle: [4.3, 4.6], perf_locked: [4.1, 4.3
       const ph = await boot(url);
       await pose({ at: [0, 22], aim: [0, -2] }, 10);
       await page.evaluate(() => { window.__rDeltas.length = 0; });
-      const win = await frames(100000, 15000);
+      const win = await frames(100000, FPS_WINDOW_MS);
       const deltas = await page.evaluate(() => window.__deltas(4000));
       return { url, phase: ph, window_ms: win.ms, counted_frames: win.got,
         fps: win.ms > 0 ? Math.round((win.got / (win.ms / 1000)) * 100) / 100 : null,
@@ -350,7 +349,7 @@ const ROUND2_BASELINE = { perf_adaptive_idle: [4.3, 4.6], perf_locked: [4.1, 4.3
     const ratio = (abbeyWith.fps && abbeyWithout.fps) ? Math.round((abbeyWith.fps / abbeyWithout.fps) * 100) / 100 : null;
     const abbey = {
       pose: 'teleport(0,22) aimAt(0,-2) — the perf_auto/perf_native abbey plaza pose',
-      tier_locked: 'low', with_pack: abbeyWith, without_pack_land_seam: abbeyWithout,
+      window_ms_target: FPS_WINDOW_MS, tier_locked: 'low', with_pack: abbeyWith, without_pack_land_seam: abbeyWithout,
       fps_ratio_with_over_without: ratio,
       regression_claim: 'the abbey plaza is off-sight from the vineyards, so the pack must cost nothing here: '
         + 'claimed when fps(with) >= 0.9 x fps(without)',
@@ -371,6 +370,9 @@ const ROUND2_BASELINE = { perf_adaptive_idle: [4.3, 4.6], perf_locked: [4.1, 4.3
       const b = before[s.key];
       const pc = b.prop_crop && b.prop_crop.pack_vs_noland;
       const nc = b.prop_crop && b.prop_crop.same_load_noise;
+      if (!nc || nc.mean_abs_diff == null) return { sight: s.key, crop_pack_mean: pc ? pc.mean_abs_diff : 'NO CROP',
+        crop_noise_mean: 'NO NOISE FLOOR', clearly_visible: false,
+        reason: 'no same-load repeat shot at this sightline (time budget) — reported, never passed' };
       const ok = !!(pc && nc && pc.mean_abs_diff != null && nc.mean_abs_diff != null
         && pc.mean_abs_diff > 1.35 * nc.mean_abs_diff && pc.mean_abs_diff > 0.5
         && pc.pct_pixels_over_20_levels > 1.5 * Math.max(0.01, nc.pct_pixels_over_20_levels));
@@ -413,41 +415,27 @@ const ROUND2_BASELINE = { perf_adaptive_idle: [4.3, 4.6], perf_locked: [4.1, 4.3
     try { await browser.close(); } catch (e) { /* already gone */ }
   }
 
-  // ── PASS 4: real gameplay smoke, in ITS OWN browser, after ours is closed ──
-  const smokeUrl = q('');
-  let smoke;
-  let linkOk = false;
-  try {
-    execSync('mkdir -p /usr/local/lib/node_modules && ln -sfn /app/node_modules/playwright-core /usr/local/lib/node_modules/playwright-core '
-      + '&& node -e "require(\'/usr/local/lib/node_modules/playwright-core\')"', { stdio: 'ignore', timeout: 60000 });
-    linkOk = true;
-  } catch (e) { linkOk = false; }
-  if (linkOk) {
-    try {
-      const out = execSync('node /app/tools/gameplay_smoke.cjs ' + JSON.stringify(smokeUrl) + ' 2>&1',
-        { encoding: 'utf8', timeout: 480000 });
-      smoke = { cmd: 'node /app/tools/gameplay_smoke.cjs ' + smokeUrl, playwright_linkable: true, exit_code: 0, tail: out.slice(-1500) };
-    } catch (e) {
-      smoke = { cmd: 'node /app/tools/gameplay_smoke.cjs ' + smokeUrl, playwright_linkable: true,
-        exit_code: typeof e.status === 'number' ? e.status : null,
-        tail: String((e.stdout || '') + (e.stderr || '') || e.message).slice(-1500) };
-    }
-  } else {
-    smoke = { cmd: 'node /app/tools/gameplay_smoke.cjs ' + smokeUrl, playwright_linkable: false, exit_code: null,
-      note: 'NOT-RUNNABLE in this sandbox: gameplay_smoke.cjs requires playwright-core at the absolute host path '
-        + '/usr/local/lib/node_modules/playwright-core and the symlink into /app/node_modules could not be created. '
-        + 'Reported as not runnable, NOT as a game failure.' };
-  }
+  // ── PASS 4 lives in its OWN sandbox run: landmarks_vineyards_smoke.cjs, driven by a
+  // separate run_playtest.py invocation. Why: run_playtest.py caps a scenario exec at 240 s
+  // (tools/daytona/run_playtest.py:445-446, step_timeout=240) and a full gameplay smoke does
+  // not fit inside that next to the presence/pixel/fps work — my l3-vineyards-2 run learned
+  // this by timing out at scenario: 240.1s. This driver therefore carries NO smoke claim.
+  const smoke = { cmd: 'node /app/tools/gameplay_smoke.cjs <URL>', measured_in: 'a separate Daytona run',
+    script: 'tools/daytona/scenarios/landmarks_vineyards_smoke.cjs',
+    artifact: 'playtests/round3/world-landmarks-forma/vineyards/smoke_run/summary.json',
+    exit_code: null, note: 'not measured by this driver; see the smoke_run artifact, never inferred here' };
 
   const outAll = Object.assign({}, RESULT || {}, {
     scenario: 'landmarks_vineyards', url: URL_, gameplay_smoke: smoke,
     clock_legend: { wall: 'Date.now ms', frames: 'counted rAF frames (no blind sleeps)' },
     duration_s_wall: Math.round((Date.now() - t0) / 100) / 10,
   });
-  outAll.pass = !!(outAll.ok && (smoke.exit_code === 0 || smoke.exit_code === null));
-  outAll.pass_note = 'pass = presence + pixels + abbey ratio + provenance + no boot errors + gameplay smoke did not '
-    + 'fail the build (an unrunnable smoke is surfaced separately and does not pass this line by silence: '
-    + 'smoke_exit ' + String(smoke.exit_code) + ')';
+  outAll.pass = !!outAll.ok;
+  outAll.pass_note = 'THIS file = presence + prop-crop pixels vs a same-load noise floor + abbey with/without ratio + '
+    + 'provenance + zero boot errors. The real-gameplay claim is a SEPARATE artifact '
+    + '(smoke_run/summary.json from landmarks_vineyards_smoke.cjs) and the lane verdict is the '
+    + 'CONJUNCTION of the two; this file deliberately leaves gameplay_smoke_exit null instead '
+    + 'of imputing it.';
   fs.writeFileSync(path.join(OUT, 'telemetry.json'), JSON.stringify(outAll, null, 2));
   const summary = {
     scenario: 'landmarks_vineyards', pass: outAll.pass, pass_note: outAll.pass_note,
@@ -462,7 +450,7 @@ const ROUND2_BASELINE = { perf_adaptive_idle: [4.3, 4.6], perf_locked: [4.1, 4.3
     abbey_fps_ratio: outAll.abbey_fps ? outAll.abbey_fps.fps_ratio_with_over_without : null,
     no_abbey_regression: outAll.abbey_fps ? outAll.abbey_fps.no_abbey_regression : null,
     absolute_fps_gate_met: !!(outAll.abbey_fps && outAll.abbey_fps.absolute_gate.met),
-    gameplay_smoke_exit: smoke.exit_code, gameplay_smoke_playwright_linkable: smoke.playwright_linkable,
+    gameplay_smoke_exit: smoke.exit_code, gameplay_smoke_measured_in: smoke.script,
     provenance: outAll.provenance ? outAll.provenance.served_matches_own_dist : null,
     vineyard_runtime_log: outAll.vineyard_runtime_log && outAll.vineyard_runtime_log.length
       ? outAll.vineyard_runtime_log[0] : 'NOT SEEN (Vineyard.ts logged no [vineyard] line at this SHA)',

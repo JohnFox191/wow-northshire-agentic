@@ -18,7 +18,8 @@ is closed in a `finally` block before the gameplay smoke starts.
 | `row_frame.ts` / `.txt` | the same ten rows measured against `Vineyard.ts`'s ACTUAL trellis segments and fence polylines (and the local a/r that says whether a prop stands inside the fenced block) |
 | `header_audit.ts` / `.txt` | re-derives every number quoted in `Vineyards.ts`'s comments, incl. the `garrick_shack` admissibility scan (hard `Number.isFinite` guard on every metric) |
 | `assets_manifest.txt` | per-asset bytes, drawn/unique triangles, material count, strict-mode status |
-| `superseded_*/` | runs whose coordinates were later corrected — kept, labelled, and never quoted as the verdict |
+| `smoke_run/artifacts/summary.json` | the sibling run: `node tools/gameplay_smoke.cjs` on this build (exit code + its own tri-state tally + `3b_smoke.json`) |
+| `../landmarks_vineyards_smoke.cjs` | the driver for that run (`tools/daytona/scenarios/`) |
 
 Sightlines (poses are `teleport` + `aimAt`, standing in the lane): `vineyards_field`
 (97,57 → 100,67: the two grape arbors, the row-head barrels, the trellis rows they extend),
@@ -72,8 +73,13 @@ wanders 6 m, so that mob can brush the arbor's west end; every other row is ≥ 
 | run | sha it measured | what it proved | status |
 |---|---|---|---|
 | `l3-vineyards-1` | `4389a97` | driver shakedown: presence counted at the governor's stepped-down tier (6 of 10 rows), whole-frame pixel diffs were noise-dominated, and `tools/gameplay_smoke.cjs` cannot `require` playwright-core by absolute host path inside a sandbox. Abbey pose measured 2.58 fps. | superseded, artifacts deleted, lessons in the driver |
-| `l3-vineyards-2` | `f2856af` | the rewritten driver (tier=full presence, prop-crop diffs vs a same-load noise floor, abbey A/B, sandboxed smoke) running against coordinates whose arbors were 27° off the row line | superseded, kept in `superseded_f2856af/` |
-| `l3-vineyards-3` | final sha of this branch | the decisive measurement for this lane | `summary.json` here |
+| `l3-vineyards-2` | `f2856af` | **failed, and the failure is the finding**: it did everything run 1 could not (tier=full presence, prop-crop diffs against a same-load noise floor, abbey A/B) but tried to also run the gameplay smoke inside the same exec and was killed at `scenario: 240.1s` — `run_playtest.py` caps a scenario exec at 240 s (`step_timeout=240`, run_playtest.py:445-446). No artifacts, sandbox torn down. | superseded, no artifacts to keep |
+| `l3-vineyards-3` | final sha of this branch | the visual/geometry verdict: presence + prop-crop pixels + abbey with/without ratio + the runtime `[vineyard] barn @x,z` line | `artifacts/summary.json` |
+| `l3-vineyards-4` | same final sha | the real-gameplay verdict, alone in its sandbox so the whole 240 s cap belongs to `tools/gameplay_smoke.cjs` | `smoke_run/artifacts/summary.json` |
+
+The claim the lane rides on is the **conjunction** of run 3's and run 4's `summary.json`.
+Neither file imputes the other: run 3's driver leaves `gameplay_smoke_exit: null` and points at
+run 4's artifact, and run 4 says nothing about pixels or fps.
 
 Why the abbey fps claim is stated as an A/B and not as a number: the spec asks for ≥ 10 fps at
 the abbey plaza pose (`teleport(0,22)`, `aimAt(0,-2)`) under `?tier=low`. Headless SwiftShader
@@ -107,7 +113,31 @@ source /root/.daytona_env && DAYTONA_API_KEY=$DAYTONA_KEY \
   python3 tools/daytona/run_playtest.py --name l3-vineyards-3 --src . \
   --scenario script --script tools/daytona/scenarios/landmarks_vineyards.cjs \
   --out playtests/round3/world-landmarks-forma/vineyards --budget 25m
+
+source /root/.daytona_env && DAYTONA_API_KEY=$DAYTONA_KEY \
+  python3 tools/daytona/run_playtest.py --name l3-vineyards-4 --src . \
+  --scenario script --script tools/daytona/scenarios/landmarks_vineyards_smoke.cjs \
+  --out playtests/round3/world-landmarks-forma/vineyards/smoke_run --budget 12m
 ```
 
 `run_playtest.py` uploads `git archive HEAD`, so commit before measuring and check
-`provenance.served_matches_own_dist == "VERIFIED"` afterwards.
+`provenance.served_matches_own_dist == "VERIFIED"` afterwards. Keep the two runs SEPARATE: the
+scenario exec cap is 240 s and they do not both fit inside it (that is what killed
+`l3-vineyards-2`).
+
+## Perf discipline applied to the five assets (perf-lane handoff msg_97bdb6d0bb8d)
+
+Checked against the `.forma` sources in `docs/references/forma/src/landmarks/vineyards/`:
+
+- **No inner skins behind opaque shells.** `garrick_shack` is a solid `box() | cut(...)` body,
+  not a hollow shell with lining planks. The only interiors modelled are the two dark plates
+  that CLOSE a hole (`throat` 1.00 x 2.02 m behind the 0.55 m door cut, `window_dark`
+  0.90 x 0.76 m behind the window cut) — leave them out and the player sees through the hut.
+  Both are local patches, not full-frame layers.
+- **One double-wound pane exists and is left as-is, which is what the handoff asked me to do
+  rather than re-cut:** `lantern_glass = box(0.19, 0.19, 0.26)` is a closed 6-face box where
+  1-2 faces would do — 19 cm across, at 2.4 m, beside an emissive flame. ~10 triangles.
+- Family cost at `?tier=full`, ten props: **12,838 drawn triangles** (arbor 2,064 x2, press
+  1,392, barrels 1,040 x5, raid camp 1,306, shack 812), at most 8 materials per asset. The
+  scorecard this lane rides is the `?noland=1` A/B in `artifacts/summary.json` plus the abbey
+  with/without ratio (where a vineyard dressing pack must cost nothing).
