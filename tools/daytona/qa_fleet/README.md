@@ -202,7 +202,13 @@ fixes stay with owners.
     with ancestry right now says YES to a tree that ships nothing. The
     canonical post-revert check names the feature's DEFINING SYMBOL and
     greps the tip (the worker's own method: `__feel`/`combatText` = 0,
-    `loitableCorpses` = 0, `interiorArmLimit` present). Same family as rule
+    `loitableCorpses` = 0, `interiorArmLimit` present) — WITH the level
+    discipline (final-capture worker, measured): a symbol may be DURABLE
+    (survives minification as a string literal, e.g. `__feel` counts 1 in
+    the shipped bundle) or SRC-ONLY (`combatText` counts 0 once minified —
+    the name is stripped) — src-level greps and bundle-level greps need
+    DIFFERENT defining symbols, and quoting the wrong level re-creates the
+    silent false zero this rule exists to prevent. Same family as rule
     14's raw-vs-src counts: topology is not content, and a revert makes the
     divergence SILENT — no conflict, no marker, no error, just a YES that
     ships nothing. The ccaf owner's upgrade (credited): grep the SERVED
