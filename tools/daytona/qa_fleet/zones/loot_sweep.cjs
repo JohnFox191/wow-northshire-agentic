@@ -458,6 +458,10 @@ function jpgStats(file) {
       await page.screenshot({ path: f, type: 'jpeg', quality: 90 });
     } catch (e) { /* best effort */ }
     return { method: 'gm.aggroAll + stand 14x3 counted frames under hits',
+      player_injury_path: 'REAL mob melee only — never gm.damagePlayer (msg_6bbb seam trap: '
+        + 'Runtime.ts:470 calls onPlayerHit directly, the cfa numbers layer hangs off the '
+        + 'combat.playerHit event that only Enemy.ts emits; and gm.setHp rescue prints no '
+        + 'number by design — health.changed, not a heal)',
       damage_taken_delta: (dt0 != null && dt1 != null) ? dt1 - dt0 : null,
       samples: hitSamples, player_death_midprobe: !!playerDeath };
   }
