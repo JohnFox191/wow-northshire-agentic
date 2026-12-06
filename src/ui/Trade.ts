@@ -48,8 +48,14 @@ const CSS = `
  * y=666) and the content grows up from it. Selector is #ui-root #trade-window because the windows
  * are children of #ui-root (Trade.ts:138) and two ids outrank the shared .panel rule. */
 #ui-root #trade-window {
-  z-index: 27; left: 50%; bottom: 120px; top: auto; transform: translateX(-50%);
-  width: 356px; min-width: 0; min-height: 0; max-width: none; max-height: min(62vh, 480px);
+  /* Classic keeps the gossip frame in the middle and opens the merchant/trainer window BESIDE it.
+   * Centred here meant stacked here: the measured panes were (360,261,560×199) under (462,120,356×480),
+   * so the training list buried Llane's portrait and his "Ready for turn-in" button, and neither
+   * window could be read or clicked cleanly. The left column is free — the player frame ends at
+   * y=90, the dialogue starts at x=360, the chat log starts at y≈505 — so the pane lives at x=16
+   * from y≈110 down to y=490, and scrolls inside itself. */
+  z-index: 27; left: 16px; bottom: 230px; top: auto; transform: none;
+  width: 330px; min-width: 0; min-height: 0; max-width: none; max-height: min(54vh, 380px);
   padding: 0; overflow: hidden; display: flex; flex-direction: column;
 }
 #trade-window .trade-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 9px 9px; font-size: 12.5px; }
