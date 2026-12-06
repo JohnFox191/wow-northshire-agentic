@@ -1,0 +1,32 @@
+[
+ {
+  "name": "qa3-3a1f627-lootlane-after",
+  "src": "/tmp/opencode/recbuild/lootlane",
+  "sha": "322ca15",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/lootlane-after",
+  "budget": "40m",
+  "scenario_timeout": 1500,
+  "env": {
+   "REC_BEATS": "loot3,quest,mine",
+   "REC_DRIVER_SHA": "3a1f627",
+   "REC_BOOT_CLASS": "warm",
+   "REC_LABEL": "AFTER legs for \u00a71 B38 (loot tell + 3-click contract), \u00a73 quest gating (lane ships no quest change: verify unchanged), \u00a72 Echo Ridge mine at the LANE TIP 322ca15 (fix-loot-quests-mine: 9f07eb7 walkability + c027c07 drift-bay sky slit + lantern light). 746313f is not an ancestor of this tip, so the earlier mine-after row is an intermediate build."
+  }
+ },
+ {
+  "name": "qa3-3a1f627-lootlane-before",
+  "src": "/tmp/opencode/recbuild/main",
+  "sha": "f658ba7",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/lootlane-before",
+  "budget": "30m",
+  "scenario_timeout": 1200,
+  "env": {
+   "REC_BEATS": "loot3",
+   "REC_DRIVER_SHA": "3a1f627",
+   "REC_BOOT_CLASS": "warm",
+   "REC_LABEL": "BEFORE leg of the \u00a71 pair filmed under the SAME driver rev as its after leg (3a1f627), so the loot-tell field is present on both sides instead of only one: expected seam_present=false, glimmer_count 0 (the tell did not exist)."
+  }
+ }
+]
