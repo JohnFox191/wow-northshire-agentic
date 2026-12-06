@@ -674,6 +674,46 @@ async function main() {
     }
   }
 
+  // ===== phase BRACKET: the edge of the 5-yard line to a quarter metre, on ONE corpse =========
+  // QA's register is where edge-of-line evidence lives, and the reach constant is the one number in
+  // this fix that is a stated design choice rather than a measurement, so the bracket set is the
+  // cheapest thing anyone will pay: press the same body at 4.4, 4.5, 4.7 and 5.0 m and let the game
+  // say what it does at each. LOOT_REACH ships at 4.6 m (Classic's 5 yards), so the expected shape
+  // is window, window, words, words — and the interesting rows are the ones that break the shape.
+  // The stance is set by standing the hero at a measured distance from the corpse and re-projecting,
+  // exactly as the other phases do; a row where collision pushed him elsewhere is recorded with its
+  // measured playerDistAtPress rather than its intended one, and a row where he was killed mid-press
+  // stays VOID with the reason named, which is still a verdict — the third one.
+  const BRACKETS = (argv.bracket || '4.4,4.5,4.7,5.0').split(',').map(Number);
+  const BRACKET_N = Number(argv.bracketCorpses || 2);
+  for (let bi = 0; bi < BRACKET_N; bi++) {
+    const got = await setup(KINDS[(bi + 1) % KINDS.length], bi, BRACKETS[BRACKETS.length - 1]);
+    if (!got.c) continue;
+    const { c } = got;
+    for (const r0 of BRACKETS) {
+      await page.evaluate(([id, d]) => {
+        const g = window.__game;
+        const m = g.enemies.mobs.find((x) => x.id === id);
+        window.__WOW_DEBUG__.teleport(m.pos.x - d, m.pos.z, { face: [m.pos.x, m.pos.z], seat: true });
+        window.__WOW_DEBUG__.aimAt(m.pos.x, m.pos.z);
+      }, [c.id, r0]);
+      await settle();
+      const s = await aim(c.id);
+      if (!s || !s.body.ok) { rejected.push({ id: c.id, kind: c.kind, why: 'bracket-off-screen', intendedD: r0 }); continue; }
+      const row = {
+        phase: `bracket-${r0}m`, intendedDist: r0, id: c.id, name: c.name, kind: c.kind, hadLoot: c.hadLoot,
+        playerDist: s.dist, clickX: Math.round(s.body.x), clickY: Math.round(s.body.y), jitter: [0, 0],
+        trackId: c.id, aim: `same corpse, stood at ${r0} m`,
+        pickBeforePress: await pickAt(Math.round(s.body.x), Math.round(s.body.y)),
+      };
+      await fire(row);
+      rows.push(row);
+      if (row.opened) row.tilesTaken = await collect();
+      log(`  ${verdict(row)} bracket ${r0}m ${c.id} actual d=${row.playerDistAtPress ?? row.playerDist}` +
+        ` router=${JSON.stringify(row.pickBeforePress)}` + (row.chatAfter.length ? ` msg="${row.chatAfter.join(' | ')}"` : ''));
+    }
+  }
+
   // ==== phase SPOILS: already-looted corpse + press-move-release + slow press (all must speak) ==
   const kinds2 = KINDS.slice();
   for (let i = 0; i < 3; i++) {
@@ -807,6 +847,16 @@ async function main() {
       outOfRangeSilent: rows.filter((r) => r.phase === 'outrange-6.5m' && r.silent).length,
       inRangeAttempts: rows.filter((r) => r.phase === 'inrange-4.5m').length,
       inRangeOpens: rows.filter((r) => r.phase === 'inrange-4.5m' && r.opened).length,
+      // every bracket distance collapsed to one line: what the game did, and what it said
+      brackets: BRACKETS.map((d) => {
+        const rs = rows.filter((r) => r.phase === `bracket-${d}m`);
+        return {
+          intendedM: d, attempts: rs.length, opens: rs.filter((r) => r.opened).length,
+          spoken: rs.filter((r) => r.tooFar).length, silent: rs.filter((r) => r.silent).length,
+          voided: rs.filter((r) => r.void).length,
+          actualDist: rs.map((r) => r.playerDistAtPress ?? r.playerDist),
+        };
+      }),
     },
     selfBandageAttempts: rows.filter((r) => r.selfBandage).length,
     setupsRejected: rejected.length, rejectedSetups: rejected,
