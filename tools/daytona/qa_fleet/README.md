@@ -36,6 +36,17 @@ fixes stay with owners.
     `git grep -n "^<<<<<<<\|^>>>>>>>" HEAD` before pushing — a resolve-then-`git add -A`
     once shipped conflict markers inside a committed `preflight.py`, and `tsc`/`vite build`
     is green while `tools/` is broken, so the scan is mandatory.
+ 8. **Shared tooling freezes for a wave.** While a wave's `src` tarballs are being read
+    from `tools/daytona/qa_fleet/`, do not edit or re-sync that directory; sync between
+    waves only. (Found twice: the fps-instrument worker froze deliberately; my own
+    mid-stream resolve shipped markers.)
+ 9. **Stamp which GM seams a row touches.** Presentation can move between consumer and
+    event without the GM seam moving with it (`gm.damagePlayer` draws no `taken` number on
+    the combat lane's architecture because the number now hangs off the `combat.playerHit`
+    event that only `Enemy.ts` emits). A row that asserts on a number should therefore
+    declare its injury path in telemetry — the zones worker's `probe.player_injury_path =
+    "REAL mob melee only, never gm.damagePlayer"` is the model: it converts "no number"
+    from a possible harness artifact into a genuine signal.
 
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
