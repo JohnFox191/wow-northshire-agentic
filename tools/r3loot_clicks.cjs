@@ -164,18 +164,32 @@ async function main() {
   };
 
   /** Kill one live mob through the game's own kill() (same public call gm.killAll makes), stand beside it. */
-  const newCorpse = async (kind, side, standAt = 2.9) => page.evaluate(([kind, side, standAt]) => {
+  // A corpse with a live packmate standing next to it is a DIFFERENT experiment: the packmate is
+  // nearer along the same ray, so it correctly takes the click, and the hero usually dies. That
+  // experiment is the MIDFIGHT phase. The phases that measure a corpse click therefore ask for the
+  // quietest live mob of the kind — the one whose nearest packmate is furthest away — which is a
+  // SELECTION rule over entities the sweep is not measuring, not a poke into any of them.
+  const newCorpse = async (kind, side, standAt = 2.9, quiet = true) => page.evaluate(([kind, side, standAt, quiet]) => {
     const g = window.__game;
-    const m = g.enemies.mobs.find((x) => x.alive && x.kind === kind);
+    const alive = g.enemies.mobs.filter((x) => x.alive);
+    let m = alive.find((x) => x.kind === kind);
+    if (quiet && m) {
+      const crowd = (x) => Math.min(999, ...alive.filter((o) => o.id !== x.id)
+        .map((o) => Math.hypot(o.pos.x - x.pos.x, o.pos.z - x.pos.z)));
+      const cands = alive.filter((x) => x.kind === kind);
+      m = cands.reduce((a, b) => (crowd(b) > crowd(a) ? b : a), cands[0]);
+    }
     if (!m) return { err: 'no live mob of kind ' + kind };
+    const nearestLive = +Math.min(999, ...alive.filter((o) => o.id !== m.id)
+      .map((o) => Math.hypot(o.pos.x - m.pos.x, o.pos.z - m.pos.z))).toFixed(1);
     g.enemies.kill(m, true);
     const cx = m.pos.x, cz = m.pos.z;
     window.__WOW_DEBUG__.teleport(cx + side * standAt, cz, { face: [cx, cz], seat: true });
     window.__WOW_DEBUG__.aimAt(cx, cz);      // like a human finishing an RMB orbit before pressing
     return { id: m.id, name: m.name, kind, x: +cx.toFixed(2), z: +cz.toFixed(2),
       copper: m.copper, drops: m.drops.map((d) => `${d.item}x${d.count}`), hadLoot: m.copper > 0 || m.drops.length > 0,
-      standAt };
-  }, [kind, side, standAt]);
+      standAt, nearestLive };
+  }, [kind, side, standAt, quiet]);
 
   const aim = (id) => page.evaluate((id) => {
     const g = window.__game;
@@ -341,7 +355,7 @@ async function main() {
     return false;
   };
 
-  /** one real pointer press, in the three shapes a player's hand makes */
+  /** one real pointer press, in the shapes a player's hand makes */
   const press = async (row) => {
     if (row.drag) {
       await page.mouse.move(row.clickX - 8, row.clickY - 6);
@@ -353,6 +367,12 @@ async function main() {
       await page.mouse.down();
       await sleep(1300);                       // a deliberate press-and-think click
       await page.mouse.up();
+    } else if (row.rightButton) {
+      await page.mouse.click(row.clickX, row.clickY, { button: 'right' });
+    } else if (row.thenE) {
+      await page.mouse.click(row.clickX, row.clickY);   // target the body...
+      await sleep(700);
+      await page.keyboard.press('KeyE');                // ...then loot it, the Classic two-step
     } else {
       await page.mouse.click(row.clickX, row.clickY);
     }
@@ -418,6 +438,10 @@ async function main() {
         row.corpseScreenAtPress = [Math.round(fresh.body.x), Math.round(fresh.body.y)];
       }
     }
+    // the deliberate pixel offset this attempt was aimed with, named rather than left inside
+    // clickX: a reader comparing clickX with corpseScreenAtPress would otherwise read my own
+    // jitter as camera drift.
+    row.aimJitterPx = row.jitter ? Math.round(Math.hypot(row.jitter[0], row.jitter[1])) : 0;
     row.pointerTarget = await page.evaluate(([x, y]) => {
       const e = document.elementFromPoint(x, y);
       if (!e) return 'none';
@@ -453,6 +477,15 @@ async function main() {
    * actionability checks: an overlay (a quest end card) can hide the whole UI layer for a moment, and
    * a tile that is hidden right now is the next attempt's problem, not a reason to abort the run.
    */
+  /**
+   * One truthful word per press, for the console log. The JSON has always carried the full
+   * classification; the log line used to collapse everything that was not a window or an "empty"
+   * into SILENT, which meant a press the game answered by swinging at a live kobold, or one made
+   * while the hero was dead, READ as the very defect this sweep hunts.
+   */
+  const verdict = (row) => row.opened ? 'OPEN   ' : row.emptyMessage ? 'EMPTY  ' : row.tooFar ? 'TOOFAR '
+    : row.answeredAttack ? 'SWING  ' : row.answeredBandage ? 'BANDAGE' : row.void ? 'VOID   ' : 'SILENT ';
+
   const collect = async () => {
     let taken = 0;
     for (let guard = 0; guard < 8; guard++) {
@@ -507,7 +540,7 @@ async function main() {
     };
     const after = await fire(row);
     attempts++; rows.push(row);
-    log(`  ${row.opened ? 'OPEN  ' : row.emptyMessage ? 'EMPTY ' : 'SILENT'} ${c.id} d=${s.dist} loot=${c.hadLoot ? 'y' : 'n'}` +
+    log(`  ${verdict(row)} ${c.id} d=${s.dist} loot=${c.hadLoot ? 'y' : 'n'}` +
       ` aim=${row.clickX},${row.clickY} on=${row.pointerTarget}` +
       (row.selfBandage ? ' [SELF-BANDAGED]' : '') + (row.pickAtSilent ? ` pick=${JSON.stringify(row.pickAtSilent)}` : '') +
       (row.chatAfter.length ? ` msg="${row.chatAfter.join(' | ')}"` : ''));
@@ -541,7 +574,7 @@ async function main() {
     };
     const after = await fire(row);
     rows.push(row);
-    log(`  ${row.opened ? 'OPEN  ' : row.emptyMessage ? 'EMPTY ' : 'SILENT'} edge ${c.id} off=[${jx},${jy}] on=${row.pointerTarget}`);
+    log(`  ${verdict(row)} edge ${c.id} off=[${jx},${jy}] on=${row.pointerTarget}`);
     if (row.opened) await collect();
     else await sleep(400);
   }
@@ -554,7 +587,7 @@ async function main() {
   for (let i = 0; i < FIGHT_N; i++) {
     await page.evaluate(() => window.__WOW_DEBUG__.gm.aggroAll('kobold_worker'));
     const side = i % 2 ? 1 : -1;
-    const c = await newCorpse(KINDS[i % KINDS.length], side);
+    const c = await newCorpse(KINDS[i % KINDS.length], side, 2.9, false);   // deliberately not quiet
     if (c.err) { log(`  midfight skip (${c.err})`); continue; }
     await settle();
     const s = await aim(c.id);
@@ -575,7 +608,7 @@ async function main() {
     };
     await fire(row);
     rows.push(row);
-    log(`  ${row.opened ? 'LOOT  ' : row.answeredAttack ? 'SWING ' : row.emptyMessage ? 'EMPTY ' : row.tooFar ? 'FAR   ' : 'SILENT'} midfight ${c.id}` +
+    log(`  ${verdict(row)} midfight ${c.id}` +
       ` live=[${row.liveNear.join(',')}]` + (row.answeredAttack ? ` answered="${row.answeredAttack}"` : '') +
       (row.chatAfter.length ? ` msg="${row.chatAfter.join(' | ')}"` : ''));
     if (row.opened) await collect();
@@ -584,51 +617,59 @@ async function main() {
     await ensureHealthy();
   }
 
-  // ===== phase MIDRANGE: the band QA's fleet found still silent (4.5 m, outside loot reach) =====
-  // docs/QA_ROUND3_FEEDBACK.md §1 is a complaint about a click that produces NOTHING. Past the loot
-  // reach the canon answer is the words "You are too far away" (Classic's interact distance is about
-  // five yards), so this phase asks two things: does the far click ANSWER, and does the player's own
-  // next step — one step closer, same corpse — open the window? The pre-fix build answers neither:
-  // the read-back at that pixel is the hero himself and the click evaporates.
+  // ===== phase REACHLINE: both sides of the 5-yard interact line, measured on the same corpse =====
+  // docs/QA_ROUND3_FEEDBACK.md §1 is about a click that produces NOTHING, and QA's own per-pixel
+  // read-back found a residual at 4.5 m on the mid-merge tip. Two facts decided what the fix should
+  // be: the pre-fix build OPENED a 4.5 m corpse with no message at all (so refusing 4.5 m would be
+  // stricter than Classic, whose interact distance is 5 yards ~ 4.6 m), and beyond that line the
+  // answer must be the WORDS, not silence. So this phase presses the same corpse twice — at 6.5 m,
+  // outside the line, where the only acceptable outcomes are the spoken refusal or something else
+  // the game clearly acknowledged (never nothing), and at 4.5 m, inside the line, where the window
+  // must open. The router's own answer for the pixel is recorded BEFORE each press, so "the game
+  // sees a corpse there" is the game's output and not this harness's assertion.
   const MID_N = Number(argv.mid || 4);
+  const OUT_R = 6.5, IN_R = 4.5;
   for (let i = 0; i < MID_N; i++) {
-    const got = await setup(KINDS[i % KINDS.length], i, 4.5);
+    const got = await setup(KINDS[i % KINDS.length], i, OUT_R);
     if (!got.c) continue;
     const { c, s } = got;
     const px = Math.round(s.body.x), py = Math.round(s.body.y);
     const farRow = {
-      phase: 'midrange-far', id: c.id, name: c.name, kind: c.kind, hadLoot: c.hadLoot,
+      phase: 'outrange-6.5m', id: c.id, name: c.name, kind: c.kind, hadLoot: c.hadLoot,
       playerDist: s.dist, clickX: px, clickY: py, jitter: [0, 0], trackId: c.id,
-      aim: 'dead centre on the corpse, standing outside loot reach',
+      aim: 'dead centre on the corpse, standing beyond the 5-yard interact line',
+      nearestLiveAtSpawn: c.nearestLive,
       pickBeforePress: await pickAt(px, py),
     };
-    let after = await fire(farRow);
+    await fire(farRow);
     rows.push(farRow);
-    log(`  ${farRow.opened ? 'LOOT  ' : farRow.tooFar ? 'TOOFAR' : farRow.answeredAttack ? 'SWING ' : farRow.void ? 'VOID  ' : 'SILENT'} ` +
-      `midrange-far ${c.id} d=${farRow.playerDist} router-says=${JSON.stringify(farRow.pickBeforePress)}` +
+    log(`  ${verdict(farRow)} ` +
+      `outrange ${c.id} d=${farRow.playerDist} router-says=${JSON.stringify(farRow.pickBeforePress)}` +
       (farRow.chatAfter.length ? ` msg="${farRow.chatAfter.join(' | ')}"` : ''));
 
-    // the player's own correction: one step closer, same corpse, press again
-    await page.evaluate((id) => {
+    // the player's own correction: walk up to a canon in-range pose and press the same corpse
+    await page.evaluate(([id, r]) => {
       const g = window.__game;
       const m = g.enemies.mobs.find((x) => x.id === id);
-      window.__WOW_DEBUG__.teleport(m.pos.x - 3.0, m.pos.z, { face: [m.pos.x, m.pos.z], seat: true });
+      window.__WOW_DEBUG__.teleport(m.pos.x - r, m.pos.z, { face: [m.pos.x, m.pos.z], seat: true });
       window.__WOW_DEBUG__.aimAt(m.pos.x, m.pos.z);
-    }, c.id);
+    }, [c.id, IN_R]);
     await settle();
     const s2 = await aim(c.id);
     const nearRow = {
-      phase: 'midrange-stepin', id: c.id, name: c.name, kind: c.kind, hadLoot: c.hadLoot,
+      phase: 'inrange-4.5m', id: c.id, name: c.name, kind: c.kind, hadLoot: c.hadLoot,
       playerDist: s2 ? s2.dist : null, clickX: s2 ? Math.round(s2.body.x) : farRow.clickX,
       clickY: s2 ? Math.round(s2.body.y) : farRow.clickY, jitter: [0, 0], trackId: c.id,
-      aim: 'same corpse after one step inside loot reach',
+      aim: 'same corpse from a 5-yard (canon in-range) stance',
+      pickBeforePress: s2 ? await pickAt(Math.round(s2.body.x), Math.round(s2.body.y)) : null,
     };
     if (s2 && s2.body.ok) {
       await fire(nearRow);
       rows.push(nearRow);
       if (nearRow.opened) nearRow.tilesTaken = await collect();
-      log(`  ${nearRow.opened ? 'LOOT  ' : nearRow.emptyMessage ? 'EMPTY ' : nearRow.tooFar ? 'TOOFAR' : nearRow.void ? 'VOID  ' : 'SILENT'} ` +
-        `midrange-stepin ${c.id} d=${nearRow.playerDist}` + (nearRow.answeredAttack ? ` answered="${nearRow.answeredAttack}"` : '') +
+      log(`  ${verdict(nearRow)} ` +
+        `inrange ${c.id} d=${nearRow.playerDist} router-says=${JSON.stringify(nearRow.pickBeforePress)}` +
+        (nearRow.answeredAttack ? ` answered="${nearRow.answeredAttack}"` : '') +
         (nearRow.chatAfter.length ? ` msg="${nearRow.chatAfter.join(' | ')}"` : ''));
     }
   }
@@ -648,48 +689,43 @@ async function main() {
       r0.clickX = Math.round(s1.body.x); r0.clickY = Math.round(s1.body.y);
       await fire(r0);
       rows.push(r0);
-      log(`  ${r0.opened ? 'OPEN  ' : r0.emptyMessage ? 'EMPTY ' : 'SILENT'} reclick ${c.id} msg="${r0.emptyMessage || r0.chatAfter.join('|')}"`);
+      log(`  ${verdict(r0)} reclick ${c.id} msg="${r0.emptyMessage || r0.chatAfter.join('|')}"`);
     } else if (i === 1) {
       const row = { phase: 'drag', id: c.id, name: c.name, playerDist: s0.dist, clickX: Math.round(s0.body.x), clickY: Math.round(s0.body.y), aim: 'press-move-release (12 px of hand jitter)', drag: true, trackId: c.id };
       await fire(row); rows.push(row);
-      log(`  ${row.opened ? 'OPEN  ' : row.emptyMessage ? 'EMPTY ' : 'SILENT'} drag ${c.id}`);
+      log(`  ${verdict(row)} drag ${c.id}`);
       if (row.opened) await collect();
     } else {
       const row = { phase: 'slowpress', id: c.id, name: c.name, playerDist: s0.dist, clickX: Math.round(s0.body.x), clickY: Math.round(s0.body.y), aim: 'press 1.3 s then release', hold: true, trackId: c.id };
       await fire(row); rows.push(row);
-      log(`  ${row.opened ? 'OPEN  ' : row.emptyMessage ? 'EMPTY ' : 'SILENT'} slowpress ${c.id}`);
+      log(`  ${verdict(row)} slowpress ${c.id}`);
       if (row.opened) await collect();
     }
   }
 
   // ---- right-click + E-to-loot: the two Classic interactions the QA spec names ----
+  // These used to be their own hand-rolled press with their own two-way verdict (window or "empty",
+  // everything else SILENT), which meant a right-click the game answered by targeting a wandering
+  // wolf, or one made a frame after the hero died, printed as the silent-drop defect. Same fire()
+  // and judge() as every other phase now: camera settled, projection re-taken at the press, full
+  // classification, corrective press if the first one is swallowed.
   for (let i = 0; i < 3; i++) {
     const got = await setup(KINDS[i % KINDS.length], i);
     if (!got.c) continue;
     const { c, s } = got;
-    const row = { phase: i === 0 ? 'rightclick' : 'eke', id: c.id, name: c.name, playerDist: s.dist, clickX: Math.round(s.body.x), clickY: Math.round(s.body.y), trackId: c.id };
-    const before = await page.evaluate(READ);
-    row.targetBefore = before.targetId;
-    if (i === 0) {
-      await page.mouse.click(row.clickX, row.clickY, { button: 'right' });
-    } else {
-      // Classic: target the corpse (left-click), then E
-      await page.mouse.click(row.clickX, row.clickY);
-      await sleep(700);
-      await page.keyboard.press('KeyE');
-    }
-    let after = before;
-    for (let k = 0; k < 30; k++) {
-      await sleep(200);
-      after = await page.evaluate(READ);
-      if (after.winOpen) break;
-    }
-    row.opened = after.winOpen && after.winTitle === c.name;
-    row.chatAfter = after.chats.slice(before.chats.length);
-    row.emptyMessage = row.chatAfter.filter((t) => /empty/i.test(t)).join(' | ') || null;
-    row.silent = !row.opened && !row.emptyMessage;
+    const phase = i === 0 ? 'rightclick' : 'eke';
+    const row = {
+      phase, id: c.id, name: c.name, kind: c.kind, hadLoot: c.hadLoot, playerDist: s.dist,
+      clickX: Math.round(s.body.x), clickY: Math.round(s.body.y), jitter: [0, 0], trackId: c.id,
+      rightButton: i === 0,            // Classic: RMB targets + attacks; on a corpse it opens loot
+      thenE: i !== 0,                  // Classic: left-click to target the body, then E to loot it
+      aim: i === 0 ? 'right button, dead centre on the corpse' : 'left-click to target the corpse, then E',
+    };
+    await fire(row);
     rows.push(row);
-    log(`  ${row.opened ? 'OPEN  ' : row.emptyMessage ? 'EMPTY ' : 'SILENT'} ${row.phase} ${c.id}`);
+    log(`  ${verdict(row)} ${phase} ${c.id} d=${row.playerDistAtPress ?? row.playerDist}` +
+      (row.answeredAttack ? ` answered="${row.answeredAttack}"` : '') +
+      (row.chatAfter.length ? ` msg="${row.chatAfter.join(' | ')}"` : ''));
     if (row.opened) await collect();
   }
 
@@ -761,6 +797,17 @@ async function main() {
     voidPointerOffCanvas: rows.filter((r) => r.pointerOffCanvas).length,
     tooFarAnswers: rows.filter((r) => r.tooFar).length,
     openPhase: Object.assign(tally(withLoot), { firstAttemptSuccess: withLoot.length ? +(100 * withLoot.filter((r) => r.opened).length / withLoot.length).toFixed(1) : null }),
+    // the 5-yard line, stated as its own contract: outside it a press must be ANSWERED (the words),
+    // inside it a press must OPEN. Both are counted on the same corpse, in that order.
+    reachline: {
+      outOfRange: byPhase['outrange-6.5m'] || null,
+      inRange: byPhase['inrange-4.5m'] || null,
+      outOfRangeSpoken: rows.filter((r) => r.phase === 'outrange-6.5m' && r.tooFar).length,
+      outOfRangeAnswered: rows.filter((r) => r.phase === 'outrange-6.5m' && r.answered).length,
+      outOfRangeSilent: rows.filter((r) => r.phase === 'outrange-6.5m' && r.silent).length,
+      inRangeAttempts: rows.filter((r) => r.phase === 'inrange-4.5m').length,
+      inRangeOpens: rows.filter((r) => r.phase === 'inrange-4.5m' && r.opened).length,
+    },
     selfBandageAttempts: rows.filter((r) => r.selfBandage).length,
     setupsRejected: rejected.length, rejectedSetups: rejected,
     glimmerProof: glowProof,
@@ -780,6 +827,9 @@ async function main() {
   const fair = summary.openPhase.attempts - (summary.openPhase.answeredAttack || 0) - (summary.openPhase.voidHeroDied || 0);
   const cleanSweep = summary.openPhase.attempts >= MIN && summary.openPhase.opens >= fair
     && summary.silentDrops === 0;
+  log(`  reachline: out-of-range ${summary.reachline.outOfRangeSpoken}/${(summary.reachline.outOfRange && summary.reachline.outOfRange.attempts) || 0} ` +
+    `answered with the words (${summary.reachline.outOfRangeSilent} silent, ${summary.reachline.outOfRangeAnswered} answered any way), ` +
+    `in-range ${summary.reachline.inRangeOpens}/${summary.reachline.inRangeAttempts} opens`);
   log(cleanSweep
     ? `BAR MET: ${summary.openPhase.opens}/${summary.openPhase.attempts} first-attempt opens ` +
       `(${summary.openPhase.answeredAttack || 0} taken by a live mob, ${summary.openPhase.voidHeroDied || 0} void by hero death), 0 silent`

@@ -33,13 +33,15 @@ export const BAG_CAPACITY = BAG_SLOTS;
 
 /**
  * How far the hero can reach a corpse with a click or `E` (B38: one number, used by both paths).
- * Classic's interact distance is about five yards (~3.8 m), so a body further than this is genuinely
- * out of reach and the canon answer is the words "You are too far away", not a silently swallowed
- * click and not a loot window that ignores geometry. Measured at 4.5 m on the pre-fix build the click
- * read back as the hero himself and nothing happened at all; on this build it reads the corpse and
- * says the line, and one step closer it opens (playtests/round3/fix-loot-quests-mine/midrange.json).
+ * Classic's client interact distance is 5 yards, ~4.6 m, so that is the line. Two measurements set
+ * it rather than taste: on the pre-fix build a corpse at 4.5 m OPENED with no message of any kind
+ * (corpse_clicks_before_fair.json, midrange-far rows — the click path had no reach test at all), so
+ * a reach that refused 4.5 m would be shipping a rule stricter than the game being imitated; and a
+ * click further out than this must answer with the words "You are too far away." rather than the
+ * silence that started this ticket. There is no [V] line in the lore table for interact distance, so
+ * the yard figure is stated as canon recall, and the number stays a deliberate design choice.
  */
-export const LOOT_REACH = 4.2;
+export const LOOT_REACH = 4.6;
 /** a loitable corpse shows its glimmer this far away, so the player can see what is worth walking to */
 export const SPARKLE_RANGE = 16;
 
@@ -392,8 +394,12 @@ export class LootSystem implements System {
       cell.title = `${def.name}${def.desc ? `\n${def.desc}` : ''}`;
       if (slot.count > 1) el('span', 'bag-count', cell, String(slot.count));
     }
-    const money = byId('money-display');
-    if (money) money.textContent = fmtMoney(this.moneyCopper);
+    // There is deliberately no purse write here: the money HUD is #bag-bar .money and Hud.update()
+    // repaints it every frame from loot.moneyCopper (Hud.ts:366 -> :387), which is why a gold change
+    // through the loot path has always looked correct. The `byId('money-display')` write that used to
+    // sit on these two lines named a node that has never existed in the DOM — a silent no-op, now
+    // deleted rather than left for the next reader to trust. (qa-fleet found it, their own L2 check
+    // proved it dead, and the Director routed the correction to me before I spent a commit on it.)
   }
 
   bagIconKeys(): { icon: string; count: number; quality: number; name: string }[] {

@@ -1,0 +1,192 @@
+#!/usr/bin/env node
+/**
+ * r3light_census.cjs — does the mine's lantern light cost the Abbey anything, and does the
+ * footprint gate make it stop? (QA round 3, loot/mine lane; the number behind Ctx.gateLights.)
+ *
+ * three.js compiles a material's light loop from the lights VISIBLE IN THE SCENE, not from what the
+ * camera can see, so "the lanterns are 100 m away and radius-limited" is not a cost argument: the
+ * falloff is a per-fragment term, the light COUNT is a per-pixel term. The qa-fleet's equal-pixel
+ * arms measured +133.5 ms/frame at the Abbey for four mine PointLights at identical megapixels.
+ * This driver reads the thing that decision is made of — how many lights the renderer is being
+ * asked to compile AT A GIVEN POSE — and the frame cost alongside it, at three poses:
+ *
+ *   abbey      the canonical showcase frame (the pose every fps row in this repo is scored at)
+ *   mine yard  the spoil apron outside the portal   (gate should be ON here)
+ *   chamber    the Laborer chamber, the quest room  (gate must be ON — a dark mine is a defect)
+ *   abbey      again, to prove the set flips BACK off and to catch the recompile hitch crossing
+ *
+ * Frame cost is rAF-delta ms (mean / median / p95) at a FIXED canvas size and a held pose, which is
+ * the only comparison SwiftShader on this shared box can honestly support; every row carries loadavg.
+ *
+ *   node tools/r3light_census.cjs --url http://127.0.0.1:4471/ --dist dist --sha <sha> \
+ *        --out playtests/round3/fix-loot-quests-mine/light_census_<label>.json --label gated
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { launchBrowser, webglProbe } = require('./lib/browser.cjs');
+
+const args = {};
+for (let i = 2; i < process.argv.length; i++) {
+  const a = process.argv[i];
+  if (a.startsWith('--')) { const k = a.slice(2); args[k] = process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[++i] : true; }
+}
+const URL0 = args.url, DIST = args.dist || 'dist', SHA = args.sha;
+const OUT = args.out, LABEL = args.label || 'run';
+const SAMPLE_MS = Number(args.sample || 9000);
+// The poses, copied from src/data/layout.ts LANDMARKS (there is no runtime handle on them), and
+// the shipped bench knobs: ?scale= forces the render BACKING STORE and freezes the governor, so
+// both builds draw the SAME megapixels and the subtraction is about lights and nothing else.
+const SPAWN = [-12, 52], ABBEY_FACE = [0, 24];
+const MINE_MOUTH = [8, -95], MINE_CHAMBER = [8, -125];
+const BENCH = 'tier=minimal&scale=0.55';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = (...a) => console.log(...a);
+if (!URL0 || !OUT || !SHA) { console.error('need --url --sha [--dist] --out [--label] [--sample]'); process.exit(2); }
+fs.mkdirSync(path.dirname(OUT), { recursive: true });
+process.on('SIGTERM', () => process.exit(143));
+process.on('SIGINT', () => process.exit(130));
+
+const load = () => { const [l1, l5, l15] = require('os').loadavg(); return [+l1.toFixed(2), +l5.toFixed(2), +l15.toFixed(2)]; };
+
+/** the served page must be THIS tree's build, or the row is about somebody else's bytes */
+async function assertArtifact(page) {
+  const html = await (await fetch(URL0)).text();
+  const names = (s) => [...String(s).matchAll(/(?:src|href)="\.?\/?(assets\/[^"]+\.js)"/g)].map((m) => m[1]);
+  const served = names(html), local = names(fs.readFileSync(path.join(DIST, 'index.html'), 'utf8'));
+  const asset = served.find((s) => local.includes(s));
+  if (!asset) throw new Error(`served ${JSON.stringify(served)} is not dist's ${JSON.stringify(local)}`);
+  const js = await (await fetch(new URL(asset, URL0).href)).arrayBuffer();
+  const a = crypto.createHash('sha256').update(Buffer.from(js)).digest('hex');
+  const b = crypto.createHash('sha256').update(fs.readFileSync(path.join(DIST, asset))).digest('hex');
+  if (a !== b) throw new Error(`served ${asset} sha ${a.slice(0, 12)} != dist sha ${b.slice(0, 12)}`);
+  const build = await page.evaluate(() => (window.__northshire && window.__northshire.build) || null);
+  if (build !== SHA) throw new Error(`page reports build ${build}, expected ${SHA}`);
+  return { asset, assetSha256_12: a.slice(0, 12), pageBuild: build };
+}
+
+/** read straight out of the live scene graph + renderer */
+const CENSUS = () => {
+  const g = window.__game;
+  const lights = { point: 0, spot: 0, directional: 0, hemisphere: 0, ambient: 0 };
+  const visible = { ...lights };
+  const mineVisible = [];
+  g.scene.traverse((o) => {
+    if (!o.isLight) return;
+    const kind = o.isPointLight ? 'point' : o.isSpotLight ? 'spot' : o.isDirectionalLight ? 'directional'
+      : o.isHemisphereLight ? 'hemisphere' : o.isAmbientLight ? 'ambient' : null;
+    if (!kind) return;
+    lights[kind]++;
+    // a light is only compiled if IT and every ancestor up to the scene is visible
+    let on = o.visible, p = o.parent;
+    while (on && p) { on = p.visible; p = p.parent; }
+    if (on) visible[kind]++;
+    if (on && kind === 'point') mineVisible.push(+o.intensity.toFixed(1));
+  });
+  const info = g.renderer.info.render;
+  const q = g.quality || {};
+  return {
+    lightsInGraph: lights, lightsVisible: visible,
+    visiblePointIntensities: mineVisible,
+    draws: info.calls, triangles: info.triangles,
+    renderScale: q.renderScale === undefined ? null : q.renderScale,
+    tier: q.tier || null,
+    canvas: [g.renderer.domElement.width, g.renderer.domElement.height],
+    mpix: +((g.renderer.domElement.width * g.renderer.domElement.height) / 1e6).toFixed(3),
+    player: (() => { const p = g.player.position; return { x: +p.x.toFixed(1), z: +p.z.toFixed(1) }; })(),
+  };
+};
+
+/** rAF-delta frame times over a window, with the pose held (no input, camera settled) */
+const FRAMES = (ms) => new Promise((res) => {
+  const out = [];
+  let last = performance.now();
+  const t0 = last;
+  const tick = (t) => {
+    out.push(t - last); last = t;
+    if (t - t0 < ms) requestAnimationFrame(tick);
+    else {
+      const s = out.slice(2).sort((a, b) => a - b);   // drop the two warm-up deltas
+      res({
+        frames: s.length,
+        mean_ms: +(s.reduce((x, y) => x + y, 0) / s.length).toFixed(1),
+        median_ms: +s[Math.floor(s.length / 2)].toFixed(1),
+        p95_ms: +(s[Math.floor(s.length * 0.95)] || s[s.length - 1]).toFixed(1),
+        fps_from_median: +(1000 / s[Math.floor(s.length / 2)]).toFixed(2),
+      });
+    }
+  };
+  requestAnimationFrame(tick);
+});
+
+(async () => {
+  const browser = await launchBrowser();
+  let page;
+  try {
+    page = await browser.newPage();
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const errs = [];
+    page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
+    page.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
+    await page.goto(URL0 + (URL0.includes('?') ? '&' : '?') + 'nosave=1&' + BENCH, { waitUntil: 'load', timeout: 90000 });
+    await page.waitForSelector('.boot-go', { timeout: 60000 });
+    const gl = await webglProbe(page);
+    if (!gl || !gl.ok) throw new Error('WebGL2 unavailable — environment failure, not a result');
+    await (await page.$('.boot-go')).click();
+    await page.waitForFunction('window.__WOW_DEBUG__ && window.__WOW_DEBUG__.state().phase === "play"', null, { timeout: 60000 });
+    const artifact = await assertArtifact(page);
+    log(`[${LABEL}] serving ${artifact.asset} · build ${artifact.pageBuild} · load=${load()}`);
+
+    const poses = [
+      ['abbey_first', null],          // where the boot puts the hero: the pose every fps row uses
+      ['mine_yard', 'yard'],
+      ['chamber', 'chamber'],
+      ['abbey_again', 'back'],
+    ];
+    const rows = [];
+    for (const [name, where] of poses) {
+      if (where === 'yard' || where === 'chamber') {
+        await page.evaluate(([which, mouth, chamber]) => {
+          const D = window.__WOW_DEBUG__;
+          const t = which === 'yard' ? [mouth[0] + 2.5, mouth[1] + 6] : [chamber[0], chamber[1]];
+          D.teleport(t[0], t[1], { face: [mouth[0], mouth[1] - 20], seat: true });   // look into the hill
+        }, [where, MINE_MOUTH, MINE_CHAMBER]);
+      } else if (where === 'back') {
+        await page.evaluate(([spawn, face]) => {
+          window.__WOW_DEBUG__.teleport(spawn[0], spawn[1], { face, seat: true });
+        }, [SPAWN, ABBEY_FACE]);
+      }
+      await sleep(3500);                       // camera settles, governor stops chasing
+      const crossT0 = Date.now();
+      const census = await page.evaluate(CENSUS);
+      const frames = await page.evaluate(FRAMES, SAMPLE_MS);
+      const row = { pose: name, ...census, ...frames, loadAtRow: load() };
+      rows.push(row);
+      log(`  ${name.padEnd(12)} visible lights ${JSON.stringify(census.lightsVisible)} · mpix ${census.mpix}` +
+        ` · median ${frames.median_ms} ms (${frames.fps_from_median} fps) · draws ${census.draws} · load=${row.loadAtRow}`);
+      if (name === 'abbey_again') row.crossMs = Date.now() - crossT0;
+    }
+
+    const first = rows[0], back = rows[3];
+    const verdict = {
+      mineLightsVisibleAtAbbey_first: first.lightsVisible.point || 0,
+      mineLightsVisibleInChamber: rows[2].lightsVisible.point,
+      // the mine owns the ONLY point lights in this scene (World ships sun+hemi+ambient and
+      // CampGlow's fires are additive quads), so a count is an unambiguous yes/no
+      gateKeepsTheChamberLit: rows[2].lightsVisible.point === 4,
+      gateTurnsThemOffAtTheAbbey: (back.lightsVisible.point || 0) === 0,
+      abbeyMedianMs_first_vs_again: [first.median_ms, back.median_ms],
+      consoleErrors: errs.length,
+    };
+    const json = { label: LABEL, basis: `CSS 1280x720, renderScale pinned 0.55, pose held, rAF-delta ms`,
+      servedBundle: artifact.asset, servedBundleSha256_12: artifact.assetSha256_12, pageBuild: artifact.pageBuild,
+      requestedSha: SHA, sampleMsPerRow: SAMPLE_MS, hostLoad: load(), rows, verdict };
+    fs.writeFileSync(OUT, JSON.stringify(json, null, 1));
+    log(`[${LABEL}] verdict ${JSON.stringify(verdict)}`);
+    log(`[${LABEL}] wrote ${OUT}`);
+    process.exitCode = errs.length ? 1 : 0;
+  } finally {
+    try { await browser.close(); } catch (_) { /* already gone */ }
+  }
+})();
