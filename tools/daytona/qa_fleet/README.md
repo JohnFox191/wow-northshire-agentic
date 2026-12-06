@@ -193,6 +193,20 @@ fixes stay with owners.
     Same family as my floaters_seen UNREADABLE-by-design proof: an
     instrument reports what its arms WERE, not only what they did.
 
+21. **After any revert, ancestry LIES — answer 'did X land?' with a
+    content grep, never `--is-ancestor`** (final-capture worker, 2026-12-06):
+    the Director's revert `c2dfc7e` removed the briefly-landed combat merge's
+    CONTENT while git history keeps the merge commit — so at the reverted
+    tip, `merge-base --is-ancestor d0ded94 main` reads YES while `git grep
+    combatText` over src reads ZERO. A lane answering 'is my fix in main?'
+    with ancestry right now says YES to a tree that ships nothing. The
+    canonical post-revert check names the feature's DEFINING SYMBOL and
+    greps the tip (the worker's own method: `__feel`/`combatText` = 0,
+    `loitableCorpses` = 0, `interiorArmLimit` present). Same family as rule
+    14's raw-vs-src counts: topology is not content, and a revert makes the
+    divergence SILENT — no conflict, no marker, no error, just a YES that
+    ships nothing.
+
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
 | File | Owner | Purpose |
