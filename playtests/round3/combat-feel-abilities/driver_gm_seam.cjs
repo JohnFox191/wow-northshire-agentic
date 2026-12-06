@@ -36,7 +36,7 @@ fs.mkdirSync(dir, { recursive: true });
         && Math.abs(k.y - g.camera.position.y) < 0.01;
       window.__lp = { x: p.position.x, z: p.position.z, y: g.camera.position.y };
       return still;
-    }, { timeout: 40000, polling: 250 }).catch(() => null);
+    }, undefined, { timeout: 40000, polling: 250 }).catch(() => null);
 
     const res = await page.evaluate(() => {
       const g = window.__game;

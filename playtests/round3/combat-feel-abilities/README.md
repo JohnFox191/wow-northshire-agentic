@@ -412,3 +412,37 @@ every lane that reads it — and the pointer's defect had to be provable by some
 who will fix it. It is the pre-landed acceptance test for the gate now written in the register: the fleet
 branch does not merge until the arg-slot fix, the sweep, and a ceiling-proven row are **in the branch**.
 The lane that found it kept the proof instead of lending it out of `/tmp`.
+
+### The class came home: five arg-slot waits in this lane's own drivers (`feel-argslot-sweep`)
+
+The repo sweep named by the fleet gate (`repo_argslot_sweep.cjs`, this directory) counts **127
+`waitForFunction` calls over 227 tracked `.cjs`/`.js` files and 8 arg-slot offenders at `origin/main`.**
+Three are intentional — the deliberately-wrong arms of the two `wait_sig_proof.cjs` fixtures — and the
+other **five were mine**, one per driver, all in this directory: `driver.cjs:33`,
+`driver_gm_seam.cjs:32`, `driver_light_census.cjs:26`, `driver_light_two_bursts.cjs:28`,
+`driver_variety.cjs:34`, every one `waitForFunction(fn, { timeout: 40000|60000, polling: 250|200 })`
+with the options sitting in playwright's ARG slot, so the ceiling and polling I wrote are inert and the
+call actually runs on the 30 s default. The canonical Abbey scenario they were modelled on is clean —
+this is the defect arriving by copy-paste, and `driver_light_census.cjs` carried both forms at once: the
+settle wait I wrote correctly with an explicit `undefined`, and the pose-settle I copied wrong.
+
+Every one of those five waits asks for 40-60 s on an instrument where a settle can take 5-6 s of
+measured wall time and far more under load, so the practical failure was a **false
+`never settled` at 30 s** — the same wrong-unit costume, this time in the lane that just wrote the law
+about it. Fixed by inserting the explicit `undefined` argument in all five. The two instruments whose
+rows this README cites were then re-run against a fresh build of `origin/main`
+(`index-JtF-xMRb.js`, boot `ready=true std 0.134199 errors []`) and reproduce verbatim: census rest
+`6 lights / gold 0`, burst `gold 1, peak intensity 18.83`, settled `predicate met in 5963 ms, 6 lights /
+gold 0 / intensity 0`; two-burst `rest1 6/0 programs 33` → `rest2 7/1` → `rest3 6/0 programs 54`, served
+bundle asserted out of the served HTML, 0 console errors. The fix cannot change a measurement — the
+options were being ignored before and are honoured now — which is exactly why re-measuring was worth
+doing anyway: it proves the claims survive their own instrument being repaired.
+
+**The sweep's first number was a lie and the self-test is why the second one is not.** The first scanner
+I wrote reported `0 offenders` over the tree that held 8, because after splitting the top-level arguments
+it never pushed the *last* one — so every two-argument call, the exact shape of this defect, could never
+be flagged. It was a clean false PASS. The committed tool therefore red-proves itself on every run
+against `143b18a:tools/daytona/qa_fleet/probes.cjs`, the known-bad helper, and refuses to print a count
+if that positive is not flagged. It sweeps the **working tree** by default (that is the state a merge
+commit swallows; `--ref origin/main` for the ref, which still shows 8 until this lands) and exits non-zero
+for any offender outside the fixtures.
