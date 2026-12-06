@@ -22,6 +22,39 @@ scenario launch + short polling, name-conflict resolution, teardown sweep,
     file to `/app/scenario.cjs`; a sibling `require()` CANNOT resolve in the sandbox.
     Be self-contained, or stage helpers under `/app/tools/` yourself and require
     those absolute paths. Copy helpers from `qa_fleet/probes.cjs` into your file.
+  * **drivers must guarantee the browser dies with the driver** (UI lane's
+    cleanup audit, Director routing 2026-12-06: 5,918 orphaned headless
+    chromians found on the host, ppid=1, median 4.7 h — my later census 9,800,
+    the leak is live): graceful `browser.close()` is PROVEN INSUFFICIENT —
+    every timeout, pkill, or OOM mid-run leaks one. Contract: launch with a
+    per-run `--user-data-dir` and reap on that path, or run the driver in its
+    own process group and kill the GROUP on exit. Say it plain so nobody
+    expects fps: their MEASURED NEGATIVE is 0.0 GiB RSS / 0 CPU — a real
+    PID-slot leak and NOT a load fix; this is hygiene, never an attribution
+    for any performance change.
+  * **click-timing rows wait on CONDITIONS, not delays** (UI lane's ablation,
+    Director order 2026-12-06): the loot clicker polling the world while frames
+    run 100-283 ms under load flakes STRUCTURALLY — the same byte-identical
+    bundle scored 85/91 vs 90/91 split purely by 5-min loadavg. Kill rows
+    already return corpse.x/z: read them and wait on world state (corpse
+    present, window open, chat line counted), never a sleep. Standing
+    interpretation rule while conversions land: **loot-family reds at
+    frameMedian >= ~200 ms are LOAD, not lane signal — quote the rule when
+    adjudicating.**
+  * **git stash is REPOSITORY-GLOBAL, not per-worktree** (UI lane's A/B
+    disaster, same silent-mislabel class as scenario-env): another lane's WIP
+    sat one slot below theirs in the same repo; a pop-refusal carried THEIR
+    script onto a pre-fix build measured under an after-fix label. This fleet
+    runs many workers on ONE repo — the safe idiom is mandatory: copy-aside +
+    BASE_REV source selection + cmp-verified restore + bundle-identity label
+    pinning that REFUSES to measure otherwise. No stash in this lineage today
+    (audited 2026-12-06); this bullet is what keeps it that way.
+  * **cited_evidence_sweep runs as PART OF WRITING evidence, before commit**
+    (UI lane's 7-unfalsifiable-citations hour, adopted wording): every path a
+    doc row cites gets git ls-files --error-unmatch AT WRITE TIME, not at
+    close-out — a citation verified after the doc has sat an hour is a
+    citation that could have rotted (and theirs: 2 wrong paths in READMEs
+    they themselves had written that same hour).
   * **quest turn-in flows must click the QUEST ROW first** (Director driver-trap,
     2026-12-06, from vendor/trainer re-land): `Dialogue.ts:102` sets
     `mode=turnin` ONLY inside the quest-row click handler — a gossip-mode window
@@ -718,3 +751,35 @@ def fmt_row(row: dict) -> str:
 
 if __name__ == "__main__":  # tiny CLI for `preflight`-style checks
     print(json.dumps(inventory(), indent=2))
+
+
+def reap_orphan_chromium(max_age_min: int = 15) -> int:
+    """ROUND-BOUNDARY ONLY (Director armed it 2026-12-06; UI lane's timing
+    advice: nil benefit, non-nil uncertainty while lanes run). Reaps headless
+    chromium that are ORPHANS (ppid == 1) AND older than max_age_min AND carry
+    --headless in their cmdline. Safe by construction: live MCP sessions and
+    running drivers have live parents; the age floor spares fresh launches.
+    Call site: the round-end teardown sweep — never mid-wave."""
+    import subprocess as sp
+    killed = 0
+    out = sp.run(["ps", "-eo", "pid,ppid,etimes,comm"],
+                 capture_output=True, text=True).stdout
+    for line in out.splitlines()[1:]:
+        parts = line.split(None, 3)
+        if len(parts) != 4:
+            continue
+        pid, ppid, etimes, comm = parts
+        if not (comm.startswith("chrom") and ppid == "1"
+                and int(etimes) > max_age_min * 60):
+            continue
+        try:
+            cmd = pathlib.Path(f"/proc/{pid}/cmdline").read_bytes().decode(
+                "utf-8", "replace")
+        except OSError:
+            continue
+        if "headless" not in cmd:
+            continue
+        sp.run(["kill", pid], check=False)
+        killed += 1
+    return killed
+

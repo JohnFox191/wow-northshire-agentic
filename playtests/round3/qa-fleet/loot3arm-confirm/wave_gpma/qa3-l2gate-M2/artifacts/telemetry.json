@@ -1,0 +1,475 @@
+{
+  "scenario": "abbey_fps_gate",
+  "ok": true,
+  "protocol": "Round-3 Abbey FPS (abbey_fps-identical) + loot3arm loadavg pair + [gate3arm] identity fence + light-loop census",
+  "basis": "CSS 1280x720, Daytona SwiftShader sandbox, one context per phase, idle sample 18s (35s adaptive)",
+  "pose": "teleport(0,22) aimAt(0,-2) — abbey_plaza hero view (perf_locked/abbey_fps-identical)",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "clock_utc": "2026-12-06T01:19:59.419Z",
+  "loadavg_start": {
+    "raw": "9.43 10.79 13.31 5/3588 290",
+    "load1": 9.43,
+    "load5": 10.79,
+    "load15": 13.31,
+    "run_total": "5/3588"
+  },
+  "loadavg_end": {
+    "raw": "6.83 9.35 12.50 32/3829 924",
+    "load1": 6.83,
+    "load5": 9.35,
+    "load15": 12.5,
+    "run_total": "32/3829"
+  },
+  "identity_gate": {
+    "pass": true,
+    "served_script_bundle": "index-KSe5KmeO.js",
+    "page_build": "9c9fc0d",
+    "requested_bundle": "index-KSe5KmeO.js",
+    "requested_build": "9c9fc0d",
+    "note": "asserted against AB_EXPECT_*"
+  },
+  "adaptive_gate": {
+    "basis": "CSS 1280x720, live governor, idle at Abbey plaza pose (0,22)->(0,-2)",
+    "fps_bar": 10,
+    "measured_fps": 5.8,
+    "fps_ok": false,
+    "pct_over_250ms_bar": 5,
+    "measured_pct": 0.5,
+    "pct_ok": true,
+    "pass": false
+  },
+  "phases": {
+    "locked_full": {
+      "url": "http://127.0.0.1:4173/?nosave=1&tier=full",
+      "tier_requested": "full",
+      "loadavg_at_measure": {
+        "raw": "7.98 10.40 13.14 23/3781 628",
+        "load1": 7.98,
+        "load5": 10.4,
+        "load15": 13.14,
+        "run_total": "23/3781"
+      },
+      "identity": {
+        "served_script_bundle": "index-KSe5KmeO.js",
+        "page_build": "9c9fc0d",
+        "requested_bundle": "index-KSe5KmeO.js",
+        "requested_build": "9c9fc0d"
+      },
+      "lights": {
+        "present": true,
+        "lights_in_graph": {
+          "point": 4,
+          "spot": 0,
+          "directional": 1,
+          "hemisphere": 1,
+          "ambient": 1,
+          "other": 0
+        },
+        "lights_in_light_loop": {
+          "point": 4,
+          "spot": 0,
+          "directional": 1,
+          "hemisphere": 1,
+          "ambient": 1,
+          "other": 0
+        },
+        "total_in_loop": 7,
+        "mine_lanterns_in_loop": 0,
+        "candle_pool_in_loop": 3,
+        "other_point_colours": [
+          "0xffd100"
+        ],
+        "mechanism": "loop = ancestor-effective visible chain (three.js projectObject pushLight condition); gate toggles PointLight.visible on footprint"
+      },
+      "tier_at_boot": "full",
+      "tier_after": "full",
+      "tier_stayed_locked": true,
+      "tier_lock_flag": true,
+      "render_scale": 1,
+      "render_scale_declared": 1,
+      "canvas_px": "1280x720",
+      "effective_mpix": 0.92,
+      "build_version": "0.1.0-ci1",
+      "build_stamp": "9c9fc0d",
+      "fps": 2,
+      "frames": 36,
+      "p50_ms": 500,
+      "p95_ms": 500,
+      "worst_ms": 567,
+      "pct_frames_over_250ms": 100,
+      "pacing": {
+        "frames_in_window": 36,
+        "p50_ms": 500,
+        "p95_ms": 500,
+        "worst_ms": 567,
+        "over_250ms": 36,
+        "pct_frames_over_250ms": 100,
+        "pacing_ok": false
+      },
+      "census": {
+        "present": true,
+        "scene_total": {
+          "draws": 1144,
+          "tris_k": 253
+        },
+        "last_frame_calls": 614,
+        "last_frame_tris_k": 151.1,
+        "top_rows": [
+          {
+            "child": "Group",
+            "draws": 328,
+            "tris_k": 116.1
+          },
+          {
+            "child": "Group",
+            "draws": 278,
+            "tris_k": 49.7
+          },
+          {
+            "child": "landmarkPacks",
+            "draws": 255,
+            "tris_k": 40.9
+          },
+          {
+            "child": "Group",
+            "draws": 129,
+            "tris_k": 23.8
+          },
+          {
+            "child": "formaProps",
+            "draws": 98,
+            "tris_k": 13.5
+          },
+          {
+            "child": "Group",
+            "draws": 19,
+            "tris_k": 1.3
+          },
+          {
+            "child": "Group",
+            "draws": 11,
+            "tris_k": 1.7
+          },
+          {
+            "child": "player",
+            "draws": 9,
+            "tris_k": 4.2
+          },
+          {
+            "child": "Training Dummy",
+            "draws": 5,
+            "tris_k": 0.6
+          },
+          {
+            "child": "Training Dummy",
+            "draws": 5,
+            "tris_k": 0.6
+          }
+        ],
+        "dressing_rows_combined": {
+          "draws": 353,
+          "tris_k": 54.4
+        }
+      },
+      "errors": []
+    },
+    "adaptive": {
+      "url": "http://127.0.0.1:4173/?nosave=1",
+      "loadavg_at_measure": {
+        "raw": "7.15 9.95 12.90 26/3949 767",
+        "load1": 7.15,
+        "load5": 9.95,
+        "load15": 12.9,
+        "run_total": "26/3949"
+      },
+      "identity": {
+        "served_script_bundle": "index-KSe5KmeO.js",
+        "page_build": "9c9fc0d",
+        "requested_bundle": "index-KSe5KmeO.js",
+        "requested_build": "9c9fc0d"
+      },
+      "lights": {
+        "present": true,
+        "lights_in_graph": {
+          "point": 4,
+          "spot": 0,
+          "directional": 1,
+          "hemisphere": 1,
+          "ambient": 1,
+          "other": 0
+        },
+        "lights_in_light_loop": {
+          "point": 4,
+          "spot": 0,
+          "directional": 1,
+          "hemisphere": 1,
+          "ambient": 1,
+          "other": 0
+        },
+        "total_in_loop": 7,
+        "mine_lanterns_in_loop": 0,
+        "candle_pool_in_loop": 3,
+        "other_point_colours": [
+          "0xffd100"
+        ],
+        "mechanism": "loop = ancestor-effective visible chain (three.js projectObject pushLight condition); gate toggles PointLight.visible on footprint"
+      },
+      "settled_tier": "minimal",
+      "tier_after_sample": "minimal",
+      "settle_wall_s": 4.6,
+      "tier_timeline": [
+        {
+          "at_s": 0,
+          "tier": "minimal",
+          "scale": 0.4,
+          "gov_fps": 13
+        },
+        {
+          "at_s": 1.5,
+          "tier": "minimal",
+          "scale": 0.4,
+          "gov_fps": 10
+        },
+        {
+          "at_s": 3,
+          "tier": "minimal",
+          "scale": 0.4,
+          "gov_fps": 9
+        },
+        {
+          "at_s": 4.6,
+          "tier": "minimal",
+          "scale": 0.4,
+          "gov_fps": 6
+        }
+      ],
+      "governor_lock_leak": null,
+      "render_scale": 0.4,
+      "render_scale_declared": 0.4,
+      "canvas_px": "512x288",
+      "effective_mpix": 0.15,
+      "fps": 5.8,
+      "frames": 204,
+      "p50_ms": 183,
+      "p95_ms": 200,
+      "worst_ms": 300,
+      "pct_frames_over_250ms": 0.5,
+      "pacing": {
+        "frames_in_window": 204,
+        "p50_ms": 183,
+        "p95_ms": 200,
+        "worst_ms": 300,
+        "over_250ms": 1,
+        "pct_frames_over_250ms": 0.5,
+        "pacing_ok": true
+      },
+      "census": {
+        "present": true,
+        "scene_total": {
+          "draws": 1010,
+          "tris_k": 205.9
+        },
+        "last_frame_calls": 502,
+        "last_frame_tris_k": 117.8,
+        "top_rows": [
+          {
+            "child": "Group",
+            "draws": 328,
+            "tris_k": 88.5
+          },
+          {
+            "child": "Group",
+            "draws": 278,
+            "tris_k": 49.7
+          },
+          {
+            "child": "landmarkPacks",
+            "draws": 139,
+            "tris_k": 23.1
+          },
+          {
+            "child": "Group",
+            "draws": 129,
+            "tris_k": 23.8
+          },
+          {
+            "child": "formaProps",
+            "draws": 80,
+            "tris_k": 11.7
+          },
+          {
+            "child": "Group",
+            "draws": 19,
+            "tris_k": 1.3
+          },
+          {
+            "child": "Group",
+            "draws": 11,
+            "tris_k": 1.7
+          },
+          {
+            "child": "player",
+            "draws": 9,
+            "tris_k": 4.2
+          },
+          {
+            "child": "Training Dummy",
+            "draws": 5,
+            "tris_k": 0.6
+          },
+          {
+            "child": "Training Dummy",
+            "draws": 5,
+            "tris_k": 0.6
+          }
+        ],
+        "dressing_rows_combined": {
+          "draws": 219,
+          "tris_k": 34.8
+        }
+      },
+      "errors": [],
+      "gate": {
+        "basis": "CSS 1280x720, live governor, idle at Abbey plaza pose (0,22)->(0,-2)",
+        "fps_bar": 10,
+        "measured_fps": 5.8,
+        "fps_ok": false,
+        "pct_over_250ms_bar": 5,
+        "measured_pct": 0.5,
+        "pct_ok": true,
+        "pass": false
+      }
+    },
+    "native_full": {
+      "url": "http://127.0.0.1:4173/?nosave=1&tier=full & setPixelRatio(1)+setSize (forced native)",
+      "loadavg_at_measure": {
+        "raw": "7.09 9.56 12.63 25/3919 910",
+        "load1": 7.09,
+        "load5": 9.56,
+        "load15": 12.63,
+        "run_total": "25/3919"
+      },
+      "identity": {
+        "served_script_bundle": "index-KSe5KmeO.js",
+        "page_build": "9c9fc0d",
+        "requested_bundle": "index-KSe5KmeO.js",
+        "requested_build": "9c9fc0d"
+      },
+      "lights": {
+        "present": true,
+        "lights_in_graph": {
+          "point": 4,
+          "spot": 0,
+          "directional": 1,
+          "hemisphere": 1,
+          "ambient": 1,
+          "other": 0
+        },
+        "lights_in_light_loop": {
+          "point": 4,
+          "spot": 0,
+          "directional": 1,
+          "hemisphere": 1,
+          "ambient": 1,
+          "other": 0
+        },
+        "total_in_loop": 7,
+        "mine_lanterns_in_loop": 0,
+        "candle_pool_in_loop": 3,
+        "other_point_colours": [
+          "0xffd100"
+        ],
+        "mechanism": "loop = ancestor-effective visible chain (three.js projectObject pushLight condition); gate toggles PointLight.visible on footprint"
+      },
+      "tier": "full",
+      "tier_stayed_locked": true,
+      "render_scale": 1,
+      "canvas_px": "1280x720",
+      "effective_mpix": 0.92,
+      "native_expected_mpix": 0.92,
+      "native_scale_held": true,
+      "fps": 1.9,
+      "frames": 35,
+      "p50_ms": 500,
+      "p95_ms": 583,
+      "worst_ms": 600,
+      "pct_frames_over_250ms": 100,
+      "pacing": {
+        "frames_in_window": 35,
+        "p50_ms": 500,
+        "p95_ms": 583,
+        "worst_ms": 600,
+        "over_250ms": 35,
+        "pct_frames_over_250ms": 100,
+        "pacing_ok": false
+      },
+      "census": {
+        "present": true,
+        "scene_total": {
+          "draws": 1144,
+          "tris_k": 253
+        },
+        "last_frame_calls": 621,
+        "last_frame_tris_k": 152.7,
+        "top_rows": [
+          {
+            "child": "Group",
+            "draws": 328,
+            "tris_k": 116.1
+          },
+          {
+            "child": "Group",
+            "draws": 278,
+            "tris_k": 49.7
+          },
+          {
+            "child": "landmarkPacks",
+            "draws": 255,
+            "tris_k": 40.9
+          },
+          {
+            "child": "Group",
+            "draws": 129,
+            "tris_k": 23.8
+          },
+          {
+            "child": "formaProps",
+            "draws": 98,
+            "tris_k": 13.5
+          },
+          {
+            "child": "Group",
+            "draws": 19,
+            "tris_k": 1.3
+          },
+          {
+            "child": "Group",
+            "draws": 11,
+            "tris_k": 1.7
+          },
+          {
+            "child": "player",
+            "draws": 9,
+            "tris_k": 4.2
+          },
+          {
+            "child": "Training Dummy",
+            "draws": 5,
+            "tris_k": 0.6
+          },
+          {
+            "child": "Training Dummy",
+            "draws": 5,
+            "tris_k": 0.6
+          }
+        ],
+        "dressing_rows_combined": {
+          "draws": 353,
+          "tris_k": 54.4
+        }
+      },
+      "errors": []
+    }
+  },
+  "duration_s": 106.2
+}

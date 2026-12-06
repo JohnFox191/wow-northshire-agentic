@@ -1,0 +1,66 @@
+[
+ {
+  "name": "qa3-l2gate-G1",
+  "src": "/root/orca/workspaces/wow-northshire-agentic/fix-loot-quests-mine",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/gate-confirm/playtests/round3/qa-fleet/loot3arm-confirm/abbey_fps_gate.cjs",
+  "sha": "18585978b05db4bb7da5277b52e46c6e8ffda336",
+  "scenario_timeout": 540,
+  "env": {"AB_EXPECT_BUNDLE": "index-IdBvV_YL.js", "AB_EXPECT_BUILD": "1858597"}
+ },
+ {
+  "name": "qa3-l2gate-P1",
+  "src": "/tmp/opencode/gateconf-src-P",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/gate-confirm/playtests/round3/qa-fleet/loot3arm-confirm/abbey_fps_gate.cjs",
+  "sha": "54f8c2e0097baa8c2ec559f268ede5cff18790dc",
+  "scenario_timeout": 540,
+  "env": {"AB_EXPECT_BUNDLE": "index-DDecfcJQ.js", "AB_EXPECT_BUILD": "54f8c2e"}
+ },
+ {
+  "name": "qa3-l2gate-M1",
+  "src": "/tmp/opencode/gateconf-src-M",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/gate-confirm/playtests/round3/qa-fleet/loot3arm-confirm/abbey_fps_gate.cjs",
+  "sha": "9c9fc0da56dcb1e9008881b1186f178ab9738faa",
+  "scenario_timeout": 540,
+  "env": {"AB_EXPECT_BUNDLE": "index-KSe5KmeO.js", "AB_EXPECT_BUILD": "9c9fc0d"}
+ },
+ {
+  "name": "qa3-l2gate-A1",
+  "src": "/tmp/opencode/gateconf-src-A",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/gate-confirm/playtests/round3/qa-fleet/loot3arm-confirm/abbey_fps_gate.cjs",
+  "sha": "abd1a9768bc43b72bf789bc9c8421fbe74d23ce0",
+  "scenario_timeout": 540,
+  "env": {"AB_EXPECT_BUNDLE": "index-DYiXqbE8.js", "AB_EXPECT_BUILD": "abd1a97"}
+ },
+ {
+  "name": "qa3-l2gate-G2",
+  "src": "/root/orca/workspaces/wow-northshire-agentic/fix-loot-quests-mine",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/gate-confirm/playtests/round3/qa-fleet/loot3arm-confirm/abbey_fps_gate.cjs",
+  "sha": "18585978b05db4bb7da5277b52e46c6e8ffda336",
+  "scenario_timeout": 540,
+  "env": {"AB_EXPECT_BUNDLE": "index-IdBvV_YL.js", "AB_EXPECT_BUILD": "1858597"}
+ },
+ {
+  "name": "qa3-l2gate-P2",
+  "src": "/tmp/opencode/gateconf-src-P",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/gate-confirm/playtests/round3/qa-fleet/loot3arm-confirm/abbey_fps_gate.cjs",
+  "sha": "54f8c2e0097baa8c2ec559f268ede5cff18790dc",
+  "scenario_timeout": 540,
+  "env": {"AB_EXPECT_BUNDLE": "index-DDecfcJQ.js", "AB_EXPECT_BUILD": "54f8c2e"}
+ },
+ {
+  "name": "qa3-l2gate-M2",
+  "src": "/tmp/opencode/gateconf-src-M",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/gate-confirm/playtests/round3/qa-fleet/loot3arm-confirm/abbey_fps_gate.cjs",
+  "sha": "9c9fc0da56dcb1e9008881b1186f178ab9738faa",
+  "scenario_timeout": 540,
+  "env": {"AB_EXPECT_BUNDLE": "index-KSe5KmeO.js", "AB_EXPECT_BUILD": "9c9fc0d"}
+ },
+ {
+  "name": "qa3-l2gate-A2",
+  "src": "/tmp/opencode/gateconf-src-A",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/gate-confirm/playtests/round3/qa-fleet/loot3arm-confirm/abbey_fps_gate.cjs",
+  "sha": "abd1a9768bc43b72bf789bc9c8421fbe74d23ce0",
+  "scenario_timeout": 540,
+  "env": {"AB_EXPECT_BUNDLE": "index-DYiXqbE8.js", "AB_EXPECT_BUILD": "abd1a97"}
+ }
+]

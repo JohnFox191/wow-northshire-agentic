@@ -1,0 +1,1295 @@
+{
+  "scenario": "final_capture",
+  "arm": "before",
+  "role": "BEFORE — round-3 kickoff build",
+  "filmed_sha": "f181f65",
+  "expected_build_sha": "f181f65",
+  "tip_at_capture_start": "9c9fc0d",
+  "driver_rev": "5dbfdc0f8a6e",
+  "protocol": {
+    "version": "qa-fleet/1",
+    "browser_args": [
+      "--no-sandbox",
+      "--disable-dev-shm-usage",
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader",
+      "--enable-webgl",
+      "--ignore-gpu-blocklist"
+    ],
+    "capture_extra_args": [
+      "--mute-audio",
+      "--autoplay-policy=no-user-gesture-required"
+    ],
+    "raf_unthrottle_flags": false,
+    "served_assert_required": true,
+    "boot_class_declared": "warm",
+    "boot_class_source": "mirrors qa_lib.protocol_stamp(); fleet-measured phase value is authoritative",
+    "tier_policy": "locked ?tier=low for video+stills (a pair must not differ because one governor stepped down); the fps row boots UNLOCKED — its governor IS the measurement",
+    "player_injury_path": "REAL mob melee only, never gm.damagePlayer",
+    "source": "this file, byte-identical on both arms (driver_rev proves it)"
+  },
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "crf": 28,
+  "max_mb": 14,
+  "viewport": "1280x720",
+  "ffmpeg": true,
+  "missing_bins": [],
+  "phases": {},
+  "ok": true,
+  "video": {
+    "boot": {
+      "phase": "play",
+      "gate": ".boot-go #1",
+      "ready": true
+    },
+    "url_used": "http://127.0.0.1:4173/?nosave=1&nosave=1&tier=low&audio=1",
+    "identity_assert": {
+      "page_build": "f181f65",
+      "expected": "f181f65",
+      "served_bundle": "./assets/index-66RvGKhS.js",
+      "match": true,
+      "why": "ok"
+    },
+    "audio_capture": {
+      "tap": {
+        "taps": 1,
+        "stream": true,
+        "tracks": 1,
+        "ctx_states": [
+          "running"
+        ],
+        "sample_rates": [
+          44100
+        ],
+        "mirrored_node_classes": [
+          "DynamicsCompressorNode"
+        ],
+        "meters_only": 0,
+        "err": null,
+        "media_recorder": true
+      },
+      "recorder_start": {
+        "ok": true,
+        "mime": "audio/webm;codecs=opus"
+      },
+      "recorder_stop": {
+        "ok": true,
+        "bytes": 896165,
+        "mime": "audio/webm;codecs=opus",
+        "record_s": 66.29
+      },
+      "sync_offset_ms": -510
+    },
+    "pad_s": 0,
+    "take_s": 66.2,
+    "steps": [
+      {
+        "step": "start_pose",
+        "ok": true,
+        "off_s": 0,
+        "wall_s": 3.2,
+        "budget_s": 4,
+        "notes": {
+          "ok": true,
+          "settle": {
+            "settled": true,
+            "method": "camYaw+camPitch+XZ across consecutive polls",
+            "polls": 4,
+            "wall_s": 0.9,
+            "within_turn": false
+          },
+          "readback": {
+            "t": 11.747,
+            "x": -12,
+            "z": 52,
+            "y": -0.33,
+            "yaw": 2.678,
+            "pitch": 0.25,
+            "dist": 8,
+            "cam": {
+              "x": -15.5,
+              "y": 3.5,
+              "z": 58.9
+            },
+            "phase": "play",
+            "fps": 60
+          }
+        }
+      },
+      {
+        "step": "quest_accept",
+        "ok": true,
+        "off_s": 3.19,
+        "wall_s": 11.7,
+        "budget_s": 12,
+        "notes": {
+          "ok": true,
+          "clicked_on_npc": true,
+          "via": "gm.interactNpc fallback (same public method the E key calls)",
+          "dialogue_rows": 1,
+          "row_found": true,
+          "row_clicked": "! A Threat Within",
+          "row_note": "quest row clicked BEFORE any button was read (Director trap msg_c6f8e935d869 provenance)",
+          "quest_rows": [
+            "a_threat_within:active"
+          ]
+        }
+      },
+      {
+        "step": "camp_kill",
+        "ok": true,
+        "off_s": 14.89,
+        "wall_s": 29.4,
+        "budget_s": 42,
+        "notes": {
+          "ok": true,
+          "target_id": "kobold_vermin_3",
+          "real_damage_applied": true,
+          "damage_start": 13,
+          "damage_end": 66,
+          "kills_stat": 1,
+          "tab_presses": 1,
+          "kill_budget_s": 38,
+          "wall_s": 26,
+          "field_trail_tail": [
+            {
+              "off": 33.8,
+              "alive": 28,
+              "tgt": "kobold_vermin_3@21",
+              "ids": "kobold_vermin_1:A:65,kobold_vermin_2:A:65,kobold_vermin_3:A:21,kobold_vermin_4:A:65,kobold_vermin_5:A:65,kobold_vermin_6:A:65,kobold_vermin_7:A:65,kobold_vermin_8:A:65,kobold_vermin_9:A:65,kobold_vermin_10:A:65,kobold_worker_11:A:110,kobold_worker_12:A:110,kobold_worker_13:A:110,kobold_worker_14:A:110,kobold_worker_15:A:110,kobold_worker_16:A:110,kobold_worker_17:A:110,kobold_worker_18:A:110,kobold_worker_19:A:110,kobold_worker_20:A:110,kobold_laborer_21:A:135,kobold_laborer_22:A:135,kobold_laborer_23:A:135,kobold_laborer_24:A:135,kobold_laborer_25:A:135,kobold_laborer_26:A:135,kobold_laborer_27:A:135,kobold_laborer_28:A:135"
+            },
+            {
+              "off": 34.5,
+              "alive": 28,
+              "tgt": "kobold_vermin_3@21",
+              "ids": "kobold_vermin_1:A:65,kobold_vermin_2:A:65,kobold_vermin_3:A:21,kobold_vermin_4:A:65,kobold_vermin_5:A:65,kobold_vermin_6:A:65,kobold_vermin_7:A:65,kobold_vermin_8:A:65,kobold_vermin_9:A:65,kobold_vermin_10:A:65,kobold_worker_11:A:110,kobold_worker_12:A:110,kobold_worker_13:A:110,kobold_worker_14:A:110,kobold_worker_15:A:110,kobold_worker_16:A:110,kobold_worker_17:A:110,kobold_worker_18:A:110,kobold_worker_19:A:110,kobold_worker_20:A:110,kobold_laborer_21:A:135,kobold_laborer_22:A:135,kobold_laborer_23:A:135,kobold_laborer_24:A:135,kobold_laborer_25:A:135,kobold_laborer_26:A:135,kobold_laborer_27:A:135,kobold_laborer_28:A:135"
+            },
+            {
+              "off": 35.3,
+              "alive": 28,
+              "tgt": "kobold_vermin_3@21",
+              "ids": "kobold_vermin_1:A:65,kobold_vermin_2:A:65,kobold_vermin_3:A:21,kobold_vermin_4:A:65,kobold_vermin_5:A:65,kobold_vermin_6:A:65,kobold_vermin_7:A:65,kobold_vermin_8:A:65,kobold_vermin_9:A:65,kobold_vermin_10:A:65,kobold_worker_11:A:110,kobold_worker_12:A:110,kobold_worker_13:A:110,kobold_worker_14:A:110,kobold_worker_15:A:110,kobold_worker_16:A:110,kobold_worker_17:A:110,kobold_worker_18:A:110,kobold_worker_19:A:110,kobold_worker_20:A:110,kobold_laborer_21:A:135,kobold_laborer_22:A:135,kobold_laborer_23:A:135,kobold_laborer_24:A:135,kobold_laborer_25:A:135,kobold_laborer_26:A:135,kobold_laborer_27:A:135,kobold_laborer_28:A:135"
+            },
+            {
+              "off": 36.1,
+              "alive": 28,
+              "tgt": "kobold_vermin_3@21",
+              "ids": "kobold_vermin_1:A:65,kobold_vermin_2:A:65,kobold_vermin_3:A:21,kobold_vermin_4:A:65,kobold_vermin_5:A:65,kobold_vermin_6:A:65,kobold_vermin_7:A:65,kobold_vermin_8:A:65,kobold_vermin_9:A:65,kobold_vermin_10:A:65,kobold_worker_11:A:110,kobold_worker_12:A:110,kobold_worker_13:A:110,kobold_worker_14:A:110,kobold_worker_15:A:110,kobold_worker_16:A:110,kobold_worker_17:A:110,kobold_worker_18:A:110,kobold_worker_19:A:110,kobold_worker_20:A:110,kobold_laborer_21:A:135,kobold_laborer_22:A:135,kobold_laborer_23:A:135,kobold_laborer_24:A:135,kobold_laborer_25:A:135,kobold_laborer_26:A:135,kobold_laborer_27:A:135,kobold_laborer_28:A:135"
+            },
+            {
+              "off": 36.9,
+              "alive": 28,
+              "tgt": "kobold_vermin_3@21",
+              "ids": "kobold_vermin_1:A:65,kobold_vermin_2:A:65,kobold_vermin_3:A:21,kobold_vermin_4:A:65,kobold_vermin_5:A:65,kobold_vermin_6:A:65,kobold_vermin_7:A:65,kobold_vermin_8:A:65,kobold_vermin_9:A:65,kobold_vermin_10:A:65,kobold_worker_11:A:110,kobold_worker_12:A:110,kobold_worker_13:A:110,kobold_worker_14:A:110,kobold_worker_15:A:110,kobold_worker_16:A:110,kobold_worker_17:A:110,kobold_worker_18:A:110,kobold_worker_19:A:110,kobold_worker_20:A:110,kobold_laborer_21:A:135,kobold_laborer_22:A:135,kobold_laborer_23:A:135,kobold_laborer_24:A:135,kobold_laborer_25:A:135,kobold_laborer_26:A:135,kobold_laborer_27:A:135,kobold_laborer_28:A:135"
+            },
+            {
+              "off": 37.6,
+              "alive": 28,
+              "tgt": "kobold_vermin_3@21",
+              "ids": "kobold_vermin_1:A:65,kobold_vermin_2:A:65,kobold_vermin_3:A:21,kobold_vermin_4:A:65,kobold_vermin_5:A:65,kobold_vermin_6:A:65,kobold_vermin_7:A:65,kobold_vermin_8:A:65,kobold_vermin_9:A:65,kobold_vermin_10:A:65,kobold_worker_11:A:110,kobold_worker_12:A:110,kobold_worker_13:A:110,kobold_worker_14:A:110,kobold_worker_15:A:110,kobold_worker_16:A:110,kobold_worker_17:A:110,kobold_worker_18:A:110,kobold_worker_19:A:110,kobold_worker_20:A:110,kobold_laborer_21:A:135,kobold_laborer_22:A:135,kobold_laborer_23:A:135,kobold_laborer_24:A:135,kobold_laborer_25:A:135,kobold_laborer_26:A:135,kobold_laborer_27:A:135,kobold_laborer_28:A:135"
+            },
+            {
+              "off": 38.4,
+              "alive": 28,
+              "tgt": "kobold_vermin_3@12",
+              "ids": "kobold_vermin_1:A:65,kobold_vermin_2:A:65,kobold_vermin_3:A:12,kobold_vermin_4:A:65,kobold_vermin_5:A:65,kobold_vermin_6:A:65,kobold_vermin_7:A:65,kobold_vermin_8:A:65,kobold_vermin_9:A:65,kobold_vermin_10:A:65,kobold_worker_11:A:110,kobold_worker_12:A:110,kobold_worker_13:A:110,kobold_worker_14:A:110,kobold_worker_15:A:110,kobold_worker_16:A:110,kobold_worker_17:A:110,kobold_worker_18:A:110,kobold_worker_19:A:110,kobold_worker_20:A:110,kobold_laborer_21:A:135,kobold_laborer_22:A:135,kobold_laborer_23:A:135,kobold_laborer_24:A:135,kobold_laborer_25:A:135,kobold_laborer_26:A:135,kobold_laborer_27:A:135,kobold_laborer_28:A:135"
+            },
+            {
+              "off": 39.2,
+              "alive": 28,
+              "tgt": "kobold_vermin_3@12",
+              "ids": "kobold_vermin_1:A:65,kobold_vermin_2:A:65,kobold_vermin_3:A:12,kobold_vermin_4:A:65,kobold_vermin_5:A:65,kobold_vermin_6:A:65,kobold_vermin_7:A:65,kobold_vermin_8:A:65,kobold_vermin_9:A:65,kobold_vermin_10:A:65,kobold_worker_11:A:110,kobold_worker_12:A:110,kobold_worker_13:A:110,kobold_worker_14:A:110,kobold_worker_15:A:110,kobold_worker_16:A:110,kobold_worker_17:A:110,kobold_worker_18:A:110,kobold_worker_19:A:110,kobold_worker_20:A:110,kobold_laborer_21:A:135,kobold_laborer_22:A:135,kobold_laborer_23:A:135,kobold_laborer_24:A:135,kobold_laborer_25:A:135,kobold_laborer_26:A:135,kobold_laborer_27:A:135,kobold_laborer_28:A:135"
+            },
+            {
+              "off": 40,
+              "alive": 28,
+              "tgt": "kobold_vermin_3@12",
+              "ids": "kobold_vermin_1:A:65,kobold_vermin_2:A:65,kobold_vermin_3:A:12,kobold_vermin_4:A:65,kobold_vermin_5:A:65,kobold_vermin_6:A:65,kobold_vermin_7:A:65,kobold_vermin_8:A:65,kobold_vermin_9:A:65,kobold_vermin_10:A:65,kobold_worker_11:A:110,kobold_worker_12:A:110,kobold_worker_13:A:110,kobold_worker_14:A:110,kobold_worker_15:A:110,kobold_worker_16:A:110,kobold_worker_17:A:110,kobold_worker_18:A:110,kobold_worker_19:A:110,kobold_worker_20:A:110,kobold_laborer_21:A:135,kobold_laborer_22:A:135,kobold_laborer_23:A:135,kobold_laborer_24:A:135,kobold_laborer_25:A:135,kobold_laborer_26:A:135,kobold_laborer_27:A:135,kobold_laborer_28:A:135"
+            },
+            {
+              "off": 40.7,
+              "alive": 28,
+              "tgt": "kobold_vermin_3@12",
+              "ids": "kobold_vermin_1:A:65,kobold_vermin_2:A:65,kobold_vermin_3:A:12,kobold_vermin_4:A:65,kobold_vermin_5:A:65,kobold_vermin_6:A:65,kobold_vermin_7:A:65,kobold_vermin_8:A:65,kobold_vermin_9:A:65,kobold_vermin_10:A:65,kobold_worker_11:A:110,kobold_worker_12:A:110,kobold_worker_13:A:110,kobold_worker_14:A:110,kobold_worker_15:A:110,kobold_worker_16:A:110,kobold_worker_17:A:110,kobold_worker_18:A:110,kobold_worker_19:A:110,kobold_worker_20:A:110,kobold_laborer_21:A:135,kobold_laborer_22:A:135,kobold_laborer_23:A:135,kobold_laborer_24:A:135,kobold_laborer_25:A:135,kobold_laborer_26:A:135,kobold_laborer_27:A:135,kobold_laborer_28:A:135"
+            },
+            {
+              "off": 41.5,
+              "alive": 28,
+              "tgt": "kobold_vermin_3@12",
+              "ids": "kobold_vermin_1:A:65,kobold_vermin_2:A:65,kobold_vermin_3:A:12,kobold_vermin_4:A:65,kobold_vermin_5:A:65,kobold_vermin_6:A:65,kobold_vermin_7:A:65,kobold_vermin_8:A:65,kobold_vermin_9:A:65,kobold_vermin_10:A:65,kobold_worker_11:A:110,kobold_worker_12:A:110,kobold_worker_13:A:110,kobold_worker_14:A:110,kobold_worker_15:A:110,kobold_worker_16:A:110,kobold_worker_17:A:110,kobold_worker_18:A:110,kobold_worker_19:A:110,kobold_worker_20:A:110,kobold_laborer_21:A:135,kobold_laborer_22:A:135,kobold_laborer_23:A:135,kobold_laborer_24:A:135,kobold_laborer_25:A:135,kobold_laborer_26:A:135,kobold_laborer_27:A:135,kobold_laborer_28:A:135"
+            },
+            {
+              "off": 42.4,
+              "alive": 28,
+              "tgt": "kobold_vermin_3@8",
+              "ids": "kobold_vermin_1:A:65,kobold_vermin_2:A:65,kobold_vermin_3:A:8,kobold_vermin_4:A:65,kobold_vermin_5:A:65,kobold_vermin_6:A:65,kobold_vermin_7:A:65,kobold_vermin_8:A:65,kobold_vermin_9:A:65,kobold_vermin_10:A:65,kobold_worker_11:A:110,kobold_worker_12:A:110,kobold_worker_13:A:110,kobold_worker_14:A:110,kobold_worker_15:A:110,kobold_worker_16:A:110,kobold_worker_17:A:110,kobold_worker_18:A:110,kobold_worker_19:A:110,kobold_worker_20:A:110,kobold_laborer_21:A:135,kobold_laborer_22:A:135,kobold_laborer_23:A:135,kobold_laborer_24:A:135,kobold_laborer_25:A:135,kobold_laborer_26:A:135,kobold_laborer_27:A:135,kobold_laborer_28:A:135"
+            },
+            {
+              "off": 43.2,
+              "alive": 28,
+              "tgt": "kobold_vermin_3@8",
+              "ids": "kobold_vermin_1:A:65,kobold_vermin_2:A:65,kobold_vermin_3:A:8,kobold_vermin_4:A:65,kobold_vermin_5:A:65,kobold_vermin_6:A:65,kobold_vermin_7:A:65,kobold_vermin_8:A:65,kobold_vermin_9:A:65,kobold_vermin_10:A:65,kobold_worker_11:A:110,kobold_worker_12:A:110,kobold_worker_13:A:110,kobold_worker_14:A:110,kobold_worker_15:A:110,kobold_worker_16:A:110,kobold_worker_17:A:110,kobold_worker_18:A:110,kobold_worker_19:A:110,kobold_worker_20:A:110,kobold_laborer_21:A:135,kobold_laborer_22:A:135,kobold_laborer_23:A:135,kobold_laborer_24:A:135,kobold_laborer_25:A:135,kobold_laborer_26:A:135,kobold_laborer_27:A:135,kobold_laborer_28:A:135"
+            },
+            {
+              "off": 44.3,
+              "alive": 27,
+              "tgt": null,
+              "ids": "kobold_vermin_1:A:65,kobold_vermin_2:A:65,kobold_vermin_3:D:0,kobold_vermin_4:A:65,kobold_vermin_5:A:65,kobold_vermin_6:A:65,kobold_vermin_7:A:65,kobold_vermin_8:A:65,kobold_vermin_9:A:65,kobold_vermin_10:A:65,kobold_worker_11:A:110,kobold_worker_12:A:110,kobold_worker_13:A:110,kobold_worker_14:A:110,kobold_worker_15:A:110,kobold_worker_16:A:110,kobold_worker_17:A:110,kobold_worker_18:A:110,kobold_worker_19:A:110,kobold_worker_20:A:110,kobold_laborer_21:A:135,kobold_laborer_22:A:135,kobold_laborer_23:A:135,kobold_laborer_24:A:135,kobold_laborer_25:A:135,kobold_laborer_26:A:135,kobold_laborer_27:A:135,kobold_laborer_28:A:135"
+            }
+          ],
+          "final_field": {
+            "n": 28,
+            "alive": 27,
+            "ids": [
+              {
+                "id": "kobold_vermin_1",
+                "alive": true,
+                "hp": 65,
+                "x": 4.9,
+                "z": -55.4
+              },
+              {
+                "id": "kobold_vermin_2",
+                "alive": true,
+                "hp": 65,
+                "x": -0.2,
+                "z": -35.1
+              },
+              {
+                "id": "kobold_vermin_3",
+                "alive": false,
+                "hp": 0,
+                "x": -5.2,
+                "z": -44.3
+              },
+              {
+                "id": "kobold_vermin_4",
+                "alive": true,
+                "hp": 65,
+                "x": -0.2,
+                "z": -54.4
+              },
+              {
+                "id": "kobold_vermin_5",
+                "alive": true,
+                "hp": 65,
+                "x": -3.1,
+                "z": -64
+              },
+              {
+                "id": "kobold_vermin_6",
+                "alive": true,
+                "hp": 65,
+                "x": 10.5,
+                "z": -62.2
+              },
+              {
+                "id": "kobold_vermin_7",
+                "alive": true,
+                "hp": 65,
+                "x": -11.4,
+                "z": -78.9
+              },
+              {
+                "id": "kobold_vermin_8",
+                "alive": true,
+                "hp": 65,
+                "x": -4.5,
+                "z": -74.9
+              },
+              {
+                "id": "kobold_vermin_9",
+                "alive": true,
+                "hp": 65,
+                "x": -13.4,
+                "z": -68.9
+              },
+              {
+                "id": "kobold_vermin_10",
+                "alive": true,
+                "hp": 65,
+                "x": -12.3,
+                "z": -64.9
+              },
+              {
+                "id": "kobold_worker_11",
+                "alive": true,
+                "hp": 110,
+                "x": -9.4,
+                "z": -77.4
+              },
+              {
+                "id": "kobold_worker_12",
+                "alive": true,
+                "hp": 110,
+                "x": -14.7,
+                "z": -68.2
+              },
+              {
+                "id": "kobold_worker_13",
+                "alive": true,
+                "hp": 110,
+                "x": -10,
+                "z": -70.1
+              },
+              {
+                "id": "kobold_worker_14",
+                "alive": true,
+                "hp": 110,
+                "x": -16.3,
+                "z": -66.1
+              },
+              {
+                "id": "kobold_worker_15",
+                "alive": true,
+                "hp": 110,
+                "x": -19.5,
+                "z": -68.5
+              },
+              {
+                "id": "kobold_worker_16",
+                "alive": true,
+                "hp": 110,
+                "x": 29.9,
+                "z": -86.7
+              },
+              {
+                "id": "kobold_worker_17",
+                "alive": true,
+                "hp": 110,
+                "x": 31.8,
+                "z": -79.2
+              },
+              {
+                "id": "kobold_worker_18",
+                "alive": true,
+                "hp": 110,
+                "x": 36.5,
+                "z": -75.2
+              },
+              {
+                "id": "kobold_worker_19",
+                "alive": true,
+                "hp": 110,
+                "x": 39,
+                "z": -77
+              },
+              {
+                "id": "kobold_worker_20",
+                "alive": true,
+                "hp": 110,
+                "x": 25.2,
+                "z": -74.9
+              },
+              {
+                "id": "kobold_laborer_21",
+                "alive": true,
+                "hp": 135,
+                "x": 12.1,
+                "z": -121.8
+              },
+              {
+                "id": "kobold_laborer_22",
+                "alive": true,
+                "hp": 135,
+                "x": 8.1,
+                "z": -114.3
+              },
+              {
+                "id": "kobold_laborer_23",
+                "alive": true,
+                "hp": 135,
+                "x": 2.6,
+                "z": -118.1
+              },
+              {
+                "id": "kobold_laborer_24",
+                "alive": true,
+                "hp": 135,
+                "x": 2.1,
+                "z": -127.1
+              },
+              {
+                "id": "kobold_laborer_25",
+                "alive": true,
+                "hp": 135,
+                "x": 2.5,
+                "z": -128
+              },
+              {
+                "id": "kobold_laborer_26",
+                "alive": true,
+                "hp": 135,
+                "x": 9.8,
+                "z": -130.2
+              },
+              {
+                "id": "kobold_laborer_27",
+                "alive": true,
+                "hp": 135,
+                "x": 13.1,
+                "z": -123.7
+              },
+              {
+                "id": "kobold_laborer_28",
+                "alive": true,
+                "hp": 135,
+                "x": 15.3,
+                "z": -128.2
+              }
+            ]
+          },
+          "max_step_y_jump_m": 0.03
+        }
+      },
+      {
+        "step": "loot_click",
+        "ok": false,
+        "off_s": 44.33,
+        "wall_s": 1.9,
+        "budget_s": 7,
+        "notes": {
+          "ok": false,
+          "in_bounds": true,
+          "window_opened_first_click": false,
+          "tiles": 0,
+          "window": {
+            "present": true,
+            "visible": false,
+            "items": [],
+            "tiles": 0,
+            "chat_tail": [
+              "Kobold Vermin: You no take candle!",
+              "Kobold Vermin: Yiieeeee! Me run!",
+              "You hit Kobold Vermin for 13.",
+              "Kobold Vermin: You no take candle!"
+            ],
+            "bag_count": 0,
+            "money": 0
+          },
+          "chat_tail": [
+            "Kobold Vermin: You no take candle!",
+            "Kobold Vermin: Yiieeeee! Me run!",
+            "You hit Kobold Vermin for 13.",
+            "Kobold Vermin: You no take candle!"
+          ],
+          "loot_tell_fresh_corpse": {
+            "seam_present": false,
+            "seam_ids": null,
+            "glimmer_count": 0
+          },
+          "b38_reading": "first click did NOT open a window (chat above distinguishes \"Empty.\" from a silent drop)"
+        }
+      },
+      {
+        "step": "vineyard_crates",
+        "ok": false,
+        "off_s": 46.2,
+        "wall_s": 3.3,
+        "budget_s": 6,
+        "notes": {
+          "ok": false,
+          "settle": {
+            "settled": true,
+            "method": "camYaw+camPitch+XZ across consecutive polls",
+            "polls": 4,
+            "wall_s": 0.9,
+            "within_turn": false
+          },
+          "landmark": {
+            "families_seen": [],
+            "group_present": false,
+            "instances": [],
+            "ancestor_visible": 0,
+            "on_screen_ancestor_visible": 0,
+            "hidden_by_root": 0,
+            "reason_absent": "no landmark-vineyards group in the scene at this sha"
+          }
+        }
+      },
+      {
+        "step": "mine_walkin",
+        "ok": true,
+        "off_s": 49.49,
+        "wall_s": 10.5,
+        "budget_s": 15,
+        "notes": {
+          "ok": true,
+          "crossed": true,
+          "crossing_offset_s": 53.3,
+          "settle": {
+            "settled": true,
+            "method": "camYaw+camPitch+XZ across consecutive polls",
+            "polls": 4,
+            "wall_s": 0.9,
+            "within_turn": false
+          },
+          "final_player": {
+            "x": 8,
+            "y": 1.69,
+            "z": -99.52
+          },
+          "final_camera": {
+            "x": 8,
+            "y": 4.1,
+            "z": -95.6
+          },
+          "behind_lag_m": 4.6,
+          "predicate": "camera z must pass the mouth (portal z<-92) after a REAL keyboard crossing and the lag must stay under 6.5 m — the fix lane's \"not a buried window\" defect is the camera parked outside with the frame full of porch timber",
+          "post_cross_samples": 10,
+          "in_room_samples": 3,
+          "in_room_ratio": 0.3,
+          "max_step_y_jump_m": 1.72,
+          "walk_s": 9.4
+        }
+      },
+      {
+        "step": "abbey_exterior",
+        "ok": true,
+        "off_s": 59.99,
+        "wall_s": 2.3,
+        "budget_s": 6,
+        "notes": {
+          "ok": true,
+          "settle": {
+            "settled": true,
+            "method": "camYaw+camPitch+XZ across consecutive polls",
+            "polls": 4,
+            "wall_s": 0.9,
+            "within_turn": false
+          },
+          "readback": {
+            "t": 70.92570000076294,
+            "x": 0,
+            "z": 22,
+            "y": 1.45,
+            "yaw": 3.142,
+            "pitch": 0.18,
+            "dist": 8,
+            "cam": {
+              "x": 0.2,
+              "y": 4.8,
+              "z": 27.3
+            },
+            "phase": "play",
+            "fps": 60
+          },
+          "facade_projection": {
+            "x": 636,
+            "y": 226,
+            "inFront": true
+          },
+          "predicate": "abbey nave facade point (0, ground+2.5, 13.5) must project in front and in frame at the canonical plaza pose"
+        }
+      },
+      {
+        "step": "night_pose",
+        "ok": true,
+        "off_s": 62.29,
+        "wall_s": 3.9,
+        "budget_s": 8,
+        "notes": {
+          "ok": true,
+          "seam_call": {
+            "value": 22.5
+          },
+          "time_of_day_readback": 22.5,
+          "crickets": {
+            "fired": true,
+            "basis": "tapped master-bus rms at the night pose (crickets belong to the ambient phase; rms>0 means SOMETHING is on the bus after the pose)",
+            "rms": {
+              "rms": 0.10411,
+              "peak": 0.24357
+            },
+            "audio_state": {
+              "present": true,
+              "debug_state": {
+                "enabled": true,
+                "muted": false,
+                "ctx": "running",
+                "bars": 16,
+                "music": 0.549,
+                "beds": true,
+                "headless": false,
+                "reverb": true,
+                "ring": true,
+                "pending": 0,
+                "gains": {
+                  "master": 0.9,
+                  "music": 0.549,
+                  "amb": 0.3,
+                  "sfx": 0.9
+                },
+                "lastCue": "mob_death",
+                "cues": {
+                  "boot": 1,
+                  "page_turn": 1,
+                  "quest_accept": 1,
+                  "window_close": 1,
+                  "hit_flesh": 10,
+                  "swing": 6,
+                  "kobold_squeak": 4,
+                  "hit_taken": 4,
+                  "charge": 1,
+                  "mob_death": 1
+                }
+              },
+              "ambient": null
+            }
+          },
+          "settle": {
+            "settled": true,
+            "method": "camYaw+camPitch+XZ across consecutive polls",
+            "polls": 4,
+            "wall_s": 0.9,
+            "within_turn": false
+          },
+          "note": "crickets fired/not-fired is a NOTE per the round-closing order — a silent night on this sha is a dated audio fact, not a leg failure"
+        }
+      }
+    ],
+    "notes": {
+      "quest_accept": {
+        "ok": true,
+        "clicked_on_npc": true,
+        "via": "gm.interactNpc fallback (same public method the E key calls)",
+        "dialogue_rows": 1,
+        "row_found": true,
+        "row_clicked": "! A Threat Within",
+        "row_note": "quest row clicked BEFORE any button was read (Director trap msg_c6f8e935d869 provenance)",
+        "quest_rows": [
+          "a_threat_within:active"
+        ]
+      },
+      "floaters": {
+        "layer_present": true,
+        "end_state": {
+          "layer_present": true,
+          "feel_present": false,
+          "popups": null,
+          "crits": null,
+          "dom_nodes": 41,
+          "dom_visible_with_digits": 4,
+          "reason_if_absent": null
+        },
+        "painted_during_fight": true,
+        "samples_during_fight": [
+          {
+            "off": 32.3,
+            "f": {
+              "layer_present": true,
+              "feel_present": false,
+              "popups": null,
+              "crits": null,
+              "dom_nodes": 41,
+              "dom_visible_with_digits": 1,
+              "reason_if_absent": null
+            }
+          },
+          {
+            "off": 33.8,
+            "f": {
+              "layer_present": true,
+              "feel_present": false,
+              "popups": null,
+              "crits": null,
+              "dom_nodes": 41,
+              "dom_visible_with_digits": 3,
+              "reason_if_absent": null
+            }
+          },
+          {
+            "off": 35.3,
+            "f": {
+              "layer_present": true,
+              "feel_present": false,
+              "popups": null,
+              "crits": null,
+              "dom_nodes": 41,
+              "dom_visible_with_digits": 3,
+              "reason_if_absent": null
+            }
+          },
+          {
+            "off": 36.9,
+            "f": {
+              "layer_present": true,
+              "feel_present": false,
+              "popups": null,
+              "crits": null,
+              "dom_nodes": 41,
+              "dom_visible_with_digits": 1,
+              "reason_if_absent": null
+            }
+          },
+          {
+            "off": 38.4,
+            "f": {
+              "layer_present": true,
+              "feel_present": false,
+              "popups": null,
+              "crits": null,
+              "dom_nodes": 41,
+              "dom_visible_with_digits": 3,
+              "reason_if_absent": null
+            }
+          },
+          {
+            "off": 40,
+            "f": {
+              "layer_present": true,
+              "feel_present": false,
+              "popups": null,
+              "crits": null,
+              "dom_nodes": 41,
+              "dom_visible_with_digits": 3,
+              "reason_if_absent": null
+            }
+          },
+          {
+            "off": 41.5,
+            "f": {
+              "layer_present": true,
+              "feel_present": false,
+              "popups": null,
+              "crits": null,
+              "dom_nodes": 41,
+              "dom_visible_with_digits": 2,
+              "reason_if_absent": null
+            }
+          },
+          {
+            "off": 43.2,
+            "f": {
+              "layer_present": true,
+              "feel_present": false,
+              "popups": null,
+              "crits": null,
+              "dom_nodes": 41,
+              "dom_visible_with_digits": 2,
+              "reason_if_absent": null
+            }
+          }
+        ],
+        "real_damage_applied": true,
+        "visible_on_camera": true,
+        "ok": true,
+        "reason_if_red": null
+      }
+    },
+    "capture": {
+      "frames": 224,
+      "fps_capture": 3.4,
+      "fps_capture_raw": 3.4,
+      "fps_basis": "cdp_frame_timestamps",
+      "capture_s": 65.6
+    },
+    "encode": {
+      "ok": true,
+      "video_path": "/app/artifacts/before.mp4",
+      "video_bytes": 4437771,
+      "crf": 28,
+      "fps": 3.4,
+      "frames_captured": 224,
+      "target_duration_s": 66.2,
+      "audio_track": "take.webm",
+      "audio_offset_applied_s": -0.51,
+      "attempts": [
+        {
+          "crf": 28,
+          "bytes": 4437771
+        }
+      ]
+    },
+    "verify": {
+      "path": "before.mp4",
+      "duration_s": 65.88,
+      "size_bytes": 4437771,
+      "codec": "h264",
+      "pix_fmt": "yuv420p",
+      "width": 1280,
+      "height": 720,
+      "streams": 2,
+      "audio_streams": 1,
+      "audio_codec": "aac",
+      "audio_sample_rate": "48000",
+      "audio_channels": 2,
+      "faststart": true,
+      "audio_mean_db": -23,
+      "audio_max_db": -5.8,
+      "silent_carrier": false
+    },
+    "verify_ok": true,
+    "audio_band_target_minus35_minus15": {
+      "mean_db": -23,
+      "in_band": true
+    },
+    "step_ok_table": [
+      {
+        "step": "start_pose",
+        "ok": true
+      },
+      {
+        "step": "quest_accept",
+        "ok": true
+      },
+      {
+        "step": "camp_kill",
+        "ok": true
+      },
+      {
+        "step": "loot_click",
+        "ok": false
+      },
+      {
+        "step": "vineyard_crates",
+        "ok": false
+      },
+      {
+        "step": "mine_walkin",
+        "ok": true
+      },
+      {
+        "step": "abbey_exterior",
+        "ok": true
+      },
+      {
+        "step": "night_pose",
+        "ok": true
+      }
+    ],
+    "legs_red": [
+      "loot_click",
+      "vineyard_crates"
+    ]
+  },
+  "stills": {
+    "palette_grass_sunlit": {
+      "url_used": "http://127.0.0.1:4173/?nosave=1&nosave=1&tier=low&audio=1",
+      "boot": {
+        "phase": "play",
+        "gate": ".boot-go #1",
+        "ready": true
+      },
+      "probe": {
+        "palette": {
+          "meshes": {
+            "terrain": {
+              "count": 1,
+              "colors": [
+                "#ffffff"
+              ],
+              "opacity": 1
+            },
+            "riverWater": {
+              "count": 1,
+              "colors": [
+                "#cfe4ee"
+              ],
+              "opacity": 0.9
+            },
+            "river": {
+              "count": 24,
+              "colors": [
+                "#cfe4ee",
+                "#f2fbff",
+                "#ffffff",
+                "#d8c8a8",
+                "#e8f2e6"
+              ],
+              "opacity": 1
+            },
+            "waterfall": {
+              "count": 17,
+              "colors": [
+                "#b4a591",
+                "#a89b88",
+                "#bfb09a",
+                "#b7a994",
+                "#ac9e8b",
+                "#b0a28e",
+                "#b9ab95",
+                "#b2a48f",
+                "#a29683"
+              ],
+              "opacity": 1
+            },
+            "grass": {
+              "count": 1,
+              "colors": [
+                "#4f6b34"
+              ],
+              "opacity": 1
+            }
+          },
+          "lights": {
+            "directional": {
+              "color": "#fff4dc",
+              "intensity": 1.72,
+              "count": 1
+            },
+            "hemisphere": {
+              "color": "#bcd6ef",
+              "intensity": 0.95,
+              "count": 1
+            },
+            "ambient": {
+              "color": "#f0ecdf",
+              "intensity": 0.66,
+              "count": 1
+            },
+            "point": {
+              "color": "#ffd100",
+              "intensity": 0,
+              "count": 4
+            }
+          },
+          "fog": {
+            "color": "#e7dfcc",
+            "density": 0.005
+          }
+        }
+      },
+      "set_time": {
+        "value": 12
+      },
+      "settle": {
+        "settled": true,
+        "method": "camYaw+camPitch+XZ across consecutive polls",
+        "polls": 4,
+        "wall_s": 0.9,
+        "within_turn": false
+      },
+      "readback": {
+        "t": 9.61479999923706,
+        "x": -12,
+        "z": 52,
+        "y": -0.33,
+        "yaw": 2.678,
+        "pitch": 0.25,
+        "dist": 8,
+        "cam": {
+          "x": -15.5,
+          "y": 3.5,
+          "z": 58.9
+        },
+        "phase": "play",
+        "fps": 60
+      },
+      "args": {
+        "x": -12,
+        "z": 52,
+        "face": [
+          0,
+          28
+        ],
+        "pitch": 0.25,
+        "dist": 8,
+        "hour": 12
+      },
+      "file": "still_palette_grass_sunlit_before.jpg",
+      "bytes": 178955,
+      "width": 1280,
+      "height": 720,
+      "ok": true
+    },
+    "azure_river": {
+      "url_used": "http://127.0.0.1:4173/?nosave=1&nosave=1&tier=low&audio=1",
+      "boot": {
+        "phase": "play",
+        "gate": ".boot-go #1",
+        "ready": true
+      },
+      "probe": {
+        "palette": {
+          "meshes": {
+            "terrain": {
+              "count": 1,
+              "colors": [
+                "#ffffff"
+              ],
+              "opacity": 1
+            },
+            "riverWater": {
+              "count": 1,
+              "colors": [
+                "#cfe4ee"
+              ],
+              "opacity": 0.9
+            },
+            "river": {
+              "count": 24,
+              "colors": [
+                "#cfe4ee",
+                "#f2fbff",
+                "#ffffff",
+                "#d8c8a8",
+                "#e8f2e6"
+              ],
+              "opacity": 1
+            },
+            "waterfall": {
+              "count": 17,
+              "colors": [
+                "#b4a591",
+                "#a89b88",
+                "#bfb09a",
+                "#b7a994",
+                "#ac9e8b",
+                "#b0a28e",
+                "#b9ab95",
+                "#b2a48f",
+                "#a29683"
+              ],
+              "opacity": 1
+            },
+            "grass": {
+              "count": 1,
+              "colors": [
+                "#4f6b34"
+              ],
+              "opacity": 1
+            }
+          },
+          "lights": {
+            "directional": {
+              "color": "#fff4dc",
+              "intensity": 1.72,
+              "count": 1
+            },
+            "hemisphere": {
+              "color": "#bcd6ef",
+              "intensity": 0.95,
+              "count": 1
+            },
+            "ambient": {
+              "color": "#f0ecdf",
+              "intensity": 0.66,
+              "count": 1
+            },
+            "point": {
+              "color": "#ffd100",
+              "intensity": 0,
+              "count": 4
+            }
+          },
+          "fog": {
+            "color": "#e7dfcc",
+            "density": 0.005
+          }
+        }
+      },
+      "set_time": {
+        "value": 12
+      },
+      "settle": {
+        "settled": true,
+        "method": "camYaw+camPitch+XZ across consecutive polls",
+        "polls": 4,
+        "wall_s": 0.9,
+        "within_turn": false
+      },
+      "readback": {
+        "t": 9.590300003051757,
+        "x": 36,
+        "z": -9,
+        "y": -0.18,
+        "yaw": 0.547,
+        "pitch": 0.34,
+        "dist": 7.2,
+        "cam": {
+          "x": 32.2,
+          "y": 4.1,
+          "z": -14.3
+        },
+        "phase": "play",
+        "fps": 60
+      },
+      "args": {
+        "x": 36,
+        "z": -9,
+        "face": [
+          50,
+          14
+        ],
+        "pitch": 0.34,
+        "dist": 7.2,
+        "hour": 12
+      },
+      "file": "still_azure_river_before.jpg",
+      "bytes": 195366,
+      "width": 1280,
+      "height": 720,
+      "ok": true
+    },
+    "abbey_exterior": {
+      "url_used": "http://127.0.0.1:4173/?nosave=1&nosave=1&tier=low&audio=1",
+      "boot": {
+        "phase": "play",
+        "gate": ".boot-go #1",
+        "ready": true
+      },
+      "probe": {},
+      "set_time": {
+        "value": 12
+      },
+      "settle": {
+        "settled": true,
+        "method": "camYaw+camPitch+XZ across consecutive polls",
+        "polls": 4,
+        "wall_s": 0.9,
+        "within_turn": false
+      },
+      "readback": {
+        "t": 9.2945,
+        "x": 0,
+        "z": 22,
+        "y": 1.45,
+        "yaw": 3.142,
+        "pitch": 0.18,
+        "dist": 8,
+        "cam": {
+          "x": -0.1,
+          "y": 4.8,
+          "z": 30
+        },
+        "phase": "play",
+        "fps": 60
+      },
+      "args": {
+        "x": 0,
+        "z": 22,
+        "face": [
+          0,
+          -2
+        ],
+        "pitch": 0.18,
+        "dist": 8,
+        "hour": 12
+      },
+      "file": "still_abbey_exterior_before.jpg",
+      "bytes": 112554,
+      "width": 1280,
+      "height": 720,
+      "ok": true
+    },
+    "landmark_road_fingerpost": {
+      "url_used": "http://127.0.0.1:4173/?nosave=1&nosave=1&tier=low&audio=1",
+      "boot": {
+        "phase": "play",
+        "gate": ".boot-go #1",
+        "ready": true
+      },
+      "probe": {
+        "landmark_road": {
+          "families_seen": [],
+          "group_present": false,
+          "instances": [],
+          "ancestor_visible": 0,
+          "on_screen_ancestor_visible": 0,
+          "hidden_by_root": 0,
+          "reason_absent": "no landmark-road group in the scene at this sha"
+        }
+      },
+      "set_time": {
+        "value": 12
+      },
+      "settle": {
+        "settled": true,
+        "method": "camYaw+camPitch+XZ across consecutive polls",
+        "polls": 4,
+        "wall_s": 0.8,
+        "within_turn": false
+      },
+      "readback": {
+        "t": 9.180100002288818,
+        "x": 7.65,
+        "z": 39.5,
+        "y": -0.07,
+        "yaw": 3.142,
+        "pitch": 0.22,
+        "dist": 6.5,
+        "cam": {
+          "x": 7.5,
+          "y": 3.3,
+          "z": 45.9
+        },
+        "phase": "play",
+        "fps": 60
+      },
+      "args": {
+        "x": 7.65,
+        "z": 39.5,
+        "face": [
+          7.65,
+          34.75
+        ],
+        "pitch": 0.22,
+        "dist": 6.5,
+        "hour": 12
+      },
+      "file": "still_landmark_road_fingerpost_before.jpg",
+      "bytes": 178624,
+      "width": 1280,
+      "height": 720,
+      "ok": true
+    },
+    "camp_night": {
+      "url_used": "http://127.0.0.1:4173/?nosave=1&nosave=1&tier=low&audio=1",
+      "boot": {
+        "phase": "play",
+        "gate": ".boot-go #1",
+        "ready": true
+      },
+      "probe": {
+        "mobs_alive": 41
+      },
+      "set_time": {
+        "value": 22.5
+      },
+      "settle": {
+        "settled": true,
+        "method": "camYaw+camPitch+XZ across consecutive polls",
+        "polls": 4,
+        "wall_s": 0.8,
+        "within_turn": false
+      },
+      "readback": {
+        "t": 9.285099998474122,
+        "x": -11,
+        "z": -65,
+        "y": -0.28,
+        "yaw": -2.737,
+        "pitch": 0.2,
+        "dist": 8,
+        "cam": {
+          "x": -7.9,
+          "y": 3.2,
+          "z": -57.5
+        },
+        "phase": "play",
+        "fps": 60
+      },
+      "args": {
+        "x": -11,
+        "z": -65,
+        "face": [
+          -14,
+          -72
+        ],
+        "pitch": 0.2,
+        "dist": 8,
+        "hour": 22.5
+      },
+      "file": "still_camp_night_before.jpg",
+      "bytes": 121880,
+      "width": 1280,
+      "height": 720,
+      "ok": true
+    }
+  },
+  "console_errors": [],
+  "console_error_count": 0,
+  "total_s": 140.1
+}

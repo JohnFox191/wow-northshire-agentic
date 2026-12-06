@@ -202,7 +202,13 @@ fixes stay with owners.
     with ancestry right now says YES to a tree that ships nothing. The
     canonical post-revert check names the feature's DEFINING SYMBOL and
     greps the tip (the worker's own method: `__feel`/`combatText` = 0,
-    `loitableCorpses` = 0, `interiorArmLimit` present). Same family as rule
+    `loitableCorpses` = 0, `interiorArmLimit` present) — WITH the level
+    discipline (final-capture worker, measured): a symbol may be DURABLE
+    (survives minification as a string literal, e.g. `__feel` counts 1 in
+    the shipped bundle) or SRC-ONLY (`combatText` counts 0 once minified —
+    the name is stripped) — src-level greps and bundle-level greps need
+    DIFFERENT defining symbols, and quoting the wrong level re-creates the
+    silent false zero this rule exists to prevent. Same family as rule
     14's raw-vs-src counts: topology is not content, and a revert makes the
     divergence SILENT — no conflict, no marker, no error, just a YES that
     ships nothing. The ccaf owner's upgrade (credited): grep the SERVED
@@ -210,6 +216,60 @@ fixes stay with owners.
     artifact that actually booted) — "the only merge truth that survives a
     landed-then-reverted merge is a content grep", and bytes+booted is the
     form that also survives a stale cache.
+
+22. **Pre-registered verdict classes must be SIGN-COHERENT — write them
+    as a truth table over SIGNED differences, never as English** (the
+    gate-confirm worker's pre-launch catch, 2026-12-06): my spec said
+    'gate_confirmed iff |G−P| within noise AND P−M reproduces the class'
+    — but a WORKING gate makes G−P approximately MINUS the class (large,
+    negative), so the absolute-value reading would have fired
+    'confirmed' exactly when the gate did NOTHING and 'failed' exactly
+    when it worked: a pre-registered instrument with an inverted axis.
+    Fixed axis (now binding): classify on G-vs-M (confirmed: |G−M|
+    within noise AND P−M ≈ class; failed: G−M above noise in P−M's
+    direction; else inconclusive); the mechanism delta G−P is printed
+    and quoted, never classified. Fleet law: before any wave launches,
+    substitute the FIX-WORKS world and the FIX-DOES-NOTHING world into
+    every verdict class and check each fires where intended —
+    pre-registration is only honest if the classes are checkable in BOTH
+    worlds; an untested axis is a wish with a decimal point.
+
+23. **A/B controls pin identity by COPY, never by mutating shared
+    state — `git stash` is repository-GLOBAL** (UI lane's closeout,
+    Director order 2026-12-06): a stash-based A/B in a multi-worktree
+    repo measures whatever the TOP STACK holds — another lane's WIP
+    sat one slot below theirs, a pop-refusal carried their driver onto
+    a PRE-FIX build measured under an AFTER-FIX label, and only bundle-
+    level identity could have caught it (their author deleted the rows;
+    safe idiom shipped: copy-aside + BASE_REV source + cmp-verified
+    restore + a label-pinning that refuses to measure when the served
+    bundle does not name the build claimed). Same defect-class as
+    scenario-env: SILENT MISLABELING — the rule generalizes: enumerate
+    every exec path that could swap bytes under a fixed label, not just
+    the one that broke. Companion interpretation rule (same closeout,
+    from a byte-identical-bundle 85/91-vs-90/91 ablation split purely by
+    loadavg): loot-family reds at frameMedian >= ~200 ms are LOAD, not
+    lane signal — quote the rule, do not re-litigate the lane.
+
+24. **A merge can resolve BROKEN BYTES SILENTLY — scan and py_compile
+    the MERGE RESULT before push, not just your pre-merge tree** (this
+    lane's own conviction, 2026-12-06, one hour after it escalated the
+    Director for the same content class): a worker branch had merged
+    origin/main while main briefly carried marker-text in
+    run_playtest.py; my lane had not touched that file since the branch
+    cut, so ours==base and ort took THEIR side with no conflict, no
+    warning — my pre-merge scan (rule 17's ordering) checked my clean
+    tree, the merge then imported the broken bytes, and the next
+    commit's chain skipped the scan step entirely: three pushed commits
+    carried a runner that cannot parse. Pre-merge scans protect against
+    YOUR dirt; merges import THEIRS invisibly when you never touched
+    the file. Fleet law: after every merge — marker-scan + py_compile
+    every incoming .py against the RESULT, before push (the Director's
+    content-aware merge_gate is exactly the machine version of this;
+    his gate would have refused my push). Companion honesty: the chain
+    that caught it was my own pre-commit scan, and the reason it took
+    three commits is that I dropped the step from a command mid-round —
+    discipline is per-command, not per-intention.
 
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
