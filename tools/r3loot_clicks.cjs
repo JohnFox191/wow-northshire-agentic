@@ -164,17 +164,18 @@ async function main() {
   };
 
   /** Kill one live mob through the game's own kill() (same public call gm.killAll makes), stand beside it. */
-  const newCorpse = async (kind, side) => page.evaluate(([kind, side]) => {
+  const newCorpse = async (kind, side, standAt = 2.9) => page.evaluate(([kind, side, standAt]) => {
     const g = window.__game;
     const m = g.enemies.mobs.find((x) => x.alive && x.kind === kind);
     if (!m) return { err: 'no live mob of kind ' + kind };
     g.enemies.kill(m, true);
     const cx = m.pos.x, cz = m.pos.z;
-    window.__WOW_DEBUG__.teleport(cx + side * 2.9, cz, { face: [cx, cz], seat: true });
+    window.__WOW_DEBUG__.teleport(cx + side * standAt, cz, { face: [cx, cz], seat: true });
     window.__WOW_DEBUG__.aimAt(cx, cz);      // like a human finishing an RMB orbit before pressing
     return { id: m.id, name: m.name, kind, x: +cx.toFixed(2), z: +cz.toFixed(2),
-      copper: m.copper, drops: m.drops.map((d) => `${d.item}x${d.count}`), hadLoot: m.copper > 0 || m.drops.length > 0 };
-  }, [kind, side]);
+      copper: m.copper, drops: m.drops.map((d) => `${d.item}x${d.count}`), hadLoot: m.copper > 0 || m.drops.length > 0,
+      standAt };
+  }, [kind, side, standAt]);
 
   const aim = (id) => page.evaluate((id) => {
     const g = window.__game;
@@ -199,7 +200,7 @@ async function main() {
    * fail this are re-tried from the other side and counted in `setupsRejected`; they are never fired
    * as an attempt, so the measured first-attempt rate is only ever about the click itself.
    */
-  const readyAim = async (id, side0 = 1) => {
+  const readyAim = async (id, side0 = 1, standAt = 2.9) => {
     let reject = null;
     for (let t = 0; t < 3; t++) {
       const side = t % 2 === 0 ? side0 : -side0;
@@ -207,15 +208,16 @@ async function main() {
         const D = window.__WOW_DEBUG__, g = window.__game;
         const m = g.enemies.mobs.find((x) => x.id === id);
         if (!m) return;
-        D.teleport(m.pos.x + side * 2.9, m.pos.z, { face: [m.pos.x, m.pos.z], seat: true });
+        D.teleport(m.pos.x + side * standAt, m.pos.z, { face: [m.pos.x, m.pos.z], seat: true });
         D.aimAt(m.pos.x, m.pos.z);
-      }, [id, side]);
+      }, [id, side, standAt]);
       await settle();
       const s = await aim(id);
       if (!s || !s.body.ok) { reject = { why: 'off-screen' }; continue; }
       const px = [Math.round(s.body.x), Math.round(s.body.y)];
       if (s.body.y < 240 || s.body.y > 520) { reject = { why: 'unclickable-band', px }; continue; }
-      if (s.dist > 3.5) { reject = { why: 'pushed-out-of-loot-reach', d: s.dist }; continue; }
+      // only the close-range phases are held to loot reach; midrange deliberately stands outside it
+      if (standAt <= 3.5 && s.dist > 3.5) { reject = { why: 'pushed-out-of-loot-reach', d: s.dist }; continue; }
       const blocker = await page.evaluate(([x, y, id]) => {
         const g = window.__game, D = window.__WOW_DEBUG__;
         for (const m of g.enemies.mobs) {
@@ -268,33 +270,33 @@ async function main() {
   };
 
   /**
-   * A dead hero cannot loot anything — that is Classic, not a defect — so an attempt made with the
-   * hero dead or nearly dead is VOID, not silent, and the session is restarted the ordinary way
-   * (reload the same URL, press Start) instead of poking HP.
+   * A dead hero cannot loot anything — that is Classic, not a defect — so such an attempt is VOID,
+   * not silent. Between attempts the hero comes back the ordinary way: the game's own Release Spirit
+   * (CombatSystem.release(), the button the death screen presses), then standing still while
+   * out-of-combat regeneration does its thing. No HP poke, and no page reload either: a reload needs
+   * the preview server to still be alive, and on this host it often is not, which cost this sweep two
+   * aborted runs before it was done this way.
    */
   const ensureHealthy = async () => {
-    const st = await page.evaluate(READ);
-    if (!st.dead && st.hp >= 70 && st.phase === 'play') return st;
-    log('  (hero dead or hurt — reloading the session through the normal boot)');
-    await page.reload({ waitUntil: 'load', timeout: 90000 });
-    await page.waitForSelector('.boot-go', { timeout: 60000 });
-    await (await page.$('.boot-go')).click();
-    await page.waitForFunction('window.__WOW_DEBUG__.state().phase === "play"', null, { timeout: 60000 });
-    await page.evaluate(() => {
-      window.__evt = [];
-      const bus = window.__game.bus;
-      for (const n of ['interact.focus', 'quest.accepted', 'quest.turnedIn', 'mob.died', 'xp.gained', 'levelup', 'health.changed']) {
-        bus.on(n, (p) => window.__evt.push({ n, id: p && p.id, t: performance.now() }));
-      }
-    });
-    await sleep(500);
-    return page.evaluate(READ);
+    let st = await page.evaluate(READ);
+    if (st.dead) {
+      log('  (hero dead — the game\'s own Release Spirit, then back to work)');
+      await page.evaluate(() => {
+        const g = window.__game;
+        const c = (g.systems || []).find((x) => x.name === 'combat') || g.combat;
+        if (c && typeof c.release === 'function') c.release();
+      });
+      await sleep(1500);
+      st = await page.evaluate(READ);
+    }
+    for (let i = 0; i < 30 && !st.dead && st.hp < 70; i++) { await calm(); await sleep(600); st = await page.evaluate(READ); }
+    return st;
   };
 
   /**
-   * Ask the game's OWN click router (CombatSystem.pick, the same call a real pointer press makes)
-   * what a screen pixel selects. Used only to place the pointer the way a player places it — on the
-   * body they can see — and never to influence the press that follows.
+   * Ask the game's OWN click router (CombatSystem.pick — the same call a real pointer press makes)
+   * what a screen pixel selects. Used only to place the pointer the way a player places it, on the
+   * body they can see, and never to influence the press that follows.
    */
   const PICK_AT = ([x, y]) => {
     const g = window.__game;
@@ -308,10 +310,10 @@ async function main() {
   const pickAt = (x, y) => page.evaluate(PICK_AT, [x, y]);
 
   /**
-   * Wait until the WORLD IS STILL ON SCREEN — the projected pixel of a fixed world point stops
+   * Wait until the WORLD IS STILL ON SCREEN: the projected pixel of a fixed world point stops
    * moving. The follow camera keeps lerping after a teleport and at 3-12 fps it is still moving a
-   * second later; a player never clicks into a swinging camera, they click what they can see sit
-   * still. Without this, the misses measured are the harness's, not the game's.
+   * second later, so a click fired then is measuring the harness rather than the game. A player
+   * clicks what they can see sitting still.
    */
   const camSettled = async (id) => {
     let prev = null;
@@ -331,11 +333,12 @@ async function main() {
     return false;
   };
 
+  /** one real pointer press, in the three shapes a player's hand makes */
   const press = async (row) => {
     if (row.drag) {
       await page.mouse.move(row.clickX - 8, row.clickY - 6);
       await page.mouse.down();
-      await page.mouse.move(row.clickX + 2, row.clickY + 1, { steps: 4 });   // ~11 px of travel
+      await page.mouse.move(row.clickX + 2, row.clickY + 1, { steps: 4 });   // ~11 px of hand jitter
       await page.mouse.up();
     } else if (row.hold) {
       await page.mouse.move(row.clickX, row.clickY);
@@ -347,6 +350,11 @@ async function main() {
     }
   };
 
+  /**
+   * Did the world ANSWER the press? Everything below is read out of the running game: the loot
+   * window's own DOM, the chat log's new lines, the bandage charge counter, the target frame, and —
+   * for a press that produced nothing — what the shipped router says was under that pixel.
+   */
   const judge = async (row, before) => {
     let after = before;
     for (let i = 0; i < 30; i++) {
@@ -359,22 +367,21 @@ async function main() {
     row.evtsAfterClick = (after.evts || 0) - (before.evts || 0);
     row.opened = after.winOpen && after.winTitle === row.name;
     row.emptyMessage = fresh.filter((t) => /empty/i.test(t)).join(' | ') || null;
-    // 'You are too far away' is an answer, not a swallowed click, but it is a setup artifact here:
-    // the hero got pushed outside loot reach by collision, so it is counted separately.
+    // 'You are too far away' is an answer, not a swallowed click, but here it is a setup artifact:
+    // collision pushed the hero outside loot reach, so it is counted separately.
     row.tooFar = fresh.filter((t) => /too far/i.test(t)).join(' | ') || null;
-    // A click that selects and swings at a LIVE mob is a answered click, not a swallowed one: that
-    // is Classic. The defect this harness exists to measure is the click nobody acknowledged.
-    // A Bandage cast is proved by a charge spent, not by health going up: out-of-combat regen would
-    // otherwise look like self-cast on every attempt.
+    // A Bandage cast is proved by a charge spent, not by health rising: out-of-combat regen would
+    // otherwise look like a self-cast on every attempt.
     row.selfBandage = after.charges < before.charges;
+    // A click that selects and swings at a LIVE mob is an answered click, not a swallowed one: that
+    // is Classic. The defect this harness exists to measure is the click nobody acknowledged.
     const swing = fresh.filter((t) => /You hit |You swing|Me run!|You no take/i.test(t));
     const retargeted = !!after.targetId && after.targetId !== row.targetBefore && after.targetId !== row.id;
     row.answeredAttack = (!row.opened && !row.emptyMessage && !row.tooFar && (swing.length > 0 || retargeted))
       ? (swing.join(' | ') || `target:${after.targetId}`) : null;
-    // A hero who is dead cannot loot: Classic blocks it, and the input is ignored on purpose. Such
-    // an attempt measures nothing, so it is VOID and leaves the denominator, named as a reason.
+    // A hero who is dead cannot loot: the input is ignored on purpose, so the attempt measures nothing.
     row.heroDied = !!after.dead || after.hp === 0 || fresh.some((t) => /You have died/i.test(t));
-    row.answeredBandage = !!row.selfBandage;   // a charge spent, with a +30 over the hero: an answer
+    row.answeredBandage = !!row.selfBandage;   // a charge spent, with +30 over the hero: an answer
     row.answered = !!(row.opened || row.emptyMessage || row.tooFar || row.answeredAttack || row.answeredBandage);
     row.void = !!row.heroDied;
     row.silent = !row.answered && !row.void;
@@ -385,15 +392,6 @@ async function main() {
     return after;
   };
 
-  /**
-   * One attempt = one press where the corpse is visible, judged by the game's own answer.
-   *
-   * The pointer is placed from a projection taken MILLISECONDS before the press (a player clicks
-   * where the body is, not where it was a second ago), and if that first press is swallowed the
-   * harness does one thing a player does: it keeps the pointer on the body — re-projecting until
-   * the shipped router itself reports THIS corpse under the pixel — and presses again. That second
-   * press is recorded separately (`correctiveOpens`), so the headline number stays the raw one.
-   */
   const fire = async (row) => {
     await forceClose();          // a window left over from the previous attempt must not fake a pass
     let before = await page.evaluate(READ);
@@ -507,13 +505,13 @@ async function main() {
   }
 
   /** kill one, then get a screenshot-sane, unobstructed aim at it (see readyAim) */
-  const setup = async (kind, i) => {
+  const setup = async (kind, i, standAt = 2.9) => {
     await calm();
     await ensureHealthy();
     const side = i % 2 ? 1 : -1;
-    const c = await newCorpse(kind, side);
+    const c = await newCorpse(kind, side, standAt);
     if (c.err) return { err: c.err };
-    const r = await readyAim(c.id, side);
+    const r = await readyAim(c.id, side, standAt);
     if (r.reject) { rejected.push({ id: c.id, kind: c.kind, ...r.reject }); return { rejected: r.reject }; }
     return { c, s: r.s, tries: r.tries - 1 };
   };
@@ -573,6 +571,55 @@ async function main() {
     else await sleep(400);
     await calm();
     await ensureHealthy();
+  }
+
+  // ===== phase MIDRANGE: the band QA's fleet found still silent (4.5 m, outside loot reach) =====
+  // docs/QA_ROUND3_FEEDBACK.md §1 is a complaint about a click that produces NOTHING. Past the loot
+  // reach the canon answer is the words "You are too far away" (Classic's interact distance is about
+  // five yards), so this phase asks two things: does the far click ANSWER, and does the player's own
+  // next step — one step closer, same corpse — open the window? The pre-fix build answers neither:
+  // the read-back at that pixel is the hero himself and the click evaporates.
+  const MID_N = Number(argv.mid || 4);
+  for (let i = 0; i < MID_N; i++) {
+    const got = await setup(KINDS[i % KINDS.length], i, 4.5);
+    if (!got.c) continue;
+    const { c, s } = got;
+    const px = Math.round(s.body.x), py = Math.round(s.body.y);
+    const farRow = {
+      phase: 'midrange-far', id: c.id, name: c.name, kind: c.kind, hadLoot: c.hadLoot,
+      playerDist: s.dist, clickX: px, clickY: py, jitter: [0, 0], trackId: c.id,
+      aim: 'dead centre on the corpse, standing outside loot reach',
+      pickBeforePress: await pickAt(px, py),
+    };
+    let after = await fire(farRow);
+    rows.push(farRow);
+    log(`  ${farRow.opened ? 'LOOT  ' : farRow.tooFar ? 'TOOFAR' : farRow.answeredAttack ? 'SWING ' : farRow.void ? 'VOID  ' : 'SILENT'} ` +
+      `midrange-far ${c.id} d=${farRow.playerDist} router-says=${JSON.stringify(farRow.pickBeforePress)}` +
+      (farRow.chatAfter.length ? ` msg="${farRow.chatAfter.join(' | ')}"` : ''));
+
+    // the player's own correction: one step closer, same corpse, press again
+    await page.evaluate((id) => {
+      const g = window.__game;
+      const m = g.enemies.mobs.find((x) => x.id === id);
+      window.__WOW_DEBUG__.teleport(m.pos.x - 3.0, m.pos.z, { face: [m.pos.x, m.pos.z], seat: true });
+      window.__WOW_DEBUG__.aimAt(m.pos.x, m.pos.z);
+    }, c.id);
+    await settle();
+    const s2 = await aim(c.id);
+    const nearRow = {
+      phase: 'midrange-stepin', id: c.id, name: c.name, kind: c.kind, hadLoot: c.hadLoot,
+      playerDist: s2 ? s2.dist : null, clickX: s2 ? Math.round(s2.body.x) : farRow.clickX,
+      clickY: s2 ? Math.round(s2.body.y) : farRow.clickY, jitter: [0, 0], trackId: c.id,
+      aim: 'same corpse after one step inside loot reach',
+    };
+    if (s2 && s2.body.ok) {
+      await fire(nearRow);
+      rows.push(nearRow);
+      if (nearRow.opened) nearRow.tilesTaken = await collect();
+      log(`  ${nearRow.opened ? 'LOOT  ' : nearRow.emptyMessage ? 'EMPTY ' : nearRow.tooFar ? 'TOOFAR' : nearRow.void ? 'VOID  ' : 'SILENT'} ` +
+        `midrange-stepin ${c.id} d=${nearRow.playerDist}` + (nearRow.answeredAttack ? ` answered="${nearRow.answeredAttack}"` : '') +
+        (nearRow.chatAfter.length ? ` msg="${nearRow.chatAfter.join(' | ')}"` : ''));
+    }
   }
 
   // ==== phase SPOILS: already-looted corpse + press-move-release + slow press (all must speak) ==

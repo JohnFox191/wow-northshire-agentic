@@ -31,8 +31,15 @@ export const BAG_SLOTS = 6;
  */
 export const BAG_CAPACITY = BAG_SLOTS;
 
-/** how far the hero can reach a corpse with a click or `E` (B38: one number, used by both paths) */
-export const LOOT_REACH = 3.6;
+/**
+ * How far the hero can reach a corpse with a click or `E` (B38: one number, used by both paths).
+ * Classic's interact distance is about five yards (~3.8 m), so a body further than this is genuinely
+ * out of reach and the canon answer is the words "You are too far away", not a silently swallowed
+ * click and not a loot window that ignores geometry. Measured at 4.5 m on the pre-fix build the click
+ * read back as the hero himself and nothing happened at all; on this build it reads the corpse and
+ * says the line, and one step closer it opens (playtests/round3/fix-loot-quests-mine/midrange.json).
+ */
+export const LOOT_REACH = 4.2;
 /** a loitable corpse shows its glimmer this far away, so the player can see what is worth walking to */
 export const SPARKLE_RANGE = 16;
 
