@@ -1,0 +1,104 @@
+{
+  "ts": "2026-12-06T00:19:05.662Z",
+  "url": "http://127.0.0.1:4173/?nosave=1&tier=low&hour=13",
+  "load": "24.99 27.07 27.32",
+  "fps_gate_min": 10,
+  "min_seconds": 12,
+  "scenario": "landmarks_road_video",
+  "ok": true,
+  "take_1": {
+    "kind": "continuous walk, no cut",
+    "start": [
+      -12,
+      52
+    ],
+    "end": [
+      -5,
+      38
+    ],
+    "walked_m": 15.6,
+    "ms": 12000,
+    "then": "aimAt fingerpost (7.65,34.75) 2.5 s, then ABBEY.gate (0,28) 2 s"
+  },
+  "cut": {
+    "kind": "single teleport (disclosed)",
+    "to": [
+      -60,
+      40.5
+    ],
+    "landed_at": [
+      -60,
+      40.5
+    ],
+    "pan_waypoints": [
+      [
+        -75,
+        41
+      ],
+      [
+        -72,
+        34
+      ],
+      [
+        -66,
+        33
+      ],
+      [
+        -62,
+        45
+      ],
+      [
+        -75,
+        41
+      ]
+    ],
+    "ms": 10000
+  },
+  "time_of_day_posed": 13,
+  "tier_param": "low",
+  "build_on_page": {
+    "version": "0.1.0-ci1",
+    "build": "unknown"
+  },
+  "road_pack": {
+    "road_objects": 7,
+    "visible": 7
+  },
+  "playwright_recorder_ffmpeg": {
+    "shimmed": true,
+    "wrapper": "/root/.cache/ms-playwright/ffmpeg-1013/ffmpeg-linux",
+    "execs": "/usr/bin/ffmpeg"
+  },
+  "frames_counted_during_take": 94,
+  "wall_ms": 43270,
+  "fps_from_counted_frames": 2.2,
+  "video": {
+    "raw_webm": "road_gameplay_take.webm",
+    "webm_bytes": 5926157,
+    "mp4": "road_gameplay_take.mp4",
+    "mp4_bytes": 1084229,
+    "ffprobe": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1280,
+          "height": 720,
+          "r_frame_rate": "25/1"
+        }
+      ],
+      "format": {
+        "duration": "43.080000",
+        "size": "1084229"
+      }
+    },
+    "duration_s": 43.08,
+    "budget_bytes_max": 15728640,
+    "within_15mb": true
+  },
+  "still_frames": [
+    "road_video_frame_take1.png",
+    "road_video_frame_take2.png"
+  ],
+  "errors_all": []
+}
