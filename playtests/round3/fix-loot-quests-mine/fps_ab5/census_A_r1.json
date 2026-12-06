@@ -1,0 +1,244 @@
+{
+ "label": "A_r1",
+ "basis": "CSS 1280x720, renderScale pinned 0.55, pose held, rAF-delta ms",
+ "servedBundle": "assets/index-DDecfcJQ.js",
+ "servedBundleSha256_12": "d7ca63556ad7",
+ "pageBuild": "54f8c2e",
+ "requestedSha": "54f8c2e",
+ "sampleMsPerRow": 9000,
+ "hostLoad": [
+  81.39,
+  97.28,
+  93.36
+ ],
+ "rows": [
+  {
+   "pose": "abbey_first",
+   "lightsInGraph": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "lightsVisible": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "mineLanternsVisible": 4,
+   "candlePoolLightsVisible": 3,
+   "otherPointLightsVisible": 1,
+   "otherPointColours": [
+    16765184
+   ],
+   "visibleLanternIntensities": [
+    26,
+    22,
+    34,
+    30
+   ],
+   "draws": 415,
+   "triangles": 137966,
+   "renderScale": null,
+   "tier": "minimal",
+   "canvas": [
+    704,
+    396
+   ],
+   "mpix": 0.279,
+   "player": {
+    "x": -12,
+    "z": 52
+   },
+   "frames": 43,
+   "mean_ms": 212.4,
+   "median_ms": 200,
+   "p95_ms": 316.6,
+   "fps_from_median": 5,
+   "loadAtRow": [
+    93.98,
+    101.13,
+    94.35
+   ]
+  },
+  {
+   "pose": "mine_yard",
+   "lightsInGraph": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "lightsVisible": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "mineLanternsVisible": 4,
+   "candlePoolLightsVisible": 3,
+   "otherPointLightsVisible": 1,
+   "otherPointColours": [
+    16765184
+   ],
+   "visibleLanternIntensities": [
+    26,
+    22,
+    34,
+    30
+   ],
+   "draws": 146,
+   "triangles": 92006,
+   "renderScale": null,
+   "tier": "minimal",
+   "canvas": [
+    704,
+    396
+   ],
+   "mpix": 0.279,
+   "player": {
+    "x": 10.5,
+    "z": -89
+   },
+   "frames": 61,
+   "mean_ms": 145.9,
+   "median_ms": 133.3,
+   "p95_ms": 233.3,
+   "fps_from_median": 7.5,
+   "loadAtRow": [
+    91.91,
+    100.29,
+    94.19
+   ]
+  },
+  {
+   "pose": "chamber",
+   "lightsInGraph": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "lightsVisible": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "mineLanternsVisible": 4,
+   "candlePoolLightsVisible": 3,
+   "otherPointLightsVisible": 1,
+   "otherPointColours": [
+    16765184
+   ],
+   "visibleLanternIntensities": [
+    26,
+    22,
+    34,
+    30
+   ],
+   "draws": 460,
+   "triangles": 149740,
+   "renderScale": null,
+   "tier": "minimal",
+   "canvas": [
+    704,
+    396
+   ],
+   "mpix": 0.279,
+   "player": {
+    "x": 8,
+    "z": -125
+   },
+   "frames": 47,
+   "mean_ms": 186.2,
+   "median_ms": 183.3,
+   "p95_ms": 266.7,
+   "fps_from_median": 5.46,
+   "loadAtRow": [
+    88.79,
+    99.23,
+    93.94
+   ]
+  },
+  {
+   "pose": "abbey_again",
+   "lightsInGraph": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "lightsVisible": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "mineLanternsVisible": 4,
+   "candlePoolLightsVisible": 3,
+   "otherPointLightsVisible": 1,
+   "otherPointColours": [
+    16765184
+   ],
+   "visibleLanternIntensities": [
+    26,
+    22,
+    34,
+    30
+   ],
+   "draws": 434,
+   "triangles": 139034,
+   "renderScale": null,
+   "tier": "minimal",
+   "canvas": [
+    704,
+    396
+   ],
+   "mpix": 0.279,
+   "player": {
+    "x": -12,
+    "z": 52
+   },
+   "frames": 70,
+   "mean_ms": 125.9,
+   "median_ms": 133.2,
+   "p95_ms": 183.3,
+   "fps_from_median": 7.51,
+   "loadAtRow": [
+    81.39,
+    97.28,
+    93.36
+   ],
+   "crossMs": 9100
+  }
+ ],
+ "verdict": {
+  "mineLanternsVisibleAtAbbey_first": 4,
+  "mineLanternsVisibleInChamber": 4,
+  "mineLanternsVisibleAtAbbey_again": 4,
+  "gateKeepsTheChamberLit": true,
+  "gateTurnsThemOffAtTheAbbey": false,
+  "candlePoolVisible": [
+   3,
+   3,
+   3,
+   3
+  ],
+  "abbeyMedianMs_first_vs_again": [
+   200,
+   133.2
+  ],
+  "consoleErrors": 0,
+  "failedRequests": 0
+ }
+}

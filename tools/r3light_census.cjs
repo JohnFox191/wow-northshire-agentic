@@ -72,6 +72,14 @@ const CENSUS = () => {
   const lights = { point: 0, spot: 0, directional: 0, hemisphere: 0, ambient: 0 };
   const visible = { ...lights };
   const mineVisible = [];
+  // Point lights in this scene come from two owners and they are told apart by COLOUR, not by
+  // position: the mine's lanterns are 0xffb066 (Mine.lanternLight) and the enemy candle pool is
+  // 0x9dff6a (Enemy.ts:78 — 3 pooled lights that ride along with whichever mob holds a candle, plus
+  // one spare). Position would not do: the kobold camp sits at the mine mouth, and a green light
+  // parked 90 m from the camera would be counted as a lantern.
+  const MINE_LANTERN = 0xffb066, CANDLE = 0x9dff6a;
+  let mineLights = 0, candleLights = 0, otherLights = 0;
+  const otherColours = [];
   g.scene.traverse((o) => {
     if (!o.isLight) return;
     const kind = o.isPointLight ? 'point' : o.isSpotLight ? 'spot' : o.isDirectionalLight ? 'directional'
@@ -82,13 +90,20 @@ const CENSUS = () => {
     let on = o.visible, p = o.parent;
     while (on && p) { on = p.visible; p = p.parent; }
     if (on) visible[kind]++;
-    if (on && kind === 'point') mineVisible.push(+o.intensity.toFixed(1));
+    if (on && kind === 'point') {
+      const hex = o.color ? o.color.getHex() : -1;
+      if (hex === MINE_LANTERN) { mineLights++; mineVisible.push(+o.intensity.toFixed(1)); }
+      else if (hex === CANDLE) candleLights++;
+      else { otherLights++; otherColours.push(hex); }
+    }
   });
   const info = g.renderer.info.render;
   const q = g.quality || {};
   return {
     lightsInGraph: lights, lightsVisible: visible,
-    visiblePointIntensities: mineVisible,
+    mineLanternsVisible: mineLights, candlePoolLightsVisible: candleLights,
+    otherPointLightsVisible: otherLights, otherPointColours: otherColours,
+    visibleLanternIntensities: mineVisible,
     draws: info.calls, triangles: info.triangles,
     renderScale: q.renderScale === undefined ? null : q.renderScale,
     tier: q.tier || null,
@@ -121,14 +136,11 @@ const FRAMES = (ms) => new Promise((res) => {
 });
 
 (async () => {
-  const browser = await launchBrowser();
-  let page;
+  // the shared driver helper: same Chromium flags as every other evidence row in this repo, and the
+  // same console/pageerror collectors, so "console errors empty" means the same thing here as elsewhere
+  const { browser, page, collectors } = await launchBrowser({ outDir: path.dirname(OUT) });
+  const errs = [];
   try {
-    page = await browser.newPage();
-    await page.setViewportSize({ width: 1280, height: 720 });
-    const errs = [];
-    page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
-    page.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
     await page.goto(URL0 + (URL0.includes('?') ? '&' : '?') + 'nosave=1&' + BENCH, { waitUntil: 'load', timeout: 90000 });
     await page.waitForSelector('.boot-go', { timeout: 60000 });
     const gl = await webglProbe(page);
@@ -170,20 +182,25 @@ const FRAMES = (ms) => new Promise((res) => {
 
     const first = rows[0], back = rows[3];
     const verdict = {
-      mineLightsVisibleAtAbbey_first: first.lightsVisible.point || 0,
-      mineLightsVisibleInChamber: rows[2].lightsVisible.point,
-      // the mine owns the ONLY point lights in this scene (World ships sun+hemi+ambient and
-      // CampGlow's fires are additive quads), so a count is an unambiguous yes/no
-      gateKeepsTheChamberLit: rows[2].lightsVisible.point === 4,
-      gateTurnsThemOffAtTheAbbey: (back.lightsVisible.point || 0) === 0,
+      mineLanternsVisibleAtAbbey_first: first.mineLanternsVisible,
+      mineLanternsVisibleInChamber: rows[2].mineLanternsVisible,
+      mineLanternsVisibleAtAbbey_again: back.mineLanternsVisible,
+      // 4 = the whole footprint set is on, 0 = the Abbey is back to what main draws minus nothing
+      gateKeepsTheChamberLit: rows[2].mineLanternsVisible === 4,
+      gateTurnsThemOffAtTheAbbey: (back.mineLanternsVisible || 0) === 0,
+      // context, not a verdict: the enemy candle pool is main's own cost (Enemy.ts:78) and every
+      // arm here carries the same number of them, so it cannot explain a between-arm difference
+      candlePoolVisible: rows.map((r) => r.candlePoolLightsVisible),
       abbeyMedianMs_first_vs_again: [first.median_ms, back.median_ms],
-      consoleErrors: errs.length,
+      consoleErrors: errs.length, failedRequests: collectors.failedRequests.length,
     };
     const json = { label: LABEL, basis: `CSS 1280x720, renderScale pinned 0.55, pose held, rAF-delta ms`,
       servedBundle: artifact.asset, servedBundleSha256_12: artifact.assetSha256_12, pageBuild: artifact.pageBuild,
       requestedSha: SHA, sampleMsPerRow: SAMPLE_MS, hostLoad: load(), rows, verdict };
     fs.writeFileSync(OUT, JSON.stringify(json, null, 1));
-    log(`[${LABEL}] verdict ${JSON.stringify(verdict)}`);
+    collectors.consoleErrors.forEach((e) => errs.push(e));
+    collectors.pageErrors.forEach((e) => errs.push(e));
+    log(`[${LABEL}] verdict ${JSON.stringify(verdict)} · console errors ${errs.length}`);
     log(`[${LABEL}] wrote ${OUT}`);
     process.exitCode = errs.length ? 1 : 0;
   } finally {
