@@ -1,0 +1,56 @@
+# FORMASPEC — Mine lantern hung from a ground post's hook bracket (the GROUNDED variant)
+# Family: landmarks/mine · owner: forma-mine-props (lane world-landmarks-forma, round 3)
+# Ref: Mine.ts's own yard idiom — forked post + lantern box on a 2.5 m stock (road turn) and
+#      the caged lanterns on the portal posts. This is the LANDMARK cut of that beat.
+#
+# DATUM: origin = ground at the post base centre => place with y:'ground', NO yOff. A buried
+#        footing spile runs to z=-0.42 for the same reason (the east row's arm line crosses
+#        0.37 m of the apron ramp). This is
+#        the honest-to-ground answer the family spec asks for ("the bracket built into a post
+#        variant if easier (mine_lantern_post) so it grounds honestly").
+# BRACKET DATUM (documented as the spec requires): the hook arm OCCUPIES z 2.42..2.58 and
+#        its UNDERSIDE is z=2.42; a lantern hung from this arm alone would sit at 2.42 - drop.
+#        If you want the lantern off a *strut* instead, use mine_lantern_hung.glb.
+# FACING: the arm reaches forma -Y => glTF +Z => SOUTH at rotY=0 (the lantern hangs in front
+#        of the post when the row faces south).
+# SIZE: 0.40 x 0.64 x 2.72 above the footing (post 2.72 m, lantern body 1.78..2.42).
+# GLASS: emissive warm (1.0, 0.7, 0.35) at strength 2.2 — >1.2, so it survives the loader's
+#        merge bucketing (ModelLibrary keys buckets on emissive colour + emissiveIntensity).
+# BUDGET: <3000 drawn tris, <150 KB, <=8 mats (this file: 4 mats, ~0.25k tris).
+# RE-CUT: forma eval --strict --scene --out public/models/landmarks/mine/mine_lantern_post.glb \
+#           --render docs/references/forma/renders/landmarks/mine/mine_lantern_post-quad.png \
+#           --view quad --size 512 mine_lantern_post.forma
+WOOD_D = (0.353, 0.204, 0.043)   # PAL.woodDark 0x5a340b
+IRON   = (0.400, 0.430, 0.470)
+IRON_D = (0.240, 0.260, 0.290)
+GLASS  = (1.000, 0.700, 0.350)
+
+# ---- post + ground collar (collar sunk 0.05) -----------------------------------------
+# post + ground collar + a buried footing spile (to z=-0.42): the east row stands on the
+# apron ramp where ctx.y moves 0.37 m across the arm line, so the post is rooted, not rested.
+_post = box(0.40, 0.40, 0.44, at=(0, 0, -0.20))
+  | add(box(0.18, 0.18, 2.72, at=(0, 0, 1.31)))
+  | add(box(0.34, 0.34, 0.16, at=(0, 0, 0.03)))
+  | mat("lantern_wood", color=WOOD_D, roughness=0.92)
+
+# ---- hook bracket: arm at the top + a knee brace down the post ----------------------
+_arm = box(0.13, 0.62, 0.14, at=(0, -0.24, 2.50))
+  | add(box(0.11, 0.44, 0.11, at=(0, -0.20, 2.24), rot=(0, 42, 0)))
+  | mat("lantern_iron_d", color=IRON_D, metallic=0.70, roughness=0.50)
+
+# ---- the lantern itself: bail, cap, four corner posts, glass, sump -------------------
+_bail = box(0.06, 0.06, 0.20, at=(0, -0.50, 2.44))
+_cap  = box(0.28, 0.28, 0.07, at=(0, -0.50, 2.32))
+  | add(box(0.20, 0.20, 0.05, at=(0, -0.50, 1.81)))
+_frame = box(0.05, 0.05, 0.46, at=(-0.09, -0.41, 2.07))
+  | add(box(0.05, 0.05, 0.46, at=(0.09, -0.41, 2.07)))
+  | add(box(0.05, 0.05, 0.46, at=(-0.09, -0.59, 2.07)))
+  | add(box(0.05, 0.05, 0.46, at=(0.09, -0.59, 2.07)))
+_iron = _bail | add(_cap) | add(_frame)
+  | mat("lantern_iron", color=IRON, metallic=0.70, roughness=0.45)
+
+_glass = box(0.18, 0.18, 0.38, at=(0, -0.50, 2.07))
+  | mat("lantern_glass", color=GLASS, emissive=GLASS, emissive_strength=2.2,
+        metallic=0.0, roughness=0.40)
+
+mine_lantern_post = _post | add(_arm) | add(_iron) | add(_glass)

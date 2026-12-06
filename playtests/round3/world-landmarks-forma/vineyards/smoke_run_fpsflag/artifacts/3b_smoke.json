@@ -1,0 +1,814 @@
+{
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "when": "2026-12-06T00:27:29.679Z",
+  "pass": 87,
+  "fail": 0,
+  "unmeasurable": 1,
+  "total": 88,
+  "admissible": 87,
+  "fps_admissible": false,
+  "build": {
+    "sha": "unlabelled",
+    "buildClass": "unlabelled"
+  },
+  "errors": [],
+  "warnings": [
+    "THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.",
+    "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.sp",
+    "[audio] unknown sfx cue \"__not_a_cue__\" ignored"
+  ],
+  "results": [
+    {
+      "name": "debug api + first frame",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"fps\":60,\"mobs\":41}"
+    },
+    {
+      "name": "boot card is showing",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "phase = boot",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "boot"
+    },
+    {
+      "name": "starter quest available (A Threat Within)",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "[\"available\"]"
+    },
+    {
+      "name": "quest markers exist in world",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "1"
+    },
+    {
+      "name": "click-to-begin starts the game",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "play"
+    },
+    {
+      "name": "boot card dismissed",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "combat log seeded",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "action bar has 6 filled ability slots",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "player frame shows level 1 + full health",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "minimap disc painted",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "zone label reads Elwynn forest in the valley",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "Elwynn forest"
+    },
+    {
+      "name": "procedural audio graph is live",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"enabled\":true,\"muted\":false,\"ctx\":\"running\",\"bars\":1,\"music\":0.321,\"beds\":true,\"headless\":false,\"reverb\":true,\"ring\":true,\"pending\":0,\"gains\":{\"master\":0.765,\"music\":0.321,\"amb\":0.18,\"sfx\":0.9},\"lastCue\":\"boot\",\"cues\":{\"boot\":1}}"
+    },
+    {
+      "name": "Deputy Willem exists",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "30.6"
+    },
+    {
+      "name": "dialogue window opens on E",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "dialogue offers A Threat Within",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "[\"A Threat Within\"]"
+    },
+    {
+      "name": "dialogue has portrait + lore text",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "quest offer shows objective + rewards",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "quest accepted → active",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "[\"A Threat Within\"]"
+    },
+    {
+      "name": "quest tracker lists it",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "dialogue closed after accept",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "turn-in marker now floats over Marshal McBride",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "[{\"npcId\":\"mcbride\",\"kind\":\"turnin\"}]"
+    },
+    {
+      "name": "Marshal McBride exists",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "38.6"
+    },
+    {
+      "name": "turn-in shows completion text + rewards",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "quest turned in (questsDone ≥ 1)",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"kills\":0,\"crits\":0,\"damageDealt\":0,\"damageTaken\":0,\"questsDone\":1,\"mobsAlive\":41}"
+    },
+    {
+      "name": "turn-in paid XP",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "40"
+    },
+    {
+      "name": "next chain quests unlocked",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "[\"Kobold Camp Cleanup\",\"Eagan Peltskinner\"]"
+    },
+    {
+      "name": "tracker cleared",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "WASD movement works",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "2.2 m"
+    },
+    {
+      "name": "an easy mob is reachable",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "Timber Wolf @35.5,-43.9"
+    },
+    {
+      "name": "click-to-target works",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "Timber Wolf"
+    },
+    {
+      "name": "target frame appears",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "hostile nameplate shows over the mob",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "tooltip appears on hover",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "tooltip names the creature",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "Tab targeting finds a mob",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "Young Wolf"
+    },
+    {
+      "name": "mob killed (kills ≥ 1)",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"id\":\"kobold_vermin_1\",\"name\":\"Timber Wolf\",\"chase\":true,\"heroic\":true,\"corpse\":{\"id\":\"kobold_vermin_1\",\"x\":3.7,\"z\":-43.6}}"
+    },
+    {
+      "name": "XP awarded for the kill",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "75"
+    },
+    {
+      "name": "floating combat text appeared",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "the kill left a clickable corpse",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "kobold_vermin_1"
+    },
+    {
+      "name": "clicking a corpse opens the loot window",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "loot window shows drops",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "2"
+    },
+    {
+      "name": "loot lands in the bag or purse",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"bag\":[{\"item\":\"kobold_scalp\",\"count\":1}],\"money\":5}"
+    },
+    {
+      "name": "loot window closes when emptied",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "2"
+    },
+    {
+      "name": "E on a corpse opens the loot window",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "kills tracked",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"kills\":2,\"crits\":2,\"damageDealt\":167,\"damageTaken\":86,\"questsDone\":1,\"mobsAlive\":39}"
+    },
+    {
+      "name": "bag bar mirrors six slots",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "B opens the bag pane",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "bag pane mirrors the bag contents",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"bag\":[{\"item\":\"kobold_scalp\",\"count\":1},{\"item\":\"tough_wolf_meat\",\"count\":1}],\"bagFilled\":2}"
+    },
+    {
+      "name": "harvest crates are placed in the vineyard",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "8"
+    },
+    {
+      "name": "crate E answers with lore flavour",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "death overlay appears when HP hits 0",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "0"
+    },
+    {
+      "name": "Release Spirit revives at the abbey gate",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"x\":-12,\"z\":52,\"hp\":100}"
+    },
+    {
+      "name": "L opens the quest log",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "quest log lists quests + parchment detail",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "L closes the quest log",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "M opens the big map",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "big map canvas painted",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "M closes the big map",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "panel hidden"
+    },
+    {
+      "name": "minimap zoom-in redraws",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "Enter focuses the chat entry",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "slash command answers",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "chat tabs filter the log",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "typing did not leak into movement",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "Escape opens the menu",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "mute toggle works",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "H hides the UI",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "H brings the UI back",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "Kobold Camp Cleanup offer carries the canon cleansing line, the objective and the XP",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "Marshal McBrideMarshal of the Elwynn Brigade✕!Kobold Camp CleanupKobold Camp CleanupYour first task is one of cleansing, Citizen. A clan of kobolds have infested the woods to the north. Go t"
+    },
+    {
+      "name": "gm.accept drives the kobold quest active",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": ""
+    },
+    {
+      "name": "the quest tracker shows the objective as an \"N/8\" count",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "QuestsKobold Camp Cleanup·Kobold Vermin slain: 0/8"
+    },
+    {
+      "name": "the 8-kill objective is the Classic count (8 vermin, not the retail 10)",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "Kobold Vermin slain (8/8)"
+    },
+    {
+      "name": "one spawn wave satisfies the 8-kill objective (GAME-SPAWN1)",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"aliveAtStart\":10,\"killed\":10,\"have\":8}"
+    },
+    {
+      "name": "XP bar denominator is the live curve value",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"level\":2,\"xp\":75,\"xpNext\":750}"
+    },
+    {
+      "name": "the bag really fills to its six general slots",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "[\"kobold_scalp\",\"tough_wolf_meat\",\"small_wooden_hammer\",\"outfitters_belt\",\"outfitters_boots\",\"outfitters_gloves\"]"
+    },
+    {
+      "name": "vendor trash is still refused at the cap, and the loss is announced (B35 keeps the cap)",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"before\":6,\"after\":6,\"refused\":true,\"announced\":true,\"chatTail\":\".You receive loot: Outfitter's Gloves.Your bags are full. 1 × Soft Fur-Lined Shoes could not be carried.Your bags are full. 1 × Wolfskin Bracers could not be carried.Say:\"}"
+    },
+    {
+      "name": "quest items still land into a full bag and complete their count (GAME-1 holds at 6/6)",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"lvl\":6,\"status\":\"completable\",\"obj\":\"Red Burlap Bandana (8/8)\",\"bagSlots\":7}"
+    },
+    {
+      "name": "B35: a chosen turn-in reward lands in a FULL bag instead of being destroyed",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"turned\":true,\"bagSlots\":8,\"received\":true,\"destroyed\":false,\"charsEmitted\":118,\"deltaTail\":\"receive 360 experience.You receive loot: Militia Shortsword.Brotherhood of Thieves completed.New quests available!Say:\"}"
+    },
+    {
+      "name": "Digit5 is Bandage: one press consumes exactly one healing charge",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"before\":2,\"after\":1,\"key\":\"Digit5\",\"keyResolvedFromTable\":true}"
+    },
+    {
+      "name": "the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"pre\":true,\"afterFirstPress\":false,\"afterSecondPress\":true,\"gcdAtFirstPress\":0.9,\"gcdAtSecondPress\":0.7,\"gcdWasLive\":true,\"key\":\"Digit6\",\"keyResolvedFromTable\":true}"
+    },
+    {
+      "name": "combat exposes a live swing/GCD clock inside the 1.5 s GCD ceiling",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"auto\":true,\"gcd\":0.6,\"swingIn\":0,\"heroic\":false,\"charges\":1}"
+    },
+    {
+      "name": "auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"auto\":true,\"gcd\":0.6,\"swingIn\":0,\"heroic\":false,\"charges\":1}"
+    },
+    {
+      "name": "a cue barrage incl. an unknown name never throws and the audio snapshot still answers",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"thrown\":null,\"ctx\":\"running\"}"
+    },
+    {
+      "name": "the chain-integrity block leaves no UI or position residue",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"phase\":\"play\"}"
+    },
+    {
+      "name": "game still running smoothly",
+      "ok": false,
+      "fail": false,
+      "unmeasurable": true,
+      "state": "UNMEASURABLE",
+      "reason": "UNMEASURABLE (host): pass FPS_ADMISSIBLE=1 / --fps-admissible in a low-load sandbox to adjudicate",
+      "info": "7 fps (recorded, not adjudicated)"
+    },
+    {
+      "name": "mobs persist (nothing exploded)",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "30"
+    },
+    {
+      "name": "zone label follows the player into a documented sub-zone",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "{\"valley\":\"Elwynn forest\",\"end\":\"The Abbey Courtyard\",\"documented\":true,\"changed\":true}"
+    },
+    {
+      "name": "zero console errors",
+      "ok": true,
+      "fail": false,
+      "unmeasurable": false,
+      "state": "PASS",
+      "reason": "",
+      "info": "[]"
+    }
+  ]
+}

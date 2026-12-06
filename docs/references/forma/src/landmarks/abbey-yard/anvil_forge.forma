@@ -1,0 +1,33 @@
+# FORMASPEC — anvil on stump + hammer + quench tub (Abbey yard)
+# Datum: origin = footprint centre at ground. Z-up (exports Y-up). Front faces +Y.
+def rect2(a, b) = [(-a, -b), (a, -b), (a, b), (-a, b)]
+
+IRON = (0.36, 0.37, 0.40)
+IRON_D = (0.22, 0.23, 0.25)
+WOOD = (0.45, 0.33, 0.20)
+WOOD_D = (0.30, 0.21, 0.12)
+WATER = (0.25, 0.42, 0.55)
+
+# Material recipes are NORMALISED per name (one metallic/roughness triple each) so Forma
+# emits one material entry per name instead of one per mat() call: raw GLB mats drop 11 -> 5
+# (budget is <=8). The runtime loader buckets by colour+emissive only, so this is pixel-identical.
+stump = cyl(0.28, 0.5, segs=10, at=(0, 0, 0.25)) | mat("wood", color=WOOD, roughness=0.9)
+stump_top = cyl(0.3, 0.06, segs=10, at=(0, 0, 0.52)) | mat("wood_dark", color=WOOD_D, roughness=0.93)
+
+anvil_base = box(0.34, 0.24, 0.12, at=(0, 0, 0.6)) | mat("iron_dark", color=IRON_D, metallic=0.6, roughness=0.52)
+anvil_waist = box(0.2, 0.16, 0.16, at=(0, 0, 0.72)) | mat("iron", color=IRON, metallic=0.7, roughness=0.45)
+anvil_top = box(0.52, 0.2, 0.12, at=(0.04, 0, 0.84)) | mat("iron", color=IRON, metallic=0.7, roughness=0.45)
+anvil_horn = box(0.26, 0.14, 0.1, at=(0.38, 0, 0.82)) | mat("iron", color=IRON, metallic=0.7, roughness=0.45)
+anvil_heel = box(0.14, 0.18, 0.1, at=(-0.28, 0, 0.82)) | mat("iron_dark", color=IRON_D, metallic=0.6, roughness=0.52)
+
+hammer_handle = cyl(0.03, 0.42, segs=6, at=(0.1, -0.18, 0.97), rot=(0, 80, 20)) | mat("wood", color=WOOD, roughness=0.9)
+hammer_head = box(0.12, 0.1, 0.16, at=(0.28, -0.22, 1.02), rot=(0, 80, 20)) | mat("iron", color=IRON, metallic=0.7, roughness=0.45)
+
+tub_base = cyl(0.26, 0.08, segs=10, at=(0.7, 0.35, 0.04)) | mat("wood_dark", color=WOOD_D, roughness=0.93)
+tub_wall = cyl(0.26, 0.42, segs=10, at=(0.7, 0.35, 0.27))
+  | cut(cyl(0.21, 0.5, segs=10, at=(0.7, 0.35, 0.3)))
+  | mat("wood", color=WOOD, roughness=0.9)
+tub_hoop = cyl(0.27, 0.03, segs=10, at=(0.7, 0.35, 0.14))
+  | add(cyl(0.27, 0.03, segs=10, at=(0.7, 0.35, 0.4)))
+  | mat("iron_dark", color=IRON_D, metallic=0.6, roughness=0.52)
+tub_water = cyl(0.2, 0.04, segs=10, at=(0.7, 0.35, 0.42)) | mat("water", color=WATER, roughness=0.2, metallic=0.1)

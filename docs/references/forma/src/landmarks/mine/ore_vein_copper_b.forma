@@ -1,0 +1,48 @@
+# FORMASPEC — Copper ore vein chunk, variant B (low wide slab seam) — Echo Ridge hillside
+# Family: landmarks/mine · owner: forma-mine-props (lane world-landmarks-forma, round 3)
+# Ref: lore §2/§5 copper works; the shot-rock/spoil foot of the echo-ridge cut.
+# DATUM: origin = ground contact at base centre; back (+Y) taller, face (-Y = SOUTH at
+#        rotY=0) carries the crystals; 0.70 m of buried plinth below the datum. Hill rows
+#        use y:'ground' + negative yOff to bury the downhill rim (see variant A's header).
+# SIZE: ≈1.74 W x 1.28 D x 0.94 H above ground (+0.70 of plinth below).
+# COPPER: warm (0.72,0.35,0.18) facets, EMISSIVE-FREE.
+# BUDGET: <3000 drawn tris, <150 KB, <=8 mats (this file: 5 mats, ~0.7k tris).
+# RE-CUT: forma eval --strict --scene --out public/models/landmarks/mine/ore_vein_copper_b.glb \
+#           --render docs/references/forma/renders/landmarks/mine/ore_vein_copper_b-quad.png \
+#           --view quad --size 512 ore_vein_copper_b.forma
+ROCK   = (0.500, 0.520, 0.530)
+ROCK_D = (0.357, 0.376, 0.376)
+ROCK_W = (0.620, 0.640, 0.660)
+COPPER   = (0.720, 0.350, 0.180)
+COPPER_D = (0.520, 0.240, 0.120)
+
+_rock = sphere(0.46, segs=7, at=(-0.06, 0.22, 0.42))
+  | add(box(1.12, 0.84, 0.46, at=(0.06, 0.12, 0.26), rot=(4, 6, -8)))
+  | add(sphere(0.36, segs=6, at=(0.52, 0.20, 0.30)))
+  | add(sphere(0.28, segs=6, at=(-0.58, 0.26, 0.26)))
+  | mat("ore_rock", color=ROCK_D, roughness=0.95)
+_rock_l = sphere(0.24, segs=6, at=(-0.62, -0.36, 0.20))
+  | add(box(0.46, 0.34, 0.24, at=(0.38, 0.44, 0.18), rot=(10, -5, 18)))
+  | add(box(0.32, 0.28, 0.22, at=(0.62, -0.30, 0.16), rot=(-12, 8, 22)))
+  | mat("ore_rock_l", color=ROCK, roughness=0.95)
+
+_cu = box(0.26, 0.22, 0.24, at=(-0.20, -0.42, 0.58), rot=(20, -18, 10))
+  | add(box(0.20, 0.22, 0.26, at=(0.20, -0.38, 0.56), rot=(-14, 26, -14)))
+  | add(box(0.17, 0.16, 0.20, at=(0.54, -0.32, 0.44), rot=(26, 8, 34)))
+  | add(box(0.19, 0.14, 0.17, at=(-0.52, -0.30, 0.36), rot=(10, -32, 18)))
+  | mat("copper_ore", color=COPPER, metallic=0.32, roughness=0.62)
+_cu_d = box(0.14, 0.15, 0.17, at=(0.02, -0.46, 0.34), rot=(-18, 20, -22))
+  | add(box(0.15, 0.13, 0.15, at=(0.36, 0.36, 0.46), rot=(14, -12, 26)))
+  | mat("copper_ore_d", color=COPPER_D, metallic=0.26, roughness=0.72)
+
+_chip = box(0.09, 0.11, 0.10, at=(0.30, -0.48, 0.22), rot=(28, -14, 8))
+  | add(box(0.08, 0.09, 0.09, at=(-0.34, -0.50, 0.20), rot=(18, 22, -10)))
+  | mat("ore_chip", color=ROCK_W, roughness=0.90)
+
+# ---- buried plinth (see ore_vein_copper_a.forma): 0.70 m of solid rock below the datum,
+#      so a slope row sunk with yOff never shows a daylight gap on its downhill edge. ----
+_plinth = box(1.30, 0.90, 0.86, at=(0, 0.06, -0.24), rot=(0, 0, -7))
+  | add(sphere(0.38, segs=6, at=(-0.1, 0.08, -0.08)))
+  | mat("ore_rock", color=ROCK_D, roughness=0.95)
+
+ore_vein_copper_b = _plinth | add(_rock) | add(_rock_l) | add(_cu) | add(_cu_d) | add(_chip)

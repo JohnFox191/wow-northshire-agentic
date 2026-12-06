@@ -1,0 +1,138 @@
+{
+  "scenario": "landmarks_abbey_yard",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "phases_done": [
+    "before",
+    "after",
+    "dummy_drive",
+    "dummy_video",
+    "fps_off",
+    "fps_on"
+  ],
+  "budget_s": 205,
+  "elapsed_s_wall": 160.2,
+  "time_left_s": 44.8,
+  "before": {
+    "url": "http://127.0.0.1:4173/?nosave=1&noland=1",
+    "pose": {
+      "at": [
+        15,
+        13
+      ],
+      "face": [
+        3,
+        2
+      ]
+    },
+    "landmark": {
+      "instances": 0,
+      "group": false
+    }
+  },
+  "after": {
+    "url": "http://127.0.0.1:4173/?nosave=1",
+    "pose": {
+      "at": [
+        15,
+        13
+      ],
+      "face": [
+        3,
+        2
+      ]
+    },
+    "landmark": {
+      "instances": 5,
+      "group": true
+    },
+    "tier": "minimal"
+  },
+  "provenance": {
+    "expected_head_sha": "af7b3ed",
+    "page_build": "unknown",
+    "page_version": "0.1.0-ci1",
+    "served_bundle": [
+      "index-CPL9b8PM.js"
+    ],
+    "own_dist_bundle": [
+      "index-CPL9b8PM.js"
+    ],
+    "served_matches_own_dist": "VERIFIED",
+    "build_sha_note": "page build==='unknown' by design (git stripped from the git-archive sandbox tarball, per tools/perf/*.cjs); bytes tied to expected_head_sha by run_playtest `git archive HEAD`"
+  },
+  "dummy_count_at_load": 3,
+  "dummy_targeted": true,
+  "dummy_drive": {
+    "swings_to_kill": 5,
+    "wobble_max_rotz": 0.394,
+    "floaters_seen": 40,
+    "died": true,
+    "collapse_rot_x": -1.39
+  },
+  "dummy_respawn_seen": true,
+  "dummy_respawn_s_after_start": 35.5,
+  "frames_captured": 168,
+  "fps_capture": 3.5,
+  "dummy_video": {
+    "ok": true,
+    "video_path": "abbey_dummy.mp4",
+    "video_bytes": 642681,
+    "crf": 28,
+    "fps": 3.5,
+    "frames": 168
+  },
+  "fps_low_noland": {
+    "family": "abbey-yard OFF",
+    "url": "http://127.0.0.1:4173/?nosave=1&tier=low&noland=1",
+    "tier": "low",
+    "instances": 0,
+    "sample": {
+      "frames_sampled": 90,
+      "p50_ms": 400,
+      "p95_ms": 417,
+      "worst_ms": 450,
+      "fps_p50": 2.5,
+      "fps_mean": 2.6,
+      "over_250ms": 90,
+      "pct_over_250ms": 100
+    }
+  },
+  "fps_low_on": {
+    "family": "abbey-yard ON",
+    "url": "http://127.0.0.1:4173/?nosave=1&tier=low",
+    "tier": "low",
+    "instances": 5,
+    "sample": {
+      "frames_sampled": 90,
+      "p50_ms": 400,
+      "p95_ms": 417,
+      "worst_ms": 483,
+      "fps_p50": 2.5,
+      "fps_mean": 2.5,
+      "over_250ms": 90,
+      "pct_over_250ms": 100
+    }
+  },
+  "dressing_fps_cost": {
+    "frame_ms_off": 400,
+    "frame_ms_on": 400,
+    "delta_ms": 0,
+    "cost_pct_of_frame_time": 0,
+    "fps_off": 2.5,
+    "fps_on": 2.5,
+    "note": "cost_pct_of_frame_time is the honest dressing perf claim; the absolute p50 is the abbey SwiftShader software-render floor (game smoke records it as UNMEASURABLE at this host load)."
+  },
+  "fps_verdict": {
+    "abs_p50_ge_10": false,
+    "dressing_cost_pct": 0,
+    "fps_pass": true
+  },
+  "pass": true,
+  "errors_from_game_before_qa": [],
+  "clock_legend": {
+    "wall": "Date.now ms",
+    "sim": "game.time",
+    "frames": "counted rAF frames"
+  },
+  "ok": true
+}

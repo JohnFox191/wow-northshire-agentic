@@ -1,0 +1,57 @@
+# signpost_single — Northshire minor-lane waymarker (1.8 m, two arms)
+# A shorter, leaner sibling of signpost_4way for the farm/mine/east forks: one squared
+# oak post, TWO arrow boards at 90 degrees, chipped gold edge trim, shingle cap, rubble
+# footing. Front (+Z game) = forma -Y: the LONG primary board points at the way the
+# player is most likely to go; the second arm is 90 deg clockwise of it (ang 0 = +X).
+# No text anywhere (contract: no text3d under 0.12 m) - the boards read as arrow slabs.
+# Datum: origin = footprint centre at GROUND level, all parts z >= 0 (the rubble footing
+# is 0.16 m thick so a few cm of it can be sunk into a road camber with yOff).
+# Rebuild (repo root):
+#  /usr/local/bin/forma eval --strict --scene --out public/models/landmarks/road/signpost_single.glb \
+#    --render docs/references/forma/renders/landmarks/road/signpost_single-quad.png --view quad --size 512 \
+#    docs/references/forma/src/landmarks/road/signpost_single.forma
+#  then --view iso for the second render.
+POST_H = 1.80
+POST_W = 0.16
+TIMBER = (0.335, 0.225, 0.115)
+BOARD = (0.425, 0.300, 0.160)
+GOLD = (0.788, 0.631, 0.235)
+STONE = (0.541, 0.573, 0.604)
+IRON = (0.29, 0.30, 0.32)
+
+# ---------------------------------------------------------------- post + cap + footing
+single_post = box(POST_W, POST_W, POST_H, at=(0, 0, POST_H / 2))
+  | mat("single_timber", color=TIMBER, roughness=0.9)
+single_cap = box(0.24, 0.24, 0.06, at=(0, 0, POST_H + 0.03))
+  | add(cone(0.16, 0.03, 0.14, segs=4) | move(0, 0, POST_H + 0.13))
+  | mat("single_cap", color=(0.255, 0.165, 0.085), roughness=0.92)
+single_footing = box(0.50, 0.50, 0.16, at=(0, 0, 0.08))
+  | add(box(0.24, 0.28, 0.12, at=(0.28, 0.05, 0.06)) | rot(0, 0, 16))
+  | add(box(0.22, 0.24, 0.11, at=(-0.26, 0.09, 0.055)) | rot(0, 0, -21))
+  | add(box(0.20, 0.18, 0.09, at=(0.04, -0.29, 0.045)) | rot(0, 0, 9))
+  | mat("single_footing", color=STONE, roughness=0.95)
+single_iron = box(0.05, 0.05, 0.09, at=(0.06, -0.09, 0.24))
+  | add(box(0.05, 0.05, 0.09, at=(-0.06, 0.09, 0.24)))
+  | mat("single_iron", color=IRON, metallic=0.55, roughness=0.55)
+
+# ---------------------------------------------------------------- two arrow boards
+# Same arrow grammar as signpost_4way: profile in XY, thin extrude along Z, stood up
+# with rot(90,0,0); local +X is the pointing direction after the Z yaw. Inner end starts
+# inside the post so the join never z-fights.
+def arrow(len, halfh) = extrude2d([(0.02, -halfh), (len - 0.18, -halfh),
+  (len, 0.0), (len - 0.18, halfh), (0.02, halfh)], z0=-0.033, z1=0.033)
+def arm(len, zc, ang) = arrow(len, 0.095) | rot(90, 0, 0) | rot(0, 0, ang) | move(0, 0, zc)
+
+# primary arm = forma -Y (ang 270, the game-front direction at rotY = 0)
+single_boards = arm(0.84, 1.58, 270)
+  | add(arrow(0.66, 0.085) | rot(90, 0, 0) | rot(0, 0, 0) | move(0, 0, 1.30))
+  | mat("single_board", color=BOARD, roughness=0.88)
+
+# chipped gold edge trim, one broken strip per arm (y0 = height offset from the board)
+def gtrim(x0, y0, len, zc, ang) = box(len, 0.042, 0.068, at=(x0 + len / 2, y0, 0))
+  | rot(90, 0, 0) | rot(0, 0, ang) | move(0, 0, zc)
+single_gold = gtrim(0.26, -0.105, 0.42, 1.58, 270)
+  | add(gtrim(0.24, 0.105, 0.30, 1.58, 270))
+  | add(gtrim(0.28, 0.095, 0.26, 1.30, 0))
+  | add(box(0.075, 0.075, 0.075, at=(0.0, -0.52, 1.58), rot=(0, 0, 18)))
+  | mat("single_gold", color=GOLD, metallic=0.55, roughness=0.45)

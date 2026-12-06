@@ -1,0 +1,66 @@
+# FORMASPEC — 5.2 m of narrow-gauge mine rail on sleepers, with a derailed tipped wheel
+# Family: landmarks/mine · owner: forma-mine-props (lane world-landmarks-forma, round 3)
+# Ref: lore §2/§5 Echo Ridge yard ("narrow-gauge rails … decaying … a derailed cart/wheel").
+#
+# DATUM: origin = footprint centre at GROUND level; the sleepers run to z=-0.11 and a ballast
+#        berth to z=-0.35, so the stretch buries honestly at y:'ground' with no yOff (probe at
+#        the placed row: 0.15 m cross-track relief, which the berth swallows).
+# FACING: track axis runs forma Y => glTF Z => N-S at rotY=0; rotY=±90° lays it E-W.
+#         Front (+Z at rotY=0) is the south end of the stretch (forma -Y).
+# SIZE: 1.86 W x 5.40 L x ~0.24 H above the berth (plus a 0.5 m tipped wheel off one rail).
+# GAUGE: rail centre-lines at x = ±0.62 and the head/flange profile is IDENTICAL to
+#        mine_cart_loaded.forma, so a cart stub butts onto this stretcher collinearly.
+# BUDGET: <3000 drawn tris, <150 KB, <=8 mats (this file: 3 mats, ~0.5k tris).
+# RE-CUT: forma eval --strict --scene --out public/models/landmarks/mine/rail_stretcher.glb \
+#           --render docs/references/forma/renders/landmarks/mine/rail_stretcher-quad.png \
+#           --view quad --size 512 rail_stretcher.forma
+WOOD_D = (0.353, 0.204, 0.043)   # PAL.woodDark 0x5a340b
+IRON   = (0.400, 0.430, 0.470)   # between PAL.stoneMid / PAL.stoneShadow
+IRON_D = (0.240, 0.260, 0.290)   # ≈ PAL.stoneShadow darkened
+RUST   = (0.360, 0.230, 0.150)
+
+# ---- ballast berth (see mine_cart_loaded.forma): tailings berm to z=-0.35, so a cross-track
+#      relief of ~0.15 m at the placed row cannot open a daylight gap under the ties.
+_berth = box(1.86, 5.40, 0.35, at=(0, 0, -0.18))
+  | mat("rail_ballast", color=(0.541, 0.455, 0.306), roughness=0.98)   # PAL.dirt 0x8a744e
+
+# ---- 6 sleepers over 4.8 m, half-sunk --------------------------------------------------
+_sleepers = box(1.52, 0.26, 0.14, at=(0, -2.40, -0.04))
+  | add(box(1.52, 0.26, 0.14, at=(0.03, -1.44, -0.04)))
+  | add(box(1.52, 0.26, 0.14, at=(-0.02, -0.48, -0.045)))
+  | add(box(1.52, 0.26, 0.14, at=(0.02, 0.48, -0.04)))
+  | add(box(1.52, 0.26, 0.14, at=(-0.03, 1.44, -0.035)))
+  | add(box(1.52, 0.26, 0.14, at=(0, 2.40, -0.04)))
+  | mat("rail_tie", color=WOOD_D, roughness=0.95)
+
+# ---- two rails (flange + head), same profile as the cart stub -------------------------
+_rails = box(0.22, 5.20, 0.06, at=(-0.62, 0, 0.05))
+  | add(box(0.09, 5.20, 0.07, at=(-0.62, 0, 0.115)))
+  | add(box(0.22, 5.20, 0.06, at=(0.62, 0, 0.05)))
+  | add(box(0.09, 5.20, 0.07, at=(0.62, 0, 0.115)))
+  | mat("rail_steel", color=IRON_D, metallic=0.80, roughness=0.45)
+
+# ---- fishplate at the joined break + dog spikes at three sleepers --------------------
+_plates = box(0.17, 0.46, 0.13, at=(-0.62, 0.02, 0.10))
+  | add(box(0.17, 0.46, 0.13, at=(0.62, -0.02, 0.10)))
+  | add(box(0.05, 0.05, 0.11, at=(-0.75, -1.44, 0.05), rot=(0, 0, -0.10)))
+  | add(box(0.05, 0.05, 0.11, at=(0.75, -1.44, 0.05), rot=(0, 0, 0.10)))
+  | add(box(0.05, 0.05, 0.11, at=(-0.75, 0.48, 0.05), rot=(0, 0, -0.10)))
+  | add(box(0.05, 0.05, 0.11, at=(0.75, 0.48, 0.05), rot=(0, 0, 0.10)))
+  | add(box(0.05, 0.05, 0.11, at=(-0.75, 1.44, 0.05), rot=(0, 0, -0.10)))
+  | add(box(0.05, 0.05, 0.11, at=(0.75, 1.44, 0.05), rot=(0, 0, 0.10)))
+  | mat("rail_iron", color=IRON, metallic=0.70, roughness=0.50)
+
+# ---- the derailed wheel: built at the origin, tipped, THEN moved off the west rail -----
+# (forma rot() spins about the WORLD origin, so anything that must tip is built at 0 and
+#  translated afterwards — the WIP cut rotated an already-placed wheel and flung it away.)
+_whl = cyl(0.245, 0.14, segs=9, axis=x) | add(cyl(0.10, 0.32, segs=6, axis=x))
+_wheel = _whl | rot(0, 16, -9) | move(-1.28, -1.72, 0.245)
+  | mat("wheel_iron", color=RUST, metallic=0.55, roughness=0.72)
+
+# ---- loose plate + spike in the ballast by the wheel -----------------------------------
+_debris = box(0.15, 0.32, 0.05, at=(-0.98, -1.16, 0.005), rot=(0, 0, 0.5))
+  | add(box(0.05, 0.05, 0.12, at=(-1.42, -1.28, 0.01), rot=(0.2, 0, 0.7)))
+  | mat("rail_iron", color=IRON, metallic=0.70, roughness=0.50)
+
+rail_stretcher = _berth | add(_sleepers) | add(_rails) | add(_plates) | add(_wheel) | add(_debris)

@@ -1,0 +1,45 @@
+# FORMASPEC — Hanging mine lantern on a hook bracket (the HUNG variant, bracket-top datum)
+# Family: landmarks/mine · owner: forma-mine-props (lane world-landmarks-forma, round 3)
+# The family spec's `mine_lantern_hung`: hook bracket + lantern that hangs FROM host timber.
+#
+# DATUM (this is the whole point of the file): origin = BRACKET TOP, i.e. the underside of
+#        the host arm it hooks over, at z=0. Everything hangs BELOW z=0 except the hook
+#        throat, which reaches z=+0.16 so it laps over a host beam 0.16..0.20 m thick.
+#        ⇒ NEVER place this with a guessed float height. Place it at the EXACT x/z of its
+#          host row with y:'ground' (same sample as the host ⇒ it can never float relative
+#          to the host) + yOff = the host's arm underside height.
+#        Host: timber_portal_strut.glb — TOP CAP underside z=2.70 (used) or MID CROSS BEAM
+#          underside z=1.52. Body occupies yOff-0.68 … yOff-0.06.
+# FACING: symmetric; the hook throat opens toward forma +Y (glTF -Z, north). Rotate as you like.
+# SIZE: 0.30 x 0.30 x 0.84 (0.16 above the datum, 0.68 below).
+# GLASS: emissive warm (1.0,0.7,0.35) @ strength 2.2 (>1.2 survives merge bucketing).
+# BUDGET: <3000 drawn tris, <150 KB, <=8 mats (this file: 3 mats, ~0.2k tris).
+# RE-CUT: forma eval --strict --scene --out public/models/landmarks/mine/mine_lantern_hung.glb \
+#           --render docs/references/forma/renders/landmarks/mine/mine_lantern_hung-quad.png \
+#           --view quad --size 512 mine_lantern_hung.forma
+IRON = (0.400, 0.430, 0.470)
+IRON_D = (0.240, 0.260, 0.290)
+GLASS = (1.000, 0.700, 0.350)
+
+# ---- hook: a J that laps over the host beam (throat rises +0.16 above the datum) -----
+_hook = box(0.06, 0.06, 0.34, at=(0, 0.02, -0.01))
+  | add(box(0.06, 0.20, 0.06, at=(0, 0.10, 0.13)))
+  | add(box(0.06, 0.06, 0.14, at=(0, 0.17, 0.06)))
+  | mat("hung_iron_d", color=IRON_D, metallic=0.70, roughness=0.50)
+
+# ---- lantern: cap, four corner posts, glass, sump --------------------------------------
+_cap = box(0.30, 0.30, 0.08, at=(0, -0.06, -0.20))
+  | add(box(0.22, 0.22, 0.05, at=(0, -0.06, -0.62)))
+_frame = box(0.05, 0.05, 0.40, at=(-0.10, -0.15, -0.42))
+  | add(box(0.05, 0.05, 0.40, at=(0.10, -0.15, -0.42)))
+  | add(box(0.05, 0.05, 0.40, at=(-0.10, 0.03, -0.42)))
+  | add(box(0.05, 0.05, 0.40, at=(0.10, 0.03, -0.42)))
+_iron = _hook | add(_cap) | add(_frame)
+  | add(box(0.08, 0.08, 0.14, at=(0, -0.06, -0.10)))
+  | mat("hung_iron", color=IRON, metallic=0.72, roughness=0.45)
+
+_glass = box(0.20, 0.20, 0.32, at=(0, -0.06, -0.42))
+  | mat("hung_glass", color=GLASS, emissive=GLASS, emissive_strength=2.2,
+        metallic=0.0, roughness=0.40)
+
+mine_lantern_hung = _iron | add(_glass)

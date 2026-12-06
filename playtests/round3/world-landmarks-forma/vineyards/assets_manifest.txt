@@ -1,0 +1,15 @@
+# assets_manifest — shipped bytes for public/models/landmarks/vineyards (forma 0.4.5, --strict)
+# generated: 2026-12-05T23:54:34+00:00  forma=forma 0.4.5
+# drawn_tris = sum over GLTF primitives (instances counted); unique_tris counts each shared accessor once
+defias_raid_camp.glb        50.9 KB unique_tris=  856 drawn_tris= 1306 verts= 1217 prims= 17 mats= 8(15 entries) nodes= 36  OK
+garrick_shack.glb           50.6 KB unique_tris=  704 drawn_tris=  812 verts= 1236 prims= 22 mats= 8(8 entries) nodes= 33  OK
+grape_arbor.glb             41.5 KB unique_tris=  600 drawn_tris= 2064 verts=  628 prims= 11 mats= 8(8 entries) nodes= 97  OK
+harvest_barrels.glb         50.9 KB unique_tris= 1040 drawn_tris= 1040 verts= 1348 prims= 17 mats= 8(11 entries) nodes= 17  OK
+wine_press.glb              63.2 KB unique_tris= 1248 drawn_tris= 1392 verts= 1720 prims= 18 mats= 7(10 entries) nodes= 34  OK
+
+# budget: <3000 drawn tris, <150 KB, <=8 unique materials, --strict WT=ok NM=0 for all five
+52128 public/models/landmarks/vineyards/defias_raid_camp.glb
+51840 public/models/landmarks/vineyards/garrick_shack.glb
+42500 public/models/landmarks/vineyards/grape_arbor.glb
+52160 public/models/landmarks/vineyards/harvest_barrels.glb
+64764 public/models/landmarks/vineyards/wine_press.glb

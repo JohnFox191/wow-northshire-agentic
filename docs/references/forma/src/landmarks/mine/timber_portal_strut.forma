@@ -1,0 +1,66 @@
+# FORMASPEC — Heavy timbered A-frame portal strut (pair-placeable) — Echo Ridge yard
+# Family: landmarks/mine · owner: forma-mine-props (lane world-landmarks-forma, round 3)
+# Ref: the mine portal idiom Mine.ts actually builds (sill + two leaning posts + heavy
+#      lintel + knee bracing + iron gusset straps), shrunk to a yard-path gate frame.
+#
+# DATUM: origin = ground at the centre of the sill; a buried footing course runs to z=-0.46 so
+#        the frame seats into the ramped yard grade at y:'ground' with no yOff (probe: 0.20 m
+#        of relief across the 0.5 m sill at the west row — 6 cm would float without the footing).
+# FACING: the frame plane runs forma X (across the path), the OPENING faces forma ±Y
+#        (=> glTF ±Z => S/N at rotY=0). Front (+Z, south at rotY=0) = the approach side.
+# SIZE: 2.05 W (sill + knee tips) x 0.50 D x 3.13 H (m). Pair-placeable: straddle a path.
+# LANTERN SEAM: the MID CROSS BEAM spans z 1.52..1.72 and the TOP CAP spans z 2.72..2.98.
+#        mine_lantern_hung hangs from either: place it at this row's exact x/z with
+#        y:'ground' + yOff = 2.70 (cap underside, 0.02 tuck) or 1.52 (cross-beam underside).
+#        Those numbers ARE the datum pair — the lantern shares this row's ground sample, so
+#        it can never float: same (x,z) => same ctx.y => the hook lands inside the timber.
+# BUDGET: <3000 drawn tris, <150 KB, <=8 mats (this file: 3 mats, ~0.3k tris).
+# RE-CUT: forma eval --strict --scene --out public/models/landmarks/mine/timber_portal_strut.glb \
+#           --render docs/references/forma/renders/landmarks/mine/timber_portal_strut-quad.png \
+#           --view quad --size 512 timber_portal_strut.forma
+WOOD   = (0.478, 0.353, 0.200)   # PAL.woodOak 0x7a5a33
+WOOD_D = (0.353, 0.204, 0.043)   # PAL.woodDark 0x5a340b
+IRON   = (0.400, 0.430, 0.470)
+
+# ---- sill (sunk 0.05) -----------------------------------------------------------------
+# buried footing course: the yard ramps ~0.1 m across the 0.5 m sill, so the sill sits on a
+# footing that runs to z=-0.46 rather than floating the downhill end by 6 cm.
+_sill = box(1.86, 0.46, 0.52, at=(0, 0, -0.20))
+  | add(box(1.90, 0.50, 0.22, at=(0, 0, 0.06)))
+  | add(box(0.30, 0.30, 0.16, at=(-0.72, 0, 0.14)))
+  | add(box(0.30, 0.30, 0.16, at=(0.72, 0, 0.14)))
+  | mat("strut_wood_d", color=WOOD_D, roughness=0.92)
+
+# ---- two posts, built at the origin, leaned 5°, then shoved to their centres ---------
+#      (5° over 2.8 m moves the top 0.24 inboard — the A-frame pinch of the portal)
+_postL = box(0.28, 0.28, 2.80, at=(0, 0, 1.40)) | rot(0, 5, 0) | move(-0.62, 0, 0)
+_postR = box(0.28, 0.28, 2.80, at=(0, 0, 1.40)) | rot(0, -5, 0) | move(0.62, 0, 0)
+_posts = _postL | add(_postR)
+  | mat("strut_wood", color=WOOD, roughness=0.90)
+
+# ---- mid cross beam (lantern datum 1.52) + top cap + king block ----------------------
+_beams = box(1.24, 0.18, 0.20, at=(0, 0, 1.62))
+  | add(box(1.90, 0.36, 0.26, at=(0, 0, 2.85)))
+  | add(box(0.34, 0.34, 0.20, at=(0, 0, 3.03)))
+  | mat("strut_wood_d", color=WOOD_D, roughness=0.92)
+
+# ---- knee braces: built at the origin, angled, then moved to each shoulder ----------
+#      (a knee runs LOW-OUTSIDE → HIGH-INBOARD; forma rot() is about the world origin, so
+#       build at 0, tip, then translate. In-plane means rotating about Y, never about Z.)
+_br = box(0.16, 0.20, 0.98, at=(0, 0, 0))
+_brL = _br | rot(0, 19.7, 0) | move(-0.785, 0, 0.64)
+_brR = _br | rot(0, -19.7, 0) | move(0.785, 0, 0.64)
+_dg = box(0.13, 0.17, 0.86, at=(0, 0, 0))
+_dgL = _dg | rot(0, -40, 0) | move(-0.36, 0, 2.26)
+_dgR = _dg | rot(0, 40, 0) | move(0.36, 0, 2.26)
+_brace = _brL | add(_brR) | add(_dgL) | add(_dgR)
+  | mat("strut_wood", color=WOOD, roughness=0.90)
+
+# ---- iron straps at the post/cap joints (posts are at x=∓0.40 / ±0.40 up at z=2.5) --
+_straps = box(0.36, 0.36, 0.12, at=(-0.42, 0, 2.46))
+  | add(box(0.36, 0.36, 0.12, at=(0.42, 0, 2.46)))
+  | add(box(0.24, 0.24, 0.10, at=(-0.56, 0, 1.20)))
+  | add(box(0.24, 0.24, 0.10, at=(0.56, 0, 1.20)))
+  | mat("strut_iron", color=IRON, metallic=0.72, roughness=0.48)
+
+timber_portal_strut = _sill | add(_posts) | add(_beams) | add(_brace) | add(_straps)

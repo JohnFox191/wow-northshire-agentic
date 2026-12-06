@@ -1,0 +1,45 @@
+# FORMASPEC — wooden training dummy (Abbey hall-of-arms yard)
+# Datum: origin = footprint centre at ground. Z-up (exports Y-up). Front faces +Y.
+# Stylized: post + burlap sack torso + head + base skirt. Readable at 10-20m.
+def rect2(a, b) = [(-a, -b), (a, -b), (a, b), (-a, b)]
+
+WOOD = (0.48, 0.36, 0.22)
+WOOD_D = (0.32, 0.23, 0.13)
+BURLAP = (0.70, 0.62, 0.42)
+BURLAP_D = (0.52, 0.44, 0.28)
+ROPE = (0.60, 0.52, 0.34)
+
+# base
+base = cyl(0.34, 0.12, segs=10, at=(0, 0, 0.06))
+  | add(cyl(0.24, 0.1, segs=10, at=(0, 0, 0.16)))
+  | mat("dummy_wood_dark", color=WOOD_D, roughness=0.9)
+
+# central post
+post = cyl(0.09, 1.45, segs=8, at=(0, 0, 0.93))
+  | mat("dummy_wood", color=WOOD, roughness=0.88)
+
+# torso sack (bulged cylinder)
+torso = cyl(0.26, 0.62, segs=10, at=(0, 0, 1.12))
+  | mat("dummy_burlap", color=BURLAP, roughness=0.95)
+torso_band = cyl(0.28, 0.06, segs=10, at=(0, 0, 1.0))
+  | add(cyl(0.28, 0.06, segs=10, at=(0, 0, 1.28)))
+  | mat("dummy_rope", color=ROPE, roughness=0.95)
+
+# arms (short pegs)
+arm_l = box(0.5, 0.1, 0.1, at=(-0.38, 0, 1.25), rot=(0, 0, 12))
+  | mat("dummy_wood", color=WOOD, roughness=0.88)
+arm_r = box(0.5, 0.1, 0.1, at=(0.38, 0, 1.2), rot=(0, 0, -8))
+  | mat("dummy_wood", color=WOOD, roughness=0.88)
+arm_pads = cyl(0.09, 0.18, segs=8, at=(-0.6, 0, 1.28), rot=(0, 90, 12))
+  | add(cyl(0.09, 0.18, segs=8, at=(0.6, 0, 1.17), rot=(0, 90, -8)))
+  | mat("dummy_burlap_dark", color=BURLAP_D, roughness=0.95)
+
+# head
+head = sphere(0.2, segs=10, at=(0, 0, 1.6))
+  | mat("dummy_burlap", color=BURLAP, roughness=0.95)
+head_band = cyl(0.21, 0.05, segs=10, at=(0, 0, 1.64))
+  | mat("dummy_rope", color=ROPE, roughness=0.95)
+
+# base skirt / straw
+skirt = cyl(0.3, 0.18, segs=10, at=(0, 0, 0.32))
+  | mat("dummy_burlap_dark", color=BURLAP_D, roughness=0.96)

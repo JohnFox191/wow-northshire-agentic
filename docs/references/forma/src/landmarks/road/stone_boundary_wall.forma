@@ -1,0 +1,70 @@
+# stone_boundary_wall — 4 m mossy Westfall-style field boundary segment
+# Classic FarmKit grammar: a rubble-and-mortar core, irregular facing stones on BOTH
+# faces in two courses, a slightly wider plinth, five chunky capstones, moss creeping up
+# the shaded lower face. STRAIGHT by contract (a run follows the farm plot edge - rotate
+# the row by rotY to follow the plots, do not curve the mesh).
+# Run axis = forma +X (game +X east at rotY = 0); thickness along forma Y (game Z).
+# Datum: origin = footprint centre at GROUND level. The plinth deliberately starts 0.12 m
+# BELOW datum (z -0.12) so a row placed at y:'ground' over terrain that varies a few cm
+# along the 4 m run shows no light gap under the wall - only the plinth sinks, never a
+# visible face. Height above datum 1.02 m.
+# Rebuild (repo root):
+#  /usr/local/bin/forma eval --strict --scene --out public/models/landmarks/road/stone_boundary_wall.glb \
+#    --render docs/references/forma/renders/landmarks/road/stone_boundary_wall-quad.png --view quad --size 512 \
+#    docs/references/forma/src/landmarks/road/stone_boundary_wall.forma
+#  then --view iso for the second render.
+STONE_L = (0.612, 0.639, 0.675)      # PAL.stoneLight  #9ca4ac
+STONE_M = (0.502, 0.541, 0.584)      # PAL.stoneMid   #808a95
+STONE_D = (0.325, 0.353, 0.369)      # PAL.stoneShadow#535a5e
+MOSS = (0.290, 0.420, 0.204)         # PAL.pine/canopy blend, dried Elwynn moss
+
+# ---------------------------------------------------------------- buried plinth + core
+wall_plinth = box(4.08, 0.76, 0.34, at=(0, 0, 0.05))
+  | add(box(0.34, 0.30, 0.16, at=(1.62, 0.26, 0.05), rot=(0, 0, 13)))
+  | add(box(0.30, 0.28, 0.14, at=(-1.72, -0.24, 0.04), rot=(0, 0, -17)))
+  | mat("wall_plinth", color=STONE_D, roughness=0.96)
+# slight taper: lower core 0.58 thick, upper core 0.46 thick
+wall_core = box(3.94, 0.58, 0.44, at=(0, 0, 0.42))
+  | add(box(3.78, 0.46, 0.30, at=(0, 0, 0.73)))
+  | mat("wall_core", color=STONE_M, roughness=0.94)
+
+# ---------------------------------------------------------------- facing stones
+# Three prototypes per course, batch-added with a per-side y so both faces read irregular;
+# the size mix (0.62/0.46/0.72/0.34 x 0.30/0.26/0.22/0.34) is what breaks the rhythm.
+_S1 = box(0.62, 0.20, 0.30)
+_S2 = box(0.46, 0.20, 0.26)
+_S3 = box(0.72, 0.20, 0.22)
+_S4 = box(0.34, 0.20, 0.34)
+# front face (forma -Y = game -Z north face at rotY = 0) stones sit at y -0.30: that is
+# 0.11 clear of the 0.29 core face and 0.04 buried in it.
+wall_facing = _S1 | move(-1.62, -0.30, 0.33)
+  | add(_S1, at=[(-0.45, -0.30, 0.62), (1.68, -0.30, 0.62)])
+  | add(_S2, at=[(-1.05, -0.30, 0.33), (0.12, -0.30, 0.33), (1.30, -0.30, 0.33),
+                 (-1.62, -0.30, 0.62), (0.72, -0.30, 0.62)])
+  | add(_S3, at=[(-1.35, -0.30, 0.50), (0.42, -0.30, 0.50), (1.05, -0.30, 0.19)])
+  | add(_S4, at=[(-0.75, -0.30, 0.45), (0.90, -0.30, 0.42), (-1.90, -0.30, 0.52)])
+  | add(_S2, at=[(0.20, 0.30, 0.33), (-0.90, 0.30, 0.33), (1.45, 0.30, 0.62)])
+  | add(_S1, at=[(0.60, 0.30, 0.33), (-1.70, 0.30, 0.62), (-0.15, 0.30, 0.30)])
+  | add(_S3, at=[(1.72, 0.30, 0.33), (-0.30, 0.30, 0.60)])
+  | add(_S4, at=[(1.05, 0.30, 0.44), (-1.35, 0.30, 0.45)])
+  | mat("wall_facing", color=STONE_L, roughness=0.92)
+# two slipped stones, visibly out of course (the charm of a dry wall nobody rebuilt)
+wall_slipped = box(0.52, 0.22, 0.26, at=(-0.58, -0.33, 0.70), rot=(0, 0, -9))
+  | add(box(0.44, 0.21, 0.24, at=(1.24, 0.31, 0.66), rot=(0, 0, 7)))
+  | mat("wall_core", color=STONE_M, roughness=0.93)
+
+# ---------------------------------------------------------------- capstones
+wall_caps = box(0.72, 0.46, 0.16, at=(-1.52, 0.02, 0.94), rot=(0, 0, -3))
+  | add(box(0.68, 0.44, 0.15, at=(-0.78, -0.03, 0.95), rot=(0, 4, 2)))
+  | add(box(0.76, 0.48, 0.17, at=(-0.04, 0.02, 0.93), rot=(0, 0, -2)))
+  | add(box(0.66, 0.42, 0.15, at=(0.68, -0.02, 0.95), rot=(-3, 0, 5)))
+  | add(box(0.70, 0.45, 0.16, at=(1.44, 0.03, 0.94), rot=(0, -4, -4)))
+  | mat("wall_caps", color=STONE_L, roughness=0.9)
+
+# ---------------------------------------------------------------- moss (lower shaded face)
+wall_moss = box(0.40, 0.05, 0.22, at=(-1.44, -0.375, 0.26), rot=(0, 0, 6))
+  | add(box(0.52, 0.05, 0.18, at=(-0.10, -0.375, 0.24), rot=(0, 0, -4)))
+  | add(box(0.34, 0.05, 0.20, at=(1.18, -0.375, 0.28), rot=(0, 0, 9)))
+  | add(box(0.30, 0.05, 0.16, at=(0.34, -0.375, 0.55)))
+  | add(box(0.36, 0.05, 0.14, at=(-0.80, -0.375, 0.60), rot=(0, 0, -7)))
+  | mat("wall_moss", color=MOSS, roughness=0.98)

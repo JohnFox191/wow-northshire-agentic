@@ -1,0 +1,56 @@
+# FORMASPEC — A-frame weapon rack (Abbey hall-of-arms yard)
+# Datum: origin = footprint centre at ground. Z-up (exports Y-up). Front faces +Y.
+def rect2(a, b) = [(-a, -b), (a, -b), (a, b), (-a, b)]
+
+WOOD = (0.45, 0.33, 0.20)
+WOOD_D = (0.30, 0.21, 0.12)
+IRON = (0.52, 0.53, 0.56)
+LEATHER = (0.38, 0.26, 0.16)
+
+# A-frame legs
+leg1 = box(0.1, 0.1, 1.2, at=(-0.45, -0.2, 0.6), rot=(12, 0, 0))
+  | add(box(0.1, 0.1, 1.2, at=(-0.45, 0.2, 0.6), rot=(-12, 0, 0)))
+  | mat("rack_wood", color=WOOD, roughness=0.9)
+leg2 = box(0.1, 0.1, 1.2, at=(0.45, -0.2, 0.6), rot=(12, 0, 0))
+  | add(box(0.1, 0.1, 1.2, at=(0.45, 0.2, 0.6), rot=(-12, 0, 0)))
+  | mat("rack_wood", color=WOOD, roughness=0.9)
+
+# cross bars
+bar_top = box(1.1, 0.1, 0.08, at=(0, 0, 1.05))
+  | mat("rack_wood_dark", color=WOOD_D, roughness=0.92)
+bar_mid = box(1.1, 0.1, 0.08, at=(0, -0.18, 0.55))
+  | add(box(1.1, 0.1, 0.08, at=(0, 0.18, 0.55)))
+  | mat("rack_wood_dark", color=WOOD_D, roughness=0.92)
+bar_bot = box(1.0, 0.5, 0.06, at=(0, 0, 0.18))
+  | mat("rack_wood_dark", color=WOOD_D, roughness=0.92)
+
+# pegs
+pegs = cyl(0.03, 0.16, segs=6, axis=y, at=(-0.25, -0.28, 0.85))
+  | add(cyl(0.03, 0.16, segs=6, axis=y, at=(0.05, -0.28, 0.85)))
+  | add(cyl(0.03, 0.16, segs=6, axis=y, at=(0.35, -0.28, 0.85)))
+  | mat("rack_wood", color=WOOD, roughness=0.9)
+
+# axe 1
+axe1_handle = cyl(0.03, 0.9, segs=6, at=(-0.25, -0.32, 0.72), rot=(8, 0, 0))
+  | mat("rack_wood", color=WOOD, roughness=0.88)
+axe1_head = box(0.22, 0.05, 0.18, at=(-0.25, -0.36, 1.12), rot=(8, 0, 0))
+  | add(box(0.12, 0.05, 0.1, at=(-0.14, -0.36, 1.12), rot=(8, 0, 0)))
+  | mat("rack_iron", color=IRON, metallic=0.7, roughness=0.45)
+
+# sword
+sword_handle = cyl(0.025, 0.7, segs=6, at=(0.05, -0.32, 0.78), rot=(5, 0, 0))
+  | mat("rack_wood", color=WOOD_D, roughness=0.88)
+sword_guard = box(0.18, 0.05, 0.04, at=(0.05, -0.34, 0.6), rot=(5, 0, 0))
+  | mat("rack_iron", color=IRON, metallic=0.7, roughness=0.45)
+sword_blade = box(0.07, 0.02, 0.55, at=(0.05, -0.35, 0.95), rot=(5, 0, 0))
+  | mat("rack_iron", color=IRON, metallic=0.75, roughness=0.35)
+
+# spear
+spear = cyl(0.025, 1.25, segs=6, at=(0.35, -0.32, 0.8), rot=(6, 0, 0))
+  | mat("rack_wood", color=WOOD, roughness=0.88)
+spear_head = box(0.08, 0.03, 0.22, at=(0.35, -0.37, 1.45), rot=(6, 0, 0))
+  | mat("rack_iron", color=IRON, metallic=0.75, roughness=0.35)
+
+# leather strap
+strap = box(0.06, 0.4, 0.02, at=(0.0, -0.2, 0.56))
+  | mat("rack_leather", color=LEATHER, roughness=0.9)
