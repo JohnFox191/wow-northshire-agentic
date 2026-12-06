@@ -127,3 +127,42 @@ Driver outcome: `after` = **24 PASS / 0 FAIL**; `before` = 10 PASS / 14 FAIL (th
   crate-E flavour) that flake under host memory pressure (≈3 GB free of 340 GB), NOT this CSS change —
   **every dialogue / quest-accept / turn-in / next-chain / reward-choice check passed**. The lane owner
   owns the known load-only red row (Digit6/GAME-KEY1 auto-attack flip, `Combat.ts:594`).
+
+---
+
+## Lane-owner follow-up (commit `15dd203`): the fix's own defect, and the metric that was blind to it
+
+Widening the caption band to 64 px made long names **wrap** — and `.choice-name` is
+`position: absolute`, so a wrapped caption reserves **no layout room**. In the quest log the line
+under the row is `Choice of one item`, and it printed straight through the captions:
+
+| caption | ink printed through `Choice of one item` |
+| --- | --- |
+| Soft Fur-Lined Shoes | 55 x 12 px |
+| Wolfskin Bracers | 64 x 12 px |
+| Militia Dagger / Hammer / Shortsword / Warhammer / Quarterstaff | 55–64 x 6.4–12 px each |
+
+Side-by-side crop of the same pixels before and after: `questlog_hint_collision_before_AFTER.png`
+(top = broken, bottom = fixed).
+
+**The old metric could not have caught this, and did not.** It compared caption boxes to each other.
+So the two new assertions were added to `drive_choice_labels.cjs` *before* the CSS was touched, and
+run against the pre-fix build:
+
+- `metric-before-fix` phase: **36 PASS / 2 FAIL** on `index-DUTll4P5.js` — all 24 original rows still
+  GREEN, only the two new rows RED. That is the definition of a blind spot, and it is how a visible
+  defect ships with a green claim table.
+- `after-fix-hint-room` phase: **38 PASS / 0 FAIL** on `index-lS5eYlXV.js`.
+
+Fix: rows that carry captions reserve `padding-bottom: 36px` under the 46 px cell (three wrapped
+lines at 9.5 px / 1.1 leading + the 2 px offset), listed per surface
+(`.qd-choice.picks`, `#quest-log .qd-choice`) rather than with `:has(.choice-name)`, so it cannot
+silently depend on selector support and the icons-only accept/decline row keeps its spacing.
+
+**A third "defect" I reported to myself and then disproved.** Reading the 300 % crop I believed the
+first caption was clipped at the panel edge (`litia Dagger`). The new edge assertion measures it
+`inside by 250/346 px`. It was my crop: `-crop 350x70+575+...` started mid-caption. Clipping is now
+asserted rather than eyeballed.
+
+Lane suite on the final integrated bundle `index-lS5eYlXV.js`: **18 PASS / 0 FAIL**, loadavg
+`55.72 66.75 82.74`, 0 console errors.

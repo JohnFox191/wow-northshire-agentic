@@ -1,8 +1,8 @@
 {
-  "bundle": "index-DZBkJcII.js",
-  "url": "http://127.0.0.1:4715/?headless=1&nosave=1",
-  "host_loadavg": "90.93 91.04 97.85",
-  "stamped_utc": "2026-12-06T00:25:47.619Z",
+  "bundle": "index-lS5eYlXV.js",
+  "url": "http://127.0.0.1:4731/?headless=1&nosave=1",
+  "host_loadavg": "55.72 66.75 82.74",
+  "stamped_utc": "2026-12-06T00:34:13.434Z",
   "note": "OPS rule: every number here is stamped with the host load it was measured under (load-stamped numbers are quotable, unlabeled ones are not)",
   "results": [
     {
@@ -13,7 +13,7 @@
     {
       "name": "page runs MY bundle",
       "state": "PASS",
-      "info": "index-DZBkJcII.js"
+      "info": "index-lS5eYlXV.js"
     },
     {
       "name": "phase = play",
