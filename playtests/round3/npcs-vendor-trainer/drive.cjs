@@ -683,6 +683,13 @@ function pixelStats(im, file) {
   await closeTrade();
   const dlgNow = await dom();
   step('dialogue_reopened_for_the_turnin', dlgNow.dialogueOpen, { rects: dlgNow.rects });
+  // Classic again: the gossip frame lists the quest and does nothing until the player picks the
+  // row — src/ui/Dialogue.ts:102 only sets mode='turnin' inside the row's own click handler, and
+  // the Complete button is built in that branch. Three earlier attempts of mine looked for a
+  // button that the frame has no reason to have drawn yet.
+  await clickRow('#dialogue .dq.turnin', 'pick_the_letter_row_for_turnin');
+  const rowSeen = await page.locator('#dialogue .dq.turnin').count().catch(() => 0);
+  step('turnin_row_was_offered', rowSeen > 0, { rows: rowSeen, dlg: (await dom()).dialogueOpen });
   try { await page.locator('#dialogue .stone-btn.complete').first().click({ timeout: 6000 }); await frames(14, 30000); }
   catch (e) { step('simple_letter_complete_click', false, { err: String(e).slice(0, 140), dom: await dom() }); }
   const letterFinal = (((await st()) || {}).quests || []).find((q) => q.internal === 'simple_letter');
