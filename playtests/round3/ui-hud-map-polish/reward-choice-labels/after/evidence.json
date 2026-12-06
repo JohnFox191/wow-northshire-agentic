@@ -1,9 +1,9 @@
 {
   "phase": "after",
-  "bundle": "index-DEAU1nAK.js",
-  "url": "http://127.0.0.1:4715/?headless=1&nosave=1",
-  "host_loadavg": "70.79 81.66 98.00",
-  "stamped_utc": "2026-12-06T00:20:37.354Z",
+  "bundle": "index-DZBkJcII.js",
+  "url": "http://127.0.0.1:4713/?headless=1&nosave=1",
+  "host_loadavg": "94.92 91.42 98.22",
+  "stamped_utc": "2026-12-06T00:25:11.937Z",
   "note": "load-stamped per OPS; the host runs ~100 on 24 cores. before/ = unfixed build, after/ = fixed build.",
   "quests": [
     {
@@ -393,7 +393,7 @@
     {
       "name": "page runs the built bundle",
       "state": "PASS",
-      "info": "index-DEAU1nAK.js"
+      "info": "index-DZBkJcII.js"
     },
     {
       "name": "wolves_2_choice: NO two .choice-name boxes overlap",

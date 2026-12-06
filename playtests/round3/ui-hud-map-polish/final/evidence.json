@@ -1,0 +1,99 @@
+{
+  "bundle": "index-DZBkJcII.js",
+  "url": "http://127.0.0.1:4715/?headless=1&nosave=1",
+  "host_loadavg": "90.93 91.04 97.85",
+  "stamped_utc": "2026-12-06T00:25:47.619Z",
+  "note": "OPS rule: every number here is stamped with the host load it was measured under (load-stamped numbers are quotable, unlabeled ones are not)",
+  "results": [
+    {
+      "name": "debug api + first frame",
+      "state": "PASS",
+      "info": "fps=60 build=0.1.0-ci1"
+    },
+    {
+      "name": "page runs MY bundle",
+      "state": "PASS",
+      "info": "index-DZBkJcII.js"
+    },
+    {
+      "name": "phase = play",
+      "state": "PASS",
+      "info": "play"
+    },
+    {
+      "name": "M opens the world map",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "map canvas painted",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "M closes the world map",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "C opens the character sheet",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "C closes the character sheet",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "item tooltip shows on a real bag slot",
+      "state": "PASS",
+      "info": "Militia Shortsword Uncommon · Main Hand Damage: 4.8 per second"
+    },
+    {
+      "name": "ability tooltip shows on an action slot",
+      "state": "PASS",
+      "info": "Charge Key 1 20 Rage · 10 sec cooldown Leap to an enemy up to 18 yards away and stun it for 1.5 sec. Requires 20 Rage. N"
+    },
+    {
+      "name": "Escape opens the options menu (1st)",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "Escape closes the options menu (1st)",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "Escape reopens the options menu",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "no Options button promises an action the game cannot perform",
+      "state": "PASS",
+      "info": "Okay"
+    },
+    {
+      "name": "Escape closes the options menu (2nd)",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "mute button still id-addressable",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "minimap disc is painted (pixel spread > 8)",
+      "state": "PASS",
+      "info": "spread=39.9"
+    },
+    {
+      "name": "no console/page errors",
+      "state": "PASS",
+      "info": ""
+    }
+  ]
+}
