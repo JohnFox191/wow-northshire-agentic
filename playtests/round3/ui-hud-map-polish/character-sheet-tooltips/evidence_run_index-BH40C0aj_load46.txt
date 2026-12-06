@@ -1,0 +1,34 @@
+mine: built=index-BH40C0aj.js served=index-BH40C0aj.js
+base: built=index-CTSyvrKV.js served=index-CTSyvrKV.js
+PASS         BASELINE: C opens the (flat stats list) sheet
+UNMEASURABLE BASELINE reference: item tooltip over a bag slot (third state = the defect this lane fixes)  :: no tooltip on the baseline build
+PASS         the page is running MY bundle  :: index-BH40C0aj.js
+PASS         phase = play  :: play
+PASS         real damage dealt before the sheet opens (live numbers, not staged)  :: {"autoAttackAtBoot":true,"targetedVia":"click","damageDealt":34,"kills":0,"rage":26,"level":1,"target":"Kobold Vermin"}
+PASS         gear + a sellable item + a quest item are really in the bag  :: militia_shortsword,layered_tunic,wolfskin_bracers,soft_fur_lined_shoes,small_wooden_hammer,tough_wolf_meat
+PASS         C opens the character sheet
+PASS         sheet is a Classic paper-doll: 12 named sockets  :: head,neck,back,hands,chest,shirt,wrists,waist,mainhand,feet,legs,offhand
+PASS         bag items mark sockets as CARRIED (B tick), never worn  :: hands=wolfskin_bracers,chest=layered_tunic,mainhand=militia_shortsword,feet=soft_fur_lined_shoes
+PASS         sheet prints real live state (hp line, level, damage dealt, curve XP, purse)  :: Character Information ✕ 1 Northshire Volunteer Level 1 Warrior Vitals Health 81 / 100 Rage 33 / 100 Combat Damage Dealt 44 Damage Taken 19 Kills 0 Critical Hits 0 Charact
+PASS         sheet overlaps NEITHER chat log NOR action bar NOR bag bar  :: {"chat":false,"bars":false,"bag":false,"xp":false}
+PASS         sheet sits fully inside the 1280x720 viewport  :: {"l":396,"t":84,"r":866,"b":565}
+PASS         WASD still walks with the sheet open (non-modal, like Classic)  :: 4.16 m walked while the sheet stayed open
+PASS         item tooltip names the looted item on a bag slot  :: Militia Shortsword Uncommon · Main Hand Damage: 4.8 per second
+PASS         item tooltip is Classic anatomy (quality · slot line + the real DPS line)  :: Militia Shortsword Uncommon · Main Hand Damage: 4.8 per second
+PASS         a valued item gets a Sell Price row (fmtMoney + G/S/C chips) and its real stack line  :: Small Wooden Hammer Common · Item Stackable: 5 A kobold tool. Still has some use. Sell Price: 30 Copper
+PASS         a quest item is flagged Quest Item and gets no invented gear stats  :: Tough Wolf Meat Common · Item Stackable: 20 The meat of a timber or young wolf. Eagan Peltskinner is hungry for it. Quest Item
+PASS         the paper-doll socket tooltips the carried item and says NOT EQUIPPED  :: Militia Shortsword Uncommon · Main Hand Damage: 4.8 per second In Bags — not equipped
+PASS         an empty socket says so instead of inventing an item  :: Head — Empty Socket Head Worn here Nothing Bag items that fit None A B tick means an item is carried in your bags, not w
+PASS         hovering a stat row tooltips real values  :: Health Current 81 Maximum 100 Missing 19
+PASS         ability tooltip: name + hotkey + rage cost + the real description  :: Rend Key 4 8 Rage · 6 sec cooldown Wound the target, causing 3 damage every 1 sec for 5 sec. Target too far
+PASS         ability tooltip reads the LIVE cooldown seconds off CombatSystem  :: Bandage Key 5 12 sec cooldown · 2 charges Bandage your wounds for 30 health. Two uses before you must resupply. Cooldown: 10.3 sec Uses left: 1 of 2
+PASS         tooltip stays clamped inside 1280x720 (measured while visible)  :: {"hidden":false,"l":713,"t":531,"r":993,"b":650,"vw":1280,"vh":720}
+PASS         unit tooltip still names the creature (smoke contract) and adds live HP%  :: Kobold Vermin Level 2 Humanoid · Defensive Health 100% Attack Kobold Vermin @{"x":640,"y":223,"inFront":true,"name":"Kobold Vermin","alive":true}
+PASS         tooltip stays clamped inside 1280x720  :: {"l":0,"t":0,"r":0,"b":0,"vw":1280,"vh":720}
+PASS         typing c in the chat box does NOT toggle the sheet  :: open stayed true, chat field now holds "c"
+PASS         Ctrl/Cmd+C is left alone as a copy shortcut
+PASS         C closes the sheet
+PASS         closing the sheet strands no tooltip  :: 
+PASS         C over the boot card opens nothing (RT.phase guard)  :: true
+PASS         no console/page errors on my build  :: 
+SUMMARY mine=index-BH40C0aj.js baseline=index-CTSyvrKV.js PASS=30 FAIL=0 UNMEASURABLE=1 of 31

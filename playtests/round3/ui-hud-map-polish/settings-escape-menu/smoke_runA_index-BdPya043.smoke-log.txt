@@ -1,0 +1,95 @@
+PASS  debug api + first frame  → {"fps":60,"mobs":41}
+PASS  boot card is showing
+PASS  phase = boot  → "boot"
+PASS  starter quest available (A Threat Within)  → ["available"]
+PASS  quest markers exist in world  → 1
+PASS  click-to-begin starts the game  → "play"
+PASS  boot card dismissed
+PASS  combat log seeded
+PASS  action bar has 6 filled ability slots
+PASS  player frame shows level 1 + full health
+PASS  minimap disc painted
+PASS  zone label reads Elwynn forest in the valley  → "Elwynn forest"
+PASS  procedural audio graph is live  → {"enabled":true,"muted":false,"ctx":"running","bars":2,"music":0.55,"beds":true,"headless":false,"reverb":true,"ring":true,"pending":0,"gains":{"master":0.9,"music":0.55,"amb":0.3,"sfx":0.9},"lastCue":"boot","cues":{"boot":1}}
+PASS  Deputy Willem exists  → 30.6
+PASS  dialogue window opens on E
+PASS  dialogue offers A Threat Within  → ["A Threat Within"]
+PASS  dialogue has portrait + lore text
+PASS  quest offer shows objective + rewards
+PASS  quest accepted → active  → ["A Threat Within"]
+PASS  quest tracker lists it
+PASS  dialogue closed after accept
+PASS  turn-in marker now floats over Marshal McBride  → [{"npcId":"mcbride","kind":"turnin"}]
+PASS  Marshal McBride exists  → 38.6
+PASS  turn-in shows completion text + rewards
+PASS  quest turned in (questsDone ≥ 1)  → {"kills":0,"crits":0,"damageDealt":0,"damageTaken":0,"questsDone":1,"mobsAlive":41}
+PASS  turn-in paid XP  → 40
+PASS  next chain quests unlocked  → ["Kobold Camp Cleanup","Eagan Peltskinner"]
+PASS  tracker cleared
+PASS  WASD movement works  → "2.1 m"
+PASS  an easy mob is reachable  → "Young Wolf @34,-37.2"
+PASS  click-to-target works  → "Young Wolf"
+PASS  target frame appears
+PASS  hostile nameplate shows over the mob
+PASS  tooltip appears on hover
+PASS  tooltip names the creature
+PASS  Tab targeting finds a mob  → "Young Wolf"
+PASS  mob killed (kills ≥ 1)  → {"id":"timber_wolf_31","name":"Timber Wolf","chase":false,"heroic":true,"corpse":{"id":"timber_wolf_31","x":37,"z":-37.5}}
+PASS  XP awarded for the kill  → 90
+PASS  floating combat text appeared
+PASS  the kill left a clickable corpse  → "timber_wolf_31"
+NOTE projection not settled (drift 16px, attempt 0) - retrying
+FAIL  clicking a corpse opens the loot window
+FAIL  loot window shows drops  → 0
+FAIL  loot lands in the bag or purse  → {"bag":[],"money":0}
+PASS  loot window closes when emptied  → 0
+NOTE  driver bandaged before "second": hp 0/100 charges 1 -> hp 0 charges 1 (key from gm.keys())
+FAIL  second kill for the E loot path  → null
+FAIL  kills tracked  → {"kills":1,"crits":0,"damageDealt":135,"damageTaken":102,"questsDone":1,"mobsAlive":40}
+PASS  bag bar mirrors six slots
+PASS  B opens the bag pane
+PASS  bag pane mirrors the bag contents  → {"bag":[],"bagFilled":0}
+PASS  harvest crates are placed in the vineyard  → 8
+FAIL  crate E answers with lore flavour
+PASS  death overlay appears when HP hits 0  → 0
+PASS  Release Spirit revives at the abbey gate  → {"x":-12,"z":52,"hp":100}
+PASS  L opens the quest log
+PASS  quest log lists quests + parchment detail
+PASS  L closes the quest log
+PASS  M opens the big map
+PASS  big map canvas painted
+PASS  M closes the big map  → "panel hidden"
+PASS  minimap zoom-in redraws
+PASS  Enter focuses the chat entry
+PASS  slash command answers
+PASS  chat tabs filter the log
+PASS  typing did not leak into movement
+PASS  Escape opens the menu
+PASS  mute toggle works
+PASS  H hides the UI
+PASS  H brings the UI back
+PASS  Kobold Camp Cleanup offer carries the canon cleansing line, the objective and the XP  → "Marshal McBrideMarshal of the Elwynn Brigade✕!Kobold Camp CleanupKobold Camp CleanupYour first task is one of cleansing, Citizen. A clan of kobolds have infested the woods to the north. Go t"
+PASS  gm.accept drives the kobold quest active
+PASS  the quest tracker shows the objective as an "N/8" count  → "QuestsKobold Camp Cleanup·Kobold Vermin slain: 0/8"
+PASS  the 8-kill objective is the Classic count (8 vermin, not the retail 10)  → "Kobold Vermin slain (8/8)"
+PASS  one spawn wave satisfies the 8-kill objective (GAME-SPAWN1)  → {"aliveAtStart":10,"killed":10,"have":8}
+PASS  XP bar denominator is the live curve value  → {"level":2,"xp":40,"xpNext":750}
+PASS  the bag really fills to its six general slots  → ["kobold_scalp","small_wooden_hammer","outfitters_belt","outfitters_boots","outfitters_gloves","soft_fur_lined_shoes"]
+PASS  vendor trash is still refused at the cap, and the loss is announced (B35 keeps the cap)  → {"before":6,"after":6,"refused":true,"announced":true,"chatTail":"ive loot: Outfitter's Boots.You receive loot: Outfitter's Gloves.You receive loot: Soft Fur-Lined Shoes.Your bags are full. 1 × Wolfskin Bracers could not be carried.Say:"}
+PASS  quest items still land into a full bag and complete their count (GAME-1 holds at 6/6)  → {"lvl":6,"status":"completable","obj":"Red Burlap Bandana (8/8)","bagSlots":7}
+PASS  B35: a chosen turn-in reward lands in a FULL bag instead of being destroyed  → {"turned":true,"bagSlots":8,"received":true,"destroyed":false,"charsEmitted":118,"deltaTail":"receive 360 experience.You receive loot: Militia Shortsword.Brotherhood of Thieves completed.New quests available!Say:"}
+PASS  Digit5 is Bandage: one press consumes exactly one healing charge  → {"before":2,"after":1,"key":"Digit5","keyResolvedFromTable":true}
+FAIL  the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)  → {"pre":true,"afterFirstPress":false,"afterSecondPress":false,"gcdAtFirstPress":1.2,"gcdAtSecondPress":1.5,"gcdWasLive":true,"key":"Digit6","keyResolvedFromTable":true}
+PASS  combat exposes a live swing/GCD clock inside the 1.5 s GCD ceiling  → {"auto":false,"gcd":1.5,"swingIn":2,"heroic":false,"charges":1}
+FAIL  auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)  → {"auto":false,"gcd":1.5,"swingIn":2,"heroic":false,"charges":1}
+PASS  a cue barrage incl. an unknown name never throws and the audio snapshot still answers  → {"thrown":null,"ctx":"running"}
+PASS  the chain-integrity block leaves no UI or position residue  → {"phase":"play"}
+UNMEASURABLE  game still running smoothly  → "8 fps (recorded, not adjudicated)"  [UNMEASURABLE (host): pass FPS_ADMISSIBLE=1 / --fps-admissible in a low-load sandbox to adjudicate]
+PASS  mobs persist (nothing exploded)  → 30
+PASS  zone label follows the player into a documented sub-zone  → {"valley":"Elwynn forest","end":"The Abbey Courtyard","documented":true,"changed":true}
+PASS  zero console errors  → []
+
+79/87 ADMISSIBLE checks passed · 1 UNMEASURABLE · 0 console errors
+NOTE  UNMEASURABLE rows are NOT passes and are excluded from the fraction above.
+FAILED: clicking a corpse opens the loot window | loot window shows drops | loot lands in the bag or purse | second kill for the E loot path | kills tracked | crate E answers with lore flavour | the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1) | auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)
+UNMEASURABLE (not counted either way): game still running smoothly [UNMEASURABLE (host): pass FPS_ADMISSIBLE=1 / --fps-admissible in a low-load sandbox to adjudicate]

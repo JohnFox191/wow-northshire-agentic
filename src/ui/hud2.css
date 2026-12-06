@@ -163,9 +163,35 @@
   box-shadow: inset 0 0 0 1px rgba(201, 161, 60, .4); font-family: inherit;
 }
 
-/* ---------------------------------------------------------------- panels */
+/* ---------------------------------------------------------------- panels
+ * A `.panel` is CENTRED ON THE SCREEN, and that promise needs two things from whoever adds one.
+ *
+ * `top: 50%` / `left: 50%` resolve against the element's CONTAINING BLOCK — the nearest positioned
+ * ancestor, not the viewport — and `translate(-50%, -50%)` against the panel's own rendered size.
+ * So the same three declarations centre one window perfectly and hang another off the edge, purely
+ * depending on where it was mounted: in a 20x20 bottom-right host, "50 %" is 10 px and the panel's
+ * centre lands at (1270, 710), i.e. 21 px past the right edge and 20 past the bottom. Measured, not
+ * reasoned: `tools/panel_anchor_probe.cjs` row "REPRO: a geometry-less .panel in a 20x20 bottom-right
+ * host" reproduces exactly that on demand. The vendor/trainer lane found this for real and had to
+ * make their pane own its geometry under `#ui-root #trade-window`.
+ *
+ * `position: fixed` is the default that makes the promise independent of the mount: with no
+ * transformed ancestor, a fixed element's containing block IS the viewport, so a window dropped
+ * into a corner control centres on screen like every other window. It changes nothing for the panels
+ * this game ships — `#ui-root` is itself `position: fixed; inset: 0` with no transform, so their
+ * containing block was already the viewport box (verified: esc-menu 470x451@405,135 and bigmap
+ * 584x631@348,45 both centre on 640,360, before and after this rule).
+ *
+ * Two rules for anyone adding a panel, therefore:
+ *   1. mount it directly under `#ui-root`, or accept that a TRANSFORMED ancestor re-captures a fixed
+ *      element and becomes the containing block again (that is the one case `position: fixed` cannot
+ *      rescue — and it is why a panel inside an animated/scaled container must own its geometry);
+ *   2. if it is not meant to be screen-centred (a docked pane, a tooltip-like window), give it its
+ *      own `top/left/width/height` under its own id selector, as `#quest-log` does — and expect the
+ *      probe's "every visible .panel is centred on the viewport" row to fail until you do.
+ */
 .panel {
-  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
   background-color: #241d16; color: var(--ivory); padding: 10px 12px 12px;
 }
 

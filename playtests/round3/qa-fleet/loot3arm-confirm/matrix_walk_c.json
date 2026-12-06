@@ -1,0 +1,10 @@
+[
+ {
+  "name": "qa3-l2gate-W1c",
+  "src": "/root/orca/workspaces/wow-northshire-agentic/fix-loot-quests-mine",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/gate-confirm/playtests/round3/qa-fleet/loot3arm-confirm/walk_crossing.cjs",
+  "sha": "18585978b05db4bb7da5277b52e46c6e8ffda336",
+  "scenario_timeout": 580,
+  "env": {"AB_EXPECT_BUNDLE": "index-IdBvV_YL.js", "AB_EXPECT_BUILD": "1858597"}
+ }
+]

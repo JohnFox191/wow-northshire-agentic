@@ -89,6 +89,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     out.escVolumeSliderFound = !!theirs;
     if (theirs) {
       out.escSliderInitialValue = await theirs.evaluate((e) => e.value);
+      // appended by the ui-hud lane: the label as the player FIRST sees it, before anything emits.
+      // The late read in section E cannot see this moment — by then a verdict exists and the label
+      // has been rewritten, which is precisely how the pre-fix "(audio bus pending)" survived a
+      // green row in the first version of this check.
+      out.escLabelAtFirstPaint = await page.evaluate(() => {
+        const m = document.getElementById('esc-menu');
+        const d = m ? [...m.querySelectorAll('.esc-opt-l')].find((x) => /master volume/i.test(x.textContent || '')) : null;
+        return d ? (d.textContent || '').trim() : null;
+      });
       await theirs.focus();
       for (let i = 0; i < 10; i++) { await page.keyboard.press('ArrowLeft'); await sleep(70); }
       await sleep(400);
@@ -172,6 +181,118 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         return own ? '(my chip)' : `${e.id || e.tagName}${(e.textContent || '').trim().slice(0, 20) ? ': ' + (e.textContent || '').trim().slice(0, 20) : ''}`;
       }, centre);
     }
+    // ---------- E: does the Esc Options fader RE-READ the engine when it is re-opened after the
+    // CHIP moved the level? Appended by the ui-hud lane as the Director's acceptance row for the
+    // two-surface fix; sections A-D are the audio lane's and are untouched.
+    // Both defects this row adjudicates were measured on the shipped build, not theorised:
+    //   (i)  the fader seeded itself from debugState().gains.master, which is MASTER_BASE(0.9) *
+    //        level (src/audio/AudioEngine.ts:126) — so the player's 85 % printed as "77" and 75 %
+    //        as "67". A units lie, not a missing refresh: the print was 0.9x the truth.
+    //   (ii) an `!emitted` latch suppressed every further re-read once this window had emitted, so
+    //        a level moved on the chip stayed invisible for the rest of the session.
+    // The assertion is deliberately taken after a CLOSE and a RE-OPEN, which is the shape both
+    // defects hid in, and it refuses to adjudicate unless the chip really moved the level.
+    //
+    // Wrapped in try/catch on purpose: the first version of this section let an elementHandle.click()
+    // time out, and this driver prints NOTHING on the fatal path, so a whole run produced no rows at
+    // all. A check has to be able to prove it ran; here an unexpected result is a row saying why.
+    try {
+      const menuVisible = () => page.evaluate(() => {
+        const m = document.getElementById('esc-menu');
+        return !!m && !m.classList.contains('hidden') && getComputedStyle(m).display !== 'none';
+      });
+      // blur first: the game's key handler yields to a focused form control, so Escape pressed
+      // while the chip's slider held focus never reached it (this is what stalled the first run).
+      const pressEscape = async () => {
+        await page.evaluate(() => document.activeElement && document.activeElement.blur());
+        await page.keyboard.press('Escape');
+        await sleep(800);
+        return menuVisible();
+      };
+
+      const openBefore = await menuVisible();
+      let closedOk = true;
+      if (openBefore) closedOk = !(await pressEscape());
+      out.E_closeWorked = { ok: closedOk, wasOpen: openBefore, closed: closedOk };
+
+      let chipSlider = await page.$('#aud-master');
+      if (chipSlider && !(await chipSlider.isVisible().catch(() => false))) {
+        await chip.click().catch(() => {});                   // re-expand the chip if it collapsed
+        await sleep(600);
+        chipSlider = await page.$('#aud-master');
+      }
+      const lvlBefore = (await lane()).levels.master;
+      if (chipSlider) {
+        await chipSlider.focus();
+        for (let i = 0; i < 8; i++) { await page.keyboard.press('ArrowLeft'); await sleep(70); }
+        await sleep(1500);                                    // the chip polls the engine once a second
+      }
+      const lvlAfter = (await lane()).levels.master;
+      const chipMoved = Math.abs(lvlAfter - lvlBefore) > 0.001;   // no movement => nothing to adjudicate
+
+      let reopened = await pressEscape();
+      if (!reopened) {
+        for (const sel of ['#menu-button', '.esc-open', '#esc-open']) {   // same fallback as section A
+          const b = await page.$(sel);
+          if (!b) continue;
+          await b.click().catch(() => {});
+          await sleep(700);
+          if (await menuVisible()) { reopened = true; break; }
+        }
+      }
+      out.E_reopenWorked = { ok: reopened, via: reopened ? 'Escape or fallback button' : 'nothing worked' };
+
+      const tab2 = await page.evaluateHandle(() => {
+        const m = document.getElementById('esc-menu');
+        if (!m) return null;
+        return [...m.querySelectorAll('button, .esc-tab, [role=tab]')]
+          .find((b) => /sound|audio/i.test(b.textContent || '')) || null;
+      });
+      const tab2El = tab2.asElement();
+      if (reopened && tab2El) { await tab2El.click({ timeout: 4000 }).catch(() => {}); await sleep(500); }
+
+      const escSlider2 = await page.$(volSel);
+      const shown = escSlider2 ? Number(await escSlider2.evaluate((e) => e.value)) : NaN;
+      const want = Math.round(lvlAfter * 100);
+      out.E_sliderReadsEngineOnOpen = {
+        ok: !!(escSlider2 && chipMoved && Number.isFinite(shown) && Math.abs(shown - want) <= 1),
+        escFaderShows: shown, engineLevelNow: lvlAfter, expectPct: want,
+        chipMovedLevelBy: +(lvlAfter - lvlBefore).toFixed(3),
+        note: 'must read the engine LEVEL (levels.master), never gains.master',
+      };
+      // (2) the copy: 'audio bus pending' under-claims a control that measurably works
+      const escVolLabel = await page.evaluate(() => {
+        const m = document.getElementById('esc-menu');
+        const d = m ? [...m.querySelectorAll('.esc-opt-l')].find((x) => /master volume/i.test(x.textContent || '')) : null;
+        return d ? (d.textContent || '').trim() : null;
+      });
+      out.E_labelNotStale = { ok: !!escVolLabel && !/pending|untested|did not apply/i.test(escVolLabel), label: escVolLabel };
+      out.E_busRow = await page.evaluate(() => {
+        const m = document.getElementById('esc-menu');
+        const rows = m ? [...m.querySelectorAll('.esc-live-a > div')].map((r) => (r.textContent || '').trim()) : [];
+        return rows.filter((t) => /ui.volume/i.test(t)).slice(0, 2);
+      });
+      // (3)+(4) FIRST-PAINT rows — the ones that fail on the pre-fix build. The old seed printed
+      // the engine's GAIN (MASTER_BASE 0.9 * level) where the player reads a PERCENTAGE, and the
+      // label accused the bus of being pending before a single emit had ever happened.
+      const bootPct = Math.round(out.baseline.master * 100);
+      const firstPaint = Number(out.escSliderInitialValue);
+      out.E0_firstPaintShowsEngineLevel = {
+        ok: Number.isFinite(firstPaint) && Math.abs(firstPaint - bootPct) <= 1,
+        faderShowedPct: out.escSliderInitialValue, engineLevelAtBoot: out.baseline.master,
+        expectPct: bootPct,
+        note: 'pre-fix seeded from gains.master = MASTER_BASE(0.9) * level, so 85 % printed as 77',
+      };
+      out.E0_labelBeforeAnyEmit = {
+        ok: !!out.escLabelAtFirstPaint && !/pending|untested|did not apply/i.test(out.escLabelAtFirstPaint),
+        label: out.escLabelAtFirstPaint,
+      };
+      await shot('two_surface_05_esc_rereads_chip_level.png');
+    } catch (e) {
+      out.E_sliderReadsEngineOnOpen = { ok: false, error: String(e && e.message || e).slice(0, 160) };
+      out.E_labelNotStale = { ok: false, error: 'section E did not complete' };
+    }
+
     out.final = await lane();
     await shot('two_surface_04_final.png');
     await page.close();
@@ -184,7 +305,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       && out.C_muteFromEsc && out.C_muteFromEsc.engineMuted === true
       && out.rmsMuted === 0 && out.rmsAudible > 0 && out.rmsUnmuted > 0
       && out.C_muteFromMine && out.C_muteFromMine.engineMuted === true
-      && out.errors.length === 0 && out.final.moduleErrors && Object.keys(out.final.moduleErrors).length === 0);
+      && out.errors.length === 0 && out.final.moduleErrors && Object.keys(out.final.moduleErrors).length === 0
+      // E: the ui-hud lane's two acceptance rows (fader re-reads the engine level on open;
+      // the label no longer says 'pending' about a control that measurably works)
+      && out.E_sliderReadsEngineOnOpen && out.E_sliderReadsEngineOnOpen.ok
+      && out.E_labelNotStale && out.E_labelNotStale.ok
+      && out.E0_firstPaintShowsEngineLevel && out.E0_firstPaintShowsEngineLevel.ok
+      && out.E0_labelBeforeAnyEmit && out.E0_labelBeforeAnyEmit.ok);
   } finally {
     await browser.close().catch(() => {});            // OPS hygiene rule (1): always close
   }

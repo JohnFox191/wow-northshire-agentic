@@ -10,7 +10,7 @@
  * It also installs `window.__WOW_DEBUG__`, the playtest-inspection surface.
  */
 import * as THREE from 'three';
-import type { Game, NpcHandle, QualityTier } from '../state/types';
+import type { Game, MobHandle, NpcHandle, QualityTier } from '../state/types';
 import type { NpcSystem } from '../entities/Npc';
 // P1-2b (nodded by the Director, same additive family as HOOK-SNAP): the gear layer reports which kit
 // assets it asked for and which ones did not arrive, so a harness row can distinguish "nothing missing"
@@ -484,7 +484,15 @@ export function installDebugApi(game: Game): void {
       },
       damagePlayer: (v: number) => {
         if (!RT.combat) { sentinel({ ok: false, reason: 'seam-missing', seam: 'CombatSystem.onPlayerHit' }); return 0; }
-        RT.combat.onPlayerHit(v); return Math.round(RT.combat.playerHp);
+        // combat-feel lane (Director ruling, 2026-12-06): a debug hurt takes the SAME path a real
+        // mob bite takes — Enemy.ts emits `combat.playerHit` and CombatSystem subscribes — instead of
+        // calling the consumer directly. That makes the seam faithful to what a player sees: the HP
+        // drop AND the red number, vignette flash, hit_taken grunt and blood puff, all from shipped
+        // listeners. The direct `RT.combat.onPlayerHit(v)` call is REMOVED, not kept beside it: the
+        // subscriber applies the damage, so doing both would take the hit twice.
+        const src: MobHandle | undefined = RT.enemy?.mobs.find((m) => m.alive);
+        game.bus.emit('combat.playerHit', { amount: v, source: src });
+        return Math.round(RT.combat.playerHp);
       },
       addBag: (itemId: string, n = 1) => {
         if (!RT.loot) { sentinel({ ok: false, reason: 'seam-missing', seam: 'LootSystem.grant' }); return 0; }
