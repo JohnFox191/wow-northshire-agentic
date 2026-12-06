@@ -22,6 +22,13 @@ scenario launch + short polling, name-conflict resolution, teardown sweep,
     file to `/app/scenario.cjs`; a sibling `require()` CANNOT resolve in the sandbox.
     Be self-contained, or stage helpers under `/app/tools/` yourself and require
     those absolute paths. Copy helpers from `qa_fleet/probes.cjs` into your file.
+  * **quest turn-in flows must click the QUEST ROW first** (Director driver-trap,
+    2026-12-06, from vendor/trainer re-land): `Dialogue.ts:102` sets
+    `mode=turnin` ONLY inside the quest-row click handler — a gossip-mode window
+    has NO `.stone-btn.complete` button at all. Click NPC → look for Complete
+    reports a FALSE game defect (missing button = your premise, not the game's;
+    rule 15 shape: the row is INCONCLUSIVE-harness when the row-click never
+    happened). Every complete-button assertion names the quest row it clicked.
   * **visibility probes must be ancestor-effective** (Director trap-D): three.js
     `obj.visible`/`isVisible()` per-mesh checks OVER-REPORT — PropTable-style
     landmark groups hide via a ROOT `.visible=false`, which leaves every child
