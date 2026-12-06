@@ -55,6 +55,17 @@ scenario launch + short polling, name-conflict resolution, teardown sweep,
     interpretation rule while conversions land: **loot-family reds at
     frameMedian >= ~200 ms are LOAD, not lane signal — quote the rule when
     adjudicating.**
+    THE GENERAL LAW (dt-clamp, combat lane measured twice, Game.ts:198
+    `dt = Math.min(0.1, raw)` per frame): on this instrument 2.3 s of GAME
+    time measured 5274 ms of WALL time — ANY wall-clock settle or timeout
+    budget is a wrong-UNIT guess, and both naive 'fixes' (instant read, fixed
+    2.8 s wait) landed inside a still-peaking pulse and printed a plausible
+    regression. Unit-level rule: EVERY timed-effect row (cooldowns, buffs,
+    hitstop, animation-completion — not just clicks and camera) settles on a
+    waitForFunction of the object's OWN state, generous ceiling, and carries a
+    `settledByPredicate` + `settleWallMs` pair so a non-settling scene reports
+    ITSELF — 'the scene never settled' is an ANSWER; helper: probes.cjs
+    settledWait().
   * **git stash is REPOSITORY-GLOBAL, not per-worktree** (UI lane's A/B
     disaster, same silent-mislabel class as scenario-env): another lane's WIP
     sat one slot below theirs in the same repo; a pop-refusal carried THEIR
