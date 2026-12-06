@@ -228,7 +228,10 @@ function jpgStats(file) {
       const cur = await read();
       const d = (prev && cur && cur.x != null) ? Math.hypot(cur.x - prev.x, cur.y - prev.y) : null;
       if (d != null && d <= maxDelta) {
-        return { settled: true, anchor: 'enemyScreenPos', proj: { sx: cur.x, sy: cur.y } };
+        const inb = cur.x >= MARGIN && cur.x <= window.innerWidth - MARGIN
+          && cur.y >= MARGIN && cur.y <= window.innerHeight - MARGIN;
+        return { settled: true, anchor: 'enemyScreenPos',
+          proj: { sx: cur.x, sy: cur.y, in_bounds: inb } };
       }
       prev = cur;
     }
@@ -706,9 +709,10 @@ function jpgStats(file) {
   const centreReading = !centreProbeResult || centreProbeResult.skipped
     ? 'INSTRUMENT FAILED: ' + JSON.stringify(centreProbeResult || {})
     : (refusedAll
-      ? 'INSTRUMENT REFUSED (harness): the rule-18 same-turn gate rejected every pose — camera never '
-        + 'converged within 3 px between settle and read (drifts ' +
-        centreRows.map((r) => r.same_turn_drift_px).join('/') + ' px). Router read-backs are still valid '
+      ? 'INSTRUMENT REFUSED (harness): the rule-18 gate rejected every pose (drifts ' +
+        centreRows.map((r) => r.same_turn_drift_px).join('/') + ' px, fresh ' +
+        centreRows.map((r) => r.same_turn_fresh).join('/') + ', in_bounds ' +
+        centreRows.map((r) => r.in_bounds).join('/') + '). Router read-backs are still valid '
         + '(same-turn): ' + (centreRows.some(routerSelfAt) ? 'a self answer WAS seen' : 'NO self answer at any pose')
       : (centreSilentSelf.length
       ? 'CONFIRMED (B38 root cause, deterministic): at ' +
@@ -735,7 +739,7 @@ function jpgStats(file) {
     try { return window.__northshire || null; } catch (e) { return null; }
   }).catch(() => null);
   const summary = {
-    scenario: 'loot_sweep', v: 3.6, centre: isCentre,
+    scenario: 'loot_sweep', v: 3.7, centre: isCentre,
     in_page_stamp: inPageStamp,
     anchor_evidence: anchorEvidence,
     floaters: {
