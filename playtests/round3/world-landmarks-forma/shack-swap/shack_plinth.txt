@@ -1,0 +1,60 @@
+══ 1 · the bank under the hull, and the terrace-top sweep ══
+site (112,60) natural ground 1.026 · hull plan x 111.16..115.78 z 57.52..62.60
+ground under the hull 0.745..2.516 (spread 1.771 m over 4.62 m = 0.383 m per m of bank)
+bare hull (no terrace): buries 1.49 m at the back, stands 0.28 m proud at the door — both defects
+
+terrace top T (absolute) | lift | free face at the terrace west edge | east-end burial of the hull | Garrick below the threshold
+  T=1.03 lift 0.00  face 0.05 m  hull banked 1.49 m  Garrick 0.14 m below the threshold
+  T=1.28 lift 0.25  face 0.30 m  hull banked 1.24 m  Garrick 0.39 m below the threshold
+  T=1.47 lift 0.44  face 0.49 m  hull banked 1.05 m  Garrick 0.58 m below the threshold
+  T=1.75 lift 0.72  face 0.77 m  hull banked 0.77 m  Garrick 0.86 m below the threshold
+  T=2.03 lift 1.00  face 1.05 m  hull banked 0.49 m  Garrick 1.14 m below the threshold
+  T=2.52 lift 1.49  face 1.54 m  hull banked 0.00 m  Garrick 1.63 m below the threshold
+  T=3.56 lift 2.54  face 2.58 m  hull banked 0.00 m  Garrick 2.67 m below the threshold
+  → 0.44 m is the pick: it is the largest lift whose exposed retaining face stays under
+    0.50 m (see §2), so no body that walks into the plinth is swallowed above the thigh,
+    while the hull still banks 1.05 m into the hill and its roofline clears the bank by 2.54 m.
+
+══ 2 · the built terrace: no floating lip, buried footing, low face, supported walls ══
+outline samples 76: exposed face max 0.49 m (at 112.0,62.8 N) · footing bottom buried ≥ 0.07 m everywhere (worst 112.0,62.8 N)
+  no floating lip — every outline sample still has its footing below the ground it rests on: PASS
+  face low enough to stay below the thigh of a 1.8 m body: PASS (max 0.49 m)
+  uphill (east) edge: ground 2.57 over the deck top 1.47 → the deck is buried into the hill there, so the terrace is CUT, not stacked: PASS
+  wall footprint vs the deck: 0 of 9 body points stand proud of the ground with no deck under them PASS (worst 0.00 m at 0.0,0.0)
+  deck covers the body with 0.50 m past the rear wall and 0.05 m of reveal at the west wall
+  hull outside the body (eaves, door step, lantern): 8 points, up to 0.72 m above the ground — carried at eaves height (soffit 4.02 m) or over the stair, never a floating wall
+  hull banked into the hill at its back: 1.05 m · eaves 4.02 flue top 5.06 vs the hill high point 2.52
+
+══ 3 · the grounding ceiling: nobody may stand under the deck ══
+  Garrick Padfoot (spawns.ts:40)           home 111.6,60.9 ground 0.89 · home on the deck: no · under the roof line: yes · inside the wall footprint: no · home to deck 0.36 m · feet 0.58 m below the terrace top
+     → his spawn home already sits under the hut's own roof — it is inside the plank camp's footprint today, too.
+       The deck's west edge is held at x 111.95, 0.36 m east of his feet: he stands on grass 0.58 m below his
+       threshold, and his 0.42 m spawn cylinder reaches 0.06 m into the terrace face (max 0.49 m) — boots against the kerb,
+       never inside stone: PASS (gate: the whole cylinder clear, or the overlap under shin height)
+  linked thug (spawns.ts:41)               home 105.5,63.9 ground -0.15 · home on the deck: no · under the roof line: no · inside the wall footprint: no · home to deck 6.58 m · feet 1.62 m below the terrace top
+  lane picket (wolvesDefias.ts:110)        home 99.0,47.2 ground -0.08 · home on the deck: no · under the roof line: no · inside the wall footprint: no · home to deck 16.45 m · feet 1.55 m below the terrace top
+  east picket (wolvesDefias.ts:112)        home 125.2,71.4 ground 8.38 · home on the deck: no · under the roof line: no · inside the wall footprint: no · home to deck 12.70 m · feet -6.92 m below the terrace top
+  road terminus (where the player arrives) home 106.0,58.5 ground -0.09 · home on the deck: no · under the roof line: no · inside the wall footprint: no · home to deck 5.95 m · feet 1.56 m below the terrace top
+
+══ 4 · the dressing the swap re-homes, and the CampGlow literal that still lights it ══
+  campfire + stone ring @108.8,63.4 ground 0.19 · off the deck 3.22 m (needs ≥ 0.90) PASS · off the hull 2.50 m · to Garrick 3.7 m · on natural ground: PASS
+  batteredChest        @110.0,62.4 ground 0.44 · off the deck 2.00 m (needs ≥ 0.85) PASS · off the hull 1.21 m · to Garrick 2.2 m · on natural ground: PASS
+  bedroll              @110.8,64.6 ground 0.63 · off the deck 2.18 m (needs ≥ 0.85) PASS · off the hull 2.03 m · to Garrick 3.8 m · on natural ground: PASS
+  PELTSKINNER signpost @106.6,65.6 ground -0.09 · off the deck 6.06 m (needs ≥ 0.85) PASS · off the hull 5.46 m · to Garrick 6.8 m · on natural ground: PASS
+  torn banner post     @109.4,58.5 ground 0.37 · off the deck 2.55 m (needs ≥ 0.85) PASS · off the hull 1.76 m · to Garrick 3.3 m · on natural ground: PASS
+  campfire ↔ CampGlow: CampGlow.ts:36 lights point+(-3.2,+3.4) and Vineyard.ts places the fire mesh at the
+  same offset, so the pool and the logs stay concentric — grep both files after the swap.
+  the dressing apron sits just off the metalled lane: nearestRoadInfo 4.07 m from a 5.0 m road centreline
+
+══ 5 · clearances the swap must not break ══
+  deck vs the shipped Defias lookout pack: 3.84 m (the scan's gate is 1.5) PASS
+  deck vs the vineyards lane's shipped garrick_shack row at (96,51): hull-to-deck 12.17 m, hull-to-hull 12.04 m
+  barn collider vs the hull: 19.41 m (the barn solver does not move with the anchor — its 15 m gate is against the anchor, now 35.0 m away)
+  the site IS the ROADS.vineyard terminus: nearestRoadInfo 0.00 m off a 5.0 m lane, so the deck caps the lane's last metres — by design (the lane exists to arrive at this door),
+  and it is why the scan’s ≥0.6 m off-metalled gate can never be met by the shack itself.
+
+══ 6 · the vine-row exclusion (dependency (d): no vines through the walls) ══
+  exclusion rect (hull + 1.2 m): x 110.0..117.0 z 56.3..63.8
+  trellis elements generated: 125 posts + 200 canopy cards (plus 60 clusters and 60 wire segments)
+  elements inside the rect: 0 → the guard removes nothing on today's ground, so it is a GUARD and not a workaround
+  nearest trellis element to the rect: 16.56 m at (93.4,60.8); nearest canopy to the terrace itself: 18.5 m

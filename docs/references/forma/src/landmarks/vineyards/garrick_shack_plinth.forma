@@ -1,0 +1,77 @@
+# FORMASPEC — garrick_shack_plinth: the cut stone terrace under Garrick's hut
+# (lane world-landmarks-forma, worker forma-shack-swap, round 3). ONE new asset, contract budget.
+#
+# WHY IT EXISTS: LANDMARKS.garrickShack (112,60) sits on the centreline of a bank that rises east at
+# a measured 0.38 m per metre (playtests/round3/world-landmarks-forma/shack-swap/site_decision.txt).
+# garrick_shack.glb carries its datum at the doorway and its floor FLAT, so set down bare on that
+# slope its own base buries 1.49 m at the back and stands 0.28 m proud at the door — which is why the
+# vineyards scan found 0 of its 103 admissible cells within 17 m of the anchor and left this note for
+# the lane owner in src/world/landmarks/Vineyards.ts: "retire the procedural camp in Vineyard.ts —
+# the hut then wants the anchor plus a terraced foundation". This is that foundation: a FLAT cut
+# terrace 0.440 m over the site's natural ground, retaining-faced on its three downhill sides and
+# buried in the hill on its uphill side, reached by a five-riser stone stair off the vineyard lane.
+#
+# WHY 0.440 AND NOT ENOUGH TO CLEAR THE BANK: World.heightAt (World.ts:375-386) knows the abbey
+# floors and the bridge decks ONLY — a raised deck is INVISIBLE to every character the game grounds
+# on terrain, so the lift is capped not by masonry but by how deep a body can be standing in stone
+# before it reads as a bug. Enemy.spawnMob gives Garrick home 111.6,60.9 (§3 of the audit), which is
+# inside the hut's own roof line: at a lift of 0.440 he stands on natural ground at the foot of his
+# own doorstep, 0.58 m below the threshold. A lift big enough to free the hull's rear (1.49 m) would
+# put him 1.63 m inside the deck. So the terrace is deliberately low, the hull's rear stays banked
+# 1.02 m into the hill it is cut into (its walls never float: the deck's footprint covers the whole
+# body footprint), and its exposed retaining face is capped at 0.50 m — below the thigh.
+# shack_plinth.ts next door re-derives every dimension below and prints the sweep.
+#
+# DATUM (asset contract): origin = the SAME point garrick_shack.glb is placed at — the site point at
+#   NATURAL ground level, i.e. the doorway threshold of LANDMARKS.garrickShack (112,60) = 1.026 m.
+#   Forma is Z-up and the exporter maps (x,y,z) -> glb (x,z,-y), so under the hut's own rotY = -PI/2
+#   this deck lands with its +y toward the EAST (up the bank), its -y facing WEST down the lane, and
+#   its top surface at +0.440 m over the datum (= 1.466 m absolute at the site).
+#   Local axes as authored: x = world z (the hut is 5.45 m wide across), y = world x (up the bank).
+#
+# Budget: 12 boxes, ~144 drawn triangles, 3 materials, watertight (WT=ok NM=0).
+#   stoneMid 0x8e959f · stoneShadow 0x5b6060 · oliveDeep 0x46522a — the same three the hut's own
+#   chimney and hearth use, so terrace and hut read as one piece of masonry.
+
+STONE = (0.557, 0.584, 0.624)       # PAL.stoneMid
+MORTAR = (0.357, 0.376, 0.376)      # PAL.stoneShadow
+MOSS = (0.275, 0.322, 0.165)        # PAL.oliveDeep
+
+TOP = 0.440                          # terrace floor = the hut's floor line, over the datum
+FOOT = 0.56                          # footing: deeper than the tallest exposed face, so no lip floats
+
+# ---------------------------------------------------------------- the terrace slab
+# world x 111.95..115.90 × z 57.30..62.75: it covers the hut's whole BODY footprint (world x
+# 112.00..115.40 × z 58.00..62.00) with 0.05 m of reveal at the west wall and 0.50 m past the rear
+# wall, so no wall base floats, and its east edge dies in the hill (ground 2.57 there).
+slab = box(5.45, 3.95, TOP + FOOT, z0=-FOOT, at=(0.025, 1.925, 0))
+  | mat("plinth_stone", color=STONE, roughness=0.97)
+
+# ---------------------------------------------------------------- the five-riser stair off the lane
+# Risers 0.184-0.19 m each, from the kerb at lane level (top 0.712) to the terrace floor (1.466).
+# Each tread overlaps the next by 0.05 m — no hairline contact. The flight sits inside the doorway's
+# own width (world z 60.10..61.65), which also under-fills the hut's own cantilevered door step.
+stair = box(1.55, 0.26, TOP + FOOT, z0=-FOOT, at=(0.875, -0.07, 0))          # top tread
+  | add(box(1.55, 0.26, TOP - 0.184 + FOOT, z0=-FOOT, at=(0.875, -0.27, 0)))
+  | add(box(1.55, 0.26, TOP - 0.368 + FOOT, z0=-FOOT, at=(0.875, -0.47, 0)))
+  | add(box(1.55, 0.26, TOP - 0.552 + FOOT, z0=-FOOT, at=(0.875, -0.67, 0)))
+  | add(box(1.55, 0.26, TOP - 0.754 + FOOT, z0=-FOOT, at=(0.875, -0.87, 0)))  # kerb at lane level
+  | mat("plinth_stone", color=STONE, roughness=0.97)
+
+# ---------------------------------------------------------------- shadow courses on the retaining faces
+# two bed joints on the 0.440 m west face and on the two side faces, so the plinth reads as built
+# stone rather than one grey slab. Each band overlaps the slab body — never a hairline contact.
+courses = box(0.001, 0.001, 0.001, at=(0.025, 1.925, -0.20))   # seed, inside the body
+  | add(box(5.45, 0.16, 0.13), at=[(0.025, 0.03, 0.12), (0.025, 0.03, 0.30)])         # west face
+  | add(box(0.16, 3.95, 0.13), at=[(-2.62, 1.925, 0.12), (-2.62, 1.925, 0.30)])       # south face
+  | add(box(0.16, 3.95, 0.13), at=[(2.67, 1.925, 0.12), (2.67, 1.925, 0.30)])         # north face
+  | mat("plinth_mortar", color=MORTAR, roughness=1.0)
+
+# ---------------------------------------------------------------- turf tufts at the soil line
+# The ground against the faces runs 0.75..1.57 m absolute, so no single strip can follow it; these
+# sit at the soil line of the three exposed faces where the face is tallest, so the stone meets the
+# grass as a living edge instead of a cut line.
+turf = box(0.26, 0.26, 0.14, at=(0.025, -0.13, -0.02))         # west face, mid span
+  | add(box(0.26, 0.26, 0.14), at=[(-1.85, -0.13, -0.02), (1.90, -0.13, -0.02), (2.63, 0.60, 0.02)])
+  | add(box(0.26, 0.26, 0.14), at=[(-2.83, 0.60, 0.02), (-2.83, 2.90, 0.20)])
+  | mat("plinth_turf", color=MOSS, roughness=1.0)

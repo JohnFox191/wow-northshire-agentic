@@ -1,0 +1,25 @@
+{
+  "built_on_host": {
+    "utc": "2026-12-06T01:15:15Z",
+    "cores": 24,
+    "load_avg_1_5_15": "43.13 51.13 70.27",
+    "note": "the host was loaded by the rest of the fleet; every figure in this lane is measured in a Daytona sandbox, the host is only where the trees were archived"
+  },
+  "after_sha": "e466ec7c7a04fba53e6176a5286d1abd03186a27",
+  "before_sha": "1c3c752cdb11ec15165d5ff1e16a4010131cc123",
+  "git_archive_sha256": {
+    "after": "0084e4b84008560896a62a7fc4ecb1a6de24c69a8c3bb5e5eb6ce4545a7be5d8",
+    "before": "1f1e04fa9a78ddb148ec20e8f1480e37f9beee19b88c830664472833f8aea16a",
+    "note": "git archive of each tree, uncompressed - the exact bytes run_playtest.py uploads to its sandbox. The after value is the tree one commit before the final docs commit of this lane; the sandbox bundle hash in after_run/artifacts/telemetry.json is what the page actually executed."
+  },
+  "host_build_bundle": {
+    "file": "dist/assets/index-xdyIxBgT.js",
+    "sha256": "3e2975b429b318283d6a439804bc8b1411bc16f59a42c1cbcc6aa8e4b44a0e3b",
+    "note": "NOT comparable to a sandbox bundle: vite.config.ts:20 bakes `git rev-parse --short HEAD` into the artifact, and a git-archive tree has no .git, so a sandbox bundle is named differently by construction. Provenance therefore runs inside each sandbox (served basename == the basename that sandbox built, plus the sha256 of those bytes, both in each run telemetry.json) and the page-side identity seam window.__northshire.build, which reads unknown in an archive-built bundle."
+  },
+  "sandbox_bundles": {
+    "after": "148f4c5232859723a490b6b2be35e85ac642b16012bfedfa57d555fe24d74688",
+    "before": "67771030eaf066292892a57b2eb5167e2215a14c69b33bbd643e2bf3987fd25e",
+    "note": "reproduced identically across the a4/a5 and b4/b5 repeats of the two trees"
+  }
+}
