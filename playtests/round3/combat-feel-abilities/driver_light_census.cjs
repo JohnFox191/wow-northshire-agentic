@@ -30,7 +30,7 @@ const TAG = process.argv[3] || 'run';
         && Math.abs(k.y - g.camera.position.y) < 0.005 && Math.abs((k.yaw ?? 0) - (p.camYaw ?? 0)) < 0.0005;
       window.__ls = { x: p.position.x, z: p.position.z, y: g.camera.position.y, yaw: p.camYaw };
       return still;
-    }, { timeout: 60000, polling: 200 }).catch(() => null);
+    }, undefined, { timeout: 60000, polling: 200 }).catch(() => null);
 
     const census = await page.evaluate(() => {
       const g = window.__game;
