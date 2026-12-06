@@ -78,7 +78,13 @@ const JPEG_Q = parseInt(process.env.REC_JPEG_Q || '72', 10) || 72;
 const MIN_S = parseFloat(process.env.REC_MIN_S || '8') || 8;          // 8-20 s of gameplay
 const CAP_S = parseFloat(process.env.REC_CAP_S || '20') || 20;
 const MAX_FRAMES = parseInt(process.env.REC_MAX_FRAMES || '600', 10) || 600;
-const FRAME_ROOT = process.env.REC_FRAME_ROOT || '/tmp/qa3rec';
+// Per-RUN root, not per-beat. Two drivers on one host sharing /tmp/qa3rec can delete each
+// other's frames between the last capture and the encode, and the symptom is a lie: ffmpeg
+// says 'could find no file with path … index in the range 0-4' and the row reads as a failed
+// capture of the game when it was a collision between two instruments. Observed on the host
+// with two smoke legs running back to back; a cloud leg never shares /tmp, but the driver is
+// the same file and the bug should not be able to exist.
+const FRAME_ROOT = process.env.REC_FRAME_ROOT || `/tmp/qa3rec-${process.pid}`;
 // Protocol qa-fleet/1 (qa-review-daytona-fleet, qa_lib.protocol_stamp()). A capture row is only
 // comparable with rows filmed under the same measurement contract, so the exact launch args are
 // stamped into every telemetry. The two extras are capture-side needs and are listed SEPARATELY
@@ -199,6 +205,18 @@ function encodeBeat(tag, rec, capInfo, fps, window_, capS) {
   const capMax = capS || CAP_S;
   const out = path.join(OUT, `${tag}.mp4`);
   const seq = path.join(rec.dir, 'frame_%04d.jpg');
+  // Count the frames BEFORE asking ffmpeg for a movie. An empty directory used to surface as
+  // "Could find no file with path … index in the range 0-4" from inside ffmpeg at crf 28, again at
+  // 30, and then as 'no crf produced an mp4 under the size cap' — a sentence about the encoder for a
+  // fact about the capture, and it sent me looking at ffmpeg for a beat whose frames had been
+  // deleted by another process. frames_captured now travels with the result either way.
+  let framesCaptured = -1;
+  try { framesCaptured = fs.readdirSync(rec.dir).filter((f) => /^frame_\d+\.jpg$/.test(f)).length; }
+  catch (e) { framesCaptured = 0; }
+  if (framesCaptured === 0) {
+    return { ok: false, frames_captured: 0, dir: rec.dir,
+      encode_error: 'frames_captured: 0 — the screencast produced no image files, so there is nothing to encode (this is a capture failure, not an encoder failure)' };
+  }
   const dur = Math.max(MIN_S, Math.min(capMax, window_.end - window_.start));
   const ss = Math.max(0, window_.start);
   // AUDIO CONTRACT: mux a real track only if this capture PRODUCED one. CDP's screencast is
@@ -235,7 +253,7 @@ function encodeBeat(tag, rec, capInfo, fps, window_, capS) {
       const bytes = fs.existsSync(out) ? fs.statSync(out).size : 0;
       tried.push({ crf, bytes });
       if (bytes > 0 && bytes < MAX_MB * 1024 * 1024) {
-        return { ok: true, video_path: out, video_bytes: bytes, crf, fps, ss: +ss.toFixed(2),
+        return { ok: true, video_path: out, video_bytes: bytes, crf, fps, ss: +ss.toFixed(2), frames_captured: framesCaptured,
           target_duration_s: +dur.toFixed(2), audio_track: audioFile ? path.basename(audioFile) : null,
           audio_offset_applied_s: audioFile ? aoff : null,
           audio: audioFile ? `muxed aac from ${path.basename(audioFile)}` : 'none (lane not landed)',
@@ -1915,29 +1933,57 @@ BEAT_DEFS.loot3 = {
     const dmg0 = pre && pre.stats ? pre.stats.damageDealt : null;
     let targetId = pre && pre.target ? pre.target.id : null;
     if (!targetId) targetId = (await ctx.d.mobNear('kobold') || {}).id || null;
-    // ---- the KILL: real clicks + real swings, no gm.killAll (that would fake the loot)
-    ctx.page.keyboard.down('KeyW');
-    const t0 = Date.now();
-    let dead = false, last = null;
-    while ((Date.now() - t0) / 1000 < 14) {
-      const st = await ctx.d.state();
-      if (st && st.target) { targetId = st.target.id; if (st.target.hp <= 0) { dead = true; break; } }
-      const m = await ctx.d.mobById(targetId);
-      if (m && m.found && m.alive === false) { dead = true; break; }
-      if (m && m.found === false) {                       // target vanished (died/respawned)
-        const nx = await ctx.d.mobNear('kobold');
-        if (nx && nx.found) { targetId = nx.id; await ctx.page.keyboard.press('Tab'); }
+    // ---- the KILL: real input only (gm.killAll would make "the corpse said Empty" meaningless).
+    //      The previous version of this loop held W for 14 s and bought ~25 damage with no corpse,
+    //      because the game ALREADY walks the hero to the target (Combat.ts:406-416 AutoInteractFollow
+    //      for d in (AUTO_RANGE*0.86, 30]) with auto-attack shipping ON: a held-W chase overshoots
+    //      past the mob and keeps it OUT of AUTO_RANGE (5 m), so swings never land. The cadence is the
+    //      game's too — swingDamage() is 9-13 at L1 (Combat.ts:446) on swingT's own timer, so a ~65 hp
+    //      vermin needs tens of seconds of sustained range, not fourteen. Budget is 48 s; the encode
+    //      window tail-anchors on the corpse work regardless. And a take that still produces no corpse
+    //      is INCONCLUSIVE (harness) with ok=false, never a §1 verdict: the fake defect this beats is
+    //      exactly the shape the combat lane posted about the GM seam — clicks on a living mob answer
+    //      "You hit Kobold Vermin for 9", which a naive reader files as "loot clicks silently drop".
+    const KILL_BUDGET_S = parseFloat(process.env.REC_KILL_BUDGET || '48') || 48;
+    const k0 = Date.now();
+    let dead = false, last = null, lowW = false, rounds = 0;
+    const hpTrail = [];
+    const releaseW = async () => { if (lowW) { ctx.page.keyboard.up('KeyW'); lowW = false; } };
+    for (rounds = 1; rounds <= 4 && !dead; rounds++) {
+      const t0 = await ctx.d.state();
+      if (!t0 || !t0.target || !(t0.target.hp > 0)) {                 // pick a live target for this round
+        const nx = await ctx.d.mobNear(rounds === 1 ? 'kobold' : 'kobold_vermin');
+        if (!nx || !nx.found) break;
+        targetId = nx.id; await ctx.d.aim(nx.x, nx.z); await ctx.advance(2, 6000);
+        await ctx.page.keyboard.press('Tab'); await ctx.advance(2, 6000);
+      } else targetId = t0.target.id;
+      while ((Date.now() - k0) / 1000 < KILL_BUDGET_S) {
+        const st = await ctx.d.state();
+        const m = await ctx.d.mobById(targetId);
+        if (m && m.found) last = m;
+        if (st && st.player && m && m.found) {
+          const d = Math.hypot(st.player.x - m.x, st.player.z - m.z);
+          hpTrail.push({ off: +ctx.rec.offset().toFixed(1), hp: st.target ? st.target.hp : null, d: +d.toFixed(2) });
+          if (d > 3.4 && !lowW) { ctx.page.keyboard.down('KeyW'); lowW = true; }  // close only from out of range
+          else if (d <= 2.6 && lowW) await releaseW();                            // AutoInteractFollow owns the rest
+        }
+        if (m && m.found && m.alive === false) { dead = true; break; }
+        if (m && m.found === false) break;                                       // vanished: next round re-picks
+        if (st && st.combat && st.combat.fighting === false && st.target) await ctx.page.keyboard.press('Digit1').catch(() => {});
+        await ctx.advance(3, 6000);
       }
-      if (st && st.combat && st.combat.fighting === false && st.target) await ctx.page.keyboard.press('Digit1').catch(() => {});
-      await ctx.advance(3, 6000);
-      last = m;
+      await releaseW();
     }
-    ctx.page.keyboard.up('KeyW');
+    await releaseW();
     const killAt = ctx.rec.offset();
     const post = await ctx.d.state();
+    const corpseRead = await ctx.d.mobById(targetId);
+    const corpseConfirmed = !!(corpseRead && corpseRead.found && corpseRead.alive === false);
     notes.kill = {
       via: 'real auto-attack/heroic-strike input (no gm.killAll)', target_id: targetId,
-      died: !!dead, wall_s: +((Date.now() - t0) / 1000).toFixed(1),
+      died: !!dead, corpse_confirmed: corpseConfirmed, fights_rounds: rounds,
+      kill_budget_s: KILL_BUDGET_S, wall_s: +((Date.now() - k0) / 1000).toFixed(1),
+      hp_trail_tail: hpTrail.slice(-20),
       damage_dealt_start: dmg0, damage_dealt_end: post && post.stats ? post.stats.damageDealt : null,
       real_damage_applied: !!(dmg0 != null && post && post.stats && post.stats.damageDealt > dmg0),
       last_mob_read: last, kills_stat: post && post.stats ? post.stats.kills : null,
@@ -1952,9 +1998,16 @@ BEAT_DEFS.loot3 = {
       additive_colors: t.additive_colors, glimmers: (t.glimmers || []).slice(0, 4), err: t.err || null } : null);
     const tellAfterKill = briefTell(await ctx.d.lootTell().catch(() => null));
     let tellBeforeFirst = null, tellAfterFirstLoot = null;
-    // ---- 3 CONSECUTIVE loot attempts in the same take, each bounds-checked
+    // ---- 3 CONSECUTIVE loot attempts in the same take, each bounds-checked — but ONLY against a
+    //      corpse the game agrees is dead. Without this gate a failed kill quietly becomes "clicked a
+    //      living mob three times", and living mobs answer with combat text, so the row would read as
+    //      the very defect it is meant to measure. corpse_confirmed is in the summary for this reason.
     const attempts = [];
-    for (let i = 1; i <= 3; i++) {
+    let blocker = null;
+    if (!corpseConfirmed) blocker = 'NO CORPSE (harness): real input produced no corpse inside '
+      + KILL_BUDGET_S + ' s, so no loot click was attempted and this take carries NO §1 verdict '
+      + '(not NOT FIXED either)';
+    for (let i = 1; corpseConfirmed && i <= 3; i++) {
       const c = await ctx.d.mobById(targetId);
       let sp = (c && c.screen) ? { x: c.screen.x, y: c.screen.y, inFront: c.screen.inFront, via: 'mobById.heightAt-projected' } : null;
       if (!sp && c && c.found) {
@@ -2021,7 +2074,9 @@ BEAT_DEFS.loot3 = {
       rule: '§1 is FIXED when a fresh corpse has a glimmer the camera can see (glimmer_count > 0 with a projected screen position) AND emptying it removes that tell, with every in-bounds click answered. A build with no seam and no glimmers is the BEFORE state: clickable-or-not with no visual tell, which is what the backlog complained about.',
     };
     notes.control_e_key = { route: 'KeyE → Combat.interactNearest', visible: !!(eKey && eKey.visible), window: eKey };
+    if (blocker) notes.verdict_blocker = blocker;
     notes.summary = {
+      corpse_confirmed: corpseConfirmed,
       attempts_total: attempts.length, in_bounds_attempts: inb.length,
       windows_opened: openedN, silent_dropped_clicks: silentN, said_empty_count: saidN,
       first_attempt_opened: !!(attempts[0] && attempts[0].window_opened),
@@ -2035,7 +2090,7 @@ BEAT_DEFS.loot3 = {
     return {
       // anchored to the tail by the runner: all three attempts must be INSIDE the clip
       marks: { start: Math.max(0, killAt - 4), end, still: (attempts[1] ? attempts[1].off : end - 3) },
-      notes,
+      notes, blocker: blocker,
     };
   },
 };
@@ -2151,6 +2206,7 @@ BEAT_DEFS.loot3 = {
       out.audio_level_at_end = await d.audioRms().catch(() => null);
       out.audio_build = await d.audio().catch(() => null);
       out.notes = res.notes || {};
+      if (res.blocker) out.blocker = res.blocker;        // a beat that could not measure says so
       out.marks = { start: +(res.marks.start || 0).toFixed(2), end: +(res.marks.end || 0).toFixed(2), still: +(res.marks.still || 0).toFixed(2) };
       out.raf_stalls = advance.stalls.slice(stallBase);
       const cap = await stopRec(rec);
@@ -2209,6 +2265,7 @@ BEAT_DEFS.loot3 = {
             && out.verify.codec === 'h264' && out.verify.pix_fmt === 'yuv420p'
              && out.verify.faststart === true);
            if (out.verify.faststart !== true) out.faststart_error = 'moov atom is not before mdat';
+           if (out.blocker) { out.ok = false; }          // a green encode of an unmeasurable take is not a pass
           out.audio_stream = as[0] ? {
             codec_name: as[0].codec_name || null, sample_rate: as[0].sample_rate || null,
             channels: as[0].channels || null, channel_layout: as[0].channel_layout || null,
