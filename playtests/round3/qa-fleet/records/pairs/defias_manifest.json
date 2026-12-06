@@ -754,11 +754,10 @@
    "from": "playtests/round3/qa-fleet/records/main-defias/defias_still.jpg"
   },
   {
-   "file": "pairs/defias_orbit_before_0bb2929.mp4",
-   "kind": "orbit_video",
+   "file": "main-defias/defias.mp4",
+   "kind": "orbit_video_ref",
    "bytes": 1453416,
-   "sha256_16": "fb49a3ba77ce0626",
-   "from": "playtests/round3/qa-fleet/records/main-defias/defias.mp4"
+   "sha256_16": "fb49a3ba77ce0626"
   },
   {
    "file": "pairs/defias_still_after_fe021b4.jpg",
@@ -768,11 +767,10 @@
    "from": "playtests/round3/qa-fleet/records/mainfix-defias/defias_still.jpg"
   },
   {
-   "file": "pairs/defias_orbit_after_fe021b4.mp4",
-   "kind": "orbit_video",
+   "file": "mainfix-defias/defias.mp4",
+   "kind": "orbit_video_ref",
    "bytes": 1417337,
-   "sha256_16": "c1cb344b38c72144",
-   "from": "playtests/round3/qa-fleet/records/mainfix-defias/defias.mp4"
+   "sha256_16": "c1cb344b38c72144"
   },
   {
    "file": "pairs/defias_head-on close-up_pair_0bb2929_vs_fe021b4.jpg",
@@ -794,11 +792,10 @@
    "from": "playtests/round3/qa-fleet/records/maintip-defias/defias_still.jpg"
   },
   {
-   "file": "pairs/defias_orbit_after_16bbb15.mp4",
-   "kind": "orbit_video",
+   "file": "maintip-defias/defias.mp4",
+   "kind": "orbit_video_ref",
    "bytes": 1411593,
-   "sha256_16": "5fae65d3edd998be",
-   "from": "playtests/round3/qa-fleet/records/maintip-defias/defias.mp4"
+   "sha256_16": "5fae65d3edd998be"
   },
   {
    "file": "pairs/defias_head-on close-up_pair_0bb2929_vs_16bbb15.jpg",

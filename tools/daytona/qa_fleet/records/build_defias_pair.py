@@ -154,7 +154,13 @@ def main() -> int:
     copy_named(os.path.join(a.root, bs, "defias_zoom.jpg"), os.path.join(outd, f"defias_still_zoom_before_{bsha}.jpg"), manifest, "still_zoom")
     for suffix in (f"defias_angle_{label}.jpg", f"defias_angle_{label}_zoom.jpg"):
         copy_named(os.path.join(a.root, bs, suffix), os.path.join(outd, f"defias_{label}_before_{bsha}" + suffix[len(f"defias_{label}"):]), manifest, "angle")
-    copy_named(os.path.join(a.root, bs, "defias.mp4"), os.path.join(outd, f"defias_orbit_before_{bsha}.mp4"), manifest, "orbit_video")
+    # NO copy of defias.mp4 into pairs/. A duplicate mp4 with no sheet/still is a rule break by
+    # construction (verify_captures audits EVERY mp4 under the records root), and it would be an
+    # un-indexed second copy of a video the INDEX already points at. The manifest references the
+    # leg's own indexed file instead.
+    manifest.setdefault("files", []).append({"file": f"{bs}/defias.mp4", "kind": "orbit_video_ref",
+                                            "bytes": os.path.getsize(os.path.join(a.root, bs, "defias.mp4")),
+                                            "sha256_16": sha256(os.path.join(a.root, bs, "defias.mp4"))})
 
     for spec in a.after:
         ls, sha = spec.rsplit(":", 1)
@@ -184,7 +190,9 @@ def main() -> int:
         for suffix in (f"defias_angle_{label}.jpg", f"defias_angle_{label}_zoom.jpg"):
             copy_named(os.path.join(a.root, ls, suffix),
                        os.path.join(outd, f"defias_{label}_after_{sha}" + suffix[len(f"defias_{label}"):]), manifest, "angle")
-        copy_named(os.path.join(a.root, ls, "defias.mp4"), os.path.join(outd, f"defias_orbit_after_{sha}.mp4"), manifest, "orbit_video")
+        manifest.setdefault("files", []).append({"file": f"{ls}/defias.mp4", "kind": "orbit_video_ref",
+                                                "bytes": os.path.getsize(os.path.join(a.root, ls, "defias.mp4")),
+                                                "sha256_16": sha256(os.path.join(a.root, ls, "defias.mp4"))})
 
         # the two comparison cards at THE angle: full frame, and the 2x head crop
         # Compose from defias_still.jpg / defias_zoom.jpg, NOT from defias_angle_*.jpg. The angle

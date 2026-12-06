@@ -39,8 +39,11 @@ PAIRS = [
     # §1/§3 were planned as BEFORE-only on the belief that the loot lane had no commits. That was
     # wrong: fix-loot-quests-mine is 10 commits ahead of origin/main (tip 322ca15) and two of them
     # are the B38 fix, so the after legs exist and are filmed at the lane tip.
+    # BEFORE leg is lootlane-before, NOT main-cam: the wave-1/3 main-cam loot3 takes clicked a
+    # LIVING fleeing mob (kill failed) and their silent_dropped_clicks was my harness. Both legs of
+    # this pair were filmed by driver 28ed5ab with corpse_confirmed gating the clicks.
     ("§1 B38 corpse-loot reliability + the missing visual tell", "fix-loot-quests-mine",
-     "main-cam", "loot3", "lootlane-after", "loot3"),
+     "lootlane-before", "loot3", "lootlane-after", "loot3"),
     ("§3 Level-1 quest flow gating", "fix-loot-quests-mine (ships no quest change)",
      "main-visual", "quest", "lootlane-after", "quest"),
     # the mine lane shipped a second fix after 746313f (drift-bay sky slit), and 746313f is NOT an
@@ -168,11 +171,15 @@ def main() -> int:
     # cannot drift from it, and a row is superseded only for a reason about the instrument or the
     # artifact — never because the number was inconvenient.
     superseded = {}
+    notes_only = {}
     sup_file = root / "superseded.json"
     if sup_file.is_file():
         try:
             for r in (json.loads(sup_file.read_text()).get("rows") or []):
-                superseded[(r.get("leg"), r.get("beat"))] = r
+                if r.get("index_stamp") is False:
+                    notes_only[(r.get("leg"), r.get("beat"))] = r   # retired instrument, no live row to stamp
+                else:
+                    superseded[(r.get("leg"), r.get("beat"))] = r
         except Exception as e:
             print(f"(superseded.json unreadable: {e})", file=sys.stderr)
 
@@ -248,11 +255,13 @@ def main() -> int:
             print(f"- {m}")
         print()
 
-    if superseded:
+    retired = dict(notes_only)
+    retired.update(superseded)
+    if retired:
         print()
         print("== REPORT.md: Superseded rows (kept on purpose) ==")
         print()
-        for (leg, beat), r in superseded.items():
+        for (leg, beat), r in retired.items():
             print(f"- `{leg}/{beat}` — recorded {r.get('recorded_at')}; superseded by "
                   f"`{r.get('superseded_by')}`. {r.get('reason')}")
         print()

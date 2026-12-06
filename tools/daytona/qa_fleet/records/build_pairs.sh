@@ -53,10 +53,13 @@ pair sign      "abbey-sign-slam"     before-cam      main-cam
 pair parapet   "wall-walkway"        before-cam      main-cam
 pair notice    "notice-routing"      before-cam      main-cam
 pair mine      "echo-ridge-walk"     main-cam        mine-after
-pair water     "river-waterfall"     main-visual     atmo-after
-pair silhouette "hero-silhouette"    main-visual     chars-after
-pair interior  "abbey-interior"      main-visual     interior-after
-pair loot3     "b38-corpse-loot"     main-cam        -
-pair quest     "l1-quest-flow"       main-visual     -
-# main-side P1: only a BEFORE record exists (fix pending, owner notified) — the card says so
-pair defias    "defias-double-headwear-0bb2929-before" main-defias  -
+pair water     "river-waterfall-fc1326a-dated" main-visual atmo-after
+pair water     "river-waterfall-tip"  main-visual    atmo-tip
+pair silhouette "hero-silhouette-tip" main-visual    chars-tip
+pair interior  "abbey-interior"       main-visual    interior-after
+# §1's card is a REAL pair since 28ed5ab: both sides clicked a corpse_confirmed corpse. The old
+# main-cam-only card paired a harness artifact (living-mob clicks) and would keep re-issuing it.
+pair loot3     "b38-corpse-loot"      lootlane-before lootlane-after
+pair quest     "l1-quest-flow"        main-visual    lootlane-after
+# main-side P1 got its fix mid-round: the card is a genuine pair now (before 0bb2929, tip 16bbb15)
+pair defias    "double-headwear-0bb2929-vs-tip-16bbb15" main-defias maintip-defias

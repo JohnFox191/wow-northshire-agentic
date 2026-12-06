@@ -6,7 +6,7 @@
       "leg": "main-cam",
       "beat": "loot3",
       "recorded_at": "wave 3 (driver 3f9dca1, build f658ba7)",
-      "superseded_by": "lootlane-before/loot3 (driver 3d3b008, same build)",
+      "superseded_by": "lootlane-before/loot3 (driver 28ed5ab, same build f658ba7, corpse_confirmed=true)",
       "reason": "The kill in front of the clicks failed: telemetry says died=false with the mob still alive and moving, so the three 'corpse' clicks were combat clicks and silent_dropped_clicks=2 was the harness, not the game. From 3d3b008 the beat refuses to run the clicks without corpse_confirmed and reports INCONCLUSIVE (harness) instead of a verdict."
     },
     {
@@ -14,14 +14,16 @@
       "beat": "defias",
       "recorded_at": "wave 2 (driver b846ad2, build 0bb2929, 50 s sandbox)",
       "superseded_by": "main-defias/defias (wave 3, driver 3f9dca1)",
-      "reason": "Filmed by the position-window census that could not tell the procedural bandana from the mounted Forma hood (same authored hex 0xa83232). No mp4 was ever produced (ffmpeg option-order bug); telemetry and beat json existed and were destroyed by my own wave clear. See _instrument_history/README.md, including a re-film of that instrument calling a fixed build broken."
+      "reason": "WAVE-2 artifacts only: these leg directories now hold the wave-3 re-film (driver 3f9dca1, per-mesh census, real mp4s) and THAT is what the INDEX row shows. The superseded thing is the wave-2 position-window instrument, whose telemetry I destroyed during my own wave clear \u2014 preserved as a reproducible artifact in _instrument_history/README.md, including a re-film of that instrument calling the FIXED 16bbb15 build broken (double_headwear true) because it could not tell the procedural bandana (authored 0xa83232, same as the hood) from the Forma hood. Recorded so nobody trusts a zero from a position-window census again.",
+      "index_stamp": false
     },
     {
       "leg": "mainfix-defias",
       "beat": "defias",
       "recorded_at": "wave 2 (driver b846ad2, build fe021b4, 53 s sandbox)",
       "superseded_by": "mainfix-defias/defias (wave 3, driver 3f9dca1)",
-      "reason": "Same superseded census and same encode failure as main-defias. The per-mesh census in 3d3b008/d3bed12 attributes bandana vertexes to the rig's own body geometry and keeps the hood's red as context, with a positive control so a zero cannot mean 'the probe reached nothing'."
+      "reason": "WAVE-2 artifacts only: these leg directories now hold the wave-3 re-film (driver 3f9dca1, per-mesh census, real mp4s) and THAT is what the INDEX row shows. The superseded thing is the wave-2 position-window instrument, whose telemetry I destroyed during my own wave clear \u2014 preserved as a reproducible artifact in _instrument_history/README.md, including a re-film of that instrument calling the FIXED 16bbb15 build broken (double_headwear true) because it could not tell the procedural bandana (authored 0xa83232, same as the hood) from the Forma hood. Recorded so nobody trusts a zero from a position-window census again.",
+      "index_stamp": false
     }
   ]
 }
