@@ -11,6 +11,10 @@ const { chromium } = require('playwright-core');
   const url = raw + (raw.includes('?') ? '&' : '?') + 'nosave=1';
   const b = await chromium.launch({ executablePath: '/usr/bin/chromium', headless: true,
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  // OPS (round 3 host hygiene): never leak a browser - if anything below throws, the chromium
+  // process tree still goes down with this process instead of haunting the host.
+  const __killBrowser = () => { try { b.process()?.kill('SIGKILL'); } catch { /* already gone */ } };
+  process.on('exit', __killBrowser); process.on('SIGINT', __killBrowser); process.on('SIGTERM', __killBrowser);
   const page = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   await page.goto(url + (url.includes('?') ? '&' : '?') + 'nosave=1', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof window.__WOW_DEBUG__?.teleport === 'function', null, { timeout: 180000 });
