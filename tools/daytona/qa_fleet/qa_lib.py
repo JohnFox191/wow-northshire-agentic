@@ -564,6 +564,22 @@ class QaFleetPipeline(fleet.FleetPipeline):
                 "et=$(ps -o etimes= -p ${pid:-0} 2>/dev/null | tr -d ' '); "
                 "echo ${pid:-none} ${et:-0}", step_timeout=30)
             spid, setime = (srv.split() + ["none", "0"])[:2]
+            # Sanity guard (loot3arm worker flagged, 2026-12-06): some Daytona
+            # images' ps computes etimes from a garbage start_time and prints
+            # values like 4105998144 (a 130-year-old process). An absurd number
+            # is WORSE than a null — it looks like data — so the field fails
+            # visible: plausible windows (0..1 day, the cap of any honest wave)
+            # pass through, anything else becomes None with an explicit
+            # untrusted flag. pid identity is unaffected; served_assert.match
+            # never depended on this field, and never will.
+            try:
+                setime_i = int(setime)
+                if not (0 <= setime_i < 86400):
+                    raise ValueError(setime)
+            except ValueError:
+                setime_i, srv_etimes_trusted = None, False
+            else:
+                srv_etimes_trusted = True
             self.served_assert = {
                 "served_bundle": served_bundle,
                 "own_bundle": own["bundle"],
@@ -576,7 +592,8 @@ class QaFleetPipeline(fleet.FleetPipeline):
                 "html_match": html_sha == idx_sha == own["html_sha256"],
                 "match": bool(served_bundle == own["bundle"] and html_sha == own["html_sha256"]),
                 "url": f"http://127.0.0.1:{port}/",
-                "server_pid": spid, "server_etimes_s": int(setime or 0),
+                "server_pid": spid, "server_etimes_s": setime_i,
+                "server_etimes_trusted": srv_etimes_trusted,
             }
             log(f"[preview] served={served_bundle} own={own['bundle']} match={self.served_assert['match']}")
             if not self.served_assert["match"]:

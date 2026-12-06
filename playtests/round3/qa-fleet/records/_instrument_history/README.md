@@ -56,7 +56,8 @@ for the pair cites.
 ## The other superseded set: wave 2's cloud Defias legs (and three more legs of the same wave)
 
 These legs **did** produce artifacts, and then I destroyed them. The precise record, from the
-surviving runner console (`wave2_cloud_legs_console.log` is an excerpt of
+surviving runner console (`wave2_cloud_legs_console.log.txt` — renamed per the committable-extension
+convention, `.log` being untracked by design; it is an excerpt of
 `/tmp/opencode/qa3rec/wave2.err`, kept here because `/tmp` does not outlive the machine):
 
 | sandbox | build served | bundle served | lifetime | what the runner downloaded | mp4 |

@@ -76,7 +76,11 @@ measured `-itsoffset`.
 * The **§1 out-of-reach message** (`"You are too far away."`, `9b07896`) is not exercised here: my
   `loot3` beat clicks a *reachable* corpse three times. The lane's own evidence covers that path.
 * The **Defias visual confirmation is not mine.** `INDEX.md`'s single Defias row cites
-  `playtests/round3/qa-fleet/artemis/hero/defias_after_sheet.jpg`,
+  `playtests/round3/qa-fleet/artemis/hero/defias_after_sheet.jpg` — **dated-not-wrong
+  (rule 14, ls-files verified 2026-12-06): this path is an ART-LANE (artemis) artifact and
+  exists in no repo tree or worktree this lane can see; the visual credit is theirs to
+  publish or not — the Defias numbers above stand on the census + positive control alone,
+  which is why they were written to survive the sheet's absence**,
   `defias_before_f658ba7.jpg` and `defias_after_16bbb15.jpg` for the visual verdict; my contribution
   is the vertex census, the angle-matched cards, and the numbers.
 * **No fps** appears in this lane. Frame-rate claims live in `fps/TABLE.md` under their own author's
@@ -215,7 +219,8 @@ mean "the bandana mesh is gone", not "the probe reached nothing". Angle-matched 
 "head-on close-up", camera→mob 4.4 m, same-timestamp wave-3 files — checked, not assumed):
 `pairs/defias_head-on close-up_pair_0bb2929_vs_16bbb15.jpg` and the crown `_croppair`, plus the
 `fe021b4` pair, shas in `pairs/defias_manifest.json`. **The visual verdict is credited to artemis**
-(`../artemis/hero/defias_after_sheet.jpg`); this lane supplies the numbers. Orbit audio is real:
+(`../artemis/hero/defias_after_sheet.jpg` — same dated-not-wrong note as §P1: never in any tree
+this lane can see; the art lane owns that claim); this lane supplies the numbers. Orbit audio is real:
 aac 48 kHz stereo, mean −22.8 / −26.7 dB.
 
 ## Instrument failures found by this lane's own checks (all fixed or recorded)
