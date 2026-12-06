@@ -59,7 +59,6 @@ band resolved to self, bandaged twice silently (the old self branch only called 
 charges > 0), then did nothing — so `handleClicks` consumed the queue and `openLoot` never ran.
 **My fleet's "all three silents were mid-fight" correlation was coincidence, not cause**: the defect
 is aim-position dependent, not fight dependent, which is exactly why the 15/15 sweep looked clean.
-<<<<<<< HEAD
 The lane fix (first at `2733e37`, current tip `58cec99`) ports the fix as a depth-ordered candidate
 pass with self last, a body-size corpse volume, travel-based press classification, no silent exits
 in the corpse path, `E` looting the selected corpse, and a gold glimmer over loitable corpses in
@@ -97,12 +96,6 @@ same moment with a pre-registered decision rule — pre-seam fails the same six 
 pick fragility; only their arm fails ⇒ theirs to fix before merge. Register prediction on record:
 if the six are aim-position-dependent they match the B38 self-targeting band my centre-mode rows
 measured, not the seam.
-=======
-The lane fix ports the fix as a depth-ordered candidate pass with self last, a body-size corpse
-volume, travel-based press classification, no silent exits in the corpse path, `E` looting the
-selected corpse, and a gold glimmer over loitable corpses in range. New sweep target: 15/15 with 0
-silent on `2733e37`, plus the empty and out-of-range messages actually appearing.
->>>>>>> qa3-fps-instrument
 
 ### Review flags I refuted rather than forwarded
 
@@ -115,7 +108,6 @@ silent on `2733e37`, plus the empty and out-of-range messages actually appearing
 
 | Wave | Date | Builds measured (sha) | Sandboxes | Result | Artifacts |
 |---|---|---|---|---|---|
-<<<<<<< HEAD
 | `fps wave_a..wave_g` | 2026-12-05/06 | `aa2bf95`, `0bb2929`, `16bbb15` + every Round-3 lane tip with commits at pin time (13 builds) | 23 (all `served_assert.match`, verified 1+9+5+1+2+2+3) | **0 of 16 scored adaptive rows clear ≥10 fps — Director-frozen wording: "0 of 16 under an adaptive metric whose sensitivity is under adjudication (fps-instrument-check)".** Best `perf-abbey-lod@ae30937` 6.6 fps / 0% >250 ms; worst `fix-loot-quests-mine@58cec99` 4.8 fps **and** 8.9% >250 ms (only row failing both); native `renderScale=1.0` 1.3–2.2 fps, ~100% >250 ms, published unsoftened | [`fps/TABLE.md`](fps/TABLE.md) (54 rows), [`fps/REPORT.md`](fps/REPORT.md), [`fps/ATTRIBUTION.md`](fps/ATTRIBUTION.md) |
 | freshness under rule 14 | — | rows stamped exact shas are honest at pin time; as of 2026-12-06 the atmo rows (`c8e4eeb`) are **dated** — 9 src commits behind tip `5cb19fa` (incl. the shader water + face lighting) — and the loot row (`58cec99`) is **dated** — tip moved `322ca15` (B38 fix + "too far away" answer); the art row (`82dc498`) is current. Dated ≠ retracted: the numbers stand for the shas stamped; nothing in this table certifies those lanes' CURRENT tips. |
 | loot merge-hold re-run (in flight) | `322ca15` (pushed, verified) | three-arm alternating design, per-row loadavg + own served_assert incl. server pid/uptime. **Arm definitions, owner-stamped:** A=main `abd1a97`/`index-DYiXqbE8.js`; B=tip `322ca15`/`index-B7dE2HY1.js` (src delta from base = 9 commits, 3 files: `Combat.ts`+`Loot.ts` loot, `Mine.ts`+`World.ts` mine); **C=`854f6bd` = main + cherry-picks `3c0f697`/`854f6bd` (loot only)**/`index-CAhm_fOK.js` — so **B−C is exactly the mine merge**: walkability geometry (+1.7k tris), warm albedo, four PointLights, nothing else. Owner correction on record: the earlier "tip src identical to `9b07896`" claim failed verification (`Mine.ts` +8/−1 rode the drift-bay merge) — corrected pre-emptively by the owner before C wrote the story. Dated r1 pair pending C: main 6.6 idle / 5.1 walk / **2.9%** >250 ms vs tip 5.2 / 3.7 / **14.3%** — 5x pacing gap, real until C attributes it; owner commits to naming the FILES that own the gap and separating lanterns (footprint-gate fix) from geometry (different patch, different reviewer) before calling it. r2 discarded with named reason (main collapsed 4.6/4.2/22% at load 142; lane's preview server died mid-pair — connection refused captured in row log; dead row kept in the evidence dir, not deleted). |
@@ -206,9 +198,6 @@ not by my choice, and are recorded as such:
   needs a quiet-pose pre/post volumedetect at the same position (proposed to records; a
   near-silent pre-lane reading at the mine/bridge pose would confirm the content delta, a
   rich one narrows the lane's claim to control + fader).
-=======
-| `fps wave_a..wave_g` | 2026-12-05/06 | `aa2bf95`, `0bb2929`, `16bbb15` + every Round-3 lane tip with commits at pin time (13 builds) | 23 (all `served_assert.match`, verified 1+9+5+1+2+2+3) | **0 of 16 scored adaptive rows clear ≥10 fps.** Best `perf-abbey-lod@ae30937` 6.6 fps / 0% >250 ms; worst `fix-loot-quests-mine@58cec99` 4.8 fps **and** 8.9% >250 ms (only row failing both); native `renderScale=1.0` 1.3–2.2 fps, ~100% >250 ms, published unsoftened | [`fps/TABLE.md`](fps/TABLE.md) (54 rows), [`fps/REPORT.md`](fps/REPORT.md), [`fps/ATTRIBUTION.md`](fps/ATTRIBUTION.md) |
->>>>>>> qa3-fps-instrument
 
 ## Videos
 
