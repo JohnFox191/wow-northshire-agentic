@@ -125,7 +125,17 @@ fixes stay with owners.
     structurally — kills confirm `alive === false` (with a DISCLOSED `gm.killAll`
     fallback logged in `assist[]`), corpses are selected only from the game's own
     dead-list with `found && pos && !vanished`, and the row SKIPS
-    (`no readable corpse after killAll`) rather than clicking at hope. My fps table survives this rule honestly (exact shas,
+    (`no readable corpse after killAll`) rather than clicking at hope.
+16. **The runner is disposable; the sandbox is the unit of durability** (three
+    confirmed victims of host-killed runners, 2026-12-06: zones ×2, fps-instrument
+    ×1 — SIGKILL, no traceback, zombie PPid 1). Design every wave so runner death
+    is recovery, not loss: scenarios detached inside the sandbox writing
+    `scenario.exit` + artifacts, served-bundle assertion re-derivable from the
+    live sandbox, and a recovery path that downloads, deletes in `finally`, and
+    attributes its own ledger rows. The fps-instrument recovery — runner died
+    mid-poll, both sandboxes and scenarios intact, no recreate needed — is the
+    template. Wave runners themselves run as MANAGED background jobs, staged
+    (≈4 tars/stage), preflighted per stage. My fps table survives this rule honestly (exact shas,
     "at pin time" in the wave row) but two lane rows in it are now DATED — atmo 9
     src behind, loot tip moved `58cec99`→`322ca15` — and the register says so.
 
