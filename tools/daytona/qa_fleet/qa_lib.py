@@ -22,6 +22,19 @@ scenario launch + short polling, name-conflict resolution, teardown sweep,
     file to `/app/scenario.cjs`; a sibling `require()` CANNOT resolve in the sandbox.
     Be self-contained, or stage helpers under `/app/tools/` yourself and require
     those absolute paths. Copy helpers from `qa_fleet/probes.cjs` into your file.
+  * **the close-out gate list runs as its own steps, in-order, per command**
+    (Director routings, 2026-12-06): (1) marker scan; (2) py_compile sweep of
+    every .py touched; (3) the Director's content-aware merge_gate on any
+    merge; (4) `node tools/qa/argslot_gate.cjs` — the fixture-aware wrapper of
+    the combat lane's SELF-PROVING arg-slot sweeper (self-test: refuses to
+    print a count without flagging the known-bad 143b18a shape, so its zero is
+    earned; wrapper adds the committed fixture allow-list
+    tools/qa/argslot_fixtures.json so deliberate demo arms print as FIXTURE
+    not offender — the raw sweeper exits 1 on a healthy tree BY DESIGN, its
+    hits are its self-test inputs, and a permanently-red gate is the trap
+    that gets tools disabled). Acceptance bar for ANY future sweeper the
+    fleet writes (rule 26): self-red-proving on every run, committed
+    fixture vocabulary, drift of a listed fixture is itself a RED.
   * **kill only the PID you started** (host port incident, 2026-12-06,
     Director rule): a lane's `pgrep -f 'http.server'` cleanup killed SIBLING
     servers — two hosts' serves dead UNRESTORABLE (cwd lost with the process),
