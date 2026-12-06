@@ -406,7 +406,13 @@ class Pipeline:
 
     def build(self):
         with self.phase("build"):
-            out = self.run("npx vite build", cwd="/app", step_timeout=420, check=False)
+            # BUILD_SHA has to reach the BUILD, not just the scenario: the artifact bakes its own
+            # commit identity at build time, and the sandbox has no .git to derive it from. Without
+            # this the page self-reports build="unknown" and every before/after pair from a sandbox
+            # is unattributable — which is exactly what a driver that refuses 'unknown' caught.
+            env = {kv.split("=", 1)[0]: kv.split("=", 1)[1]
+                   for kv in self.a.scenario_env if "=" in kv} or None
+            out = self.run("npx vite build", cwd="/app", step_timeout=420, check=False, env=env)
             log("[build] tail:\n" + out[-800:])
             if "dist/" not in out and "dist\\" not in out:
                 # tsc+vite build prints dist paths; sanity-check the dir exists.
@@ -443,7 +449,11 @@ class Pipeline:
             if os.environ.get("QASAVE") != "1":
                 url += ("&" if "?" in url else "?") + "nosave=1"
             out = self.run(f"node /app/scenario.cjs {url} /app/artifacts",
-                           cwd="/app", step_timeout=240, check=False)
+                           cwd="/app", step_timeout=240, check=False,
+                           # --scenario-env KEY=VAL was parsed but never reached the process, so a
+                           # scenario could never be told which SHA it is supposed to be measuring.
+                           env={kv.split("=", 1)[0]: kv.split("=", 1)[1]
+                                for kv in self.a.scenario_env if "=" in kv} or None)
             log("[scenario] stdout tail:\n" + out[-1200:])
             # The script prints one JSON summary line last; also persisted to telemetry.json.
             line = ""
