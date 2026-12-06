@@ -1,20 +1,21 @@
 {
   "built_on_host": {
-    "utc": "2026-12-06T00:56:03Z",
+    "utc": "2026-12-06T01:00:38Z",
     "cores": 24,
-    "load_avg_1_5_15": "122.39 114.63 91.58",
-    "note": "the host was loaded by the rest of the fleet; every playtest in this lane runs in a Daytona sandbox, never here"
+    "load_avg_1_5_15": "87.87 104.67 93.65",
+    "note": "the host was loaded by the rest of the fleet; every figure in this lane is measured in a Daytona sandbox, the host is only where the trees were archived"
   },
-  "after_sha": "7c363729b35ec451ad49f11fbc03830ddf087a1d",
+  "after_sha": "e117de2c88f7c94f82c39a755e91e20da7eb19d1",
   "before_sha": "1c3c752cdb11ec15165d5ff1e16a4010131cc123",
   "git_archive_sha256": {
-    "after": "27cc76aa2e8cdbbdab4ea16567f7c73b4221584f9b8d16ef7737c3d42a80b023",
+    "after": "90ce733d5d7d81965c54dbc3dfe0ea830312ca7410eaaf865dd26c4c32b12430",
     "before": "1f1e04fa9a78ddb148ec20e8f1480e37f9beee19b88c830664472833f8aea16a",
-    "note": "git archive of each tree, uncompressed - the exact bytes run_playtest.py uploads"
+    "note": "git archive of each tree, uncompressed - the exact bytes run_playtest.py uploads to its sandbox"
   },
   "host_build_bundle": {
     "file": "dist/assets/index-COOx0GOo.js",
     "sha256": "54e6db4d5e01c9407ea9f3666d6d06e92832e2dec2b352f6c2bdf48c1c3fe6ef",
-    "note": "vite names the asset by a content hash: a sandbox that serves the same basename executed these exact bytes; the sandbox side of the pair is after_run/telemetry.json provenance.dist_bundle_sha256"
-  }
+    "note": "NOT comparable to a sandbox bundle: vite.config.ts:20 bakes `git rev-parse --short HEAD` into the artifact, and a git-archive tree has no .git, so a sandbox bundle is named differently by construction. Provenance therefore runs inside each sandbox (served basename == the basename that sandbox built, plus the sha256 of those bytes) and the page-side identity seam window.__northshire.build, which reads unknown in an archive-built bundle."
+  },
+  "note": "the host bundle is recorded so the tree that was built here is identifiable, nothing more"
 }
