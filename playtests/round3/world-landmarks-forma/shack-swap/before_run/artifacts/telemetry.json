@@ -20,6 +20,7 @@
   },
   "skipped": [],
   "notes": [
+    "revived at photo (the death overlay was up)",
     "chain skipped: this build has no forma-garrick-shack object, so it is the BEFORE side of the pair"
   ],
   "phase_after_boot": "play",
@@ -30,18 +31,18 @@
   },
   "build_identity": {
     "version": "0.1.0-ci1",
-    "baked_build_sha": "unknown",
+    "baked_build_sha": "b2f86da",
     "meaning": "unknown = built from a git-archive tree with no .git, i.e. inside this sandbox"
   },
   "provenance": {
     "served_bundle": [
-      "index-BqSW_2_W.js"
+      "index-uzElYZfk.js"
     ],
     "own_dist_bundle": [
-      "index-BqSW_2_W.js"
+      "index-uzElYZfk.js"
     ],
     "served_matches_own_dist": "VERIFIED",
-    "dist_bundle_sha256": "67771030eaf066292892a57b2eb5167e2215a14c69b33bbd643e2bf3987fd25e",
+    "dist_bundle_sha256": "7b44a070c063d2805bdba05d327701fad14f45918ee4b91e72f65f78a368d915",
     "note": "vite names the asset by a content hash AND the sha256 below is of the exact bytes read off disk in this sandbox, so \"VERIFIED\" means the page ran the bytes this sandbox built from the uploaded tree"
   },
   "prephoto": {
@@ -91,8 +92,8 @@
       "ground_at_origin": 1.194
     },
     "waited_ms": {
-      "shack": 30094,
-      "plinth": 15305,
+      "shack": 30593,
+      "plinth": 15590,
       "chest": 1
     },
     "method": "scene-graph walk for the names Vineyard.ts gives the two Forma instances, polled until they land"
@@ -185,14 +186,360 @@
     "inside_deck_total": 0,
     "gate": "0 instanced vine elements may stand inside the hut plan or the terrace plan (shack_plinth.ts §6 says the guard removes nothing today; this proves it at runtime)"
   },
+  "spawn_census": {
+    "at_boot": true,
+    "garrick": {
+      "x": 99,
+      "z": 61.8,
+      "hp": 190,
+      "level": 5
+    },
+    "rows": [
+      {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "x": 77.4,
+        "z": 52,
+        "state": "idle",
+        "aggro": 9,
+        "d_garrick_m": 23.72,
+        "near_edge_m": 20.72,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 34.95,
+        "hull_gap_m": 34.21
+      },
+      {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "x": 62.3,
+        "z": 39.6,
+        "state": "idle",
+        "aggro": 9,
+        "d_garrick_m": 42.89,
+        "near_edge_m": 39.89,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 52.71,
+        "hull_gap_m": 52.05
+      },
+      {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "x": 92,
+        "z": 39.1,
+        "state": "idle",
+        "aggro": 9,
+        "d_garrick_m": 23.75,
+        "near_edge_m": 20.75,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 27,
+        "hull_gap_m": 26.58
+      },
+      {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "x": 65.9,
+        "z": 66.3,
+        "state": "idle",
+        "aggro": 9,
+        "d_garrick_m": 33.4,
+        "near_edge_m": 30.4,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 46.19,
+        "hull_gap_m": 45.41
+      },
+      {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "x": 95.4,
+        "z": 62.7,
+        "state": "attack",
+        "aggro": 9,
+        "d_garrick_m": 3.71,
+        "near_edge_m": 0.71,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 16.55,
+        "hull_gap_m": 15.76
+      },
+      {
+        "name": "Garrick Padfoot",
+        "kind": "garrick_padfoot",
+        "x": 99,
+        "z": 61.8,
+        "state": "attack",
+        "aggro": 9,
+        "d_garrick_m": 0,
+        "near_edge_m": 0,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 12.95,
+        "hull_gap_m": 12.16
+      },
+      {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "x": 98.9,
+        "z": 62.4,
+        "state": "attack",
+        "aggro": 9,
+        "d_garrick_m": 0.61,
+        "near_edge_m": 0,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 13.05,
+        "hull_gap_m": 12.26
+      },
+      {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "x": 106.2,
+        "z": 50.3,
+        "state": "idle",
+        "aggro": 9,
+        "d_garrick_m": 13.57,
+        "near_edge_m": 10.57,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 9.06,
+        "hull_gap_m": 8.76
+      },
+      {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "x": 125.6,
+        "z": 71.6,
+        "state": "wander",
+        "aggro": 9,
+        "d_garrick_m": 28.35,
+        "near_edge_m": 25.35,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 13.13,
+        "hull_gap_m": 13.32
+      },
+      {
+        "name": "Training Dummy",
+        "kind": "defias_thug",
+        "x": 13,
+        "z": 5,
+        "state": "idle",
+        "aggro": 0,
+        "d_garrick_m": 103.06,
+        "near_edge_m": 100.06,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 111.92,
+        "hull_gap_m": 111.33
+      },
+      {
+        "name": "Training Dummy",
+        "kind": "defias_thug",
+        "x": 14.5,
+        "z": 7,
+        "state": "idle",
+        "aggro": 0,
+        "d_garrick_m": 100.71,
+        "near_edge_m": 97.71,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 109.67,
+        "hull_gap_m": 109.07
+      },
+      {
+        "name": "Training Dummy",
+        "kind": "defias_thug",
+        "x": 13.5,
+        "z": 9,
+        "state": "idle",
+        "aggro": 0,
+        "d_garrick_m": 100.49,
+        "near_edge_m": 97.49,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 109.66,
+        "hull_gap_m": 109.05
+      }
+    ],
+    "unpacked_pickets": [
+      {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "x": 77.4,
+        "z": 52,
+        "state": "idle",
+        "aggro": 9,
+        "d_garrick_m": 23.72,
+        "near_edge_m": 20.72,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 34.95,
+        "hull_gap_m": 34.21
+      },
+      {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "x": 62.3,
+        "z": 39.6,
+        "state": "idle",
+        "aggro": 9,
+        "d_garrick_m": 42.89,
+        "near_edge_m": 39.89,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 52.71,
+        "hull_gap_m": 52.05
+      },
+      {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "x": 92,
+        "z": 39.1,
+        "state": "idle",
+        "aggro": 9,
+        "d_garrick_m": 23.75,
+        "near_edge_m": 20.75,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 27,
+        "hull_gap_m": 26.58
+      },
+      {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "x": 65.9,
+        "z": 66.3,
+        "state": "idle",
+        "aggro": 9,
+        "d_garrick_m": 33.4,
+        "near_edge_m": 30.4,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 46.19,
+        "hull_gap_m": 45.41
+      },
+      {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "x": 106.2,
+        "z": 50.3,
+        "state": "idle",
+        "aggro": 9,
+        "d_garrick_m": 13.57,
+        "near_edge_m": 10.57,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 9.06,
+        "hull_gap_m": 8.76
+      },
+      {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "x": 125.6,
+        "z": 71.6,
+        "state": "wander",
+        "aggro": 9,
+        "d_garrick_m": 28.35,
+        "near_edge_m": 25.35,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 13.13,
+        "hull_gap_m": 13.32
+      },
+      {
+        "name": "Training Dummy",
+        "kind": "defias_thug",
+        "x": 13,
+        "z": 5,
+        "state": "idle",
+        "aggro": 0,
+        "d_garrick_m": 103.06,
+        "near_edge_m": 100.06,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 111.92,
+        "hull_gap_m": 111.33
+      },
+      {
+        "name": "Training Dummy",
+        "kind": "defias_thug",
+        "x": 14.5,
+        "z": 7,
+        "state": "idle",
+        "aggro": 0,
+        "d_garrick_m": 100.71,
+        "near_edge_m": 97.71,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 109.67,
+        "hull_gap_m": 109.07
+      },
+      {
+        "name": "Training Dummy",
+        "kind": "defias_thug",
+        "x": 13.5,
+        "z": 9,
+        "state": "idle",
+        "aggro": 0,
+        "d_garrick_m": 100.49,
+        "near_edge_m": 97.49,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 109.66,
+        "hull_gap_m": 109.05
+      }
+    ],
+    "garricks_linked_thug": [
+      {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "x": 95.4,
+        "z": 62.7,
+        "state": "attack",
+        "aggro": 9,
+        "d_garrick_m": 3.71,
+        "near_edge_m": 0.71,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 16.55,
+        "hull_gap_m": 15.76
+      },
+      {
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "x": 98.9,
+        "z": 62.4,
+        "state": "attack",
+        "aggro": 9,
+        "d_garrick_m": 0.61,
+        "near_edge_m": 0,
+        "in_deck": false,
+        "in_hull": false,
+        "deck_gap_m": 13.05,
+        "hull_gap_m": 12.26
+      }
+    ],
+    "counters": {
+      "spawnNudged": 3,
+      "spawnSeparated": 2,
+      "spawnCrowded": 0
+    },
+    "min_unpacked_edge_m": 10.57,
+    "any_body_inside_deck": false,
+    "any_body_inside_hull": false,
+    "note": "positions are read straight after boot, before any respawn, and mobs are idle this early; the counters are the decisive part — spawnSeparated only increments when placement code MOVED a spawn out of a neighbour or a crate apron, so 0 there means the shipping table placed every body at its modelled home and the static auditor still describes the valley. A non-zero value means a picket was relocated and the distances in `rows`, not the model, are the finding."
+  },
   "shots": [
     {
       "key": "site_lane_approach",
       "shot": "site_lane_approach_before.jpg",
-      "bytes": 141548,
+      "bytes": 246885,
       "settle_frames": {
         "got": 5,
-        "ms": 1226,
+        "ms": 1006,
         "timed_out": false
       },
       "stand": [
@@ -211,12 +558,12 @@
         "dead": false
       },
       "nearest_mob": {
-        "name": "Defias Thug",
-        "kind": "defias_thug",
-        "dist_m": 1.8,
-        "x": 101.4,
-        "z": 59.1,
-        "state": "attack"
+        "name": "Timber Wolf",
+        "kind": "timber_wolf",
+        "dist_m": 48.6,
+        "x": -52.2,
+        "z": 24.6,
+        "state": "wander"
       },
       "why": "up the lane at the door: terrace, hut frontage, fire apron and the Battered Chest (the lane IS the approach, and this is where a volunteer stops)",
       "in_frame": {
@@ -229,30 +576,30 @@
         "chest": {
           "present": true,
           "screen": [
-            1149,
-            278
+            -98,
+            169
           ],
-          "in_frame": true,
-          "dist_m": 17.1
+          "in_frame": false,
+          "dist_m": 120.1
         },
         "sibling_hut_placed_by_the_vineyards_lane": {
           "present": true,
           "screen": [
-            -645,
-            681
+            -306,
+            147
           ],
           "in_frame": false,
-          "dist_m": 10.2
+          "dist_m": 103.6
         }
       }
     },
     {
       "key": "site_three_quarter",
       "shot": "site_three_quarter_before.jpg",
-      "bytes": 95794,
+      "bytes": 137396,
       "settle_frames": {
-        "got": 5,
-        "ms": 1286,
+        "got": 6,
+        "ms": 1714,
         "timed_out": false
       },
       "stand": [
@@ -271,10 +618,10 @@
         "dead": false
       },
       "nearest_mob": {
-        "name": "Defias Thug",
-        "kind": "defias_thug",
-        "dist_m": 1.7,
-        "x": 103.9,
+        "name": "Garrick Padfoot",
+        "kind": "garrick_padfoot",
+        "dist_m": 1.8,
+        "x": 106.3,
         "z": 56.3,
         "state": "attack"
       },
@@ -289,8 +636,8 @@
         "chest": {
           "present": true,
           "screen": [
-            738,
-            254
+            737,
+            255
           ],
           "in_frame": true,
           "dist_m": 19.2
@@ -298,8 +645,8 @@
         "sibling_hut_placed_by_the_vineyards_lane": {
           "present": true,
           "screen": [
-            -508,
-            -1444
+            -496,
+            -1457
           ],
           "in_frame": false,
           "dist_m": 4.7
@@ -309,10 +656,10 @@
     {
       "key": "site_from_the_bank",
       "shot": "site_from_the_bank_before.jpg",
-      "bytes": 199364,
+      "bytes": 253954,
       "settle_frames": {
         "got": 5,
-        "ms": 2924,
+        "ms": 1617,
         "timed_out": false
       },
       "stand": [
@@ -333,9 +680,9 @@
       "nearest_mob": {
         "name": "Garrick Padfoot",
         "kind": "garrick_padfoot",
-        "dist_m": 11.6,
-        "x": 109.6,
-        "z": 58.5,
+        "dist_m": 9.4,
+        "x": 111.9,
+        "z": 58.8,
         "state": "chase"
       },
       "why": "four metres above the ridge line, looking back west down the bank: the terrace edge that dies in the hill",
@@ -369,10 +716,10 @@
     {
       "key": "both_huts_wide",
       "shot": "both_huts_wide_before.jpg",
-      "bytes": 191124,
+      "bytes": 226674,
       "settle_frames": {
         "got": 5,
-        "ms": 2527,
+        "ms": 1793,
         "timed_out": false
       },
       "stand": [
@@ -391,11 +738,11 @@
         "dead": false
       },
       "nearest_mob": {
-        "name": "Garrick Padfoot",
-        "kind": "garrick_padfoot",
-        "dist_m": 2.7,
-        "x": 105.8,
-        "z": 64.5,
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "dist_m": 2,
+        "x": 105.5,
+        "z": 65.2,
         "state": "chase"
       },
       "why": "the duplicate-hut record: this site and the vineyards lane’s own shipped garrick_shack row at (96,51) in one frame (12.04 m hull-to-hull)",
@@ -428,26 +775,26 @@
     }
   ],
   "fps_site": {
-    "fps": 3.33,
-    "counted_frames": 34,
-    "median_frame_ms": 300,
+    "fps": 5,
+    "counted_frames": 52,
+    "median_frame_ms": 200,
     "window_ms": 8000,
     "method": "median rAF delta inside the window (excludes the screenshot stalls)",
     "pose": "site_lane_approach @106.5,60.6 aim 112.6,60.9 tier=full"
   },
   "abbey_with": {
-    "fps": 2.73,
+    "fps": 2.61,
     "counted_frames": 22,
-    "median_frame_ms": 366.6,
+    "median_frame_ms": 383.2,
     "window_ms": 8000,
     "method": "median rAF delta inside the window (excludes the screenshot stalls)",
     "label": "landmark packs IN (default seams)",
     "query": "nosave=1&tier=low"
   },
   "abbey_without": {
-    "fps": 2.5,
-    "counted_frames": 21,
-    "median_frame_ms": 399.9,
+    "fps": 3.16,
+    "counted_frames": 22,
+    "median_frame_ms": 316.8,
     "window_ms": 8000,
     "method": "median rAF delta inside the window (excludes the screenshot stalls)",
     "label": "landmark packs OUT (?noland=1)",
@@ -455,9 +802,9 @@
   },
   "abbey": {
     "pose": "teleport(0,22) aimAt(0,-2) — the perf_auto/perf_native abbey plaza pose, tier=low",
-    "with_pack": 2.73,
-    "without_pack_land_seam": 2.5,
-    "ratio": 1.09,
+    "with_pack": 2.61,
+    "without_pack_land_seam": 3.16,
+    "ratio": 0.83,
     "quote_against": "the vineyards lane baseline measured the same pose at ratio 1.03 (2.58 fps with the packs vs 2.50 without); SwiftShader is draw-bound and its absolute 10 fps gate is NOT met on this renderer by any lane"
   },
   "gates": {
@@ -471,11 +818,12 @@
     "f_kill_then_real_loot": false,
     "g_bounty_turned_in_at_willem": false,
     "h_provenance_not_mismatch": true,
-    "i_no_page_errors": true
+    "i_no_page_errors": true,
+    "j_pickets_singly_pullable_live": false
   },
   "gates_note": "mode=before: the gameplay gates are not applicable to the pre-swap build; this row exists to supply the same-pose BEFORE pixels and the plank-camp census number",
   "pass": true,
-  "duration_s_wall": 117.8,
+  "duration_s_wall": 118,
   "errors_total": 0,
   "errors": []
 }

@@ -1,7 +1,8 @@
 # garrickShack → the Forma hut on a cut stone terrace (L3 `forma-shack-swap`)
 
-**Branch `forma-shack-swap-2` · after sha `7c363729b35ec451ad49f11fbc03830ddf087a1d` · before sha
-`1c3c752cdb11ec15165d5ff1e16a4010131cc123` (one commit apart — the pair differs by this swap only).**
+**Branch `forma-shack-swap-2`. The lane was rebased onto `origin/main` at `b2f86da` mid-flight (the base
+it was authored against, `1c3c752`, was 375 commits behind), so this README describes the rebased tree:
+the *before* arm is measured at the new merge base and the *after* arm at this branch's tip.**
 
 The procedural plank camp that `src/world/Vineyard.ts` built at `LANDMARKS.garrickShack` is retired and
 the shipped `garrick_shack.glb` stands there instead, on **one new Forma asset**: a cut stone terrace
@@ -89,7 +90,7 @@ EB=node_modules/.bin/esbuild
 $EB playtests/round3/world-landmarks-forma/shack-swap/shack_plinth.ts --bundle --platform=node \
     --format=cjs --outfile=/tmp/sp.cjs && node /tmp/sp.cjs        # → shack_plinth.txt, 0 FAILs
 $EB playtests/round3/world-landmarks-forma/shack-swap/picket_clearance.ts --bundle --platform=node \
-    --format=cjs --outfile=/tmp/pc.cjs && node /tmp/pc.cjs         # → picket_clearance.txt, 0 FAILs
+    --format=cjs --outfile=/tmp/pc.cjs && node /tmp/pc.cjs         # → picket_clearance.txt (prints one honest FAIL, §4a)
 $EB playtests/round3/world-landmarks-forma/shack-swap/stand_survey.ts --bundle --platform=node \
     --format=cjs --outfile=/tmp/ss.cjs && node /tmp/ss.cjs          # → stand_survey.txt
 node playtests/round3/world-landmarks-forma/shack-swap/glb_hull.cjs  # hull of either .glb, from its accessors
@@ -99,11 +100,45 @@ node playtests/round3/world-landmarks-forma/shack-swap/glb_hull.cjs  # hull of e
 * `shack_plinth.{ts,txt}` — the bank, the lift sweep, the terrace fit (76 outline samples), the grounding
   ceiling for all five bodies, the dressing, the clearances, and the vine-row exclusion (**0 of 325 trellis
   elements inside the hut plan**, nearest 16.56 m — the guard is a guard, not a workaround).
-* `picket_clearance.{ts,txt}` — the anchor still exactly (112, 60); `home()` replicated from
-  `Enemy.ts:96-99` reproduces the lore lane's published `dGarrick` **18.6 m** and **17.2 m** exactly, so
-  both bounty pickets keep a near edge of **15.6 m** and **14.2 m** ≥ the **14 m** singly-pullable gate.
-  (`src/content/wolvesDefias.ts` does not exist on this base, so their maths is replicated here rather than
-  imported — and the reproduction matching their numbers to 0.1 m is what shows the replication is faithful.)
+* `picket_clearance.{ts,txt}` — the anchor still exactly (112, 60), and **every Defias row is read from
+  the shipping tables rather than typed in** (`SPAWNS`, plus the quest lane's two picket rows at
+  `src/content/wolvesDefias.ts:110,112`, which live in that content module and not in `SPAWNS`).
+  `home()` replicated from `Enemy.ts:250-256` reproduces the lore lane's published `dGarrick` **18.65 m**
+  and **17.18 m**, so *as designed* both bounty pickets keep a near edge of **15.65 m** and **14.18 m** ≥
+  the **14 m** singly-pullable gate, and no unpacked body's roam circle can reach Garrick's door (nearest
+  edge 14.18 m against a 9 m sight). What it can no longer claim is that those designed homes are where
+  the bodies end up — see §4a, which is the reason acceptance (c) is measured live.
+
+## 4a · What main changed under this lane, and the one claim it invalidated
+
+Rebasing onto `b2f86da` brought in a spawn-isolation fix that reads this site's data:
+
+* the vineyards' `count: 5, radius: 15` thug lattice became **six single spawns** in a quincunx around
+  `LANDMARKS.vineyard` (78, 52) ±13 m, and `Enemy.spawnMob` now **slides any unpacked sight-aggro spawn**
+  out of any unpacked same-kind neighbour's eye shot — required separation `aggro 9 + ATTACK_RANGE 2.2 +
+  SPAWN_CLEARANCE_MARGIN 7 = 18.2 m`, spiralled out to **16 m** from the designed centre
+  (`Enemy.ts:166-191`).
+* **Garrick's pack is untouched**: the filter is `!m.def.packId`, and both site bodies carry
+  `packId: 'garrick'`. Their homes are still 111.6, 60.9 and 105.5, 63.9, which is what §2's lift-ceiling
+  derivation and the doorway geometry depend on. The `heightAt` premise is also unchanged at the new tip
+  (it still knows only tunnel floors, abbey floors and bridge decks).
+* **The new quincunx is 20 m west of the terrace** and cannot reach it: nearest unpacked home 91.7, 64.3
+  is 19.50 m from the hut hull and 20.27 m from the deck, so even at full 3 m leash it stays 17.27 m off
+  the stone. The hut is clear of it either way.
+* **What it did invalidate:** the quest lane's *lane picket*, whose designed home (99.0, 47.2) sits
+  **11.43 m** from the quincunx's (91, 39) thug — under that 18.2 m threshold. So the placement code is
+  entitled to move the very picket acceptance (c) measures, by up to 16 m, and 14 m is the entire margin.
+  Where the spiral actually lands depends on walkability, the river, `isIndoors` parity and spawn ORDER,
+  which a CPU file cannot reproduce. `picket_clearance.txt` therefore prints this as a **FAIL with an
+  explanation** instead of quietly publishing a number about a home the game may not use.
+
+So acceptance (c) moved from a model to a **measurement**: the Daytona scenario's phase **(A2) spawn
+census** reads every `defias_thug` / `garrick_padfoot` the running page publishes — placed position,
+distance to Garrick, roam near edge, and whether any body is inside the deck or the hull — plus the
+game's own `spawnNudged` / `spawnSeparated` / `spawnCrowded` counters, of which **`spawnSeparated` is the
+decisive one**: it only increments when placement code *moved* something. Gate
+`j_pickets_singly_pullable_live` requires the nearest unpacked roam edge ≥ 14 m and no body inside the
+deck or the hull, and it is part of `pass`.
 * `grid_probe.ts` — the ground grid the terrace's numbers were read off.
 * `stand_survey.{ts,txt}` — where the playtest camera stands, against the same heightfield and the same
   spawn table: all four stands sit inside `Dressing.ts:19`'s 11 m forest keepout (so no dressed tree can

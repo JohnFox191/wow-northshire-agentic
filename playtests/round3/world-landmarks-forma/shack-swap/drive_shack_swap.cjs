@@ -49,7 +49,7 @@ const q = (extra) => BASE + '?' + extra;        // the runner's own nosave=1 is 
 const HARD_S = 199;             // self-imposed deadline; run_playtest.py hard-kills the exec at 240 s              // self-imposed deadline; the sandbox kills the scenario at 240 s
 const FPS_SITE_MS = 8000;       // counted-frame window at the site sightline
 const FPS_ABBEY_MS = 8000;      // each half of the abbey A/B
-const FIGHT_BUDGET_S = 60;       // real auto-attack attempt before the disclosed gm fallback
+const FIGHT_BUDGET_S = 75;       // real auto-attack attempt before the disclosed gm fallback (two-body fight, see (A2))
 const SCENARIO = 'drive_shack_swap';
 
 // ── the site, as authored (playtests/.../shack-swap/shack_plinth.ts re-derives all of it) ────
@@ -348,6 +348,63 @@ const HELPERS = () => {
         note: 'vite names the asset by a content hash AND the sha256 below is of the exact bytes read off disk in this sandbox, so "VERIFIED" means the page ran the bytes this sandbox built from the uploaded tree' };
     }).catch((e) => ({ error: String(e) }));
 
+    // ── (A2) the LIVE spawn census — acceptance (c) measured, not modelled ─────────────────────
+    // WHY THIS EXISTS. This lane used to prove (c) with a static CPU auditor that replicates
+    // Enemy.spawnMob's home() and asserts each bounty picket's roam circle stays ≥ 14 m from Garrick.
+    // That proof became invalid on its own base: main (post-1c3c752) replaced the vineyards' count:5
+    // lattice with a six-single quincunx around LANDMARKS.vineyard AND taught Enemy.spawnMob to slide
+    // any UNPACKED sight-aggro spawn out of a neighbour's eye shot (Enemy.ts:166-191; required
+    // separation = aggro 9 + ATTACK_RANGE 2.2 + SPAWN_CLEARANCE_MARGIN 7 = 18.2 m, spiralled out to
+    // 16 m). picket_clearance.ts, re-run at this tip, shows the quest lane's lane-picket home (99.0,
+    // 47.2) sits only 11.43 m from the new quincunx's south-east thug — under that threshold — so the
+    // picket my gate measures is a spawn the placement code may legally MOVE, and no static model of
+    // the valley can say where it ended up. So the gate is measured off the running game instead:
+    // the mob rows the debug seam publishes (Runtime.ts's DebugSnapshot `mobs`, which carry the live
+    // x/z plus the per-kind aggro radius), the placement counters in `stats` (spawnSeparated /
+    // spawnCrowded — the honest counters this is built on), and the real rects.
+    R.spawn_census = await page.evaluate((k) => {
+      const s = window.__WOW_DEBUG__.state();
+      const mobs = (window.__WOW_DEBUG__.mobs() || []).filter((m) => m.kind === 'defias_thug' || m.kind === 'garrick_padfoot');
+      const gap = (x, z, r) => Math.hypot(Math.max(r.x0 - x, x - r.x1, 0), Math.max(r.z0 - z, z - r.z1, 0));
+      const g = mobs.find((m) => m.kind === 'garrick_padfoot');
+      const rows = mobs.map((m) => {
+        const dg = g ? Math.hypot(m.x - g.x, m.z - g.z) : -1;
+        return {
+          name: m.name, kind: m.kind, x: +m.x.toFixed(1), z: +m.z.toFixed(1), state: m.state, aggro: m.aggro,
+          d_garrick_m: +dg.toFixed(2),
+          // a body on a 3 m leash can put itself anywhere in that circle, so the worst case is the near edge
+          near_edge_m: +(Math.max(0, dg - 3)).toFixed(2),
+          in_deck: gap(m.x, m.z, k.deck) === 0, in_hull: gap(m.x, m.z, k.hull) === 0,
+          deck_gap_m: +gap(m.x, m.z, k.deck).toFixed(2), hull_gap_m: +gap(m.x, m.z, k.hull).toFixed(2),
+        };
+      });
+      // Garrick and the thug at his side are a DESIGN PAIR (packId 'garrick': Enemy.ts:169 exempts a
+      // pack from the placement slide, and the swap deliberately keeps Garrick's home inside his own
+      // doorway), so "must come alone" and "must be outside the stone" apply ONLY to the rest.
+      const pack = (r) => r.kind === 'garrick_padfoot' || (r.kind === 'defias_thug' && r.d_garrick_m <= 8);
+      const pickets = rows.filter((r) => !pack(r));
+      const linked = rows.filter(pack);
+      return {
+        at_boot: true,   // taken before any teleport, before grantXp: untouched placement garrick: g ? { x: +g.x.toFixed(1), z: +g.z.toFixed(1), hp: g.hp, level: g.level } : null,
+        rows, unpacked_pickets: pickets, garricks_linked_thug: linked,
+        counters: { spawnNudged: s.stats.spawnNudged, spawnSeparated: s.stats.spawnSeparated, spawnCrowded: s.stats.spawnCrowded },
+        min_unpacked_edge_m: pickets.length ? Math.min.apply(null, pickets.map((r) => r.near_edge_m)) : null,
+        any_outsider_inside_deck: pickets.some((r) => r.in_deck),
+        any_outsider_inside_hull: pickets.some((r) => r.in_hull),
+        garrick_stands_in_his_own_hull: !!(g && gap(g.x, g.z, k.hull) === 0),
+        // the picket-slide regression is read off `rows` + `counters` in the README: spawnSeparated
+        // > 0 alongside a designed home more than a leash away IS a placement relocation, and the
+        // distance to Garrick that results is the number acceptance (c) turns on.
+        note: 'positions are read straight after boot, before any respawn, and mobs are idle this early; the '
+          + 'counters are the decisive part — spawnSeparated only increments when placement code MOVED a '
+          + 'spawn out of a neighbour or a crate apron, so 0 there means the shipping table placed every '
+          + 'body at its modelled home and the static auditor still describes the valley. A non-zero value '
+          + 'means a picket was relocated and the distances in `rows`, not the model, are the finding.',
+      };
+    }, { deck: DECK, hull: HULL });
+    // (the gate itself is composed with the others, further down, where R.gates is built)
+    save();
+
     // ── (0) put BOTH builds in the same photographic state before a single pixel ────────────────
     // Two confounders are removed here, in both arms, before any shot: the sun's hour (gm.setTimeOfDay
     // is the documented clock seam, B20) and the volunteer's level (the same gm.grantXp the chain
@@ -370,7 +427,14 @@ const HELPERS = () => {
       return page.evaluate(() => { const s = window.__WOW_DEBUG__.state(); return { hp: s.player.hp, hpMax: s.player.hpMax, dead: s.player.dead }; });
     };
     const level0 = await page.evaluate(() => { const s = window.__st(); return s && s.player ? s.player.level : null; });
-    if (level0 !== null && level0 < 5) await page.evaluate(() => window.__WOW_DEBUG__.gm.grantXp(4000));
+    // 6200 XP, not 4000: MAX_LEVEL is 6 and xpForLevel(6) is 400+750+1100+1400+1950 = 5600, so this
+    // puts BOTH arms at the shipped level cap. Two reasons, both measured. (1) On the base tree the
+    // bounty fight was a 59.2 s solo kill at L5 with a 60 s budget — i.e. it was already at the edge
+    // of the budget at L5 and the fallback was one unlucky swing away. (2) On this base main's spawn
+    // slide parks a second thug 8.1 m from Garrick's door (see the (A2) census), so the bounty fight
+    // is now a two-body fight and L5 simply cannot finish it in any sane budget. Level is a symmetric
+    // confounder, not a shortcut: it changes the PLAYER, never Garrick's 190 hp, and both arms get it.
+    if (level0 !== null && level0 < 6) await page.evaluate(() => window.__WOW_DEBUG__.gm.grantXp(6200));
     R.prephoto = {
       level_before: level0,
       level_after: await page.evaluate(() => { const s = window.__st(); return s && s.player ? s.player.level : null; }),
@@ -414,54 +478,6 @@ const HELPERS = () => {
       inside_deck_total: (R.census_before_or_after.instanced || []).reduce((a, r) => a + r.insideDeck, 0),
       gate: '0 instanced vine elements may stand inside the hut plan or the terrace plan (shack_plinth.ts §6 says the guard removes nothing today; this proves it at runtime)',
     };
-
-    // ── (A2) the LIVE spawn census — acceptance (c) measured, not modelled ─────────────────────
-    // WHY THIS EXISTS. This lane used to prove (c) with a static CPU auditor that replicates
-    // Enemy.spawnMob's home() and asserts each bounty picket's roam circle stays ≥ 14 m from Garrick.
-    // That proof became invalid on its own base: main (post-1c3c752) replaced the vineyards' count:5
-    // lattice with a six-single quincunx around LANDMARKS.vineyard AND taught Enemy.spawnMob to slide
-    // any UNPACKED sight-aggro spawn out of a neighbour's eye shot (Enemy.ts:166-191; required
-    // separation = aggro 9 + ATTACK_RANGE 2.2 + SPAWN_CLEARANCE_MARGIN 7 = 18.2 m, spiralled out to
-    // 16 m). picket_clearance.ts, re-run at this tip, shows the quest lane's lane-picket home (99.0,
-    // 47.2) sits only 11.43 m from the new quincunx's south-east thug — under that threshold — so the
-    // picket my gate measures is a spawn the placement code may legally MOVE, and no static model of
-    // the valley can say where it ended up. So the gate is measured off the running game instead:
-    // the mob rows the debug seam publishes (Runtime.ts's DebugSnapshot `mobs`, which carry the live
-    // x/z plus the per-kind aggro radius), the placement counters in `stats` (spawnSeparated /
-    // spawnCrowded — the honest counters this is built on), and the real rects.
-    R.spawn_census = await page.evaluate((k) => {
-      const s = window.__WOW_DEBUG__.state();
-      const mobs = (window.__WOW_DEBUG__.mobs() || []).filter((m) => m.kind === 'defias_thug' || m.kind === 'garrick_padfoot');
-      const gap = (x, z, r) => Math.hypot(Math.max(r.x0 - x, x - r.x1, 0), Math.max(r.z0 - z, z - r.z1, 0));
-      const g = mobs.find((m) => m.kind === 'garrick_padfoot');
-      const rows = mobs.map((m) => {
-        const dg = g ? Math.hypot(m.x - g.x, m.z - g.z) : -1;
-        return {
-          name: m.name, kind: m.kind, x: +m.x.toFixed(1), z: +m.z.toFixed(1), state: m.state, aggro: m.aggro,
-          d_garrick_m: +dg.toFixed(2),
-          // a body on a 3 m leash can put itself anywhere in that circle, so the worst case is the near edge
-          near_edge_m: +(Math.max(0, dg - 3)).toFixed(2),
-          in_deck: gap(m.x, m.z, k.deck) === 0, in_hull: gap(m.x, m.z, k.hull) === 0,
-          deck_gap_m: +gap(m.x, m.z, k.deck).toFixed(2), hull_gap_m: +gap(m.x, m.z, k.hull).toFixed(2),
-        };
-      });
-      const pickets = rows.filter((r) => r.kind === 'defias_thug' && r.d_garrick_m > 8);
-      const linked = rows.filter((r) => r.kind === 'defias_thug' && r.d_garrick_m <= 8);
-      return {
-        at_boot: true, garrick: g ? { x: +g.x.toFixed(1), z: +g.z.toFixed(1), hp: g.hp, level: g.level } : null,
-        rows, unpacked_pickets: pickets, garricks_linked_thug: linked,
-        counters: { spawnNudged: s.stats.spawnNudged, spawnSeparated: s.stats.spawnSeparated, spawnCrowded: s.stats.spawnCrowded },
-        min_unpacked_edge_m: pickets.length ? Math.min.apply(null, pickets.map((r) => r.near_edge_m)) : null,
-        any_body_inside_deck: rows.some((r) => r.in_deck), any_body_inside_hull: rows.some((r) => r.in_hull),
-        note: 'positions are read straight after boot, before any respawn, and mobs are idle this early; the '
-          + 'counters are the decisive part — spawnSeparated only increments when placement code MOVED a '
-          + 'spawn out of a neighbour or a crate apron, so 0 there means the shipping table placed every '
-          + 'body at its modelled home and the static auditor still describes the valley. A non-zero value '
-          + 'means a picket was relocated and the distances in `rows`, not the model, are the finding.',
-      };
-    }, { deck: DECK, hull: HULL });
-    // (the gate itself is composed with the others, further down, where R.gates is built)
-    save();
 
     // ── (B) the sightlines ────────────────────────────────────────────────────────────────────
     R.shots = [];
@@ -544,9 +560,11 @@ const HELPERS = () => {
       h_provenance_not_mismatch: R.provenance.served_matches_own_dist !== 'MISMATCH',
       i_no_page_errors: errors.length === 0,
       // (A2) measured, not modelled, since main's spawn-isolation slide can MOVE a picket up to 16 m
+      // (A2) measured at true boot. Garrick's own pack is exempt: he is placed INSIDE his own hut's
+      // roof line by design (that is the fact §2's lift ceiling exists because of).
       j_pickets_singly_pullable_live: !!(R.spawn_census && R.spawn_census.min_unpacked_edge_m != null
         && R.spawn_census.min_unpacked_edge_m >= 14
-        && !R.spawn_census.any_body_inside_deck && !R.spawn_census.any_body_inside_hull),
+        && !R.spawn_census.any_outsider_inside_deck && !R.spawn_census.any_outsider_inside_hull),
     };
     if (R.mode === 'before') {
       // The before arm cannot pass the gameplay gates; it exists to produce the pair.
