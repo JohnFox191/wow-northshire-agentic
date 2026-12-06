@@ -61,9 +61,61 @@ first attempt under three concurrent L3 chromiums 79/87 (recorded, not hidden). 
 
 ## Known limits
 
-`fx_step_dirt` proved in run 2 only; the `ui.volume` payload reconciliation with the ui-hud lane's
-`src/ui/settings.ts` is still pending on their side (my subscription is defensive across all three names);
-`game still running smoothly` remains UNMEASURABLE on this host by design.
+All five footstep surfaces are proven (`fx_step_dirt` needed a second capture run to land a foot on
+the strip); the `ui.volume` reconciliation with the ui-hud lane is **resolved** — their `settings.ts`
+is on main and my subscriber now uses their declared type (see the addendum);
+`game still running smoothly` remains UNMEASURABLE on a loaded host by design.
+
+## Addendum — after the ui-hud lane's Options window landed (main `ef4fcd2` → `a418de3`)
+
+Their `src/ui/settings.ts:51` declares the shared `BusEvents` row `ui.volume: { level, muted }` and
+emits it from the Esc Options window, so my defensive subscriber was no longer needed:
+
+* the `master` / `value` aliases and the `music` / `ambient` / `sfx` acceptance are **deleted**
+  (`git grep "emit('ui.volume'"` finds exactly one emit site sending `{ level, muted }`), and the
+  narrow cast is gone because their augmentation is now in the program;
+* `Number.isFinite` stays — a NaN level would poison the persisted mix forever and the type cannot
+  prevent that;
+* the `muted` branch stays and is load-bearing: their Esc checkbox is the same mute the chip shows.
+
+The chip now **announces** its own master moves on the same sanctioned row
+(`AudioEngine.announceLevels`) instead of writing only its own node graph, and `AudioRoot` counts
+`ui.volume` rows so "did a fader reach the bus?" is a number a driver reads.
+
+**Proved across both surfaces** by `tools/audio_two_surface.cjs` on served `index-DCGrOYYg.js`
+(real keyboard arrows on both sliders, real clicks, bundle asserted first, exit 0,
+`two_surface.json`):
+
+| movement | bus rows seen | engine master | the other surface's readout |
+|---|---|---|---|
+| their Esc fader, 10 × ArrowLeft | 10 | 0.85 → 0.67 | my chip → `Sound: 67%` |
+| my chip fader, 8 × ArrowRight | 8 | → 0.75 | their slider still showed 67 (their staleness, reported) |
+| their `#menu-mute` | 1 | muted | my chip → `Sound: off`, **rms 0.0447 → 0.0000 → 0.0382** |
+| my `#audio-mute` | 1 | muted | their label → `Sound: Muted` |
+
+My chip is not covered by their open window (`elementFromPoint` at chip centre `[821,700]` returns
+the chip itself), 0 console errors, `moduleErrors {}`, lane probe still PASS on the same build.
+
+**Two lines handed to the ui-hud lane** (their files, not mine to edit): their master fader never
+re-reads the engine (opened Esc showing `77` while the engine was at `0.85`; still `67` after my
+chip moved it to `0.75`) while their mute label *does* re-read, and their on-screen note still says
+"audio bus pending" on a control that demonstrably moves the master gain.
+
+**One instrument killed honestly:** the in-sandbox `gameplay_smoke` block in my Daytona scenario is
+removed, not retried — `tools/gameplay_smoke.cjs:14` requires the absolute host path
+`/usr/local/lib/node_modules/playwright-core`, which cannot exist in a sandbox, so it died
+`MODULE_NOT_FOUND` in all three cloud attempts. `tools/daytona/scenarios/smoke_quietbox.cjs` runs
+the same harness on a quiet box through a sandbox-side symlink instead of editing their file.
+
+## Final clean-box capture (Daytona `audio-ev-3`, tree = post-cleanup tip)
+
+`window.__northshire.build` reads **`6d3f0d9`** out of the artifact itself (BUILD_SHA is baked at
+build time), served bundle asserted equal to `dist` before measuring. 24 distinct cues in one run,
+`moduleErrors {}`, 0 console errors; all five footstep surfaces with the teleport position asserted
+held; `ax_crickets` 3 at a posed hour 22; mute at the master bus **0.0372 → 0.0000 → 0.0668**; the
+chip put **2 `ui.volume` rows** on the bus inside the sandbox, which is the announce path proven
+off-host. `lane_evidence_final.mp4` (3.2 MB, ffprobe h264 + aac, 83.5 s) over
+`master_bus_final.wav` (7.6 MB, 48 kHz). Details: `DAYTONA_EVIDENCE_FINAL.json`.
 
 ## Reproduce
 
@@ -71,6 +123,10 @@ first attempt under three concurrent L3 chromiums 79/87 (recorded, not hidden). 
 npm run build
 python3 -m http.server <port> --directory dist   # assert the served bundle name equals dist/assets/index-*.js
 node tools/audio_lane_probe.cjs http://127.0.0.1:<port>/ final   # expect "[probe] PASS", exit 0
+node tools/audio_two_surface.cjs http://127.0.0.1:<port>/        # expect "[two-surface] PASS", exit 0
 node tools/audio_chip_hitbox.cjs http://127.0.0.1:<port>/         # expect both verdicts CLEAN
-ffprobe -v error -show_entries stream=codec_type -of csv=p=0 playtests/round3/audio-soundscape/lane_evidence_daytona.mp4
+ffprobe -v error -show_entries stream=codec_type -of csv=p=0 playtests/round3/audio-soundscape/lane_evidence_final.mp4
 ```
+
+Pick the port with `node tools/free_port.cjs`: a run of mine died on `net::ERR_UNSAFE_PORT`
+because a picker handed out 5060 (SIP) — the server binds and `curl` works, only Chromium refuses.
