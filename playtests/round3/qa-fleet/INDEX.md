@@ -77,6 +77,26 @@ aimed where the corpse *was* while the camera lerped) and will report raw first-
 corrective-press numbers separately; if fleet and lane numbers still disagree post-correction,
 **the fleet number governs the merge decision** — agreed by the owner in writing.
 
+### Gate (b) tracking — combat lane head moved twice during adjudication (`ee5dd72` → `ba65e55`)
+
+The lane converted the GM seam per Director ruling (`damagePlayer` now emits
+`combat.playerHit`; direct consumer call REMOVED, not kept beside it — replace-not-add is the only
+version that cannot double-fire, and their before/after shows the identical single 12-damage drop
+with `floats ['12|taken|15px']` on the after arm, bundle asserted per artifact). Fleet decisions,
+made locally (coordinator silent a 4th time) and stated for the report: (1) the zones wave's
+`qa3-zones-ccaf-loot ± textoff` pair on `ee5dd7247` identical bytes stays valid evidence **for
+`ee5dd72`** — no chasing moving tips, no re-running finished work; (2) the merge candidate gets its
+own identical-bytes A/B: one added pair on `ba65e55` ordered as an addition, and the lane's
+before/after seam pair cannot substitute (two-artifact delta vs one-artifact on/off is exactly the
+distinction (b) was defined on); (3) served-bundle cross-check: the lane says `ba65e55` serves
+`index-DAkGfTi1.js` — my row reports a mismatch as an artifact-disagreement even if benign.
+**Open adjudication the owner disclosed before I found it:** `gameplay_smoke` fell 87/87 → 81/87 at
+their head, six corpse/loot-chain failures, both arms (`ba65e55` vs `ee5dd72`) running same host
+same moment with a pre-registered decision rule — pre-seam fails the same six ⇒ load or the known
+pick fragility; only their arm fails ⇒ theirs to fix before merge. Register prediction on record:
+if the six are aim-position-dependent they match the B38 self-targeting band my centre-mode rows
+measured, not the seam.
+
 ### Review flags I refuted rather than forwarded
 
 | Flag | Why it does not hold |
