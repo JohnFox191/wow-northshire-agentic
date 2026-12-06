@@ -249,3 +249,41 @@ beat, so the guard declines it. The juice child independently traced the same re
 called it correct. On a real GPU the guard passes and the same emit lands; the counter being 0 on
 SwiftShader is disclosed rather than presented as a pass, and it is the reason the lane does not
 claim hitstop as measured evidence — the punch, the gold crit, and the number are what is measured.
+
+## Verifying the Director's merge tree itself (`driver_merge_tree_accept.cjs`)
+
+The Director rehearsed my lane into main (`fcaf40b`, main parent `a418de3`), it rode a push by
+accident, and it was reverted the same wake. The restoration is a replay of that tree, and that tree
+contains hand resolutions nobody had run — so I checked the artifact I would be living in, not my own
+tip. Built in a scratch worktree: `npx tsc --noEmit` exit 0, build green to `index-CEVLDmnm.js`
+(1,232 kB with main's newer content), boot `ready=true std 0.134203 errors []`, page stamp `fcaf40b`.
+
+The resolution I cared about is the one inside my lane's numbers: `healing_aid` keeps main's
+rank-bonus amount but computes it as the lane's `healed` (the HP actually absorbed). Same probe run
+against both trees:
+
+| probe | lane head `index-C3rKbZDl.js` | merge tree `index-CEVLDmnm.js` |
+|---|---|---|
+| bandage at 100/100 | `used=true`, HP +0, **no number printed** | identical |
+| bandage at 40/100 | HP **40 → 76 (+36)**, prints `+36` in `rgb(91, 224, 122)` | identical |
+| `abilityRankBonus.healing_aid` | field does not exist yet (pre-merge main content) | **present, 0** at level 1 |
+| crit through `enemies.damage` | crits 1, punches 1, `24:rgb(255, 209, 0)` | identical |
+| gear API / `juiceOn` / `layersDown` / pool / idle class | true / true / `[]` / 40 / `f-slot` | identical |
+
+At rank bonus 0 the merged pair of lines produces byte-for-byte the same player-visible output as my
+lane, and when ranks exist the bonus lands in the HP change and the printed number together (that is
+two lines of arithmetic I read, not a claim). The full-health row is the honesty check the reviewer
+asked for: a bandage that absorbs nothing prints nothing.
+
+Two notes on method. (1) My first wounded run reported `used=false`: case A had just consumed the
+12 s bandage cooldown. That was my harness, and the fix is to clear `cds`/`gcd` between cases while
+leaving the amount math alone — worth writing down because a cooldown-confused probe silently
+reports "the heal number is missing", which is exactly a P1-shaped false alarm. (2) `punches` read 0
+in the same 2-frame window on BOTH trees, which is why the control arm matters: the same probe on my
+own lane showed 0, so it was the window, and with a 12-frame sample both trees report `punches 1`.
+
+Why the replay is safe against current main: `git diff --stat a418de3..origin/main` is two files,
+`docs/BASELINE_DIRECTOR_CHECK.md` and `tools/merge_gate.cjs`, **zero `src/`**. And per the fleet's
+rule 21, ancestry now lies about this lane (the landed-then-reverted merge keeps `d0ded94` an
+ancestor of main while the content is gone), so post-replay merge verification must be a content
+grep — `git grep -c combatText src/` / `__feel` at the new tip — not `merge-base --is-ancestor`.
