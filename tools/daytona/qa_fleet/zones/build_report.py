@@ -81,8 +81,14 @@ def main() -> int:
             print(f"skip {wd}: no results.json", file=sys.stderr); continue
         for r in res.get("results", []):
             name = r.get("sandbox") or r.get("scenario") or "unnamed"
-            tele = load(wdir / name / "telemetry.json") or r.get("boot_json") or {}
-            rows[name] = {"row": r, "tele": tele, "wave": str(wdir)}
+            # ARTIFACT EXISTENCE (msg_45b1ec hazard 2): a row whose admissibility passed on
+            # served_assert + no-error but produced NO files measures nothing. My deliverable
+            # is always telemetry + >=1 still, so require len(artifacts) >= 2 here.
+            arts = r.get("artifacts") or []
+            n_art = len(arts) if isinstance(arts, list) else int(arts or 0)
+            tele = (load(wdir / name / "artifacts" / "telemetry.json")
+                    or load(wdir / name / "telemetry.json") or r.get("boot_json") or {})
+            rows[name] = {"row": r, "tele": tele, "wave": str(wdir), "n_art": n_art}
             # copy committed bytes: jpgs + telemetry only (no videos, no pngs)
             dst = out / name; dst.mkdir(parents=True, exist_ok=True)
             src_dir = wdir / name
@@ -113,6 +119,9 @@ def main() -> int:
         row = e["row"]
         if not admissible(row):
             return "UNMEASURABLE (artifact: served_assert.match != true)"
+        if e.get("n_art", 99) < 2:
+            # records post-mortem: an admissible row with no files is a measurement of nothing
+            return f"UNMEASURABLE (artifact: only {e.get('n_art', 0)} artifact(s) landed)"
         return row.get("verdict", "?")
 
     L = []
@@ -120,9 +129,12 @@ def main() -> int:
     L.append(f"Generated {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} by "
              "`tools/daytona/qa_fleet/zones/build_report.py` from waves: " +
              ", ".join(f"`{Path(w).name}`" for w in a.wave_dir) + ".\n")
-    L.append("Every row names its sha and clock; a row whose `served_assert.match != true` is "
-             "UNMEASURABLE (an artifact problem), never a game-side FAIL. All browsers ran in "
-             "Daytona sandboxes (SwiftShader WebGL2, ~4 fps); the host only built dists.\n")
+    L.append("Every row names its sha, protocol version and boot class; a row whose "
+             "`served_assert.match != true` or whose artifacts did not land is UNMEASURABLE "
+             "(an artifact problem), never a game-side FAIL. All browsers ran in Daytona "
+             "sandboxes (SwiftShader WebGL2; wave-1 frame trails observed 10-24 fps); the "
+             "host only built dists. Kills via gm seams and every rescue are disclosed "
+             "per-attempt in the telemetry quoted here.\n")
 
     # ---------- Table A ----------
     L.append("## A. Zone × build — stills and real-input waypoint walks\n")
@@ -204,9 +216,17 @@ def main() -> int:
             hit = gp.get("hit")
             hit_s = (hit or {}).get("type") if isinstance(hit, dict) else hit
             ta = (s.get("target_after") or {}).get("id") if isinstance(s.get("target_after"), dict) else s.get("target_after")
+            # Loot-lane classifier (msg_7954877b8c8a): too-far = harness collision, a
+            # live-mob target after the click = ANSWERED (correct play), only a no-answer
+            # with router NOT self and no live target is a naked B38 silent.
+            said = (s.get("page_said") or "") + " " + ("; ".join(s.get("e_followup", {}).get("chat", [])
+                                    ) if isinstance(s.get("e_followup"), dict) else "")
+            tag = ""
+            if "too far" in said.lower(): tag = " HARNESS-COLLISION(too-far)"
+            elif ta and str(ta).startswith(("kobold", "defias", "wolf", "wolves")): tag = " ANSWERED(live-target)"
             det.append(f"#{s.get('n')} @({s.get('click_viewport',[None,None])[0]},{s.get('click_viewport',[None,None])[1]}) "
                        f"d={fmt(s.get('distance_to_corpse_m'))}m pick={hit_s or 'MISS'} tgt_after={ta or '-'} "
-                       f"e_opened={ (s.get('e_followup') or {}).get('opened') }")
+                       f"e_opened={ (s.get('e_followup') or {}).get('opened') }{tag}")
         gate = "GATE PASS" if tal and tal.get("opens", 0) + tal.get("empties", 0) == tal.get("n") and tal.get("n", 0) >= 15 \
             else ("GATE FAIL" if tal else "—")
         km = tal.get("kill_methods") or {}
