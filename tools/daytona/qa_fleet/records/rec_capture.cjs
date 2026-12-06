@@ -302,6 +302,18 @@ function contactSheet(tag, videoPath, title) {
   return Object.assign({ ok: true, contact_sheet_path: out, contact_sheet_bytes: bytes, quality_step: q }, info);
 }
 /** One 1280×720 still, extracted FROM THE MP4 (still and motion cannot disagree). */
+/** Is the moov atom before the mdat? Measured off the file's own atom order, because a row that
+ *  claims faststart from "the flag was in the ffmpeg command" is claiming an intention. Without
+ *  moov-first the GitHub viewer cannot seek, which is the whole point of the flag. */
+function hasFaststart(file) {
+  try {
+    const trace = sh(`ffprobe -v trace ${JSON.stringify(file)} 2>&1 | grep -m1 -oE "type:'(moov|mdat)'"`);
+    if (/moov/.test(trace)) return true;
+    if (/mdat/.test(trace)) return false;
+    return null;                                            // probe said nothing: unknown, not true
+  } catch (e) { return null; }
+}
+
 /** mean/max dB of the muxed track straight out of the mp4. A soundtrack that measures
  *  -91 dB mean is a silent carrier, which the lane's contract says is worse than none, so
  *  the row quotes the number rather than the intent. */
@@ -2100,10 +2112,12 @@ BEAT_DEFS.loot3 = {
             codec: vs.codec_name || null, pix_fmt: vs.pix_fmt || null,
             width: vs.width || null, height: vs.height || null,
             streams: (p.streams || []).length, audio_streams: as.length,
-            faststart: /faststart/.test(enc.cmd || ''),
+            faststart: hasFaststart(enc.video_path),
           };
           out.ok = !!(out.verify.duration_s >= MIN_S * 0.6 && out.verify.size_bytes < MAX_MB * 1024 * 1024
-            && out.verify.codec === 'h264' && out.verify.pix_fmt === 'yuv420p');
+            && out.verify.codec === 'h264' && out.verify.pix_fmt === 'yuv420p'
+             && out.verify.faststart === true);
+           if (out.verify.faststart !== true) out.faststart_error = 'moov atom is not before mdat';
           out.audio_stream = as[0] ? {
             codec_name: as[0].codec_name || null, sample_rate: as[0].sample_rate || null,
             channels: as[0].channels || null, channel_layout: as[0].channel_layout || null,
