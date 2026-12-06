@@ -109,6 +109,7 @@ measured, not the seam.
 | Wave | Date | Builds measured (sha) | Sandboxes | Result | Artifacts |
 |---|---|---|---|---|---|
 | `fps wave_a..wave_g` | 2026-12-05/06 | `aa2bf95`, `0bb2929`, `16bbb15` + every Round-3 lane tip with commits at pin time (13 builds) | 23 (all `served_assert.match`, verified 1+9+5+1+2+2+3) | **0 of 16 scored adaptive rows clear ≥10 fps — Director-frozen wording: "0 of 16 under an adaptive metric whose sensitivity is under adjudication (fps-instrument-check)".** Best `perf-abbey-lod@ae30937` 6.6 fps / 0% >250 ms; worst `fix-loot-quests-mine@58cec99` 4.8 fps **and** 8.9% >250 ms (only row failing both); native `renderScale=1.0` 1.3–2.2 fps, ~100% >250 ms, published unsoftened | [`fps/TABLE.md`](fps/TABLE.md) (54 rows), [`fps/REPORT.md`](fps/REPORT.md), [`fps/ATTRIBUTION.md`](fps/ATTRIBUTION.md) |
+| freshness under rule 14 | — | rows stamped exact shas are honest at pin time; as of 2026-12-06 the atmo rows (`c8e4eeb`) are **dated** — 9 src commits behind tip `5cb19fa` (incl. the shader water + face lighting) — and the loot row (`58cec99`) is **dated** — tip moved `322ca15` (B38 fix + "too far away" answer); the art row (`82dc498`) is current. Dated ≠ retracted: the numbers stand for the shas stamped; nothing in this table certifies those lanes' CURRENT tips. |
 
 ### Protocol `qa-fleet/1` (Director ruling 3, landed at `a258b51`)
 
