@@ -36,8 +36,12 @@ def fmt(x, nd=2):
 def clock_of(row: dict) -> str:
     c = str(row.get("clock") or "?")
     if c.startswith("ABSENT"):
-        return "wall-clock s (scenario duration_s)"
-    return c[:60]
+        c = "wall-clock s (scenario duration_s)"
+    # Director ruling 3 (qa-fleet/1): durations comparable only within boot class, and
+    # rows comparable only within one protocol version — carry both into every cell.
+    proto = (row.get("protocol") or {}).get("version", "pre-qa-fleet/1")
+    boot = row.get("boot_class", "?")
+    return f"[{proto} {boot}] {c[:60]}"
 
 def wp_summary(z: dict) -> str:
     if not z: return "—"
@@ -260,13 +264,15 @@ def main() -> int:
         L.append("max `#floaters > *` children over counted rAF frames; the player-hit probe runs "
                  "under a disclosed gm.aggroAll so the layer is exercised even where swings miss. "
                  "floaters_seen=0 while hits land = B12, by name.\n")
-        L.append("| row (sha) | swing max | hit-probe max | hits delta | ?text=off | still |")
-        L.append("|---|---|---|---|---|---|")
+        L.append("| row (sha) | swing max | hit-probe max | hits delta | pool children | idle class | ?text=off | still |")
+        L.append("|---|---|---|---|---|---|---|---|")
         for name, e in float_rows:
             fl = (e.get("tele") or {}).get("floaters") or {}
             pr = fl.get("probe") or {}
-            L.append(f"| {name} `{str(e['row'].get('build_sha',''))[:9]}` | {fl.get('seen_swing_max','—')} "
+            unread = " **UNREADABLE**" if fl.get("floaters_unreadable") else ""
+            L.append(f"| {name} `{str(e['row'].get('build_sha',''))[:9]}`{unread} | {fl.get('seen_swing_max','—')} "
                      f"| {fl.get('seen_player_hit_max','—')} | {fmt(pr.get('damage_taken_delta'))} "
+                     f"| {fmt(fl.get('pool_children'),0)} | {fl.get('idle_class','—')} "
                      f"| {'YES' if (e.get('tele') or {}).get('text_off') else 'no'} "
                      f"| kobold_hit_numbers_*.jpg |")
         L.append("")

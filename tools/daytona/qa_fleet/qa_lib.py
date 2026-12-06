@@ -55,6 +55,47 @@ _LEDGER_LOCK = threading.Lock()
 # `<script type="module" crossorigin src="/assets/index-<hash>.js">`
 _BUNDLE_RE = re.compile(r"""(?:src|href)\s*=\s*["']/?([\w./@-]+\.js)""")
 
+# ---------------------------------------------------------------------------
+# Protocol version — the Director's ruling (3) after the fps instrument flag
+# ---------------------------------------------------------------------------
+# A fleet row is only comparable to another row if the whole measurement
+# contract was identical. That contract is NOT just the build: it is also the
+# browser flags, because the Abbey adaptive rows turned out to report p50
+# pinned at exactly 183/200 ms across 2x triangle movement — 200 ms is a 5 Hz
+# rAF supply period, so if `--disable-frame-rate-limit`-class flags change the
+# answer, every pre-flag adaptive number becomes a different measurement, not
+# a better one. So each row carries `protocol` and rows are only ever compared
+# within one version. Pre-version rows are published but marked incomparable —
+# never quietly re-scored — and control arms (quarter-res, ?nodress) are
+# separate ARMS in the same version, never blended into a build's score.
+PROTOCOL_VERSION = os.environ.get("QA_PROTOCOL_VERSION", "qa-fleet/1")
+
+# The exact chromium launch args every qa_fleet scenario uses (see e.g.
+# abbey_fps.cjs). v1 = no rAF-unthrottle flags.
+PROTOCOL_BROWSER_ARGS = [
+    "--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle",
+    "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+    "--enable-webgl", "--ignore-gpu-blocklist",
+]
+
+RIG_UNMEASURABLE_WORDING = (
+    "UNMEASURABLE (rig): the adaptive metric could not resolve the game's cost on this "
+    "environment; the bar is unrebutted, not missed."
+)
+
+
+def protocol_stamp() -> dict:
+    """Machine-readable measurement contract, stamped into every row."""
+    return {
+        "version": PROTOCOL_VERSION,
+        "browser_args": list(PROTOCOL_BROWSER_ARGS),
+        "raf_unthrottle_flags": False,   # flips True only if the flag path is adopted (v2)
+        "served_assert_required": True,
+        "boot_classes": ["cold", "warm"],   # lifetimes comparable only within a class
+        "wording": {"unmeasurable_rig": RIG_UNMEASURABLE_WORDING},
+    }
+
+
 
 def log(msg: str) -> None:
     print(f"[qa-fleet] {msg}", file=sys.stderr, flush=True)
@@ -107,20 +148,89 @@ def owned_ids() -> dict:
     return out
 
 
+def reap_stale(grace_s: float = 600.0) -> dict:
+    """Close ledger entries that no live sandbox can answer to.
+
+    Discovered by the records worker, not by me: it SIGTERMed a wave runner mid-flight,
+    deleted the orphan out-of-band through `qa_lib.client()`, and the ledger never saw the
+    delete because it did not come from the pipeline's own `finally`. Reporting such an id
+    as alive is CORRECT behaviour (it is what surfaced the orphan in the first place), but a
+    create with no delete is a permanent lie once the sandbox is gone: `owned_ids()` keeps
+    claiming it, and a fleet-wide cap counter built on it drifts upward forever.
+
+    So: any create older than `grace_s` whose id is absent from the live list gets an explicit
+    `delete` entry with `via: "reap"`. It records the absence, it never deletes a sandbox, and
+    the history line stays auditable. Foreign sandboxes are untouched by definition — reap
+    writes a ledger line, it does not call the API's delete at all.
+    """
+    live = {getattr(s, "id", None) for s in client().v0.list()}
+    now = time.time()
+    reaped, kept = [], []
+    for sid, _owner in owned_ids().items():
+        if sid in live:
+            continue
+        created = _create_ts.get(sid)
+        if created is None or now - created < grace_s:
+            kept.append(sid)          # too young to trust a transient list() miss
+            continue
+        _ledger_append({"kind": "delete", "sandbox_id": sid, "via": "reap",
+                        "reason": f"absent from live list >{grace_s:.0f}s after create"})
+        reaped.append(sid)
+    return {"reaped": reaped, "pending_grace": kept}
+
+
+_create_ts: dict[str, float] = {}
+
+
+def _load_create_times() -> None:
+    if not LEDGER.exists():
+        return
+    for ln in LEDGER.read_text().splitlines():
+        ln = ln.strip()
+        if not ln:
+            continue
+        try:
+            e = json.loads(ln)
+        except Exception:
+            continue
+        if e.get("kind") == "create" and e.get("sandbox_id"):
+            _create_ts[e["sandbox_id"]] = float(e.get("ts") or 0)
+
+
+_load_create_times()
+
+
 def inventory() -> dict:
-    """Live-sandbox inventory split by attribution. Read-only."""
+    """Live-sandbox inventory split by attribution. Read-only.
+
+    Naming honesty matters here, because other lanes (lore-quests-npcs and others) import
+    this library, so the ledger is fleet-wide, not lane-local. `ours_alive` therefore counts
+    EVERY sandbox created through qa_lib by ANY lane — which is the correct denominator for a
+    fleet-wide cap gate (the cap protects the Daytona account, not my lane) — and `by_owner`
+    says who actually created what. A sandbox created outside qa_lib and not named `qa3-`
+    shows up in `foreign` and nothing in this lane will ever delete it.
+    """
     c = client()
     ours = owned_ids()
     rows, n_ours = [], 0
+    by_owner: dict[str, int] = {}
     for s in c.v0.list():
         sid = getattr(s, "id", None)
         nm = getattr(s, "name", "?")
         st = str(getattr(s, "state", "") or "").upper()
         attributed = sid in ours or str(nm).startswith(NAME_PREFIX)
-        n_ours += 1 if attributed else 0
+        if attributed:
+            n_ours += 1
+            if sid in ours:
+                owner = ours[sid]
+            else:
+                parts = str(nm).split("-")
+                owner = parts[1] if len(parts) > 1 else "?"
+            by_owner[owner] = by_owner.get(owner, 0) + 1
         rows.append({"id": sid, "name": nm, "state": st, "ours": attributed})
-    return {"total_alive": len(rows), "ours_alive": n_ours, "cap": CAP,
-            "ledger": str(LEDGER), "sandboxes": rows}
+    return {"total_alive": len(rows), "ours_alive": n_ours,
+            "ours_alive_meaning": "any sandbox created through qa_lib by ANY lane (fleet-wide cap denominator)",
+            "by_owner": by_owner, "cap": CAP, "ledger": str(LEDGER), "sandboxes": rows}
 
 
 def preflight(want: int, owner: str) -> dict:
@@ -317,6 +427,22 @@ class QaFleetPipeline(fleet.FleetPipeline):
         summary["served_assert"] = getattr(self, "served_assert", None) or {
             "match": False, "why": "preview never reached the assertion"}
         summary["own_dist"] = getattr(self, "own_dist", None)
+        summary["protocol"] = protocol_stamp()
+        # Boot class, read OUT of the phases map rather than assumed — a row whose apt
+        # phase is ~0 came from a warm snapshot and its lifetime is not comparable to a
+        # cold-boot row (this exact mistake made me accuse the records worker of dead
+        # rows that were real warm-boot captures, 2026-12-05). fleet.py keeps pipeline
+        # phases as plain float-seconds and already reports `warm_snapshot`, so prefer
+        # that and fall back to apt ≈ 0 only when the flag is missing.
+        phases = summary.get("phases") or {}
+        if "warm_snapshot" in summary:
+            summary["boot_class"] = "warm" if summary["warm_snapshot"] else "cold"
+        else:
+            apt = phases.get("apt")
+            try:
+                summary["boot_class"] = "warm" if apt is not None and float(apt) < 5.0 else "cold"
+            except (TypeError, ValueError):
+                summary["boot_class"] = "unknown"
         return summary
 
 

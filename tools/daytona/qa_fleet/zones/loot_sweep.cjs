@@ -55,9 +55,19 @@ const INIT = () => {
   window.__rFrames = 0;
   const raf = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = (cb) => raf((t) => { window.__rFrames++; cb(t); });
-  // Director ask (msg_65fb): the shipped floaters layer is src/combat/FloatingText.ts,
-  // host #floaters, children .floater, life 1.35 s. Read-only child count.
-  window.__fl = () => document.querySelectorAll('#floaters > *').length;
+  // Director ask (msg_65fb), corrected mid-wave (msg_2f13): the naive child count is a
+  // FALSE PASS — the layer pre-creates a 40-node pool that is permanently present with
+  // display:none (main: class 'floater' always; combat-feel head: idle 'f-slot', live
+  // 'floater <kind>'). Count VISIBLE nodes only, and carry two self-describing fields so
+  // nobody re-makes this mistake: pool_children (expect 40) + idle_class.
+  window.__fl = () => {
+    const nodes = Array.from(document.querySelectorAll('#floaters > *'));
+    const vis = nodes.filter((n) => (n.style.display || getComputedStyle(n).display) !== 'none').length;
+    let idleClass = null;
+    for (const n of nodes) { const d = (n.style.display || getComputedStyle(n).display);
+      if (d === 'none') { idleClass = n.className; break; } }
+    return { visible: vis, children: nodes.length, idleClass };
+  };
 };
 const HELPERS = () => {
   window.__st = () => { try { return window.__WOW_DEBUG__ ? window.__WOW_DEBUG__.state() : null; }
@@ -262,17 +272,23 @@ function jpgStats(file) {
   //    probe where a kobold hits the PLAYER, so the layer is exercised even where swings
   //    never connect. floaters_seen=0 while the probe lands hits = B12, by name.
   let floatMaxSwing = 0, floatMaxHit = 0, swingSamples = 0, hitSamples = 0;
+  let poolChildren = null, idleClass = null, floatUnreadable = false;
   let floatShotTaken = false;
   const sampleFloaters = async (where) => {
-    const n = await page.evaluate(() => window.__fl()).catch(() => null);
-    if (n == null) return null;
+    const f = await page.evaluate(() => window.__fl()).catch(() => null);
+    if (!f) return null;
+    if (poolChildren === null) { poolChildren = f.children; idleClass = f.idleClass; }
+    // UNMEASURABLE instrument rules (Director msg_2f13): pool absent (children 0) or
+    // every child visible (a layer that never hides = the constant-visible failure mode).
+    if (f.children === 0 || f.visible === f.children && f.children > 1) floatUnreadable = true;
+    const n = f.visible;
     if (where === 'swing') { swingSamples++; if (n > floatMaxSwing) floatMaxSwing = n; }
     else { hitSamples++; if (n > floatMaxHit) floatMaxHit = n; }
     if (n >= 1 && !floatShotTaken) {
       floatShotTaken = true;
       try {
-        const f = path.join(OUT, `kobold_hit_numbers_${(process.env.SHA || BR).slice(0, 9)}.jpg`);
-        await page.screenshot({ path: f, type: 'jpeg', quality: 90 });
+        const ff = path.join(OUT, `kobold_hit_numbers_${(process.env.SHA || BR).slice(0, 9)}.jpg`);
+        await page.screenshot({ path: ff, type: 'jpeg', quality: 90 });
       } catch (e) { /* the still is best-effort; the count is the measurement */ }
     }
     return n;
@@ -625,14 +641,18 @@ function jpgStats(file) {
     ? (!gates.four_poses_measured || !!playerDeath)
     : (!gates.n_attempts_15 || gates.all_valid_clicks_canvas_received === false || !!playerDeath);
   const summary = {
-    scenario: 'loot_sweep', v: 3, centre: isCentre,
+    scenario: 'loot_sweep', v: 3.2, centre: isCentre,
     floaters: {
       seen_swing_max: floatMaxSwing, seen_player_hit_max: floatMaxHit,
       swing_samples: swingSamples, hit_samples: hitSamples,
+      pool_children: poolChildren, idle_class: idleClass, floaters_unreadable: floatUnreadable,
       probe: floatProbe,
-      b12_note: (floatProbe && floatProbe.damage_taken_delta > 0 && floatMaxHit === 0)
-        ? 'floaters_seen=0 WHILE hits landed on the player — B12 damage-feedback regression, by name'
-        : 'floaters layer exercised; see maxima + samples',
+      b12_note: floatUnreadable
+        ? 'UNMEASURABLE instrument: pool_children=' + poolChildren + ' idle_class=' + idleClass +
+          ' — do not read a B12 verdict from this row'
+        : (floatProbe && floatProbe.damage_taken_delta > 0 && floatMaxHit === 0)
+          ? 'floaters_seen=0 WHILE hits landed on the player — B12 damage-feedback regression, by name'
+          : 'floaters layer exercised; see maxima + samples',
     },
     centre_probe: isCentre ? { reading: centreReading, result: centreProbeResult } : undefined,
     ok: isCentre ? (gates.four_poses_measured && gates.page_errors_zero)

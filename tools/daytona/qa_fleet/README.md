@@ -20,6 +20,22 @@ fixes stay with owners.
    (`fleet.py`'s sweep + `_teardown_verified` already do this); **never delete a sandbox
    this lane did not create** — attribution lives in `QA_LEDGER` (`ledger.jsonl`).
 5. Sandbox names start `qa3-<owner>-` so inventory can be attributed by name too.
+   The ledger is **fleet-wide, not lane-local**: other lanes import this library, so
+   `preflight` counts every sandbox created through `qa_lib` by anyone — that is the correct
+   denominator for a fleet-wide cap (the cap protects the Daytona account, not one lane) —
+   and it reports `by_owner` so authorship is still readable.
+ 6. **Protocol versioning (Director ruling, 2026-12-06).** Every row written through
+    `QaFleetPipeline.execute()` carries `protocol = qa_lib.protocol_stamp()` (version, exact
+    browser args, `raf_unthrottle_flags`, boot class). Rows are comparable ONLY within one
+    `version`. If rAF-unthrottle flags are ever adopted, the version bumps and pre-flag rows
+    stay published but **marked incomparable — never quietly re-scored**. Control arms
+    (quarter-res canvas, `?nodress=…`) are separate ARMS inside the same version, never
+    blended into a build's score. Rows also carry `boot_class` (`warm`/`cold`, read from
+    `warm_snapshot` else apt≈0): a lifetime is only comparable within its boot class.
+ 7. **Merge contract for the lane owner.** After every `git merge`, run
+    `git grep -n "^<<<<<<<\|^>>>>>>>" HEAD` before pushing — a resolve-then-`git add -A`
+    once shipped conflict markers inside a committed `preflight.py`, and `tsc`/`vite build`
+    is green while `tools/` is broken, so the scan is mandatory.
 
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
