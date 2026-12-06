@@ -1,0 +1,268 @@
+{
+  "bundleMine": "index-BH40C0aj.js",
+  "bundleBaseline": "index-CTSyvrKV.js",
+  "url": "http://127.0.0.1:4821/?headless=1&nosave=1",
+  "artifacts": {
+    "bundleMine": "index-BH40C0aj.js",
+    "bundleBaseline": "index-CTSyvrKV.js",
+    "beforeSheetMarkup": "Northshire Volunteer Level 1 Warrior Damage 0 Kills 0 Health 100 / 100 Rage 0 / 100 Experience: 0 / 400 (0%) 400 XP to level 2 Abilities Charge Leap to an enemy up to 18 yards away and stun it for 1.5 sec. Requires 20 Ra",
+    "beforeSocketCount": 0,
+    "beforeBagTip": "",
+    "beforeAbilityTip": "",
+    "sheetStaysShutOverBootCard": true,
+    "bagAtStart": [],
+    "revivedDuringFight": false,
+    "combatBeforeSheet": {
+      "autoAttackAtBoot": true,
+      "targetedVia": "click",
+      "damageDealt": 33,
+      "kills": 0,
+      "rage": 21,
+      "level": 1,
+      "target": "Kobold Vermin"
+    },
+    "bagAfterLoot": [
+      "militia_shortsword",
+      "layered_tunic",
+      "wolfskin_bracers",
+      "soft_fur_lined_shoes",
+      "small_wooden_hammer",
+      "tough_wolf_meat"
+    ],
+    "sheetMarkup": "Character Information ✕ 1 Northshire Volunteer Level 1 Warrior Vitals Health 85 / 100 Rage 33 / 100 Combat Damage Dealt 43 Damage Taken 15 Kills 0 Critical Hits 0 Character Money 0 Slots in Bags 6 / 6 Experience 0 / 400 (0%) 400 XP to level 2 Head Neck Back Hands B Chest B Shirt Wrists Waist Main Hand B Feet B Legs Off",
+    "geometry": {
+      "panel": {
+        "l": 396,
+        "t": 84,
+        "r": 866,
+        "b": 565
+      },
+      "chat": {
+        "l": 10,
+        "t": 504,
+        "r": 382,
+        "b": 690
+      },
+      "bars": {
+        "l": 523,
+        "t": 640,
+        "r": 757,
+        "b": 686
+      },
+      "bag": {
+        "l": 922,
+        "t": 666,
+        "r": 1270,
+        "b": 708
+      },
+      "xp": {
+        "l": 410,
+        "t": 624,
+        "r": 870,
+        "b": 638
+      },
+      "overlaps": {
+        "chat": false,
+        "bars": false,
+        "bag": false,
+        "xp": false
+      },
+      "inViewport": true,
+      "vw": 1280,
+      "vh": 720
+    },
+    "walkedWithSheetOpen": 5.2,
+    "itemTip": "Militia Shortsword Uncommon · Main Hand Damage: 4.8 per second",
+    "sellPriceTip": "Small Wooden Hammer Common · Item Stackable: 5 A kobold tool. Still has some use. Sell Price: 30 Copper",
+    "questTip": "Tough Wolf Meat Common · Item Stackable: 20 The meat of a timber or young wolf. Eagan Peltskinner is hungry for it. Quest Item",
+    "dollTip": "Militia Shortsword Uncommon · Main Hand Damage: 4.8 per second In Bags — not equipped",
+    "emptySocketTip": "Head — Empty Socket Head Worn here Nothing Bag items that fit None A B tick means an item is carried in your bags, not worn.",
+    "statTip": "Health Current 85 Maximum 100 Missing 15",
+    "revivedBeforeAbilities": false,
+    "abilityTip": "Rend Key 4 8 Rage · 6 sec cooldown Wound the target, causing 3 damage every 1 sec for 5 sec. Target too far",
+    "aidCharges": 1,
+    "cooldownTip": "Bandage Key 5 12 sec cooldown · 2 charges Bandage your wounds for 30 health. Two uses before you must resupply. Cooldown: 11.3 sec Uses left: 1 of 2",
+    "cooldownProof": {
+      "first": 11.3,
+      "after1_4s": 10.7,
+      "expectedRemaining": 9.7
+    },
+    "tooltipRect": {
+      "hidden": true,
+      "l": 0,
+      "t": 0,
+      "r": 0,
+      "b": 0,
+      "vw": 1280,
+      "vh": 720
+    },
+    "unitTip": "",
+    "unitPos": {
+      "x": 640,
+      "y": 358,
+      "inFront": true,
+      "name": "Kobold Vermin",
+      "alive": true
+    },
+    "unitHoverFps": 9,
+    "chatTyped": "c",
+    "tooltipAfterClose": ""
+  },
+  "results": [
+    {
+      "name": "BASELINE: C opens the (flat stats list) sheet",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "BASELINE reference: item tooltip over a bag slot (third state = the defect this lane fixes)",
+      "state": "UNMEASURABLE",
+      "info": "no tooltip on the baseline build"
+    },
+    {
+      "name": "the page is running MY bundle",
+      "state": "PASS",
+      "info": "index-BH40C0aj.js"
+    },
+    {
+      "name": "phase = play",
+      "state": "PASS",
+      "info": "play"
+    },
+    {
+      "name": "real damage dealt before the sheet opens (live numbers, not staged)",
+      "state": "PASS",
+      "info": "{\"autoAttackAtBoot\":true,\"targetedVia\":\"click\",\"damageDealt\":33,\"kills\":0,\"rage\":21,\"level\":1,\"target\":\"Kobold Vermin\"}"
+    },
+    {
+      "name": "gear + a sellable item + a quest item are really in the bag",
+      "state": "PASS",
+      "info": "militia_shortsword,layered_tunic,wolfskin_bracers,soft_fur_lined_shoes,small_wooden_hammer,tough_wolf_meat"
+    },
+    {
+      "name": "C opens the character sheet",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "sheet is a Classic paper-doll: 12 named sockets",
+      "state": "PASS",
+      "info": "head,neck,back,hands,chest,shirt,wrists,waist,mainhand,feet,legs,offhand"
+    },
+    {
+      "name": "bag items mark sockets as CARRIED (B tick), never worn",
+      "state": "PASS",
+      "info": "hands=wolfskin_bracers,chest=layered_tunic,mainhand=militia_shortsword,feet=soft_fur_lined_shoes"
+    },
+    {
+      "name": "sheet prints real live state (hp line, level, damage dealt, curve XP, purse)",
+      "state": "PASS",
+      "info": "Character Information ✕ 1 Northshire Volunteer Level 1 Warrior Vitals Health 85 / 100 Rage 33 / 100 Combat Damage Dealt 43 Damage Taken 15 Kills 0 Critical Hits 0 Character Money 0 Slots in Bags 6 / 6"
+    },
+    {
+      "name": "sheet overlaps NEITHER chat log NOR action bar NOR bag bar",
+      "state": "PASS",
+      "info": "{\"chat\":false,\"bars\":false,\"bag\":false,\"xp\":false}"
+    },
+    {
+      "name": "sheet sits fully inside the 1280x720 viewport",
+      "state": "PASS",
+      "info": "{\"l\":396,\"t\":84,\"r\":866,\"b\":565}"
+    },
+    {
+      "name": "WASD still walks with the sheet open (non-modal, like Classic)",
+      "state": "PASS",
+      "info": "5.20 m walked while the sheet stayed open"
+    },
+    {
+      "name": "item tooltip names the looted item on a bag slot",
+      "state": "PASS",
+      "info": "Militia Shortsword Uncommon · Main Hand Damage: 4.8 per second"
+    },
+    {
+      "name": "item tooltip is Classic anatomy (quality · slot line + the real DPS line)",
+      "state": "PASS",
+      "info": "Militia Shortsword Uncommon · Main Hand Damage: 4.8 per second"
+    },
+    {
+      "name": "a valued item gets a Sell Price row (fmtMoney + G/S/C chips) and its real stack line",
+      "state": "PASS",
+      "info": "Small Wooden Hammer Common · Item Stackable: 5 A kobold tool. Still has some use. Sell Price: 30 Copper"
+    },
+    {
+      "name": "a quest item is flagged Quest Item and gets no invented gear stats",
+      "state": "PASS",
+      "info": "Tough Wolf Meat Common · Item Stackable: 20 The meat of a timber or young wolf. Eagan Peltskinner is hungry for it. Quest Item"
+    },
+    {
+      "name": "the paper-doll socket tooltips the carried item and says NOT EQUIPPED",
+      "state": "PASS",
+      "info": "Militia Shortsword Uncommon · Main Hand Damage: 4.8 per second In Bags — not equipped"
+    },
+    {
+      "name": "an empty socket says so instead of inventing an item",
+      "state": "PASS",
+      "info": "Head — Empty Socket Head Worn here Nothing Bag items that fit None A B tick means an item is carried in your bags, not w"
+    },
+    {
+      "name": "hovering a stat row tooltips real values",
+      "state": "PASS",
+      "info": "Health Current 85 Maximum 100 Missing 15"
+    },
+    {
+      "name": "ability tooltip: name + hotkey + rage cost + the real description",
+      "state": "PASS",
+      "info": "Rend Key 4 8 Rage · 6 sec cooldown Wound the target, causing 3 damage every 1 sec for 5 sec. Target too far"
+    },
+    {
+      "name": "ability tooltip mirrors the LIVE cooldown (seconds tick down, never stale) + the charge line",
+      "state": "PASS",
+      "info": "{\"first\":11.3,\"after1_4s\":10.7,\"expectedRemaining\":9.7} charges=1 tip=\"Bandage Key 5 12 sec cooldown · 2 charges Bandage your wounds for 30 health. Two uses before you must resupply. Cooldown: 11.3 sec\""
+    },
+    {
+      "name": "tooltip stays clamped inside 1280x720 (measured while visible)",
+      "state": "PASS",
+      "info": "{\"hidden\":false,\"l\":713,\"t\":531,\"r\":993,\"b\":650,\"vw\":1280,\"vh\":720}"
+    },
+    {
+      "name": "unit tooltip still names the creature (smoke contract) and adds live HP%",
+      "state": "UNMEASURABLE",
+      "info": " @{\"x\":640,\"y\":358,\"inFront\":true,\"name\":\"Kobold Vermin\",\"alive\":true} fps=9"
+    },
+    {
+      "name": "unit tooltip stays clamped inside 1280x720 (measured while visible)",
+      "state": "UNMEASURABLE",
+      "info": "{\"hidden\":true,\"l\":0,\"t\":0,\"r\":0,\"b\":0,\"vw\":1280,\"vh\":720}"
+    },
+    {
+      "name": "typing c in the chat box does NOT toggle the sheet",
+      "state": "PASS",
+      "info": "open stayed true, chat field now holds \"c\""
+    },
+    {
+      "name": "Ctrl/Cmd+C is left alone as a copy shortcut",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "C closes the sheet",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "closing the sheet strands no tooltip",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "C over the boot card opens nothing (RT.phase guard)",
+      "state": "PASS",
+      "info": "true"
+    },
+    {
+      "name": "no console/page errors on my build",
+      "state": "PASS",
+      "info": ""
+    }
+  ]
+}

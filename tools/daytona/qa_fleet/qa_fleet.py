@@ -21,11 +21,27 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 
 import fleet  # noqa: E402
-from qa_lib import QaFleetPipeline, inventory  # noqa: E402
+from qa_lib import QaFleetPipeline, inventory, PROTOCOL_VERSION  # noqa: E402
 
 # run_one() looks the class up on the module at call time, so this patch is the
 # whole extension point (that is why this file exists instead of a fork).
 fleet.FleetPipeline = QaFleetPipeline
+
+# Every scenario run learns its protocol version through the environment, so a
+# scenario that launches its OWN browser (an instrument audit relaunching with
+# rAF-unthrottle flags) can stamp the version it actually ran under into its
+# own per-arm telemetry, not just the row-level summary.
+_load_matrix = fleet.load_matrix
+
+
+def load_matrix(*a, **k):
+    m = _load_matrix(*a, **k)
+    for s in m:
+        s["env"] = {**(s.get("env") or {}), "QA_PROTOCOL_VERSION": PROTOCOL_VERSION}
+    return m
+
+
+fleet.load_matrix = load_matrix
 
 if "--dry-run" not in sys.argv and "--keep" not in sys.argv:
     try:

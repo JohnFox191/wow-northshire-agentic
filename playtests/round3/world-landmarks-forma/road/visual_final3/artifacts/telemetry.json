@@ -1,0 +1,589 @@
+{
+  "scenario": "landmarks_road",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "ts": "2026-12-06T01:06:55.707Z",
+  "host_load_at_start": "32.66 31.76 28.62",
+  "provenance": {
+    "requested_url": "http://127.0.0.1:4173/?nosave=1&tier=full&hour=13",
+    "served_bundle": [
+      "index-DXnH79zw.js"
+    ],
+    "sandbox_dist_bundle": [
+      "index-DXnH79zw.js"
+    ],
+    "served_matches_sandbox_dist": "VERIFIED",
+    "page_northshire": {
+      "version": "0.1.0-ci1",
+      "build": "unknown"
+    },
+    "family_src_sha256_16": "5cf70b1c426e5cd3",
+    "family_src_bytes": 22918,
+    "family_rows_in_built_source": 17,
+    "dist_bundle_sha256_16": {
+      "index-DXnH79zw.js": "da1c469d83e11d24"
+    },
+    "glb_sha256_16": {
+      "signpost_4way.glb": "4f5d9c46ded72f08",
+      "signpost_single.glb": "3a45b8e2a0940c8a",
+      "stone_boundary_wall.glb": "4cc25c5551848f4a",
+      "field_fence.glb": "329a88d07cbd3616",
+      "wolf_den_rocks.glb": "bdafa26935b70a24"
+    },
+    "glb_bytes": {
+      "signpost_4way.glb": 20884,
+      "signpost_single.glb": 16096,
+      "stone_boundary_wall.glb": 31616,
+      "field_fence.glb": 19464,
+      "wolf_den_rocks.glb": 91224
+    },
+    "note": "vite __BUILD_SHA__ resolves from `git rev-parse` inside the sandbox, and .git is stripped from the uploaded tarball, so page build reads \"unknown\" unless BUILD_SHA was exported. The sha256_16 columns above identify the exact bytes of THIS worker's files as they sat in the sandbox that produced these pixels."
+  },
+  "duration_s_wall": 118.7,
+  "ok": true,
+  "family_rows_in_built_source": 17,
+  "placement": {
+    "road_pack_tier_full": {
+      "placed": 17,
+      "visible": 17,
+      "tris": 10400,
+      "draws": 82,
+      "minTiers": {
+        "low": 7,
+        "full": 10
+      }
+    },
+    "placed_rows_matched_by_position": 17,
+    "groups": [
+      {
+        "name": "landmarkPacks",
+        "children": 4,
+        "visible": true
+      },
+      {
+        "name": "landmark-abbey-yard",
+        "children": 9,
+        "visible": true
+      },
+      {
+        "name": "landmark-vineyards",
+        "children": 10,
+        "visible": true
+      },
+      {
+        "name": "landmark-mine",
+        "children": 12,
+        "visible": true
+      },
+      {
+        "name": "landmark-road",
+        "children": 17,
+        "visible": true
+      }
+    ],
+    "by_pack_default": {
+      "abbey-yard": {
+        "placed": 9,
+        "visible": 9,
+        "tris": 4628,
+        "draws": 41,
+        "minTiers": {
+          "minimal": 2,
+          "low": 3,
+          "full": 4
+        }
+      },
+      "vineyards": {
+        "placed": 10,
+        "visible": 10,
+        "tris": 12838,
+        "draws": 79,
+        "minTiers": {
+          "low": 6,
+          "full": 4
+        }
+      },
+      "mine": {
+        "placed": 12,
+        "visible": 12,
+        "tris": 13006,
+        "draws": 53,
+        "minTiers": {
+          "low": 7,
+          "full": 5
+        }
+      },
+      "road": {
+        "placed": 17,
+        "visible": 17,
+        "tris": 10400,
+        "draws": 82,
+        "minTiers": {
+          "low": 7,
+          "full": 10
+        }
+      }
+    },
+    "by_pack_with_noland": {},
+    "noland_flag_read_by_page": {
+      "noland": true,
+      "noforms": false,
+      "tier_param": "full",
+      "search": "?nosave=1&tier=full&noland=1&hour=13"
+    },
+    "noland_removed_the_road_pack": "YES - zero road objects under ?noland=1"
+  },
+  "grounding_audit": {
+    "audit_error": null,
+    "rows": [
+      {
+        "i": 0,
+        "url": "signpost_4way",
+        "x": 7.65,
+        "z": 34.75,
+        "rotY": 3.142,
+        "minTier": "low",
+        "ctxY": 0.141,
+        "placedY": 0.141,
+        "delta": 0,
+        "footprintRelief": 0.121,
+        "placed": true,
+        "visible": true,
+        "tris": 308,
+        "draws": 7,
+        "expectedVisible": true
+      },
+      {
+        "i": 1,
+        "url": "signpost_single",
+        "x": -31.65,
+        "z": 23.85,
+        "rotY": -1.09,
+        "minTier": "low",
+        "ctxY": -0.196,
+        "placedY": -0.196,
+        "delta": 0,
+        "footprintRelief": 0.057,
+        "placed": true,
+        "visible": true,
+        "tris": 220,
+        "draws": 6,
+        "expectedVisible": true
+      },
+      {
+        "i": 2,
+        "url": "signpost_single",
+        "x": 8.35,
+        "z": -57.35,
+        "rotY": 3.142,
+        "minTier": "low",
+        "ctxY": -0.363,
+        "placedY": -0.363,
+        "delta": 0,
+        "footprintRelief": 0.006,
+        "placed": true,
+        "visible": true,
+        "tris": 220,
+        "draws": 6,
+        "expectedVisible": true
+      },
+      {
+        "i": 3,
+        "url": "signpost_single",
+        "x": 21.8,
+        "z": -4.35,
+        "rotY": -0.87,
+        "minTier": "low",
+        "ctxY": 0.189,
+        "placedY": 0.189,
+        "delta": 0,
+        "footprintRelief": 0.02,
+        "placed": true,
+        "visible": true,
+        "tris": 220,
+        "draws": 6,
+        "expectedVisible": true
+      },
+      {
+        "i": 4,
+        "url": "stone_boundary_wall",
+        "x": -64.5,
+        "z": 33,
+        "rotY": 0.28,
+        "minTier": "low",
+        "ctxY": -0.513,
+        "placedY": -0.513,
+        "delta": 0,
+        "footprintRelief": 0.058,
+        "placed": true,
+        "visible": true,
+        "tris": 560,
+        "draws": 5,
+        "expectedVisible": true
+      },
+      {
+        "i": 5,
+        "url": "stone_boundary_wall",
+        "x": -68.95,
+        "z": 32.6,
+        "rotY": 0.28,
+        "minTier": "full",
+        "ctxY": -0.465,
+        "placedY": -0.465,
+        "delta": 0,
+        "footprintRelief": 0.045,
+        "placed": true,
+        "visible": true,
+        "tris": 560,
+        "draws": 5,
+        "expectedVisible": true
+      },
+      {
+        "i": 6,
+        "url": "stone_boundary_wall",
+        "x": -73.05,
+        "z": 33.7,
+        "rotY": 0.28,
+        "minTier": "full",
+        "ctxY": -0.429,
+        "placedY": -0.429,
+        "delta": 0,
+        "footprintRelief": 0.033,
+        "placed": true,
+        "visible": true,
+        "tris": 560,
+        "draws": 5,
+        "expectedVisible": true
+      },
+      {
+        "i": 7,
+        "url": "stone_boundary_wall",
+        "x": -77.7,
+        "z": 32.8,
+        "rotY": 1.85,
+        "minTier": "full",
+        "ctxY": -0.393,
+        "placedY": -0.393,
+        "delta": 0,
+        "footprintRelief": 0.025,
+        "placed": true,
+        "visible": true,
+        "tris": 560,
+        "draws": 5,
+        "expectedVisible": true
+      },
+      {
+        "i": 8,
+        "url": "field_fence",
+        "x": -60,
+        "z": 45,
+        "rotY": 0.28,
+        "minTier": "low",
+        "ctxY": -0.332,
+        "placedY": -0.332,
+        "delta": 0,
+        "footprintRelief": 0.034,
+        "placed": true,
+        "visible": true,
+        "tris": 332,
+        "draws": 3,
+        "expectedVisible": true
+      },
+      {
+        "i": 9,
+        "url": "field_fence",
+        "x": -74,
+        "z": 48.75,
+        "rotY": 0.28,
+        "minTier": "low",
+        "ctxY": -0.319,
+        "placedY": -0.319,
+        "delta": 0,
+        "footprintRelief": 0.013,
+        "placed": true,
+        "visible": true,
+        "tris": 332,
+        "draws": 3,
+        "expectedVisible": true
+      },
+      {
+        "i": 10,
+        "url": "field_fence",
+        "x": -78.45,
+        "z": 47.85,
+        "rotY": 0.28,
+        "minTier": "full",
+        "ctxY": -0.301,
+        "placedY": -0.301,
+        "delta": 0,
+        "footprintRelief": 0.042,
+        "placed": true,
+        "visible": true,
+        "tris": 332,
+        "draws": 3,
+        "expectedVisible": true
+      },
+      {
+        "i": 11,
+        "url": "field_fence",
+        "x": -57.6,
+        "z": 47,
+        "rotY": 1.85,
+        "minTier": "full",
+        "ctxY": -0.294,
+        "placedY": -0.294,
+        "delta": 0,
+        "footprintRelief": 0.025,
+        "placed": true,
+        "visible": true,
+        "tris": 332,
+        "draws": 3,
+        "expectedVisible": true
+      },
+      {
+        "i": 12,
+        "url": "stone_boundary_wall",
+        "x": 70.19,
+        "z": 42.49,
+        "rotY": -0.278,
+        "minTier": "full",
+        "ctxY": -0.145,
+        "placedY": -0.145,
+        "delta": 0,
+        "footprintRelief": 0.101,
+        "placed": true,
+        "visible": true,
+        "tris": 560,
+        "draws": 5,
+        "expectedVisible": true
+      },
+      {
+        "i": 13,
+        "url": "field_fence",
+        "x": 85.15,
+        "z": 46.68,
+        "rotY": -0.278,
+        "minTier": "full",
+        "ctxY": -0.029,
+        "placedY": -0.029,
+        "delta": 0,
+        "footprintRelief": 0.038,
+        "placed": true,
+        "visible": true,
+        "tris": 332,
+        "draws": 3,
+        "expectedVisible": true
+      },
+      {
+        "i": 14,
+        "url": "field_fence",
+        "x": 104.23,
+        "z": 42.85,
+        "rotY": -0.278,
+        "minTier": "full",
+        "ctxY": -0.205,
+        "placedY": -0.205,
+        "delta": 0,
+        "footprintRelief": 0.067,
+        "placed": true,
+        "visible": true,
+        "tris": 332,
+        "draws": 3,
+        "expectedVisible": true
+      },
+      {
+        "i": 15,
+        "url": "wolf_den_rocks",
+        "x": -44,
+        "z": -55,
+        "rotY": 1.571,
+        "minTier": "full",
+        "ctxY": -0.282,
+        "placedY": -0.282,
+        "delta": 0,
+        "footprintRelief": 0.033,
+        "placed": true,
+        "visible": true,
+        "tris": 2320,
+        "draws": 7,
+        "expectedVisible": true
+      },
+      {
+        "i": 16,
+        "url": "wolf_den_rocks",
+        "x": 22,
+        "z": -42,
+        "rotY": 1.571,
+        "minTier": "full",
+        "ctxY": -0.387,
+        "placedY": -0.387,
+        "delta": 0,
+        "footprintRelief": 0.078,
+        "placed": true,
+        "visible": true,
+        "tris": 2320,
+        "draws": 7,
+        "expectedVisible": true
+      }
+    ],
+    "placed": 17,
+    "worst_y_delta_vs_ctxY_m": 0,
+    "worst_footprint_relief_m": 0.121,
+    "floaters_over_2cm": [],
+    "invisible_at_full": [],
+    "rule": "placed obj.y must equal world.ctx.y(x,z) within 0.02 m; footprintRelief is the live relief the single-point grounding has to survive"
+  },
+  "tier_policy": {
+    "rows_total": 17,
+    "rows_by_minTier": {
+      "low": 7,
+      "full": 10
+    },
+    "any_minimal_rows": false,
+    "expected_at_full": 17,
+    "placed_at_full": 17,
+    "expected_at_low": 7,
+    "placed_at_low": 7,
+    "visible_at_low": 7,
+    "tier_locked": "low"
+  },
+  "time_of_day": {
+    "posed_hour": 13,
+    "rule": "the sky is a POSED state (default dawn); absolute \"grey/greener\" claims are forbidden, so both halves of every pair below were shot at this hour and greyness is only quoted as an A/B delta",
+    "url_param_sent": "hour=13",
+    "pass_landmarks": {
+      "seam": "gm.setTimeOfDay",
+      "called": 13,
+      "returned": 13,
+      "page_timeOfDay": 13
+    },
+    "pass_noland": {
+      "seam": "gm.setTimeOfDay",
+      "called": 13,
+      "returned": 13,
+      "page_timeOfDay": 13
+    },
+    "pass_tier_low": {
+      "seam": "gm.setTimeOfDay",
+      "called": 13,
+      "returned": 13,
+      "page_timeOfDay": 13
+    }
+  },
+  "before_after": {
+    "vineyard_fence_row14": {
+      "noland": "road_vineyard_fence_row14_noland.png",
+      "landmarks": "road_vineyard_fence_row14_landmarks.png",
+      "rmse": 0.062138,
+      "std_noland": 0.116859,
+      "std_landmarks": 0.117743,
+      "mean_noland": 0.269744,
+      "mean_landmarks": 0.264972
+    },
+    "crossroads_signpost": {
+      "noland": "road_crossroads_signpost_noland.png",
+      "landmarks": "road_crossroads_signpost_landmarks.png",
+      "rmse": 0.039323,
+      "std_noland": 0.139723,
+      "std_landmarks": 0.13958,
+      "mean_noland": 0.327336,
+      "mean_landmarks": 0.327321
+    },
+    "farm_west": {
+      "noland": "road_farm_west_noland.png",
+      "landmarks": "road_farm_west_landmarks.png",
+      "rmse": 0.02275,
+      "std_noland": 0.11839,
+      "std_landmarks": 0.118884,
+      "mean_noland": 0.302991,
+      "mean_landmarks": 0.302929
+    }
+  },
+  "fps_tier_low_abbey_gate": {
+    "pose": [
+      0,
+      22
+    ],
+    "aim": [
+      0,
+      6
+    ],
+    "seconds": 15,
+    "wall_ms": 15098,
+    "counted_frames": 30,
+    "fps_measured": 2,
+    "gate_fps_min": 10,
+    "pass": false,
+    "from_deltas": {
+      "frames_sampled": 29,
+      "mean_ms": 493,
+      "fps_from_mean": 2,
+      "p50_ms": 500,
+      "p95_ms": 517,
+      "worst_ms": 567,
+      "over_250ms": 29,
+      "pct_frames_over_250ms": 100
+    },
+    "tier_at_boot": {
+      "tier": "low",
+      "fps": 60,
+      "lowFx": true
+    },
+    "road_pack_here": {
+      "placed": 7,
+      "visible": 7,
+      "tris": 2192,
+      "draws": 36,
+      "minTiers": {
+        "low": 7
+      }
+    },
+    "note": "counted rAF frames over a wall-clock window, in-sandbox SwiftShader (the pessimistic clock)"
+  },
+  "fps_baseline_noland": {
+    "pose": [
+      0,
+      22
+    ],
+    "aim": [
+      0,
+      6
+    ],
+    "seconds": 15,
+    "wall_ms": 15107,
+    "counted_frames": 31,
+    "fps_measured": 2.1,
+    "road_pack_here": null,
+    "from_deltas": {
+      "frames_sampled": 30,
+      "mean_ms": 481,
+      "fps_from_mean": 2.1,
+      "p50_ms": 483,
+      "p95_ms": 517,
+      "worst_ms": 583,
+      "over_250ms": 30,
+      "pct_frames_over_250ms": 100
+    },
+    "cost_of_the_road_pack_fps": -0.07,
+    "cost_of_the_road_pack_pct": -3.2,
+    "verdict": "gate NOT measurable in-sandbox: the SwiftShader baseline itself is 2.1 fps at this pose, below the 10 fps bar, before any road prop exists"
+  },
+  "gameplay_smoke": {
+    "mode": "not-spawned-in-sandbox",
+    "reason": "run_playtest.py scenario step is capped at 240 s; gameplay_smoke.cjs exceeds that under SwiftShader",
+    "recorded_elsewhere": "playtests/round3/world-landmarks-forma/road/gameplay_smoke_local.json (host run, load-stamped)",
+    "url_it_would_use": "http://127.0.0.1:4173/?nosave=1&tier=low&hour=13",
+    "exit": null
+  },
+  "canvas": {
+    "canvas_px": "1280x720",
+    "css_px": "1280x720",
+    "id": "game"
+  },
+  "phase": "play",
+  "clock_legend": {
+    "wall": "Date.now ms",
+    "frames": "counted rAF frames"
+  },
+  "errors_from_game_before_qa": [],
+  "errors_all": []
+}

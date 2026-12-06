@@ -1,0 +1,331 @@
+{
+  "scenario": "loot_sweep",
+  "v": 3.2,
+  "centre": true,
+  "floaters": {
+    "seen_swing_max": 0,
+    "seen_player_hit_max": 0,
+    "swing_samples": 0,
+    "hit_samples": 0,
+    "pool_children": null,
+    "idle_class": null,
+    "floaters_unreadable": false,
+    "probe": {
+      "skipped": "CENTRE mode — router instrument only"
+    },
+    "b12_note": "floaters layer exercised; see maxima + samples"
+  },
+  "centre_probe": {
+    "reading": "CONFIRMED (B38 root cause, deterministic): at 4.5 m the game's router answers the corpse pixel with {type:\"self\"} and the real click goes SILENT — the hero's own torso sphere is first in Combat.pick()",
+    "result": {
+      "corpse_id": "kobold_vermin_1",
+      "rows": [
+        {
+          "stand_off_m": 2.9,
+          "corpse": {
+            "id": "kobold_vermin_1",
+            "drops": 0,
+            "copper": 5
+          },
+          "settled": true,
+          "corpse_px": [
+            640,
+            396.5
+          ],
+          "in_bounds": true,
+          "router_at_corpse_px": {
+            "at": [
+              640,
+              397
+            ],
+            "nx": 0,
+            "ny": -0.1014,
+            "hit": {
+              "type": "corpse",
+              "id": "kobold_vermin_1",
+              "dist": 2.8975924828967496
+            }
+          },
+          "router_at_centre_px": {
+            "at": [
+              640,
+              360
+            ],
+            "nx": 0,
+            "ny": 0,
+            "hit": {
+              "type": "corpse",
+              "id": "kobold_vermin_1",
+              "dist": 2.8975924828967496
+            }
+          },
+          "click_result": "OPENED",
+          "click_chat_tail": [
+            "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: in",
+            "A Threat Within — speak with Deputy Willem at the gate."
+          ],
+          "chain_trace": [
+            {
+              "link": "handleClicks",
+              "queued_clicks": 1
+            },
+            {
+              "link": "openLoot",
+              "mob": "kobold_vermin_1"
+            },
+            {
+              "link": "window-class",
+              "cls": "panel loot-window"
+            }
+          ]
+        },
+        {
+          "stand_off_m": 4.5,
+          "corpse": {
+            "id": "kobold_vermin_1",
+            "drops": 0,
+            "copper": 5
+          },
+          "settled": true,
+          "corpse_px": [
+            640,
+            370.1
+          ],
+          "in_bounds": true,
+          "router_at_corpse_px": {
+            "at": [
+              640,
+              370
+            ],
+            "nx": 0,
+            "ny": -0.0281,
+            "hit": {
+              "type": "self",
+              "id": "player",
+              "dist": 0
+            }
+          },
+          "router_at_centre_px": {
+            "at": [
+              640,
+              360
+            ],
+            "nx": 0,
+            "ny": 0,
+            "hit": {
+              "type": "self",
+              "id": "player",
+              "dist": 0
+            }
+          },
+          "click_result": "SILENT",
+          "click_chat_tail": [
+            "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: in",
+            "A Threat Within — speak with Deputy Willem at the gate."
+          ],
+          "chain_trace": [
+            {
+              "link": "handleClicks",
+              "queued_clicks": 1
+            }
+          ]
+        },
+        {
+          "stand_off_m": 2.9,
+          "corpse": {
+            "id": "kobold_vermin_1",
+            "drops": 0,
+            "copper": 5
+          },
+          "settled": true,
+          "corpse_px": [
+            640,
+            396
+          ],
+          "in_bounds": true,
+          "router_at_corpse_px": {
+            "at": [
+              640,
+              396
+            ],
+            "nx": 0,
+            "ny": -0.1,
+            "hit": {
+              "type": "corpse",
+              "id": "kobold_vermin_1",
+              "dist": 2.8975924828967496
+            }
+          },
+          "router_at_centre_px": {
+            "at": [
+              640,
+              360
+            ],
+            "nx": 0,
+            "ny": 0,
+            "hit": {
+              "type": "corpse",
+              "id": "kobold_vermin_1",
+              "dist": 2.8975924828967496
+            }
+          },
+          "click_result": "EMPTY-MESSAGE",
+          "click_chat_tail": [
+            "A Threat Within — speak with Deputy Willem at the gate.",
+            "The corpse of Kobold Vermin is empty."
+          ],
+          "chain_trace": [
+            {
+              "link": "handleClicks",
+              "queued_clicks": 1
+            },
+            {
+              "link": "openLoot",
+              "mob": "kobold_vermin_1"
+            }
+          ]
+        },
+        {
+          "stand_off_m": 10,
+          "corpse": {
+            "id": "kobold_vermin_1",
+            "drops": 0,
+            "copper": 5
+          },
+          "settled": true,
+          "corpse_px": [
+            640,
+            314.6
+          ],
+          "in_bounds": true,
+          "router_at_corpse_px": {
+            "at": [
+              640,
+              315
+            ],
+            "nx": 0,
+            "ny": 0.1261,
+            "hit": null
+          },
+          "router_at_centre_px": {
+            "at": [
+              640,
+              360
+            ],
+            "nx": 0,
+            "ny": 0,
+            "hit": {
+              "type": "self",
+              "id": "player",
+              "dist": 0
+            }
+          },
+          "click_result": "EMPTY-MESSAGE",
+          "click_chat_tail": [
+            "A Threat Within — speak with Deputy Willem at the gate.",
+            "The corpse of Kobold Vermin is empty."
+          ],
+          "chain_trace": [
+            {
+              "link": "handleClicks",
+              "queued_clicks": 1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ok": true,
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "text_off": false,
+  "branch_short": "fixlootctr",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-BpedPAUA.js"
+    ],
+    "own_dist_bundle": [
+      "index-BpedPAUA.js"
+    ],
+    "served_matches_own_dist": "VERIFIED"
+  },
+  "trace_installed": {
+    "loot": true,
+    "clicks": true,
+    "dom": true
+  },
+  "combat_state": {
+    "at_spawn": {
+      "autoAttack": true,
+      "fighting": false,
+      "gcd": 0,
+      "charges": 2,
+      "rage": 0,
+      "damageDealt": 0,
+      "damageTaken": 0
+    },
+    "after_first_damage": null
+  },
+  "gates": {
+    "four_poses_measured": true,
+    "page_errors_zero": true
+  },
+  "clock_legend": {
+    "wall": "Date.now s",
+    "frames": "counted rAF frames",
+    "click": "viewport px at the settled projection"
+  },
+  "camp": [
+    -14,
+    -72
+  ],
+  "target_n": 15,
+  "loot_tally": {
+    "n": 0,
+    "opens": 0,
+    "empties": 0,
+    "silents": 0,
+    "invalid_pose_or_settle": 0,
+    "gate": "opens + empties == 15 (a SILENT click is the B38 defect)",
+    "kill_methods": {
+      "real_combat": 0,
+      "gm_killAll": 0
+    },
+    "kills_recorded": 0,
+    "pool_exhausted": false,
+    "e_rescued_silents": 0,
+    "gm_sethp_rescues": 0
+  },
+  "silents_detail": [],
+  "attempts": [],
+  "invalid_attempts": [],
+  "kills": [],
+  "debug_assist": [
+    "centre mode: gm.killAll(\"kobold_vermin\") -> 10 to produce the corpse (this row is the router instrument, not the kill)"
+  ],
+  "stats_end": {
+    "kills": 10,
+    "crits": 0,
+    "damageDealt": 0,
+    "damageTaken": 0,
+    "questsDone": 0,
+    "mobsAlive": 31
+  },
+  "player_end": {
+    "level": 1,
+    "xp": 350,
+    "hp": 100
+  },
+  "bag_end": 0,
+  "context_still": {
+    "file": "loot_context_fixlootctr.jpg",
+    "pixels": {
+      "std": 0.151451,
+      "min": 0,
+      "max": 0.999435,
+      "mean": 0.361604
+    }
+  },
+  "errors": [],
+  "duration_s": 20.7
+}

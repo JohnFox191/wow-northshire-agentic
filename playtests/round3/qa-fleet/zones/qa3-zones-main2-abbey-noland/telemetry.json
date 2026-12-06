@@ -1,0 +1,147 @@
+{
+  "scenario": "zone_walk_sweep",
+  "v": 2,
+  "gates": {
+    "all_waypoints_reached": true,
+    "every_zone_has_both_stills": true,
+    "page_errors_zero": true
+  },
+  "ok": true,
+  "url": "http://127.0.0.1:4173/?nosave=1&noland=1",
+  "noland": true,
+  "branch_short": "main2noland",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-BDOB9wiO.js"
+    ],
+    "own_dist_bundle": [
+      "index-BDOB9wiO.js"
+    ],
+    "served_matches_own_dist": "VERIFIED"
+  },
+  "zones": [
+    {
+      "zone": "abbey_yard",
+      "note": "gate board of fix-camera-collision-ui is on this sight line (arrive still)",
+      "approach": [
+        -1,
+        44
+      ],
+      "waypoints": [
+        {
+          "outcome": "reached",
+          "stopped_at": [
+            -0.06,
+            28.95
+          ],
+          "metres_travelled": 15.08,
+          "metres_to_target": 0,
+          "observed_mps": 3.01,
+          "wall_s": 5,
+          "anim_at_end": "idle",
+          "polls": 7,
+          "target": [
+            0,
+            28
+          ]
+        },
+        {
+          "outcome": "reached",
+          "stopped_at": [
+            0,
+            20.11
+          ],
+          "metres_travelled": 8.84,
+          "metres_to_target": 0,
+          "observed_mps": 2.33,
+          "wall_s": 3.8,
+          "anim_at_end": "idle",
+          "polls": 5,
+          "target": [
+            0,
+            20
+          ]
+        },
+        {
+          "outcome": "reached",
+          "stopped_at": [
+            0,
+            12.31
+          ],
+          "metres_travelled": 7.8,
+          "metres_to_target": 0,
+          "observed_mps": 2.1,
+          "wall_s": 3.7,
+          "anim_at_end": "idle",
+          "polls": 5,
+          "target": [
+            0,
+            12
+          ]
+        }
+      ],
+      "debug_assist": "teleport to road-head approach [-1,44] + aimAt (disclosed; every metre after it is real KeyW)",
+      "arrive_still": {
+        "file": "abbey_yard_main2noland.arrive.jpg",
+        "pixels": {
+          "std": 0.171123,
+          "mean": 0.253014,
+          "min": 0,
+          "max": 1,
+          "spread": 1
+        }
+      },
+      "arrive_player": {
+        "x": -1,
+        "z": 44,
+        "anim": "idle",
+        "level": 1,
+        "hp": 100
+      },
+      "all_waypoints_reached": true,
+      "reached_on_foot": 3,
+      "onfoot_still": {
+        "file": "abbey_yard_main2noland.jpg",
+        "pixels": {
+          "std": 0.128098,
+          "mean": 0.289342,
+          "min": 0,
+          "max": 1,
+          "spread": 1
+        }
+      },
+      "end_player": {
+        "x": 0,
+        "z": 12.31,
+        "anim": "idle",
+        "level": 1,
+        "hp": 100
+      }
+    }
+  ],
+  "chat_channels": {
+    "tab_labels": [
+      "All",
+      "General",
+      "Combat",
+      "Loot",
+      "Info ·1"
+    ],
+    "line_class_counts": {
+      "system": 2,
+      "quest": 1
+    },
+    "last_info_lines": []
+  },
+  "player_end": {
+    "x": 0,
+    "z": 12.31,
+    "level": 1
+  },
+  "quests_end": [
+    "a_threat_within:available"
+  ],
+  "errors": [],
+  "duration_s": 25.7
+}

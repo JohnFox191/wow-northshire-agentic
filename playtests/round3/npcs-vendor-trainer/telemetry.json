@@ -1,0 +1,1251 @@
+{
+  "scenario": "npcs-vendor-trainer",
+  "ok": true,
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "wall_s": 243.8,
+  "shots": 18,
+  "provenance": {
+    "mode": "daytona",
+    "served_bundle": [
+      "index-CiH1e_5k.js"
+    ],
+    "own_dist_bundle": [
+      "index-CiH1e_5k.js"
+    ],
+    "src_stamp": null,
+    "match": "VERIFIED"
+  },
+  "lore_content_console": [
+    "[lore-content] chains=milly-echo,vendor-trainer,wolves-defias quests=13 spawns=14 items=35 npcs=28"
+  ],
+  "boot_errors": [],
+  "error_count": 0,
+  "simple_letter": {
+    "registered_at_L3": true,
+    "accepted": "active",
+    "turned_in": "done"
+  },
+  "bandage_heal": {
+    "untrained": 56,
+    "trained": 68,
+    "before": {
+      "hp_before": 40,
+      "hp_after": 96,
+      "max": 144,
+      "charges_before": 2,
+      "charges_after": 1,
+      "healed": 56
+    },
+    "after": {
+      "hp_before": 40,
+      "hp_after": 108,
+      "max": 144,
+      "charges_before": 1,
+      "charges_after": 0,
+      "healed": 68
+    }
+  },
+  "rend_tick": {
+    "untrained": 3,
+    "trained": 5
+  },
+  "chatter": {
+    "who": "Godric Rothgar",
+    "line": "Small shields, tarnished chain, whatever steel I have left. Buy it before the militia conscripts my whole stock.",
+    "entry": "Godric Rothgar says: “Small shields, tarnished chain, whatever steel I have left. Buy it before the militia conscripts my whole stock.”"
+  },
+  "patrols": {
+    "guard_vendors": {
+      "waypoints": [
+        [
+          -12,
+          3
+        ],
+        [
+          -12,
+          14
+        ],
+        [
+          -15.5,
+          14
+        ],
+        [
+          -15.5,
+          3
+        ]
+      ],
+      "samples": 14,
+      "moved_m": 7.37,
+      "max_step_m": 3.1,
+      "unwalkable_samples": 0,
+      "path_head": [
+        "-12.2,7",
+        "-12.1,9.9",
+        "-12,12.9",
+        "-13.9,13.8"
+      ],
+      "path_tail": [
+        "-12.1,10.8",
+        "-12,13.7",
+        "-14.8,13.9"
+      ]
+    },
+    "guard_road": {
+      "waypoints": [
+        [
+          1,
+          34
+        ],
+        [
+          -1,
+          50
+        ],
+        [
+          3,
+          64
+        ],
+        [
+          6,
+          50
+        ]
+      ],
+      "samples": 14,
+      "moved_m": 21.51,
+      "max_step_m": 3.22,
+      "unwalkable_samples": 0,
+      "path_head": [
+        "3.4,41.9",
+        "2.6,39.2",
+        "1.7,36.3",
+        "1,34.8"
+      ],
+      "path_tail": [
+        "1.3,57.8",
+        "2,60.5",
+        "2.8,63.4"
+      ]
+    },
+    "guard_east": {
+      "waypoints": [
+        [
+          12,
+          9
+        ],
+        [
+          24,
+          5
+        ],
+        [
+          34,
+          1
+        ]
+      ],
+      "samples": 14,
+      "moved_m": 0,
+      "max_step_m": 0,
+      "unwalkable_samples": 0,
+      "path_head": [
+        "20.1,6.3",
+        "20.1,6.3",
+        "20.1,6.3",
+        "20.1,6.3"
+      ],
+      "path_tail": [
+        "20.1,6.3",
+        "20.1,6.3",
+        "20.1,6.3"
+      ]
+    }
+  },
+  "video": {
+    "ok": true,
+    "capture_frames": 207,
+    "capture_wall_s": 114.5,
+    "capture_fps": 2,
+    "dropped": 0,
+    "file": "playtest.mp4",
+    "bytes": 2313738,
+    "crf": 28,
+    "fps": 2,
+    "duration_s": 103.5,
+    "dimensions": "1280x720",
+    "container_rate": "2/1",
+    "encode_attempts": [
+      {
+        "crf": 28,
+        "bytes": 2313738
+      }
+    ]
+  },
+  "checks": [
+    {
+      "name": "boot_play_phase",
+      "ok": true,
+      "data": "play"
+    },
+    {
+      "name": "provenance_served_is_own_build",
+      "ok": true,
+      "data": {
+        "mode": "daytona",
+        "served_bundle": [
+          "index-CiH1e_5k.js"
+        ],
+        "own_dist_bundle": [
+          "index-CiH1e_5k.js"
+        ],
+        "src_stamp": null,
+        "match": "VERIFIED"
+      }
+    },
+    {
+      "name": "lore_chain_installed",
+      "ok": true,
+      "data": {
+        "lines": [
+          "[lore-content] chains=milly-echo,vendor-trainer,wolves-defias quests=13 spawns=14 items=35 npcs=28"
+        ]
+      }
+    },
+    {
+      "name": "setup_level_3",
+      "ok": true,
+      "data": {
+        "from_gm": 3,
+        "level": 3
+      }
+    },
+    {
+      "name": "questchain_accepts",
+      "ok": true,
+      "data": {
+        "a_threat_within": true,
+        "cleanup_accept": true
+      }
+    },
+    {
+      "name": "bandage_heal_before_training",
+      "ok": true,
+      "data": {
+        "hp_before": 40,
+        "hp_after": 96,
+        "max": 144,
+        "charges_before": 2,
+        "charges_after": 1,
+        "healed": 56
+      }
+    },
+    {
+      "name": "rend_tick_rank1_before_training",
+      "ok": true,
+      "data": {
+        "mob": "kobold_vermin_3",
+        "intended": "kobold_vermin_3",
+        "acquired_by": "click",
+        "acquired_at_dist": 0.7,
+        "attempts": [],
+        "mob_hp_at_start": 16,
+        "hp_at_first_sample": 62,
+        "targeted": true,
+        "auto_attack_before": true,
+        "auto_attack_off": true,
+        "rage_before_cast": 10,
+        "trace": [
+          {
+            "i": 0,
+            "hp": 62,
+            "state": "kobold_vermin",
+            "dist": 3.3
+          },
+          {
+            "i": 1,
+            "hp": 62,
+            "state": "kobold_vermin",
+            "dist": 1.8
+          },
+          {
+            "i": 2,
+            "hp": 62,
+            "state": "kobold_vermin",
+            "dist": 1.8
+          },
+          {
+            "i": 3,
+            "hp": 59,
+            "state": "kobold_vermin",
+            "dist": 1.8
+          },
+          {
+            "i": 4,
+            "hp": 59,
+            "state": "kobold_vermin",
+            "dist": 1.8
+          },
+          {
+            "i": 5,
+            "hp": 56,
+            "state": "kobold_vermin",
+            "dist": 1.8
+          },
+          {
+            "i": 6,
+            "hp": 53,
+            "state": "kobold_vermin",
+            "dist": 1.8
+          },
+          {
+            "i": 7,
+            "hp": 53,
+            "state": "kobold_vermin",
+            "dist": 1.8
+          },
+          {
+            "i": 8,
+            "hp": 50,
+            "state": "kobold_vermin",
+            "dist": 1.8
+          },
+          {
+            "i": 9,
+            "hp": 50,
+            "state": "kobold_vermin",
+            "dist": 1.8
+          },
+          {
+            "i": 10,
+            "hp": 50,
+            "state": "kobold_vermin",
+            "dist": 1.8
+          },
+          {
+            "i": 11,
+            "hp": 50,
+            "state": "kobold_vermin",
+            "dist": 1.8
+          },
+          {
+            "i": 12,
+            "hp": 50,
+            "state": "kobold_vermin",
+            "dist": 1.8
+          },
+          {
+            "i": 13,
+            "hp": 50,
+            "state": "kobold_vermin",
+            "dist": 1.8
+          }
+        ],
+        "damage_drops": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "tick_mode": 3,
+        "tick_counts": {
+          "3": 4
+        }
+      }
+    },
+    {
+      "name": "kobold_cleanup_turnin_unlocks_the_letter",
+      "ok": true,
+      "data": {
+        "kobolds_killed": 10,
+        "turnin": true
+      }
+    },
+    {
+      "name": "simple_letter_registered_available",
+      "ok": true,
+      "data": {
+        "row": {
+          "internal": "simple_letter",
+          "status": "available",
+          "objectives": [
+            "See Llane Beshere about the letter"
+          ]
+        },
+        "note": "src/content/vendorTrainer.ts: id 3100, L3, 130 XP, giver mcbride, turnIn llane, counter interact:llane"
+      }
+    },
+    {
+      "name": "danil_window_opens_on_real_click",
+      "ok": true,
+      "data": {
+        "ok": true,
+        "at": [
+          477,
+          314
+        ],
+        "attempt": 0,
+        "world": {
+          "x": 477,
+          "y": 314,
+          "inFront": true
+        },
+        "opened": "trade",
+        "title": "Merchant"
+      }
+    },
+    {
+      "name": "window_reads_alone_without_the_dialogue",
+      "ok": true,
+      "data": {
+        "dialogueClosed": true,
+        "tradeOpen": true
+      }
+    },
+    {
+      "name": "buy_rows_canon_stock",
+      "ok": true,
+      "data": {
+        "count": 7,
+        "rows": [
+          "Tough Hunk of Bread The abbey loaf, cut thick. Keeps for a season and settles a soldier's stomach. 25 Copper",
+          "Refreshing Spring Water Drawn cold from the Northshire well. Quenches a soldier's thirst and leaves you Well Fed. 25 Copper",
+          "Small Throwing Knife Balanced, cheap, and good for one throw before you are out of breath. 16 Copper",
+          "Crude Throwing Axe A woodcutter's axe whetted to a throwing edge. Crude, as labelled. 16 Copper",
+          "Rough Arrow Fletched by the abbey's own hand. For the bow you have not bought yet. 10 Copper",
+          "Light Shot Lead shot for a slinger's gun. Danil keeps it for the hunters who pass through. 10 Copper",
+          "Small Brown Pouch Brother Danil's dearest item and the one nobody in Northshire can wear. Sturdy leather. 5 Silver"
+        ]
+      }
+    },
+    {
+      "name": "purse_agrees_with_hud_at_open",
+      "ok": true,
+      "data": {
+        "window": "5 Silver",
+        "hud": "5 Silver"
+      }
+    },
+    {
+      "name": "clicked:buy_bread_1",
+      "ok": true,
+      "data": "#trade-window [data-trade=\"buy\"][data-item=\"tough_hunk_of_bread\"]"
+    },
+    {
+      "name": "clicked:buy_bread_2",
+      "ok": true,
+      "data": "#trade-window [data-trade=\"buy\"][data-item=\"tough_hunk_of_bread\"]"
+    },
+    {
+      "name": "buy_deletes_exactly_25c_twice",
+      "ok": true,
+      "data": {
+        "purse": [
+          500,
+          475,
+          450
+        ]
+      }
+    },
+    {
+      "name": "bag_gained_two_breads",
+      "ok": true,
+      "data": {
+        "before": [],
+        "after": [
+          "tough_hunk_of_breadx2"
+        ]
+      }
+    },
+    {
+      "name": "purse_line_and_hud_follow_the_buy",
+      "ok": true,
+      "data": {
+        "window": "4 Silver, 50 Copper",
+        "hud": "4 Silver, 50 Copper",
+        "hudBag": [
+          "Tough Hunk of Bread"
+        ]
+      }
+    },
+    {
+      "name": "clicked:buy_water_1",
+      "ok": true,
+      "data": "#trade-window [data-trade=\"buy\"][data-item=\"refreshing_spring_water\"]"
+    },
+    {
+      "name": "purse_genuinely_short_of_the_pouch",
+      "ok": true,
+      "data": {
+        "purse": 425,
+        "price": 500
+      }
+    },
+    {
+      "name": "unaffordable_row_marked_poor",
+      "ok": true,
+      "data": {
+        "row": "trade-row clickable poor",
+        "text": "Small Brown Pouch Brother Danil's dearest item and the one nobody in Northshire can wear. Sturdy leather. 5 Silver"
+      }
+    },
+    {
+      "name": "clicked:buy_pouch_unaffordable",
+      "ok": true,
+      "data": "#trade-window [data-trade=\"buy\"][data-item=\"small_brown_pouch\"]"
+    },
+    {
+      "name": "unaffordable_buy_refuses_with_a_line",
+      "ok": true,
+      "data": {
+        "tail": "e in the cellar... kobolds in the walls, they were. I only remember the candles.” You receive loot: Refreshing Spring Water. You don't have enough money for Small Brown Pouch. Say:"
+      }
+    },
+    {
+      "name": "shift_click_bulk_buys_ten_at_once",
+      "ok": true,
+      "data": {
+        "purse": [
+          425,
+          325
+        ],
+        "before": [
+          "tough_hunk_of_breadx2",
+          "refreshing_spring_waterx1"
+        ],
+        "after": [
+          "tough_hunk_of_breadx2",
+          "refreshing_spring_waterx1",
+          "rough_arrowx10"
+        ],
+        "unit": 10
+      }
+    },
+    {
+      "name": "sell_lists_gray_junk_at_a_quarter",
+      "ok": true,
+      "data": {
+        "rows": [
+          "Tough Hunk of Bread ×2 The abbey loaf, cut thick. Keeps for a season and settles a soldier's stomach. 6 Copper ea",
+          "Refreshing Spring Water Drawn cold from the Northshire well. Quenches a soldier's thirst and leaves you Well Fed. 6 Copper",
+          "Rough Arrow ×10 Fletched by the abbey's own hand. For the bow you have not bought yet. 2 Copper ea",
+          "Candle-Singed Pelt ×3 Proof of kobold cleansing. 2 Copper ea",
+          "Small Wooden Hammer ×2 A kobold tool. Still has some use. 7 Copper ea"
+        ]
+      }
+    },
+    {
+      "name": "quest_pack_listed_not_sellable",
+      "ok": true,
+      "data": {
+        "rows": [
+          "Tough Wolf Meat Not for sale — the Abbey asked for this one. —"
+        ]
+      }
+    },
+    {
+      "name": "clicked:sell_scalp",
+      "ok": true,
+      "data": "#trade-window [data-trade=\"sell\"][data-item=\"kobold_scalp\"]"
+    },
+    {
+      "name": "sell_pays_a_quarter_of_value",
+      "ok": true,
+      "data": {
+        "before": 325,
+        "after": 327,
+        "note": "Candle-Singed Pelt value 8c → 2c"
+      }
+    },
+    {
+      "name": "clicked:sell_quest_item_refused",
+      "ok": true,
+      "data": "#trade-window [data-trade=\"quest-block\"][data-item=\"tough_wolf_meat\"]"
+    },
+    {
+      "name": "quest_item_sale_refused_with_a_line",
+      "ok": true,
+      "data": {
+        "tail": "h Wolf Meat belongs in your quest pack. Godric Rothgar says: “Small shields, tarnished chain, whatever steel I have left. Buy it before the militia conscripts my whole stock.” Say:"
+      }
+    },
+    {
+      "name": "clicked:sell_all_junk",
+      "ok": true,
+      "data": "#trade-window [data-trade=\"sell-all\"]"
+    },
+    {
+      "name": "sell_all_junk_credits_and_keeps_quest_item_provisions_and_stock",
+      "ok": true,
+      "data": {
+        "purse": [
+          327,
+          345
+        ],
+        "bag": [
+          "tough_hunk_of_breadx2",
+          "refreshing_spring_waterx1",
+          "rough_arrowx10",
+          "tough_wolf_meatx1"
+        ],
+        "expected_credit": "2 pelts (2c ea) + 2 hammers (7c ea) = 18c; food and the wagon stock stay"
+      }
+    },
+    {
+      "name": "tray_visible_and_labelled",
+      "ok": true,
+      "data": {
+        "label": "Provisions · Q",
+        "cells": [
+          "tough_hunk_of_bread",
+          "refreshing_spring_water"
+        ],
+        "rect": [
+          1032,
+          586,
+          236,
+          72
+        ]
+      }
+    },
+    {
+      "name": "hp_deliberately_low",
+      "ok": true,
+      "data": {
+        "hp": 30,
+        "max": 144
+      }
+    },
+    {
+      "name": "clicked:eat_bread_click",
+      "ok": true,
+      "data": "#provisions-tray [data-provision=\"tough_hunk_of_bread\"]"
+    },
+    {
+      "name": "eating_heals_instantly",
+      "ok": true,
+      "data": {
+        "set_to": 30,
+        "before_eat": 46,
+        "after_eat": 81
+      }
+    },
+    {
+      "name": "wellfed_pip_shows",
+      "ok": true,
+      "data": {
+        "pip": true,
+        "dur": "14",
+        "rect": [
+          1238,
+          584,
+          30,
+          30
+        ]
+      }
+    },
+    {
+      "name": "eating_consumes_one_from_the_stack",
+      "ok": true,
+      "data": {
+        "before": [
+          "tough_hunk_of_breadx2",
+          "refreshing_spring_waterx1",
+          "rough_arrowx10",
+          "tough_wolf_meatx1"
+        ],
+        "after": [
+          "tough_hunk_of_breadx1",
+          "refreshing_spring_waterx1",
+          "rough_arrowx10",
+          "tough_wolf_meatx1"
+        ]
+      }
+    },
+    {
+      "name": "wellfed_trickle_beats_plain_regen",
+      "ok": true,
+      "data": {
+        "regen_rate": 4.33,
+        "food_rate": 9,
+        "from": 81,
+        "to": 135,
+        "max": 144,
+        "sim_s": 6
+      }
+    },
+    {
+      "name": "keyq_eats_top_provision",
+      "ok": true,
+      "data": {
+        "before": 55,
+        "after": 85
+      }
+    },
+    {
+      "name": "tray_follows_the_stack_and_keeps_the_remaining_kind",
+      "ok": true,
+      "data": {
+        "bag": [
+          "refreshing_spring_waterx1",
+          "rough_arrowx10",
+          "tough_wolf_meatx1"
+        ],
+        "open": true,
+        "cells": [
+          "refreshing_spring_water"
+        ]
+      }
+    },
+    {
+      "name": "mcbride_dialogue_opens",
+      "ok": true,
+      "data": {
+        "ok": true,
+        "at": [
+          235,
+          334
+        ],
+        "attempt": 0,
+        "world": {
+          "x": 235,
+          "y": 334,
+          "inFront": true
+        },
+        "opened": "dialogue",
+        "title": "Merchant"
+      }
+    },
+    {
+      "name": "simple_letter_accepted_by_click",
+      "ok": true,
+      "data": {
+        "status": "active",
+        "tracker": "Quests Simple Letter ·See Llane Beshere about the letter"
+      }
+    },
+    {
+      "name": "llane_window_opens_on_real_click",
+      "ok": true,
+      "data": {
+        "ok": true,
+        "at": [
+          542,
+          309
+        ],
+        "attempt": 0,
+        "world": {
+          "x": 542,
+          "y": 309,
+          "inFront": true
+        },
+        "opened": "trade",
+        "title": "Training"
+      }
+    },
+    {
+      "name": "trainer_lists_a_ladder_with_known_ranks",
+      "ok": true,
+      "data": {
+        "count": 9,
+        "rows": [
+          "Rank 1 Bandage closes your wounds for 30 health, plus 6 per level. Known",
+          "Rank 2 Bandage 12 deeper than Rank 1. 1 Silver",
+          "Rank 3 Bandage 10 deeper again — 22 over Rank 1. Requires level 4 3 Silver",
+          "Rank 1 Rend bleeds for 3 damage a second, 5 seconds. Known",
+          "Rank 2 Rend bleeds 2 harder per second — 5 a second. 1 Silver, 50 Copper",
+          "Rank 3 Rend bleeds 2 harder per second again — 7 a second. Requires level 5 5 Silver",
+          "Rank 1 Heroic Strike adds 6 damage, plus 1 per level. Known",
+          "Rank 2 Heroic Strike 3 over Rank 1's bonus. Requires level 4 3 Silver, 50 Copper",
+          "Rank 3 Heroic Strike 3 more again — 6 over Rank 1. Requires level 5 6 Silver, 50 Copper"
+        ]
+      }
+    },
+    {
+      "name": "level_gate_visible_on_unreachable_rank",
+      "ok": true,
+      "data": {
+        "row": "Rank 2 Heroic Strike 3 over Rank 1's bonus. Requires level 4 3 Silver, 50 Copper",
+        "cls": "trade-row locked poor"
+      }
+    },
+    {
+      "name": "interact_llane_counter_fired",
+      "ok": true,
+      "data": {
+        "status": "completable"
+      }
+    },
+    {
+      "name": "clicked:train_rend_rank2",
+      "ok": true,
+      "data": "#trade-window [data-trade=\"train\"][data-ability=\"rend\"][data-rank=\"2\"]"
+    },
+    {
+      "name": "training_cost_spent_and_row_now_known",
+      "ok": true,
+      "data": {
+        "purse": [
+          345,
+          195
+        ],
+        "row": "Rank 2 Rend bleeds 2 harder per second — 5 a second. Known"
+      }
+    },
+    {
+      "name": "training_line_in_chat",
+      "ok": true,
+      "data": {
+        "tail": "ere says: “Ah, you got my letter, Northshire Volunteer... good.” See Llane Beshere about the letter completed. Simple Letter: ready for turn-in. You have learned Rend, Rank 2. Say:"
+      }
+    },
+    {
+      "name": "clicked:train_bandage_rank2",
+      "ok": true,
+      "data": "#trade-window [data-trade=\"train\"][data-ability=\"healing_aid\"][data-rank=\"2\"]"
+    },
+    {
+      "name": "bandage_rank2_bought_and_known",
+      "ok": true,
+      "data": {
+        "purse": [
+          195,
+          95
+        ],
+        "row": "Rank 2 Bandage 12 deeper than Rank 1. Known"
+      }
+    },
+    {
+      "name": "clicked:train_gate_refusal",
+      "ok": true,
+      "data": "#trade-window [data-trade=\"train\"][data-ability=\"rend\"][data-rank=\"3\"]"
+    },
+    {
+      "name": "too_low_rank_refuses_with_a_line",
+      "ok": true,
+      "data": {
+        "tail": "Llane Beshere about the letter completed. Simple Letter: ready for turn-in. You have learned Rend, Rank 2. You have learned Bandage, Rank 2. You must be level 5 to learn that. Say:"
+      }
+    },
+    {
+      "name": "dialogue_reopened_for_the_turnin",
+      "ok": true,
+      "data": {
+        "rects": {
+          "trade-window": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "trade-purse": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "provisions-tray": [
+            1097,
+            586,
+            171,
+            72
+          ],
+          "trade-pips": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bag-bar": [
+            922,
+            666,
+            348,
+            42
+          ],
+          "dialogue": [
+            360,
+            261,
+            560,
+            199
+          ]
+        }
+      }
+    },
+    {
+      "name": "clicked:pick_the_letter_row_for_turnin",
+      "ok": true,
+      "data": "#dialogue .dq.turnin"
+    },
+    {
+      "name": "turnin_row_was_offered",
+      "ok": true,
+      "data": {
+        "rows": 1,
+        "dlg": true
+      }
+    },
+    {
+      "name": "simple_letter_turned_in",
+      "ok": true,
+      "data": {
+        "status": "done"
+      }
+    },
+    {
+      "name": "playtest_video_under_10mb",
+      "ok": true,
+      "data": {
+        "ok": true,
+        "capture_frames": 207,
+        "capture_wall_s": 114.5,
+        "capture_fps": 2,
+        "dropped": 0,
+        "file": "playtest.mp4",
+        "bytes": 2313738,
+        "crf": 28,
+        "fps": 2,
+        "duration_s": 103.5,
+        "dimensions": "1280x720",
+        "container_rate": "2/1",
+        "encode_attempts": [
+          {
+            "crf": 28,
+            "bytes": 2313738
+          }
+        ]
+      }
+    },
+    {
+      "name": "npc_say_chatter_appears",
+      "ok": true,
+      "data": {
+        "who": "Godric Rothgar",
+        "line": "Small shields, tarnished chain, whatever steel I have left. Buy it before the militia conscripts my whole stock.",
+        "entry": "Godric Rothgar says: “Small shields, tarnished chain, whatever steel I have left. Buy it before the militia conscripts my whole stock.”"
+      }
+    },
+    {
+      "name": "three_new_patrol_loops_exist",
+      "ok": true,
+      "data": {
+        "guard_vendors": [
+          [
+            -12,
+            3
+          ],
+          [
+            -12,
+            14
+          ],
+          [
+            -15.5,
+            14
+          ],
+          [
+            -15.5,
+            3
+          ]
+        ],
+        "guard_road": [
+          [
+            1,
+            34
+          ],
+          [
+            -1,
+            50
+          ],
+          [
+            3,
+            64
+          ],
+          [
+            6,
+            50
+          ]
+        ],
+        "guard_east": [
+          [
+            12,
+            9
+          ],
+          [
+            24,
+            5
+          ],
+          [
+            34,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "patrols_walk_and_stay_on_walkable_ground",
+      "ok": true,
+      "data": {
+        "guard_vendors": {
+          "waypoints": [
+            [
+              -12,
+              3
+            ],
+            [
+              -12,
+              14
+            ],
+            [
+              -15.5,
+              14
+            ],
+            [
+              -15.5,
+              3
+            ]
+          ],
+          "samples": 14,
+          "moved_m": 7.37,
+          "max_step_m": 3.1,
+          "unwalkable_samples": 0,
+          "path_head": [
+            "-12.2,7",
+            "-12.1,9.9",
+            "-12,12.9",
+            "-13.9,13.8"
+          ],
+          "path_tail": [
+            "-12.1,10.8",
+            "-12,13.7",
+            "-14.8,13.9"
+          ]
+        },
+        "guard_road": {
+          "waypoints": [
+            [
+              1,
+              34
+            ],
+            [
+              -1,
+              50
+            ],
+            [
+              3,
+              64
+            ],
+            [
+              6,
+              50
+            ]
+          ],
+          "samples": 14,
+          "moved_m": 21.51,
+          "max_step_m": 3.22,
+          "unwalkable_samples": 0,
+          "path_head": [
+            "3.4,41.9",
+            "2.6,39.2",
+            "1.7,36.3",
+            "1,34.8"
+          ],
+          "path_tail": [
+            "1.3,57.8",
+            "2,60.5",
+            "2.8,63.4"
+          ]
+        },
+        "guard_east": {
+          "waypoints": [
+            [
+              12,
+              9
+            ],
+            [
+              24,
+              5
+            ],
+            [
+              34,
+              1
+            ]
+          ],
+          "samples": 14,
+          "moved_m": 0,
+          "max_step_m": 0,
+          "unwalkable_samples": 0,
+          "path_head": [
+            "20.1,6.3",
+            "20.1,6.3",
+            "20.1,6.3",
+            "20.1,6.3"
+          ],
+          "path_tail": [
+            "20.1,6.3",
+            "20.1,6.3",
+            "20.1,6.3"
+          ]
+        }
+      }
+    },
+    {
+      "name": "bandage_heal_after_rank2_training",
+      "ok": true,
+      "data": {
+        "hp_before": 40,
+        "hp_after": 108,
+        "max": 144,
+        "charges_before": 1,
+        "charges_after": 0,
+        "healed": 68
+      }
+    },
+    {
+      "name": "bandage_heal_grew_after_training",
+      "ok": true,
+      "data": {
+        "before": 56,
+        "after": 68,
+        "expected": "Combat.ts:697 30 + 6*level + bonus: 48 at L3 untrained, +12 more once Rank 2 of Bandage is bought"
+      }
+    },
+    {
+      "name": "rend_tick_rank2_after_training",
+      "ok": true,
+      "data": {
+        "mob": "kobold_vermin_6",
+        "intended": "kobold_vermin_6",
+        "acquired_by": "click",
+        "acquired_at_dist": 3,
+        "attempts": [],
+        "mob_hp_at_start": 22,
+        "hp_at_first_sample": 60,
+        "targeted": true,
+        "auto_attack_before": true,
+        "auto_attack_off": true,
+        "rage_before_cast": 10,
+        "trace": [
+          {
+            "i": 0,
+            "hp": 60,
+            "state": "kobold_vermin",
+            "dist": 5.3
+          },
+          {
+            "i": 1,
+            "hp": 60,
+            "state": "kobold_vermin",
+            "dist": 2.5
+          },
+          {
+            "i": 2,
+            "hp": 55,
+            "state": "kobold_vermin",
+            "dist": 2.1
+          },
+          {
+            "i": 3,
+            "hp": 55,
+            "state": "kobold_vermin",
+            "dist": 2.1
+          },
+          {
+            "i": 4,
+            "hp": 50,
+            "state": "kobold_vermin",
+            "dist": 2.1
+          },
+          {
+            "i": 5,
+            "hp": 45,
+            "state": "kobold_vermin",
+            "dist": 2.1
+          },
+          {
+            "i": 6,
+            "hp": 45,
+            "state": "kobold_vermin",
+            "dist": 2.1
+          },
+          {
+            "i": 7,
+            "hp": 40,
+            "state": "kobold_vermin",
+            "dist": 2.1
+          },
+          {
+            "i": 8,
+            "hp": 40,
+            "state": "kobold_vermin",
+            "dist": 2.1
+          },
+          {
+            "i": 9,
+            "hp": 40,
+            "state": "kobold_vermin",
+            "dist": 2.1
+          },
+          {
+            "i": 10,
+            "hp": 40,
+            "state": "kobold_vermin",
+            "dist": 2.1
+          },
+          {
+            "i": 11,
+            "hp": 40,
+            "state": "kobold_vermin",
+            "dist": 2.1
+          },
+          {
+            "i": 12,
+            "hp": 40,
+            "state": "kobold_vermin",
+            "dist": 2.1
+          },
+          {
+            "i": 13,
+            "hp": 40,
+            "state": "kobold_vermin",
+            "dist": 2.1
+          }
+        ],
+        "damage_drops": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "tick_mode": 5,
+        "tick_counts": {
+          "5": 4
+        }
+      }
+    },
+    {
+      "name": "rend_bled_harder_after_training",
+      "ok": true,
+      "data": {
+        "before": 3,
+        "after": 5,
+        "before_drops": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "after_drops": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "expected": "Combat.ts:686 dotDmg = 3 + abilityRankBonus.rend → 5 a second once Rend Rank 2 is bought"
+      }
+    },
+    {
+      "name": "hud_purse_is_still_the_truth_after_the_windows_close",
+      "ok": true,
+      "data": {
+        "hud": "95 Copper",
+        "snapshot_money": 95
+      }
+    }
+  ],
+  "failed": [],
+  "steps_skipped_for_budget": []
+}

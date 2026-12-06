@@ -1,0 +1,346 @@
+{
+  "arms": {
+    "A": "index-DYiXqbE8.js",
+    "B": "index-B7dE2HY1.js",
+    "C": "index-CAhm_fOK.js",
+    "Btip": "index-DDecfcJQ.js"
+  },
+  "per_arm": {
+    "A": {
+      "locked_full": {
+        "fps": 1.8,
+        "p50": 566.5,
+        "p95": 608.5,
+        "pct250": 96.9,
+        "mpix": 0.92
+      },
+      "adaptive": {
+        "fps": 5.3,
+        "p50": 200.0,
+        "p95": 200.0,
+        "pct250": 0.2,
+        "mpix": 0.15
+      },
+      "native_full": {
+        "fps": 1.8,
+        "p50": 583.0,
+        "p95": 600.0,
+        "pct250": 100.0,
+        "mpix": 0.92
+      },
+      "loadavg_start_end_l1": [
+        30.63,
+        32.33
+      ]
+    },
+    "B": {
+      "locked_full": {
+        "fps": 1.4,
+        "p50": 691.5,
+        "p95": 708.5,
+        "pct250": 100.0,
+        "mpix": 0.92
+      },
+      "adaptive": {
+        "fps": 5.2,
+        "p50": 191.5,
+        "p95": 241.5,
+        "pct250": 5.4,
+        "mpix": 0.15
+      },
+      "native_full": {
+        "fps": 1.4,
+        "p50": 683.5,
+        "p95": 700.0,
+        "pct250": 98.1,
+        "mpix": 0.92
+      },
+      "loadavg_start_end_l1": [
+        32.47,
+        48.64
+      ]
+    },
+    "C": {
+      "locked_full": {
+        "fps": 1.8,
+        "p50": 558.0,
+        "p95": 600.0,
+        "pct250": 100.0,
+        "mpix": 0.92
+      },
+      "adaptive": {
+        "fps": 6.2,
+        "p50": 175.0,
+        "p95": 191.5,
+        "pct250": 0.7,
+        "mpix": 0.15
+      },
+      "native_full": {
+        "fps": 1.8,
+        "p50": 575.0,
+        "p95": 600.0,
+        "pct250": 100.0,
+        "mpix": 0.92
+      },
+      "loadavg_start_end_l1": [
+        41.3,
+        59.79
+      ]
+    },
+    "Btip": {
+      "locked_full": {
+        "fps": 1.4,
+        "p50": 700.0,
+        "p95": 783.0,
+        "pct250": 96.0,
+        "mpix": 0.92
+      },
+      "adaptive": {
+        "fps": 4.6,
+        "p50": 200.0,
+        "p95": 283.0,
+        "pct250": 16.8,
+        "mpix": 0.15
+      },
+      "native_full": {
+        "fps": 1.5,
+        "p50": 683.0,
+        "p95": 700.0,
+        "pct250": 100.0,
+        "mpix": 0.92
+      },
+      "loadavg_start_end_l1": [
+        16.73,
+        17.68
+      ]
+    }
+  },
+  "comparison_arithmetic": {
+    "C-vs-A": {
+      "locked_equal_pixel": {
+        "p50_gap_ms": -8.5,
+        "fps_gap": 0.0,
+        "mpix_f": 0.92,
+        "mpix_o": 0.92
+      },
+      "adaptive": {
+        "p50_f": 175.0,
+        "p50_o": 200.0,
+        "mpix_f": 0.15,
+        "mpix_o": 0.15,
+        "fps_f": 6.2,
+        "fps_o": 5.3,
+        "quotient_ms_per_mpix": null
+      },
+      "locked_is_non_pixel_circuit": true
+    },
+    "B-vs-C": {
+      "locked_equal_pixel": {
+        "p50_gap_ms": 133.5,
+        "fps_gap": -0.4,
+        "mpix_f": 0.92,
+        "mpix_o": 0.92
+      },
+      "adaptive": {
+        "p50_f": 191.5,
+        "p50_o": 175.0,
+        "mpix_f": 0.15,
+        "mpix_o": 0.15,
+        "fps_f": 5.2,
+        "fps_o": 6.2,
+        "quotient_ms_per_mpix": null
+      },
+      "locked_is_non_pixel_circuit": true
+    },
+    "B-vs-A": {
+      "locked_equal_pixel": {
+        "p50_gap_ms": 125.0,
+        "fps_gap": -0.4,
+        "mpix_f": 0.92,
+        "mpix_o": 0.92
+      },
+      "adaptive": {
+        "p50_f": 191.5,
+        "p50_o": 200.0,
+        "mpix_f": 0.15,
+        "mpix_o": 0.15,
+        "fps_f": 5.2,
+        "fps_o": 5.3,
+        "quotient_ms_per_mpix": null
+      },
+      "locked_is_non_pixel_circuit": true
+    },
+    "Btip-vs-B": {
+      "locked_equal_pixel": {
+        "p50_gap_ms": 8.5,
+        "fps_gap": 0.0,
+        "mpix_f": 0.92,
+        "mpix_o": 0.92
+      },
+      "adaptive": {
+        "p50_f": 200.0,
+        "p50_o": 191.5,
+        "mpix_f": 0.15,
+        "mpix_o": 0.15,
+        "fps_f": 4.6,
+        "fps_o": 5.2,
+        "quotient_ms_per_mpix": null
+      },
+      "locked_is_non_pixel_circuit": true
+    },
+    "D_raster_sensitivity_B": {
+      "quarter_measured_mpix": 0.04,
+      "quarter_p50_ms": 117,
+      "native_B_p50_ms": 683.5,
+      "native_B_mpix": 0.92,
+      "ms_per_mpix": 643.8,
+      "raster_term_reference": 737.0
+    }
+  },
+  "rows": [
+    {
+      "name": "qa3-loot3-A1",
+      "arm": "A",
+      "round": "1",
+      "served_ok": true,
+      "boot_class": "warm",
+      "proto": "qa-fleet/1",
+      "la_start": [
+        29.51,
+        19.89
+      ],
+      "la_end": [
+        31.27,
+        23.3
+      ],
+      "server_pid": "234",
+      "server_etimes": 4105998144
+    },
+    {
+      "name": "qa3-loot3-A2",
+      "arm": "A",
+      "round": "2",
+      "served_ok": true,
+      "boot_class": "warm",
+      "proto": "qa-fleet/1",
+      "la_start": [
+        31.75,
+        23.75
+      ],
+      "la_end": [
+        33.38,
+        26.34
+      ],
+      "server_pid": "233",
+      "server_etimes": 4105998016
+    },
+    {
+      "name": "qa3-loot3-B1",
+      "arm": "B",
+      "round": "1",
+      "served_ok": true,
+      "boot_class": "warm",
+      "proto": "qa-fleet/1",
+      "la_start": [
+        29.51,
+        19.89
+      ],
+      "la_end": [
+        31.27,
+        23.3
+      ],
+      "server_pid": "232",
+      "server_etimes": 4105998144
+    },
+    {
+      "name": "qa3-loot3-B2",
+      "arm": "B",
+      "round": "2",
+      "served_ok": true,
+      "boot_class": "warm",
+      "proto": "qa-fleet/1",
+      "la_start": [
+        35.42,
+        27
+      ],
+      "la_end": [
+        66.02,
+        40.27
+      ],
+      "server_pid": "233",
+      "server_etimes": 4105997888
+    },
+    {
+      "name": "qa3-loot3-C1",
+      "arm": "C",
+      "round": "1",
+      "served_ok": true,
+      "boot_class": "warm",
+      "proto": "qa-fleet/1",
+      "la_start": [
+        47.45,
+        44.75
+      ],
+      "la_end": [
+        54.36,
+        49
+      ],
+      "server_pid": "230",
+      "server_etimes": 4104169216
+    },
+    {
+      "name": "qa3-loot3-C2",
+      "arm": "C",
+      "round": "2",
+      "served_ok": true,
+      "boot_class": "warm",
+      "proto": "qa-fleet/1",
+      "la_start": [
+        35.14,
+        27.22
+      ],
+      "la_end": [
+        65.22,
+        40.53
+      ],
+      "server_pid": "236",
+      "server_etimes": 4105997888
+    },
+    {
+      "name": "qa3-loot3-B2tip",
+      "arm": "Btip",
+      "round": "tip",
+      "served_ok": true,
+      "boot_class": "warm",
+      "proto": "qa-fleet/1",
+      "la_start": [
+        16.73,
+        30.04
+      ],
+      "la_end": [
+        17.68,
+        25.74
+      ],
+      "server_pid": "237",
+      "server_etimes": 4105997504
+    },
+    {
+      "name": "qa3-loot3-D1",
+      "arm": "B",
+      "round": "D",
+      "served_ok": true,
+      "boot_class": "warm",
+      "proto": "qa-fleet/1",
+      "la_start": [
+        30.22,
+        21.8
+      ],
+      "la_end": [
+        29.15,
+        24.8
+      ],
+      "server_pid": "234",
+      "server_etimes": 4105998080
+    }
+  ]
+}

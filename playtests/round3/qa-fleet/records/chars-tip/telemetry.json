@@ -1,0 +1,2068 @@
+{
+  "scenario": "rec_capture",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "url_used": "http://127.0.0.1:4173/?nosave=1&tier=low&audio=1",
+  "tier_policy": {
+    "locked_tier_low_for": "silhouette",
+    "unlocked_for": null,
+    "why": "a locked tier keeps a before/after pair from differing because one build’s governor stepped down mid-take; §6 needs the governor free because its own downgrade is the trigger"
+  },
+  "served_bundle": "./assets/index-BZIf01wM.js",
+  "page_build": "82dc498",
+  "driver_rev": "28ed5ab",
+  "protocol": {
+    "version": "qa-fleet/1",
+    "browser_args": [
+      "--no-sandbox",
+      "--disable-dev-shm-usage",
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader",
+      "--enable-webgl",
+      "--ignore-gpu-blocklist"
+    ],
+    "capture_extra_args": [
+      "--mute-audio",
+      "--autoplay-policy=no-user-gesture-required"
+    ],
+    "raf_unthrottle_flags": false,
+    "served_assert_required": true,
+    "boot_class": "warm",
+    "source": "mirrors qa_lib.protocol_stamp(); the sandbox cannot import the host module, so the row carries its own copy"
+  },
+  "boot": {
+    "phase": "play",
+    "gate": ".boot-go #1",
+    "ready": true,
+    "build": "82dc498"
+  },
+  "webgl_renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "ffmpeg": true,
+  "missing_bins": [],
+  "crf": 28,
+  "max_mb": 14,
+  "every_nth_frame": 1,
+  "jpeg_q": 72,
+  "beats_requested": [
+    "silhouette"
+  ],
+  "viewport": "1280x720",
+  "beats": {
+    "silhouette": {
+      "feature": "§4 Forma character silhouettes (rear view)",
+      "prep": {
+        "mob": {
+          "found": true,
+          "alive": 41,
+          "id": "kobold_vermin_2",
+          "kind": "kobold_vermin",
+          "name": "Kobold Vermin",
+          "level": 2,
+          "hp": 65,
+          "x": 4.7,
+          "z": -38.2,
+          "dist": 91.7
+        },
+        "anchor": {
+          "x": 4.7,
+          "z": -38.2
+        },
+        "rear_pose": {
+          "cam": {
+            "x": 18.5,
+            "y": 3.1,
+            "z": -24.1
+          },
+          "player": {
+            "x": 13.7,
+            "z": -29.2
+          }
+        },
+        "cam": {
+          "ok": true,
+          "yaw": -2.356,
+          "pitch": 0.2,
+          "dist": 7
+        }
+      },
+      "audio_capture": {
+        "tap": {
+          "taps": 1,
+          "stream": true,
+          "tracks": 1,
+          "ctx_states": [
+            "running"
+          ],
+          "sample_rates": [
+            44100
+          ],
+          "mirrored_node_classes": [
+            "DynamicsCompressorNode"
+          ],
+          "meters_only": 0,
+          "err": null,
+          "media_recorder": true
+        },
+        "recorder_start": {
+          "ok": true,
+          "mime": "audio/webm;codecs=opus"
+        },
+        "sync_offset_ms": -515,
+        "recorder_stop": {
+          "ok": true,
+          "bytes": 284113,
+          "mime": "audio/webm;codecs=opus",
+          "record_s": 25.99,
+          "file": "audio/silhouette.webm"
+        }
+      },
+      "pad_s": 0,
+      "audio_level_at_end": {
+        "rms": 0.02173,
+        "peak": 0.04994
+      },
+      "audio_build": {
+        "present": true,
+        "debug_state": {
+          "enabled": true,
+          "muted": false,
+          "ctx": "running",
+          "bars": 7,
+          "music": 0.549,
+          "beds": true,
+          "headless": false,
+          "reverb": true,
+          "ring": true,
+          "pending": 0,
+          "gains": {
+            "master": 0.9,
+            "music": 0.549,
+            "amb": 0.3,
+            "sfx": 0.9
+          },
+          "lastCue": "boot",
+          "cues": {
+            "boot": 1
+          }
+        }
+      },
+      "notes": {
+        "marks": {
+          "idle_end": 4.305,
+          "walk_end": 12.7,
+          "swing_end": 25.909
+        },
+        "anim_label_histogram": {
+          "idle": 5,
+          "walk": 36
+        },
+        "roster": {
+          "subjects": [
+            {
+              "label": "hero",
+              "meshes": 16,
+              "verts": 13995,
+              "gear_children": [
+                "hero_shield",
+                "hero_shield#body",
+                "hero_sword",
+                "hero_sword#body",
+                "hero_cape"
+              ],
+              "gear_count": 5,
+              "palette": [
+                "#6b4a2a",
+                "#c9a13c",
+                "#cfd6dd",
+                "#8e959f",
+                "#2a1d12",
+                "#201812"
+              ],
+              "distinct_colours": 35,
+              "kind": "player",
+              "bbox": {
+                "h": 1.94,
+                "w": 1.45,
+                "base_y": -0.24
+              }
+            },
+            {
+              "label": "kobold_vermin",
+              "meshes": 7,
+              "verts": 3138,
+              "gear_children": [
+                "gear_crown",
+                "gear_crown#body",
+                "gear_crown#glow"
+              ],
+              "gear_count": 3,
+              "palette": [
+                "#6b5138",
+                "#f0e6c8",
+                "#8a6f4d",
+                "#a02f2f",
+                "#9c2e2e",
+                "#5a340b"
+              ],
+              "distinct_colours": 13,
+              "kind": "kobold_vermin",
+              "name": "Kobold Vermin",
+              "level": 2,
+              "bbox": {
+                "h": 1.46,
+                "w": 0.6,
+                "base_y": -0.33
+              }
+            },
+            {
+              "label": "kobold_worker",
+              "meshes": 8,
+              "verts": 3198,
+              "gear_children": [
+                "gear_crown",
+                "gear_crown#body",
+                "gear_crown#glow"
+              ],
+              "gear_count": 3,
+              "palette": [
+                "#6b5138",
+                "#f0e6c8",
+                "#8a6f4d",
+                "#a02f2f",
+                "#9c2e2e",
+                "#8a744e"
+              ],
+              "distinct_colours": 12,
+              "kind": "kobold_worker",
+              "name": "Kobold Worker",
+              "level": 3,
+              "bbox": {
+                "h": 1.63,
+                "w": 0.82,
+                "base_y": -0.31
+              }
+            },
+            {
+              "label": "kobold_laborer",
+              "meshes": 8,
+              "verts": 3198,
+              "gear_children": [
+                "gear_crown",
+                "gear_crown#body",
+                "gear_crown#glow"
+              ],
+              "gear_count": 3,
+              "palette": [
+                "#6b5138",
+                "#f0e6c8",
+                "#8a6f4d",
+                "#7a5a33",
+                "#a02f2f",
+                "#9c2e2e"
+              ],
+              "distinct_colours": 13,
+              "kind": "kobold_laborer",
+              "name": "Kobold Laborer",
+              "level": 4,
+              "bbox": {
+                "h": 1.76,
+                "w": 0.87,
+                "base_y": -3.94
+              }
+            },
+            {
+              "label": "timber_wolf",
+              "meshes": 5,
+              "verts": 1920,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#8b8e93",
+                "#4a4f4a",
+                "#878a8f",
+                "#828489",
+                "#2a2a2a",
+                "#86898e"
+              ],
+              "distinct_colours": 6,
+              "kind": "timber_wolf",
+              "name": "Timber Wolf",
+              "level": 2,
+              "bbox": {
+                "h": 1.06,
+                "w": 1.75,
+                "base_y": -0.32
+              }
+            },
+            {
+              "label": "young_wolf",
+              "meshes": 5,
+              "verts": 1920,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#a7a49a",
+                "#4a4f4a",
+                "#a29f96",
+                "#9c9990",
+                "#2a2a2a",
+                "#a19e94"
+              ],
+              "distinct_colours": 6,
+              "kind": "young_wolf",
+              "name": "Young Wolf",
+              "level": 1,
+              "bbox": {
+                "h": 0.87,
+                "w": 1.66,
+                "base_y": -0.27
+              }
+            },
+            {
+              "label": "defias_thug",
+              "meshes": 4,
+              "verts": 3444,
+              "gear_children": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "gear_count": 2,
+              "palette": [
+                "#a83232",
+                "#d9a066",
+                "#4a4a33",
+                "#5a340b",
+                "#556b4a",
+                "#6b4a2a"
+              ],
+              "distinct_colours": 10,
+              "kind": "defias_thug",
+              "name": "Defias Thug",
+              "level": 4,
+              "bbox": {
+                "h": 1.86,
+                "w": 0.73,
+                "base_y": 0.04
+              }
+            },
+            {
+              "label": "garrick_padfoot",
+              "meshes": 4,
+              "verts": 3312,
+              "gear_children": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "gear_count": 2,
+              "palette": [
+                "#a83232",
+                "#e8bc8a",
+                "#8c3a3a",
+                "#4a2f2f",
+                "#9c2f2f",
+                "#853737"
+              ],
+              "distinct_colours": 10,
+              "kind": "garrick_padfoot",
+              "name": "Garrick Padfoot",
+              "level": 5,
+              "bbox": {
+                "h": 1.99,
+                "w": 0.77,
+                "base_y": 0.8
+              }
+            },
+            {
+              "label": "npc:willem",
+              "meshes": 6,
+              "verts": 4380,
+              "gear_children": [
+                "gear_spear",
+                "gear_spear#body",
+                "gear_helm",
+                "gear_helm#body",
+                "gear_baldric",
+                "gear_baldric#body"
+              ],
+              "gear_count": 6,
+              "palette": [
+                "#6b4a2a",
+                "#8e959f",
+                "#5a340b",
+                "#e8bc8a",
+                "#33302a",
+                "#2f4e9c"
+              ],
+              "distinct_colours": 11,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 2.35,
+                "w": 0.71,
+                "base_y": 1.45
+              }
+            },
+            {
+              "label": "npc:mcbride",
+              "meshes": 8,
+              "verts": 6228,
+              "gear_children": [
+                "gear_pauldron_L",
+                "gear_pauldron_L#body",
+                "gear_pauldron_R",
+                "gear_pauldron_R#body",
+                "gear_spear",
+                "gear_spear#body",
+                "gear_helm",
+                "gear_helm#body",
+                "gear_baldric",
+                "gear_baldric#body"
+              ],
+              "gear_count": 10,
+              "palette": [
+                "#8e959f",
+                "#6b4a2a",
+                "#5a340b",
+                "#d9a066",
+                "#9aa1a8",
+                "#40382c"
+              ],
+              "distinct_colours": 10,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 2.44,
+                "w": 0.99,
+                "base_y": 1.58
+              }
+            },
+            {
+              "label": "npc:eagan",
+              "meshes": 3,
+              "verts": 1296,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#d9a066",
+                "#4a3a26",
+                "#7a5a33",
+                "#463724",
+                "#775731",
+                "#8a744e"
+              ],
+              "distinct_colours": 6,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 1.83,
+                "w": 0.64,
+                "base_y": -0.03
+              }
+            },
+            {
+              "label": "npc:milly",
+              "meshes": 3,
+              "verts": 1224,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#e8bc8a",
+                "#4a3a26",
+                "#5a340b",
+                "#8c5a5a",
+                "#463724",
+                "#885757"
+              ],
+              "distinct_colours": 7,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 1.74,
+                "w": 0.69,
+                "base_y": 1.44
+              }
+            },
+            {
+              "label": "npc:neals",
+              "meshes": 3,
+              "verts": 984,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#d9a066",
+                "#6a665b",
+                "#6e6a5f",
+                "#5d5950",
+                "#3d352a",
+                "#5a4a2a"
+              ],
+              "distinct_colours": 7,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 1.82,
+                "w": 0.8,
+                "base_y": 1.59
+              }
+            },
+            {
+              "label": "npc:sammuel",
+              "meshes": 3,
+              "verts": 1464,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#e8bc8a",
+                "#6b4a2a",
+                "#33302a",
+                "#2f4e9c",
+                "#302d28",
+                "#2d4c98"
+              ],
+              "distinct_colours": 9,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 1.83,
+                "w": 0.71,
+                "base_y": 1.46
+              }
+            },
+            {
+              "label": "npc:khelden",
+              "meshes": 3,
+              "verts": 1392,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#e8bc8a",
+                "#6a665b",
+                "#8a8577",
+                "#7a5a33",
+                "#5d5950",
+                "#3d352a"
+              ],
+              "distinct_colours": 9,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 2.36,
+                "w": 1,
+                "base_y": 1.57
+              }
+            },
+            {
+              "label": "npc:jorik",
+              "meshes": 3,
+              "verts": 1224,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#d9a066",
+                "#40382c",
+                "#6b4a2a",
+                "#7a4a3a",
+                "#3d352a",
+                "#774838"
+              ],
+              "distinct_colours": 7,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 1.83,
+                "w": 0.65,
+                "base_y": 1.44
+              }
+            },
+            {
+              "label": "npc:anetta",
+              "meshes": 3,
+              "verts": 1470,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#e8bc8a",
+                "#756b87",
+                "#8a8577",
+                "#7a5a33",
+                "#675e77",
+                "#3d352a"
+              ],
+              "distinct_colours": 9,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 2.23,
+                "w": 1.07,
+                "base_y": 1.47
+              }
+            },
+            {
+              "label": "npc:llane",
+              "meshes": 7,
+              "verts": 4932,
+              "gear_children": [
+                "gear_pauldron_L",
+                "gear_pauldron_L#body",
+                "gear_pauldron_R",
+                "gear_pauldron_R#body",
+                "gear_spear",
+                "gear_spear#body",
+                "gear_baldric",
+                "gear_baldric#body"
+              ],
+              "gear_count": 8,
+              "palette": [
+                "#8e959f",
+                "#6b4a2a",
+                "#5a340b",
+                "#d9a066",
+                "#9aa1a8",
+                "#40382c"
+              ],
+              "distinct_colours": 10,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 2.45,
+                "w": 0.99,
+                "base_y": 1.45
+              }
+            },
+            {
+              "label": "npc:ashley",
+              "meshes": 3,
+              "verts": 1224,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#e8bc8a",
+                "#4a3a26",
+                "#5a340b",
+                "#8c5a5a",
+                "#463724",
+                "#885757"
+              ],
+              "distinct_colours": 7,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 1.74,
+                "w": 0.61,
+                "base_y": 0.14
+              }
+            },
+            {
+              "label": "npc:danil",
+              "meshes": 3,
+              "verts": 984,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#d9a066",
+                "#6a665b",
+                "#6e6a5f",
+                "#5d5950",
+                "#3d352a",
+                "#5a4a2a"
+              ],
+              "distinct_colours": 7,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 1.82,
+                "w": 0.8,
+                "base_y": 1.46
+              }
+            },
+            {
+              "label": "npc:dermot",
+              "meshes": 3,
+              "verts": 1224,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#d9a066",
+                "#40382c",
+                "#6b4a2a",
+                "#6e6a5f",
+                "#3d352a",
+                "#6b675c"
+              ],
+              "distinct_colours": 7,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 1.83,
+                "w": 0.69,
+                "base_y": 1.46
+              }
+            },
+            {
+              "label": "npc:janos",
+              "meshes": 3,
+              "verts": 1296,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#d9a066",
+                "#4a3a26",
+                "#7a5a33",
+                "#463724",
+                "#775731",
+                "#8a744e"
+              ],
+              "distinct_colours": 6,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 1.83,
+                "w": 0.69,
+                "base_y": 1.45
+              }
+            },
+            {
+              "label": "npc:godric",
+              "meshes": 7,
+              "verts": 4932,
+              "gear_children": [
+                "gear_pauldron_L",
+                "gear_pauldron_L#body",
+                "gear_pauldron_R",
+                "gear_pauldron_R#body",
+                "gear_spear",
+                "gear_spear#body",
+                "gear_baldric",
+                "gear_baldric#body"
+              ],
+              "gear_count": 8,
+              "palette": [
+                "#8e959f",
+                "#6b4a2a",
+                "#5a340b",
+                "#d9a066",
+                "#9aa1a8",
+                "#40382c"
+              ],
+              "distinct_colours": 10,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 2.36,
+                "w": 0.95,
+                "base_y": 1.44
+              }
+            },
+            {
+              "label": "npc:drusilla",
+              "meshes": 3,
+              "verts": 1470,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#e8bc8a",
+                "#756b87",
+                "#8a8577",
+                "#7a5a33",
+                "#675e77",
+                "#3d352a"
+              ],
+              "distinct_colours": 9,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 2.23,
+                "w": 1.04,
+                "base_y": 1.46
+              }
+            },
+            {
+              "label": "npc:dane",
+              "meshes": 3,
+              "verts": 1296,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#d9a066",
+                "#4a3a26",
+                "#7a5a33",
+                "#463724",
+                "#775731",
+                "#8a744e"
+              ],
+              "distinct_colours": 6,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 1.83,
+                "w": 0.7,
+                "base_y": 1.46
+              }
+            },
+            {
+              "label": "npc:falkhaan",
+              "meshes": 3,
+              "verts": 1296,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#d9a066",
+                "#4a3a26",
+                "#7a5a33",
+                "#463724",
+                "#775731",
+                "#8a744e"
+              ],
+              "distinct_colours": 6,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 1.53,
+                "w": 0.59,
+                "base_y": -0.26
+              }
+            },
+            {
+              "label": "npc:trainee1",
+              "meshes": 3,
+              "verts": 1224,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#e8bc8a",
+                "#4a4238",
+                "#4a3a26",
+                "#9a9080",
+                "#463f35",
+                "#968c7c"
+              ],
+              "distinct_colours": 7,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 0.6,
+                "w": 1.8,
+                "base_y": 1.35
+              }
+            },
+            {
+              "label": "npc:trainee2",
+              "meshes": 3,
+              "verts": 1224,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#e8bc8a",
+                "#4a4238",
+                "#4a3a26",
+                "#9a9080",
+                "#463f35",
+                "#968c7c"
+              ],
+              "distinct_colours": 7,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 0.6,
+                "w": 1.82,
+                "base_y": 1.47
+              }
+            },
+            {
+              "label": "npc:trainee3",
+              "meshes": 3,
+              "verts": 1224,
+              "gear_children": [],
+              "gear_count": 0,
+              "palette": [
+                "#e8bc8a",
+                "#4a4238",
+                "#4a3a26",
+                "#9a9080",
+                "#463f35",
+                "#968c7c"
+              ],
+              "distinct_colours": 7,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 0.8,
+                "w": 1.87,
+                "base_y": 1.25
+              }
+            },
+            {
+              "label": "npc:guard_gate",
+              "meshes": 5,
+              "verts": 3384,
+              "gear_children": [
+                "gear_pauldron_L",
+                "gear_pauldron_L#body",
+                "gear_pauldron_R",
+                "gear_pauldron_R#body"
+              ],
+              "gear_count": 4,
+              "palette": [
+                "#8e959f",
+                "#d9a066",
+                "#9aa1a8",
+                "#6b4a2a",
+                "#2d3440",
+                "#2a313d"
+              ],
+              "distinct_colours": 9,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 1.99,
+                "w": 1.03,
+                "base_y": 0.39
+              }
+            },
+            {
+              "label": "npc:guard_plaza",
+              "meshes": 5,
+              "verts": 3384,
+              "gear_children": [
+                "gear_pauldron_L",
+                "gear_pauldron_L#body",
+                "gear_pauldron_R",
+                "gear_pauldron_R#body"
+              ],
+              "gear_count": 4,
+              "palette": [
+                "#8e959f",
+                "#d9a066",
+                "#9aa1a8",
+                "#6b4a2a",
+                "#2d3440",
+                "#2a313d"
+              ],
+              "distinct_colours": 9,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 1.99,
+                "w": 1,
+                "base_y": 1.47
+              }
+            },
+            {
+              "label": "npc:guard_sgate1",
+              "meshes": 5,
+              "verts": 3384,
+              "gear_children": [
+                "gear_pauldron_L",
+                "gear_pauldron_L#body",
+                "gear_pauldron_R",
+                "gear_pauldron_R#body"
+              ],
+              "gear_count": 4,
+              "palette": [
+                "#8e959f",
+                "#d9a066",
+                "#9aa1a8",
+                "#6b4a2a",
+                "#2d3440",
+                "#2a313d"
+              ],
+              "distinct_colours": 9,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 1.99,
+                "w": 1.03,
+                "base_y": 2.74
+              }
+            },
+            {
+              "label": "npc:guard_sgate2",
+              "meshes": 5,
+              "verts": 3384,
+              "gear_children": [
+                "gear_pauldron_L",
+                "gear_pauldron_L#body",
+                "gear_pauldron_R",
+                "gear_pauldron_R#body"
+              ],
+              "gear_count": 4,
+              "palette": [
+                "#8e959f",
+                "#d9a066",
+                "#9aa1a8",
+                "#6b4a2a",
+                "#2d3440",
+                "#2a313d"
+              ],
+              "distinct_colours": 9,
+              "kind": "npc",
+              "name": null,
+              "bbox": {
+                "h": 1.98,
+                "w": 1.02,
+                "base_y": -0.14
+              }
+            }
+          ],
+          "pairs_checked": 528,
+          "pairs_distinguishable": 487,
+          "bbox_height_spread_m": 1.85,
+          "distinguishable_pct": 92.2,
+          "gear_children_total": 66,
+          "pair_detail": [
+            {
+              "pair": "hero vs kobold_vermin",
+              "height_diff_pct": 25,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs kobold_worker",
+              "height_diff_pct": 16,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs kobold_laborer",
+              "height_diff_pct": 9,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs timber_wolf",
+              "height_diff_pct": 45,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs young_wolf",
+              "height_diff_pct": 55,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs defias_thug",
+              "height_diff_pct": 4,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs garrick_padfoot",
+              "height_diff_pct": 3,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:willem",
+              "height_diff_pct": 17,
+              "gear_differs": true,
+              "shared_top_colours": 1,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:mcbride",
+              "height_diff_pct": 20,
+              "gear_differs": true,
+              "shared_top_colours": 1,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:eagan",
+              "height_diff_pct": 6,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:milly",
+              "height_diff_pct": 10,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:neals",
+              "height_diff_pct": 6,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:sammuel",
+              "height_diff_pct": 6,
+              "gear_differs": true,
+              "shared_top_colours": 1,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:khelden",
+              "height_diff_pct": 18,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:jorik",
+              "height_diff_pct": 6,
+              "gear_differs": true,
+              "shared_top_colours": 1,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:anetta",
+              "height_diff_pct": 13,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:llane",
+              "height_diff_pct": 21,
+              "gear_differs": true,
+              "shared_top_colours": 1,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:ashley",
+              "height_diff_pct": 10,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:danil",
+              "height_diff_pct": 6,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:dermot",
+              "height_diff_pct": 6,
+              "gear_differs": true,
+              "shared_top_colours": 1,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:janos",
+              "height_diff_pct": 6,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:godric",
+              "height_diff_pct": 18,
+              "gear_differs": true,
+              "shared_top_colours": 1,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:drusilla",
+              "height_diff_pct": 13,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:dane",
+              "height_diff_pct": 6,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:falkhaan",
+              "height_diff_pct": 21,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:trainee1",
+              "height_diff_pct": 69,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:trainee2",
+              "height_diff_pct": 69,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            },
+            {
+              "pair": "hero vs npc:trainee3",
+              "height_diff_pct": 59,
+              "gear_differs": true,
+              "shared_top_colours": 0,
+              "distinguishable": true
+            }
+          ],
+          "rule": "a pair counts as distinguishable when bbox height differs >5%, OR the mounted gear-name sets differ, OR their top-3 colour palettes share nothing"
+        },
+        "target_before_swing": {
+          "id": "kobold_vermin_1",
+          "name": "Kobold Vermin",
+          "hp": 65
+        },
+        "fighting_samples": 22,
+        "damage_dealt_start": 0,
+        "damage_dealt_end": 0,
+        "swing_happened": true,
+        "auto_attack": true,
+        "moving_samples": 36,
+        "trace_points": 41,
+        "trace": [
+          {
+            "t": 13.55379999923706,
+            "x": 13.7,
+            "y": -0.22,
+            "z": -29.2,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 18.5,
+              "y": 3.1,
+              "z": -24.3
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 14.457700000762939,
+            "x": 13.7,
+            "y": -0.22,
+            "z": -29.2,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 18.5,
+              "y": 3.1,
+              "z": -24.3
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 15.2545,
+            "x": 13.7,
+            "y": -0.22,
+            "z": -29.2,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 18.6,
+              "y": 3.1,
+              "z": -24.3
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 16.15579999923706,
+            "x": 13.7,
+            "y": -0.22,
+            "z": -29.2,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 18.6,
+              "y": 3.1,
+              "z": -24.3
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 17.05609999847412,
+            "x": 13.7,
+            "y": -0.22,
+            "z": -29.2,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 18.6,
+              "y": 3.1,
+              "z": -24.3
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 17.55470000076294,
+            "x": 12.96,
+            "y": -0.24,
+            "z": -29.94,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 18.1,
+              "y": 3.1,
+              "z": -24.8
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 18.154599998474122,
+            "x": 12.23,
+            "y": -0.27,
+            "z": -30.67,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 17.5,
+              "y": 3,
+              "z": -25.4
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 18.653400001525878,
+            "x": 11.49,
+            "y": -0.28,
+            "z": -31.41,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 16.7,
+              "y": 3,
+              "z": -26.2
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 19.25309999847412,
+            "x": 10.76,
+            "y": -0.3,
+            "z": -32.14,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 16,
+              "y": 3,
+              "z": -26.9
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 19.753200000762938,
+            "x": 10.02,
+            "y": -0.31,
+            "z": -32.88,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 15.3,
+              "y": 3,
+              "z": -27.6
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 20.354400001525878,
+            "x": 9.29,
+            "y": -0.32,
+            "z": -33.61,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 14.5,
+              "y": 3,
+              "z": -28.4
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 20.85579999923706,
+            "x": 8.55,
+            "y": -0.32,
+            "z": -34.35,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 13.8,
+              "y": 3,
+              "z": -29.1
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 21.45720000076294,
+            "x": 7.82,
+            "y": -0.33,
+            "z": -35.08,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 13.1,
+              "y": 3,
+              "z": -29.8
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 21.9535,
+            "x": 7.08,
+            "y": -0.33,
+            "z": -35.82,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 12.3,
+              "y": 3,
+              "z": -30.6
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 22.45340000152588,
+            "x": 6.35,
+            "y": -0.33,
+            "z": -36.55,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 11.6,
+              "y": 3,
+              "z": -31.3
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 23.05340000152588,
+            "x": 5.61,
+            "y": -0.33,
+            "z": -37.29,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 10.9,
+              "y": 3,
+              "z": -32
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 23.55359999847412,
+            "x": 4.88,
+            "y": -0.34,
+            "z": -38.02,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 10.1,
+              "y": 3,
+              "z": -32.8
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 24.05470000076294,
+            "x": 4.14,
+            "y": -0.34,
+            "z": -38.76,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 9.4,
+              "y": 3,
+              "z": -33.5
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 24.65620000076294,
+            "x": 3.4,
+            "y": -0.35,
+            "z": -39.5,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 8.7,
+              "y": 2.9,
+              "z": -34.2
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 26.95720000076294,
+            "x": 3.01,
+            "y": -0.37,
+            "z": -41.6,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 8.1,
+              "y": 2.9,
+              "z": -36.2
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 27.5535,
+            "x": 2.27,
+            "y": -0.38,
+            "z": -42.33,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 7.5,
+              "y": 2.9,
+              "z": -37
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 28.05609999847412,
+            "x": 1.53,
+            "y": -0.39,
+            "z": -43.07,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 6.8,
+              "y": 2.9,
+              "z": -37.8
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 28.65590000152588,
+            "x": 0.8,
+            "y": -0.4,
+            "z": -43.8,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 6,
+              "y": 2.9,
+              "z": -38.5
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 29.2535,
+            "x": 0.06,
+            "y": -0.4,
+            "z": -44.54,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 5.3,
+              "y": 2.9,
+              "z": -39.3
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 29.753,
+            "x": -0.67,
+            "y": -0.4,
+            "z": -45.28,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 4.6,
+              "y": 2.9,
+              "z": -40
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 30.25340000152588,
+            "x": -1.41,
+            "y": -0.4,
+            "z": -46.01,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 3.8,
+              "y": 2.9,
+              "z": -40.8
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 30.85479999923706,
+            "x": -2.14,
+            "y": -0.38,
+            "z": -46.75,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 3.1,
+              "y": 2.9,
+              "z": -41.5
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 31.35379999923706,
+            "x": -2.88,
+            "y": -0.36,
+            "z": -47.48,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 2.4,
+              "y": 2.9,
+              "z": -42.2
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 31.760700000762938,
+            "x": -3.61,
+            "y": -0.35,
+            "z": -48.22,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 1.6,
+              "y": 2.9,
+              "z": -43
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 32.21320000076294,
+            "x": -4.35,
+            "y": -0.34,
+            "z": -48.95,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0.9,
+              "y": 2.9,
+              "z": -43.7
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 32.7535,
+            "x": -5.08,
+            "y": -0.33,
+            "z": -49.69,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0.2,
+              "y": 3,
+              "z": -44.4
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 33.25259999847412,
+            "x": -5.82,
+            "y": -0.32,
+            "z": -50.42,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -0.6,
+              "y": 3,
+              "z": -45.2
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 33.67220000076294,
+            "x": -6.56,
+            "y": -0.32,
+            "z": -51.16,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -1.3,
+              "y": 3,
+              "z": -45.9
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 34.25290000152588,
+            "x": -7.29,
+            "y": -0.32,
+            "z": -51.89,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -2,
+              "y": 3,
+              "z": -46.6
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 34.75379999923706,
+            "x": -8.03,
+            "y": -0.33,
+            "z": -52.63,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -2.8,
+              "y": 3,
+              "z": -47.4
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 35.25679999923706,
+            "x": -8.76,
+            "y": -0.33,
+            "z": -53.37,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -3.5,
+              "y": 3,
+              "z": -48.1
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 35.76170000076294,
+            "x": -9.5,
+            "y": -0.34,
+            "z": -54.1,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -4.2,
+              "y": 3,
+              "z": -48.8
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 36.35370000076294,
+            "x": -10.23,
+            "y": -0.34,
+            "z": -54.84,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -5,
+              "y": 3,
+              "z": -49.6
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 36.853599998474124,
+            "x": -10.97,
+            "y": -0.34,
+            "z": -55.57,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -5.7,
+              "y": 3,
+              "z": -50.3
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 37.35459999847412,
+            "x": -11.7,
+            "y": -0.34,
+            "z": -56.31,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -6.5,
+              "y": 3,
+              "z": -51.1
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 37.95379999923706,
+            "x": -12.44,
+            "y": -0.33,
+            "z": -57.04,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -7.2,
+              "y": 3,
+              "z": -51.8
+            },
+            "fighting": true,
+            "dmg": 0,
+            "fps": 60
+          }
+        ],
+        "rear_view_camera": {
+          "x": 18.5,
+          "y": 3.1,
+          "z": -24.3
+        }
+      },
+      "marks": {
+        "start": 0,
+        "end": 25.91,
+        "still": 14.7
+      },
+      "raf_stalls": [],
+      "audio_level_final": {
+        "rms": 0.03262,
+        "peak": 0.09122
+      },
+      "capture": {
+        "frames": 95,
+        "fps_capture": 3.7,
+        "fps_capture_raw": 3.7,
+        "fps_basis": "cdp_frame_timestamps",
+        "capture_s": 25.4
+      },
+      "window": {
+        "start": 5.91,
+        "end": 25.91,
+        "note": "take ran 25.9s > 20s cap: window anchored to the tail"
+      },
+      "encode": {
+        "ok": true,
+        "video_path": "/app/artifacts/silhouette.mp4",
+        "video_bytes": 1711087,
+        "crf": 28,
+        "fps": 3.7,
+        "ss": 5.91,
+        "frames_captured": 95,
+        "target_duration_s": 20,
+        "audio_track": "silhouette.webm",
+        "audio_offset_applied_s": -0.515,
+        "audio": "muxed aac from silhouette.webm",
+        "attempts": [
+          {
+            "crf": 28,
+            "bytes": 1711087
+          }
+        ],
+        "cmd": "ffmpeg -hide_banner -loglevel error -y -framerate 3.7 -i frames/frame_%04d.jpg -itsoffset -0.515 -i \"/app/artifacts/audio/silhouette.webm\" -ss 5.91 -t 20.00 -map 0:v -map 1:a -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest -movflags +faststart \"/app/artifacts/silhouette.mp4\""
+      },
+      "verify": {
+        "duration_s": 19.73,
+        "size_bytes": 1711087,
+        "codec": "h264",
+        "pix_fmt": "yuv420p",
+        "width": 1280,
+        "height": 720,
+        "streams": 2,
+        "audio_streams": 1,
+        "faststart": true
+      },
+      "ok": true,
+      "audio_stream": {
+        "codec_name": "aac",
+        "sample_rate": "48000",
+        "channels": 2,
+        "channel_layout": "stereo",
+        "bit_rate_bps": 64914,
+        "duration_s": 19.42
+      },
+      "audio_level": {
+        "ok": true,
+        "mean_db": -23,
+        "max_db": -8.6,
+        "silent_carrier": false
+      },
+      "audio": "present (aac 48000 Hz 2ch, mean -23 dB / max -8.6 dB, muxed from silhouette.webm)",
+      "sheet": {
+        "ok": true,
+        "contact_sheet_path": "/app/artifacts/silhouette_sheet.jpg",
+        "contact_sheet_bytes": 466615,
+        "quality_step": null,
+        "tool": "montage",
+        "tiles": 20,
+        "font": "DejaVu-Sans",
+        "titled": true
+      },
+      "still": {
+        "ok": true,
+        "still_path": "/app/artifacts/silhouette_still.jpg",
+        "still_bytes": 109569,
+        "still_at_s": 8.79,
+        "width": 1280,
+        "height": 720,
+        "over_1_5mb": false
+      },
+      "frames_retained": false,
+      "beat_wall_s": 39.5
+    }
+  },
+  "ok": true,
+  "beats_ok": 1,
+  "beats_tried": 1,
+  "console_errors": [],
+  "console_error_count": 0,
+  "total_s": 49.2
+}

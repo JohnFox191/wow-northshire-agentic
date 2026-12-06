@@ -163,9 +163,35 @@
   box-shadow: inset 0 0 0 1px rgba(201, 161, 60, .4); font-family: inherit;
 }
 
-/* ---------------------------------------------------------------- panels */
+/* ---------------------------------------------------------------- panels
+ * A `.panel` is CENTRED ON THE SCREEN, and that promise needs two things from whoever adds one.
+ *
+ * `top: 50%` / `left: 50%` resolve against the element's CONTAINING BLOCK — the nearest positioned
+ * ancestor, not the viewport — and `translate(-50%, -50%)` against the panel's own rendered size.
+ * So the same three declarations centre one window perfectly and hang another off the edge, purely
+ * depending on where it was mounted: in a 20x20 bottom-right host, "50 %" is 10 px and the panel's
+ * centre lands at (1270, 710), i.e. 21 px past the right edge and 20 past the bottom. Measured, not
+ * reasoned: `tools/panel_anchor_probe.cjs` row "REPRO: a geometry-less .panel in a 20x20 bottom-right
+ * host" reproduces exactly that on demand. The vendor/trainer lane found this for real and had to
+ * make their pane own its geometry under `#ui-root #trade-window`.
+ *
+ * `position: fixed` is the default that makes the promise independent of the mount: with no
+ * transformed ancestor, a fixed element's containing block IS the viewport, so a window dropped
+ * into a corner control centres on screen like every other window. It changes nothing for the panels
+ * this game ships — `#ui-root` is itself `position: fixed; inset: 0` with no transform, so their
+ * containing block was already the viewport box (verified: esc-menu 470x451@405,135 and bigmap
+ * 584x631@348,45 both centre on 640,360, before and after this rule).
+ *
+ * Two rules for anyone adding a panel, therefore:
+ *   1. mount it directly under `#ui-root`, or accept that a TRANSFORMED ancestor re-captures a fixed
+ *      element and becomes the containing block again (that is the one case `position: fixed` cannot
+ *      rescue — and it is why a panel inside an animated/scaled container must own its geometry);
+ *   2. if it is not meant to be screen-centred (a docked pane, a tooltip-like window), give it its
+ *      own `top/left/width/height` under its own id selector, as `#quest-log` does — and expect the
+ *      probe's "every visible .panel is centred on the viewport" row to fail until you do.
+ */
 .panel {
-  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
   background-color: #241d16; color: var(--ivory); padding: 10px 12px 12px;
 }
 
@@ -224,7 +250,19 @@
 .qd-rw-line { display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: #2f2408; }
 .qd-rw-xp { font-weight: bold; }
 .qd-rw-rep { color: #6b5326; font-size: 11px; }
-.qd-choice { display: flex; gap: 6px; flex-wrap: wrap; }
+.qd-choice { display: flex; gap: 28px; flex-wrap: wrap; }
+/* Turn-in reward PICKS row: a wider pitch than a plain icon row, so the per-cell caption band
+   below has room of its own. pitch here = 46 (cell) + 34 (gap) = 80px, > .choice-name width (64). */
+.qd-choice.picks { gap: 34px; }
+/* Captions are position:absolute, so a caption that WRAPS (which the 64px band above deliberately
+   causes for long Classic names) reserves no layout room and printed straight THROUGH the line
+   under the row. Measured on the shipped quest-log before this rule: 55x12px of overlap for
+   'Soft Fur-Lined Shoes' and 64x12px for 'Wolfskin Bracers', all five Militia captions colliding
+   with 'Choice of one item' by 6-12px. The row that carries captions now reserves the room itself:
+   46px cell + 36px covers a 3-line name (3 x 9.5px*1.1 = 31.3 + 2px offset). Listed per surface
+   rather than with :has(.choice-name) so it cannot silently depend on selector support - and the
+   icons-only accept/decline row (Dialogue.ts:125, no .choice-name) keeps its own spacing. */
+.qd-choice.picks, #quest-log .qd-choice { padding-bottom: 36px; }
 .qd-choice-h, .qd-choice-hint { font-size: 11.5px; color: #4a3a1c; }
 .choice-cell {
   width: 46px; height: 46px; border-radius: 3px; background-color: #2a231a; background-size: 36px;
@@ -232,8 +270,13 @@
   position: relative; padding: 0;
 }
 .choice-cell .choice-name {
-  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; width: 88px;
+  /* A caption band NARROWER than the cell pitch (the smallest pitch any .qd-choice row uses is
+     46+28=74px; the picks row is 46+34=80px), so two adjacent captions can never print THROUGH
+     each other. break-word lets a long Classic item name WRAP inside its own column instead of
+     travelling sideways — names are never truncated, so a player can always read the pick. */
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; width: 64px;
   font-size: 9.5px; color: #4a3a1c; text-align: center; line-height: 1.1;
+  overflow-wrap: break-word; word-break: break-word;
 }
 .choice-cell.chosen { box-shadow: 0 0 0 2px #ffd100, 0 0 8px rgba(255, 209, 0, .6); }
 .qd-turn { margin-top: 10px; font-size: 12px; color: #7a4a10; font-style: italic; }

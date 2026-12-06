@@ -1,0 +1,68 @@
+{
+  "label": "before",
+  "port": 4612,
+  "served": "assets/index-CpoJcJtn.js",
+  "claims": [
+    {
+      "name": "minimap disc painted (smoke rect 40,40,70,70)",
+      "ok": true,
+      "info": "1470145"
+    },
+    {
+      "name": "zone label is a documented name",
+      "ok": true,
+      "info": "Elwynn forest"
+    },
+    {
+      "name": "minimap tracking toggle exists",
+      "ok": false,
+      "info": ""
+    },
+    {
+      "name": "M opens the big map",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "big map canvas painted (smoke rect 200,200,60,60)",
+      "ok": true,
+      "info": "421375"
+    },
+    {
+      "name": "big map has a zoom-in control",
+      "ok": false,
+      "info": ""
+    },
+    {
+      "name": "player is dead (corpse marker precondition)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "corpse marker is live while dead",
+      "ok": false,
+      "info": "null"
+    },
+    {
+      "name": "corpse marker clears on Release Spirit",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "M closes the big map",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "zone label follows the player",
+      "ok": true,
+      "info": "Northshire Vineyards"
+    },
+    {
+      "name": "zero console errors",
+      "ok": true,
+      "info": ""
+    }
+  ],
+  "errors": []
+}

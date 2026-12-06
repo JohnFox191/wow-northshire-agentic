@@ -403,10 +403,51 @@ class Pipeline:
             if not have_pw:
                 raise RuntimeError("playwright-core never installed after 3 attempts")
             log("[install] node " + self.run("node -v", cwd="/app", step_timeout=30).strip())
+            # Cloud-smoke unlock (audio lane's close-out, Director bake-order
+            # 2026-12-06): gameplay_smoke.cjs is host-coupled ONLY by its
+            # require('/usr/local/lib/node_modules/playwright-core') and its
+            # playtests/dev writes. Two idempotent lines and the repo's own smoke
+            # runs UNMODIFIED in the cloud — audio lane got 91/91 with-lane vs
+            # 90/91 lane-off quiet-box controls this way. The accused can run
+            # their own clean-box control the same hour: ablation-before-blame,
+            # self-serve.
+            self.run("mkdir -p /usr/local/lib/node_modules /app/playtests/dev && "
+                     "ln -sfn /app/node_modules/playwright-core "
+                     "/usr/local/lib/node_modules/playwright-core && echo SMOKE_UNLOCK_OK",
+                     step_timeout=30)
 
     def build(self):
         with self.phase("build"):
-            out = self.run("npx vite build", cwd="/app", step_timeout=420, check=False)
+<<<<<<< HEAD
+            # Director-verified defect A (2026-12-06): plain `npx vite build` in the
+            # git-less tarball stamped every cloud bundle __BUILD_SHA__='unknown',
+            # so the page-reported build identity (c317f0a) was INERT in all
+            # Daytona playtests and byte-hash joins were the workaround. The
+            # sha is computed HOST-side from the --src checkout (the sandbox has
+            # no .git by design) and exported into the build; vite.config.ts:10
+            # already consumes process.env.BUILD_SHA. A failed rev-parse is NOT
+            # silently downgraded — it builds 'unknown' and the row's build_sha
+            # field says so, because an inert stamp you can SEE beats byte-hash
+            # archaeology you have to trust.
+            try:
+                sha = subprocess.run(["git", "-C", str(self.a.src), "rev-parse", "--short", "HEAD"],
+                                     capture_output=True, text=True, timeout=15).stdout.strip()
+            except Exception:
+                sha = ""
+            sha = sha or "unknown"
+            self.build_sha = sha
+            log(f"[build] BUILD_SHA={sha} (host git -C {self.a.src})")
+            out = self.run(f"BUILD_SHA={shlex.quote(sha)} npx vite build",
+                           cwd="/app", step_timeout=420, check=False)
+=======
+            # BUILD_SHA has to reach the BUILD, not just the scenario: the artifact bakes its own
+            # commit identity at build time, and the sandbox has no .git to derive it from. Without
+            # this the page self-reports build="unknown" and every before/after pair from a sandbox
+            # is unattributable — which is exactly what a driver that refuses 'unknown' caught.
+            env = {kv.split("=", 1)[0]: kv.split("=", 1)[1]
+                   for kv in self.a.scenario_env if "=" in kv} or None
+            out = self.run("npx vite build", cwd="/app", step_timeout=420, check=False, env=env)
+>>>>>>> origin/combat-feel-abilities
             log("[build] tail:\n" + out[-800:])
             if "dist/" not in out and "dist\\" not in out:
                 # tsc+vite build prints dist paths; sanity-check the dir exists.
@@ -442,8 +483,42 @@ class Pipeline:
             # is a harmless no-op there while still recording the boot intent.
             if os.environ.get("QASAVE") != "1":
                 url += ("&" if "?" in url else "?") + "nosave=1"
+<<<<<<< HEAD
+            # (a) --scenario-env was parsed since Round 1 and NEVER passed through:
+            # `node /app/scenario.cjs <url>` ran with a bare environment, so every
+            # scenario relying on env silently defaulted (lore lane, measured,
+            # Director-forwarded 2026-12-06). Inject the same way fleet.py's verified
+            # path does — exported, shell-quoted.
+            env_list = getattr(self.a, "scenario_env", None) or []
+            exports = ""
+            for kv in env_list:
+                if "=" in kv:
+                    k, v = kv.split("=", 1)
+                    exports += f"export {k}={shlex.quote(v)}; "
+            # (b) step_timeout=240 was hardcoded, and a scenario that needed longer
+            # raised through run() — the pipeline's except then skipped download(),
+            # so teardown destroyed every artifact a long run HAD produced: silent
+            # destruction, zero failed-artifact records. Timeout is now configurable
+            # AND non-fatal: the failure is recorded visibly, and download() still
+            # runs, because a partial artifact set with a visible failure beats a
+            # clean nothing.
+            to_s = float(getattr(self.a, "scenario_timeout", None) or 240)
+            scenario_error = None
+            try:
+                out = self.run(exports + f"node /app/scenario.cjs {url} /app/artifacts",
+                               cwd="/app", step_timeout=to_s, check=False)
+            except Exception as e:
+                scenario_error = f"{type(e).__name__}: {e}"
+                out = ""
+                log(f"[scenario] FAILED visibly: {scenario_error}")
+=======
             out = self.run(f"node /app/scenario.cjs {url} /app/artifacts",
-                           cwd="/app", step_timeout=240, check=False)
+                           cwd="/app", step_timeout=240, check=False,
+                           # --scenario-env KEY=VAL was parsed but never reached the process, so a
+                           # scenario could never be told which SHA it is supposed to be measuring.
+                           env={kv.split("=", 1)[0]: kv.split("=", 1)[1]
+                                for kv in self.a.scenario_env if "=" in kv} or None)
+>>>>>>> origin/combat-feel-abilities
             log("[scenario] stdout tail:\n" + out[-1200:])
             # The script prints one JSON summary line last; also persisted to telemetry.json.
             line = ""
@@ -457,9 +532,23 @@ class Pipeline:
             except Exception:
                 self.boot_json = {"raw": out[-500:]}
             if self.boot_json is None:
-                tele = self.sb.fs.download_file("/app/artifacts/telemetry.json") \
-                    if self._remote_exists("/app/artifacts/telemetry.json") else b""
-                self.boot_json = json.loads(tele) if tele else {"raw": out[-500:]}
+                try:
+                    tele = self.sb.fs.download_file("/app/artifacts/telemetry.json") \
+                        if self._remote_exists("/app/artifacts/telemetry.json") else b""
+                    self.boot_json = json.loads(tele) if tele else {"raw": out[-500:]}
+                except Exception as e:
+                    # sandbox exec/transport itself failing (dead connection,
+                    # mid-destroy race): still a visible record, not a crash
+                    self.boot_json = {"ok": False, "telemetry-unreachable": str(e)[:300],
+                                      "raw": out[-500:]}
+            self.scenario_error = scenario_error
+            if scenario_error and isinstance(self.boot_json, dict):
+                self.boot_json["scenario_error"] = scenario_error
+                self.boot_json.setdefault("ok", False)
+            elif scenario_error:
+                self.boot_json = {"ok": False, "scenario_error": scenario_error,
+                                  "note": "scenario raised before printing a summary; "
+                                          "download() still ran, partial artifacts may exist"}
             # Boot-isolation audit trail (Director): the field must be PRESENT and
             # honest on every row. A scenario that calls assertFreshBoot reports
             # 'enforced' | 'NOT-ENFORCEABLE' | 'violated'; one that does not must say
@@ -546,10 +635,16 @@ class Pipeline:
             "ok": ok,
             "sandbox": self.a.name,
             "sandbox_id": self.sandbox_id,
+            # defect-A visibility: the sha the build was stamped with ('unset' if
+            # the build phase never ran, 'unknown' if host rev-parse failed).
+            # Compare against the scenario-echoed window.__northshire.build to
+            # falsify page identity in ONE row instead of by byte-hash joins.
+            "build_sha": getattr(self, "build_sha", "unset"),
             "duration_s": self.elapsed(),
             "phases": self.phases,
             "artifacts": self.artifacts,
             "boot_json": self.boot_json,
+            "scenario_error": getattr(self, "scenario_error", None),
             "error": None if err is None else f"{type(err).__name__}: {err}",
         }
 
@@ -575,6 +670,10 @@ def main() -> int:
     ap.add_argument("--playwright", default="1.65.2", help="playwright-core version to pin")
     ap.add_argument("--warm-snapshot", help="boot from this Daytona snapshot (skip apt)")
     ap.add_argument("--scenario-env", action="append", default=[], help="KEY=VAL env for scenario (repeatable)")
+    ap.add_argument("--scenario-timeout", type=float, default=240.0,
+                    help="seconds the scenario exec may run (default 240); on exceed the run"
+                         " is recorded visibly (scenario_error) and download() still collects "
+                         "whatever artifacts exist")
     a = ap.parse_args()
 
     src = Path(a.src).resolve()

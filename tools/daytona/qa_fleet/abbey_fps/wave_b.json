@@ -1,0 +1,65 @@
+[
+ {
+  "name": "qa3-fps-art-forma-characters",
+  "src": "/tmp/opencode/qa_fps/builds/art-forma-characters",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-abbey-fps/tools/daytona/qa_fleet/abbey_fps/abbey_fps.cjs",
+  "sha": "82dc498b8e080128b17d119f17762dab6b2f662e",
+  "scenario_timeout": 420
+ },
+ {
+  "name": "qa3-fps-world-atmosphere-water",
+  "src": "/tmp/opencode/qa_fps/builds/world-atmosphere-water",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-abbey-fps/tools/daytona/qa_fleet/abbey_fps/abbey_fps.cjs",
+  "sha": "fdf17f100732ed68df1b930042544d77d53b87de",
+  "scenario_timeout": 420
+ },
+ {
+  "name": "qa3-fps-mine-walk-r3",
+  "src": "/tmp/opencode/qa_fps/builds/mine-walk-r3",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-abbey-fps/tools/daytona/qa_fleet/abbey_fps/abbey_fps.cjs",
+  "sha": "746313f8876c5ede2c19690d53840e3da25fa302",
+  "scenario_timeout": 420
+ },
+ {
+  "name": "qa3-fps-atmo-water",
+  "src": "/tmp/opencode/qa_fps/builds/atmo-water",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-abbey-fps/tools/daytona/qa_fleet/abbey_fps/abbey_fps.cjs",
+  "sha": "c8e4eeb147739002147c8e2c69a8de45aeaf3977",
+  "scenario_timeout": 420
+ },
+ {
+  "name": "qa3-fps-hero-forma-kit",
+  "src": "/tmp/opencode/qa_fps/builds/hero-forma-kit",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-abbey-fps/tools/daytona/qa_fleet/abbey_fps/abbey_fps.cjs",
+  "sha": "d7f5d6c9fc1d0b8633e1fa784a138b62e7339dee",
+  "scenario_timeout": 420
+ },
+ {
+  "name": "qa3-fps-npc-forma-kit",
+  "src": "/tmp/opencode/qa_fps/builds/npc-forma-kit",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-abbey-fps/tools/daytona/qa_fleet/abbey_fps/abbey_fps.cjs",
+  "sha": "c4f08cb628f7c4e9a477bdae4022dd4fbb9559f0",
+  "scenario_timeout": 420
+ },
+ {
+  "name": "qa3-fps-gameplay-data",
+  "src": "/tmp/opencode/qa_fps/builds/gameplay-data",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-abbey-fps/tools/daytona/qa_fleet/abbey_fps/abbey_fps.cjs",
+  "sha": "588bef8086740a67e423ac9e2266d19be434ce19",
+  "scenario_timeout": 420
+ },
+ {
+  "name": "qa3-fps-perf-abbey-lod",
+  "src": "/tmp/opencode/qa_fps/builds/perf-abbey-lod",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-abbey-fps/tools/daytona/qa_fleet/abbey_fps/abbey_fps.cjs",
+  "sha": "74a77617e0ae8ace2709e9d2ebc5c837033c4c36",
+  "scenario_timeout": 420
+ },
+ {
+  "name": "qa3-fps-ui-hud-map-polish",
+  "src": "/tmp/opencode/qa_fps/builds/ui-hud-map-polish",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-abbey-fps/tools/daytona/qa_fleet/abbey_fps/abbey_fps.cjs",
+  "sha": "4d2f25375f74fb6134f5b7f0bde7ec618e1f647b",
+  "scenario_timeout": 420
+ }
+]

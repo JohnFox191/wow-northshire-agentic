@@ -573,6 +573,34 @@ export class World implements System {
   }
 
 
+  /** How much room the kind-2 spring arm has from (px,py,pz) along (dx,dy,dz) before it
+   *  leaves the interior air the player stands in, or breaches the mine's actual ceiling
+   *  (QA: Echo Ridge threshold — a fixed 3.9 m arm parked the camera OUTSIDE the portal
+   *  for ~2 s at every walk-in, framed on porch timber). Returns the free length minus a
+   *  0.5 m skin (never under 2.2 m — closer crowds the lens), or Infinity when the air runs past 14 m. */
+  interiorArmLimit(px: number, py: number, pz: number, dx: number, dy: number, dz: number): number {
+    if (this.interiorAt(px, py, pz) === null) return Infinity;
+    const STEP = 0.25, N = 56;
+    for (let i = 1; i <= N; i++) {
+      const t = i * STEP;
+      const x = px + dx * t, y = py + dy * t, z = pz + dz * t;
+      const room = this.interiorAt(x, y, z);
+      if (room === null) return Math.max(2.2, t - 0.5);
+      const ceil = mineCeilAt(x, z);
+      if (ceil > 0 && y > room + ceil - 0.45) return Math.max(2.2, t - 0.5);
+    }
+    return Infinity;
+  }
+
+  /** The air-ceiling the follow-camera must stay under inside the player's own interior
+   *  volume (mine drift only — abbey rooms are kind 1 and have headroom to spare), or null. */
+  interiorAirCeil(x: number, y: number, z: number): number | null {
+    const f = this.interiorAt(x, y, z);
+    if (f === null) return null;
+    const ceil = mineCeilAt(x, z);
+    return ceil > 0 ? f + ceil - 0.45 : null;
+  }
+
   spawnPoint(): { pos: Vec2; yaw: number } { return { pos: LANDMARKS.spawn.pos, yaw: LANDMARKS.spawn.yaw }; }
   get stats(): { buildMs: number; drawCalls: number; triangles: number } {
     const inf = this.game?.renderer.info;

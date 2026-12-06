@@ -1,0 +1,11 @@
+{
+  "bundle": "index-0_eVWCjy.js",
+  "before": 0.765,
+  "after": 0.36,
+  "moved": {
+    "lo": 0,
+    "hi": 100,
+    "target": 40
+  },
+  "label": "Master Volume 40% Mute Sound drives the real engine (AudioEngine.toggleMute)."
+}

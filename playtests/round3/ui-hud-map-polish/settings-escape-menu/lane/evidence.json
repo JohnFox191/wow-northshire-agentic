@@ -1,0 +1,86 @@
+{
+  "bundle": "index-PPz9gTAb.js",
+  "url": "http://127.0.0.1:4641/?headless=1&nosave=1",
+  "results": [
+    {
+      "name": "debug api + first frame",
+      "state": "PASS",
+      "info": "fps=60 build=0.1.0-ci1"
+    },
+    {
+      "name": "page runs MY bundle",
+      "state": "PASS",
+      "info": "index-PPz9gTAb.js"
+    },
+    {
+      "name": "phase = play",
+      "state": "PASS",
+      "info": "play"
+    },
+    {
+      "name": "M opens the world map",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "map canvas painted",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "M closes the world map",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "C opens the character sheet",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "C closes the character sheet",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "item tooltip shows on a real bag slot",
+      "state": "PASS",
+      "info": "Militia Shortsword Uncommon · Mainhand DPS 4.8"
+    },
+    {
+      "name": "ability tooltip shows on an action slot",
+      "state": "PASS",
+      "info": "Charge Rage 20 · 10 sec cooldown Leap to an enemy up to 18 yards away and stun it for 1.5 sec. Requires 20 Rage."
+    },
+    {
+      "name": "Escape opens the options menu (1st)",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "Escape closes the options menu (1st)",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "Escape reopens the options menu",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "Escape closes the options menu (2nd)",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "mute button still id-addressable",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "no console/page errors",
+      "state": "PASS",
+      "info": ""
+    }
+  ]
+}

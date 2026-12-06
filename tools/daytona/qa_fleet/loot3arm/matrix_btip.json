@@ -1,0 +1,9 @@
+[
+ {
+  "name": "qa3-loot3-B2tip",
+  "src": "/root/orca/workspaces/wow-northshire-agentic/fix-loot-quests-mine",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fps-loot3arm/tools/daytona/qa_fleet/loot3arm/abbey_fps_loot3.cjs",
+  "sha": "54f8c2e0097baa8c2ec559f268ede5cff18790dc",
+  "scenario_timeout": 540
+ }
+]

@@ -30,6 +30,10 @@ const PT = [
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader',
       '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
   });
+  // OPS (round 3 host hygiene): never leak a browser - if anything below throws, the chromium
+  // process tree still goes down with this process instead of haunting the host.
+  const __killBrowser = () => { try { browser.process()?.kill('SIGKILL'); } catch { /* already gone */ } };
+  process.on('exit', __killBrowser); process.on('SIGINT', __killBrowser); process.on('SIGTERM', __killBrowser);
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   page.on('pageerror', (e) => console.log('pageerror', String(e)));
   await page.goto(URL_ + '?nosave=1', { waitUntil: 'domcontentloaded' });

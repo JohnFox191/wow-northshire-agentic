@@ -1,0 +1,19 @@
+[
+ {
+  "name": "qa3-fps-main-tip",
+  "src": "/tmp/opencode/qa_fps/builds/main-tip",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-abbey-fps/tools/daytona/qa_fleet/abbey_fps/abbey_fps.cjs",
+  "sha": "16bbb152d00156e13e1e9bbea9647808f04aed74",
+  "scenario_timeout": 420,
+  "env": {
+   "AB_NOLAND": "1"
+  }
+ },
+ {
+  "name": "qa3-fps-cfa-swing-probe",
+  "src": "/tmp/opencode/qa_fps/builds/combat-feel-abilities",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-abbey-fps/tools/daytona/qa_fleet/abbey_fps/cfa_swing_probe.cjs",
+  "sha": "66741b50877874a4c12d30d6e113653384d06936",
+  "scenario_timeout": 300
+ }
+]

@@ -98,6 +98,18 @@ export class AudioEngine implements System {
   /** Player mix read (a copy — callers may keep it). */
   getLevels(): AudioLevels { return { ...this.lv }; }
 
+  /**
+   * Announce the current master intent on `ui.volume` — the same sanctioned bus row the Esc
+   * Options window uses (src/ui/settings.ts:179) — so a change made on this lane's chip is a
+   * public statement on the contract, not a private write to my own node graph. Idempotent by
+   * construction: my subscriber re-applies the same number and finds `muted` already equal,
+   * so announcing cannot loop.
+   */
+  announceLevels(): void {
+    const l = this.getLevels();
+    this.game.bus.emit('ui.volume', { level: l.master, muted: this.muted });
+  }
+
   /** Apply player mix changes: persist, then ramp the live buses over 80 ms (no clicks). */
   setLevels(patch: Partial<AudioLevels>): AudioLevels {
     for (const k of ['master', 'music', 'ambient', 'sfx'] as LevelKind[]) {
@@ -155,27 +167,19 @@ export class AudioEngine implements System {
     RT.audio = this;
 
     game.bus.on('sfx', (p) => this.emitCue(p.name));
-    // `ui.volume` is the ui-hud lane's sanctioned settings event (src/ui/settings.ts, 4c8557f,
-    // branch ui-hud-map-polish — NOT on origin/main yet). The Director named it the shared
-    // contract name for master volume, so the lane obeys it. Subscribed through a narrow cast
-    // rather than a competing `declare module` augmentation: two lanes augmenting the same key
-    // with different payload shapes is a type error at merge, and obeying the event does not
-    // require owning its type. When their settings.ts lands, the merge owner switches this to
-    // the typed form and deletes the cast.
-    const bus = this.game.bus as unknown as { on(n: string, cb: (p: unknown) => void): void };
-    bus.on('ui.volume', (p) => {
-      const v = (p ?? {}) as { level?: number; master?: number; value?: number; muted?: boolean; music?: number; ambient?: number; sfx?: number };
-      const patch: Partial<AudioLevels> = {};
-      // Director decision: alias every plausible master-fader field name now, reconcile the
-      // type when their settings.ts actually lands. `level` is what they were asked to emit;
-      // `master`/`value` are accepted so a rename on their side never silences the slider.
-      const master = v.level ?? v.master ?? v.value;
-      if (typeof master === 'number' && Number.isFinite(master)) patch.master = master;
-      if (typeof v.music === 'number') patch.music = v.music;
-      if (typeof v.ambient === 'number') patch.ambient = v.ambient;
-      if (typeof v.sfx === 'number') patch.sfx = v.sfx;
-      if (Object.keys(patch).length) this.setLevels(patch);
-      if (typeof v.muted === 'boolean' && v.muted !== this.muted) this.toggleMute();
+    // `ui.volume` — the ui-hud lane's sanctioned settings row. Their `declare module` augmentation
+    // landed on main with the ui-hud merge (src/ui/settings.ts:51 declares
+    // `{ level: number; muted: boolean }`), so this now subscribes through the SHARED TYPE and no
+    // longer through a cast. The defensive version this replaces aliased `master`/`value` and
+    // accepted `music`/`ambient`/`sfx` while their file was unpushed and its shape unconfirmed;
+    // `git grep "emit('ui.volume'" on main finds exactly ONE emit site and it sends
+    // { level, muted }, so every other field was dead code. `muted` is load-bearing and stays:
+    // their Esc-menu checkbox is the same mute the chip shows, so a flip there must reach the bus.
+    this.game.bus.on('ui.volume', (p) => {
+      // Number.isFinite is the one runtime guard the type cannot provide: a NaN level would
+      // silently poison the persisted mix forever.
+      if (Number.isFinite(p.level)) this.setLevels({ master: p.level });
+      if (p.muted !== this.muted) this.toggleMute();
     });
     game.bus.on('quest.turnedIn', (p) => { if (p.quest === 'grape_manifest') this.sfx('bell_toll'); });
     // A1/A2 (AUDIT_AUDIO): the old `mob.aggro`→wolf_bark and `death.released`→levelup_soft

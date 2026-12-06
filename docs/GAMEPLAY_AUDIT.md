@@ -1102,6 +1102,103 @@ Consequences, stated carefully:
   and I refuse to file a defect I cannot show a player experiencing.
 - **Do not read the 3/3 as a regression.** If the fleet re-runs this row on a quiet box it should clear, and if
   it reds on a quiet box then my mechanism is wrong and the row deserves a real investigation.
+## 11l. Five Defias in one radius: the camp was never pullable one at a time (assigned, fixed, measured)
+
+`spawns.ts:38` was `{ kind: 'defias_thug', count: 5, center: LANDMARKS.vineyard, radius: 15 }`, and its
+comment explained the density thus: *"nothing links them, so a denser camp is pullable one at a time rather
+than a wipe"*. That is true of **assist** (`assistRadius: 0`, no `packId`) and irrelevant to what actually
+links them: **`stats.aggro: 9`, aggro-on-sight**, evaluated per mob against the *player's* position. Melee is
+`ATTACK_RANGE = 2.2`, so any same-kind neighbour inside **11.2 m of where the player has to stand** joins the
+fight with no link of any kind. `spawnMob`'s lattice (`spread = radius * 0.55`, jitter 0.5–1.11) parks a
+`count: 5 / radius: 15` camp 4.1–9.2 m out from the centre, i.e. **6.5–8.1 m apart**. The comment looked for
+one kind of link and missed the one the mob has.
+
+Measured before the change, both numbers asked of the running game rather than derived here:
+
+| instrument | BEFORE |
+|---|---|
+| `tools/qa/spacing_probe.cjs` | nearest-neighbour `[6.48, 6.48, 6.76, 7.65, 8.11, 22.66]` m, **5 of 6 CHAIN-PRONE** (only the Garrick companion, 22.66 m out, was clean) |
+| `tools/qa/presence_probe.cjs` | standing at melee of one thug engaged **2+ mobs in 5 of 6 targets, worst 4** (`thug_35`: 35 attack + 36/38/39 chase) |
+
+The lore lane's independent measurement — a Level-4 volunteer erased in **9.1 s** on the first of eight
+required bandanas — is the same fact experienced as a quest that cannot be done.
+
+### What changed
+
+1. **`src/data/spawns.ts`** — the camp is **six single spawns in a quincunx around the landmark (±13 m)**,
+   same kind, same count, same `respawn: 30`, design separation **18.4 m**. Nothing about the camp's
+   location, density in the fiction, or the number of bandanas changed; only the geometry that made a
+   single pull mean three.
+2. **`src/entities/Enemy.ts` — `clearanceFrom()`**, the systemic half: at placement, any spawn of a
+   **sight-aggro** kind is slid (same spiral + same-volume + no-river rules as `walkableNear`) until no
+   same-kind, non-pack neighbour is closer than `stats.aggro + ATTACK_RANGE + 7`. The margin is 7 m because
+   a thug wanders at 1.2 m/s — 5 s of idle drift is 6 m — and the player moves mid-pull. Two exclusions,
+   both deliberate: a `packId` is a designed group (Garrick and his companion are *meant* to stand together;
+   separating them would be my formula editing someone else's intent), and kinds with `aggro: 0` cannot
+   chain by geometry at all — which is exactly what §11i proved for the kobold vermin, so they are left
+   where they are rather than shuffled for a hazard they do not have. When no legal separated point exists
+   within 16 m the mob stays put and **`spawnCrowded` increments**, so an unresolvable crowding is visible
+   instead of smoothed over. On this build the game reports `nudged 3, separated 1, crowded 0`.
+
+### After, same instruments, same host
+
+| instrument | AFTER |
+|---|---|
+| `spacing_probe.cjs` | nearest-neighbour `[13.81, 13.81, 18.42, 18.42, 19.34, 19.72]` m, **0 of 6 CHAIN-PRONE** |
+| `presence_probe.cjs` | **0 of 6 stands pull 2+; worst single stand = 1 mob**, exactly the target itself |
+
+One honest caveat: two thugs sit at 13.81 m — the Garrick companion is pack-exempt, so it was not pushed.
+That is above the physical chain threshold (11.2 m) and below my engineering margin (18.2 m), which is the
+correct outcome of the exemption rule, and the reason the two numbers are reported separately rather than
+collapsed into one green light.
+
+**Acceptance oracle for the lore lane** (they keep the clearance math): for every alive mob with
+`stats.aggro > 0`, nearest same-kind non-pack neighbour must be `>= aggro + 2.2` m to clear the physics, and
+`>= aggro + 9.2` m to clear the design margin. `mobs[].aggro` is on the snapshot now, so the check needs no
+copy of 9.
+## 11m. The lore lane's two add-ons: the bandana arithmetic, and who really owns a crate's pixel
+
+### 1. Bandana economy — the objective needs **one** respawn cycle, not five
+
+From the shipped table, not an impression: `need: 8` of `loot:red_burlap_bandana` (`quests.ts:110`);
+`defias_thug` rolls `{ item: 'red_burlap_bandana', chance: 1, count: 1 }` (`spawns.ts:141`) and
+`garrick_padfoot` `{ chance: 0.5 }` (`:153`); drops are rolled at spawn (`rollDrops`), so every live thug
+already carries one. Live thugs are **6** (the split camp's five + Garrick's companion) plus Garrick, so the
+first sweep yields 6 guaranteed + 0.5 expected, and the remaining 2 come from the **first respawn wave** —
+`respawn: 30` on every thug SpawnDef, six independent respawn points, so the wait is one ~30 s cycle rather
+than the "~5 respawns" the add-on feared. That is arithmetic on the shipped data and the `respawn` constant;
+I did **not** time the respawn clock live, and the pacing row is the register's to publish. What *was* true
+is the coupling the Director named: before §11l, only one to three thugs were killable per attempt because a
+single pull became a three- to four-mob fight that killed the player, so the objective's cost was measured in
+*deaths and run-ups*, not in respawn waits. Fixing the cluster fixed most of the perceived economy.
+
+### 2. "A thug patrols straight through Milly's crate" — the mob is not patrolling, it is chasing *you*
+
+The claim was routed here as a placement/validation defect. Measured with `tools/qa/spawn_band_audit.cjs`
+(extended with two sections), and the answer splits cleanly:
+
+| | result |
+|---|---|
+| **At rest, before anything moves the player** | nearest mob to any of the 8 crates is **4.62 m** (`crate_8`), the rest 5.7–10.8 m — **no spawn sits in an apron**, so nothing is mis-placed |
+| **After the probe parks the player 2.83 m from a crate** | `defias_thug_35` closes to **1.2–2.8 m**, because it is a `aggro: 9, chase: 4.6` mob walking toward the player — the overlap is *induced by standing at the crate*, which is exactly what harvesting requires |
+| **Who wins the hover raycast at the crate's own projected pixel** | **the mob, in 2 of 4 sampled crates** (`"Defias Thug Level 4 · Attacks on sight"` where the tooltip should read `"Harvest Crate — Milly Osworth's grapes — Open Crate"`) — reproduces the lore lane's report |
+| **Does that block the objective?** | **No.** E-harvest is distance-based and mob-proof: `Combat.interactNearest` asks `nearestCrate(x, z, 3.4)` and crates take priority over corpses and NPCs (`Combat.ts:250-256`). The exposure is the **tooltip and the click affordance**, not the keyboard path |
+| **Is a crate harvestable at all from a legal spot?** | gated by design, and correctly: `Loot.harvestCrate` refuses unless `counterActive('loot:millys_harvest')` (`Loot.ts:132-138`); `gm.accept('millys_harvest')` returns false on a fresh page (it is a Level-4 quest with prerequisites), so the E column is *not judged* rather than judged falsely |
+
+Four of my own premises failed before that answer held, and all four are now checks in the instrument:
+parking at the diagonal `[3,3]` = **4.24 m**, outside the shipped 3.4 m harvest range, which produced a
+confident "E did not harvest" on all four crates; then a **300 ms key hold** at frame gaps of 250–900 ms,
+which is §11k biting the very lane that wrote §11k; then the **quest gate**, which makes a refusal correct
+rather than a defect; then the unverified teleport, which is why the instrument now prints the player's real
+position and distance instead of the one it asked for. Every one of them would have been reported as a game
+bug if I had trusted the first number.
+
+One systemic thing this did surface: `main.ts` constructs `EnemySystem` (:55) **before** `LootSystem` (:57),
+and crates are built from scene geometry inside LootSystem's constructor, so a placement-time rule in Enemy
+cannot see them during the boot pass — `awayFromInteractables` therefore binds **from the first respawn
+onward**, which is stated in the code rather than assumed away. Making it bind at boot is a `main.ts`
+construction-order change, outside this lane's fence, so it is reported for the Director rather than done.
+The measured boot placement is clean anyway (4.62 m minimum), so no hazard is being papered over.
 ## 12. Open, outside this lane
 
 Two rows in this table were **my own mis-specifications**, corrected here rather than left for

@@ -32,10 +32,27 @@ export const SPAWNS: SpawnDef[] = [
   { kind: 'young_wolf', count: 1, center: { x: LANDMARKS.wolfSpot2.x - 4, z: LANDMARKS.wolfSpot2.z + 5 }, radius: 18, packId: 'wolfB', respawn: 25 },
   { kind: 'timber_wolf', count: 1, center: { x: LANDMARKS.wolfSpot1.x - 12, z: LANDMARKS.wolfSpot1.z + 10 }, radius: 16, packId: 'wolfC', respawn: 25 },
   { kind: 'young_wolf', count: 1, center: { x: LANDMARKS.wolfSpot2.x + 10, z: LANDMARKS.wolfSpot2.z - 8 }, radius: 16, packId: 'wolfD', respawn: 25 },
-  // Defias Thugs — the vineyards across the river (hostile). Six here plus Garrick's companion:
-  // 8 bandanas with 4 thugs was two 55 s waits, and nothing links them, so a denser camp is
-  // pullable one at a time rather than a wipe.
-  { kind: 'defias_thug', count: 5, center: LANDMARKS.vineyard, radius: 15, respawn: 30 },
+  // Defias Thugs — the vineyards across the river (hostile). SIX SINGLE SPAWNS, not one count:5 lattice.
+  //
+  // The previous line was `count: 5, center: LANDMARKS.vineyard, radius: 15` and its comment reasoned that
+  // because `assistRadius: 0` and there is no `packId`, "nothing links them, so a denser camp is pullable
+  // one at a time". That reasoning checked for an ASSIST link and missed the one this kind actually has:
+  // `stats.aggro: 9`, aggro-on-sight, evaluated per mob and independently. Melee range is 2.2 m, so any
+  // neighbour within 11.2 m of the player's target joins the fight by itself. spawnMob's lattice puts a
+  // count:5/radius:15 camp's members 4.1–9.2 m from the centre, i.e. 6.5–8.1 m apart, so engaging one
+  // thug pulled the camp. Measured before the split (tools/qa/spacing_probe.cjs): 5 of 6 live thugs
+  // CHAIN-PRONE, nearest-neighbour [6.48, 6.48, 6.76, 7.65, 8.11, 22.66] m; a lore-lane volunteer at
+  // Level 4 died in 9.1 s on the first of eight required bandanas.
+  //
+  // The quincunx below keeps all six in the same camp (the landmark, ±13 m) and the same count and
+  // respawn, at a design separation of 18.4 m — 11.2 m chain threshold plus 7 m of margin for wander
+  // (wanderSpeed 1.2) and for the player drifting mid-pull. Enemy.ts now also enforces that separation
+  // at placement for any sight-aggro kind, so a future `count: N` cannot re-park a camp inside itself.
+  { kind: 'defias_thug', count: 1, center: LANDMARKS.vineyard, radius: 3, respawn: 30 },
+  { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.vineyard.x - 13, z: LANDMARKS.vineyard.z - 13 }, radius: 3, respawn: 30 },
+  { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.vineyard.x + 13, z: LANDMARKS.vineyard.z - 13 }, radius: 3, respawn: 30 },
+  { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.vineyard.x - 13, z: LANDMARKS.vineyard.z + 13 }, radius: 3, respawn: 30 },
+  { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.vineyard.x + 13, z: LANDMARKS.vineyard.z + 13 }, radius: 3, respawn: 30 },
   // Garrick Padfoot + one thug companion at the shack east of the vineyards
   { kind: 'garrick_padfoot', count: 1, center: LANDMARKS.garrickShack, radius: 7, packId: 'garrick', respawn: 45 },
   { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.garrickShack.x - 7, z: LANDMARKS.garrickShack.z + 3 }, radius: 6, packId: 'garrick', respawn: 30 },

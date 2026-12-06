@@ -48,8 +48,14 @@ const CSS = `
  * y=666) and the content grows up from it. Selector is #ui-root #trade-window because the windows
  * are children of #ui-root (Trade.ts:138) and two ids outrank the shared .panel rule. */
 #ui-root #trade-window {
-  z-index: 27; left: 50%; bottom: 120px; top: auto; transform: translateX(-50%);
-  width: 356px; min-width: 0; min-height: 0; max-width: none; max-height: min(62vh, 480px);
+  /* Classic keeps the gossip frame in the middle and opens the merchant/trainer window BESIDE it.
+   * Centred here meant stacked here: the measured panes were (360,261,560×199) under (462,120,356×480),
+   * so the training list buried Llane's portrait and his "Ready for turn-in" button, and neither
+   * window could be read or clicked cleanly. The left column is free — the player frame ends at
+   * y=90, the dialogue starts at x=360, the chat log starts at y≈505 — so the pane lives at x=16
+   * from y≈110 down to y=490, and scrolls inside itself. */
+  z-index: 27; left: 16px; bottom: 230px; top: auto; transform: none;
+  width: 330px; min-width: 0; min-height: 0; max-width: none; max-height: min(54vh, 380px);
   padding: 0; overflow: hidden; display: flex; flex-direction: column;
 }
 #trade-window .trade-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 9px 9px; font-size: 12.5px; }
@@ -166,16 +172,24 @@ export class TradeUi implements System {
     // Provisions tray: a labelled frame, not a strip of icons nobody can read at 720p.
     this.tray = el('div', 'provisions-tray hidden', root);
     this.tray.id = 'provisions-tray';
+    // Measured, not guessed: the chat log owns the whole bottom-left (it starts at y≈505 and runs
+    // to the footer), so a tray at left:12px bottom:86px landed ON the chat text and put its label
+    // through three lines of combat log — which is exactly the readability complaint this lane is
+    // supposed to fix, not repeat. The bag bar (922,666 348×42) owns the bottom-right corner and
+    // the strip above it is empty, so the provisions live there: one column of what you can eat,
+    // directly over the bag it came out of, the way Classic keeps food next to the bags.
     Object.assign(this.tray.style, {
-      position: 'absolute', left: '12px', bottom: '86px', display: 'flex', gap: '3px', padding: '4px 5px',
-      borderRadius: '4px', background: 'rgba(20, 18, 14, .8)', border: '1px solid #6b5326',
+      position: 'absolute', right: '12px', bottom: '62px', display: 'flex', gap: '3px', padding: '4px 5px',
+      borderRadius: '4px', background: 'rgba(20, 18, 14, .88)', border: '1px solid #6b5326',
       boxShadow: '0 0 0 1px #000, 0 2px 6px rgba(0,0,0,.5)',
     } as Partial<CSSStyleDeclaration>);
 
     this.pips = el('div', 'trade-pips hidden', root);
     this.pips.id = 'trade-pips';
+    // the Well Fed pip rides directly above the tray it belongs to (same corner, one row up), and
+    // never in #buff-row — that host belongs to Hud.ts and is rebuilt every frame.
     Object.assign(this.pips.style, {
-      position: 'absolute', left: '12px', bottom: '126px', display: 'flex', gap: '3px',
+      position: 'absolute', right: '12px', bottom: '106px', display: 'flex', gap: '3px',
     } as Partial<CSSStyleDeclaration>);
 
     game.bus.on('interact.npc', (p) => this.open(p.npcId));

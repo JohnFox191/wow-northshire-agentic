@@ -1,0 +1,71 @@
+{
+  "scenario": "cfa_swing_probe",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "clock_utc": "2026-12-05T23:42:53.338Z",
+  "text_off_support": "no param in this tree (grep-verified)",
+  "phase_play": true,
+  "mob": {
+    "name": "Kobold Vermin",
+    "level": 2,
+    "hp": 65
+  },
+  "target_at_tab": "Kobold Vermin 55/65",
+  "auto_attack_key": {
+    "code": "Digit6",
+    "resolved": true
+  },
+  "baseline": {
+    "target_hp": 55,
+    "kills": 0,
+    "player_hp": 100
+  },
+  "strike_key": {
+    "code": "Digit2",
+    "id": "heroic_strike",
+    "resolved": true
+  },
+  "swing_landed": true,
+  "swings_and_hits": {
+    "s": 1,
+    "h": 1,
+    "hooked": true
+  },
+  "first_landed_after_s": 0,
+  "floaters_seen": 0,
+  "floaters_seen_raw_pool": 40,
+  "samples_first_20": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "final": {
+    "target": {
+      "name": "Kobold Vermin",
+      "hp": 55,
+      "maxHp": 65
+    },
+    "kills": 0,
+    "player_hp": 87
+  },
+  "hp_drop_observed": 0,
+  "errors": [],
+  "ok": true,
+  "duration_s": 16.3
+}
