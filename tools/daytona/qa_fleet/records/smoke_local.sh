@@ -23,10 +23,26 @@ BEAT="${3:-defias}"
 PORT_B="${PORT_B:-4614}"; PORT_A="${PORT_A:-4613}"
 OUT_B="${OUT_B:-/tmp/opencode/qa3before}"; OUT_A="${OUT_A:-/tmp/opencode/qa3after}"
 
-serve() { # serve <port> <dist-dir>
-  if curl -s -o /dev/null "http://127.0.0.1:$1/"; then return 0; fi
-  ( cd "$2" && setsid python3 -m http.server "$1" >/tmp/opencode/qa3_serve_$1.log 2>&1 & )
-  sleep 2
+serve() { # serve <port> <dist-dir> <label>
+  # An earlier version of this helper trusted THE PORT: "if something answers on 4613, reuse it".
+  # That is the instrument asserting its own authorship instead of its effect — a leftover server
+  # from a previous smoke would silently supply a different BUILD, and the run would still print a
+  # clean table about the wrong artifact. So the served bundle is now compared with the dist we
+  # meant to serve, and a mismatch is fatal rather than a footnote.
+  local want
+  want=$(grep -o 'index-[A-Za-z0-9_-]*\.js' "$2/index.html" 2>/dev/null | head -1)
+  [ -n "$want" ] || { echo "FATAL: no built bundle in $2/index.html (run npm run build there)"; exit 2; }
+  if ! curl -s -o /dev/null "http://127.0.0.1:$1/"; then
+    ( cd "$2" && setsid python3 -m http.server "$1" >/tmp/opencode/qa3_serve_$1.log 2>&1 & )
+    sleep 2
+  fi
+  local got
+  got=$(curl -s "http://127.0.0.1:$1/" | grep -o 'index-[A-Za-z0-9_-]*\.js' | head -1)
+  if [ "$got" != "$want" ]; then
+    echo "FATAL: port $1 serves ${got:-nothing} but $3 ($2) is $want — refusing to measure a build by trusting a port"
+    exit 2
+  fi
+  echo "port $1 OK: serves $want ($3)"
 }
 
 run() { # run <out> <url> <label>
@@ -36,9 +52,9 @@ run() { # run <out> <url> <label>
   echo "exit=$? $1"
 }
 
-serve "$PORT_A" "$AFTER_DIST"; serve "$PORT_B" "$BEFORE_DIST"
-echo "AFTER  port $PORT_A -> $(curl -s http://127.0.0.1:$PORT_A/ | grep -o 'index-[A-Za-z0-9_-]*\.js' | head -1)"
-echo "BEFORE port $PORT_B -> $(curl -s http://127.0.0.1:$PORT_B/ | grep -o 'index-[A-Za-z0-9_-]*\.js' | head -1)"
+serve "$PORT_A" "$AFTER_DIST" "AFTER $BEAT"
+serve "$PORT_B" "$BEFORE_DIST" "BEFORE $BEAT"
+
 [ "$OUT_A" = "$OUT_B" ] && { echo "OUT_A and OUT_B must differ"; exit 2; }
 
 run "$OUT_A" "http://127.0.0.1:$PORT_A/" "LOCAL smoke AFTER (expect the defect measure to be CLEAN)"

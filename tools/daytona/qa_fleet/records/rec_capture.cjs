@@ -992,6 +992,52 @@ const INIT_PROBES = () => {
         bag_count: (st.bag || []).length, money: st.money };
     } catch (e) { return { err: String(e).slice(0, 140) }; }
   };
+  /** §1 B38 — "there is no visual tell that a corpse can be looted". The fix's OWN SOURCE is the
+   *  expectation: LootSystem adds one OctahedronGeometry(1,0) mesh per unlooted corpse inside
+   *  SPARKLE_RANGE (16 m), with MeshBasicMaterial color 0xffe08a, transparent, opacity 0.9,
+   *  AdditiveBlending, depthWrite false, and it publishes LootSystem.loitableCorpses()
+   *  (docs/../src/combat/Loot.ts:138). Two readings, because they answer different questions: the
+   *  seam proves the game REGISTERED a loitable corpse; only the scene graph proves there is
+   *  something in the world a player can SEE without clicking. Both are fail-open — on a pre-fix
+   *  build the seam is absent and the census is 0, and that is the finding, not an error.
+   */
+  window.__qaLootTell = () => {
+    try {
+      const g = window.__game;
+      const out = { seam_present: false, seam_ids: null, glimmer_count: 0, glimmers: [],
+        additive_basic_meshes: 0, additive_colors: {},
+        expected: { hex: '#ffe08a', opacity: 0.9, blending: 'AdditiveBlending(2)', depth_write: false,
+                    geometry: 'OctahedronGeometry(1,0)', seam: 'LootSystem.loitableCorpses()', range_m: 16 } };
+      const lo = g.loot;
+      out.seam_present = !!(lo && typeof lo.loitableCorpses === 'function');
+      if (out.seam_present) { try { out.seam_ids = lo.loitableCorpses(); } catch (e) { out.seam_err = String(e).slice(0, 80); } }
+      // three stores material.color in linear-sRGB; the authored hex is sRGB, so compare in sRGB
+      const lin2srgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
+      const hexOf = (col) => '#' + [col.r, col.g, col.b]
+        .map((c) => Math.round(Math.max(0, Math.min(1, lin2srgb(c))) * 255).toString(16).padStart(2, '0')).join('');
+      const V = g.camera.position.constructor;
+      const camPos = new V(); g.camera.getWorldPosition(camPos);
+      g.scene.traverse((o) => {
+        if (!o.isMesh || !o.material || o.material.isMeshBasicMaterial !== true) return;
+        if (o.material.blending !== 2 || o.material.depthWrite !== false) return;      // additive, see-through
+        out.additive_basic_meshes++;
+        const hex = hexOf(o.material.color);
+        out.additive_colors[hex] = (out.additive_colors[hex] || 0) + 1;
+        if (hex !== '#ffe08a') return;
+        const pw = new V(); o.getWorldPosition(pw);
+        const dist = Math.hypot(pw.x - camPos.x, pw.y - camPos.y, pw.z - camPos.z);
+        const nv = (o.geometry && o.geometry.attributes && o.geometry.attributes.position) ? o.geometry.attributes.position.count : null;
+        const pv = new V(pw.x, pw.y, pw.z); pv.project(g.camera);
+        out.glimmers.push({ x: +pw.x.toFixed(2), y: +pw.y.toFixed(2), z: +pw.z.toFixed(2), dist_m: +dist.toFixed(2),
+          verts: nv, opacity: o.material.opacity, visible: o.visible !== false, name: o.name || null,
+          parent: (o.parent && o.parent.name) || null,
+          screen: { x: Math.round((pv.x * 0.5 + 0.5) * window.innerWidth), y: Math.round((-pv.y * 0.5 + 0.5) * window.innerHeight), in_front: pv.z < 1 } });
+      });
+      out.glimmer_count = out.glimmers.length;
+      return out;
+    } catch (e) { return { err: String(e).slice(0, 160) }; }
+  };
+
   /** interior census: pews/altar/sconces/lectern meshes + interior lights, by name or geometry. */
   window.__qaInterior = () => {
     try {
@@ -1096,6 +1142,7 @@ function makeDriver(page) {
   d.chat = () => call('__qaChat');
   d.dialogue = () => call('__qaDialogue');
   d.loot = () => call('__qaLootWindow');
+  d.lootTell = () => call('__qaLootTell');
   d.interior = () => call('__qaInterior');
   d.pose = (x, z, fx, fz, pitch, dist) => call('__qaSetPose', x, z, fx, fz, pitch === undefined ? null : pitch, dist === undefined ? null : dist);
   d.cam = (yaw, pitch, dist) => call('__qaCamPose', yaw === undefined ? null : yaw, pitch === undefined ? null : pitch, dist === undefined ? null : dist);
@@ -1896,6 +1943,15 @@ BEAT_DEFS.loot3 = {
       last_mob_read: last, kills_stat: post && post.stats ? post.stats.kills : null,
     };
     const corpsePos = await ctx.d.mobById(targetId);
+    // ---- §1's actual complaint is VISUAL ("no tell that a corpse can be looted"), so the tell is
+    //      sampled at three moments in the same take: fresh corpse, immediately before the first
+    //      click, and after that corpse has been emptied. A pre-fix build reads seam absent and
+    //      zero glimmers, which is the before-side finding rather than a probe failure.
+    const briefTell = (t) => (t ? { seam_present: t.seam_present, seam_ids: t.seam_ids,
+      glimmer_count: t.glimmer_count, additive_basic_meshes: t.additive_basic_meshes,
+      additive_colors: t.additive_colors, glimmers: (t.glimmers || []).slice(0, 4), err: t.err || null } : null);
+    const tellAfterKill = briefTell(await ctx.d.lootTell().catch(() => null));
+    let tellBeforeFirst = null, tellAfterFirstLoot = null;
     // ---- 3 CONSECUTIVE loot attempts in the same take, each bounds-checked
     const attempts = [];
     for (let i = 1; i <= 3; i++) {
@@ -1911,6 +1967,7 @@ BEAT_DEFS.loot3 = {
       let opened = false, loot = null, before = null;
       if (inBounds) {
         before = await ctx.d.loot();                       // chat state to diff against
+        if (i === 1) tellBeforeFirst = briefTell(await ctx.d.lootTell().catch(() => null));
         await ctx.d.aim(c.x, c.z);
         await ctx.advance(2, 6000);
         await ctx.page.mouse.click(Math.round(sp.x), Math.round(sp.y));
@@ -1932,7 +1989,11 @@ BEAT_DEFS.loot3 = {
         said_empty: !!(loot && loot.said_empty),
       });
       await ctx.page.screenshot({ path: path.join(OUT, `loot3_attempt_${i}.jpg`), type: 'jpeg', quality: 88 }).catch(() => {});
-      if (opened) { await ctx.page.evaluate(() => { try { window.__game.loot.closeLoot(); } catch (e) { const w = document.querySelector('#loot-window'); if (w) w.classList.add('hidden'); } }).catch(() => {}); await ctx.advance(3); }
+      if (opened) {
+        await ctx.page.evaluate(() => { try { window.__game.loot.closeLoot(); } catch (e) { const w = document.querySelector('#loot-window'); if (w) w.classList.add('hidden'); } }).catch(() => {});
+        await ctx.advance(3);
+        if (i === 1) tellAfterFirstLoot = briefTell(await ctx.d.lootTell().catch(() => null));
+      }
       // the second/third attempt must be a FRESH click, not a re-read of the first
       await ctx.advance(2, 6000);
     }
@@ -1949,6 +2010,16 @@ BEAT_DEFS.loot3 = {
     const silentN = inb.filter((a) => a.silent_drop).length;
     const saidN = inb.filter((a) => a.said_empty).length;
     notes.attempts = attempts;
+    notes.loot_tell = {
+      after_kill: tellAfterKill, before_first_click: tellBeforeFirst, after_first_loot: tellAfterFirstLoot,
+      seam_present: !!(tellAfterKill && tellAfterKill.seam_present),
+      glimmer_count_fresh_corpse: tellAfterKill ? tellAfterKill.glimmer_count : null,
+      glimmer_count_after_emptying: tellAfterFirstLoot ? tellAfterFirstLoot.glimmer_count : null,
+      tell_removed_when_looted: !!(tellBeforeFirst && tellAfterFirstLoot
+        && tellAfterFirstLoot.glimmer_count < tellBeforeFirst.glimmer_count),
+      expectation: 'LootSystem (fix-loot-quests-mine 2733e37/9b07896): one OctahedronGeometry(1,0) mesh per unlooted corpse within 16 m, MeshBasicMaterial 0xffe08a transparent opacity 0.9 AdditiveBlending depthWrite false; LootSystem.loitableCorpses() is the seam',
+      rule: '§1 is FIXED when a fresh corpse has a glimmer the camera can see (glimmer_count > 0 with a projected screen position) AND emptying it removes that tell, with every in-bounds click answered. A build with no seam and no glimmers is the BEFORE state: clickable-or-not with no visual tell, which is what the backlog complained about.',
+    };
     notes.control_e_key = { route: 'KeyE → Combat.interactNearest', visible: !!(eKey && eKey.visible), window: eKey };
     notes.summary = {
       attempts_total: attempts.length, in_bounds_attempts: inb.length,

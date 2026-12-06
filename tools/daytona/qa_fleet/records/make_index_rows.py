@@ -33,8 +33,17 @@ PAIRS = [
     ("§5 River / waterfall water + lighting", "world-atmosphere-water", "main-visual", "water", "atmo-after", "water"),
     ("§5 Abbey interior kit", "abbey-interior-kit", "main-visual", "interior", "interior-after", "interior"),
     ("§4 Mob/NPC silhouettes (Forma character kit)", "art-forma-characters", "main-visual", "silhouette", "chars-after", "silhouette"),
-    ("§1 B38 corpse-loot reliability", "fix-loot-quests-mine (no commits)", "main-cam", "loot3", None, None),
-    ("§3 Level-1 quest flow gating", "fix-loot-quests-mine (no commits)", "main-visual", "quest", None, None),
+    # §1/§3 were planned as BEFORE-only on the belief that the loot lane had no commits. That was
+    # wrong: fix-loot-quests-mine is 10 commits ahead of origin/main (tip 322ca15) and two of them
+    # are the B38 fix, so the after legs exist and are filmed at the lane tip.
+    ("§1 B38 corpse-loot reliability + the missing visual tell", "fix-loot-quests-mine",
+     "main-cam", "loot3", "lootlane-after", "loot3"),
+    ("§3 Level-1 quest flow gating", "fix-loot-quests-mine (ships no quest change)",
+     "main-visual", "quest", "lootlane-after", "quest"),
+    # the mine lane shipped a second fix after 746313f (drift-bay sky slit), and 746313f is NOT an
+    # ancestor of the lane tip, so the shipping state gets its own row rather than a footnote
+    ("§2 Echo Ridge mine — lane tip (walkability + drift-bay sky slit + lantern light)", "fix-loot-quests-mine",
+     "main-cam", "mine", "lootlane-after", "mine"),
     # main-side P1, filed as ONE row per the coordinator: before 0bb2929, after fe021b4 (tight) and
     # 16bbb15 (tip, also the leg that must show a real soundtrack)
     ("P1 Defias double headwear (main-side regression)", "art-forma-characters",

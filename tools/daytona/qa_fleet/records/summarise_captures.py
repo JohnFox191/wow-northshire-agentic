@@ -96,6 +96,7 @@ def motion_line(beat: str, b: dict) -> str:
     if beat == "loot3":
         s = n.get("summary") or {}
         att = n.get("attempts") or []
+        tell = n.get("loot_tell") or {}
         opened = ",".join(
             "open" if a.get("window_opened") else ("oob" if not a.get("in_bounds")
                                                    else ("SILENT-DROP" if a.get("silent_drop")
@@ -106,7 +107,12 @@ def motion_line(beat: str, b: dict) -> str:
                 f"{s.get('in_bounds_attempts', 'unmeasured')} in-bounds attempts opened the window, silent drops "
                 f"{s.get('silent_dropped_clicks', s.get('dropped_clicks', 'unmeasured'))}, said-empty "
                 f"{s.get('said_empty_count', 'unmeasured')}, first_attempt_opened={s.get('first_attempt_opened')}, "
-                f"E-key control visible={((n.get('control_e_key') or {}).get('visible'))}")
+                f"E-key control visible={((n.get('control_e_key') or {}).get('visible'))}; "
+                f"loot tell (§1's actual complaint is visual): seam_present="
+                f"{json.dumps(tell.get('seam_present'))}, glimmers on a fresh corpse "
+                f"{tell.get('glimmer_count_fresh_corpse')}, after emptying it "
+                f"{tell.get('glimmer_count_after_emptying')}, removed_when_looted="
+                f"{json.dumps(tell.get('tell_removed_when_looted'))}")
     if beat == "defias":
         rule = n.get("discrimination_rule") or {}
         return ("head-on close-up of a live Defias thug, 5 orbit stops and a strafe past, the head census re-run at "
@@ -178,12 +184,22 @@ def verdict_inputs(beat: str, b: dict) -> dict:
                 "rule": "FIXED if info_tab_present is true and the notice is NOT visible while the All tab is up"}
     if beat == "loot3":
         s = n.get("summary") or {}
-        return {"in_bounds_attempts": s.get("in_bounds_attempts"), "windows_opened": s.get("windows_opened"),
+        tell = n.get("loot_tell") or {}
+        return {"in_bounds_attempts": s.get("in_bounds_attempts"),
+                "windows_opened": s.get("windows_opened"),
                 "silent_dropped_clicks": s.get("silent_dropped_clicks", s.get("dropped_clicks")),
                 "said_empty_count": s.get("said_empty_count"),
                 "first_attempt_opened": s.get("first_attempt_opened"),
-                "rule": "FIXED if every in-bounds attempt opened a window or SAID something (a silent drop is "
-                        "NOT FIXED); a looted corpse answering 'Empty.' is shipped behaviour, not a defect"}
+                "loot_tell_seam_present": tell.get("seam_present"),
+                "glimmers_fresh_corpse": tell.get("glimmer_count_fresh_corpse"),
+                "glimmers_after_emptying": tell.get("glimmer_count_after_emptying"),
+                "tell_removed_when_looted": tell.get("tell_removed_when_looted"),
+                "rule": "FIXED for §1 when a fresh corpse carries a #ffe08a additive glimmer the camera can "
+                        "project (glimmer_count > 0), emptying it removes that tell, and every in-bounds click is "
+                        "answered. No seam and zero glimmers is the BEFORE state: the player cannot tell a "
+                        "loitable corpse from an unloitable one without clicking, which is the backlog's actual "
+                        "complaint. A silent drop (no window AND nothing said) is still NOT FIXED either side."}
+
     if beat == "defias":
         rule = n.get("discrimination_rule") or {}
         return {"double_headwear_in_any_sample": n.get("double_headwear_in_any_sample"),
