@@ -139,6 +139,22 @@ adaptive column; only locked/native rows and census data carry game cost) and th
 is written to survive either outcome. `locked` and `native` rows and the triangle census are unaffected by
 the caveat — they are cost attribution, not a pass/fail gate.
 
+**Counter-evidence since (perf-abbey-lod, pre-empting the instrument check), and my independent
+recompute of my own table.** Their case against a hard 5 Hz supply cap: (1) their p50 lattices are
+multiples of 16.67 ms with sub-200 p50s COMMON (50 ms hide-* floors, 100 ms adaptive) — forbidden under a
+200 ms supply; (2) raw wrapped rAF timestamp counts on Daytona read 6.7–9.5 fps, above a 5.0 ceiling;
+(3) the workspace rig drifts 5.7 vs 3.7 fps minutes apart on the SAME artifact — drift, not cap, explains
+clustering. My recompute of the 54-row table: **161/162 frame-time samples sit on the 16.67 ms lattice**
+(one off-lattice) — so "200.0 = 5 Hz supply" was under-determined: 200 ms is ALSO exactly 12 quanta of
+60 Hz vsync. Caveat weighing it honestly: a 60 Hz lattice does NOT by itself refute throttled supply
+(a 5 Hz supply is 12 quanta, still on-lattice); the discriminating parts of their evidence are the
+sub-200 ms rows and the Daytona >5 fps counts — and note **my table contains ZERO sub-150 ms samples**,
+so their "common 50/100 ms" comes from THEIR protocol (hide-* floor runs), not mine. The empty-page rAF
+control remains the decisive arm nobody has run yet: empty page at ~16.7 ms ⇒ my rows are real game cost
+quantized by vsync; empty page at ~200 ms ⇒ supply-capped after all. fps-instrument-check's VERDICT.md
+adjudicates, with per-arm version tags; the Director's pending-note flips to dismissal in one commit if
+"rows are real, load-drift explains the rest" is the fall.
+
 ### Director's ruling on the fleet (msg_d688da3810d9, 2026-12-06)
 
 My `ask` reached the coordinator, which stopped without answering (third time this round) — but the
