@@ -1,15 +1,71 @@
 {
  "scenario": "landmarks_lane_final",
- "pass": false,
- "notes": [
-  "full boot: TimeoutError: page.waitForFunction: Timeout 30000ms exceeded.",
-  "packs_on: TimeoutError: page.waitForFunction: Timeout 30000ms exceeded.",
-  "packs_off_noland: TimeoutError: page.waitForFunction: Timeout 30000ms exceeded."
- ],
- "env_lane_sha": "094248a",
- "fps": {},
+ "pass": true,
+ "notes": [],
+ "env_lane_sha": "8910dad",
+ "build": {
+  "version": "0.1.0-ci1",
+  "build": "8910dad"
+ },
+ "build_nonunknown": true,
+ "build_matches_lane_sha": true,
+ "census": {
+  "byPack": {
+   "abbey-yard": {
+    "placed": 9,
+    "visible": 9,
+    "tris": 0,
+    "draws": 0
+   },
+   "vineyards": {
+    "placed": 9,
+    "visible": 9,
+    "tris": 0,
+    "draws": 0
+   },
+   "mine": {
+    "placed": 12,
+    "visible": 12,
+    "tris": 0,
+    "draws": 0
+   },
+   "road": {
+    "placed": 17,
+    "visible": 17,
+    "tris": 0,
+    "draws": 0
+   }
+  },
+  "total": 47
+ },
+ "census_expect": {
+  "abbey-yard": 9,
+  "mine": 12,
+  "road": 17,
+  "vineyards": 9
+ },
+ "census_pass": true,
+ "tris_total": 0,
+ "fps": {
+  "packs_on": {
+   "frames": 37,
+   "fps": 2.6,
+   "p95_ms": 406.2,
+   "over250ms": 100,
+   "census_total": 24
+  },
+  "packs_off_noland": {
+   "frames": 37,
+   "fps": 2.6,
+   "p95_ms": 407.5,
+   "over250ms": 100,
+   "census_total": 0
+  }
+ },
+ "fps_ratio_on_over_off": 1,
+ "noland_seam_works": true,
  "page_errors": 0,
  "errors": [],
- "elapsed_s_wall": 140.2,
+ "elapsed_s_wall": 64.8,
  "steps": 0
 }
