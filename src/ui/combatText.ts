@@ -11,8 +11,14 @@
  *  · overkill     — the reward moment for a big hit on a dying mob: heavier hue, a scale pop,
  *                   the biggest size. `overkill` is measured against the HP that existed BEFORE
  *                   the hit (Enemy.ts), so a one-shot kill is a real category, not a guess;
- *  · taken        — red, offset to the player's own head, slightly smaller;
+ *  · taken        — red, on the player's own head, slightly smaller;
  *  · healing      — green with a '+', drifting slower, never confusable with damage.
+ *
+ * taken and heal are anchored to the LIVE hero head, not a frozen world point: if he is ever out of
+ * frame (the camera framed on a mob in a corner, or he is just off the edge) the number clamps to the
+ * nearest visible edge — and parks just above the crosshair if he is behind the camera — instead of
+ * silently disappearing. Mob damage and XP are anchored to the mob/corpse and still disappear when
+ * that mob is off-screen, which is correct: you should not see a number for a fight you can't see.
  *
  * MERGE NOTE (lane orchestrator, resolving 86c2b55 onto lane head 4dec7c7): the child wrote
  * "XP is deliberately NOT drawn here, Enemy.kill still spawns it" — true at its base, but the
@@ -45,7 +51,11 @@ import { FEEL } from '../feel/contract';
 /** SIM seconds a batched plain-damage number holds before the next window may open. Under the
  *  2.0 s swing cadence a lone swing is always its own number; only multi-tick bursts merge. */
 const BATCH_CD = 0.55;
-const PLAYER_HEAD = 1.7; // metres above the player's feet (avatar eye sits at 1.55)
+// Hero-anchored number heights (metres above the feet). taken/heal are passed through to the
+// renderer as `anchorHead` so they ride the LIVE hero and clamp into frame if he is ever off screen
+// (see FloatingText.anchorToScreen); the value only sets where the number sits on/over his head.
+const TAKEN_HEAD = 2.1;
+const HEAL_HEAD = 2.3;
 
 interface Acc {
   active: boolean;
@@ -161,21 +171,22 @@ export class CombatText {
   private onTaken(amount: number): void {
     const p = this.game?.player;
     if (!p || amount <= 0) return;
-    this.paint('p:taken', p.position.x, p.position.y + PLAYER_HEAD, p.position.z, amount, 'taken', false);
+    this.paint('p:taken', p.position.x, p.position.y + TAKEN_HEAD, p.position.z, amount, 'taken', false, TAKEN_HEAD);
   }
 
   private onHeal(amount: number): void {
     const p = this.game?.player;
     if (!p || amount <= 0) return;
-    this.paint('p:heal', p.position.x, p.position.y + PLAYER_HEAD, p.position.z, amount, 'heal', false);
+    this.paint('p:heal', p.position.x, p.position.y + HEAL_HEAD, p.position.z, amount, 'heal', false, HEAL_HEAD);
   }
 
   // -------------------------------------------------------------- paint
 
-  /** The one place a number becomes a floater. Pops are per-kind, the '+' is heal-only, the tilt is
-   *  deterministic (a lean, never a per-hit random strobe), and the counter only moves when a node
-   *  was actually drawn on-screen. */
-  private paint(key: string, x: number, y: number, z: number, val: number, kind: FloaterKind, pop: boolean): void {
+  /** The one place a damage/heal number becomes a floater. Pops are per-kind, the '+' is heal-only,
+   *  the tilt is deterministic (a lean, never a per-hit random strobe), and the counter only moves
+   *  when a node was actually drawn on-screen. `head` > 0 marks a hero-anchored number (taken/heal)
+   *  so the renderer keeps it on screen; mob damage passes 0 and disappears with the mob. */
+  private paint(key: string, x: number, y: number, z: number, val: number, kind: FloaterKind, pop: boolean, head = 0): void {
     const rounded = Math.max(1, Math.round(val));
     const text = kind === 'heal' ? `+${rounded}` : `${rounded}`;
     let tilt = 0;
@@ -190,6 +201,7 @@ export class CombatText {
       pop,
       slow: kind === 'heal',
       dy: stackDy(kind),
+      anchorHead: head,
     }) ?? false;
     if (ok && this.db) this.db.popups++;
   }

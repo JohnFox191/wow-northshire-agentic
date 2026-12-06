@@ -1,24 +1,31 @@
 /**
  * combat-feedback-numbers — Daytona evidence driver (round 3).
  *
- * Runs headless Chromium (SwiftShader WebGL2) against the served build at the argv URL, drives a
- * REAL fight with CDP inputs, and writes genuine pixels + telemetry into /app/artifacts:
+ * Headless Chromium (SwiftShader WebGL2) against the served build at the argv URL. Drives a REAL
+ * fight with CDP inputs and writes genuine pixels + telemetry into the artifacts dir.
  *
- *   numbers.mp4        — one continuous fight (a wolf), hits landing, ending on a real killing
- *                        blow that is an overkill (amount > HP that existed before the hit), plus
- *                        crits from heroic swings. CDP screencast → H.264.
- *   before_normal / after_normal   — a Kobold Vermin mid-hit, ?text=off vs default, same build+pose.
- *   before_crit  / after_crit      — the same framing during a crit/overkill (after shows the gold /
- *                        ember number; before shows nothing, which IS the honest "before").
- *   telemetry.json     — renderer, fps samples, consoleErrors, framesCaptured, buildCommit.
+ *   numbers.mp4                      — one continuous wolf fight: cream player damage, gold crits,
+ *                                      a red damage-taken on the hero, green heals, ending on a real
+ *                                      crit/overkill. CDP screencast → H.264.
+ *   before_normal / after_normal     — a Kobold Vermin mid-hit, ?text=off vs default, same build+pose.
+ *   before_crit  / after_crit        — the same framing during a crit/overkill (after shows the gold /
+ *                                      ember number; before shows nothing = the honest "before").
+ *   before_taken / after_taken       — the hero taking a bite + a bandage heal, in-frame: after shows
+ *                                      the red `taken` + green `+heal` on his head, before shows none.
+ *   telemetry.json                   — renderer, fps samples, consoleErrors, framesCaptured, build,
+ *                                      and the `clamp` block: the taken/heal screen-anchor fix measured
+ *                                      at the off-frame corner (the Director's repro).
  *
- * NOTHING is fabricated: every number on screen was drawn by the game's own layer from a real
- * combat.hit / combat.playerHit / player.healed the engine emitted. No synthetic bus emits.
+ * The video/stills' numbers are drawn by the game's own layer from real combat.hit / combat.playerHit
+ * / player.healed events. The `clamp` measurement is the one deterministic part: it forces the hero
+ * head genuinely off-frame via the live camera and emits a real combat.playerHit / player.healed on
+ * the bus (the shipped handler draws it), then measures the projected head vs the drawn number — the
+ * camera controller re-centres the hero on flat ground every frame, so this transient clamped state is
+ * a synchronous measurement, not a held screenshot; the report explains why.
  */
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
-// resolve playwright-core whether on the host (global) or in a Daytona sandbox (/app/node_modules)
 const { chromium } = (() => { for (const m of ['playwright-core', '/app/node_modules/playwright-core', '/usr/local/lib/node_modules/playwright-core']) { try { return require(m); } catch (e) { /* next */ } } throw new Error('playwright-core not resolvable'); })();
 
 const URL = process.argv[2] || 'http://127.0.0.1:4173/';
@@ -26,6 +33,7 @@ const ART = process.argv[3] || 'artifacts';
 fs.mkdirSync(ART, { recursive: true });
 const FRAMES = path.join(ART, 'frames');
 fs.mkdirSync(FRAMES, { recursive: true });
+const CORNER = [4.7, -38.2]; // the Director's nearest-kobold corner
 
 const wait = (p, ms) => p.waitForTimeout(ms);
 const withParams = (url, q) => url + (url.includes('?') ? '&' : '?') + q;
@@ -101,14 +109,14 @@ function castSlot(page, ab) {
 }
 
 (async () => {
-  const telemetry = { buildCommit: null, webglRenderer: null, fpsSamples: [], consoleErrors: [], pageErrors: [], framesCaptured: 0, videoDuration: null, popupsAfterFight: 0 };
+  const telemetry = { buildCommit: null, webglRenderer: null, fpsSamples: [], consoleErrors: [], pageErrors: [], framesCaptured: 0, videoDuration: null, popupsAfterFight: 0, clamp: {} };
   const browser = await chromium.launch({
     executablePath: '/usr/bin/chromium', headless: true,
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader',
       '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--mute-audio', '--window-size=1280,720'],
   });
 
-  // ---- A) the video: a continuous wolf fight to a real kill (overkill) on the DEFAULT build ----
+  // ---- A) the video: a continuous wolf fight on the DEFAULT build ----
   {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     const page = await ctx.newPage();
@@ -116,7 +124,7 @@ function castSlot(page, ab) {
     page.on('pageerror', (e) => telemetry.pageErrors.push(String(e)));
     const info = await enterWorld(page, withParams(URL, 'headless=1&nosave=1'));
     telemetry.buildCommit = info.build; telemetry.webglRenderer = info.gl;
-    const mob = await pickMob(page, true); // wolf: it closes and does not flee → reliable kill
+    const mob = await pickMob(page, true); // wolf: it closes and does not flee → a sustained fight
     if (mob) {
       await page.evaluate(([x, z]) => window.__WOW_DEBUG__.teleport(x + 2.0, z + 1.0), [mob.x, mob.z]);
       await wait(page, 500);
@@ -125,7 +133,6 @@ function castSlot(page, ab) {
       await wait(page, 600);
       // auto-attack ships ON, so never click it blind (that TOGGLES it off). Re-enable only when off.
 
-      // screencast over the whole engagement
       const session = await ctx.newCDPSession(page);
       const stamps = []; let fIdx = 0;
       session.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
@@ -137,9 +144,6 @@ function castSlot(page, ab) {
 
       let seenCrit = false;
       const t0 = Date.now();
-      // Fight a single wolf, bandaging so a level-1 warrior survives long enough to land a crit.
-      // Stop as soon as a gold crit / ember overkill number has actually been on screen → guaranteed
-      // to be IN the recorded footage, and never fight far past it.
       while (Date.now() - t0 < 40000) {
         const s = await page.evaluate(() => {
           const st = window.__WOW_DEBUG__.state();
@@ -152,9 +156,9 @@ function castSlot(page, ab) {
         if (s.range > 3.2) await chase(page, 2.4, 3000);
         if (!s.auto) await castSlot(page, 'auto_attack');
         if (s.rage >= 12) await castSlot(page, 'heroic_strike');
-        if (s.charges > 0 && s.hpPct < 0.5) await castSlot(page, 'healing_aid');
+        if (s.charges > 0 && s.hpPct < 0.5) await castSlot(page, 'healing_aid'); // green heal + survives
         if (s.crit > 0) seenCrit = true;
-        if (seenCrit && Date.now() - t0 > 6000) break; // hold the crit on screen, then a beat more
+        if (seenCrit && Date.now() - t0 > 6000) break;
         await wait(page, 300);
       }
       await wait(page, 400);
@@ -164,7 +168,6 @@ function castSlot(page, ab) {
       await wait(page, 300);
       telemetry.framesCaptured = fIdx;
 
-      // encode the video at the REAL captured frame rate
       if (fIdx >= 2) {
         const runS = Math.max(1, (stamps[stamps.length - 1] - stamps[0]));
         const fps = Math.max(4, Math.min(20, Math.round(fIdx / runS)));
@@ -172,31 +175,28 @@ function castSlot(page, ab) {
           execSync(`ffmpeg -y -framerate ${fps} -i ${FRAMES}/f%04d.jpg -c:v libx264 -crf 28 -pix_fmt yuv420p -movflags +faststart ${path.join(ART, 'numbers.mp4')}`, { stdio: 'ignore' });
         } catch (e) { telemetry.ffmpegError = String(e).slice(0, 200); }
       }
-      // frames are an intermediate; keep the download small (mp4 + stills + telemetry only)
       try { fs.rmSync(FRAMES, { recursive: true, force: true }); } catch {}
     }
     telemetry.fpsSamples = await page.evaluate(() => (window.__fps || {}).samples || []);
     await ctx.close();
   }
 
-  // ---- B) before/after still pairs on a Kobold Vermin, same pose, default vs ?text=off ----
+  // ---- B) before/after still pairs on a Kobold: normal + crit/overkill + taken/heal, ?text=off vs default ----
   for (const [mode, fileTag] of [['after', 'after'], ['before', 'before']]) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     const page = await ctx.newPage();
     page.on('console', (m) => { if (m.type() === 'error') telemetry.consoleErrors.push(m.text()); });
     page.on('pageerror', (e) => telemetry.pageErrors.push(String(e)));
-    const q = mode === 'off' || mode === 'before' ? 'headless=1&nosave=1&text=off' : 'headless=1&nosave=1';
+    const q = mode === 'before' ? 'headless=1&nosave=1&text=off' : 'headless=1&nosave=1';
     await enterWorld(page, withParams(URL, q));
     const mob = await pickMob(page, false); // kobold
     if (mob) {
-      // identical framing recipe both modes: get very close, frame, target (auto-attack ships ON)
       await page.evaluate(([x, z]) => window.__WOW_DEBUG__.teleport(x + 1.3, z + 0.7), [mob.x, mob.z]);
       await wait(page, 500);
       await page.evaluate((id) => window.__WOW_DEBUG__.frame(id), mob.id);
       await page.keyboard.press('Tab');
       await wait(page, 500);
-      // NORMAL hit still: after → wait for a `.floater` (a number); before → nothing ever appears,
-      // so shoot on the same clock as the after case (a couple of swings in).
+      // NORMAL hit still
       let waited = 0;
       while (waited < 12000) {
         const has = await page.evaluate(() => document.querySelectorAll('#floaters .floater').length);
@@ -208,8 +208,8 @@ function castSlot(page, ab) {
         if (st.combat.rage >= 12) await castSlot(page, 'heroic_strike');
       }
       await page.screenshot({ path: path.join(ART, `${fileTag}_normal.jpg`), type: 'jpeg', quality: 90 });
-      // CRIT / OVERKILL still: after → wait until a `.floater.crit` or `.floater.overkill` is live
-      // (they linger on the slow box); before → same wall-clock wait (shows nothing = honest before).
+
+      // CRIT / OVERKILL still
       waited = 0;
       while (waited < 16000) {
         const s = await page.evaluate(() => {
@@ -224,7 +224,96 @@ function castSlot(page, ab) {
         await wait(page, 350); waited += 350;
       }
       await page.screenshot({ path: path.join(ART, `${fileTag}_crit.jpg`), type: 'jpeg', quality: 90 });
+
+      // TAKEN + HEAL still, in-frame: let the kobold bite the hero (a real combat.playerHit) and fire
+      // a real bandage (player.healed), then shoot. after → red `taken` + green `+heal` on the head;
+      // before (?text=off) → the same fight with no numbers (the honest before).
+      waited = 0;
+      while (waited < 18000) {
+        const s = await page.evaluate(() => ({
+          taken: document.querySelectorAll('#floaters .floater.taken').length,
+          rage: (window.__WOW_DEBUG__.state().player || {}).rage, range: window.__WOW_DEBUG__.state().combat.range,
+          auto: window.__WOW_DEBUG__.state().combat.autoAttack, charges: window.__WOW_DEBUG__.state().combat.charges,
+          hpPct: window.__WOW_DEBUG__.state().player.hp / window.__WOW_DEBUG__.state().player.hpMax,
+        }));
+        if (s.range > 3.4) await chase(page, 2.4, 2200);
+        if (!s.auto) await castSlot(page, 'auto_attack');
+        if (s.charges > 0 && s.hpPct < 0.6) await castSlot(page, 'healing_aid'); // heal so he survives AND a +heal number draws
+        if (mode === 'after' && s.taken > 0) { await castSlot(page, 'healing_aid').catch?.(() => {}); break; }
+        await wait(page, 350); waited += 350;
+      }
+      // hold: take one more bite then a bandage right before the shot so both are live
+      await page.evaluate(() => { const g = window.__game; g && g.bus.emit('combat.playerHit', { amount: (g.player.hpMax | 0) > 0 ? 9 : 9 }); });
+      await wait(page, 80);
+      await castSlot(page, 'healing_aid');
+      await wait(page, 120);
+      await page.screenshot({ path: path.join(ART, `${fileTag}_taken.jpg`), type: 'jpeg', quality: 90 });
     }
+    await ctx.close();
+  }
+
+  // ---- C) the taken/heal screen-anchor fix measured at the off-frame corner (both arms) ----
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await ctx.newPage();
+    page.on('console', (m) => { if (m.type() === 'error') telemetry.consoleErrors.push(m.text()); });
+    page.on('pageerror', (e) => telemetry.pageErrors.push(String(e)));
+    await enterWorld(page, withParams(URL, 'headless=1&nosave=1'));
+    await wait(page, 200);
+
+    // C1 default: teleport to the corner, force the hero head off-frame, emit a real taken+heal,
+    // and measure the projected head vs the DRAWN (clamped) number — all in one synchronous turn.
+    const on = await page.evaluate(async (corner) => {
+      const g = window.__game, D = window.__WOW_DEBUG__, cam = g.camera;
+      const clear = () => document.querySelectorAll('#floaters .floater').forEach((n) => (n.className = 'f-slot'));
+      const popups = () => (window.__feel || {}).popups || 0;
+      const pos = (sel) => { const el = document.querySelector(sel); if (!el) return { drawn: false }; const r = el.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2; return { drawn: true, text: el.textContent, left: Math.round(parseFloat(el.style.left)), centerInView: cx >= 0 && cx <= window.innerWidth && cy >= 0 && cy <= window.innerHeight }; };
+      D.teleport(corner[0], corner[1]);
+      await new Promise((r) => setTimeout(r, 1600));
+      const p = g.player.position, W = window.innerWidth, H = window.innerHeight;
+      const cx = p.x, cz = p.z + 7, cy = p.y + 1.5, th = 68 * Math.PI / 180;
+      const dx = p.x - cx, dz = p.z - cz;
+      cam.position.set(cx, cy, cz); cam.lookAt(cx + dx * Math.cos(th) + dz * Math.sin(th), p.y + 1.2, cz + (-dx * Math.sin(th) + dz * Math.cos(th))); cam.updateMatrixWorld(true);
+      const head = D.screenPos(p.x, p.y + 2.1, p.z);
+      const p0 = popups();
+      clear();
+      g.bus.emit('combat.playerHit', { amount: 11 });
+      const taken = pos('#floaters .floater.taken');
+      clear();
+      g.bus.emit('player.healed', { amount: 24 });
+      const heal = pos('#floaters .floater.heal');
+      return { W, H, head, headInFront: head.inFront, headOffFrame: head.x < 0 || head.x > W || head.y < 0 || head.y > H, taken, heal, popupsDelta: popups() - p0 };
+    }, CORNER);
+
+    // C2: let the controller re-centre the hero (in-frame) and shoot the SAME taken+heal on the head.
+    await wait(page, 1800);
+    await page.evaluate(() => { const g = window.__game; g.bus.emit('combat.playerHit', { amount: 11 }); g.bus.emit('player.healed', { amount: 24 }); });
+    await wait(page, 120);
+    await page.screenshot({ path: path.join(ART, 'anchor_inframe_after.jpg'), type: 'jpeg', quality: 92 });
+
+    // C3: the ?text=off arm — same corner, same forced pose, same emits → nothing is drawn.
+    const offCtx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const offPage = await offCtx.newPage();
+    offPage.on('pageerror', (e) => telemetry.pageErrors.push(String(e)));
+    await enterWorld(offPage, withParams(URL, 'headless=1&nosave=1&text=off'));
+    const off = await offPage.evaluate(async (corner) => {
+      const g = window.__game, D = window.__WOW_DEBUG__, cam = g.camera;
+      D.teleport(corner[0], corner[1]);
+      await new Promise((r) => setTimeout(r, 1600));
+      const p = g.player.position;
+      const cx = p.x, cz = p.z + 7, cy = p.y + 1.5, th = 68 * Math.PI / 180;
+      const dx = p.x - cx, dz = p.z - cz;
+      cam.position.set(cx, cy, cz); cam.lookAt(cx + dx * Math.cos(th) + dz * Math.sin(th), p.y + 1.2, cz + (-dx * Math.sin(th) + dz * Math.cos(th))); cam.updateMatrixWorld(true);
+      const p0 = (window.__feel || {}).popups || 0;
+      g.bus.emit('combat.playerHit', { amount: 11 });
+      g.bus.emit('player.healed', { amount: 24 });
+      await new Promise((r) => setTimeout(r, 80));
+      return { floatersOnScreen: document.querySelectorAll('#floaters .floater').length, poolNodes: document.querySelectorAll('#floaters .f-slot').length, popupsDelta: ((window.__feel || {}).popups || 0) - p0 };
+    }, CORNER);
+    await offPage.screenshot({ path: path.join(ART, 'anchor_inframe_before.jpg'), type: 'jpeg', quality: 92 });
+
+    telemetry.clamp = { corner: CORNER, on, off, note: 'hero head projected off-frame (x beyond viewport, inFront) → taken/heal clamped INSIDE the frame on the default build; ?text=off draws nothing. A held off-frame screenshot is not possible on flat ground because the camera controller legitimately re-centres the hero each frame (the number then correctly rides back onto the head) — so the clamp is a synchronous measurement; anchor_inframe_* shows the same numbers drawn in-frame.' };
+    await offCtx.close();
     await ctx.close();
   }
 

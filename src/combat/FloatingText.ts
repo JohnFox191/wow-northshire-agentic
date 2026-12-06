@@ -24,7 +24,19 @@ export interface SpawnOpts {
   slow?: boolean;
   /** screen-space px to lift the anchor so kinds stack vertically instead of overwriting */
   dy?: number;
+  /** Anchor to the LIVE hero head (this many metres above the feet) and keep the number inside the
+   *  frame. Used by `taken`/`heal`: a number a warrior can't see is not feedback. When the head
+   *  projects off-screen the point clamps to the frame edge; behind the camera it falls back to a
+   *  point near the crosshair. Omit (0) for a world point (a mob head, a corpse) → drop if off-screen,
+   *  which is correct for damage on a mob you genuinely cannot see. */
+  anchorHead?: number;
 }
+
+/** Where a live slot reads its screen position from. */
+const ANCHOR_SCREEN = 0; // fixed projected screen point (a mob's head, a corpse): drop if off-screen
+const ANCHOR_HEAD = 1; // hero-anchored taken/heal: re-projected to the live head, clamped into frame
+const FRAME_INSET = 56; // px margin kept clear of the frame edge when a number is clamped
+const CENTER_DY = 64; // px above centre for the behind-the-camera crosshair fallback
 
 interface Slot {
   node: HTMLElement;
@@ -37,6 +49,10 @@ interface Slot {
   riseTo: number;  // px of travel for THIS slot (heal drifts less)
   pop: boolean;
   tilt: number;
+  anchor: number;  // ANCHOR_SCREEN (fixed) | ANCHOR_HEAD (re-project the live hero head, clamped)
+  head: number;    // metres above the hero's feet an ANCHOR_HEAD slot projects (2.1 / 2.3)
+  jx: number;      // stable per-slot jitter (captured at spawn) so a followed number never strobes
+  jy: number;
 }
 
 const POOL = 40;
@@ -99,7 +115,7 @@ export class FloatingText implements System {
     for (let i = 0; i < POOL; i++) {
       const node = el('div', 'f-slot', host);
       node.style.display = 'none';
-      this.slots.push({ node, life: 0, life0: LIFE, sx: 0, sy: 0, used: false, key: '', riseTo: RISE_TO, pop: false, tilt: 0 });
+      this.slots.push({ node, life: 0, life0: LIFE, sx: 0, sy: 0, used: false, key: '', riseTo: RISE_TO, pop: false, tilt: 0, anchor: ANCHOR_SCREEN, head: 0, jx: 0, jy: 0 });
     }
   }
 
@@ -112,8 +128,15 @@ export class FloatingText implements System {
   spawn(text: string, worldPos: { x: number; y: number; z: number }, kind: FloaterKind, opts?: SpawnOpts): boolean {
     if (!this.game || !this.enabled || RT.uiHidden || this.slots.length === 0) return false;
     const game = this.game;
-    project(game, worldPos.x, worldPos.y, worldPos.z, this.pos);
-    if (!this.pos.onScreen) return false;
+    const head = opts?.anchorHead ?? 0;
+
+    if (head <= 0) {
+      // A world point (a mob's head, a corpse): if it projects outside the frame there is genuinely
+      // nothing there to annotate, so drop it — a number floating at the screen edge over empty
+      // forest would be worse than none. This is the path mob damage and XP take.
+      project(game, worldPos.x, worldPos.y, worldPos.z, this.pos);
+      if (!this.pos.onScreen) return false;
+    }
 
     const cell = `${Math.round(worldPos.x / KEY_CELL)},${Math.round(worldPos.z / KEY_CELL)}`;
     // kind is ALWAYS part of the key: crit/player/overkill on one mob never share a slot.
@@ -142,8 +165,10 @@ export class FloatingText implements System {
     if (opts?.color) slot.node.style.color = opts.color;
     else slot.node.style.removeProperty('color');
     slot.key = k;
-    slot.sx = this.pos.x + jx;
-    slot.sy = this.pos.y + jy;
+    slot.anchor = head > 0 ? ANCHOR_HEAD : ANCHOR_SCREEN;
+    slot.head = head;
+    slot.jx = jx;
+    slot.jy = jy;
     slot.life0 = slow ? LIFE_SLOW : LIFE;
     slot.life = slot.life0;
     slot.riseTo = slow ? RISE_TO_SLOW : RISE_TO;
@@ -151,10 +176,42 @@ export class FloatingText implements System {
     slot.tilt = opts?.tilt ?? 0;
     slot.used = true;
     slot.node.style.display = 'block';
+    // A world point bakes its projected position once (it never moves); a hero-anchored number is
+    // positioned by anchorToScreen() from the live hero, which also seeds its first frame.
+    if (head > 0) this.anchorToScreen(slot);
+    else { slot.sx = this.pos.x + jx; slot.sy = this.pos.y + jy; }
     slot.node.style.left = `${slot.sx}px`;
     slot.node.style.top = `${slot.sy}px`;
     this.render(slot);
     return true;
+  }
+
+  /**
+   * Resolve where a slot sits in CSS pixels for this frame.
+   *  · ANCHOR_SCREEN — the point captured at spawn (a mob head / corpse); fixed, never moves.
+   *  · ANCHOR_HEAD — the live hero head. When it is in frame the number sits on it like main's; when
+   *    the hero is out of frame it clamps to the nearest visible edge (so a bite in a corner still
+   *    prints a red number), and behind the camera it parks just above the crosshair. A number a
+   *    player cannot see is not feedback — this is the fix.
+   */
+  private anchorToScreen(s: Slot): void {
+    if (s.anchor !== ANCHOR_HEAD) return; // ANCHOR_SCREEN: sx/sy already set
+    const pl = this.game?.player;
+    if (!pl) return;
+    project(this.game, pl.position.x, pl.position.y + s.head, pl.position.z, this.pos);
+    const w = window.innerWidth, h = window.innerHeight;
+    if (this.pos.onScreen) {
+      s.sx = this.pos.x + s.jx;
+      s.sy = this.pos.y + s.jy;
+    } else if (this.pos.depth < 1) {
+      // in front of the camera but off to a side/above: clamp into the visible frame
+      s.sx = Math.min(Math.max(this.pos.x, FRAME_INSET), w - FRAME_INSET);
+      s.sy = Math.min(Math.max(this.pos.y, FRAME_INSET), h - FRAME_INSET);
+    } else {
+      // behind the camera: the projection is meaningless, so pin it near the crosshair
+      s.sx = w * 0.5 + s.jx;
+      s.sy = h * 0.5 - CENTER_DY + s.jy;
+    }
   }
 
   update(dt: number, _now: number): void {
@@ -167,6 +224,18 @@ export class FloatingText implements System {
         s.node.className = 'f-slot';
         s.node.style.display = 'none';
       } else {
+        // Hero-anchored numbers (taken/heal) re-project to the live hero each frame so they ride the
+        // head when it is in frame and hug the nearest edge when it is not. This is the ONLY slot kind
+        // that touches left/top after spawn, and only when the point actually moved (>0.5 px) — the
+        // mob-damage / crit / XP hot path stays purely transform/opacity.
+        if (s.anchor === ANCHOR_HEAD) {
+          const px = s.sx, py = s.sy;
+          this.anchorToScreen(s);
+          if (Math.abs(s.sx - px) > 0.5 || Math.abs(s.sy - py) > 0.5) {
+            s.node.style.left = `${s.sx}px`;
+            s.node.style.top = `${s.sy}px`;
+          }
+        }
         this.render(s);
       }
     }
