@@ -13,6 +13,7 @@ the lane specs are `docs/QA_ROUND3_FEEDBACK.md`.
 | **Vendor + trainer live** (Danil buy/sell, Beshere train; readable refusal semantics) | `npcs-vendor-trainer/tip_gate_9c9fc0d/telemetry.json` (69/0) |
 | **Escape single-owner router**; audio fader pair state-synced; phantom zero-intensity light removed | UI/audio lane rows in the register |
 | **Level 1→2 pacing** keeps bandage economy honest (H-10b approach survival) | h10b branch artifacts, merged at the final gate |
+| **Level 1→2 pacing measured forgiving** — the grind-wall premise REFUTED by a twelve-quest ladder: every valley quest opens exactly one level below `requiresLevel`, Kobold Camp Cleanup at L1 | `quest_ladder_L1_L5.json` (one climb, every rung, console 0) |
 
 Ship checks: tsc 0 · build green · smoke 87/93 (6 reds = the tool's self-documented driver-skill rows;
 the loot mechanism is independently proven at tap level) · boot with 0 console errors · claims guard 21/21.
@@ -31,10 +32,14 @@ the loot mechanism is independently proven at tap level) · boot with 0 console 
   epitaph. Most "mystery" tree events evaporated into named own-verbs.
 - **Dated corrections are the cheapest move available**: ~15 register entries where someone (including the
   Director, three times) corrected their own published number, dated, never erased.
+- **The round's own statistic, volunteered by the lane that earned it**: sixteen instrument failures in one night
+  in one lane, eleven its own, each in the record with its mechanism — identity guards firing on four of its own
+  arms are why the mistakes were detectable; abort rows stay committed with their `fatal` strings so the next
+  reader can check rather than trust.
 
 ## Deliberate carry-forwards
 Perceptibility curve + boundary strobe (candle claim currently carries its disclosed borrow; the strobe RATE is UNMEASURED on this host — the v2 sampler aborted, honestly retracted by the lane — and the ceiling hold-off fix ca2d6c3 waits on its lane branch with its measurement); smoke's loot
 rows need the camera-settle law applied to the harness; GATE-j's acceptance finder-scenario extends to the
-other two approach-aggro members. None blocks playability; all are named above with owners' wording.
+other two approach-aggro members; plus the loot lane's named five (boundary strobe rate on a host that lets a 100 ms sampler sample, then ship-or-lengthen hold-off ca2d6c3; tell-vs-ray asymmetry settled with the tap; one frozen build sha per wave; bounty-chain smoke row post shack-swap; reach-probe distance refusal before its curve is quoted). None blocks playability; all named with owners' wording.
 
 *Built by ~30 orchestrated agents on one B300. Evidence over vibes, dated or not at all.*
