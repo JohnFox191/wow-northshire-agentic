@@ -203,7 +203,8 @@ async function main() {
     const pl = D.screenPos(g.player.position.x, g.player.position.y + 0.95, g.player.position.z);
     const d = Math.hypot(g.player.position.x - m.pos.x, g.player.position.z - m.pos.z);
     body.ok = ok(body);
-    return { body, torso, pl, dist: +d.toFixed(2), alive: m.alive, vanished: m.vanished, looted: m.looted };
+    return { body, torso, pl, dist: +d.toFixed(2), alive: m.alive, vanished: m.vanished, looted: m.looted,
+      corpse: { x: m.pos.x, z: m.pos.z } };
   }, id);
 
   /**
@@ -414,13 +415,49 @@ async function main() {
     // A press that lands on the HUD never reaches the world at all: pointerTarget is read straight
     // off document.elementFromPoint before the button goes down, so this is measured, not assumed.
     row.pointerOffCanvas = row.pointerTarget !== 'canvas#game' ? row.pointerTarget : null;
-    row.void = !!row.heroDied || !!row.pointerOffCanvas;
+    row.void = !!row.heroDied || !!row.pointerOffCanvas || row.void === true;
+    if (row.void && !row.voidReason) row.voidReason = row.heroDied ? 'hero-died-mid-press'
+      : row.pointerOffCanvas ? 'pointer-on-HUD' : 'setup-lost';
     row.silent = !row.answered && !row.void;
     row.chargesBefore = before.charges; row.chargesAfter = after.charges;
     row.hpBefore = before.hp; row.hpAfter = after.hp;
     row.targetAfterClick = after.targetId;
     if (row.silent) row.pickAtSilent = await pickAt(row.clickX, row.clickY);
     return after;
+  };
+
+  /**
+   * Is the body still a body? A mob object in this game is a RESPAWN SLOT: killing one makes the
+   * corpse the player sees, and the slot later revives somewhere else. Twice tonight an attempt
+   * aimed at a corpse, took the router read-back ({"type":"corpse"}), pressed, and measured NOTHING —
+   * because between the read-back and the press the slot had revived and the corpse the player was
+   * looking at had ceased to exist, which is why the corrective loop came back with
+   * {"type":"mob", "dist":20.93} for the id it had been aiming at. That is not the ticket's silent
+   * click, and pressing anyway measures the respawn timer instead of the click path, so the attempt
+   * is refused and named: an honest non-measurement, the same discipline as refusing a pose whose
+   * camera never converges.
+   */
+  const CORPSE_ANCHOR = new Map();
+  const guardCorpse = async (row) => {
+    const st = await page.evaluate(([id, ax, az]) => {
+      const g = window.__game;
+      const m = g.enemies.mobs.find((x) => x.id === id);
+      if (!m) return { gone: 'no-such-mob' };
+      // no anchor recorded (a phase that did not go through the fresh projection) -> the position
+      // check cannot apply, so it measures 0 rather than inventing one
+      const bx = ax === null ? m.pos.x : ax, bz = az === null ? m.pos.z : az;
+      return {
+        alive: !!m.alive, vanished: !!m.vanished, looted: !!m.looted,
+        movedFromAim: +(Math.hypot(m.pos.x - bx, m.pos.z - bz)).toFixed(2),
+        dist: +Math.hypot(g.player.position.x - m.pos.x, g.player.position.z - m.pos.z).toFixed(2),
+      };
+    }, [row.trackId, row.aimX ?? null, row.aimZ ?? null]);
+    row.corpseStateAtPress = st;
+    if (st.gone) return { gone: st.gone };
+    if (st.alive) return { gone: 'respawned' };
+    if (st.vanished) return { gone: 'vanished' };
+    if (st.movedFromAim > 1.0) return { gone: 'corpse-moved' };
+    return null;
   };
 
   const fire = async (row) => {
@@ -430,6 +467,7 @@ async function main() {
     if (row.trackId) {
       await camSettled(row.trackId);
       const fresh = await aim(row.trackId);
+      if (fresh && fresh.corpse) { row.aimX = fresh.corpse.x; row.aimZ = fresh.corpse.z; }
       if (fresh && fresh.body.ok) {
         row.plannedClick = [row.clickX, row.clickY];
         row.clickX = Math.round(fresh.body.x + (row.jitter ? row.jitter[0] : 0));
@@ -442,6 +480,22 @@ async function main() {
     // clickX: a reader comparing clickX with corpseScreenAtPress would otherwise read my own
     // jitter as camera drift.
     row.aimJitterPx = row.jitter ? Math.round(Math.hypot(row.jitter[0], row.jitter[1])) : 0;
+    // Between the projection and the press, a camp that was calm at setup time can re-aggro, and a
+    // corpse can hit its respawn timer. Both make the press measure something other than the click,
+    // so the last thing before the button goes down is: calm the camp (unless this phase WANTS a
+    // fight), and re-check that the body is still a body.
+    if (row.keepFight !== true) await calm();
+    if (row.trackId) {
+      const gone = await guardCorpse(row);
+      if (gone) {
+        row.void = true; row.voidReason = `setup-lost:${gone.gone}`; row.aimSkipped = true;
+        row.opened = false; row.chatAfter = []; row.emptyMessage = null; row.tooFar = null;
+        row.answeredAttack = null; row.answered = false; row.silent = false;
+        row.evtsAfterClick = 0;
+        log(`  VOID    (setup lost: ${gone.gone}) ${row.phase} ${row.id}`);
+        return await page.evaluate(READ);
+      }
+    }
     row.pointerTarget = await page.evaluate(([x, y]) => {
       const e = document.elementFromPoint(x, y);
       if (!e) return 'none';
@@ -593,7 +647,7 @@ async function main() {
     const s = await aim(c.id);
     if (!s || !s.body.ok) { log(`  midfight ${c.id}: corpse off screen`); continue; }
     const row = {
-      phase: 'midfight', id: c.id, name: c.name, kind: c.kind, hadLoot: c.hadLoot, playerDist: s.dist,
+      phase: 'midfight', keepFight: true, id: c.id, name: c.name, kind: c.kind, hadLoot: c.hadLoot, playerDist: s.dist,
       clickX: Math.round(s.body.x), clickY: Math.round(s.body.y), trackId: c.id, jitter: [0, 0],
       liveNear: await page.evaluate((id) => {
         const g = window.__game, D = window.__WOW_DEBUG__;
@@ -697,6 +751,7 @@ async function main() {
         window.__WOW_DEBUG__.teleport(m.pos.x - d, m.pos.z, { face: [m.pos.x, m.pos.z], seat: true });
         window.__WOW_DEBUG__.aimAt(m.pos.x, m.pos.z);
       }, [c.id, r0]);
+      await ensureHealthy();
       await settle();
       const s = await aim(c.id);
       if (!s || !s.body.ok) { rejected.push({ id: c.id, kind: c.kind, why: 'bracket-off-screen', intendedD: r0 }); continue; }
@@ -835,6 +890,8 @@ async function main() {
     silentDrops: rows.filter((r) => r.silent).length,
     voidHeroDied: rows.filter((r) => r.void).length,
     voidPointerOffCanvas: rows.filter((r) => r.pointerOffCanvas).length,
+    voidReasons: rows.filter((r) => r.void).reduce((acc, r) => {
+      acc[r.voidReason || 'unspecified'] = (acc[r.voidReason || 'unspecified'] || 0) + 1; return acc; }, {}),
     tooFarAnswers: rows.filter((r) => r.tooFar).length,
     openPhase: Object.assign(tally(withLoot), { firstAttemptSuccess: withLoot.length ? +(100 * withLoot.filter((r) => r.opened).length / withLoot.length).toFixed(1) : null }),
     // the 5-yard line, stated as its own contract: outside it a press must be ANSWERED (the words),
