@@ -527,6 +527,18 @@ class QaFleetPipeline(fleet.FleetPipeline):
             # resolves playwright-core from /app/node_modules because scenarios run cwd=/app.
             self.run("node -e \"require.resolve('playwright-core')\" && echo PW_RESOLVED",
                      cwd="/app", step_timeout=60)
+            # Cloud-smoke unlock (audio lane's close-out, Director bake-order
+            # 2026-12-06): gameplay_smoke.cjs is host-coupled ONLY by its
+            # require('/usr/local/lib/node_modules/playwright-core') and its
+            # playtests/dev writes — two idempotent lines and the repo's own
+            # smoke runs UNMODIFIED in the cloud (that's how the audio lane got
+            # 91/91 with-lane vs 90/91 lane-off quiet-box controls). The accused
+            # can now run their own clean-box control the same hour —
+            # ablation-before-blame, self-serve.
+            self.run("mkdir -p /usr/local/lib/node_modules /app/playtests/dev && "
+                     "ln -sfn /app/node_modules/playwright-core "
+                     "/usr/local/lib/node_modules/playwright-core && echo SMOKE_UNLOCK_OK",
+                     step_timeout=30)
 
     # -- build: nothing builds in here -----------------------------------------
     def build(self):
