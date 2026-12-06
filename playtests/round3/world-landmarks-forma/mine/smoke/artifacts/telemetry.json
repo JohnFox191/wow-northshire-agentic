@@ -1,0 +1,37 @@
+{
+  "scenario": "landmarks_mine_smoke",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "budget_s": 215,
+  "build_sha_note": "gameplay_smoke runs against the same git-archive-HEAD build as landmarks_mine.cjs; page build==unknown by design (git stripped from the sandbox tarball)",
+  "elapsed_s_wall": 70.9,
+  "exit_code": 1,
+  "killed": false,
+  "stdout_tail": "PASS  auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)  → {\"auto\":true,\"gcd\":0.78,\"swingIn\":1.8,\"heroic\":false,\"charges\":1}\nPASS  a cue barrage incl. an unknown name never throws and the audio snapshot still answers  → {\"thrown\":null,\"ctx\":\"running\"}\nPASS  the chain-integrity block leaves no UI or position residue  → {\"phase\":\"play\"}\nUNMEASURABLE  game still running smoothly  → \"9 fps (recorded, not adjudicated)\"  [UNMEASURABLE (host): pass FPS_ADMISSIBLE=1 / --fps-admissible in a low-load sandbox to adjudicate]\nPASS  mobs persist (nothing exploded)  → 33\nPASS  zone label follows the player into a documented sub-zone  → {\"valley\":\"Elwynn forest\",\"end\":\"The Abbey Courtyard\",\"documented\":true,\"changed\":true}\nPASS  zero console errors  → []\n\n81/87 ADMISSIBLE checks passed · 1 UNMEASURABLE · 0 console errors\nNOTE  UNMEASURABLE rows are NOT passes and are excluded from the fraction above.\nFAILED: clicking a corpse opens the loot window | loot window shows drops | loot lands in the bag or purse | second kill for the E loot path | kills tracked | crate E answers with lore flavour\nUNMEASURABLE (not counted either way): game still running smoothly [UNMEASURABLE (host): pass FPS_ADMISSIBLE=1 / --fps-admissible in a low-load sandbox to adjudicate]",
+  "stderr_tail": "",
+  "fail_rows": 7,
+  "fail_list": [
+    "FAIL  clicking a corpse opens the loot window",
+    "FAIL  loot window shows drops  → 0",
+    "FAIL  loot lands in the bag or purse  → {\"bag\":[],\"money\":0}",
+    "FAIL  second kill for the E loot path  → null",
+    "FAIL  kills tracked  → {\"kills\":1,\"crits\":1,\"damageDealt\":126,\"damageTaken\":104,\"questsDone\":1,\"mobsAlive\":43}",
+    "FAIL  crate E answers with lore flavour",
+    "FAILED: clicking a corpse opens the loot window | loot window shows drops | loot lands in the bag or purse | second kill for the E loot path | kills tracked | crate E answers with lore flavour"
+  ],
+  "smoke_counts": {
+    "pass": 81,
+    "fail": 6,
+    "unmeasurable": 1
+  },
+  "failed_names": [
+    "clicking a corpse opens the loot window",
+    "loot window shows drops",
+    "loot lands in the bag or purse",
+    "second kill for the E loot path",
+    "kills tracked",
+    "crate E answers with lore flavour",
+    "game still running smoothly"
+  ],
+  "pass": false,
+  "ok": false
+}
