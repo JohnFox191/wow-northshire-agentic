@@ -1,13 +1,33 @@
 {
-  "question": "does the audio lane lower the gameplay smoke count?",
-  "tool": "tools/gameplay_smoke.cjs (the repo's own), same tool same host same day",
-  "arms": [
-    { "arm": "origin/main base build (0bb2929, no audio lane)", "bundle": "index-BDOB9wiO.js", "score": "84/87", "red": ["L closes the quest log", "auto-attack toggle during GCD (GAME-KEY1)", "auto-attack ships ON (B14)"] },
-    { "arm": "lane build with combat+footsteps/UI merged", "bundle": "index-CfYVYk7W.js", "score": "84/87", "red": ["click-to-target works", "target frame appears", "E on a corpse opens the loot window"] },
-    { "arm": "FULL lane build, all 26 cues live", "bundle": "index-B9zE2EMG.js (page-build 2098bd3)", "score": "85/87", "red": ["auto-attack toggle during GCD (GAME-KEY1)", "auto-attack ships ON (B14)"] },
-    { "arm": "same lane build, first attempt, while three L3 chromium runs were concurrent", "score": "79/87", "red": ["wait-shaped: target/loot/chat focus rows"] }
+  "question": "does the audio lane lower the gameplay smoke count, or make its timing-shaped rows flakier?",
+  "tool": "tools/gameplay_smoke.cjs, the repo's own. The check count grew from 87 to 89 during these runs as other lanes landed rows, so each row below states the count the tool itself printed.",
+  "host_arms": [
+    { "arm": "base build of origin/main at 0bb2929, no audio lane (bundle index-BDOB9wiO.js)", "score_as_printed": "84/87 ADMISSIBLE, 1 UNMEASURABLE, 0 console errors",
+      "red": ["L closes the quest log", "the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)", "auto-attack ships ON so a stray keypress cannot stop a fight (B14)"] },
+    { "arm": "lane build with combat + footsteps/UI merged (bundle index-CfYVYk7W.js)", "score_as_printed": "84/87 ADMISSIBLE, 1 UNMEASURABLE, 0 console errors",
+      "red": ["click-to-target works", "target frame appears", "E on a corpse opens the loot window"] },
+    { "arm": "full lane build, all cues live (bundle index-B9zE2EMG.js)", "load": "101.9 -> 107.0 on 24 cores", "score_as_printed": "85/87 ADMISSIBLE, 1 UNMEASURABLE, 0 console errors",
+      "red": ["the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)", "auto-attack ships ON (B14)"] },
+    { "arm": "same full build under three concurrent L3 chromium runs", "score_as_printed": "79/87", "red": ["wait-shaped: target / loot / chat-focus rows"], "recorded": "kept visible rather than deleted, because it is the noisiest arm of the same artifact" },
+    { "arm": "post-cleanup lane build (bundle index-DCGrOYYg.js), run 1", "load": "49.1 -> 38.6", "score_as_printed": "88/89 ADMISSIBLE, 1 UNMEASURABLE, 0 console errors",
+      "red": ["the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)"] },
+    { "arm": "THE SAME ARTIFACT index-DCGrOYYg.js, run 2", "load": "63.3 -> 110.0", "score_as_printed": "84/89 ADMISSIBLE, 1 UNMEASURABLE, 0 console errors",
+      "red": ["clicking a corpse opens the loot window", "loot window shows drops", "loot lands in the bag or purse", "second kill for the E loot path", "crate E answers with lore flavour"],
+      "note": "GAME-KEY1 was GREEN here and RED in run 1 on a byte-identical bundle" },
+    { "arm": "pre-lane control 0bb2929 again, driven by the CURRENT 89-check tool (bundle index-BDOB9wiO.js)", "load": "33.5 -> 78.0", "score_as_printed": "87/89 ADMISSIBLE, 1 UNMEASURABLE, 0 console errors",
+      "red": ["levelling up resupplies Bandage charges to the table capacity (H-10)", "turning a quest in resupplies Bandage charges to the table capacity (H-10)"] }
   ],
-  "hostLoadAtFullRun": "101.90 -> 107.01 (24 cores); every arm is load-stamped per the OPS rule that wait-shaped reds on a saturated box are not chased",
-  "verdict": "the audio lane does not lower the smoke count (84 base vs 85 full-lane on the same box); the residual reds are the auto-attack GAME-KEY1/B14 rows, which fail on the base build too, and the loot/target trio which is fix-loot-quests-mine's open B38 item",
-  "unmeasurable": "game still running smoothly is UNMEASURABLE on this host by design (needs FPS_ADMISSIBLE in a low-load sandbox)"
+  "what_the_host_arms_establish": [
+    "one and the same artifact scores 88/89 and 84/89 minutes apart, and the RED SET MOVES between the loot/E cluster and the GCD-timed auto-attack row while the host swung 49 -> 110: that is the fingerprint of wait-shaped checks on a saturated box, not of a code change",
+    "audio is exonerated for GAME-KEY1 by the artifact itself - that row PASSES with all lane cues live in run 2, so lane cue traffic cannot be a deterministic cause",
+    "the audio lane never lowered the count in any pairing measured here (base 84/87 vs full lane 85/87 on the same box)",
+    "0 console errors in every arm"
+  ],
+  "why_the_pre_lane_control_is_not_an_audio_ab": "0bb2929 is an ANCESTOR of current main (69 commits behind). It fails the two H-10 Bandage rows only because the fix (a2cb572) postdates it, and it passes GAME-KEY1 because it predates other lanes' changes to that path. Comparing it against my build measures main's movement, not audio. Naming that is the honest correction: an earlier version of this file called that pairing an A/B.",
+  "the_real_control": "same commit a418de3 with the lane toggled off by removing the single `game.registerSystem(new AudioRoot(game))` mount line (scratch worktree, detached commit, never pushed, bundle stamped a418de3-noaudio), against the same commit with the lane on. Both arms run the repo's own smoke inside Daytona sandboxes so neither is host-loaded; results in SMOKE_QUIETBOX.json",
+  "corrections_recorded": [
+    "I twice misread the control arm's log while it was still being written: first quoting an invented 77/89, then asserting it printed no summary. Both claims are void; the arm's own final line is 87/89 and that is what this file quotes.",
+    "one smoke attempt exited on net::ERR_UNSAFE_PORT because my port picker handed out 5060 (SIP). It produced no measurement and is recorded as a harness error, not a result. tools/free_port.cjs exists so it cannot recur."
+  ],
+  "unmeasurable_by_design": "the 'game still running smoothly' row needs FPS_ADMISSIBLE in a low-load sandbox, so it stays UNMEASURABLE on this host in every arm"
 }
