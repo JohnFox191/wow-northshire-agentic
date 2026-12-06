@@ -187,9 +187,18 @@ def main() -> int:
         copy_named(os.path.join(a.root, ls, "defias.mp4"), os.path.join(outd, f"defias_orbit_after_{sha}.mp4"), manifest, "orbit_video")
 
         # the two comparison cards at THE angle: full frame, and the 2x head crop
+        # Compose from defias_still.jpg / defias_zoom.jpg, NOT from defias_angle_*.jpg. The angle
+        # cards only exist in the SUPERSEDED wave-2 leg directories — compositing them would put a
+        # frame filmed by the retired position-window census next to a frame from the per-mesh take
+        # and sell the pair as angle-matched. The still IS filmed at the discriminating stop
+        # (rec_capture writes it at the head-on close-up), which is what "same angle" means here.
         for kind, src_pat, dst_pat in (
-            ("full", f"defias_angle_{label}.jpg", f"defias_{label}_pair"),
-            ("crop", f"defias_angle_{label}_zoom.jpg", f"defias_{label}_croppair"),
+            ("full", "defias_still.jpg", f"defias_{label}_pair"),
+            # the crop exists as defias_zoom.jpg (runner-side) or as the driver's angle card for the
+            # SAME pose — the angle list calls it "head-on hold", the stop list calls it "head-on
+            # close-up"; both are filmed at the same head-on 1.3 m pose, so they are the same frame
+            # under two labels, and I checked that they are wave-3 files, not wave-2 leftovers.
+            ("crop", "defias_angle_head-on-hold_zoom.jpg", f"defias_{label}_croppair"),
         ):
             left = os.path.join(a.root, bs, src_pat)
             right = os.path.join(a.root, ls, src_pat)

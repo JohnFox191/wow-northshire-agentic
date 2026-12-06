@@ -33,7 +33,9 @@ PAIRS = [
     ("§2 Echo Ridge mine walkability", "mine-walk-r3", "main-cam", "mine", "mine-after", "mine"),
     ("§5 River / waterfall water + lighting", "world-atmosphere-water", "main-visual", "water", "atmo-after", "water"),
     ("§5 Abbey interior kit", "abbey-interior-kit", "main-visual", "interior", "interior-after", "interior"),
-    ("§4 Mob/NPC silhouettes (Forma character kit)", "art-forma-characters", "main-visual", "silhouette", "chars-after", "silhouette"),
+    # after leg is the ART-LANE TIP (82dc498, 3 src commits past 3cdbeec). The 3cdbeec row filmed in
+    # wave 3 stays in the wave log, labelled dated — a dated row without a date reads as current.
+    ("§4 Mob/NPC silhouettes (Forma character kit)", "art-forma-characters", "main-visual", "silhouette", "chars-tip", "silhouette"),
     # §1/§3 were planned as BEFORE-only on the belief that the loot lane had no commits. That was
     # wrong: fix-loot-quests-mine is 10 commits ahead of origin/main (tip 322ca15) and two of them
     # are the B38 fix, so the after legs exist and are filmed at the lane tip.
@@ -47,6 +49,8 @@ PAIRS = [
      "main-cam", "mine", "lootlane-after", "mine"),
     # main-side P1, filed as ONE row per the coordinator: before 0bb2929, after fe021b4 (tight) and
     # 16bbb15 (tip, also the leg that must show a real soundtrack)
+    # §5's water row likewise carries the ATMO-LANE TIP (5cb19fa, 9 commits past fc1326a) as its after
+    ("§5 River / waterfall — lane tip", "world-atmosphere-water", "main-visual", "water", "atmo-tip", "water"),
     ("P1 Defias double headwear (main-side regression)", "art-forma-characters",
      "main-defias", "defias", "mainfix-defias", "defias"),
 ]

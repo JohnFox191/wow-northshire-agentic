@@ -1,0 +1,816 @@
+{
+ "feature": "defias_double_headwear",
+ "lane": "art-forma-characters",
+ "before": {
+  "leg": "main-defias",
+  "sha": "0bb2929",
+  "tier_policy": {
+   "locked_tier_low_for": "defias",
+   "unlocked_for": null,
+   "why": "a locked tier keeps a before/after pair from differing because one build\u2019s governor stepped down mid-take; \u00a76 needs the governor free because its own downgrade is the trigger"
+  },
+  "driver_rev": "3f9dca1",
+  "page_build": "0bb2929",
+  "stop_label": "head-on close-up",
+  "stop_at_s": 2.4,
+  "camera_to_mob_m": 4.4,
+  "head_census_at_stop": {
+   "found": true,
+   "id": "defias_thug_35",
+   "kind": "defias_thug",
+   "name": "Defias Thug",
+   "alive": true,
+   "x": 74.821,
+   "z": 55.091,
+   "discrimination_rule": {
+    "verdict_measure": "bandana-coloured vertexes ON THE RIG OWN MERGED BODY GEOMETRY only",
+    "why_per_mesh": "the Forma hood is authored from the same red (defias_bandana_hood.forma: RED = 0.659,0.196,0.196 = 0xa83232 = PAL.red), so red at head height is only a verdict when it is counted on the body and not on the mounted gear",
+    "authored_bandana_hex_for_this_mob": "0xa83232",
+    "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+    "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+    "stored_colour_space": "linear-sRGB: geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+    "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+    "expected_stored_triples": [
+     {
+      "shade": 1,
+      "stored": [
+       0.3916,
+       0.0319,
+       0.0319
+      ],
+      "stored_hex": "#640808"
+     },
+     {
+      "shade": 0.92,
+      "stored": [
+       0.3602,
+       0.0293,
+       0.0293
+      ],
+      "stored_hex": "#5c0707"
+     },
+     {
+      "shade": 0.8,
+      "stored": [
+       0.3133,
+       0.0255,
+       0.0255
+      ],
+      "stored_hex": "#500707"
+     }
+    ],
+    "match_tolerance_per_channel": 0.012,
+    "measured_margin": "nearest non-bandana colour on the same rig is 0.089-0.245 away (Padfoot shirt at the tightest), so 7-20x this tolerance of clear air",
+    "head_window_y": [
+     1.44,
+     1.9
+    ],
+    "crown_band_y": [
+     1.65,
+     1.8
+    ],
+    "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+    "positive_control": "body_vertexes_in_head_window counts every body vertex there regardless of colour; if it is large while the red triples are 0, the fix worked and the probe is alive",
+    "mob_scale": 1,
+    "head_window_y_scaled": [
+     1.44,
+     1.9
+    ],
+    "crown_band_y_scaled": [
+     1.65,
+     1.8
+    ]
+   },
+   "meshes": {
+    "body_geometry_meshes": 3,
+    "mounted_gear_meshes": 1,
+    "body_vertex_total": 1536,
+    "gear_mesh_names": [
+     "gear_bandana#body"
+    ]
+   },
+   "named_children": [
+    "gear_bandana",
+    "gear_bandana#body"
+   ],
+   "forma_hood_child_present": true,
+   "hood_child_names": [
+    "gear_bandana",
+    "gear_bandana#body"
+   ],
+   "positive_control_body_vertexes_in_head_window": 852,
+   "bandana_vertexes_colour_matched_on_body": 108,
+   "bandana_vertexes_colour_matched_in_head_window": 108,
+   "bandana_vertexes_colour_matched_in_crown_band": 54,
+   "bandana_vertexes_by_y_band_body": {
+    "1.7": 36,
+    "1.6": 36,
+    "1.8": 18,
+    "1.5": 18
+   },
+   "bandana_red_y_extent_body": [
+    1.491,
+    1.797
+   ],
+   "matched_vertexes_per_expected_triple_body": {
+    "shade1_#640808": 36,
+    "shade0.92_#5c0707": 36,
+    "shade0.8_#500707": 36
+   },
+   "colour_map_matched_on_body": true,
+   "ratio_rule_red_vertexes_body": 180,
+   "matched_colour_examples_body": [
+    {
+     "stored_hex": "#640808",
+     "matched_expected": "#640808",
+     "shade": 1,
+     "rgb": [
+      0.3916,
+      0.0319,
+      0.0319
+     ],
+     "y": 1.701
+    },
+    {
+     "stored_hex": "#640808",
+     "matched_expected": "#640808",
+     "shade": 1,
+     "rgb": [
+      0.3916,
+      0.0319,
+      0.0319
+     ],
+     "y": 1.571
+    },
+    {
+     "stored_hex": "#640808",
+     "matched_expected": "#640808",
+     "shade": 1,
+     "rgb": [
+      0.3916,
+      0.0319,
+      0.0319
+     ],
+     "y": 1.701
+    },
+    {
+     "stored_hex": "#640808",
+     "matched_expected": "#640808",
+     "shade": 1,
+     "rgb": [
+      0.3916,
+      0.0319,
+      0.0319
+     ],
+     "y": 1.571
+    },
+    {
+     "stored_hex": "#640808",
+     "matched_expected": "#640808",
+     "shade": 1,
+     "rgb": [
+      0.3916,
+      0.0319,
+      0.0319
+     ],
+     "y": 1.571
+    },
+    {
+     "stored_hex": "#640808",
+     "matched_expected": "#640808",
+     "shade": 1,
+     "rgb": [
+      0.3916,
+      0.0319,
+      0.0319
+     ],
+     "y": 1.701
+    }
+   ],
+   "body_head_window_colour_histogram_top10": {
+    "#b15a22": {
+     "count": 240,
+     "y_min": 1.546,
+     "y_max": 1.859
+    },
+    "#1a0b04": {
+     "count": 192,
+     "y_min": 1.644,
+     "y_max": 1.851
+    },
+    "#964c1d": {
+     "count": 72,
+     "y_min": 1.516,
+     "y_max": 1.609
+    },
+    "#030304": {
+     "count": 72,
+     "y_min": 1.705,
+     "y_max": 1.74
+    },
+    "#9f511e": {
+     "count": 36,
+     "y_min": 1.657,
+     "y_max": 1.708
+    },
+    "#170a04": {
+     "count": 36,
+     "y_min": 1.608,
+     "y_max": 1.776
+    },
+    "#640808": {
+     "count": 36,
+     "y_min": 1.564,
+     "y_max": 1.701
+    },
+    "#5c0707": {
+     "count": 36,
+     "y_min": 1.728,
+     "y_max": 1.797
+    },
+    "#500707": {
+     "count": 36,
+     "y_min": 1.491,
+     "y_max": 1.634
+    },
+    "#172511": {
+     "count": 27,
+     "y_min": 1.467,
+     "y_max": 1.539
+    }
+   },
+   "face_mask_and_crown_and_tail": true,
+   "gear_red_vertexes_expected_present": 288,
+   "gear_vertexes_in_head_window": 1838,
+   "gear_colour_histogram_top10": {
+    "#412d13": {
+     "count": 1050,
+     "y_min": 1.444,
+     "y_max": 1.864
+    },
+    "#1a1108": {
+     "count": 432,
+     "y_min": 1.469,
+     "y_max": 1.79
+    },
+    "#640808": {
+     "count": 288,
+     "y_min": 1.474,
+     "y_max": 1.74
+    },
+    "#340404": {
+     "count": 68,
+     "y_min": 1.503,
+     "y_max": 1.628
+    }
+   },
+   "double_headwear": true
+  },
+  "video": "main-defias/defias.mp4",
+  "video_bytes": 1453416
+ },
+ "after": [
+  {
+   "leg": "mainfix-defias",
+   "sha": "fe021b4",
+   "tier_policy": {
+    "locked_tier_low_for": "defias",
+    "unlocked_for": null,
+    "why": "a locked tier keeps a before/after pair from differing because one build\u2019s governor stepped down mid-take; \u00a76 needs the governor free because its own downgrade is the trigger"
+   },
+   "driver_rev": "3f9dca1",
+   "page_build": "fe021b4",
+   "stop_label": "head-on close-up",
+   "stop_at_s": 1.5,
+   "camera_to_mob_m": 4.4,
+   "head_census_at_stop": {
+    "found": true,
+    "id": "defias_thug_35",
+    "kind": "defias_thug",
+    "name": "Defias Thug",
+    "alive": true,
+    "x": 74.327,
+    "z": 54.16,
+    "discrimination_rule": {
+     "verdict_measure": "bandana-coloured vertexes ON THE RIG OWN MERGED BODY GEOMETRY only",
+     "why_per_mesh": "the Forma hood is authored from the same red (defias_bandana_hood.forma: RED = 0.659,0.196,0.196 = 0xa83232 = PAL.red), so red at head height is only a verdict when it is counted on the body and not on the mounted gear",
+     "authored_bandana_hex_for_this_mob": "0xa83232",
+     "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+     "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+     "stored_colour_space": "linear-sRGB: geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+     "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+     "expected_stored_triples": [
+      {
+       "shade": 1,
+       "stored": [
+        0.3916,
+        0.0319,
+        0.0319
+       ],
+       "stored_hex": "#640808"
+      },
+      {
+       "shade": 0.92,
+       "stored": [
+        0.3602,
+        0.0293,
+        0.0293
+       ],
+       "stored_hex": "#5c0707"
+      },
+      {
+       "shade": 0.8,
+       "stored": [
+        0.3133,
+        0.0255,
+        0.0255
+       ],
+       "stored_hex": "#500707"
+      }
+     ],
+     "match_tolerance_per_channel": 0.012,
+     "measured_margin": "nearest non-bandana colour on the same rig is 0.089-0.245 away (Padfoot shirt at the tightest), so 7-20x this tolerance of clear air",
+     "head_window_y": [
+      1.44,
+      1.9
+     ],
+     "crown_band_y": [
+      1.65,
+      1.8
+     ],
+     "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+     "positive_control": "body_vertexes_in_head_window counts every body vertex there regardless of colour; if it is large while the red triples are 0, the fix worked and the probe is alive",
+     "mob_scale": 1,
+     "head_window_y_scaled": [
+      1.44,
+      1.9
+     ],
+     "crown_band_y_scaled": [
+      1.65,
+      1.8
+     ]
+    },
+    "meshes": {
+     "body_geometry_meshes": 3,
+     "mounted_gear_meshes": 1,
+     "body_vertex_total": 1428,
+     "gear_mesh_names": [
+      "gear_bandana#body"
+     ]
+    },
+    "named_children": [
+     "gear_bandana",
+     "gear_bandana#body"
+    ],
+    "forma_hood_child_present": true,
+    "hood_child_names": [
+     "gear_bandana",
+     "gear_bandana#body"
+    ],
+    "positive_control_body_vertexes_in_head_window": 753,
+    "bandana_vertexes_colour_matched_on_body": 0,
+    "bandana_vertexes_colour_matched_in_head_window": 0,
+    "bandana_vertexes_colour_matched_in_crown_band": 0,
+    "bandana_vertexes_by_y_band_body": {},
+    "bandana_red_y_extent_body": [
+     null,
+     null
+    ],
+    "matched_vertexes_per_expected_triple_body": {
+     "shade1_#640808": 0,
+     "shade0.92_#5c0707": 0,
+     "shade0.8_#500707": 0
+    },
+    "colour_map_matched_on_body": false,
+    "ratio_rule_red_vertexes_body": 72,
+    "matched_colour_examples_body": [],
+    "body_head_window_colour_histogram_top10": {
+     "#b15a22": {
+      "count": 240,
+      "y_min": 1.567,
+      "y_max": 1.88
+     },
+     "#1a0b04": {
+      "count": 192,
+      "y_min": 1.665,
+      "y_max": 1.872
+     },
+     "#964c1d": {
+      "count": 72,
+      "y_min": 1.536,
+      "y_max": 1.631
+     },
+     "#030304": {
+      "count": 72,
+      "y_min": 1.725,
+      "y_max": 1.761
+     },
+     "#9f511e": {
+      "count": 36,
+      "y_min": 1.677,
+      "y_max": 1.729
+     },
+     "#170a04": {
+      "count": 36,
+      "y_min": 1.628,
+      "y_max": 1.799
+     },
+     "#172511": {
+      "count": 27,
+      "y_min": 1.482,
+      "y_max": 1.562
+     },
+     "#200f05": {
+      "count": 27,
+      "y_min": 1.45,
+      "y_max": 1.51
+     },
+     "#808a93": {
+      "count": 24,
+      "y_min": 1.544,
+      "y_max": 1.653
+     },
+     "#87909b": {
+      "count": 18,
+      "y_min": 1.585,
+      "y_max": 1.599
+     }
+    },
+    "face_mask_and_crown_and_tail": false,
+    "gear_red_vertexes_expected_present": 288,
+    "gear_vertexes_in_head_window": 1838,
+    "gear_colour_histogram_top10": {
+     "#412d13": {
+      "count": 1050,
+      "y_min": 1.442,
+      "y_max": 1.863
+     },
+     "#1a1108": {
+      "count": 432,
+      "y_min": 1.467,
+      "y_max": 1.79
+     },
+     "#640808": {
+      "count": 288,
+      "y_min": 1.471,
+      "y_max": 1.741
+     },
+     "#340404": {
+      "count": 68,
+      "y_min": 1.502,
+      "y_max": 1.627
+     }
+    },
+    "double_headwear": false
+   },
+   "audio": "present (aac 48000 Hz 2ch, mean -22.8 dB / max -5.8 dB, muxed from defias.webm)",
+   "video": "mainfix-defias/defias.mp4",
+   "after_stop_count": 8,
+   "before_bandana_vertexes_all_stops": [
+    108,
+    108,
+    108,
+    108,
+    108,
+    108,
+    108,
+    108
+   ],
+   "after_bandana_vertexes_all_stops": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "before_hood_child_all_stops": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "after_hood_child_all_stops": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "leg": "maintip-defias",
+   "sha": "16bbb15",
+   "tier_policy": {
+    "locked_tier_low_for": "defias",
+    "unlocked_for": null,
+    "why": "a locked tier keeps a before/after pair from differing because one build\u2019s governor stepped down mid-take; \u00a76 needs the governor free because its own downgrade is the trigger"
+   },
+   "driver_rev": "3f9dca1",
+   "page_build": "16bbb15",
+   "stop_label": "head-on close-up",
+   "stop_at_s": 1.58,
+   "camera_to_mob_m": 4.37,
+   "head_census_at_stop": {
+    "found": true,
+    "id": "defias_thug_35",
+    "kind": "defias_thug",
+    "name": "Defias Thug",
+    "alive": true,
+    "x": 74.444,
+    "z": 54.951,
+    "discrimination_rule": {
+     "verdict_measure": "bandana-coloured vertexes ON THE RIG OWN MERGED BODY GEOMETRY only",
+     "why_per_mesh": "the Forma hood is authored from the same red (defias_bandana_hood.forma: RED = 0.659,0.196,0.196 = 0xa83232 = PAL.red), so red at head height is only a verdict when it is counted on the body and not on the mounted gear",
+     "authored_bandana_hex_for_this_mob": "0xa83232",
+     "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+     "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+     "stored_colour_space": "linear-sRGB: geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+     "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+     "expected_stored_triples": [
+      {
+       "shade": 1,
+       "stored": [
+        0.3916,
+        0.0319,
+        0.0319
+       ],
+       "stored_hex": "#640808"
+      },
+      {
+       "shade": 0.92,
+       "stored": [
+        0.3602,
+        0.0293,
+        0.0293
+       ],
+       "stored_hex": "#5c0707"
+      },
+      {
+       "shade": 0.8,
+       "stored": [
+        0.3133,
+        0.0255,
+        0.0255
+       ],
+       "stored_hex": "#500707"
+      }
+     ],
+     "match_tolerance_per_channel": 0.012,
+     "measured_margin": "nearest non-bandana colour on the same rig is 0.089-0.245 away (Padfoot shirt at the tightest), so 7-20x this tolerance of clear air",
+     "head_window_y": [
+      1.44,
+      1.9
+     ],
+     "crown_band_y": [
+      1.65,
+      1.8
+     ],
+     "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+     "positive_control": "body_vertexes_in_head_window counts every body vertex there regardless of colour; if it is large while the red triples are 0, the fix worked and the probe is alive",
+     "mob_scale": 1,
+     "head_window_y_scaled": [
+      1.44,
+      1.9
+     ],
+     "crown_band_y_scaled": [
+      1.65,
+      1.8
+     ]
+    },
+    "meshes": {
+     "body_geometry_meshes": 3,
+     "mounted_gear_meshes": 1,
+     "body_vertex_total": 1428,
+     "gear_mesh_names": [
+      "gear_bandana#body"
+     ]
+    },
+    "named_children": [
+     "gear_bandana",
+     "gear_bandana#body"
+    ],
+    "forma_hood_child_present": true,
+    "hood_child_names": [
+     "gear_bandana",
+     "gear_bandana#body"
+    ],
+    "positive_control_body_vertexes_in_head_window": 753,
+    "bandana_vertexes_colour_matched_on_body": 0,
+    "bandana_vertexes_colour_matched_in_head_window": 0,
+    "bandana_vertexes_colour_matched_in_crown_band": 0,
+    "bandana_vertexes_by_y_band_body": {},
+    "bandana_red_y_extent_body": [
+     null,
+     null
+    ],
+    "matched_vertexes_per_expected_triple_body": {
+     "shade1_#640808": 0,
+     "shade0.92_#5c0707": 0,
+     "shade0.8_#500707": 0
+    },
+    "colour_map_matched_on_body": false,
+    "ratio_rule_red_vertexes_body": 72,
+    "matched_colour_examples_body": [],
+    "body_head_window_colour_histogram_top10": {
+     "#b15a22": {
+      "count": 240,
+      "y_min": 1.524,
+      "y_max": 1.838
+     },
+     "#1a0b04": {
+      "count": 192,
+      "y_min": 1.622,
+      "y_max": 1.83
+     },
+     "#964c1d": {
+      "count": 72,
+      "y_min": 1.496,
+      "y_max": 1.586
+     },
+     "#030304": {
+      "count": 72,
+      "y_min": 1.686,
+      "y_max": 1.716
+     },
+     "#9f511e": {
+      "count": 36,
+      "y_min": 1.636,
+      "y_max": 1.686
+     },
+     "#170a04": {
+      "count": 36,
+      "y_min": 1.591,
+      "y_max": 1.751
+     },
+     "#172511": {
+      "count": 27,
+      "y_min": 1.495,
+      "y_max": 1.511
+     },
+     "#808a93": {
+      "count": 24,
+      "y_min": 1.445,
+      "y_max": 1.542
+     },
+     "#200f05": {
+      "count": 18,
+      "y_min": 1.461,
+      "y_max": 1.461
+     },
+     "#162310": {
+      "count": 18,
+      "y_min": 1.44,
+      "y_max": 1.44
+     }
+    },
+    "face_mask_and_crown_and_tail": false,
+    "gear_red_vertexes_expected_present": 288,
+    "gear_vertexes_in_head_window": 1838,
+    "gear_colour_histogram_top10": {
+     "#412d13": {
+      "count": 1050,
+      "y_min": 1.45,
+      "y_max": 1.865
+     },
+     "#1a1108": {
+      "count": 432,
+      "y_min": 1.472,
+      "y_max": 1.788
+     },
+     "#640808": {
+      "count": 288,
+      "y_min": 1.48,
+      "y_max": 1.735
+     },
+     "#340404": {
+      "count": 68,
+      "y_min": 1.503,
+      "y_max": 1.628
+     }
+    },
+    "double_headwear": false
+   },
+   "audio": "present (aac 48000 Hz 2ch, mean -26.7 dB / max -5.1 dB, muxed from defias.webm)",
+   "video": "maintip-defias/defias.mp4",
+   "after_stop_count": 8,
+   "before_bandana_vertexes_all_stops": [
+    108,
+    108,
+    108,
+    108,
+    108,
+    108,
+    108,
+    108
+   ],
+   "after_bandana_vertexes_all_stops": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "before_hood_child_all_stops": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "after_hood_child_all_stops": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "files": [
+  {
+   "file": "pairs/defias_still_before_0bb2929.jpg",
+   "kind": "still",
+   "bytes": 98365,
+   "sha256_16": "4f4aad4bb5a8c9af",
+   "from": "playtests/round3/qa-fleet/records/main-defias/defias_still.jpg"
+  },
+  {
+   "file": "pairs/defias_orbit_before_0bb2929.mp4",
+   "kind": "orbit_video",
+   "bytes": 1453416,
+   "sha256_16": "fb49a3ba77ce0626",
+   "from": "playtests/round3/qa-fleet/records/main-defias/defias.mp4"
+  },
+  {
+   "file": "pairs/defias_still_after_fe021b4.jpg",
+   "kind": "still",
+   "bytes": 102709,
+   "sha256_16": "30573abba9464610",
+   "from": "playtests/round3/qa-fleet/records/mainfix-defias/defias_still.jpg"
+  },
+  {
+   "file": "pairs/defias_orbit_after_fe021b4.mp4",
+   "kind": "orbit_video",
+   "bytes": 1417337,
+   "sha256_16": "c1cb344b38c72144",
+   "from": "playtests/round3/qa-fleet/records/mainfix-defias/defias.mp4"
+  },
+  {
+   "file": "pairs/defias_head-on close-up_pair_0bb2929_vs_fe021b4.jpg",
+   "kind": "full_pair",
+   "bytes": 111109,
+   "sha256_16": "699da2a8553a7fbb"
+  },
+  {
+   "file": "pairs/defias_head-on close-up_croppair_0bb2929_vs_fe021b4.jpg",
+   "kind": "crop_pair",
+   "bytes": 39302,
+   "sha256_16": "96f5f280e4b90c09"
+  },
+  {
+   "file": "pairs/defias_still_after_16bbb15.jpg",
+   "kind": "still",
+   "bytes": 104223,
+   "sha256_16": "08432e62a74f92c2",
+   "from": "playtests/round3/qa-fleet/records/maintip-defias/defias_still.jpg"
+  },
+  {
+   "file": "pairs/defias_orbit_after_16bbb15.mp4",
+   "kind": "orbit_video",
+   "bytes": 1411593,
+   "sha256_16": "5fae65d3edd998be",
+   "from": "playtests/round3/qa-fleet/records/maintip-defias/defias.mp4"
+  },
+  {
+   "file": "pairs/defias_head-on close-up_pair_0bb2929_vs_16bbb15.jpg",
+   "kind": "full_pair",
+   "bytes": 111118,
+   "sha256_16": "2bf2fbc38956e016"
+  },
+  {
+   "file": "pairs/defias_head-on close-up_croppair_0bb2929_vs_16bbb15.jpg",
+   "kind": "crop_pair",
+   "bytes": 39037,
+   "sha256_16": "cfd335a93a1bef78"
+  }
+ ]
+}
