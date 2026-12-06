@@ -1,0 +1,871 @@
+{
+  "bundle": "index-BUjiZzq-.js",
+  "url": "http://127.0.0.1:4970/?nosave=1",
+  "viewport": {
+    "VW": 1280,
+    "VH": 720
+  },
+  "host_loadavg": "60.45 52.25 58.20",
+  "stamped_utc": "2026-12-06T01:29:21.746Z",
+  "livePanels": {
+    "boot": [
+      {
+        "id": "quest-log",
+        "cls": "panel hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "fixed",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "dialogue",
+        "cls": "panel hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "fixed",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "bigmap",
+        "cls": "panel hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "fixed",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "loot-window",
+        "cls": "panel loot-window hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "auto",
+          "left": "360px",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "bag-pane",
+        "cls": "panel bag-pane hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "auto",
+          "left": "auto",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "esc-menu",
+        "cls": "esc-menu hidden panel",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "trade-window",
+        "cls": "panel trade-window hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "82px",
+          "left": "16px",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "372px",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      }
+    ],
+    "escMenu": [
+      {
+        "id": "quest-log",
+        "cls": "panel hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "fixed",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "dialogue",
+        "cls": "panel hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "fixed",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "bigmap",
+        "cls": "panel hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "fixed",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "loot-window",
+        "cls": "panel loot-window hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "auto",
+          "left": "360px",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "bag-pane",
+        "cls": "panel bag-pane hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "auto",
+          "left": "auto",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "esc-menu",
+        "cls": "esc-menu panel",
+        "rect": {
+          "x": 405,
+          "y": 135,
+          "w": 470,
+          "h": 451
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "360px",
+          "left": "640px",
+          "transform": "matrix(1, 0, 0, 1, -235, -22"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 1
+      },
+      {
+        "id": "trade-window",
+        "cls": "panel trade-window hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "82px",
+          "left": "16px",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "372px",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      }
+    ],
+    "map": [
+      {
+        "id": "quest-log",
+        "cls": "panel hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "fixed",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "dialogue",
+        "cls": "panel hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "fixed",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "bigmap",
+        "cls": "panel",
+        "rect": {
+          "x": 348,
+          "y": 45,
+          "w": 584,
+          "h": 631
+        },
+        "css": {
+          "pos": "fixed",
+          "top": "360px",
+          "left": "640px",
+          "transform": "matrix(1, 0, 0, 1, -292, -31"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 1
+      },
+      {
+        "id": "loot-window",
+        "cls": "panel loot-window hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "auto",
+          "left": "360px",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "bag-pane",
+        "cls": "panel bag-pane hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "auto",
+          "left": "auto",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "esc-menu",
+        "cls": "esc-menu panel hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "trade-window",
+        "cls": "panel trade-window hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "82px",
+          "left": "16px",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "372px",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      }
+    ]
+  },
+  "synthetic": {
+    "rootMount": {
+      "id": "__probe_root",
+      "host": "ui-root",
+      "rect": {
+        "x": 589,
+        "y": 339,
+        "w": 101,
+        "h": 42
+      },
+      "css": {
+        "pos": "fixed",
+        "top": "360px",
+        "left": "640px"
+      },
+      "centre": {
+        "x": 640,
+        "y": 360
+      },
+      "capturedBy": "div#ui-root [fixed]",
+      "fullyInside": true
+    },
+    "nestedMount": {
+      "id": "__probe_nested",
+      "host": "ui-root",
+      "rect": {
+        "x": 589,
+        "y": 339,
+        "w": 101,
+        "h": 42
+      },
+      "css": {
+        "pos": "fixed",
+        "top": "360px",
+        "left": "640px"
+      },
+      "centre": {
+        "x": 640,
+        "y": 360
+      },
+      "capturedBy": "div#ui-root [fixed]",
+      "fullyInside": true
+    },
+    "nestedHost": "ui-root",
+    "cornerMount": {
+      "id": "__probe_corner",
+      "host": "__probe_corner_host",
+      "rect": {
+        "x": 589,
+        "y": 339,
+        "w": 101,
+        "h": 42
+      },
+      "css": {
+        "pos": "fixed",
+        "top": "360px",
+        "left": "640px"
+      },
+      "centre": {
+        "x": 640,
+        "y": 360
+      },
+      "capturedBy": "div#__probe_corner_host [absolute]",
+      "fullyInside": true
+    },
+    "insetMount": {
+      "id": "__probe_inset",
+      "host": "__probe_inset_host",
+      "rect": {
+        "x": 589,
+        "y": 339,
+        "w": 101,
+        "h": 42
+      },
+      "css": {
+        "pos": "fixed",
+        "top": "360px",
+        "left": "640px"
+      },
+      "centre": {
+        "x": 640,
+        "y": 360
+      },
+      "capturedBy": "div#__probe_inset_host [absolute]",
+      "fullyInside": true
+    },
+    "edgeHost": {
+      "id": "",
+      "cls": "qmarker offer",
+      "rect": {
+        "x": 936,
+        "y": 113,
+        "w": 15,
+        "h": 46
+      }
+    },
+    "edgeMount": {
+      "id": "__probe_edge",
+      "host": "div",
+      "rect": {
+        "x": 874,
+        "y": 78,
+        "w": 140,
+        "h": 116
+      },
+      "css": {
+        "pos": "fixed",
+        "top": "23px",
+        "left": "7.65625px"
+      },
+      "centre": {
+        "x": 944,
+        "y": 136
+      },
+      "capturedBy": "div (transformed ancestor — it re-captures even a fixed descendant)",
+      "fullyInside": true
+    }
+  },
+  "results": [
+    {
+      "name": "boot (panels present, mostly hidden): every live .panel is fully inside 1280x720",
+      "ok": true,
+      "info": "quest-log 0x0@0,0 · dialogue 0x0@0,0 · bigmap 0x0@0,0 · loot-window 0x0@0,0 · bag-pane 0x0@0,0 · esc-menu 0x0@0,0 · trade-window 0x0@0,0"
+    },
+    {
+      "name": "Escape opens the Options window: every live .panel is fully inside 1280x720",
+      "ok": true,
+      "info": "quest-log 0x0@0,0 · dialogue 0x0@0,0 · bigmap 0x0@0,0 · loot-window 0x0@0,0 · bag-pane 0x0@0,0 · esc-menu 470x451@405,135 · trade-window 0x0@0,0"
+    },
+    {
+      "name": "M opens the world map: every live .panel is fully inside 1280x720",
+      "ok": true,
+      "info": "quest-log 0x0@0,0 · dialogue 0x0@0,0 · bigmap 584x631@348,45 · loot-window 0x0@0,0 · bag-pane 0x0@0,0 · esc-menu 0x0@0,0 · trade-window 0x0@0,0"
+    },
+    {
+      "name": "C opens the character sheet: every live .panel is fully inside 1280x720",
+      "ok": true,
+      "info": "quest-log 0x0@0,0 · dialogue 0x0@0,0 · bigmap 584x631@348,45 · loot-window 0x0@0,0 · bag-pane 0x0@0,0 · esc-menu 0x0@0,0 · trade-window 0x0@0,0"
+    },
+    {
+      "name": "a geometry-less .panel mounted under #ui-root lands on screen",
+      "ok": true,
+      "info": "101x42 @ 589,339 (top=360px left=640px)"
+    },
+    {
+      "name": "a geometry-less .panel nested inside another panel (#ui-root) lands on screen",
+      "ok": true,
+      "info": "101x42 @ 589,339 (top=360px left=640px)"
+    },
+    {
+      "name": "a geometry-less .panel centres on the viewport from any NON-transformed mount",
+      "ok": true,
+      "info": "under #ui-root -> 640,360 | in an inset 20x20 host -> 640,360 | in a 20x20 bottom-right host -> 640,360"
+    },
+    {
+      "name": "a .panel inside a transformed ancestor is captured by it (documented in hud2.css)",
+      "ok": true,
+      "info": "in the shipped #edge corner control: div (transformed ancestor — it re-captures even a fixed descendant), centre 944,136"
+    },
+    {
+      "name": "every visible .panel is centred on the viewport (else it must own its geometry)",
+      "ok": true,
+      "info": "esc-menu and bigmap both centre on 640,360"
+    },
+    {
+      "name": "a geometry-less .panel mounted in a small edge-anchored host (#qmarker offer 15x46 @ 936,113) lands on screen",
+      "ok": true,
+      "info": "140x116 @ 874,78 (top=23px left=7.65625px) — top/left:50% resolves against THIS box"
+    },
+    {
+      "name": "every shipped .panel is a direct child of #ui-root (so absolute and fixed share its containing block)",
+      "ok": true,
+      "info": "7 panels, all mounted on #ui-root: quest-log, dialogue, bigmap, loot-window, bag-pane, esc-menu, trade-window"
+    },
+    {
+      "name": "no console/page errors",
+      "ok": true,
+      "info": ""
+    }
+  ],
+  "consoleErrors": []
+}
