@@ -1,12 +1,12 @@
-build=50a16df tier=full (page loaded with ?tier=full) player@-12,52
+build=6adbf79 tier=full (page loaded with ?tier=full) player@-12,52
 ground reference: terrain = world.hf.at(x,z) (1 m baked grid); world.heightAt used only where a built floor stands >5 cm over the terrain
 categories keyed on scene structure + geometry, because material .name is set on 1 of 109 measured materials
 MEASURED instances=4163 in 12 InstancedMeshes (1110 carried by a trunk/post standing at their own placement point) · forma props=19 · authored single meshes=19
-EXCLUDED X1 not world dressing (hero/npc/mob/loot/vfx/sky/clouds/terrain): 318 meshes in 8 kinds
-    mob  n=181  worst_gap_vs_terrain=0 m 
-    npc  n=101  worst_gap_vs_terrain=0 m 
+EXCLUDED X1 not world dressing (hero/npc/mob/loot/vfx/sky/clouds/terrain): 441 meshes in 8 kinds
+    mob  n=272  worst_gap_vs_terrain=0 m 
+    npc  n=125  worst_gap_vs_terrain=0 m 
     loot  n=19  worst_gap_vs_terrain=0 m 
-    hero  n=8  worst_gap_vs_terrain=0 m 
+    hero  n=16  worst_gap_vs_terrain=0 m 
     vfx  n=6  worst_gap_vs_terrain=0 m 
     cloudcards  n=1  worst_gap_vs_terrain=0 m 
     terrain  n=1  worst_gap_vs_terrain=0 m 
@@ -115,13 +115,13 @@ forma .glb props, measured as whole props (prop  x,z  base vs surface  gap m  si
   abbey nave monks’ stalls (W run)  @-6,-4.2  base 1.57 vs 1.57 (built floor)  gap 0  size 0.8x1.1x4.7  parts=3
   abbey standing candle stand by the north nave wall  @5.9,-10.5  base 1.57 vs 1.57 (built floor)  gap 0  size 1.2x2.2x1.2  parts=3
   processional candelabra on the terrace by ABBEY.northDoor   @1.6,-17  base 1.45 vs 1.45 (built floor)  gap 0  size 1.2x2.2x1.2  parts=3
-  livestock water trough beside the farm yard  @-67.5,48.4  base -0.32 vs -0.33  gap 0  size 2.2x0.9x0.9  parts=3
   farmstead village well beside the plots (-72,42)  @-66,46  base -0.37 vs -0.36  gap 0  size 3.3x3x3.3  parts=8
   harvest hay bail at the west farm plots  @-70,36  base -0.44 vs -0.44  gap 0  size 2x1.4x2  parts=2
   second hay bail stacked by the yard  @-63.5,42.5  base -0.41 vs -0.41  gap 0  size 1.9x1.4x2  parts=2
-  winding/lift frame beside the mine portal (mineEntrance 8,  @15,-96.5  base 2.54 vs 2.54  gap 0  size 3.5x5.6x3.2  parts=7
+  livestock water trough beside the farm yard  @-67.5,48.4  base -0.32 vs -0.33  gap 0  size 2.2x0.9x0.9  parts=3
   felled logs beside the Eastvale road — `eastBlockade` (118  @107.1,2.1  base 0.25 vs 0.25  gap 0  size 2.7x1.4x2.5  parts=5
   timber pile by the east river crossing (riverBridgeE 40,-6  @35.5,-11.9  base -4.16 vs -4.17  gap 0  size 3.6x1.4x3.5  parts=5
+  winding/lift frame beside the mine portal (mineEntrance 8,  @15,-96.5  base 2.54 vs 2.54  gap 0  size 3.5x5.6x3.2  parts=7
   Defias camp in the vineyards (quest defias 70,46 / vineyar  @90.1,44.2  base -0.11 vs -0.1  gap 0  size 4.4x3x4.6  parts=8
   Defias lookout pack by Garrick’s shack (112,60)  @105.4,64.3  base -0.15 vs -0.15  gap 0  size 4.4x3x4.5  parts=8
   kobold vermin camp A on the mine road (-14,-72)  @-13.5,-71.9  base -0.31 vs -0.31  gap 0  size 4.3x2.1x5.5  parts=8
