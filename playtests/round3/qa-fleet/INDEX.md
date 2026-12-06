@@ -84,7 +84,7 @@ corrective-press numbers separately; if fleet and lane numbers still disagree po
 read out of the bundle) the ONE shipping candidate — all six chain commits ancestors, src delta vs
 `ba65e55` exactly the anchor fix's two files (+79/+28). Zones wave-3 gate-(b) pair retargeted to it
 under the no-chase policy (finished `ba65e55` rows publish dated, candidate gets its own pair;
-serve from owner's prebuilt dist — no rebuild may rename the candidate). Owner acceptance was
+serve from owner's prebuilt dist — no rebuild may rename the candidate). **Carrier confirmed: the pair ships as zones driver v3.3** — rule-18-full (camYaw stability sampled through `candidates()` + settle/projection/`Combat.pick` read-back inside ONE `page.evaluate`, bulletproof on a single-threaded runtime). Stage-A centre rows publish **without** the rule-18 stamp with a named mechanism note: `settledProject` (verified at `loot_sweep.cjs:204-215`) is projection-based (3 px / 350 ms consecutive samples — yaw moves the sampled quantity), so those rows sit in the middle tier: weaker than yaw-settled+same-turn, strictly stronger than the XZ-only settle rule 18 retires. Owner acceptance was
 INDEPENDENT of their child's receipt: own driver on `d0ded94`, misattribution-clause pose (taken 11
 at 46 px from head, +24 at 64 px, in-frame; clamped-edge x=56 arms; `?text=off` → 0 both poses),
 plus one self-disclosed non-gating follow-up (clamped numbers don't chase camera — my read: correct
