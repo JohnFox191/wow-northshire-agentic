@@ -824,12 +824,15 @@ const HELPERS = () => {
       // wandering Defias: Enemy.ts:230-238 sends a mob to a point def.radius from its own home, and a
       // home is itself up to `radius` from the group centre (spawns.ts:37), with a 9 m sight on top.
       if (!over(24)) {
-        // Returning from a completed quest BANKS the experience and RESTS the volunteer at the abbey
-        // (the chat line is literally "The Light returns you to the abbey gate."), which is exactly what
-        // happened to the first version of this shot: l3-shack-swap-a8's site_quiet_after_kill_after.jpg
-        // photographed the abbey well, not the site, because the turn-in above moved the body after the
-        // pose. So the stand is asserted, then RE-ASSERTED after the settle, and the picture records the
-        // player's own position plus its distance to the site, so a future drift cannot pass silently.
+        // Two revisions of this shot came out of the ABBEY while the site was what the run had earned
+        // (l3-shack-swap-a8 and -a9's copies are both the well at Northshire). The cause is not a
+        // scripted travel — QuestSystem has none, and "The Light returns you to the abbey gate." is
+        // flavour text — it is that the turn-in happens at the abbey, and a cross-valley teleport is a
+        // two-step business: the seam writes player.position at once, but the SPRING camera, which is
+        // what the frame is actually drawn from (PlayerAvatar.ts:310 copies game.camera), travels to the
+        // body over time. state().player therefore reads the site while the pixels are still the abbey.
+        // So: assert the stand, re-assert it if the body drifted, and then WAIT ON THE CAMERA ITSELF,
+        // recording both positions so this can never ship a mislabelled picture again.
         for (let t = 0; t < 2; t++) {
           await pose(POSES[0], 4);
           const where = await page.evaluate(() => { const s = window.__st(); return s && s.player ? [s.player.x, s.player.z] : null; });
@@ -843,6 +846,18 @@ const HELPERS = () => {
           && Math.hypot(c.quiet_shot_player[0] - S.x, c.quiet_shot_player[1] - S.z) < 14);
         c.quiet_shot_m_to_site = c.quiet_shot_player
           ? Math.round(Math.hypot(c.quiet_shot_player[0] - S.x, c.quiet_shot_player[1] - S.z) * 10) / 10 : null;
+        let cam = null;
+        for (let i = 0; i < 28; i++) {
+          cam = await page.evaluate(() => {
+            const s = window.__st(); if (!s || !s.player || !s.camera) return null;
+            return { cam: [s.camera.x, s.camera.z], p: [s.player.x, s.player.z],
+                     d: +Math.hypot(s.camera.x - s.player.x, s.camera.z - s.player.z).toFixed(1) };
+          });
+          if (cam && cam.d < 30) break;
+          await page.waitForTimeout(500);
+        }
+        c.quiet_shot_camera = cam;
+        c.quiet_shot_camera_followed = !!(cam && cam.d < 30);
         c.quiet_shot_bytes = await shoot('site_quiet_after_kill_after.jpg');
         c.quiet_shot_hp = vit;
         c.quiet_shot_nearest_mob = await page.evaluate(() => window.__nearestMob());
