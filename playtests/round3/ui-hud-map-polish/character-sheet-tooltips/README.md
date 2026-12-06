@@ -55,13 +55,13 @@ node tools/gameplay_smoke.cjs http://127.0.0.1:<port>/   # shared suite, on the 
 
 | File | What it proves (numbers in `evidence.json`) |
 | --- | --- |
-| `character_sheet.jpg` | the doll, portrait, 12 sockets, B ticks, gold-framed stat column; live `Health 86 / 100`, `Rage 33`. Panel rect `396,84 → 866,565`; measured disjoint from chat `10,504→382,690`, action bars `523,640→757,686`, bag bar `922,666→1270,708`, XP bar `410,624→870,638` |
+| `character_sheet.jpg` | the doll, portrait, 12 sockets, B ticks, gold-framed stat column; live `Health 85 / 100`, `Rage 33`. Panel rect `396,84 → 866,565`; measured disjoint from chat `10,504→382,690`, action bars `523,640→757,686`, bag bar `922,666→1270,708`, XP bar `410,624→870,638` |
 | `tooltip_item_bag.jpg` | `Militia Shortsword / Uncommon · Main Hand / Damage: 4.8 per second` |
 | `tooltip_item_sell_price.jpg` | `Small Wooden Hammer / Common · Item / Stackable: 5 / Sell Price: 30 Copper` + coin glyph |
 | `tooltip_item_quest.jpg` | `Tough Wolf Meat … Quest Item` and no invented gear stats |
 | `tooltip_doll_socket.jpg` | hovering the doll's Main Hand cell → the same item tooltip + `In Bags — not equipped` |
 | `tooltip_socket_empty.jpg` | `Head — Empty / Worn here: Nothing / Bag items that fit: None` + what the B tick means |
-| `tooltip_stat.jpg` | hovering *Health* → `Current 81 / Maximum 100 / Missing 19`, live |
+| `tooltip_stat.jpg` | hovering *Health* → `Current 85 / Maximum 100 / Missing 15`, live |
 | `tooltip_ability.jpg` | `Rend / Key 4 / 8 Rage · 6 sec cooldown / Wound the target…` (+ refusal reason when uncastable) |
 | `tooltip_ability_cooldown.jpg` | bandaged with Bandage, then `Cooldown: 11.3 sec / Uses left: 1 of 2` — seconds read live off `CombatSystem` at hover time |
 | `tooltip_unit.jpg` | `Kobold Vermin / Level 2 Humanoid · Defensive / Health 100%` — the `tools/gameplay_smoke.cjs` contract still holds |
@@ -78,7 +78,7 @@ node tools/gameplay_smoke.cjs http://127.0.0.1:<port>/   # shared suite, on the 
    whose `ItemDef.equip.slot` matches, and always carries the B tick + "not equipped" line.
    `shirt` and `wrists` are permanently empty because no shipped item names those slots
    (`wolfskin_bracers` is authored as `hands`), and the doll says so instead of lying.
-4. **Non-modal** — 4.15 m walked with WASD while the sheet stayed open (3.64 m in the earlier run on `index-Db4sel90.js`).
+4. **Non-modal** — 5.20 m walked with WASD while the sheet stayed open (4.16 m and 3.64 m in two earlier runs of the same build family).
 5. **No HUD collision at 1280×720** — the four rect comparisons above are all `false`.
 6. **The C guards hold** — `c` typed into the chat box left the sheet open and landed in the field;
    `Control+c` left it open; `C` over the boot card opened nothing (`RT.phase` is not `play` yet).
@@ -89,11 +89,17 @@ node tools/gameplay_smoke.cjs http://127.0.0.1:<port>/   # shared suite, on the 
 
 ## Summary of this lane's own driver run
 
-`SUMMARY mine=index-BH40C0aj.js baseline=index-CTSyvrKV.js PASS=30 FAIL=0 UNMEASURABLE=1 of 31`
-(Reproduced identically on two earlier builds of this branch, `index-Db4sel90.js` and
-`index-YAv0xf1L.js`: both `PASS=30 FAIL=0 UNMEASURABLE=1 of 31`.)
-The single UNMEASURABLE row is the **baseline reference** ("no tooltip on the baseline build"), which is
-the defect this lane builds on — recorded as a third state, never as a pass.
+`SUMMARY mine=index-BH40C0aj.js baseline=index-CTSyvrKV.js PASS=28 FAIL=0 UNMEASURABLE=3 of 31`
+
+The three third-state rows, each stated rather than hidden: the **baseline reference** (the
+pre-change build shows no item tooltip at all over a bag slot — the defect this lane fixes); the
+**unit-hover row** and its clamp row, which need a world-hover event the host did not deliver at a
+recorded `fps=9` across 14 attempts. Those two rows are not broken, they are unexercisable at that
+frame rate: the **same shipped build** `index-BH40C0aj.js` came back `PASS=30 FAIL=0
+UNMEASURABLE=1` at loadavg ~46 with the unit tooltip green (`Kobold Vermin / Level 2 Humanoid ·
+Defensive / Health 100%`), and the shared suite's own world-hover tooltip rows pass in all eight of
+its legs. An earlier version of this driver scored those two rows as PASS on a hidden element —
+which is exactly the error the tightened rows exist to prevent ("How this driver refuses to lie").
 
 ## The shared suite on this build, and honest fail-set attribution
 
