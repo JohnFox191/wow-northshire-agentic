@@ -2,6 +2,28 @@ import type { Game, System } from '../state/types';
 import { ABBEY, LANDMARKS } from '../data/layout';
 import { RT, dist2D, isHeadless } from '../ui/Runtime';
 import { SfxBank, getNoise, isSfxName, type SfxName } from './Sfx';
+import { DEFAULT_LEVELS, LEVELS_KEY, type AudioLevels, type LevelKind } from './AudioContract';
+
+/** audio-soundscape lane: the player's four mix sliders scale this ladder, they do not
+ *  replace it (a slider at 1.0 must land on exactly the pre-lane mix). */
+const MASTER_BASE = 0.9;
+
+/** Player mix persisted by the audio lane's options panel; unreadable storage = defaults. */
+function readStoredLevels(): AudioLevels {
+  try {
+    const raw = localStorage.getItem(LEVELS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<AudioLevels>;
+      const out: AudioLevels = { ...DEFAULT_LEVELS };
+      for (const k of ['master', 'music', 'ambient', 'sfx'] as LevelKind[]) {
+        const v = parsed[k];
+        if (typeof v === 'number' && Number.isFinite(v)) out[k] = Math.max(0, Math.min(1, v));
+      }
+      return out;
+    }
+  } catch { /* storage disabled or corrupt json: defaults */ }
+  return { ...DEFAULT_LEVELS };
+}
 
 /** D-major pastoral loop, 66 bpm (spec anchor 60–70, AUDIT A13): pad + harp arpeggio + answering horn line. */
 const BPM = 66;
@@ -67,11 +89,94 @@ export class AudioEngine implements System {
   private static readonly MAX_PENDING = 8;
   private pendingCues: Array<{ name: SfxName; when: number }> = [];
 
+  // ── audio-soundscape lane: player mix levels + module-rig accessors ──────────────────
+  /** Persisted player settings. `1` means "the shipped ladder", so defaults are a no-op. */
+  private lv: AudioLevels = readStoredLevels();
+  /** ?audio=1 — automated runs that WANT the beds and music on (RMS capture, mix QA). */
+  private readonly forceAudio = new URLSearchParams(location.search).get('audio') === '1';
+
+  /** Player mix read (a copy — callers may keep it). */
+  getLevels(): AudioLevels { return { ...this.lv }; }
+
+  /** Apply player mix changes: persist, then ramp the live buses over 80 ms (no clicks). */
+  setLevels(patch: Partial<AudioLevels>): AudioLevels {
+    for (const k of ['master', 'music', 'ambient', 'sfx'] as LevelKind[]) {
+      const v = patch[k];
+      if (typeof v === 'number' && Number.isFinite(v)) this.lv[k] = Math.max(0, Math.min(1, v));
+    }
+    try { localStorage.setItem(LEVELS_KEY, JSON.stringify(this.lv)); } catch { /* storage off */ }
+    if (this.ctx && this.master) {
+      const t = this.ctx.currentTime;
+      const ramp = (p: AudioParam, target: number) => {
+        p.cancelScheduledValues(t);
+        p.linearRampToValueAtTime(target, t + 0.08);
+      };
+      if (!this.muted) ramp(this.master.gain, MASTER_BASE * this.lv.master);
+      ramp(this.sfxBus.gain, SFX_LEVEL * this.lv.sfx);
+      ramp(this.ambBus.gain, AMBIENT_LEVEL * this.lv.ambient);
+      // the music bus may be mid fade-in or mid abbey-duck; setLevels wins for this edit and
+      // update() re-applies the duck against the new level from the next sample onward.
+      if (this.musicRampEnd > 0) ramp(this.musicBus.gain, MUSIC_LEVEL * this.lv.music);
+    }
+    return this.getLevels();
+  }
+
+  /** The lane's module rig (src/audio/AudioRoot.ts). Null until the gesture has opened a ctx. */
+  laneNodes(): {
+    ctx: AudioContext; master: GainNode; music: GainNode; ambient: GainNode; sfx: GainNode;
+    reverb: GainNode | null; ring: DelayNode | null;
+  } | null {
+    if (!this.ctx) return null;
+    return {
+      ctx: this.ctx, master: this.master, music: this.musicBus, ambient: this.ambBus,
+      sfx: this.sfxBus, reverb: this.reverbSend, ring: this.ring,
+    };
+  }
+
+  /** 'running' | 'suspended' | 'closed' | 'none' — for the lane's debug surface. */
+  laneCtxState(): string { return this.ctx ? this.ctx.state : 'none'; }
+
+  /**
+   * The pastoral loop's scheduling grid, exposed so src/audio/music.ts can PHASE-LOCK to it
+   * instead of drifting against it (two free-running 66 bpm loops in the same key is the
+   * fastest way to make "procedural music" sound broken). Null until the loop is really
+   * running — a module must treat null as "no music grid yet", never as 0.
+   */
+  laneMusicGrid(): { beat: number; bar: number; nextBarAt: number; barIndex: number } | null {
+    if (!this.ctx || !this.started) return null;
+    return { beat: BEAT, bar: BAR, nextBarAt: this.nextBar, barIndex: this.barIndex };
+  }
+
+  /** Chord tones of the bar at `barIndex` (D-Bm-G-A), so a melody voice can harmonise. */
+  laneChord(barIndex: number): readonly number[] { return CHORDS[((barIndex % CHORDS.length) + CHORDS.length) % CHORDS.length]; }
+
   init(game: Game): void {
     this.game = game;
     RT.audio = this;
 
     game.bus.on('sfx', (p) => this.emitCue(p.name));
+    // `ui.volume` is the ui-hud lane's sanctioned settings event (src/ui/settings.ts, 4c8557f,
+    // branch ui-hud-map-polish — NOT on origin/main yet). The Director named it the shared
+    // contract name for master volume, so the lane obeys it. Subscribed through a narrow cast
+    // rather than a competing `declare module` augmentation: two lanes augmenting the same key
+    // with different payload shapes is a type error at merge, and obeying the event does not
+    // require owning its type. When their settings.ts lands, the merge owner switches this to
+    // the typed form and deletes the cast.
+    const bus = this.game.bus as unknown as { on(n: string, cb: (p: unknown) => void): void };
+    bus.on('ui.volume', (p) => {
+      const v = (p ?? {}) as { level?: number; master?: number; value?: number; muted?: boolean; music?: number; ambient?: number; sfx?: number };
+      const patch: Partial<AudioLevels> = {};
+      // Director decision: alias every plausible master-fader field name now, reconcile the
+      // type when their settings.ts actually lands. `level` is what they were asked to emit;
+      // `master`/`value` are accepted so a rename on their side never silences the slider.
+      const master = v.level ?? v.master ?? v.value;
+      if (typeof master === 'number' && Number.isFinite(master)) patch.master = master;
+      if (typeof v.music === 'number') patch.music = v.music;
+      if (typeof v.ambient === 'number') patch.ambient = v.ambient;
+      if (typeof v.sfx === 'number') patch.sfx = v.sfx;
+      if (Object.keys(patch).length) this.setLevels(patch);
+      if (typeof v.muted === 'boolean' && v.muted !== this.muted) this.toggleMute();
+    });
     game.bus.on('quest.turnedIn', (p) => { if (p.quest === 'grape_manifest') this.sfx('bell_toll'); });
     // A1/A2 (AUDIT_AUDIO): the old `mob.aggro`→wolf_bark and `death.released`→levelup_soft
     // handlers are DELETED — the data-driven `aggroSfx` path (Enemy/spawns) and Combat's
@@ -108,7 +213,7 @@ export class AudioEngine implements System {
       if (!Ctor) return;
       this.ctx = new Ctor();
       this.master = this.ctx.createGain();
-      this.master.gain.value = this.muted ? 0 : 0.9;
+      this.master.gain.value = this.muted ? 0 : MASTER_BASE * this.lv.master;
       const comp = this.ctx.createDynamicsCompressor();
       comp.threshold.value = -16;
       comp.knee.value = 22;
@@ -122,11 +227,11 @@ export class AudioEngine implements System {
       this.musicBus.gain.value = 0.0;
       this.musicBus.connect(this.master);
       this.ambBus = this.ctx.createGain();
-      this.ambBus.gain.value = AMBIENT_LEVEL;
+      this.ambBus.gain.value = AMBIENT_LEVEL * this.lv.ambient;
       this.ambBus.connect(this.master);
       // A10: dedicated sfx bus (was hard-wired to master) — one knob for all earcons.
       this.sfxBus = this.ctx.createGain();
-      this.sfxBus.gain.value = SFX_LEVEL;
+      this.sfxBus.gain.value = SFX_LEVEL * this.lv.sfx;
       this.sfxBus.connect(this.master);
       // A12 (spec row 3): stone-vault reverb — procedural noise-decay IR, RT60 ≈ 2.5 s.
       // SfxBank gets a send tap so the abbey bell and turn-in bells ring in the nave.
@@ -151,9 +256,9 @@ export class AudioEngine implements System {
 
       this.sfxBank = new SfxBank({ ctx: this.ctx, out: this.sfxBus, reverb: this.reverbSend ?? undefined, ring: this.ring });
       this.ctx.resume().catch(() => { /* autoplay policy edge: stay silent, stay alive */ });
-      if (!isHeadless()) this.startBeds();
-      if (!isHeadless()) {
-        this.musicBus.gain.linearRampToValueAtTime(MUSIC_LEVEL, this.ctx.currentTime + 3);
+      if (!isHeadless() || this.forceAudio) this.startBeds();
+      if (!isHeadless() || this.forceAudio) {
+        this.musicBus.gain.linearRampToValueAtTime(MUSIC_LEVEL * this.lv.music, this.ctx.currentTime + 3);
         this.musicRampEnd = this.ctx.currentTime + 3.1;
         this.started = true;
       }
@@ -169,7 +274,7 @@ export class AudioEngine implements System {
     this.muted = !this.muted;
     if (this.ctx && this.master) {
       this.master.gain.cancelScheduledValues(this.ctx.currentTime);
-      this.master.gain.linearRampToValueAtTime(this.muted ? 0 : 0.9, this.ctx.currentTime + 0.15);
+      this.master.gain.linearRampToValueAtTime(this.muted ? 0 : MASTER_BASE * this.lv.master, this.ctx.currentTime + 0.15);
     }
     return this.muted;
   }
@@ -258,7 +363,7 @@ export class AudioEngine implements System {
       const near = Math.max(0, Math.min(1, (24 - abbeyD) / 14));
       if (this.choirGain) this.setSmooth(this.choirGain.gain, 0.18 * near, ctx.currentTime, 1.4);
       if (this.started && this.musicRampEnd > 0 && ctx.currentTime > this.musicRampEnd) {
-        this.setSmooth(this.musicBus.gain, MUSIC_LEVEL * (1 - 0.5 * near), ctx.currentTime, 1.8);
+        this.setSmooth(this.musicBus.gain, MUSIC_LEVEL * this.lv.music * (1 - 0.5 * near), ctx.currentTime, 1.8);
       }
       // A12: the abbey bell now tolls on its own (~every 4 min while within earshot)
       this.bellTimer -= dt;

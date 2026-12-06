@@ -36,6 +36,7 @@ fixes stay with owners.
     `git grep -n "^<<<<<<<\|^>>>>>>>" HEAD` before pushing — a resolve-then-`git add -A`
     once shipped conflict markers inside a committed `preflight.py`, and `tsc`/`vite build`
     is green while `tools/` is broken, so the scan is mandatory.
+<<<<<<< HEAD
  8. **Shared tooling freezes for a wave.** While a wave's `src` tarballs are being read
     from `tools/daytona/qa_fleet/`, do not edit or re-sync that directory; sync between
     waves only. (Found twice: the fps-instrument worker froze deliberately; my own
@@ -138,6 +139,8 @@ fixes stay with owners.
     (≈4 tars/stage), preflighted per stage. My fps table survives this rule honestly (exact shas,
     "at pin time" in the wave row) but two lane rows in it are now DATED — atmo 9
     src behind, loot tip moved `58cec99`→`322ca15` — and the register says so.
+=======
+>>>>>>> qa3-fps-instrument
 
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 

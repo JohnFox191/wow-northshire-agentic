@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import type { Game, System, Vec2 } from '../state/types';
 import { VALLEY, RIVER_PATH, ROADS, LANDMARKS } from '../data/layout';
+import { PAL } from '../data/palette';
 import { buildMats, type Mats } from './Mats';
 import { Ctx } from './Ctx';
 import { HeightField, buildTerrain, bakeGroundMap, groundHeight, riverDist, riverHalf, nearestRoadInfo } from './Terrain';
@@ -19,6 +20,7 @@ import { buildMine, tunnelFloor, mineRoomAt, mineCeilAt, mineHillAt } from './Mi
 import { buildVineyard, BARN_RECT, BARN_CLEAR } from './Vineyard';
 import { buildDressing, type Dressing } from './Dressing';
 import { buildSky, type Sky, type DayState } from './Sky';
+import { buildCampGlow, type CampGlow } from './CampGlow';
 
 /** solid wall bands: buildings are solid, their interiors are not, doorways are gaps */
 const WALLS: Array<[number, number, number, number]> = [
@@ -47,8 +49,8 @@ const NAV_N = Math.ceil(VALLEY.extent / NAV_STEP) + 2;
 // not by tuning. noon/night are hand-authored and only apply away from golden hour.
 interface LightPose { sunP: THREE.Vector3; sunT: THREE.Vector3; sunC: number; sunI: number;
   hemiSky: number; hemiGround: number; hemiI: number; ambC: number; ambI: number; fogC: number; }
-const NOON_POSE: LightPose = { sunP: new THREE.Vector3(24, 210, -70), sunT: new THREE.Vector3(0, 0, 0),
-  sunC: 0xfff4dc, sunI: 1.72, hemiSky: 0xbcd6ef, hemiGround: 0x6f7638, hemiI: 0.95, ambC: 0xf0ecdf, ambI: 0.66, fogC: 0xe7dfcc };
+const NOON_POSE: LightPose = { sunP: new THREE.Vector3(40, 205, 62), sunT: new THREE.Vector3(0, 0, 0),
+  sunC: 0xfff1cd, sunI: 1.98, hemiSky: 0xa9c6dc, hemiGround: 0x8a7638, hemiI: 0.70, ambC: 0xf5e9cf, ambI: 0.46, fogC: PAL.fog };
 const NIGHT_POSE: LightPose = { sunP: new THREE.Vector3(-70, -140, -118), sunT: new THREE.Vector3(0, 0, 0),
   sunC: 0x2a3350, sunI: 0.12, hemiSky: 0x1e2740, hemiGround: 0x241a10, hemiI: 0.28, ambC: 0x2a3350, ambI: 0.2, fogC: 0x2a3040 };
 export const GOLDEN_T = 0.22;
@@ -99,6 +101,8 @@ export class World implements System {
   private amb!: THREE.AmbientLight;
   /** B20: exact snapshot of the shipped (B4 golden-hour) scene lights, taken in init */
   private goldenPose!: LightPose;
+  /** W1: warm campfire light pools (adds ground decals only; sees no other lane's meshes) */
+  private campGlow!: CampGlow;
 
   // ---------------------------------------------------------------- lifecycle
   init(game: Game): void {
@@ -110,26 +114,27 @@ export class World implements System {
     this.ctx.surface = abbeyFloor;
     this.hf = this.ctx.hf;
     game.scene.add(this.scene);
-    game.scene.fog = new THREE.FogExp2(0xd8cdb6, 0.0052);   // B4: warm sandy haze, not cool grey
+    game.scene.fog = new THREE.FogExp2(PAL.fog, 0.0044);   // W1: warm sunlit haze, thinner than B4
 
-    // ---- lights: warm low sun from the SW, cool sky fill, no shadow maps.
+    // ---- lights: warm high sun from the SW, clear-sky fill, no shadow maps.
     // Rebalanced toward Classic's ambient-dominant look. With MeshLambertMaterial the
     // gl_FrontFacing correction makes every visible card face point AT the camera —
     // from a south approach they are all sun-averted, so ambient IS the foliage light.
     // Ambient + green ground bounce must therefore be strong enough to read green.
-    // B4 (warm key / golden hour): the STRENGTHS above are kept (foliage depends on them),
-    // only the COLOURS are shifted warm — the old near-white cool ambient (0xd6e2ee) and
-    // grey-blue hemisphere/fog were washing the whole valley into flat grey-green. A warm
-    // neutral ambient at the SAME 0.6 keeps the greens reading while lifting them out of
-    // shadow-blue into golden daylight; the green ground bounce is preserved.
-    const sun = new THREE.DirectionalLight(0xffe2b2, 1.42);
-    sun.position.set(-95, 62, -84);
+    // B4 (warm key / golden hour): only the COLOURS moved, the STRENGTHS carried the greens.
+    // W1 (round 3, "the valley reads overcast"): the key is lifted ~13° and the fill is no
+    // longer a grey dome. hemi sky goes from neutral grey 0xc9c9cf to clear-sky blue, the
+    // ground bounce goes from olive to dry warm earth (that bounce is what lights every
+    // sun-averted leaf), and the ambient is warm at a slightly higher level. Fog is thinner
+    // so the far ridges keep their colour instead of dissolving into milky grey.
+    const sun = new THREE.DirectionalLight(0xffd9a2, 1.78);
+    sun.position.set(-84, 99, 70);
     sun.target.position.set(6, 0, 4);
     game.scene.add(sun, sun.target);
     this.sun = sun;
-    this.hemi = new THREE.HemisphereLight(0xc9c9cf, 0x6b713a, 0.82);
+    this.hemi = new THREE.HemisphereLight(0xa9c6dc, 0x8a7638, 0.70);
     game.scene.add(this.hemi);
-    this.amb = new THREE.AmbientLight(0xe9e0d2, 0.6);
+    this.amb = new THREE.AmbientLight(0xf5e9cf, 0.56);
     game.scene.add(this.amb);
     // B20: snapshot the shipped (B4 golden-hour) scene-light state. setTimeOfDay(GOLDEN_T)
     // reproduces these EXACT values, so calling it at golden hour is a pixel-equivalent no-op
@@ -169,6 +174,9 @@ export class World implements System {
     this.scene.add(this.dressing.group);
     this.sky = buildSky(this.mats);
     this.scene.add(this.sky.group);
+    // W1: campfire light pools last, so they sit on top of the ground they light.
+    this.campGlow = buildCampGlow(this.ctx);
+    this.scene.add(this.campGlow.group);
     this.scene.add(this.ctx.clouds);
 
     this.buildNav();
@@ -290,6 +298,9 @@ export class World implements System {
     if (fog && 'color' in fog) fog.color.setHex(fogColour);
     this.sky.setTimeOfDay(t01);
     const dir = _dp.copy(this.sun.position).sub(this.sun.target.position).normalize();
+    // W1: campfire pools ramp with the sun. dir.y ≈ 0.96 at noon, 0.55 at the shipped golden
+    // pose, ≈0.20 at the 19:36 dusk a playtest shoots, < 0 at night.
+    if (this.campGlow) this.campGlow.setNight(Math.max(0, Math.min(1, (0.78 - dir.y) / 0.62)));
     return {
       sunDir: [dir.x, dir.y, dir.z],
       sunColour: this.sun.color.getHex(), sunIntensity: this.sun.intensity,
@@ -302,16 +313,27 @@ export class World implements System {
   update(dt: number, now: number): void {
     // keep the ?nodress seam applied while props stream in asynchronously (bounded, transient)
     if (this.hideTokens.length && performance.now() < this.hideUntil) this.applyDressingRemoval();
-    // river scroll + sparkle
+    // river scroll + sparkle (B8): ribbon drifts downstream, the patch's finer ripple layer
+    // drifts at its own rate/angle, the sun-glint sheen slides — two layers + a moving specular.
     if (this.riverTex) {
-      this.riverTex.offset.y -= dt * 0.085;
+      this.riverTex.offset.y -= dt * 0.1;
       this.riverTex.offset.x = Math.sin(now * 0.25) * 0.012;
+      const wu = (this.mats.water.userData as {
+        waterU?: { uRipOff: { value: THREE.Vector2 }; uGlintOff: { value: THREE.Vector2 } };
+      }).waterU;
+      if (wu) {
+        wu.uRipOff.value.set((now * 0.04) % 1, -(now * 0.19) % 1);
+        wu.uGlintOff.value.set(-(now * 0.055) % 1, (now * 0.13) % 1);
+      }
     }
     if (this.mats.foam.map) {
-      this.mats.foam.map.offset.y -= dt * 0.55;
-      this.mats.foam.map.offset.x = Math.sin(now * 1.7) * 0.03;
+      this.mats.foam.map.offset.y -= dt * 0.8;
+      this.mats.foam.map.offset.x = Math.sin(now * 2.1) * 0.05;
     }
     this.sky.drift(dt);
+    // W1: campfire pools flicker and gate on distance (cheap: 6 items, only near ones touch a material)
+    const gp = this.game.player?.position;
+    this.campGlow.animate(dt, now, gp ? gp.x : 0, gp ? gp.z : 0);
     // Sway/banner/flame animation is the governor's first thing to go: on lowFx we stop
     // advancing the shared wind uniform (GPU trig on every foliage vertex) AND skip the
     // per-frame banner vertex-waves + flicker (CPU, incl. a per-mesh computeBoundingSphere).
@@ -325,7 +347,16 @@ export class World implements System {
     const p = this.game.player?.position;
     const near = p ? Math.hypot(p.x - 31, p.z + 128) < 60 : false;
     for (const f of this.foamMeshes) f.visible = near;
-    if (this.veilTex) this.veilTex.offset.y += dt * 0.9;   // the veils scroll DOWN-face
+    if (this.veilTex) {
+      this.veilTex.offset.y += dt * 1.1;   // the veils scroll DOWN-face
+      // layered falls: each ribbon/spray/slide clone has its own scroll rate (parallax);
+      // ring entries swirl (circular offset) — all metadata was registered by River.buildRiver.
+      const scr = this.veilTex.userData.scroll as { tex: THREE.Texture; spd: number; ring?: number }[] | undefined;
+      if (scr) for (const s of scr) {
+        if (s.ring) s.tex.offset.set(Math.sin(now * s.spd) * s.ring, Math.cos(now * s.spd * 0.87) * s.ring);
+        else s.tex.offset.y += dt * s.spd;
+      }
+    }
 
     // auto-quality governor: honour game.quality every 2 s (contract-visible fields only)
     this.qualityCheck -= dt;
