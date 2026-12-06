@@ -74,12 +74,101 @@ wanders 6 m, so that mob can brush the arbor's west end; every other row is ≥ 
 |---|---|---|---|
 | `l3-vineyards-1` | `4389a97` | driver shakedown: presence counted at the governor's stepped-down tier (6 of 10 rows), whole-frame pixel diffs were noise-dominated, and `tools/gameplay_smoke.cjs` cannot `require` playwright-core by absolute host path inside a sandbox. Abbey pose measured 2.58 fps. | superseded, artifacts deleted, lessons in the driver |
 | `l3-vineyards-2` | `f2856af` | **failed, and the failure is the finding**: it did everything run 1 could not (tier=full presence, prop-crop diffs against a same-load noise floor, abbey A/B) but tried to also run the gameplay smoke inside the same exec and was killed at `scenario: 240.1s` — `run_playtest.py` caps a scenario exec at 240 s (`step_timeout=240`, run_playtest.py:445-446). No artifacts, sandbox torn down. | superseded, no artifacts to keep |
-| `l3-vineyards-3` | final sha of this branch | the visual/geometry verdict: presence + prop-crop pixels + abbey with/without ratio + the runtime `[vineyard] barn @x,z` line | `artifacts/summary.json` |
-| `l3-vineyards-4` | same final sha | the real-gameplay verdict, alone in its sandbox so the whole 240 s cap belongs to `tools/gameplay_smoke.cjs` | `smoke_run/artifacts/summary.json` |
+| `l3-vineyards-3` | `5bb4b0d` | visual verdict v1: 10/10 rows at `?tier=full`, group absent under `?noland=1`, 2 of 4 sightlines clear the crop rule (the 4th had no noise floor because the driver was over-trimmed) | kept in `artifacts_run3/` |
+| `l3-vineyards-4` | `5bb4b0d` | **gameplay smoke, plain URL**: exit 1, its own tally 85 pass / 2 adjudicated fails — the two auto-attack/GCD rows (GAME-KEY1, B14) + the recorded fps row | `smoke_run/` |
+| `l3-vineyards-5` | `04b75e6` | **THE VISUAL VERDICT** (`artifacts/summary.json`, `pass: true`) | `artifacts/` |
+| `l3-vineyards-6` | `04b75e6` | meant to be the `?noland=1` smoke ablation — **ran the plain URL instead**, because `--scenario-env` is dead (below). Accidentally useful: it is a second plain run, and it failed 9 checks including a loot-chain cascade, which is how the smoke's flakiness got measured | `smoke_run_noland/` |
+| `l3-vineyards-7` | `04b75e6` | meant to carry `--fps-admissible` — also ran plain (same dead flag), and this time exited **0** with 87/88. Third plain sample | `smoke_run_fpsflag/` |
+| `l3-vineyards-8` | `5703db8` | died at `scenario: 0.1s`: the runner uploads a scenario as ONE file (`/app/scenario.cjs`), so my wrapper's `require('./sibling.cjs')` could not resolve | no artifacts |
+| `l3-vineyards-9` | `48be2f3` | **THE ABLATION**: same smoke at `?noland=1` (all landmark packs gone) — exit 1, 85/2, the SAME two named rows as run 4 | `smoke_run_noland_real/` |
 
-The claim the lane rides on is the **conjunction** of run 3's and run 4's `summary.json`.
-Neither file imputes the other: run 3's driver leaves `gameplay_smoke_exit: null` and points at
-run 4's artifact, and run 4 says nothing about pixels or fps.
+The claim the lane rides on is the **conjunction** of run 5's and run 9's `summary.json`, with
+run 4 as the with-packs smoke sample. Neither file imputes the other: run 5's driver leaves
+`gameplay_smoke_exit: null` and points at the smoke artifacts.
+
+## What the runs measured (run 5 visual, runs 4/6/7/9 gameplay smoke)
+
+Visual (`artifacts/summary.json`, `pass: true`, 112.7 s of the 240 s cap, 0 console errors,
+`provenance: VERIFIED`, bundle `index-BELoSJ84.js`):
+
+- **Presence.** At `?tier=full`: group `landmark-vineyards` present, **10 children, 79 meshes,
+  12,838 triangles, placed = 10** — which is also the proof that all five `.glb` files resolve,
+  because a row whose model 404s never appears in `PropTable`. Under `?noland=1`: the group is
+  **absent**. At the governor's own default URL it stepped to `minimal` (fps 7, render scale
+  0.85 = 1088x612) and only the six `minTier:'low'` rows were ever placed (6 children /
+  8,678 triangles) — nothing in this table is `minTier:'minimal'`, so a machine pinned to
+  minimal sees none of these props, by design.
+- **Pixels** (crop around where the props actually project, judged against a same-load noise
+  floor, `mean |diff|` in grey levels / % of crop pixels moving > 20 levels):
+  `barn_press` 12.94 vs 3.08 and 29.5% vs 3.8% → clear; `raid_camp` 13.78 vs 6.86 and
+  39.9% vs 12.2% → clear; `garrick_shack` 8.48 vs 5.26 and 20.8% vs 8.5% → clear;
+  `vineyards_field` 12.48 vs 10.71 → **NOT claimed**: that crop is dominated by waving canopy
+  and grass, so its same-load noise floor swamps the pack. 3 of 4 clear, the rule needs 2.
+- **No abbey regression.** 15 s of counted rAF frames at `teleport(0,22)` `aimAt(0,-2)`,
+  `?tier=low`: **2.58 fps with the pack (39 frames) vs 2.50 fps with `?noland=1` (38 frames),
+  ratio 1.03** — the vineyards are off-sight from the abbey and the measurement agrees. The
+  absolute 10 fps gate is **NOT MET** on this renderer at any sha (round 2's own record at this
+  pose: 4.1-4.6 fps; pacing here is 100% of frames over 250 ms), reported as not-met rather
+  than quietly dropped.
+- **Runtime proof of the barn the press is placed against**, read from the page's own console:
+  `[vineyard] rows 5x34 m pitch 2.3 yaw 13.2° · barn @84,39 · clear: river 20.8 m, road 4.8 m`
+  — exactly the site and clearances `placement_probe.ts` replays, so the press cluster's
+  `barn=3.08 m` is measured against the build's actual barn.
+
+Gameplay smoke (`tools/gameplay_smoke.cjs`, four sandboxes, identical game code):
+
+| run | url | its own tally | exit |
+|---|---|---|---|
+| 4 | `?nosave=1` | 85 pass / 2 fail / 88 | 1 |
+| 6 | `?nosave=1` (ablation intended, not delivered) | 79 / 8 | 1 |
+| 7 | `?nosave=1` (fps flag intended, not delivered) | 87 / 0 | **0** |
+| 9 | `?nosave=1&noland=1` | 85 / 2 | 1 |
+
+Two findings, neither of them this lane's code: (i) **run 9 fails the same two rows as run 4**
+(`the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)` and
+`auto-attack ships ON so a stray keypress cannot stop a fight (B14); toggle is Digit6`) with
+every landmark pack ablated — so these are not vineyard props, they belong to the combat/UI
+lane; (ii) the smoke is **not deterministic at sandbox frame rate**: four identical-URL-ish
+runs gave 79, 85, 85, 87 passes and exits 1, 1, 1, 0, with a 5-check loot-chain cascade
+(`kills` stuck at 1, `mobsAlive: 40`) in run 6 that no other run reproduced.
+
+## Harness findings (fleet, not this lane's fix)
+
+- `tools/daytona/run_playtest.py` **parses `--scenario-env` (line 577) and never reads
+  `a.scenario_env`**, so nothing is passed to any scenario. Proven by the two records above.
+  Any lane that has been setting `BUILD_SHA` / `EXPECT_BUILD_SHA` / `FIGHT_BUDGET_S` this way
+  has been running without them.
+- A `--script` scenario is uploaded as the single file `/app/scenario.cjs`, so a scenario cannot
+  `require` a sibling; it must be self-contained or require out of the extracted tree at
+  `/app/tools/...` (which is what `landmarks_vineyards_smoke_noland.cjs` now does).
+- `PropTable` hides a tier-unaffordable prop by turning its loaded root invisible, so a helper
+  that counts `mesh.visible` over-reports; run 5's driver counts ancestor-effective visibility
+  too (`effectiveVisibleMeshes`).
+- My own `ln -sfn` link step was not idempotent: pointed at an existing directory it drops a
+  nested symlink and still "passes". Found by running the smoke driver once on the host by
+  accident (no browser was launched: it exited in 0.1 s at the curl step); the stray link and
+  `/app` were removed and the driver now leaves an already-resolvable install alone.
+
+## The lore-lane scope note (msg_5ebd7386cf56): what is measurable here
+
+The note asks this family to re-centre the farm "ON its real plot polygon" and says the world
+has "ZERO grape nodes". Measured against this branch:
+
+- `src/data/layout.ts` contains **no plot-polygon table and no scenery building footprints**
+  (`grep -n "plot\|PLOT\|farm\|FARM" src/data/layout.ts` returns only
+  `farmPlots: v(-72, 42)` and the `farmW` road), and there is no `farm` anchor at (30,75). So a
+  "~7 m off its own plot polygon" offset cannot be computed from repo data; the polygon's source
+  has to be named before any anchor move is proposed. What I CAN say from my own probes: none of
+  my ten props is inside another structure's footprint — nearest approaches are 3.08 m to the
+  solved barn rect, 4.54 m to `Vineyard.ts`'s procedural camp, 0.95 m to an existing camp pack's
+  rotated bbox (a box-to-box gap, so no geometry can touch), and `barrels#4` is inside the
+  vineyard's own fence by design (`row_frame.txt`: local a 19.9, r -0.19).
+- Grape geometry: `Vineyard.ts` already cards the five trellis rows, and this lane's two
+  `grape_arbor` instances carry 16 fruit bunches each (16 cones, `vin_grape` /
+  `vin_grape_dark`). If "harvestable LOOK from the road" is the target, the arbor has headroom
+  under the 3,000-tri ceiling: 2,064 drawn triangles now, ~930 spare, i.e. ~38 more bunches,
+  single-wound, no inner skins. That is one `.forma` rebuild plus one extra evidence pair, and
+  it waits on the answer to the polygon question rather than on me.
 
 Why the abbey fps claim is stated as an A/B and not as a number: the spec asks for ≥ 10 fps at
 the abbey plaza pose (`teleport(0,22)`, `aimAt(0,-2)`) under `?tier=low`. Headless SwiftShader
