@@ -63,9 +63,38 @@ const HELPERS = () => {
   const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', headless: true,
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader',
       '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+  // Playwright's context recorder refuses to start without ITS OWN bundled ffmpeg, which a
+  // Daytona sandbox does not have (`Executable doesn't exist at
+  // /root/.cache/ms-playwright/ffmpeg-1013/ffmpeg-linux` - that is exactly how the first two
+  // video runs died). Rather than depend on a download, this probes for it, and on failure reads
+  // the demanded path straight out of the error, writes a two-line wrapper that execs the
+  // sandbox's system ffmpeg there, and reports the shim in telemetry. Self-healing and version
+  // agnostic: it uses whatever build Playwright asks for.
+  const ensurePlaywrightFfmpeg = async () => {
+    const probe = path.join(OUT, '_pw_probe');
+    try {
+      const c = await browser.newContext({ recordVideo: { dir: probe, size: { width: 320, height: 240 } } });
+      const p = await c.newPage(); await p.close(); await c.close();
+      try { fs.rmSync(probe, { recursive: true, force: true }); } catch (e) { /* litter in artifacts dir */ }
+      return { shimmed: false, how: 'playwright bundled ffmpeg already present' };
+    } catch (e) {
+      const msg = String((e && e.message) || e);
+      const m = msg.match(/Executable doesn't exist at (\S+)/);
+      if (!m) return { shimmed: false, how: 'probe failed for another reason: ' + msg.slice(0, 180) };
+      const target = m[1];
+      try {
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, '#!/bin/sh\nexec /usr/bin/ffmpeg "$@"\n');
+        fs.chmodSync(target, 0o755);
+        return { shimmed: true, wrapper: target, execs: '/usr/bin/ffmpeg' };
+      } catch (e2) { return { shimmed: false, how: 'could not write ' + target + ': ' + String(e2).slice(0, 140) }; }
+    }
+  };
   const errors = [];
   let context = null, RESULT = {};
   try {
+    const ffmpegShim = await ensurePlaywrightFfmpeg();
+    console.log('[road-video] playwright recorder ffmpeg: ' + JSON.stringify(ffmpegShim));
     const u = (() => { try { const x = new URL(URL_); x.searchParams.set('tier', 'low'); x.searchParams.set('hour', String(DAY_HOUR)); return x.toString(); } catch (e) { return URL_; } })();
     context = await browser.newContext({ viewport: { width: W, height: H }, recordVideo: { dir: videoDir, size: { width: W, height: H } } });
     await context.addInitScript(INIT);
@@ -143,6 +172,7 @@ const HELPERS = () => {
         walked_m: +Math.hypot(pos1.x - pos0.x, pos1.z - pos0.z).toFixed(1), ms: WALK_MS, then: 'aimAt fingerpost (7.65,34.75) 2.5 s, then ABBEY.gate (0,28) 2 s' },
       cut: { kind: 'single teleport (disclosed)', to: [-60, 40.5], landed_at: [+pos2.x.toFixed(1), +pos2.z.toFixed(1)], pan_waypoints: [[-75, 41], [-72, 34], [-66, 33], [-62, 45], [-75, 41]], ms: PAN_MS },
       time_of_day_posed: DAY_HOUR, tier_param: 'low', build_on_page: build, road_pack: roadAtBoot,
+      playwright_recorder_ffmpeg: ffmpegShim,
       frames_counted_during_take: frames, wall_ms: wallMs,
       fps_from_counted_frames: +((frames / (wallMs / 1000)).toFixed(1)),
       video: { raw_webm: renamed, webm_bytes: renamed ? bytes(webm) : null, mp4: typeof mp4 === 'string' ? path.basename(mp4) : null,
