@@ -1,0 +1,38 @@
+{
+  "at": "2026-12-05T23:23:08.103Z",
+  "url": "http://127.0.0.1:45749/?nosave=1&audio=1",
+  "attached": true,
+  "maxRms": 0.1073,
+  "finalCues": {
+    "cx_growl_aggro_kobold": 1,
+    "cx_growl_aggro_wolf": 1,
+    "cx_growl_aggro_defias": 1,
+    "cx_growl_hit": 3,
+    "cx_player_hurt": 5,
+    "cx_block_clang": 4,
+    "cx_crit_crunch": 2,
+    "cx_heroic_windup": 1,
+    "cx_heroic_impact": 1,
+    "cx_charge_roar": 1,
+    "cx_charge_thud": 1,
+    "cx_rage_swell": 2,
+    "cx_battle_shout": 1,
+    "cx_growl_death": 1
+  },
+  "moduleErrors": {},
+  "driveLog": [
+    "cx_growl_aggro_kobold <- gm.aggroAll(kobold_vermin)=10",
+    "cx_growl_aggro_wolf <- gm.aggroAll(timber_wolf)=3",
+    "cx_growl_aggro_defias <- gm.aggroAll(defias_thug)=6",
+    "cx_player_hurt <- game.combat.onPlayerHit (real Enemy/Combat path)",
+    "cx_block_clang/cx_growl_hit <- real auto-attack on a live kobold (auto-attack-on:kobold_vermin)",
+    "cx_crit_crunch <- bus.emit combat.swing{player,crit:true} (live Combat.ts:475 shape)",
+    "cx_heroic_windup/windup+impact <- useAbility(heroic_strike)=true + a landing swing",
+    "cx_charge_roar/thud <- bus.emit sfx{charge} (Charge ability not usable; live sfx path Combat.ts:620)",
+    "cx_battle_shout <- bus.emit combat chat shout line (Combat.ts:635)",
+    "cx_block_clang <- bus.emit combat.swing{mob} x4 (live Enemy.ts:259 shape; every-other parity)",
+    "cx_growl_death <- gm.killAll(kobold_vermin)=10 (real Enemy.kill path)",
+    "cx_rage_swell <- bus.emit rage.changed 5->55->105 (live Combat.ts:737 shape, threshold crossings)"
+  ],
+  "consoleErrors": []
+}
