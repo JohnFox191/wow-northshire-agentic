@@ -62,3 +62,23 @@ Gameplay is unaffected (a real mob bite always goes through the event, verified 
 `13|taken` row on both arms), but any QA script that hurts the player through the GM seam should
 emit `combat.playerHit` instead of calling the consumer, or it will read a missing number that a
 player would have seen.
+
+## GM seam: `gm.damagePlayer` now emits the event (Director ruling, 2026-12-06)
+
+`driver_gm_seam.cjs <url> <out-dir> <tag>` boots, settles beside a live kobold, installs a bus
+`sfx` tap, calls `gm.damagePlayer(12)` once and reads the result at a fixed sim offset.
+
+| readout | before (`ee5dd72`, `index-lNyQJ9r7.js`) | after (`ba65e55`, `index-DAkGfTi1.js`) |
+|---|---|---|
+| HP | 100 → 88 (ret 88) | 100 → 88 (ret 88) — **the same single 12, no double-fire** |
+| floating number | `floats: []` | `12\|floater taken\|15px\|rgb(224, 90, 78)` |
+| HUD vignette class | `vignette hidden` | `vignette hidden red flash` |
+| bus sfx | `hit_taken` | `hit_taken` |
+| console / page errors | 0 | 0 |
+
+Honest limits: the vignette animation is 0.16 s (`vignette-flash` in vfx.css) and the shutter sits
+at +0.35 s sim, so the *class* is the durable proof and the frame does not catch the tinted pulse
+(computed opacity reads 0 in both arms at that offset). And this pair is a behaviour-contract check,
+not a same-pose visual A/B: the two frames sit at slightly different camera settle positions, which
+is why the claim is the DOM readout above rather than the pictures. The number being in-frame in the
+after shot is incidental to the pose, and the earlier hero-out-of-frame gap still applies.
