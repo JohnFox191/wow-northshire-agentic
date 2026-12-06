@@ -114,6 +114,7 @@ def main() -> int:
     durations: dict[str, object] = {}
     sandboxes: list[str] = []
     revs: dict[str, str] = {}   # leg name -> the sandbox name whose row decided it
+    boot_mismatch: list[str] = []
     for rf in sorted(Path(a.results).glob("**/results.json")):
         try:
             data = json.loads(rf.read_text())
@@ -140,6 +141,12 @@ def main() -> int:
                 revs[base] = nm
             # boot class, read from the phases rather than assumed: apt 0.0 means the warm snapshot
             boots[nm] = "warm" if ph.get("apt") in (0, 0.0) else "cold"
+            # declared-vs-measured: the telemetry's protocol.boot_class comes from an env var, so the
+            # fleet's phase timings win, and a disagreement is printed rather than smoothed over
+            declared = ((row.get("protocol") or {}).get("boot_class_declared")
+                        or (row.get("protocol") or {}).get("boot_class"))
+            if declared and declared != boots[nm]:
+                boot_mismatch.append(f"{nm}: declared {declared}, measured {boots[nm]} (apt={ph.get('apt')}s)")
             durations[nm] = row.get("duration_s")
             protocols[nm] = str(((row.get("protocol") or {}).get("version")) or "unrecorded")
 
@@ -229,6 +236,13 @@ def main() -> int:
         verdict_lines.append(f"- audio: {audio_cell(tv)}")
         verdict_lines.append(f"- audio_capture: {json.dumps(tv.get('audio_capture'))[:600]}")
         verdict_lines.append("")
+
+    if boot_mismatch:
+        print()
+        print("== boot class: declared != measured (measured wins) ==")
+        for m in boot_mismatch:
+            print(f"- {m}")
+        print()
 
     if superseded:
         print()

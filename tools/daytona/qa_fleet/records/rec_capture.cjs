@@ -102,7 +102,13 @@ const PROTOCOL = {
   capture_extra_args: CAPTURE_EXTRA_ARGS,
   raf_unthrottle_flags: false,
   served_assert_required: true,
-  boot_class: process.env.REC_BOOT_CLASS || 'warm',
+  // boot_class is DECLARED here and MEASURED by the fleet. One leg of wave 3 carried
+  // REC_BOOT_CLASS=warm while its phases said the snapshot did not serve it (apt phase nonzero ->
+  // cold). A row that printed 'warm' from an environment variable was asserting an intention, so the
+  // authoritative value in every table is the one derived from the fleet's own phase timings, and
+  // this field is labelled for what it is.
+  boot_class_declared: process.env.REC_BOOT_CLASS || 'unknown',
+  boot_class_source: 'declared by the launch matrix; the fleet-measured phase value (apt 0.0 => warm) is authoritative',
   source: 'mirrors qa_lib.protocol_stamp(); the sandbox cannot import the host module, so the row carries its own copy',
 };
 const WARMUP = parseInt(process.env.REC_WARMUP || '2500', 10) || 2500;

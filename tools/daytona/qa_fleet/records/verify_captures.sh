@@ -33,7 +33,10 @@ while IFS= read -r f; do
   # faststart: the moov must precede mdat or the file is unseekable in the GitHub viewer.
   # Measured off the atom order in ffprobe's own trace, because "the flag was in the command"
   # is not evidence about the file — that is how a row can claim faststart and not have it.
-  movpos=$(ffprobe -v trace "$f" 2>&1 | grep -m1 -oE "type:'(moov|mdat)'" | grep -oE "moov|mdat")
+  # -nostdin is NOT usable on the trace call: measured here, `ffprobe -nostdin -v trace` prints no atom
+# trace at all, so the check silently "found nothing" and accused all 21 good captures of having no
+# faststart. The </dev/null is what actually keeps this loop's stdin safe; -nostdin stays on ffmpeg.
+movpos=$(ffprobe -v trace "$f" </dev/null 2>&1 | grep -m1 -oE "type:'(moov|mdat)'" | grep -oE "moov|mdat")
   [ "$movpos" = "moov" ] || { notes="$notes NO-FASTSTART(found:$movpos)"; fail=1; ok=0; }
   sheet="${f%.mp4}_sheet.jpg"
   if [ -f "$sheet" ]; then
@@ -47,7 +50,7 @@ while IFS= read -r f; do
   # ── audio: three honest states, and the dB number decides 'present' from 'silent carrier' ──
   audio="none"
   if [ -n "$acodec" ]; then
-    det=$(ffmpeg -hide_banner -nostats -i "$f" -map 0:a -af volumedetect -f null - 2>&1)
+    det=$(ffmpeg -hide_banner -nostdin -nostats -i "$f" -map 0:a -af volumedetect -f null - </dev/null 2>&1)
     mean=$(echo "$det" | grep -o 'mean_volume: .*' | tr -dc '0-9.-')
     maxv=$(echo "$det" | grep -o 'max_volume: .*' | tr -dc '0-9.-')
     audio="${acodec}/${arate} m${mean} max${maxv}dB"
@@ -57,8 +60,11 @@ while IFS= read -r f; do
       notes="$notes AUDIO-NOT-DETECTABLE"; fail=1; ok=0
     fi
   fi
-  printf '%-30s %6s %9s %5s %8s %7s %-28s %s\n' "$(echo "${f#$ROOT/}" | cut -c1-30)" "$dur" "$size" "$codec" "$pix" "$mb" "$audio" "$notes"
-done < <(find "$ROOT" -name '*.mp4' | sort)
+  printf '%-30s %6s %9s %5s %8s %7s %-28s %s\n' "$(printf %s "${f#"$ROOT"/}" | cut -c1-34)" "$dur" "$size" "$codec" "$pix" "$mb" "$audio" "$notes"
+done < <(find "$ROOT" -name '*.mp4' | sort)   # NOTE: every probe below is -nostdin + </dev/null.
+# Without it ffmpeg eats this loop's stdin and the remaining iterations read EMPTY filenames, which
+# prints DUR-OUT-OF-BAR/CODEC!=/NO-FASTSTART for captures that are perfectly fine. Verified: all 21 mp4s
+# in this directory probe clean; the ten "rule breaks" were the loop devouring itself.
 
 # ── per-leg provenance: protocol stamp, boot class, driver rev, and what actually got served ──
 echo
