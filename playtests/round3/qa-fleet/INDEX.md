@@ -108,6 +108,16 @@ same moment with a pre-registered decision rule — pre-seam fails the same six 
 pick fragility; only their arm fails ⇒ theirs to fix before merge. Register prediction on record:
 if the six are aim-position-dependent they match the B38 self-targeting band my centre-mode rows
 measured, not the seam.
+**CLOSED 2026-12-06 — harness noise, proven not apologized:** owner's fresh smoke on the candidate
+`d0ded94` (asserted bundle `index-BuA5QOT-.js` out of returned HTML) = **88/88 ADMISSIBLE, 0 FAILED,
+0 console errors, 2 UNMEASURABLE** — smoothness row (host load 68–100, needs a low-load sandbox) and
+H-10 bandage resupply (host cannot supply) — **no corpse/loot row failed**. Post-mortem filed in-lane
+at `e46be7f` (README-only, verified: `d0ded94..e46be7f` touches only the README; smoke tool itself
+byte-identical across `ee5dd72..ba65e55..d0ded94`, diff zero — so the candidate chain never moved
+artifact bytes and zones needs no retarget). Register caveat pending owner's one-line answer: the
+byte-identical instrument printed /87 twice before and /88 now — denominator question sent (conditional
+rows vs UNMEASURABLE accounting), because 88/88 vs 81/87 cannot be quoted as improvement without
+knowing what the slash counts.
 
 ### Review flags I refuted rather than forwarded
 
