@@ -1,12 +1,12 @@
 {
-  "bundle": "index-CX1x9bFK.js",
+  "bundle": "index-eiI1dAy1.js",
   "url": "http://127.0.0.1:4521/?nosave=1",
   "viewport": {
     "VW": 1280,
     "VH": 720
   },
-  "host_loadavg": "18.98 30.79 46.74",
-  "stamped_utc": "2026-12-06T01:37:29.290Z",
+  "host_loadavg": "41.88 37.74 39.11",
+  "stamped_utc": "2026-12-06T01:55:13.247Z",
   "states": [
     {
       "label": "boot: nothing is open (a window leaking open here is a bug)",

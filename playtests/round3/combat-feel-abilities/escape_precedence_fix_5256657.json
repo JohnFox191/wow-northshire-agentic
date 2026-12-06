@@ -1,0 +1,99 @@
+{
+ "tag": "fix_rebased",
+ "url": "http://127.0.0.1:4517/",
+ "bundle": "assets/index-eiI1dAy1.js",
+ "stamp": "5256657",
+ "steps": {
+  "bare_escape_opens_menu": {
+   "quest-log": "closed",
+   "dialogue": "closed",
+   "bigmap": "closed",
+   "loot-window": "closed",
+   "bag-pane": "closed",
+   "esc-menu": "open",
+   "trade-window": "closed"
+  },
+  "menu_escape_closes_menu": {
+   "quest-log": "closed",
+   "dialogue": "closed",
+   "bigmap": "closed",
+   "loot-window": "closed",
+   "bag-pane": "closed",
+   "esc-menu": "closed",
+   "trade-window": "closed"
+  },
+  "before_merchant_escape": {
+   "quest-log": "closed",
+   "dialogue": "open",
+   "bigmap": "closed",
+   "loot-window": "closed",
+   "bag-pane": "closed",
+   "esc-menu": "closed",
+   "trade-window": "open"
+  },
+  "merchant_escape": {
+   "quest-log": "closed",
+   "dialogue": "open",
+   "bigmap": "closed",
+   "loot-window": "closed",
+   "bag-pane": "closed",
+   "esc-menu": "closed",
+   "trade-window": "closed"
+  },
+  "before_dialogue_escape": {
+   "quest-log": "closed",
+   "dialogue": "open",
+   "bigmap": "closed",
+   "loot-window": "closed",
+   "bag-pane": "closed",
+   "esc-menu": "closed",
+   "trade-window": "closed"
+  },
+  "dialogue_escape": {
+   "quest-log": "closed",
+   "dialogue": "closed",
+   "bigmap": "closed",
+   "loot-window": "closed",
+   "bag-pane": "closed",
+   "esc-menu": "closed",
+   "trade-window": "closed"
+  },
+  "before_bag_escape": {
+   "quest-log": "closed",
+   "dialogue": "closed",
+   "bigmap": "closed",
+   "loot-window": "closed",
+   "bag-pane": "open",
+   "esc-menu": "closed",
+   "trade-window": "closed"
+  },
+  "bag_escape": {
+   "quest-log": "closed",
+   "dialogue": "closed",
+   "bigmap": "closed",
+   "loot-window": "closed",
+   "bag-pane": "closed",
+   "esc-menu": "closed",
+   "trade-window": "closed"
+  },
+  "before_two_escape": {
+   "quest-log": "open",
+   "dialogue": "closed",
+   "bigmap": "closed",
+   "loot-window": "closed",
+   "bag-pane": "open",
+   "esc-menu": "closed",
+   "trade-window": "closed"
+  },
+  "two_windows_escape": {
+   "quest-log": "closed",
+   "dialogue": "closed",
+   "bigmap": "closed",
+   "loot-window": "closed",
+   "bag-pane": "open",
+   "esc-menu": "closed",
+   "trade-window": "closed"
+  }
+ },
+ "errors": []
+}
