@@ -415,6 +415,56 @@ const HELPERS = () => {
       gate: '0 instanced vine elements may stand inside the hut plan or the terrace plan (shack_plinth.ts §6 says the guard removes nothing today; this proves it at runtime)',
     };
 
+    // ── (A2) the LIVE spawn census — acceptance (c) measured, not modelled ─────────────────────
+    // WHY THIS EXISTS. This lane used to prove (c) with a static CPU auditor that replicates
+    // Enemy.spawnMob's home() and asserts each bounty picket's roam circle stays ≥ 14 m from Garrick.
+    // That proof became invalid on its own base: main (post-1c3c752) replaced the vineyards' count:5
+    // lattice with a six-single quincunx around LANDMARKS.vineyard AND taught Enemy.spawnMob to slide
+    // any UNPACKED sight-aggro spawn out of a neighbour's eye shot (Enemy.ts:166-191; required
+    // separation = aggro 9 + ATTACK_RANGE 2.2 + SPAWN_CLEARANCE_MARGIN 7 = 18.2 m, spiralled out to
+    // 16 m). picket_clearance.ts, re-run at this tip, shows the quest lane's lane-picket home (99.0,
+    // 47.2) sits only 11.43 m from the new quincunx's south-east thug — under that threshold — so the
+    // picket my gate measures is a spawn the placement code may legally MOVE, and no static model of
+    // the valley can say where it ended up. So the gate is measured off the running game instead:
+    // the mob rows the debug seam publishes (Runtime.ts's DebugSnapshot `mobs`, which carry the live
+    // x/z plus the per-kind aggro radius), the placement counters in `stats` (spawnSeparated /
+    // spawnCrowded — the honest counters this is built on), and the real rects.
+    R.spawn_census = await page.evaluate((k) => {
+      const s = window.__WOW_DEBUG__.state();
+      const mobs = (window.__WOW_DEBUG__.mobs() || []).filter((m) => m.kind === 'defias_thug' || m.kind === 'garrick_padfoot');
+      const gap = (x, z, r) => Math.hypot(Math.max(r.x0 - x, x - r.x1, 0), Math.max(r.z0 - z, z - r.z1, 0));
+      const g = mobs.find((m) => m.kind === 'garrick_padfoot');
+      const rows = mobs.map((m) => {
+        const dg = g ? Math.hypot(m.x - g.x, m.z - g.z) : -1;
+        return {
+          name: m.name, kind: m.kind, x: +m.x.toFixed(1), z: +m.z.toFixed(1), state: m.state, aggro: m.aggro,
+          d_garrick_m: +dg.toFixed(2),
+          // a body on a 3 m leash can put itself anywhere in that circle, so the worst case is the near edge
+          near_edge_m: +(Math.max(0, dg - 3)).toFixed(2),
+          in_deck: gap(m.x, m.z, k.deck) === 0, in_hull: gap(m.x, m.z, k.hull) === 0,
+          deck_gap_m: +gap(m.x, m.z, k.deck).toFixed(2), hull_gap_m: +gap(m.x, m.z, k.hull).toFixed(2),
+        };
+      });
+      const pickets = rows.filter((r) => r.kind === 'defias_thug' && r.d_garrick_m > 8);
+      const linked = rows.filter((r) => r.kind === 'defias_thug' && r.d_garrick_m <= 8);
+      return {
+        at_boot: true, garrick: g ? { x: +g.x.toFixed(1), z: +g.z.toFixed(1), hp: g.hp, level: g.level } : null,
+        rows, unpacked_pickets: pickets, garricks_linked_thug: linked,
+        counters: { spawnNudged: s.stats.spawnNudged, spawnSeparated: s.stats.spawnSeparated, spawnCrowded: s.stats.spawnCrowded },
+        min_unpacked_edge_m: pickets.length ? Math.min.apply(null, pickets.map((r) => r.near_edge_m)) : null,
+        any_body_inside_deck: rows.some((r) => r.in_deck), any_body_inside_hull: rows.some((r) => r.in_hull),
+        note: 'positions are read straight after boot, before any respawn, and mobs are idle this early; the '
+          + 'counters are the decisive part — spawnSeparated only increments when placement code MOVED a '
+          + 'spawn out of a neighbour or a crate apron, so 0 there means the shipping table placed every '
+          + 'body at its modelled home and the static auditor still describes the valley. A non-zero value '
+          + 'means a picket was relocated and the distances in `rows`, not the model, are the finding.',
+      };
+    }, { deck: DECK, hull: HULL });
+    R.gates.j_pickets_singly_pullable_live = !!(R.spawn_census.min_unpacked_edge_m !== undefined
+      && R.spawn_census.min_unpacked_edge_m !== null && R.spawn_census.min_unpacked_edge_m >= 14
+      && !R.spawn_census.any_body_inside_deck && !R.spawn_census.any_body_inside_hull);
+    save();
+
     // ── (B) the sightlines ────────────────────────────────────────────────────────────────────
     R.shots = [];
     for (const p of POSES) {
@@ -503,8 +553,9 @@ const HELPERS = () => {
     } else {
       R.pass = !!(R.gates.a_shack_and_plinth_in_scene && R.gates.a_chest_still_present && R.gates.b_three_sightlines_captured
         && R.gates.c_trellis_clear_of_the_site && R.gates.d_player_walked_to_the_site && R.gates.e_garrick_reachable_and_targetable
-        && R.gates.f_kill_then_real_loot && R.gates.g_bounty_turned_in_at_willem && R.gates.h_provenance_not_mismatch);
-      R.pass_note = 'a,b,c + the full kill→loot→turn-in chain on real input + provenance. Page errors are reported separately and do not gate, so a known fleet flake cannot mask a real failure.';
+        && R.gates.f_kill_then_real_loot && R.gates.g_bounty_turned_in_at_willem && R.gates.h_provenance_not_mismatch
+        && R.gates.j_pickets_singly_pullable_live);
+      R.pass_note = 'a,b,c,j + the full kill→loot→turn-in chain on real input + provenance. Page errors are reported separately and do not gate, so a known fleet flake cannot mask a real failure.';
     }
 
     // ── the chain, inline so it can use the closures above ────────────────────────────────────
