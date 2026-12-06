@@ -94,6 +94,24 @@ scenario launch + short polling, name-conflict resolution, teardown sweep,
     hitstop, animation-completion — not just clicks and camera) settles on a
     waitForFunction of the object's OWN state, generous ceiling, and carries a
     `settledByPredicate` + `settleWallMs` pair so a non-settling scene reports
+    FOURTH COSTUME, and the broadening sentence that unifies all four
+    (loot lane's easing-camera finding, Director routing 2026-12-06): a
+    follow-camera STILL EASING after a teleport makes a far pick-sphere a few
+    pixels, and a projection aimed off the unsettled camera silently misses —
+    their B38 far-silent P0's FINAL WORD was 'the harness, not the game, was
+    wrong'; the router answered every press; the one silent branch
+    (empty-ground -> clear-target) is CLASSIC. Law: re-project until the
+    target's PIXEL stops moving, re-project AT THE PRESS INSTANT, REFUSE the
+    row on >3 px drift under the button (their instrument refused 4/12 rows
+    the old one would have scored silent). The one sentence: ANY QUANTITY THE
+    READ CONSUMES MUST BE PROVEN SETTLED — INCLUDING THE SCREEN COORDINATE
+    ITSELF. Two row-shapes ride with it (their self-caughts): a RATE row
+    carries samples+interval+window in the row itself (an 8 s window passed as
+    an interval printed 0.12/s from TWO samples — a rate that can't be one
+    must not be quotable); and a probe that calls game methods records the
+    REAL predicate (typeof === 'function') into its own output — a number
+    printed by a mechanism nobody verified exists is the silent-mislabel
+    family at its purest. Helpers: probes.cjs rateRow() / methodProbe().
     ITSELF — 'the scene never settled' is an ANSWER; helper: probes.cjs
     settledWait().
   * **git stash is REPOSITORY-GLOBAL, not per-worktree** (UI lane's A/B
