@@ -1,0 +1,11 @@
+[
+  {
+    "name": "qa3-lore-quests-vendor-r3",
+    "script": "../../playtests/round3/npcs-vendor-trainer/drive.cjs",
+    "out": "npcs-vendor-trainer",
+    "budget": "26m",
+    "scenario_timeout": 640,
+    "env": { "DRIVER_BUDGET_S": "560", "REC_EVERY": "3" },
+    "_why": "lore-quests-npcs / npcs-vendor-trainer round-3 evidence: Brother Danil's buy and sell panes (purse line vs the bag-bar HUD, unaffordable row, quest-item refusal, quarter-price sell), the provisions tray with the Well Fed pip measured against the regeneration baseline, Llane Beshere's rank ladder with the level-4 Heroic Strike gate and the Simple Letter (id 3100) turned in, NPC say-chatter, and three new militia patrol loops walked on foot — as 1280x720 stills plus a buy-eat-train screencast. Detached scenario path + 640 s cap: the run drives a whole Abbey economy with real page.click() at SwiftShader frame rates; the driver's own DRIVER_BUDGET_S stops it inside that cap and it rewrites telemetry.json after every phase, so a run cut short still reports what it measured."
+  }
+]

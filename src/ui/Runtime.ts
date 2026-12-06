@@ -512,6 +512,20 @@ export function installDebugApi(game: Game): void {
       /** B20: drive the day/night clock (clamped 0–24). Returns the applied hour. */
       setTimeOfDay: (h: number) => setGmTimeOfDay(h),
       /**
+       * lore-quests-npcs: coin for the vendor/trainer windows, through the same public field the
+       * money label reads. Same justification as `setHp` two rows up — isolating the trade windows
+       * should not cost a QA run ten minutes of kobold farming at SwiftShader frame rates, and the
+       * window itself is still driven by real clicks.
+       */
+      money: (v: number) => {
+        const l = RT.loot;
+        if (!l) { sentinel({ ok: false, reason: 'seam-missing', seam: 'LootSystem.moneyCopper' }); return 0; }
+        l.moneyCopper = Math.max(0, Math.round(v));
+        l.refreshBag();           // repaints the money label, which is the only honest way to do this
+        sentinel({ ok: true, reason: 'handled', seam: 'LootSystem.moneyCopper' });
+        return l.moneyCopper;
+      },
+      /**
        * HOOK-KEYS - the shipped ability keymap read from the LIVE `ABILITIES` table, so a driver never
        * hard-codes `Digit3` again. `B36` (drivers stranded when the keymap moved) and `GAME-KEY1` (the
        * auto-attack toggle swallowed by the GCD) were both born from drivers guessing these codes.

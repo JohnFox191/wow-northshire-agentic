@@ -107,6 +107,18 @@ export class CombatSystem implements System {
   healingCharges = bandageCapacity();   // H-10: read from the table, not a second copy of the number
   stats = { kills: 0, damageDealt: 0, damageTaken: 0, crits: 0 };
 
+  /**
+   * lore-quests-npcs TRADE SEAMS (additive, default-off — the shipped behaviour is unchanged until
+   * src/ui/VendorTrainer.ts writes to them). Two are the seams the vendor window needs because the
+   * frozen CombatView has no heal and the loot lane owns the bag: `heal()`/`wellFed()` for eating a
+   * Hard Bread, and `abilityRankBonus` for the ranks Llane Beshere sells (each entry is a FLAT
+   * bonus on one ability, `?? 0` at every read site, so an untrained player reads rank 1 exactly
+   * as before).
+   */
+  abilityRankBonus: Record<string, number> = {};
+  private wellFedRate = 0;
+  private wellFedT = 0;
+
   private cds: Record<string, number> = {};
   private cdsMax: Record<string, number> = {};
   private gcd = 0;
@@ -162,6 +174,17 @@ export class CombatSystem implements System {
       player.object3d.position.copy(this.deathPos);
       this.consumeInputIgnoringMovement();
       return;
+    }
+
+    // Classic "Well Fed" (lore-quests-npcs trade seam): food/drink trickles health for its duration
+    // whether or not the player is in combat, which is why eating in a fight is still worth a GCD.
+    if (this.wellFedT > 0) {
+      this.wellFedT -= dt;
+      if (this.playerHp < this.playerHpMax) {
+        this.playerHp = Math.min(this.playerHpMax, this.playerHp + this.wellFedRate * dt);
+        this.emitHealth();
+      }
+      if (this.wellFedT <= 0) this.wellFedRate = 0;
     }
 
     // out-of-combat regen + rage decay (Classic: HP ×4 after 5 s, rage bleeds away)
@@ -480,7 +503,7 @@ export class CombatSystem implements System {
     this.swingT = SWING_TIME;
     const crit = Math.random() < 0.05;
     let dmg = this.swingDamage();                          // 9-13 at L1, grows with level
-    if (this.heroicReady) { dmg += 6 + this.level; this.heroicReady = false; }
+    if (this.heroicReady) { dmg += 6 + this.level + (this.abilityRankBonus.heroic_strike ?? 0); this.heroicReady = false; }
     if (crit) { dmg *= 2; this.stats.crits++; }
     // T-D3 / T-F8 (ui-vfx hud-panels lane, CROSS_FILE_DIFFS.md §2): the swing number belongs in
     // the chat log as well as the world floater — Classic's combat log narrates every hit, and
@@ -589,6 +612,28 @@ export class CombatSystem implements System {
 
   get gcdRemaining(): number { return this.gcd; }
 
+  /**
+   * lore-quests-npcs VENDOR SEAM — eating/drinking. The frozen CombatView has no heal, and writing
+   * `playerHp` from another system behind 3A's back is exactly what the contract's view layer
+   * exists to stop, so the food rule lives here next to the Bandage it imitates. Returns the HP
+   * actually restored (0 when dead or already full), so the caller can float the honest number.
+   */
+  heal(amount: number): number {
+    if (this.playerDead || !Number.isFinite(amount) || amount <= 0) return 0;
+    const before = this.playerHp;
+    this.playerHp = Math.min(this.playerHpMax, this.playerHp + amount);
+    const gained = Math.round(this.playerHp - before);
+    if (gained > 0) { this.emitHealth(); this.emitSfx('heal'); }
+    return gained;
+  }
+
+  /** Classic "Well Fed": a steady heal-over-time from food or drink. Overlapping takes the better. */
+  wellFed(hpPerSec: number, seconds: number): void {
+    if (!Number.isFinite(hpPerSec) || hpPerSec <= 0 || !Number.isFinite(seconds) || seconds <= 0) return;
+    this.wellFedRate = Math.max(this.wellFedRate, hpPerSec);
+    this.wellFedT = Math.max(this.wellFedT, seconds);
+  }
+
   private canReachTarget(): boolean {
     const p = this.game.player, t = this.target;
     if (!p || !t || !t.alive) return false;
@@ -659,7 +704,9 @@ export class CombatSystem implements System {
       }
       case 'rend': {
         const t = this.target!;
-        t.dotDmg = 3; t.dotT = 1; t.dotLeft = Math.max(t.dotLeft, 5);
+        // + abilityRankBonus.rend is the trained rank (lore-quests-npcs trade seam); 0 = rank 1
+        t.dotDmg = 3 + (this.abilityRankBonus.rend ?? 0);
+        t.dotT = 1; t.dotLeft = Math.max(t.dotLeft, 5);
         this.setRage(this.playerRage - def.rage);
         this.cds[id] = def.cd;
         this.emitSfx('rend');
@@ -669,7 +716,7 @@ export class CombatSystem implements System {
       case 'healing_aid': {
         if (this.healingCharges <= 0) return false;
         this.healingCharges -= 1;
-        this.playerHp = Math.min(this.playerHpMax, this.playerHp + 30 + this.level * 6);
+        this.playerHp = Math.min(this.playerHpMax, this.playerHp + 30 + this.level * 6 + (this.abilityRankBonus.healing_aid ?? 0));
         this.emitHealth();
         this.cds[id] = def.cd;
         this.emitSfx('heal');
