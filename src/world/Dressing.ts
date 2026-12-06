@@ -217,7 +217,11 @@ export function buildDressing(ctx: Ctx, mats: Mats, budget: DrawBudget): Dressin
     limbs.instanceMatrix.needsUpdate = true;
     limbs.name = 'oakLimb';
     g.add(limbs);
-    chunkInstanced(budget, limbs, { cell: TREE_CELL, cullDist: LIMB_FAR });
+    // limbs are INSIDE the leaf mass: at the minimal tier half of them can go with zero
+    // visible change (the cards draw over them), and the adaptive row is exactly where a
+    // frame needs the relief. Canopies are NOT thinned — dropping crown instances would
+    // leave bare trunks; crown relief already comes from the LO swap + far distance bands.
+    chunkInstanced(budget, limbs, { cell: TREE_CELL, cullDist: LIMB_FAR, fracs: [1, 0.5] });
   }
 
   // canopy: crossed leaf cards per tree — one instanced draw, and some plane always presents
