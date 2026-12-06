@@ -73,7 +73,8 @@ const INIT = () => {
         return { rect: [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)], hitIsRowOrChild: !!(c && e.contains(c)), hit: c ? (c.id || c.className || c.tagName) : null }; })(),
       tradeTitle: txt('#trade-window .pane-title'),
       dialogueOpen: vis('#dialogue'),
-      bootVisible: !!document.querySelector('#boot-card:not(.gone), #boot-card:not([style*="display: none"])'),
+      bootVisible: (() => { const e = document.getElementById('boot-card'); if (!e) return false;
+        const c = getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > 0; })(),
       purse: txt('#trade-purse-amount'),
       hudPurse: txt('#bag-bar .money'),
       hudBag: Array.from(document.querySelectorAll('#bag-bar .bag-slot[data-item]')).map((e) => e.dataset.item),
@@ -87,6 +88,9 @@ const INIT = () => {
       questRows: rows('#trade-window [data-trade="quest-block"]'),
       trainRows: rows('#trade-window [data-trade="train"]'),
       chat: (() => { const e = document.querySelector('#chat-log'); return e ? (e.innerText || '').replace(/\s+/g, ' ').trim().slice(-1200) : null; })(),
+      // the same log as ENTRIES, so a quote can be attributed to the line that actually carried it
+      chatLines: (() => { const e = document.querySelector('#chat-log'); if (!e) return null;
+        return Array.from(e.querySelectorAll('.line, .chat-line, > *')).map((x) => (x.innerText || '').replace(/\s+/g, ' ').trim()).filter(Boolean).slice(-16); })(),
       tracker: (() => { const e = document.querySelector('#quest-tracker'); return e ? (e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 400) : null; })(),
     };
   };
@@ -290,7 +294,7 @@ function pixelStats(im, file) {
     const sBefore = await page.evaluate(() => {
       window.__WOW_DEBUG__.gm.setHp(40);
       const st0 = window.__WOW_DEBUG__.state();
-      return { hp: st0.player.hp, max: st0.player.hpMax, charges: st0.charges };
+      return { hp: st0.player.hp, max: st0.player.hpMax, charges: (st0.combat || {}).charges };
     });
     await frames(6, 30000);
     await page.keyboard.press('Digit5');                      // REAL Bandage keypress
@@ -298,7 +302,7 @@ function pixelStats(im, file) {
     const sAfter = await st();
     const res = {
       hp_before: sBefore.hp, hp_after: sAfter.player.hp, max: sBefore.max,
-      charges_before: sBefore.charges, charges_after: sAfter.charges,
+      charges_before: sBefore.charges, charges_after: ((sAfter || {}).combat || {}).charges,
       healed: sAfter.player.hp - sBefore.hp,
     };
     step(`bandage_heal_${tag}`, res.healed > 0 && res.charges_after === res.charges_before - 1, res);
@@ -360,6 +364,7 @@ function pixelStats(im, file) {
     };
     await holdDistance(mob.x, mob.z);
     await frames(8, 30000);
+    await simWait(2.2);                                       // let the swing already in the air land
     const trace = [];
     for (let i = 0; i < 16; i++) {
       const k = await sampleMob();
@@ -370,10 +375,15 @@ function pixelStats(im, file) {
     }
     // damage attributed to the bleed only: strictly-decreasing consecutive samples, summed over
     // each whole simulated second, and the mode of the nonzero per-second totals is the tick.
+    // only damage taken while the hero stood clear of melee range counts (my swing is melee-only),
+    // and a drop bigger than any bleed can explain is discarded as a swing that landed anyway.
     const drops = [];
     for (let i = 1; i < trace.length; i++) {
-      const a = trace[i - 1].hp, b = trace[i].hp;
-      if (a != null && b != null && b < a) drops.push(a - b);
+      const a = trace[i - 1], b = trace[i];
+      if (a.hp == null || b.hp == null || !(b.hp < a.hp)) continue;
+      if (!(a.dist > 6 && b.dist > 6)) continue;
+      if (a.hp - b.hp > 10) continue;
+      drops.push(a.hp - b.hp);
     }
     const counts = {};
     for (const d of drops) counts[d] = (counts[d] || 0) + 1;
@@ -458,7 +468,8 @@ function pixelStats(im, file) {
     { window: dAfter.purse, hud: dAfter.hudPurse, hudBag: dAfter.hudBag });
   shots.afterBuy = await shot('03_after_buy_purse_and_bag');
 
-  // 500c in, 50c of bread out: the pouch's 5 silver is now genuinely out of reach, and the
+  await clickRow('#trade-window [data-trade="buy"][data-item="refreshing_spring_water"]', 'buy_water_1');
+  // 500c in, 75c of provisions out: the pouch's 5 silver is now genuinely out of reach, and the
   // shortness was produced by the shop, not by a purse teleport, so the row's poverty is a fact.
   const poorDom = await dom();
   step('purse_genuinely_short_of_the_pouch', (await purseNum()) < 500, { purse: await purseNum(), price: 500 });
@@ -507,7 +518,13 @@ function pixelStats(im, file) {
   await clickRow('#trade-window [data-trade="sell-all"]', 'sell_all_junk');
   const allAfter = await purseNum();
   const bagNow = await bagNames();
-  step('sell_all_junk_credits_and_keeps_quest_item', allAfter > allBefore && !!bagNow && bagNow.some((b) => /tough_wolf_meat/.test(b)), { purse: [allBefore, allAfter], bag: bagNow });
+  // the sweep pays for the mob trash and keeps the quest item, the food AND the arrows the hero
+  // bought from this very wagon: a "Sell All Junk" that eats your provisions is not a junk button.
+  step('sell_all_junk_credits_and_keeps_quest_item_provisions_and_stock',
+    allAfter - allBefore === 18 && !!bagNow && bagNow.some((b) => /tough_wolf_meat/.test(b))
+    && bagNow.some((b) => /tough_hunk_of_bread ?x2/.test(b)) && bagNow.some((b) => /rough_arrow ?x10/.test(b))
+    && bagNow.some((b) => /refreshing_spring_water ?x1/.test(b)),
+    { purse: [allBefore, allAfter], bag: bagNow, expected_credit: '2 pelts (2c ea) + 2 hammers (7c ea) = 18c; food and the wagon stock stay' });
   writeTelemetry();
 
   // ── PHASE 4 — eating is discoverable and visibly heals ──────────────────────
@@ -516,7 +533,7 @@ function pixelStats(im, file) {
   // second at Level 3, so a setHp followed by a frames() wait is a different hp by the time it is
   // asserted (this driver reported "hp 74" for a 45 the game really had been set to).
   const low = await page.evaluate(() => {
-    window.__WOW_DEBUG__.gm.setHp(45);
+    window.__WOW_DEBUG__.gm.setHp(30);
     const p = window.__WOW_DEBUG__.state().player;
     return { hp: p.hp, max: p.hpMax };
   });
@@ -527,7 +544,7 @@ function pixelStats(im, file) {
   const trayDom = await dom();
   step('tray_visible_and_labelled', trayDom.trayOpen && !!trayDom.trayLabel && (trayDom.trayCells || []).length > 0,
     { label: trayDom.trayLabel, cells: trayDom.trayCells, rect: trayDom.rects && trayDom.rects['provisions-tray'] });
-  step('hp_deliberately_low', !!low && low.hp <= 46, { hp: low && low.hp, max: low && low.max });
+  step('hp_deliberately_low', !!low && low.hp <= 32, { hp: low && low.hp, max: low && low.max });
 
   // "health visibly rises" is only worth claiming if it rises FASTER than the hero's own
   // out-of-combat regeneration (maxHp*0.02 + 1.2 ≈ 4.1/s at Level 3), and only if there is room
@@ -547,7 +564,7 @@ function pixelStats(im, file) {
   step('eating_heals_instantly', sEat.player.hp >= beforeEat + 15, { set_to: low.hp, before_eat: beforeEat, after_eat: sEat.player.hp });
   step('wellfed_pip_shows', eatDom.pip === true, { pip: eatDom.pip, dur: eatDom.pipText, rect: eatDom.rects && eatDom.rects['trade-pips'] });
   const bagEatAfter = await bagNames();
-  step('eating_consumes_one_from_the_stack', !!bagEatAfter && bagEatAfter.some((b) => /tough_hunk_of_bread ?x11/.test(b)) && !!bagEatBefore && bagEatBefore.some((b) => /tough_hunk_of_bread ?x12/.test(b)),
+  step('eating_consumes_one_from_the_stack', !!bagEatAfter && bagEatAfter.some((b) => /tough_hunk_of_bread ?x1$/.test(b)) && !!bagEatBefore && bagEatBefore.some((b) => /tough_hunk_of_bread ?x2$/.test(b)),
     { before: bagEatBefore, after: bagEatAfter });
   const trickleFrom = (await st()).player.hp;
   const wFood = await simWait(6);                             // the Well Fed trickle, live on camera
@@ -567,8 +584,11 @@ function pixelStats(im, file) {
   step('keyq_eats_top_provision', afterKey.player.hp >= beforeKey + 15, { before: beforeKey, after: afterKey.player.hp });
   const bagKeyAfter = await bagNames();
   const cellsLeft = (afterKeyDom.trayCells || []).length;
-  step('tray_tracks_the_stack_and_stays_open_while_food_remains',
-    !!bagKeyAfter && bagKeyAfter.some((b) => /tough_hunk_of_bread ?x10/.test(b)) && cellsLeft === 1 && afterKeyDom.trayOpen === true,
+  // the hotkey ate the last hunk of bread: the tray must lose that cell and keep the drink, which
+  // is the tray being a real read-out of the bag rather than a decoration drawn once.
+  step('tray_follows_the_stack_and_keeps_the_remaining_kind',
+    !!bagKeyAfter && !bagKeyAfter.some((b) => /tough_hunk_of_bread/.test(b)) && bagKeyAfter.some((b) => /refreshing_spring_water ?x1$/.test(b))
+    && cellsLeft === 1 && afterKeyDom.trayOpen === true,
     { bag: bagKeyAfter, open: afterKeyDom.trayOpen, cells: afterKeyDom.trayCells });
   shots.keyQ = await shot('08_after_keyq_eat');
   writeTelemetry();
@@ -633,7 +653,12 @@ function pixelStats(im, file) {
   // the Complete button belongs to the DIALOGUE window, not to the trainer frame, and Dialogue
   // only repaints when its open target changes — so click the trainer once more to reopen it, then
   // close the trade frame again: at z-index 27 it covers the dialogue's buttons at 50% width.
+  // Dialogue builds its buttons once per open() (src/ui/Dialogue.ts:170 only makes the Complete
+  // button when the window opens in 'turnin' mode). The pane that was already open on Llane had
+  // been built in gossip mode — before this drive's click made the letter completable — so it has
+  // to be CLOSED and reopened, or the button the whole quest exists for never appears.
   await closeTrade();
+  await closeDialogue();
   await clickNpc('llane');
   await closeTrade();
   const dlgNow = await dom();
@@ -683,8 +708,15 @@ function pixelStats(im, file) {
   if (left() > 90000) {
     for (let i = 0; i < 8; i++) {
       const d = await dom();
-      const m = /([A-Z][\w' .-]{2,28}) says: [\u201c"]([^\u201d"]{4,})[\u201d"]/.exec(d.chat || '');
-      if (m) { chatter = { who: m[1].trim(), line: m[2].trim(), chat_tail: (d.chat || '').slice(-160) }; break; }
+      // one voice, one line: match per chat entry, so the speaker cannot be a fragment of the
+      // loot sentence that happened to scroll past in front of it.
+      const lines = (d.chatLines && d.chatLines.length) ? d.chatLines : [(d.chat || '')];
+      let hit = null;
+      for (const ln of lines) {
+        const m = /^([A-Z][A-Za-z' .-]{2,28}) says: [\u201c"]([^\u201d"]{6,})[\u201d"]/.exec(ln);
+        if (m) { hit = { who: m[1].trim(), line: m[2].trim(), entry: ln.slice(0, 220) }; break; }
+      }
+      if (hit) { chatter = hit; break; }
       await simWait(2.5);
     }
     step('npc_say_chatter_appears', !!chatter, chatter || { note: 'no say-channel line inside the 8-sample window' });
