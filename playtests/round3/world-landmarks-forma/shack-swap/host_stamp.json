@@ -1,19 +1,20 @@
 {
   "built_on_host": {
-    "utc": "2026-12-06T00:52:55Z",
+    "utc": "2026-12-06T00:56:03Z",
     "cores": 24,
-    "load_avg_1_5_15": "139.71 104.67 83.74",
-    "note": "the host was heavily loaded by the rest of the fleet; every playtest in this lane runs in a Daytona sandbox, never here"
+    "load_avg_1_5_15": "122.39 114.63 91.58",
+    "note": "the host was loaded by the rest of the fleet; every playtest in this lane runs in a Daytona sandbox, never here"
   },
-  "after_sha": "ca9f11ff758b59533396646f105d30cdee5a2678",
+  "after_sha": "7c363729b35ec451ad49f11fbc03830ddf087a1d",
   "before_sha": "1c3c752cdb11ec15165d5ff1e16a4010131cc123",
   "git_archive_sha256": {
-    "after": "9224d08580fa63158772b3183e35105fb35d5fa16b6ea8d27b398407668354f8",
-    "before": "1f1e04fa9a78ddb148ec20e8f1480e37f9beee19b88c830664472833f8aea16a"
+    "after": "27cc76aa2e8cdbbdab4ea16567f7c73b4221584f9b8d16ef7737c3d42a80b023",
+    "before": "1f1e04fa9a78ddb148ec20e8f1480e37f9beee19b88c830664472833f8aea16a",
+    "note": "git archive of each tree, uncompressed - the exact bytes run_playtest.py uploads"
   },
   "host_build_bundle": {
-    "file": "dist/assets/index-DWfUdy4r.js",
-    "sha256": "8297a30c4a91058ff842d24497c60f60d26a63f31531c41e599d1d1bdd4be954",
-    "note": "vite names the asset by a content hash: if a sandbox serves the same basename its bytes are these bytes"
+    "file": "dist/assets/index-COOx0GOo.js",
+    "sha256": "54e6db4d5e01c9407ea9f3666d6d06e92832e2dec2b352f6c2bdf48c1c3fe6ef",
+    "note": "vite names the asset by a content hash: a sandbox that serves the same basename executed these exact bytes; the sandbox side of the pair is after_run/telemetry.json provenance.dist_bundle_sha256"
   }
 }

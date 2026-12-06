@@ -46,10 +46,10 @@ const BASE = URL_.split('?')[0];
 const q = (extra) => BASE + '?' + extra;        // the runner's own nosave=1 is re-added per URL
 
 // ── tunables (inside the file, because the runner forwards no env) ──────────────────────────
-const HARD_S = 208;              // self-imposed deadline; the sandbox kills the scenario at 240 s
-const FPS_SITE_MS = 10000;       // counted-frame window at the site sightline
-const FPS_ABBEY_MS = 10000;      // each half of the abbey A/B
-const FIGHT_BUDGET_S = 72;       // real auto-attack attempt before the disclosed gm fallback
+const HARD_S = 199;             // self-imposed deadline; run_playtest.py hard-kills the exec at 240 s              // self-imposed deadline; the sandbox kills the scenario at 240 s
+const FPS_SITE_MS = 8000;       // counted-frame window at the site sightline
+const FPS_ABBEY_MS = 8000;      // each half of the abbey A/B
+const FIGHT_BUDGET_S = 60;       // real auto-attack attempt before the disclosed gm fallback
 const SCENARIO = 'drive_shack_swap';
 
 // ── the site, as authored (playtests/.../shack-swap/shack_plinth.ts re-derives all of it) ────
@@ -206,6 +206,8 @@ const HELPERS = () => {
   const errors = [];
   const bus = [];
   let page = null;
+  /** written after EVERY phase, so a 240 s exec kill still leaves the phases that completed */
+  const save = () => { try { fs.writeFileSync(path.join(OUT, 'telemetry.json'), JSON.stringify(R, null, 2)); } catch (e) { /* best effort */ } };
   const finish = (code) => {
     R.duration_s_wall = Math.round(elapsed() * 10) / 10;
     R.errors_total = errors.length;
@@ -218,6 +220,7 @@ const HELPERS = () => {
       garrick_killed_by: R.chain && R.chain.killed_by, head_looted: R.chain && R.chain.head_looted,
       bounty_turnin: R.chain && R.chain.turnin_status, shots: (R.shots || []).map((s) => s.shot),
       fps_site: R.fps_site, abbey_fps_ratio: R.abbey && R.abbey.ratio,
+      baked_build_sha: R.build_identity && R.build_identity.baked_build_sha,
       provenance: R.provenance && R.provenance.served_matches_own_dist,
       bundle_sha256: R.provenance && R.provenance.dist_bundle_sha256,
       errors_total: errors.length, skipped: R.skipped, duration_s_wall: R.duration_s_wall };
@@ -283,6 +286,16 @@ const HELPERS = () => {
     }).catch((e) => ({ enforced: null, reason: String(e) }));
 
     // ── (F) provenance: the bytes the page executed vs the bytes this sandbox built ─────────────
+    // The artifact's own identity seam (main.ts:140 / vite.config.ts:20) bakes the commit into the
+    // bundle. run_playtest.py ships the tree as `git archive`, so there is NO .git inside the sandbox
+    // and the baked value is 'unknown' — which is itself the useful half of the proof: this bundle was
+    // built inside THIS sandbox from the uploaded tree, not served by some stranger's leftover server
+    // (the exact incident vite.config.ts:3-11 was written about). The rest of the chain is the
+    // served-basename == own-dist-basename match plus the sha256 of the bytes on this sandbox's disk.
+    R.build_identity = await page.evaluate(() => {
+      const n = window.__northshire;
+      return n ? { version: n.version, baked_build_sha: n.build, meaning: 'unknown = built from a git-archive tree with no .git, i.e. inside this sandbox' } : null;
+    }).catch((e) => ({ error: String(e) }));
     R.provenance = await page.evaluate(() => {
       const html = document.documentElement.innerHTML;
       return Array.from(new Set((html.match(/assets\/index-[A-Za-z0-9_-]+\.js/g) || []).map((m) => m.split('/').pop())));
@@ -320,6 +333,7 @@ const HELPERS = () => {
       method: 'scene-graph walk for the names Vineyard.ts gives the two Forma instances, polled until they land',
     };
     R.mode = (R.presence.shack && R.presence.shack.present && R.presence.plinth && R.presence.plinth.present) ? 'after' : 'before';
+    save();
     R.census_before_or_after = await page.evaluate((rects) => window.__vineyardCensus(rects), { hull: HULL, deck: DECK });
     R.trellis = {
       per_instanced: (R.census_before_or_after.instanced || []),
@@ -341,6 +355,7 @@ const HELPERS = () => {
         inf[k] = await page.evaluate((nm) => window.__inFrame(nm), n);
       }
       R.shots.push({ key: p.key, shot: file, bytes, settle_frames: f, why: p.why, in_frame: inf });
+      save();
     }
 
     // ── (E) cost, on the AFTER build's site pose and at the abbey ───────────────────────────────
@@ -348,12 +363,13 @@ const HELPERS = () => {
       await pose(POSES[0], 4);
       R.fps_site = await fpsWindow(FPS_SITE_MS);
       R.fps_site.pose = 'site_lane_approach @106.5,60.6 aim 112.6,60.9 tier=full';
+      save();
     } else R.skipped.push('fps_site (deadline)');
 
     // ── (D) the bounty chain, only on a build that actually has the swap ───────────────────────
     if (R.mode === 'after') {
       if (over(30)) R.skipped.push('bounty chain (deadline)');
-      else R.chain = await runChain();
+      else { R.chain = await runChain(); save(); }
     } else R.notes.push('chain skipped: this build has no forma-garrick-shack object, so it is the BEFORE side of the pair');
 
     // ── abbey A/B through the ?noland=1 seam (independent boot per arm) ─────────────────────────
@@ -367,12 +383,13 @@ const HELPERS = () => {
           try { await page.locator('#boot-card .boot-go').first().click({ timeout: 3000 }); } catch (e) { /* ignore */ }
           await page.waitForTimeout(350);
         }
-        await pose(ABBEY_POSE, 5);
+        await pose(ABBEY_POSE, 3);
         const w = await fpsWindow(FPS_ABBEY_MS);
         w.label = label; w.query = query;
         return w;
       };
       R.abbey_with = await abbeyArm('nosave=1&tier=low', 'landmark packs IN (default seams)');
+      save();
       R.abbey_without = await abbeyArm('nosave=1&tier=low&noland=1', 'landmark packs OUT (?noland=1)');
       R.abbey = {
         pose: 'teleport(0,22) aimAt(0,-2) — the perf_auto/perf_native abbey plaza pose, tier=low',
@@ -422,12 +439,29 @@ const HELPERS = () => {
       };
       // 1 · level 5 and the gate quest, through the real seams the fleet uses: gm.grantXp is
       // CombatSystem.addXp, gm.addBag is LootSystem.grant (which emits the real loot.acquired that
-      // QuestSystem:60 counts into `loot:red_burlap_bandana`), gm.accept/turnIn are QuestSystem's own.
-      c.level_after_xp = await gm('grantXp', 3200);
+      // QuestSystem:60 counts into `loot:red_burlap_bandana`), and gm.accept / gm.turnIn are
+      // QuestSystem.accept / QuestSystem.turnIn themselves.
+      // XP: src/data/xpCurve.ts ships XP_TO_NEXT [400,750,1100,1400,1950,2650], so leaving L4 — i.e.
+      // ARRIVING at level 5, which bounty_garrick_padfoot's requiresLevel demands — costs 3,650 total.
+      // The fleet's usual 3200 stops at L4, so this lane pays 4000: L5, and still under the 5,600 that
+      // would make L6 (a level-6 player would change the fight, which is not what this lane is testing).
+      c.level_after_xp = await gm('grantXp', 4000);
+      c.level_from_state = await page.evaluate(() => { const s = window.__st(); return s && s.player ? s.player.level : null; });
       c.bandana_bag_rows = await gm('addBag', 'red_burlap_bandana', 8);
+      // Brotherhood of Thieves is gated on A Threat Within (src/data/quests.ts:109), so that prerequisite
+      // is closed the real way first: accept it, satisfy its `interact:mcbride` objective through
+      // gm.interactNpc — the same public NpcSystem.interact the E key calls, which emits the
+      // interact.npc event QuestSystem:61 counts — and turn it in.
+      await gm('accept', 'a_threat_within');
+      c.a_threat_status_after_accept = await statusOf('a_threat_within');
+      await gm('interactNpc', 'mcbride');
+      await page.waitForTimeout(400);
+      c.a_threat_status_after_mcbride = await statusOf('a_threat_within');
+      await gm('turnIn', 'a_threat_within');
+      c.a_threat_status_after_turnin = await statusOf('a_threat_within');
       await gm('accept', 'brotherhood_of_thieves');
       c.brotherhood_status_before_turnin = await statusOf('brotherhood_of_thieves');
-      c.brotherhood_turnin_via_gm = await gm('turnIn', 'brotherhood_of_thieves');
+      c.brotherhood_turnin_via_gm = await gm('turnIn', 'brotherhood_of_thieves', 'militia_dagger');
       c.brotherhood_status_after_turnin = await statusOf('brotherhood_of_thieves');
       await gm('accept', 'bounty_garrick_padfoot');
       c.bounty_status_on_arrival = await statusOf('bounty_garrick_padfoot');
@@ -448,16 +482,34 @@ const HELPERS = () => {
       c.nearest_at_site = near;
       // 3 · Garrick and his thug are HERE, at the new site
       const mobs = await page.evaluate((re) => window.__mobs(re), 'garrick|Garrick');
-      c.site_mobs = (mobs || []).map((m) => ({ name: m.name, kind: m.kind, level: m.level, hp: m.hp, x: +m.x.toFixed(1), z: +m.z.toFixed(1), dist: +m.dist.toFixed(1), alive: m.alive }));
+      c.site_mobs_garrick = (mobs || []).map((m) => ({ id: m.id, name: m.name, kind: m.kind, level: m.level, hp: m.hp,
+        x: +m.x.toFixed(1), z: +m.z.toFixed(1), dist: +m.dist.toFixed(1), alive: m.alive }));
+      c.site_mobs = c.site_mobs_garrick;
       const thug = await page.evaluate((re) => window.__mobs(re), 'defias_thug');
       c.thug_at_site = (thug || []).filter((m) => Math.hypot(m.x - (S.x - 7), m.z - (S.z + 3)) < 9)
         .map((m) => ({ name: m.name, x: +m.x.toFixed(1), z: +m.z.toFixed(1), alive: m.alive }));
 
-      // 4 · target him with the Tab cycle (the same path a player uses)
+      // 4 · target him the way a player does: the Tab cycle (CombatSystem.cycleTarget → enemy.candidates
+      // within 30 m, sorted off the camera yaw). If the cycle never lands on him, frame() the camera onto
+      // his id and click him in the world (the documented fleet fallback), and record which worked.
+      const garrickMob = (c.site_mobs_garrick || [])[0] || null;
       let target = null;
       for (let i = 0; i < 7 && !(target && /garrick/i.test(target.name)); i++) {
         await page.keyboard.press('Tab'); await page.waitForTimeout(240);
         target = await page.evaluate(() => window.__st().target);
+      }
+      c.targeted_via = target && /garrick/i.test(target.name) ? 'Tab' : null;
+      if (!(target && /garrick/i.test(target.name)) && garrickMob) {
+        await page.evaluate((id) => { try { window.__WOW_DEBUG__.frame(id); } catch (e) { /* framing */ } }, garrickMob.id);
+        await frames(4, 30000);
+        const sp = await page.evaluate((id) => window.__WOW_DEBUG__.enemyScreenPos(id), garrickMob.id);
+        if (sp && sp.inFront && sp.x > 4 && sp.y > 4 && sp.x < W - 4 && sp.y < H - 4) {
+          await page.mouse.click(Math.round(sp.x), Math.round(sp.y));
+          await page.waitForTimeout(320);
+          target = await page.evaluate(() => window.__st().target);
+          c.targeted_via = target && /garrick/i.test(target.name) ? 'world-click' : 'world-click(wrong-target)';
+          c.world_click = { x: Math.round(sp.x), y: Math.round(sp.y) };
+        }
       }
       c.target_name = target ? target.name : null;
       c.target_kind = target ? target.kind : null;
@@ -525,17 +577,49 @@ const HELPERS = () => {
         c.killed_by = 'real auto-attack loop (' + c.fight_s + ' s, ' + c.bus_hits + ' combat.hit rows)';
       }
 
-      // 6 · loot the head off the corpse with the real E key (LootSystem.openLoot + quest counter)
-      if (c.corpse_pos) await tp(c.corpse_pos.x + 1.2, c.corpse_pos.z, [c.corpse_pos.x, c.corpse_pos.z]);
-      for (let i = 0; i < 4; i++) { await page.keyboard.press('KeyE'); await page.waitForTimeout(700); }
+      // 6 · loot the head off the corpse with the REAL input path: stand in the E radius, press E, and
+      // click the head's .loot-tile in the loot window (CombatSystem.interactNearest:236 → LootSystem
+      // .openLoot → the tile's own grant(), which emits the loot.acquired QuestSystem:60 counts).
+      // One wrinkle worth knowing: interactNearest tries the harvest CRATE before the corpse, and the
+      // Battered Chest sits 2.1 m from Garrick's home — so if the corpse died next to it, the first E
+      // opens the chest, not the corpse. The loop steps the player to the far side of the corpse (still
+      // inside 3.4 m) and tries again, and records whether a crate got harvested on the way.
+      const lootWinOpen = () => page.evaluate(() => {
+        const w = document.querySelector('.loot-window');
+        if (!w) return null;
+        return { hidden: w.classList.contains('hidden'), tiles: Array.from(w.querySelectorAll('.loot-tile')).map((t) => t.textContent.trim()) };
+      });
+      if (c.corpse_pos) {
+        const chest = [S.x - 2.05, S.z + 2.35];
+        let vx = c.corpse_pos.x - chest[0], vz = c.corpse_pos.z - chest[1];
+        const vl = Math.hypot(vx, vz) || 1; vx /= vl; vz /= vl;          // chest → corpse, extended
+        c.loot_attempts = [];
+        for (let i = 0; i < 3; i++) {
+          const back = 1.6 + i * 0.6;                                    // 1.6, 2.2, 2.8 m: inside 3.4, outside the chest's 3.4
+          await tp(c.corpse_pos.x + vx * back, c.corpse_pos.z + vz * back, [c.corpse_pos.x, c.corpse_pos.z]);
+          await page.keyboard.press('KeyE');
+          await page.waitForTimeout(650);
+          const w = await lootWinOpen();
+          c.loot_attempts.push({ stand_off_m: Math.round(back * 10) / 10, window: w });
+          if (w && !w.hidden && w.tiles.length) break;
+        }
+        c.crate_state_after_loot = await page.evaluate(() => ((window.__st() || {}).crates || []).filter((cr) => cr.taken).length);
+        c.head_tile_clicked = await page.evaluate(() => {
+          const w = document.querySelector('.loot-window'); if (!w) return null;
+          const t = Array.from(w.querySelectorAll('.loot-tile')).find((e) => /head/i.test(e.textContent));
+          if (!t) return false; t.click(); return true;
+        });
+        await page.waitForTimeout(600);
+      }
       await frames(3, 30000);
       const bag = await page.evaluate(() => (window.__st() || {}).bag || []);
       c.bag = bag;
       c.head_looted = bag.some((b) => b.item === 'garricks_head');
+      c.head_via_bus = await page.evaluate(() => (window.__loot || []).slice(-6));
       c.bounty_objectives = ((await quests()) || []).filter((x) => x.internal === 'bounty_garrick_padfoot').map((x) => x.objectives);
       if (!c.head_looted) {
-        c.head_loot_note = 'E did not open the loot window inside 4 presses; gm.addBag is the same LootSystem.grant a real corpse calls — used so the turn-in can still be measured, and disclosed';
-        await gm('addBag', 'garricks_head');
+        c.head_loot_note = 'the E→tile path did not put the head in the bag; gm.addBag is the same LootSystem.grant the tile calls — used so the turn-in can still be measured, and disclosed';
+        c.head_via_gm = await gm('addBag', 'garricks_head', 1);
         c.head_looted_after_fallback = ((await page.evaluate(() => (window.__st() || {}).bag || [])).some((b) => b.item === 'garricks_head'));
       }
 
@@ -571,7 +655,7 @@ const HELPERS = () => {
       } else c.turnin_status = 'willem-not-found';
       if (c.turnin_status !== 'done' && c.turnin_status !== 'complete') {
         c.turnin_note = 'the DOM path did not close the quest (status ' + c.turnin_status + '); gm.turnIn is the same QuestSystem.turnIn the button calls — used and disclosed';
-        await gm('turnIn', 'bounty_garrick_padfoot', 'militia_dagger');
+        await gm('turnIn', 'bounty_garrick_padfoot', 'tapered_pants');
         c.turnin_status_after_gm = await statusOf('bounty_garrick_padfoot');
       }
       c.chat_tail = await page.evaluate(() => { const el = document.querySelector('#chat-log, .chat-log'); return el ? Array.from(el.querySelectorAll('div')).slice(-6).map((d) => d.textContent.trim()) : null; });
