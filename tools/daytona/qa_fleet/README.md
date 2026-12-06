@@ -167,6 +167,18 @@ fixes stay with owners.
     must cover every degree of freedom the measurement reads; XZ + height
     covers position, and yaw is the third axis the projector eats.
 
+    SECOND REFUSAL CLASS — ENTITIES (loot owner's bracket-row hazard, 2026-12-06,
+    guard `1444f96`): a mob record is a RESPAWN SLOT — a router read-back of
+    `{"type":"corpse"}` can be TRUE AT PROJECTION and stale by PRESS (their
+    measured witness: same id read `{"type":"mob", dist:20.93}` one second
+    later; the click hit ground the body had left, and pressing anyway scores the
+    respawn TIMER as a silent). Compounding confound: standing motionless at 6.5 m
+    inside a kobold camp is a way to DIE, not a way to measure a click. Fleet law:
+    immediately before every click-level press, re-assert the aimed entity is still
+    `!alive && !vanished && unmoved` (and the hero alive), else REFUSE with
+    `voidReason: respawned | vanished | corpse-moved | hero-died-mid-press` — the
+    same honest-refusal machinery as the camera gate, applied to the ENTITY,
+    because NOTHING looks exactly like B38.
 19. **A single red run on a slow sandbox convicts nobody** (Director rule E,
     adopted as fleet law 2026-12-06): the vineyards lane went 79/85/85/87
     across FOUR identical-code runs at 2.5-8 fps sandbox speed, and a
