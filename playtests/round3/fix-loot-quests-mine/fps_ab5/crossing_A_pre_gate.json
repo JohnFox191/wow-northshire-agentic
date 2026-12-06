@@ -1,0 +1,274 @@
+{
+ "label": "cross_A_pre_gate",
+ "basis": "CSS 1280x720, renderScale pinned 0.55, pose held, rAF-delta ms",
+ "servedBundle": "assets/index-DDecfcJQ.js",
+ "servedBundleSha256_12": "d7ca63556ad7",
+ "pageBuild": "54f8c2e",
+ "requestedSha": "54f8c2e",
+ "sampleMsPerRow": 9000,
+ "hostLoad": [
+  42.34,
+  31.82,
+  43.33
+ ],
+ "rows": [
+  {
+   "pose": "abbey_first",
+   "lightsInGraph": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "lightsVisible": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "mineLanternsVisible": 4,
+   "candlePoolLightsVisible": 3,
+   "otherPointLightsVisible": 1,
+   "otherPointColours": [
+    16765184
+   ],
+   "visibleLanternIntensities": [
+    26,
+    22,
+    34,
+    30
+   ],
+   "draws": 415,
+   "triangles": 137970,
+   "renderScale": null,
+   "tier": "minimal",
+   "canvas": [
+    704,
+    396
+   ],
+   "mpix": 0.279,
+   "player": {
+    "x": -12,
+    "z": 52
+   },
+   "frames": 84,
+   "mean_ms": 106.3,
+   "median_ms": 100,
+   "p95_ms": 150,
+   "fps_from_median": 10,
+   "loadAtRow": [
+    25.96,
+    27.56,
+    42.67
+   ]
+  },
+  {
+   "pose": "mine_yard",
+   "lightsInGraph": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "lightsVisible": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "mineLanternsVisible": 4,
+   "candlePoolLightsVisible": 3,
+   "otherPointLightsVisible": 1,
+   "otherPointColours": [
+    16765184
+   ],
+   "visibleLanternIntensities": [
+    26,
+    22,
+    34,
+    30
+   ],
+   "draws": 136,
+   "triangles": 89998,
+   "renderScale": null,
+   "tier": "minimal",
+   "canvas": [
+    704,
+    396
+   ],
+   "mpix": 0.279,
+   "player": {
+    "x": 10.5,
+    "z": -89
+   },
+   "frames": 99,
+   "mean_ms": 89.7,
+   "median_ms": 83.4,
+   "p95_ms": 166.6,
+   "fps_from_median": 11.99,
+   "loadAtRow": [
+    32.93,
+    29.01,
+    42.98
+   ]
+  },
+  {
+   "pose": "chamber",
+   "lightsInGraph": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "lightsVisible": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "mineLanternsVisible": 4,
+   "candlePoolLightsVisible": 3,
+   "otherPointLightsVisible": 1,
+   "otherPointColours": [
+    16765184
+   ],
+   "visibleLanternIntensities": [
+    26,
+    22,
+    34,
+    30
+   ],
+   "draws": 450,
+   "triangles": 148344,
+   "renderScale": null,
+   "tier": "minimal",
+   "canvas": [
+    704,
+    396
+   ],
+   "mpix": 0.279,
+   "player": {
+    "x": 8,
+    "z": -125
+   },
+   "frames": 80,
+   "mean_ms": 111.2,
+   "median_ms": 116.6,
+   "p95_ms": 133.4,
+   "fps_from_median": 8.58,
+   "loadAtRow": [
+    37.04,
+    30.11,
+    43.11
+   ]
+  },
+  {
+   "pose": "abbey_again",
+   "lightsInGraph": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "lightsVisible": {
+    "point": 8,
+    "spot": 0,
+    "directional": 1,
+    "hemisphere": 1,
+    "ambient": 1
+   },
+   "mineLanternsVisible": 4,
+   "candlePoolLightsVisible": 3,
+   "otherPointLightsVisible": 1,
+   "otherPointColours": [
+    16765184
+   ],
+   "visibleLanternIntensities": [
+    26,
+    22,
+    34,
+    30
+   ],
+   "draws": 424,
+   "triangles": 137394,
+   "renderScale": null,
+   "tier": "minimal",
+   "canvas": [
+    704,
+    396
+   ],
+   "mpix": 0.279,
+   "player": {
+    "x": -12,
+    "z": 52
+   },
+   "frames": 74,
+   "mean_ms": 119.1,
+   "median_ms": 116.7,
+   "p95_ms": 150,
+   "fps_from_median": 8.57,
+   "loadAtRow": [
+    37.49,
+    30.43,
+    43.08
+   ],
+   "crossMs": 9075
+  },
+  {
+   "pose": "crossing_abbey_to_yard",
+   "lanternsBefore": 4,
+   "lanternsAfter": 4,
+   "teleportedAtMsIntoWindow": 2500,
+   "flipWallMs": 7012,
+   "frames": 85,
+   "median_ms": 100,
+   "p95_ms": 150.1,
+   "max_ms": 183.4,
+   "over_500ms": 0,
+   "over_1000ms": 0,
+   "mpix": 0.279,
+   "draws": 148,
+   "loadAtRow": [
+    42.34,
+    31.82,
+    43.33
+   ]
+  }
+ ],
+ "verdict": {
+  "mineLanternsVisibleAtAbbey_first": 4,
+  "mineLanternsVisibleInChamber": 4,
+  "mineLanternsVisibleAtAbbey_again": 4,
+  "gateKeepsTheChamberLit": true,
+  "gateTurnsThemOffAtTheAbbey": false,
+  "candlePoolVisible": [
+   3,
+   3,
+   3,
+   3
+  ],
+  "crossing": {
+   "lanterns": [
+    4,
+    4
+   ],
+   "medianMs": 100,
+   "maxMs": 183.4,
+   "framesOver500ms": 0,
+   "framesOver1000ms": 0
+  },
+  "abbeyMedianMs_first_vs_again": [
+   100,
+   116.7
+  ],
+  "consoleErrors": 0,
+  "failedRequests": 0
+ }
+}

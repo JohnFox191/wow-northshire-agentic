@@ -31,6 +31,10 @@ const URL = /nosave=1/.test(RAW_URL) ? RAW_URL : RAW_URL + (RAW_URL.includes('?'
 const LABEL = argv.label || 'run';
 const OUT = path.resolve(ROOT, argv.out || 'playtests/round3/fix-loot-quests-mine');
 const EXPECT_SHA = argv.sha || execSync('git rev-parse --short HEAD', { cwd: ROOT, encoding: 'utf8' }).trim();
+
+/** declared here, assigned once the page is up: hoisted because the boot path reads it first (a `let` below
+ *  its first use is a temporal-dead-zone crash, which is what this file did on its first run) */
+let results_loadAtStart = null;
 const hostLoad = () => ({ load: require('os').loadavg().map((n) => +n.toFixed(1)), cpus: require('os').cpus().length, at: new Date().toISOString() });
 /** OPS 2026-12-06 rule 1: no browser and no preview server survives this driver, even on a throw. */
 const CLEANUP = [];
@@ -212,7 +216,6 @@ async function main() {
     }
     await sleep(400);
   };
-  let results_loadAtStart = null;
   const results = { label: LABEL, servedBundle: srv.bundle, pageBuild: loaded.build, checkoutSha: EXPECT_SHA, steps: [], attempts: [] };
   const step = (o) => { results.steps.push(o); log(`  ${o.step}: ${JSON.stringify(o.detail ?? '')}`); };
 

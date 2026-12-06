@@ -56,6 +56,16 @@ const ATTACK_RANGE = 2.2;
  * than stats.aggro + 2.2 + 7 (defias_thug: 9 + 2.2 + 7 = 18.2 m), measured on live spawn positions.
  */
 const SPAWN_CLEARANCE_MARGIN = 7;
+/**
+ * How far a kobold's candle light is worth compiling. The pool is 3 lights assigned to the 3 nearest
+ * living candle-holders (updateCandles), and until now that assignment ran to any distance, so the
+ * Abbey pose paid for three flames on kobolds nobody could see. 46 m is CampGlow.ts's own campfire
+ * number — the repo has already decided that is the distance past which a small warm glow stops
+ * being perceptible on this renderer — and tools/r3candle_percept.cjs re-measures it for the candle
+ * specifically (per-distance crop RMSE with the same light forced on and off) instead of trusting
+ * the borrowing.
+ */
+const CANDLE_LIGHT_RANGE = 46;
 
 /**
  * EnemySystem — bestiary spawns + Classic AI FSM (plan §5, lore §6).
@@ -679,9 +689,27 @@ export class EnemySystem implements System {
         lit.push(m);
       }
       lit.sort((a, b) => dist2D(a.pos.x, a.pos.z, pPos.x, pPos.z) - dist2D(b.pos.x, b.pos.z, pPos.x, pPos.z));
+      // The three-light budget is already the nearest three to the hero, but "nearest" had no
+      // ceiling: a light was ON for every one of them, however far, so standing at the Abbey (the
+      // pose every fps row in this repo is scored at) the scene carried three lit candles for
+      // kobolds 90 m away and off camera. That is not free — three.js sizes a material's light loop
+      // by the number of lights VISIBLE IN THE SCENE, and the mine's four lanterns were measured at
+      // +150 ms/frame at equal pixels for exactly that reason (qa-fleet loot3arm-confirm; the light
+      // census in playtests/round3/fix-loot-quests-mine/fps_ab5 counted these three at every pose,
+      // including the Abbey, on both arms).
+      //
+      // So the ceiling is the repo's own campfire idiom (CampGlow hides its pools past 46 m, the
+      // falls foam past 60 m): past this distance a candle flame cannot land on anything the player
+      // can see, so the light goes out and the scene's light count drops. Distance rather than a
+      // frustum test is the deliberate choice: this block re-runs every 0.5 s, and a frustum test
+      // would flip a light every time the player orbits the camera at the edge of frame — a strobe,
+      // which is worse than the cost being saved. The radius is checked against perceptibility in
+      // tools/r3candle_percept.cjs (crop RMSE with the same light forced on and off), and a lit mob
+      // in the near field is proved unchanged by the screenshot pair in the same evidence folder.
+      const seen = lit.filter((m) => dist2D(m.pos.x, m.pos.z, pPos.x, pPos.z) <= CANDLE_LIGHT_RANGE);
       for (let i = 0; i < this.candleLights.length; i++) {
         const light = this.candleLights[i];
-        const m = lit[i];
+        const m = seen[i];
         if (!m) { light.visible = false; light.intensity = 0; continue; }
         const candle = (m.rig as KoboldRig).candle;
         candle.add(light);

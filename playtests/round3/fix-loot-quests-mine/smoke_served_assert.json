@@ -1,0 +1,35 @@
+{
+  "row": "gameplay_smoke 1858597",
+  "url": "http://127.0.0.1:4446/",
+  "expectedGitSha": "1858597",
+  "at": "2026-12-06T01:39:00.009Z",
+  "loadavg": [
+    25.72,
+    29.18,
+    44.64
+  ],
+  "server": {
+    "pid": null,
+    "raw": null
+  },
+  "served_html_sha256": "a2144e7178c823bfd8429ec0f6f1a39289d3c1d4587f0feca69762b9298f4d4f",
+  "served_assets": [
+    "assets/index-IdBvV_YL.js"
+  ],
+  "dist_assets": [
+    "assets/index-IdBvV_YL.js"
+  ],
+  "matched_asset": "assets/index-IdBvV_YL.js",
+  "served_index_html_equals_dist_index_html": true,
+  "asset_sha256_served": "99f17407815ca1526469a401b946815fdc5c1120f2e5e000206a2809df5ef029",
+  "asset_sha256_dist": "99f17407815ca1526469a401b946815fdc5c1120f2e5e000206a2809df5ef029",
+  "asset_bytes_served": 1031244,
+  "asset_bytes_dist": 1031244,
+  "assert_bundle_bytes_match": true,
+  "page_build": "1858597",
+  "executed_bundles": [
+    "index-IdBvV_YL.js"
+  ],
+  "page_build_matches_expected_sha": true,
+  "self_proving": true
+}

@@ -1,0 +1,881 @@
+{
+ "label": "lane1858597_v2",
+ "url": "http://127.0.0.1:4610/",
+ "requestedSha": "1858597",
+ "kind": "kobold_vermin",
+ "hostLoadAtStart": [
+  28.07,
+  28.59,
+  31.42
+ ],
+ "instrument": "wraps Combat.prototype.isCleanClick + handleClicks and reads ownClicks/downInfo directly",
+ "poses": [
+  {
+   "pose": "solo-6.5",
+   "intendedM": 6.5,
+   "quiet": true,
+   "cleared": 2,
+   "handlerPicks": [
+    null
+   ],
+   "clickRoutedTo": "null → clearTarget, silent by design",
+   "id": "kobold_vermin_1",
+   "dist": 6.5,
+   "nearLive": 20.9,
+   "clearedLiveMobs": 2,
+   "hp": 100,
+   "cursor": [
+    1178,
+    210
+   ],
+   "distAtPress": 6.5,
+   "said": [],
+   "windowOpen": false,
+   "pickAfter": null,
+   "hpEnd": 100,
+   "deadEnd": false,
+   "ownClicksLeft": 0,
+   "downInfoLeft": [],
+   "tap": [
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "isCleanClick",
+     "button": 0,
+     "at": [
+      1178,
+      210
+     ],
+     "hadPressRecord": true,
+     "travelPx": 0,
+     "verdict": true
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 1,
+     "clicks": [
+      {
+       "button": 0,
+       "x": 1178,
+       "y": 210
+      }
+     ],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "click-handler",
+     "ndc": [
+      0.841,
+      0.417
+     ],
+     "ret": null
+    },
+    {
+     "ev": "handleClicks-processed",
+     "had": 1
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      0.841,
+      0.417
+     ],
+     "ret": null
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      0.841,
+      0.417
+     ],
+     "ret": null
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    }
+   ],
+   "answered": "SILENT",
+   "tooFar": false,
+   "windowMs": 861,
+   "loadAtRow": [
+    28.78,
+    28.72,
+    31.43
+   ]
+  },
+  {
+   "pose": "live-6.5",
+   "intendedM": 6.5,
+   "quiet": false,
+   "cleared": 0,
+   "handlerPicks": [
+    null
+   ],
+   "clickRoutedTo": "null → clearTarget, silent by design",
+   "id": "kobold_vermin_2",
+   "dist": 6.5,
+   "nearLive": 18.5,
+   "clearedLiveMobs": 0,
+   "hp": 100,
+   "cursor": [
+    637,
+    299
+   ],
+   "distAtPress": 6.5,
+   "said": [],
+   "windowOpen": false,
+   "pickAfter": null,
+   "hpEnd": 100,
+   "deadEnd": false,
+   "ownClicksLeft": 0,
+   "downInfoLeft": [],
+   "tap": [
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      -0.005,
+      0.169
+     ],
+     "ret": null
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      -0.005,
+      0.169
+     ],
+     "ret": null
+    },
+    {
+     "ev": "isCleanClick",
+     "button": 0,
+     "at": [
+      637,
+      299
+     ],
+     "hadPressRecord": true,
+     "travelPx": 0,
+     "verdict": true
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 1,
+     "clicks": [
+      {
+       "button": 0,
+       "x": 637,
+       "y": 299
+      }
+     ],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "click-handler",
+     "ndc": [
+      -0.005,
+      0.169
+     ],
+     "ret": null
+    },
+    {
+     "ev": "handleClicks-processed",
+     "had": 1
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      -0.005,
+      0.169
+     ],
+     "ret": null
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      -0.005,
+      0.169
+     ],
+     "ret": null
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      -0.005,
+      0.169
+     ],
+     "ret": null
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      -0.005,
+      0.169
+     ],
+     "ret": null
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    }
+   ],
+   "answered": "SILENT",
+   "tooFar": false,
+   "windowMs": 860,
+   "loadAtRow": [
+    29.52,
+    28.88,
+    31.46
+   ]
+  },
+  {
+   "pose": "calm-2.9",
+   "intendedM": 2.9,
+   "quiet": true,
+   "cleared": 0,
+   "handlerPicks": [
+    {
+     "type": "corpse",
+     "id": "kobold_vermin_3",
+     "dist": 2.9
+    }
+   ],
+   "clickRoutedTo": "corpse",
+   "id": "kobold_vermin_3",
+   "dist": 2.9,
+   "nearLive": 9.2,
+   "clearedLiveMobs": 0,
+   "hp": 100,
+   "cursor": [
+    640,
+    360
+   ],
+   "distAtPress": 2.9,
+   "said": [],
+   "windowOpen": true,
+   "pickAfter": null,
+   "hpEnd": 100,
+   "deadEnd": false,
+   "ownClicksLeft": 0,
+   "downInfoLeft": [],
+   "tap": [
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      0,
+      0
+     ],
+     "ret": {
+      "type": "corpse",
+      "id": "kobold_vermin_3",
+      "dist": 2.9
+     }
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      0,
+      0
+     ],
+     "ret": {
+      "type": "corpse",
+      "id": "kobold_vermin_3",
+      "dist": 2.9
+     }
+    },
+    {
+     "ev": "isCleanClick",
+     "button": 0,
+     "at": [
+      640,
+      360
+     ],
+     "hadPressRecord": true,
+     "travelPx": 0,
+     "verdict": true
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 1,
+     "clicks": [
+      {
+       "button": 0,
+       "x": 640,
+       "y": 360
+      }
+     ],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "click-handler",
+     "ndc": [
+      0,
+      0
+     ],
+     "ret": {
+      "type": "corpse",
+      "id": "kobold_vermin_3",
+      "dist": 2.9
+     }
+    },
+    {
+     "ev": "handleClicks-processed",
+     "had": 1
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      0,
+      0
+     ],
+     "ret": {
+      "type": "corpse",
+      "id": "kobold_vermin_3",
+      "dist": 2.9
+     }
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      0,
+      0
+     ],
+     "ret": {
+      "type": "corpse",
+      "id": "kobold_vermin_3",
+      "dist": 2.9
+     }
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      0,
+      0
+     ],
+     "ret": {
+      "type": "corpse",
+      "id": "kobold_vermin_3",
+      "dist": 2.9
+     }
+    }
+   ],
+   "answered": "window",
+   "tooFar": false,
+   "windowMs": 904,
+   "loadAtRow": [
+    29.52,
+    28.88,
+    31.46
+   ]
+  },
+  {
+   "pose": "leak-test",
+   "intendedM": 6.5,
+   "quiet": true,
+   "cleared": 8,
+   "handlerPicks": [
+    {
+     "type": "corpse",
+     "id": "kobold_vermin_4",
+     "dist": 6.499999999999999
+    }
+   ],
+   "clickRoutedTo": "corpse",
+   "id": "kobold_vermin_4",
+   "dist": 6.5,
+   "nearLive": 11.2,
+   "clearedLiveMobs": 8,
+   "hp": 96,
+   "cursor": [
+    640,
+    301
+   ],
+   "distAtPress": 6.5,
+   "said": [
+    "You are too far away."
+   ],
+   "windowOpen": false,
+   "pickAfter": null,
+   "hpEnd": 79,
+   "deadEnd": false,
+   "ownClicksLeft": 0,
+   "downInfoLeft": [],
+   "tap": [
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      -0.688,
+      -0.722
+     ],
+     "ret": null
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      -0.406,
+      -0.389
+     ],
+     "ret": null
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      -0.125,
+      -0.056
+     ],
+     "ret": {
+      "type": "mob",
+      "id": "young_wolf_32",
+      "dist": 1.8425434968480352
+     }
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      0.156,
+      0.278
+     ],
+     "ret": null
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      0,
+      0.164
+     ],
+     "ret": {
+      "type": "corpse",
+      "id": "kobold_vermin_4",
+      "dist": 6.499999999999999
+     }
+    },
+    {
+     "ev": "isCleanClick",
+     "button": 0,
+     "at": [
+      640,
+      301
+     ],
+     "hadPressRecord": true,
+     "travelPx": 0,
+     "verdict": true
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 1,
+     "clicks": [
+      {
+       "button": 0,
+       "x": 640,
+       "y": 301
+      }
+     ],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "click-handler",
+     "ndc": [
+      0,
+      0.164
+     ],
+     "ret": {
+      "type": "corpse",
+      "id": "kobold_vermin_4",
+      "dist": 6.499999999999999
+     }
+    },
+    {
+     "ev": "handleClicks-processed",
+     "had": 1
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      0,
+      0.164
+     ],
+     "ret": {
+      "type": "corpse",
+      "id": "kobold_vermin_4",
+      "dist": 6.499999999999999
+     }
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      0,
+      0.164
+     ],
+     "ret": {
+      "type": "corpse",
+      "id": "kobold_vermin_4",
+      "dist": 6.499999999999999
+     }
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      0,
+      0.164
+     ],
+     "ret": {
+      "type": "corpse",
+      "id": "kobold_vermin_4",
+      "dist": 6.499999999999999
+     }
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "handleClicks-enter",
+     "queued": 0,
+     "clicks": [],
+     "phase": "play",
+     "dead": false
+    },
+    {
+     "ev": "pick",
+     "by": "hover/other",
+     "ndc": [
+      0,
+      0.164
+     ],
+     "ret": {
+      "type": "corpse",
+      "id": "kobold_vermin_4",
+      "dist": 6.499999999999999
+     }
+    }
+   ],
+   "answered": "words",
+   "tooFar": true,
+   "windowMs": 1663,
+   "loadAtRow": [
+    30.92,
+    29.18,
+    31.55
+   ]
+  }
+ ],
+ "servedBundle": "assets/index-IdBvV_YL.js",
+ "bundleBytesMatch": true,
+ "pageBuild": "1858597",
+ "tapSeams": {
+  "wrappersArmed": true,
+  "privateFieldsReadable": {
+   "ownClicks": true,
+   "downInfo": true
+  },
+  "loveReachFromSeam": null
+ },
+ "tooFarSpoken": [
+  "leak-test"
+ ],
+ "silentPoses": [
+  "solo-6.5",
+  "live-6.5"
+ ],
+ "consoleErrors": 0,
+ "hostLoadAtEnd": [
+  30.92,
+  29.18,
+  31.55
+ ]
+}

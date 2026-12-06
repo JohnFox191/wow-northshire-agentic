@@ -1,0 +1,723 @@
+{
+  "url": "http://127.0.0.1:4443/",
+  "tag": "after_merged",
+  "expectedBuild": "1858597",
+  "assertions": [
+    {
+      "name": "served artifact is dist/index.html bundle + page build sha",
+      "ok": true,
+      "detail": "assets/index-IdBvV_YL.js build=1858597"
+    },
+    {
+      "name": "teleported to the mine yard",
+      "ok": true,
+      "detail": "{\"x\":8,\"y\":-0.417,\"z\":-84,\"hp\":100,\"dead\":false}"
+    },
+    {
+      "name": "KeyW and KeyA actually move the avatar",
+      "ok": true,
+      "detail": "W=3.81m A=3.55m"
+    },
+    {
+      "name": "walk-in reaches the Laborer chamber",
+      "ok": true,
+      "detail": "end=[7.938,-3.965,-119.669] kind=1"
+    },
+    {
+      "name": "no y jump > 1.5 m in the trace",
+      "ok": true,
+      "detail": "maxYJump=0.87 at [2.2,7.815,2.493,-96.198]"
+    },
+    {
+      "name": "no stuck window longer than 2 s",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "camera stays interior inside the mine (kinds seen 2=drift,1=chamber)",
+      "ok": true,
+      "detail": "[0,2,1]"
+    },
+    {
+      "name": "screenshots are not flat images",
+      "ok": true,
+      "detail": "after_merged_02_mouth_approach.jpgσ=35.3 after_merged_03_inside_drift.jpgσ=44.8 after_merged_04_laborer_chamber.jpgσ=18.4"
+    },
+    {
+      "name": "console errors empty",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "webgl": {
+    "ok": true,
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "vendor": "Google Inc. (Google)",
+    "maxTex": 8192
+  },
+  "artifact": {
+    "asset": "assets/index-IdBvV_YL.js",
+    "assetSha256": "99f17407815ca1526469a401b946815fdc5c1120f2e5e000206a2809df5ef029",
+    "pageBuild": "1858597"
+  },
+  "abbey": {
+    "tag": "after_merged",
+    "mineLights": [
+      [
+        5.8,
+        1.6,
+        -107.1,
+        26,
+        13
+      ],
+      [
+        8,
+        -1.7,
+        -119.8,
+        22,
+        12
+      ],
+      [
+        12.2,
+        -1.3,
+        -127.6,
+        34,
+        15
+      ],
+      [
+        4.6,
+        -1.1,
+        -120.8,
+        30,
+        14
+      ]
+    ],
+    "lightsInScene": {
+      "total": 11,
+      "point": 8
+    },
+    "renderScale": 1,
+    "mineLightsOn": {
+      "seconds": 12,
+      "frames": 130,
+      "fps": 10.82,
+      "slowFrames": 0,
+      "slowPct": 0,
+      "drawCalls": 525,
+      "frameTris": 163870
+    },
+    "mineLightsOff": {
+      "seconds": 12,
+      "frames": 117,
+      "fps": 9.74,
+      "slowFrames": 0,
+      "slowPct": 0,
+      "drawCalls": 525,
+      "frameTris": 163870
+    },
+    "mineLightsOnAgain": {
+      "seconds": 12,
+      "frames": 119,
+      "fps": 9.91,
+      "slowFrames": 0,
+      "slowPct": 0,
+      "drawCalls": 525,
+      "frameTris": 163870
+    },
+    "deltaOnMinusOffFps": 1.08,
+    "noiseAgainMinusOnFps": -0.91
+  },
+  "keyBasis": {
+    "W": {
+      "dx": 0,
+      "dz": -3.8130000000000024,
+      "len": 3.8130000000000024
+    },
+    "A": {
+      "dx": 3.553000000000001,
+      "dz": 0,
+      "len": 3.553000000000001
+    }
+  },
+  "video": {
+    "ok": true,
+    "crf": 28,
+    "fps": 9.5,
+    "frames": 86,
+    "bytes": 1301262,
+    "human": "1.24 MB",
+    "durationSec": 9.053,
+    "captureSeconds": 9.1,
+    "file": "/root/orca/workspaces/wow-northshire-agentic/fix-loot-quests-mine/playtests/round3/fix-loot-quests-mine/mine/playtest_mine_after_merged.mp4"
+  },
+  "shots": [
+    {
+      "name": "after_merged_02_mouth_approach.jpg",
+      "file": "/root/orca/workspaces/wow-northshire-agentic/fix-loot-quests-mine/playtests/round3/fix-loot-quests-mine/mine/after_merged_02_mouth_approach.jpg",
+      "bytes": 142954,
+      "metrics": {
+        "full": {
+          "stddev": 35.29,
+          "stddevNorm": 0.138403,
+          "mean": 0.293278,
+          "width": 1280,
+          "height": 720,
+          "crop": null
+        },
+        "band": {
+          "stddev": 35.74,
+          "stddevNorm": 0.140158,
+          "mean": 0.313071,
+          "width": 640,
+          "height": 300,
+          "crop": "640x300+320+120"
+        },
+        "sky": {
+          "stddev": 30.07,
+          "stddevNorm": 0.117909,
+          "mean": 0.196522,
+          "width": 1280,
+          "height": 140,
+          "crop": "1280x140+0+0"
+        },
+        "colors": {}
+      }
+    },
+    {
+      "name": "after_merged_03_inside_drift.jpg",
+      "file": "/root/orca/workspaces/wow-northshire-agentic/fix-loot-quests-mine/playtests/round3/fix-loot-quests-mine/mine/after_merged_03_inside_drift.jpg",
+      "bytes": 72767,
+      "metrics": {
+        "full": {
+          "stddev": 44.8,
+          "stddevNorm": 0.175683,
+          "mean": 0.294608,
+          "width": 1280,
+          "height": 720,
+          "crop": null
+        },
+        "band": {
+          "stddev": 24.95,
+          "stddevNorm": 0.097828,
+          "mean": 0.370517,
+          "width": 640,
+          "height": 300,
+          "crop": "640x300+320+120"
+        },
+        "sky": {
+          "stddev": 39.85,
+          "stddevNorm": 0.156285,
+          "mean": 0.273776,
+          "width": 1280,
+          "height": 140,
+          "crop": "1280x140+0+0"
+        },
+        "colors": {}
+      }
+    },
+    {
+      "name": "after_merged_04_laborer_chamber.jpg",
+      "file": "/root/orca/workspaces/wow-northshire-agentic/fix-loot-quests-mine/playtests/round3/fix-loot-quests-mine/mine/after_merged_04_laborer_chamber.jpg",
+      "bytes": 104363,
+      "metrics": {
+        "full": {
+          "stddev": 18.4,
+          "stddevNorm": 0.0721699,
+          "mean": 0.188752,
+          "width": 1280,
+          "height": 720,
+          "crop": null
+        },
+        "band": {
+          "stddev": 11.57,
+          "stddevNorm": 0.0453638,
+          "mean": 0.195994,
+          "width": 640,
+          "height": 300,
+          "crop": "640x300+320+120"
+        },
+        "sky": {
+          "stddev": 21.57,
+          "stddevNorm": 0.0845776,
+          "mean": 0.207882,
+          "width": 1280,
+          "height": 140,
+          "crop": "1280x140+0+0"
+        },
+        "colors": {}
+      }
+    }
+  ],
+  "walk": {
+    "traceSeconds": 7.74,
+    "samples": 27,
+    "reachedChamber": true,
+    "died": false,
+    "maxYJump": 0.87,
+    "jumpAt": {
+      "t": 2.2,
+      "x": 7.815,
+      "y": 2.493,
+      "z": -96.198,
+      "walkable": true,
+      "heightAt": 2.493,
+      "kind": 0,
+      "hp": 100
+    },
+    "stuckWindows2s": [],
+    "totalStalledSeconds": 0,
+    "interiorKindsSeen": [
+      0,
+      2,
+      1
+    ],
+    "endPos": [
+      7.938,
+      -3.965,
+      -119.669
+    ],
+    "endKind": 1,
+    "minY": -3.965,
+    "maxY": 2.493,
+    "walkableTrueFrac": 1
+  },
+  "trace": [
+    {
+      "t": 0,
+      "x": 11.553,
+      "y": -0.436,
+      "z": -87.813,
+      "walkable": true,
+      "heightAt": -0.436,
+      "kind": 0,
+      "hp": 100
+    },
+    {
+      "t": 0.28,
+      "x": 10.879,
+      "y": -0.423,
+      "z": -88.487,
+      "walkable": true,
+      "heightAt": -0.423,
+      "kind": 0,
+      "hp": 100
+    },
+    {
+      "t": 0.54,
+      "x": 9.899,
+      "y": -0.349,
+      "z": -89.467,
+      "walkable": true,
+      "heightAt": -0.349,
+      "kind": 0,
+      "hp": 100
+    },
+    {
+      "t": 0.81,
+      "x": 8.857,
+      "y": -0.169,
+      "z": -90.509,
+      "walkable": true,
+      "heightAt": -0.169,
+      "kind": 0,
+      "hp": 100
+    },
+    {
+      "t": 1.4,
+      "x": 6.835,
+      "y": 0.478,
+      "z": -92.532,
+      "walkable": true,
+      "heightAt": 0.478,
+      "kind": 0,
+      "hp": 100
+    },
+    {
+      "t": 1.67,
+      "x": 7.815,
+      "y": 0.922,
+      "z": -93.512,
+      "walkable": true,
+      "heightAt": 0.922,
+      "kind": 0,
+      "hp": 100
+    },
+    {
+      "t": 1.94,
+      "x": 7.815,
+      "y": 1.618,
+      "z": -94.812,
+      "walkable": true,
+      "heightAt": 1.618,
+      "kind": 0,
+      "hp": 100
+    },
+    {
+      "t": 2.2,
+      "x": 7.815,
+      "y": 2.493,
+      "z": -96.198,
+      "walkable": true,
+      "heightAt": 2.493,
+      "kind": 0,
+      "hp": 100
+    },
+    {
+      "t": 2.47,
+      "x": 7.815,
+      "y": 2.375,
+      "z": -97.152,
+      "walkable": true,
+      "heightAt": 2.302,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 2.73,
+      "x": 7.815,
+      "y": 2.07,
+      "z": -98.712,
+      "walkable": true,
+      "heightAt": 2.07,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 3,
+      "x": 7.079,
+      "y": 1.838,
+      "z": -99.447,
+      "walkable": true,
+      "heightAt": 1.838,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 3.26,
+      "x": 7.079,
+      "y": 1.606,
+      "z": -100.487,
+      "walkable": true,
+      "heightAt": 1.606,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 4.03,
+      "x": 7.079,
+      "y": 1.142,
+      "z": -102.221,
+      "walkable": true,
+      "heightAt": 1.142,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 4.3,
+      "x": 5.976,
+      "y": 0.75,
+      "z": -103.324,
+      "walkable": true,
+      "heightAt": 0.677,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 4.56,
+      "x": 5.976,
+      "y": 0.517,
+      "z": -104.363,
+      "walkable": true,
+      "heightAt": 0.445,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 4.82,
+      "x": 5.976,
+      "y": 0.053,
+      "z": -105.923,
+      "walkable": true,
+      "heightAt": -0.019,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 5.09,
+      "x": 5.976,
+      "y": -0.251,
+      "z": -107.396,
+      "walkable": true,
+      "heightAt": -0.251,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 5.35,
+      "x": 5.976,
+      "y": -0.715,
+      "z": -108.869,
+      "walkable": true,
+      "heightAt": -0.715,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 5.62,
+      "x": 6.957,
+      "y": -1.059,
+      "z": -109.85,
+      "walkable": true,
+      "heightAt": -1.18,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 5.88,
+      "x": 6.957,
+      "y": -1.34,
+      "z": -110.803,
+      "walkable": true,
+      "heightAt": -1.412,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 6.15,
+      "x": 6.957,
+      "y": -1.644,
+      "z": -112.362,
+      "walkable": true,
+      "heightAt": -1.644,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 6.41,
+      "x": 7.938,
+      "y": -1.987,
+      "z": -113.343,
+      "walkable": true,
+      "heightAt": -2.108,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 6.68,
+      "x": 7.938,
+      "y": -2.34,
+      "z": -114.729,
+      "walkable": true,
+      "heightAt": -2.34,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 6.94,
+      "x": 7.938,
+      "y": -2.684,
+      "z": -116.116,
+      "walkable": true,
+      "heightAt": -2.805,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 7.21,
+      "x": 7.938,
+      "y": -3.037,
+      "z": -117.589,
+      "walkable": true,
+      "heightAt": -3.037,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 7.47,
+      "x": 7.938,
+      "y": -3.517,
+      "z": -118.629,
+      "walkable": true,
+      "heightAt": -3.965,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 7.74,
+      "x": 7.938,
+      "y": -3.965,
+      "z": -119.669,
+      "walkable": true,
+      "heightAt": -3.965,
+      "kind": 1,
+      "hp": 100
+    }
+  ],
+  "fps": {
+    "samples": [
+      {
+        "t": 2,
+        "fps": 19.5,
+        "slowFrames": 0
+      },
+      {
+        "t": 4,
+        "fps": 19.5,
+        "slowFrames": 0
+      },
+      {
+        "t": 6,
+        "fps": 19,
+        "slowFrames": 0
+      },
+      {
+        "t": 8,
+        "fps": 19.4,
+        "slowFrames": 0
+      },
+      {
+        "t": 10,
+        "fps": 17.8,
+        "slowFrames": 1
+      },
+      {
+        "t": 12,
+        "fps": 16.6,
+        "slowFrames": 1
+      },
+      {
+        "t": 14,
+        "fps": 15.7,
+        "slowFrames": 1
+      },
+      {
+        "t": 16,
+        "fps": 15.1,
+        "slowFrames": 1
+      },
+      {
+        "t": 18,
+        "fps": 14.6,
+        "slowFrames": 1
+      },
+      {
+        "t": 20,
+        "fps": 14.2,
+        "slowFrames": 1
+      },
+      {
+        "t": 22,
+        "fps": 13.9,
+        "slowFrames": 1
+      },
+      {
+        "t": 24,
+        "fps": 13.6,
+        "slowFrames": 1
+      },
+      {
+        "t": 26,
+        "fps": 13.3,
+        "slowFrames": 1
+      },
+      {
+        "t": 28,
+        "fps": 13,
+        "slowFrames": 1
+      },
+      {
+        "t": 30,
+        "fps": 12.8,
+        "slowFrames": 1
+      },
+      {
+        "t": 32,
+        "fps": 12.7,
+        "slowFrames": 1
+      },
+      {
+        "t": 34,
+        "fps": 12.4,
+        "slowFrames": 1
+      },
+      {
+        "t": 36,
+        "fps": 12.3,
+        "slowFrames": 1
+      },
+      {
+        "t": 38,
+        "fps": 12.2,
+        "slowFrames": 1
+      },
+      {
+        "t": 40,
+        "fps": 12,
+        "slowFrames": 1
+      },
+      {
+        "t": 42,
+        "fps": 12,
+        "slowFrames": 1
+      },
+      {
+        "t": 44,
+        "fps": 11.9,
+        "slowFrames": 1
+      },
+      {
+        "t": 46,
+        "fps": 11.8,
+        "slowFrames": 1
+      },
+      {
+        "t": 48,
+        "fps": 11.7,
+        "slowFrames": 1
+      },
+      {
+        "t": 51,
+        "fps": 11.3,
+        "slowFrames": 2
+      },
+      {
+        "t": 53,
+        "fps": 11.3,
+        "slowFrames": 3
+      },
+      {
+        "t": 55,
+        "fps": 11.3,
+        "slowFrames": 4
+      },
+      {
+        "t": 57,
+        "fps": 11.3,
+        "slowFrames": 5
+      },
+      {
+        "t": 59,
+        "fps": 11.2,
+        "slowFrames": 7
+      },
+      {
+        "t": 61,
+        "fps": 11.2,
+        "slowFrames": 7
+      },
+      {
+        "t": 63,
+        "fps": 11.1,
+        "slowFrames": 9
+      }
+    ],
+    "frames": 710,
+    "slowFrames": 10,
+    "peak": 256.4,
+    "median": 12.7,
+    "min": 11.1
+  }
+}

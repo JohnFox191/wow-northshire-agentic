@@ -1,0 +1,117 @@
+{
+  "scenario": "perf_adaptive",
+  "url": "http://127.0.0.1:4411/?nosave=1",
+  "phase": "play",
+  "provenance": {
+    "served_bundle": [
+      "index-DYiXqbE8.js"
+    ],
+    "own_dist_bundle": [],
+    "served_matches_own_dist": "unknown (no /app/dist here)",
+    "src_stamp": null,
+    "clock": "presence, clock-independent"
+  },
+  "save_isolation": "enforced",
+  "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+  "canvas": {
+    "canvas_px": "512x288",
+    "css_px": "1280x720",
+    "render_scale": 0.4,
+    "effective_mpix": 0.15
+  },
+  "clock_legend": {
+    "wall": "Date.now ms",
+    "sim": "game.time",
+    "frames": "counted rAF frames"
+  },
+  "errors_from_game_before_qa": [],
+  "errors_all": [],
+  "duration_s_wall": 94.3,
+  "sentinels": "present-and-empty",
+  "sentinel_rows": [],
+  "ok": true,
+  "verdict_class": "perf_adaptive",
+  "gate": {
+    "basis": "CSS 1280x720, adaptive renderScale (floor 0.55), tier the governor settled to",
+    "fps_threshold": 10,
+    "measured_idle_fps": 4.6,
+    "fps_meets_threshold": false,
+    "pacing_threshold_pct_over_250ms": 5,
+    "measured_pct_over_250ms": 22,
+    "pacing_meets_threshold": false
+  },
+  "settled_tier": "minimal",
+  "settle_wall_s": 7.1,
+  "tier_timeline_wall_s": [
+    {
+      "at_wall_s": 0,
+      "tier": "low",
+      "governor_fps": 60
+    },
+    {
+      "at_wall_s": 2.6,
+      "tier": "minimal",
+      "governor_fps": 2
+    },
+    {
+      "at_wall_s": 4.1,
+      "tier": "minimal",
+      "governor_fps": 2
+    },
+    {
+      "at_wall_s": 5.6,
+      "tier": "minimal",
+      "governor_fps": 6
+    },
+    {
+      "at_wall_s": 7.1,
+      "tier": "minimal",
+      "governor_fps": 6
+    }
+  ],
+  "governor_lock_leak": null,
+  "idle": {
+    "fps": 4.6,
+    "wall_s_measured": 45.1,
+    "frames": 206,
+    "pacing": {
+      "frames_sampled": 241,
+      "p50_ms": 200,
+      "p95_ms": 383,
+      "worst_ms": 3900,
+      "over_250ms": 53,
+      "pct_frames_over_250ms": 22,
+      "pacing_gate_max_pct": 5,
+      "pacing_ok": false
+    }
+  },
+  "walk": {
+    "fps": 4.2,
+    "wall_s_measured": 22.5,
+    "frames": 94,
+    "pacing": {
+      "frames_sampled": 335,
+      "p50_ms": 217,
+      "p95_ms": 383,
+      "worst_ms": 3900,
+      "over_250ms": 88,
+      "pct_frames_over_250ms": 26.3,
+      "pacing_gate_max_pct": 5,
+      "pacing_ok": false
+    }
+  },
+  "quality": {
+    "tier": "minimal",
+    "fps": 5,
+    "grass": false,
+    "lowFx": true
+  },
+  "render": {
+    "canvas_px": "512x288",
+    "css_px": "1280x720",
+    "render_scale": 0.4,
+    "effective_mpix": 0.15
+  },
+  "render_scale_floor_ok": false,
+  "samples_rule": "this is ONE sample; Round-2 scoring requires two per tier before a verdict (my own smoke wave proved one cannot resolve a 5% draw change)"
+}

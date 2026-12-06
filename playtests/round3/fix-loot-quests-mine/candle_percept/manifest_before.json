@@ -1,0 +1,142 @@
+{
+ "label": "before",
+ "url": "http://127.0.0.1:4581/",
+ "requestedSha": "1858597",
+ "cropPx": 260,
+ "dists": [
+  {
+   "intendedM": 8,
+   "inFront": true,
+   "x": 640,
+   "y": 316,
+   "actualD": 3.49,
+   "crop": [
+    510,
+    186,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_before_8m_on.jpg",
+    "off": "candle_before_8m_off.jpg"
+   },
+   "hold": {
+    "ok": true,
+    "heldForMs": 1702,
+    "borrowed": false,
+    "intensity": 1.85
+   }
+  },
+  {
+   "intendedM": 20,
+   "inFront": true,
+   "x": 640,
+   "y": 226,
+   "actualD": 13.78,
+   "crop": [
+    510,
+    96,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_before_20m_on.jpg",
+    "off": "candle_before_20m_off.jpg"
+   },
+   "hold": {
+    "ok": true,
+    "heldForMs": 1598,
+    "borrowed": true,
+    "intensity": 2.63
+   }
+  },
+  {
+   "intendedM": 30,
+   "inFront": true,
+   "x": 648,
+   "y": 198,
+   "actualD": 30,
+   "crop": [
+    518,
+    68,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_before_30m_on.jpg",
+    "off": "candle_before_30m_off.jpg"
+   },
+   "hold": {
+    "ok": true,
+    "heldForMs": 1663,
+    "borrowed": true,
+    "intensity": 2.21
+   }
+  },
+  {
+   "intendedM": 40,
+   "inFront": true,
+   "x": 641,
+   "y": 175,
+   "actualD": 40,
+   "crop": [
+    511,
+    45,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_before_40m_on.jpg",
+    "off": "candle_before_40m_off.jpg"
+   },
+   "hold": {
+    "ok": true,
+    "heldForMs": 1562,
+    "borrowed": true,
+    "intensity": 2
+   }
+  },
+  {
+   "intendedM": 46,
+   "inFront": true,
+   "x": 577,
+   "y": 121,
+   "actualD": 28.93,
+   "crop": [
+    447,
+    0,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_before_46m_on.jpg",
+    "off": "candle_before_46m_off.jpg"
+   },
+   "hold": {
+    "ok": true,
+    "heldForMs": 1551,
+    "borrowed": true,
+    "intensity": 2.08
+   }
+  },
+  {
+   "intendedM": 60,
+   "actualM": 60,
+   "err": "mob off screen"
+  }
+ ],
+ "hostLoadAtStart": [
+  36.44,
+  37.07,
+  38.47
+ ],
+ "servedBundle": "assets/index-IdBvV_YL.js",
+ "bundleBytesMatch": true,
+ "pageBuild": "1858597",
+ "consoleErrors": 0,
+ "hostLoadAtEnd": [
+  29.27,
+  35.33,
+  37.83
+ ]
+}

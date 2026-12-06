@@ -1,0 +1,5 @@
+{
+  "scenario": "perf_adaptive",
+  "ok": false,
+  "error": "page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4423/?nosave=1\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:4423/?nosave=1\", waiting until \"networkidle\"\u001b[22m\n\n    at /root/orca/workspaces/wow-northshire-agentic/fix-loot-quests-mine/tools/daytona/scenarios/perf_adaptive.cjs:183:14"
+}

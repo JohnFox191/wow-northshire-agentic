@@ -1,0 +1,376 @@
+{
+ "label": "settled_lane",
+ "url": "http://127.0.0.1:4613/",
+ "requestedSha": "1858597",
+ "kind": "kobold_vermin",
+ "aimHeights": {
+  "body": 0.45,
+  "chest": 1.1
+ },
+ "seam": "the combat system's own pick(nx,ny) called the way handleClicks calls it, and a real page.mouse.click on the canvas — there is no __northshire.pick/clickRight (that was a guess, and the run named it)",
+ "hostLoadAtStart": [
+  26.28,
+  27.94,
+  30.95
+ ],
+ "rows": [
+  {
+   "wantM": 2.3,
+   "aim": "body",
+   "aimY": 0.45,
+   "id": "kobold_vermin_1",
+   "dist": 2.3,
+   "copper": 5,
+   "drops": 0,
+   "looted": false,
+   "hpAtPlace": 100,
+   "err": "camera-still-easing(4 px during the press)",
+   "settleTries": 9
+  },
+  {
+   "wantM": 2.3,
+   "aim": "chest",
+   "aimY": 1.1,
+   "id": "kobold_vermin_2",
+   "dist": 2.3,
+   "copper": 5,
+   "drops": 0,
+   "looted": false,
+   "hpAtPlace": 100,
+   "distAtPress": 2.3,
+   "cursorAt": [
+    640,
+    335
+   ],
+   "settleDriftPx": 1,
+   "settleTries": 3,
+   "pickBefore": {
+    "type": "corpse",
+    "id": "kobold_vermin_2",
+    "dist": 2.3
+   },
+   "saidNew": [],
+   "windowOpen": true,
+   "tiles": 1,
+   "emptyFrame": false,
+   "title": "Kobold Vermin",
+   "hpAfter": 100,
+   "dead": false,
+   "bodyAfter": {
+    "alive": false,
+    "vanished": false,
+    "looted": false
+   },
+   "pickAtPressPixel": {
+    "type": "corpse",
+    "id": "kobold_vermin_2",
+    "dist": 2.3
+   },
+   "windowMs": 512,
+   "answered": "window",
+   "tooFarWords": false,
+   "inReachWords": true
+  },
+  {
+   "wantM": 4.4,
+   "aim": "body",
+   "aimY": 0.45,
+   "id": "kobold_vermin_3",
+   "dist": 4.4,
+   "copper": 4,
+   "drops": 1,
+   "looted": false,
+   "hpAtPlace": 89,
+   "distAtPress": 4.4,
+   "cursorAt": [
+    641,
+    332
+   ],
+   "settleDriftPx": 2.2,
+   "settleTries": 2,
+   "pickBefore": {
+    "type": "mob",
+    "id": "timber_wolf_31",
+    "dist": 0.66
+   },
+   "saidNew": [
+    "You hit Timber Wolf for 10."
+   ],
+   "windowOpen": false,
+   "tiles": 0,
+   "emptyFrame": null,
+   "title": null,
+   "hpAfter": 83,
+   "dead": false,
+   "bodyAfter": {
+    "alive": false,
+    "vanished": false,
+    "looted": false
+   },
+   "pickAtPressPixel": {
+    "type": "mob",
+    "id": "timber_wolf_31",
+    "dist": 0.66
+   },
+   "windowMs": 509,
+   "answered": "words",
+   "tooFarWords": false,
+   "inReachWords": true
+  },
+  {
+   "wantM": 4.4,
+   "aim": "chest",
+   "aimY": 1.1,
+   "id": "kobold_vermin_4",
+   "dist": 4.4,
+   "copper": 6,
+   "drops": 0,
+   "looted": false,
+   "hpAtPlace": 67,
+   "distAtPress": 4.4,
+   "cursorAt": [
+    641,
+    298
+   ],
+   "settleDriftPx": 0,
+   "settleTries": 2,
+   "pickBefore": {
+    "type": "mob",
+    "id": "timber_wolf_31",
+    "dist": 1.9
+   },
+   "saidNew": [],
+   "windowOpen": false,
+   "tiles": 0,
+   "emptyFrame": null,
+   "title": null,
+   "hpAfter": 46,
+   "dead": false,
+   "bodyAfter": {
+    "alive": false,
+    "vanished": false,
+    "looted": false
+   },
+   "pickAtPressPixel": {
+    "type": "mob",
+    "id": "timber_wolf_31",
+    "dist": 1.9
+   },
+   "windowMs": 509,
+   "answered": "took-damage-no-answer",
+   "tooFarWords": false,
+   "inReachWords": true
+  },
+  {
+   "wantM": 4.55,
+   "aim": "body",
+   "aimY": 0.45,
+   "id": "kobold_vermin_5",
+   "dist": 4.26,
+   "copper": 4,
+   "drops": 1,
+   "looted": false,
+   "hpAtPlace": 14,
+   "distAtPress": 4.26,
+   "cursorAt": [
+    641,
+    333
+   ],
+   "settleDriftPx": 2,
+   "settleTries": 2,
+   "pickBefore": {
+    "type": "mob",
+    "id": "kobold_worker_20",
+    "dist": 1.94
+   },
+   "saidNew": [
+    "You hit Kobold Worker for 10.",
+    "You have died."
+   ],
+   "windowOpen": false,
+   "tiles": 0,
+   "emptyFrame": null,
+   "title": null,
+   "hpAfter": 0,
+   "dead": true,
+   "bodyAfter": {
+    "alive": false,
+    "vanished": false,
+    "looted": false
+   },
+   "pickAtPressPixel": {
+    "type": "mob",
+    "id": "kobold_worker_20",
+    "dist": 1.94
+   },
+   "windowMs": 509,
+   "answered": "words",
+   "tooFarWords": false,
+   "inReachWords": true
+  },
+  {
+   "wantM": 4.55,
+   "aim": "chest",
+   "aimY": 1.1,
+   "id": "kobold_vermin_6",
+   "dist": 2.02,
+   "copper": 5,
+   "drops": 0,
+   "looted": false,
+   "hpAtPlace": 0,
+   "distAtPress": 2.02,
+   "cursorAt": [
+    645,
+    340
+   ],
+   "settleDriftPx": 2,
+   "settleTries": 2,
+   "pickBefore": {
+    "type": "corpse",
+    "id": "kobold_vermin_6",
+    "dist": 2.02
+   },
+   "saidNew": [],
+   "windowOpen": false,
+   "tiles": 0,
+   "emptyFrame": null,
+   "title": null,
+   "hpAfter": 0,
+   "dead": true,
+   "bodyAfter": {
+    "alive": false,
+    "vanished": false,
+    "looted": false
+   },
+   "pickAtPressPixel": {
+    "type": "corpse",
+    "id": "kobold_vermin_6",
+    "dist": 2.02
+   },
+   "windowMs": 510,
+   "answered": "SILENT",
+   "tooFarWords": false,
+   "inReachWords": true
+  },
+  {
+   "wantM": 4.7,
+   "aim": "body",
+   "aimY": 0.45,
+   "id": "kobold_vermin_7",
+   "dist": 12.42,
+   "copper": 5,
+   "drops": 0,
+   "looted": false,
+   "hpAtPlace": 0,
+   "err": "camera-still-easing(21.1 px during the press)",
+   "settleTries": 9
+  },
+  {
+   "wantM": 4.7,
+   "aim": "chest",
+   "aimY": 1.1,
+   "id": "kobold_vermin_8",
+   "dist": 19.96,
+   "copper": 6,
+   "drops": 0,
+   "looted": false,
+   "hpAtPlace": 0,
+   "err": "camera-still-easing(7 px during the press)",
+   "settleTries": 9
+  },
+  {
+   "wantM": 6.5,
+   "aim": "body",
+   "aimY": 0.45,
+   "id": "kobold_vermin_9",
+   "dist": 30.28,
+   "copper": 6,
+   "drops": 0,
+   "looted": false,
+   "hpAtPlace": 0,
+   "err": "camera-still-easing(12 px during the press)",
+   "settleTries": 9
+  },
+  {
+   "wantM": 6.5,
+   "aim": "chest",
+   "aimY": 1.1,
+   "id": "kobold_vermin_10",
+   "dist": 40.35,
+   "copper": 4,
+   "drops": 1,
+   "looted": false,
+   "hpAtPlace": 0,
+   "distAtPress": 40.35,
+   "cursorAt": [
+    1031,
+    161
+   ],
+   "settleDriftPx": 1,
+   "settleTries": 5,
+   "pickBefore": {
+    "type": "mob",
+    "id": "kobold_worker_15",
+    "dist": 44.72
+   },
+   "saidNew": [],
+   "windowOpen": false,
+   "tiles": 0,
+   "emptyFrame": null,
+   "title": null,
+   "hpAfter": 0,
+   "dead": true,
+   "bodyAfter": {
+    "alive": false,
+    "vanished": false,
+    "looted": false
+   },
+   "pickAtPressPixel": {
+    "type": "mob",
+    "id": "kobold_worker_15",
+    "dist": 44.72
+   },
+   "windowMs": 508,
+   "answered": "SILENT",
+   "tooFarWords": false,
+   "inReachWords": false
+  },
+  {
+   "wantM": 12,
+   "aim": "body",
+   "err": "no living mob of that kind to kill"
+  },
+  {
+   "wantM": 12,
+   "aim": "chest",
+   "err": "no living mob of that kind to kill"
+  }
+ ],
+ "servedBundle": "assets/index-IdBvV_YL.js",
+ "bundleBytesMatch": true,
+ "pageBuild": "1858597",
+ "constants": {
+  "lootReach": null,
+  "seamFns": [
+   "version",
+   "build"
+  ],
+  "pickMethodOnCombat": "function"
+ },
+ "rowsSeen": 12,
+ "tooFarSpokenAt": [],
+ "pickResolvedCorpseAt": [
+  "2.3m/chest@2.3m",
+  "4.55m/chest@2.02m"
+ ],
+ "silentAt": [
+  "4.55m/chest",
+  "6.5m/chest"
+ ],
+ "consoleErrors": 0,
+ "hostLoadAtEnd": [
+  34.16,
+  29.67,
+  31.41
+ ]
+}
