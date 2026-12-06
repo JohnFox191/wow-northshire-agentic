@@ -37,6 +37,7 @@ import { SaveSystem, makeCombatSaveHost } from './state/save';
 import { SavePrompt } from './ui/SavePrompt';
 import { buildFormaProps } from './world/FormaProps';
 import { buildLandmarkPacks } from './world/landmarks';
+import { AudioRoot } from './audio/AudioRoot';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const game = new Game();
@@ -79,6 +80,11 @@ game.registerSystem(new AudioEngine(game));
 // QUESTS, NpcSystem.init() reads NPCS, EnemySystem.init() reads SPAWNS, and all three run in start().
 installLoreContent();
 game.registerSystem(new TradeUi(game));
+// audio-soundscape lane (L2): mounts the lane's procedural modules (combat earcons, UI/quest
+// earcons, surface footsteps, world ambience, music bed) into AudioEngine's existing context.
+// Registered right after AudioEngine on purpose — it attaches only once RT.audio has opened a
+// context on the first user gesture, and it owns zero audio nodes of its own.
+game.registerSystem(new AudioRoot(game));
 
 // ── B13 persistence (ui-vfx-contract, Director-applied): six statements in the append block.
 //    ?nosave=1 makes the system ignore any existing save, never create #save-prompt, and never

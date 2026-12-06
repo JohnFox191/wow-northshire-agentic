@@ -1,0 +1,82 @@
+{
+  "label": "postrebase",
+  "at": "2026-12-05T23:17:29.287Z",
+  "url": "http://127.0.0.1:4420/?nosave=1&audio=1",
+  "servedBundle": "assets/index-sBTw-yuE.js",
+  "expectedBundle": "assets/index-sBTw-yuE.js",
+  "bundleMatch": true,
+  "panelOpen": true,
+  "maxRms": 0.0568,
+  "rmsSamples": [
+    0.0124,
+    0.0124,
+    0.0203,
+    0.0203,
+    0.0192,
+    0.0192,
+    0.0308,
+    0.0308,
+    0.0349,
+    0.0349,
+    0.0349,
+    0.0568,
+    0.0481,
+    0.0481,
+    0.0467,
+    0.0467,
+    0.0436,
+    0.0436,
+    0.0449,
+    0.0449,
+    0.0282,
+    0.0271,
+    0.0271,
+    0.0271
+  ],
+  "lane": {
+    "attached": true,
+    "modules": [
+      "sfx-combat",
+      "sfx-ui",
+      "footsteps",
+      "ambient",
+      "music"
+    ],
+    "moduleErrors": {},
+    "cues": {},
+    "levels": {
+      "master": 0.85,
+      "music": 0.7,
+      "ambient": 0.6,
+      "sfx": 1
+    },
+    "muted": false,
+    "ctx": "running",
+    "rms": 0.0387,
+    "forced": true
+  },
+  "bank": {
+    "enabled": true,
+    "muted": false,
+    "ctx": "running",
+    "bars": 4,
+    "music": 0.385,
+    "beds": true,
+    "headless": false,
+    "reverb": true,
+    "ring": true,
+    "pending": 0,
+    "gains": {
+      "master": 0.765,
+      "music": 0.385,
+      "amb": 0.18,
+      "sfx": 0.9
+    },
+    "lastCue": "error",
+    "cues": {
+      "boot": 1,
+      "error": 1
+    }
+  },
+  "consoleErrors": []
+}

@@ -1,0 +1,12 @@
+{
+ "url": "http://127.0.0.1:4185/",
+ "frames": 66,
+ "spanSeconds": 21.12,
+ "fpsEncode": 3.1,
+ "endPlayer": {
+  "x": 30.96,
+  "z": -125.72
+ },
+ "endFps": 9,
+ "errors": []
+}

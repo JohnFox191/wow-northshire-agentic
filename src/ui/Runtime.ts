@@ -219,18 +219,28 @@ export interface DebugSnapshot {
   };
   camera: { x: number; y: number; z: number };
   combat: {
-    autoAttack: boolean; fighting: boolean; gcd: number; charges: number; heroic: boolean;
+    autoAttack: boolean; fighting: boolean; gcd: number; charges: number; chargesMax: number; heroic: boolean;
     rageMax: number; swingIn: number; range: number;
   };
   target: { id: string; name: string; kind: string; hp: number; maxHp: number; x: number; z: number } | null;
   quests: { internal: string; title: string; status: string; objectives: string[] }[];
   npcs: { id: string; name: string; x: number; z: number; dist: number }[];
-  mobs: { id: string; name: string; kind: string; level: number; hp: number; state: MobState; x: number; z: number; dist: number; alive: boolean }[];
+  // HOOK-SNAP (approved): maxHp + aggroed. "Has this mob already been damaged?" is the question that
+  // separates leftover aggro from my own earlier attacks from a mob that engaged me unprompted, and
+  // "why is it chasing" is the same question in another tense. Without maxHp a driver had to hardcode
+  // 65 out of spawns.ts to answer it, which is exactly the coupling a debug seam exists to remove;
+  // chain_probe.cjs (now tools/qa/) carried that hardcoded 65 and indoors_census.cjs showed why the
+  // answer mattered (75 of 88 indoor mine points are walkable, so "indoors" is no excuse for a mob
+  // stuck in a rock).
+  mobs: { id: string; name: string; kind: string; level: number; hp: number; maxHp: number; aggroed: boolean; state: MobState; x: number; z: number; dist: number; alive: boolean }[];
   markers: { npcId: string; kind: string }[];
   bag: { item: string; count: number }[];
   crates: { id: string; x: number; z: number; taken: boolean }[];
   money: number;
-  stats: { kills: number; crits: number; damageDealt: number; damageTaken: number; questsDone: number; mobsAlive: number };
+  // chargesMax is one field BEYOND the approved HOOK-SNAP spec, and is flagged as such in the report:
+  // without it an oracle can assert "charges went up" but not "charges came back FULL", which is the
+  // whole claim H-10 makes. Same additive family, same single mapping line, read from the ability table.
+  stats: { kills: number; crits: number; damageDealt: number; damageTaken: number; questsDone: number; mobsAlive: number; spawnNudged: number };
 }
 
 declare global {
@@ -594,6 +604,7 @@ function buildSnapshot(game: Game): DebugSnapshot {
     camera: { x: +game.camera.position.x.toFixed(1), y: +game.camera.position.y.toFixed(1), z: +game.camera.position.z.toFixed(1) },
     combat: {
       autoAttack: !!c?.autoAttack, fighting: !!c?.fighting, gcd: +(c?.gcdRemaining ?? 0).toFixed(2),
+      chargesMax: c?.chargesMax ?? 0,
       charges: c?.healingCharges ?? 0, heroic: !!c?.heroicReady, rageMax: c?.rageMax ?? 100,
       swingIn: +(c?.swingIn ?? 0).toFixed(2),
       range: c && c.target ? +dist2D(px, pz, c.target.pos.x, c.target.pos.z).toFixed(1) : -1,
@@ -608,7 +619,8 @@ function buildSnapshot(game: Game): DebugSnapshot {
       dist: +dist2D(px, pz, n.pos.x, n.pos.z).toFixed(1),
     })),
     mobs: enemies.map((m) => ({
-      id: m.id, name: m.name, kind: m.kind, level: m.level, hp: Math.round(m.hp), state: m.state,
+      id: m.id, name: m.name, kind: m.kind, level: m.level, hp: Math.round(m.hp),
+      maxHp: Math.round(m.maxHp), aggroed: !!m.aggroed, state: m.state,
       x: +m.pos.x.toFixed(1), z: +m.pos.z.toFixed(1), dist: +dist2D(px, pz, m.pos.x, m.pos.z).toFixed(1),
       alive: m.alive,
     })),
@@ -619,7 +631,7 @@ function buildSnapshot(game: Game): DebugSnapshot {
     })),
     money: RT.loot?.moneyCopper ?? 0,
     timeOfDay: gmHour,
-    stats: { kills: c?.stats.kills ?? 0, crits: c?.stats.crits ?? 0, damageDealt: c?.stats.damageDealt ?? 0, damageTaken: c?.stats.damageTaken ?? 0, questsDone: qs?.doneCount() ?? 0, mobsAlive: enemies.filter((m) => m.alive).length },
+    stats: { kills: c?.stats.kills ?? 0, crits: c?.stats.crits ?? 0, damageDealt: c?.stats.damageDealt ?? 0, damageTaken: c?.stats.damageTaken ?? 0, questsDone: qs?.doneCount() ?? 0, mobsAlive: enemies.filter((m) => m.alive).length, spawnNudged: RT.enemy?.spawnNudged ?? 0 },
   };
   return out;
 }

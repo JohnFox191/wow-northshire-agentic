@@ -38,6 +38,21 @@ export const ABILITIES: AbilityDef[] = [
   { key: '6', code: 'Digit6', id: 'auto_attack', name: 'Auto-Attack', icon: 'autoattack', rage: 0, cd: 0, desc: 'Toggle auto-attack on your current target.' },
 ];
 
+/**
+ * H-10. The ONE place bandage capacity is read: the ability table row itself.
+ *
+ * Before this, `2` was written in two places (the field initialiser and release()) and nowhere else, so the
+ * only resupply in the game was dying — while the shipped copy of the ability promises "Two uses before you
+ * must resupply". Measured on the shipped path with no debug XP (docs/GAMEPLAY_AUDIT.md §11i): the Level-1
+ * approach to Kobold Camp Cleanup takes 174-285 damage against 100 + 2x36 = 172 effective HP, and 5 of 5 runs
+ * died before Level 2; the camp itself, entered with full charges, is survivable 3 of 3 with zero deaths and
+ * 3 of 3 turn-ins. So the fiction and the economy disagreed, and the approach was the lethal half.
+ */
+export function bandageCapacity(): number {
+  const d = ABILITIES.find((a) => a.id === 'healing_aid');
+  return d?.maxCharges ?? 1;
+}
+
 export interface AbilityState {
   def: AbilityDef;
   cdRemaining: number;
@@ -89,7 +104,7 @@ export class CombatSystem implements System {
   playerDead = false;
   autoAttack = true;
   heroicReady = false;
-  healingCharges = 2;
+  healingCharges = bandageCapacity();   // H-10: read from the table, not a second copy of the number
   stats = { kills: 0, damageDealt: 0, damageTaken: 0, crits: 0 };
 
   /**
@@ -125,6 +140,10 @@ export class CombatSystem implements System {
     for (const a of ABILITIES) { this.cds[a.id] = 0; this.cdsMax[a.id] = a.cd; }
 
     game.bus.on('combat.playerHit', (p) => this.onPlayerHit(p.amount));
+    // H-10: returning to a hub to hand in work resupplies the Bandage — the hub loop the copy promises
+    // (kill -> return -> turn in -> resupply -> next quest). The event already exists; nothing is emitted
+    // here, on purpose (see refillBandages).
+    game.bus.on('quest.turnedIn', () => this.refillBandages());
     game.bus.on('mob.died', () => {
       const t = this.target;
       if (t && !t.alive) this.clearTarget();
@@ -544,7 +563,7 @@ export class CombatSystem implements System {
     this.playerDead = false;
     this.playerHp = this.playerHpMax;
     this.playerRage = 0;
-    this.healingCharges = 2;
+    this.healingCharges = bandageCapacity();   // H-10: death-refill stays (it is free), now table-derived
     if (p) {
       const r = (p as unknown as { respawn?: () => void }).respawn;
       if (r) r.call(p);
@@ -631,6 +650,16 @@ export class CombatSystem implements System {
   useAbility(id: string): boolean {
     const def = ABILITIES.find((a) => a.id === id);
     if (!def || this.playerDead || RT.phase !== 'play') return false;
+    // An on/off SWITCH is not an ability: it has no cooldown, no cost, and no target requirement,
+    // so it must not be gated by the usable test below. That gate made the corrective re-press
+    // after an accidental 'off' do nothing until the GCD expired — measured on main by the 3b
+    // smoke (GAME-KEY1: press 1 turned auto-attack off, press 2 left it off with gcd 1.5 live),
+    // and it is the same B14 failure class one notch earlier: a stray keypress stopping a fight.
+    if (id === 'auto_attack') {
+      this.autoAttack = !this.autoAttack;
+      this.game.bus.emit('chat', { channel: 'combat', text: this.autoAttack ? 'Auto-attack on.' : 'Auto-attack off.' });
+      return true;
+    }
     const state = this.abilityStates().find((s) => s.def.id === id);
     if (!state) return false;
     if (!state.usable) {
@@ -643,13 +672,6 @@ export class CombatSystem implements System {
     }
 
     switch (id) {
-      case 'auto_attack': {
-        this.autoAttack = !this.autoAttack;
-        this.game.bus.emit('chat', { channel: 'combat', text: this.autoAttack ? 'Auto-attack on.' : 'Auto-attack off.' });
-        // B14: no cooldown on a toggle. The old `cds[id] = 1` swallowed the corrective re-press,
-        // which is how a QA run ends up with zero damage for the rest of a fight.
-        break;
-      }
       case 'charge': {
         const t = this.target!;
         const p = this.game.player!;
@@ -751,9 +773,28 @@ export class CombatSystem implements System {
     }
     if (this.level >= MAX_LEVEL) this.xp = Math.min(this.xp, xpForLevel(MAX_LEVEL));
     if (leveled) this.emitHealth();
+    // H-10 extension: a level-up resupplies too. This is the one that converts "the camp is survivable with
+    // full charges" into the actual L1->L2 flow, because the level-up lands on the way to the camp.
+    if (leveled) this.refillBandages();
   }
 
   get xpToNext(): number { return xpForLevel(Math.min(this.level, MAX_LEVEL)); }
+
+  /** HOOK-SNAP: the capacity the debug snapshot reports, so a QA row can assert "refilled to full". */
+  get chargesMax(): number { return bandageCapacity(); }
+
+  /**
+   * H-10 — the resupply itself. Deliberately silent: no chat line and no sfx, because the fleet's chat
+   * assertions read fixed expectations (C-10 replaced DOM text reads with assertChatCounts) and a fix to
+   * the healing economy must not move a chat row to pass.
+   */
+  private refillBandages(): boolean {
+    const cap = bandageCapacity();
+    if (this.healingCharges === cap) return false;
+    this.healingCharges = cap;
+    this.emitHealth();
+    return true;
+  }
 
   get xpProgress(): number { return clamp(this.xp / this.xpToNext, 0, 1); }
 

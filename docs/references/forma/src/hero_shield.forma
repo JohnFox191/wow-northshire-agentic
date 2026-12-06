@@ -1,0 +1,69 @@
+# FORMASPEC — hero_shield : Stormwind heater shield (the single most important silhouette object)
+# Idea: a proper Stormwind HEATER shield, not a licence plate. Four silhouette/shading events:
+#   (1) a convex dished face so the plate catches three shading planes instead of one,
+#   (2) a raised steel outer edge + a raised gold border band 5 cm wide inside it,
+#   (3) a raised gold heraldic device on the blue field — a diamond + two shoulder chevrons,
+#   (4) a gold boss humped out of the CENTRE BACK plus six steel rivets around the rim.
+# Datum: origin = the shield's CENTRE BACK (the strap / arm-pass-through point). The decorated
+#   face stands OUTWARD toward forma -Y (game +Z = the character's front), the boss and straps
+#   toward forma +Y. Width along forma X, height along forma Z. Forma Z-up -> glb Y-up:
+#   glTF_x=forma_x, glTF_y=forma_z, glTF_z=-forma_y.
+# Dims: 0.66 wide (x -0.33..+0.33), 0.78 tall (z -0.39..+0.39), depth y = +0.060 boss .. -0.100 face.
+BLUE = (0.141, 0.251, 0.498)       # PAL.deepBlue (the shield field reads better dark+rich)
+BLUE_HI = (0.165, 0.373, 0.800)    # PAL.stormwindBlue
+GOLD = (0.788, 0.631, 0.235)       # PAL.gold
+GOLDHI = (0.941, 0.784, 0.376)     # PAL.goldHi
+STEEL = (0.557, 0.584, 0.624)      # PAL.steel
+STEEL_L = (0.737, 0.761, 0.784)    # PAL.steelLight
+
+# heater outline, parametric: wide rounded top, sides that pull in to a rounded point below the
+# centre. 12 points, CCW, scaled about the centre by k. y = height axis (becomes glTF Z height).
+n = 12
+def pos(u) = (u + abs(u)) / 2
+def clip1(t) = pos(t) - pos(pos(t) - 1)
+def ring(k) = [( (0.330 * cos(2 * pi * i / n)) * (1 - 0.42 * clip1(-sin(2 * pi * i / n))) * k,
+                (0.390 * sin(2 * pi * i / n)) * k ) for i in range(n)]
+
+# dished face: back plane z=-0.030, convex crown reaching z=+0.094 (=> glTF y -0.094).
+# dz lifts only the FRONT sections, so a band built with dz>0 stands proud of the field but its
+# skirt stays buried 0.02+ inside the field plate (no kissing faces, no z-fighting).
+def dish(k0, dz) = loft([( -0.030, ring(1.000 * k0)), ( 0.010 + dz, ring(0.985 * k0)),
+                         (  0.045 + dz, ring(0.950 * k0)), ( 0.068 + dz, ring(0.870 * k0)),
+                         (  0.085 + dz, ring(0.620 * k0)), ( 0.094 + dz, ring(0.260 * k0))], segs = 12)
+# mushroom cutter: a near-prism of the kc outline running from far behind the plate to a flat top
+# at z=+0.120 (above every band crown, so the cut goes cleanly through the full thickness and
+# leaves a vertical inner wall at exactly scale kc), then it tapers away to nothing above that.
+def mush(kc) = loft([(-0.220, ring(1.000 * kc)), (-0.040, ring(1.000 * kc)), (0.030, ring(0.995 * kc)),
+                     ( 0.120, ring(0.980 * kc)), (0.165, ring(0.500 * kc)), (0.210, ring(0.150 * kc))], segs = 12)
+
+# ---------------------------------------------------------------- deep stormwind-blue field plate
+hero_shield_field = dish(1.0, 0.0) | rot(90, 0, 0)
+  | mat("shield_field", color = BLUE, metallic = 0.15, roughness = 0.72)
+
+# ---------------------------------------------------------------- raised steel edge + gold border band
+hero_shield_rim_steel = dish(1.000, 0.013) | cut(mush(0.958)) | rot(90, 0, 0)
+  | mat("shield_rim_steel", color = STEEL, metallic = 0.85, roughness = 0.34)
+hero_shield_rim_gold = dish(0.958, 0.009) | cut(mush(0.833)) | rot(90, 0, 0)
+  | mat("shield_rim_gold", color = GOLD, metallic = 0.8, roughness = 0.32)
+
+# ---------------------------------------------------------------- heraldic device, raised gold relief
+# diamond at the centre of the field + a shoulder chevron above and below it (rot about Y puts the
+# box's face in the shield plane and 45 deg turns the square into a diamond / a Lambda).
+hero_shield_device = box(0.150, 0.048, 0.150, at = (0, -0.080, 0.010), rot = (0, 45, 0))
+  | add(box(0.110, 0.044, 0.048, at = (-0.048, -0.074, 0.196), rot = (0, -45, 0)))
+  | add(box(0.110, 0.044, 0.048, at = (0.048, -0.074, 0.196), rot = (0, 45, 0)))
+  | add(box(0.110, 0.044, 0.048, at = (-0.048, -0.074, -0.150), rot = (0, -45, 0)))
+  | add(box(0.110, 0.044, 0.048, at = (0.048, -0.074, -0.150), rot = (0, 45, 0)))
+  | mat("shield_device_gold", color = GOLDHI, metallic = 0.75, roughness = 0.36)
+
+# ---------------------------------------------------------------- centre-back boss (gold, humped out)
+hero_shield_boss = revolve([(0.0, 0.060), (0.034, 0.056), (0.058, 0.045), (0.072, 0.028),
+                            (0.078, 0.008), (0.070, -0.010), (0.0, -0.014)], segs = 8)
+  | rot(-90, 0, 0)
+  | mat("shield_boss_gold", color = GOLD, metallic = 0.8, roughness = 0.3)
+
+# ---------------------------------------------------------------- 6 rivet bosses around the rim band
+hero_shield_rivets = box(0.030, 0.030, 0.030, at = [(0.257, -0.062, 0.176), (0.0, -0.062, 0.351),
+                                                    (-0.257, -0.062, 0.176), (-0.203, -0.062, -0.176),
+                                                    ( 0.0, -0.062, -0.351), (0.203, -0.062, -0.176)])
+  | mat("shield_rivets_steel", color = STEEL_L, metallic = 0.9, roughness = 0.3)

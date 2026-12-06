@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Game, MobHandle, MobKind, SpawnDef, System } from '../state/types';
 import { MOB_STATS, SPAWNS, type MobStats } from '../data/spawns';
 import { buildKobold, type KoboldRig } from './builders/Kobold';
+import { equipHuman, equipKobold, gearForMob } from './CharacterGear';
 import { buildWolf } from './builders/Wolf';
 import { buildHuman } from './builders/Human';
 import { animateRig, type Rig } from './builders/geo';
@@ -60,6 +61,12 @@ export class EnemySystem implements System {
   constructor(game: Game) { this.game = game; }
 
   mobs: Mob[] = [];
+  /**
+   * HOOK-SNAP (approved): how many spawns this system had to slide onto legal ground at placement. Counted
+   * inside walkableNear() from the world's own predicate, so the number IS the truth the guard acted on
+   * rather than a second estimate kept somewhere else. Surfaced on the debug snapshot for every QA sweep.
+   */
+  spawnNudged = 0;
   private scene = new THREE.Group();
   private nextId = 1;
   /** up to 3 kobold candle lights (plan §1 light budget) */
@@ -89,6 +96,47 @@ export class EnemySystem implements System {
     return this.game.world ? this.game.world.heightAt(x, z) : 0;
   }
 
+  /**
+   * The nearest point the world's OWN predicate accepts, or the original point when it is already fine.
+   *
+   * Why this exists: the spawn lattice below derives (hx, hz) from a centre + radius + index maths and never
+   * asks the world whether the answer is standing ground. Measured on f658ba7 through the shipped seam
+   * (`window.__game.world.isWalkable`, the same call PlayerAvatar.ts:208-209 uses to move the player):
+   *   defias_thug_36        80.3,44.4   0 of 24 ring probes at 1.5 m walkable, outdoors
+   *                         -> the player cannot stand within melee range, so the mob cannot be killed
+   *   kobold_laborer_26     9.8,-130.2  frozen inside the mine, 34/34 samples unwalkable 700 ms apart
+   * and `stepTowards` is gated on isWalkable (Enemy.ts:295-302), so a mob placed in a solid cell can never
+   * leave it: it idles and wanders in place forever. With the parapet / garden-wall / gate-post bands just
+   * gone solid in isWalkable (World.ts:368-382), a lattice that used to be legal can now be inside a wall,
+   * which is exactly what happened to NPC trainee1 in the same merge.
+   *
+   * The search is constrained to the SAME VOLUME as the original point, because the first version of this
+   * guard exempted interiors wholesale on the theory that mine floors are not in the nav grid by design.
+   * indoors_census.cjs refuted that in the same sitting: 75 of 88 sampled indoor points in the mine ARE
+   * walkable, and 9 probes within 2 m of the rock-embedded labourer are walkable AND indoors - so "indoors"
+   * is not an excuse for an unwalkable point, and the exemption would have protected the very mob the guard
+   * exists to free. Same-volume instead: a mine mob slides onto the mine floor beside it, an outdoor mob
+   * stays outdoors, and nothing is ever teleported out of a building through a wall.
+   */
+  private walkableNear(x: number, z: number): { x: number; z: number } {
+    const w = this.game.world;
+    if (!w || w.isWalkable(x, z)) return { x, z };
+    const indoors = w.isIndoors(x, z);
+    for (let r = 0.5; r <= 6; r += 0.5) {
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2 + r * 0.7;      // spiral, so rings do not share angles
+        const nx = x + Math.cos(a) * r, nz = z + Math.sin(a) * r;
+        // inRiver too: isWalkable answers true for a bridge deck, and a mob slid onto the deck
+        // or into the shallows would be stuck in exactly the way this guard exists to prevent
+        if (w.isWalkable(nx, nz) && !w.inRiver(nx, nz) && w.isIndoors(nx, nz) === indoors) {
+          this.spawnNudged++;
+          return { x: nx, z: nz };
+        }
+      }
+    }
+    return { x, z };   // give up rather than move a mob 6+ m away from its designed camp
+  }
+
   private spawnMob(def: SpawnDef, index: number): void {
     const stats = MOB_STATS[def.kind];
     const rig = this.buildModel(def.kind);
@@ -97,7 +145,10 @@ export class EnemySystem implements System {
     const hx = def.center.x + Math.cos(a) * spread * (0.5 + ((index * 37) % 11) / 18);
     const hz = def.center.z + Math.sin(a) * spread * (0.5 + ((index * 53) % 9) / 16);
 
-    rig.root.position.set(hx, this.ground(hx, hz), hz);
+    // One validated point fixes all three, because pos, home and wander are all clones of this transform
+    // (lines 108-117) - and respawn walks a mob back to `home`, so the guard covers respawns for free.
+    const spot = this.walkableNear(hx, hz);
+    rig.root.position.set(spot.x, this.ground(spot.x, spot.z), spot.z);
     rig.root.rotation.y = Math.random() * Math.PI * 2;
     const id = `${def.kind}_${this.nextId++}`;
     this.scene.add(rig.root);
@@ -123,22 +174,31 @@ export class EnemySystem implements System {
   }
 
   private buildModel(kind: MobKind): Rig {
+    // The bestiary's Forma gear (QA round 3 #4): every kobold gets the candle-helmet that is its
+    // silhouette cue, every Defias gets the blood-red bandana + hood. Both are additive swaps that
+    // leave the procedural body on if the asset is absent.
+    const gear = (rig: Rig): Rig => { equipHuman(rig, gearForMob(kind)); return rig; };
+    const kobold = (v: 'vermin' | 'worker' | 'laborer'): Rig => {
+      const rig = buildKobold(v) as KoboldRig;
+      equipKobold(rig);
+      return rig;
+    };
     switch (kind) {
-      case 'kobold_vermin': return buildKobold('vermin');
-      case 'kobold_worker': return buildKobold('worker');
-      case 'kobold_laborer': return buildKobold('laborer');
+      case 'kobold_vermin': return kobold('vermin');
+      case 'kobold_worker': return kobold('worker');
+      case 'kobold_laborer': return kobold('laborer');
       case 'timber_wolf': return buildWolf('timber');
       case 'young_wolf': return buildWolf('young');
       case 'defias_thug':
-        return buildHuman({
+        return gear(buildHuman({
           skin: 0xd9a066, hair: 0x5a3a22, shirt: 0x556b4a, pants: 0x4a4a33, boots: 0x5a340b,
-          bandana: 0xa83232, weapon: 'sword', belt: 0x2f2418, apron: 0x6b4a2a,
-        });
+          weapon: 'sword', belt: 0x2f2418, apron: 0x6b4a2a, // bandana lives on the Forma hood (P1-2)
+        }));
       case 'garrick_padfoot':
-        return buildHuman({
+        return gear(buildHuman({
           skin: 0xe8bc8a, hair: 0xc2a15a, shirt: 0x9c2f2f, pants: 0x8c3a3a, boots: 0x4a2f2f,
-          bandana: 0xc03434, weapon: 'dagger', scale: 1.07, belt: 0x3a3a44, mail: false,
-        });
+          weapon: 'dagger', scale: 1.07, belt: 0x3a3a44, mail: false, // bandana lives on the Forma hood (P1-2)
+        }));
     }
   }
 
@@ -494,7 +554,11 @@ export class EnemySystem implements System {
         if (!m) { light.visible = false; light.intensity = 0; continue; }
         const candle = (m.rig as KoboldRig).candle;
         candle.add(light);
-        light.position.set(0, 1.12, 0.11);
+        // the Forma candle-crown moves the flame (it stands 0.32 m above the crown it fits over);
+        // the asset stamps flameAnchor when it lands, and the procedural cap keeps the old height.
+        const anchor = candle.userData.flameAnchor as [number, number, number] | undefined;
+        if (anchor) light.position.set(anchor[0], anchor[1], anchor[2]);
+        else light.position.set(0, 1.12, 0.11);
         light.visible = true;
         m.candleLight = light;
       }
@@ -508,7 +572,7 @@ export class EnemySystem implements System {
     for (const m of this.mobs) {
       const candle = (m.rig as KoboldRig).candle;
       if (!candle || !m.alive) continue;
-      const flame = candle.children[0] as THREE.Mesh | undefined;
+      const flame = candle.getObjectByName('flame') as THREE.Mesh | undefined;
       if (flame) {
         const s = 1 + Math.sin(this.clock * 9 + m.phase) * 0.16 + Math.random() * 0.06;
         flame.scale.setScalar(s);

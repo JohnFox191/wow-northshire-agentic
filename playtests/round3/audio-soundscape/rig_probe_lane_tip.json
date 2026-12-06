@@ -1,0 +1,91 @@
+{
+  "label": "lane_tip",
+  "at": "2026-12-06T00:00:41.422Z",
+  "url": "http://127.0.0.1:4950/?nosave=1&audio=1",
+  "servedBundle": "assets/index-BkZf0LJg.js",
+  "expectedBundle": "assets/index-BkZf0LJg.js",
+  "bundleMatch": true,
+  "panelOpen": true,
+  "maxRms": 0.0585,
+  "rmsSamples": [
+    0.0253,
+    0.0253,
+    0.0585,
+    0.0585,
+    0.0585,
+    0.0585,
+    0.0585,
+    0.0573,
+    0.0573,
+    0.0573,
+    0.0573,
+    0.0573,
+    0.0537,
+    0.0537,
+    0.0537,
+    0.0537,
+    0.0537,
+    0.0537,
+    0.0537,
+    0.027,
+    0.027,
+    0.027,
+    0.027,
+    0.0122
+  ],
+  "lane": {
+    "attached": true,
+    "modules": [
+      "sfx-combat",
+      "sfx-ui",
+      "footsteps",
+      "ambient",
+      "music"
+    ],
+    "moduleErrors": {},
+    "cues": {
+      "mx_lute_phrase": 3,
+      "mx_motif_answer": 2,
+      "ux_ui_hover": 1,
+      "ux_ui_click": 1,
+      "mx_pad_swell": 1,
+      "mx_harp_gliss": 1,
+      "fx_step_grass": 1,
+      "ax_bird_trill": 1
+    },
+    "levels": {
+      "master": 0.85,
+      "music": 0.7,
+      "ambient": 0.6,
+      "sfx": 1
+    },
+    "muted": false,
+    "ctx": "running",
+    "rms": 0.0122,
+    "forced": true
+  },
+  "bank": {
+    "enabled": true,
+    "muted": false,
+    "ctx": "running",
+    "bars": 5,
+    "music": 0.385,
+    "beds": true,
+    "headless": false,
+    "reverb": true,
+    "ring": true,
+    "pending": 0,
+    "gains": {
+      "master": 0.765,
+      "music": 0.385,
+      "amb": 0.18,
+      "sfx": 0.9
+    },
+    "lastCue": "error",
+    "cues": {
+      "boot": 1,
+      "error": 1
+    }
+  },
+  "consoleErrors": []
+}
