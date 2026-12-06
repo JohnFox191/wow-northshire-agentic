@@ -82,6 +82,13 @@ fixes stay with owners.
     grace (a live parallel sandbox is not a leak), never crashes when the sandbox is
     already absent (closes the row as `absent-ledger-closed` instead), and every path is
     returned, never swallowed.
+13. **An instrument must assert its EFFECT, not its authorship.** `verify.faststart =
+    /faststart/.test(enc.cmd)` proved a flag was typed; reading moov-before-mdat out of
+    `ffprobe -v trace` proves it worked — and the records worker tested both directions on
+    synthetic clips (plain libx264 → `mdat`, flagged → `moov`). Fleet-wide corollary: a
+    verify field that greps my own command line, or a pass condition that checks a flag
+    exists rather than its effect landed, is decoration, not measurement. Same family as
+    rules 9-10: if the claim cannot be false, it cannot be quoted.
 
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
