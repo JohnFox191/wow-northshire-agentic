@@ -46,8 +46,11 @@ measures anything (bundle named from the served HTML + sha256 against its own `d
 | `fps_ab5/crossing_{A_pre_gate,B_gated}.json` | the gate's one-time recompile hitch while actually walking | `54f8c2e` / `1858597` | 42.3 / 36.8 | measured |
 | `e_probe_merged_tip.json` / `e_probe_delayed.json` | the shipped smoke's E-check FAIL is the hero dying, not the loot path | `1858597` | 25–33 | measured |
 | `empty_loot_{before,after}.json` | the full answer table for pressing E at a corpse | `1858597` / `d0ce5c4` | — | **PENDING** (queued) |
-| `fps_ab6/census_{before,after}.json` | the candle gate: visible lights + camp churn flips/s | `1858597` / `e638cd8` | — | **PENDING** (queued) |
-| `candle_percept/{manifest,rmse}_{before,after}.json` | whether 46 m is the perceptibility number or is wrong | `1858597` / `e638cd8` | — | **PENDING** (queued) |
+| `fps_ab6/census_before.json` | what the ungated build compiles at the scored pose: 4 visible point lights at the Abbey (0 lanterns, 3 candles, 1 gold phantom), 8 at the yard; Abbey median 83.3 ms twice; churn 0 flips / 3 swaps in 8 s | `1858597` | 31–36 | measured |
+| `fps_ab6/census_after.json` | the same census with the candle gate installed | `e638cd8` | — | **PENDING** (queued) |
+| `fps_ab6/churn_{before,after}.json` | the strobe test at 18 / 44 / 60 m | `1858597` / `e638cd8` | — | **PENDING** (queued) |
+| `candle_percept/{manifest,rmse}_before.json` | a curve whose x-axis drifted — **discarded**, kept and printed in §9 | `1858597` | 29–37 | measured, disbelieved |
+| `candle_percept/{manifest,rmse}_{before,after}_v2.json` | the converged curve that decides the radius | `1858597` / `e638cd8` | — | **PENDING** (queued) |
 | `corpse_clicks_main_merged.json` | the trio/brackets prophecy on merged bytes | `faf182a` | — | **PENDING** (queued) |
 | `fps_ab3/` | — | — | — | **DEAD**, all six rows, see §6 |
 | `fps_ab/` | an earlier two-arm frame pair | `58cec99`-era | 82–101 | **DATED**, see §6 |
@@ -219,7 +222,8 @@ Things in this folder that do not mean what a reader might assume. Naming them i
 
 ## 7. Bugs found by running the instrument, not by reading it
 
-Five in one night, which is the argument for the instruments existing.
+Seven in one night, which is the argument for the instruments existing — and every one of them was invisible
+to reading, including two in files I had already read twice.
 
 1. `r3quest_gate.cjs` — `let results_loadAtStart` declared below its first use: a temporal-dead-zone
    crash on the tool's first real run.
@@ -231,6 +235,12 @@ Five in one night, which is the argument for the instruments existing.
    a silent drop (§3). Also: its summary line once reported a phase under the wrong label.
 5. `r3empty_loot.cjs` and `r3e_probe.cjs` — an argv parser that turned a bare `--flag` into `true` and
    then handed that boolean to `path.resolve`.
+6. `r3candle_percept.cjs` — the drifting x-axis and the clipped crop above (§9), and its log line
+   printing `actual undefined m` because it read `proj.actualM` while the field is `actualD` (the JSON
+   rows were right; the decoration was wrong).
+7. `r3light_census.cjs` — the churn row's log line printed `load=undefined` while the JSON row carried
+   the loadavg: same shape, `churn.loadAtRow` instead of the pushed row's field. Both of these are the
+   same lesson twice: a log line is not an artifact, and only the JSON can be trusted to be quoted.
 
 And one in the game, found by reading my own guard for the third time rather than by running anything:
 `openLoot`'s `if (m.looted || (copper <= 0 && drops.length === 0))` collapses "you already looted
@@ -270,15 +280,46 @@ load-26 host, which is this renderer's baseline and not this lane's delta.
   compiling three flames for kobolds 90 m away and off camera. Gate: a holder past 46 m (CampGlow's
   own number) gets no compiled light. Distance, not a frustum test, deliberately: the block runs every
   500 ms and a frustum test would flip a light every time a player orbits with a kobold near the frame
-  edge — a gate that ships a strobe to save milliseconds is the failure mode being avoided. Churn is
-  measured (visible-state flips and holder swaps per second over 8 s in a camp, holder identity read
-  off the object each light is parented to, so a swap counts even when the count stands still) and the
-  radius is measured (perceptibility RMSE at 8/20/30/40/46/60 m with the light held on/off per frame).
-  **If the curve says a candle still reads at 60 m, the radius moves or the claim narrows — a borrowed
-  number is not defended.** Pre-approved fallbacks if the churn strobes: one-frame hysteresis, or one
-  light per camp. Strobing is not shippable. Rows: PENDING.
-* **`LevelUpFx.ts:141`** gold light at intensity 0, permanently registered visible: found by this
-  lane's census, routed by the Director to the vfx owner. Not touched here.
+  edge — a gate that ships a strobe to save milliseconds is the failure mode being avoided.
+
+  **What is measured so far** (`fps_ab6/census_before.json`, the ungated artifact `1858597`, 0.279 Mpix
+  every row): the Abbey compiles **4 visible point lights — 0 mine lanterns, 3 kobold candles, 1 gold
+  phantom** — so the lantern gate holds and the candles are the remaining cost at the scored pose; the
+  mine yard and the chamber compile 8. The Abbey's median was **83.3 ms on the first pass and 83.3 ms
+  on the return pass**, a pose repeatable to the millisecond, which is what makes it usable as a
+  reference for the gated arm. Churn at the mine mouth over 8 s of 100 ms samples: visible 3–3, **0
+  visible-state flips**, 3 holder swaps, 0.37 changes/s.
+* **A perceptibility curve that produced the answer I wanted, and why it is discarded.**
+  `candle_percept/manifest_before.json` + `rmse_before.json` are kept and disbelieved:
+
+  | row label | distance actually photographed | RMSE / 255 |
+  |---|---|---|
+  | 8 m | 3.49 m | 22.3 |
+  | 20 m | 13.78 m | 25.9 |
+  | 30 m | 30.0 m | 23.0 |
+  | 40 m | 40.0 m | 46.3 |
+  | **46 m** | **28.93 m, crop clamped to `y=0`** | **0.60** |
+
+  Kobolds walk at 1.6 m/s and the tool picked the least crowded holder — the one most likely to be
+  wandering — then photographed whatever distance had become true. Read as a curve these numbers say
+  "imperceptible at 46 m", which happens to be the number I had already borrowed from CampGlow, and the
+  row that says it is a 260 px window pinned to the top of the frame with the flame **outside it**: a
+  crop of sky, where on and off cannot differ. An instrument that returns your prior is not evidence,
+  so it was rewritten to converge on the intended distance or refuse with the drift named, to keep one
+  subject down the ladder, to require a crop that contains the flame with margin, and to re-measure the
+  distance before each individual shutter. The re-run on both arms
+  (`candle_percept/manifest_{before,after}_v2.json` + `rmse_*_v2.json`) is PENDING, and the number that
+  ships is whatever that curve says — including moving 46 m out or narrowing the claim if a candle still
+  reads beyond it.
+* **The strobe test the radius actually needs** is `tools/r3candle_churn.cjs`: 18 m (light must stay
+  ON), ceiling − 2 m (the boundary, where a wander crosses the line), ceiling + 14 m (must stay OFF),
+  each sampled every 100 ms for 8 s, counting visible flips *and* holder swaps. PENDING
+  (`fps_ab6/churn_{before,after}.json`). Verdict rule fixed in advance: more than one state change per
+  second at the boundary is a strobe, and a strobe is not shippable at any fps — the radius moves or a
+  hysteresis goes in, pre-approved as one-frame hysteresis or one light per camp.
+* **`LevelUpFx.ts:141`** gold light at intensity 0, permanently registered visible (the census counts it
+  as `otherPointColours: [16765184]` at every pose on both arms): found by this lane's census, routed by
+  the Director to the vfx owner. Not touched here.
 * **Bounty-chain smoke row after the shack swap** moves `OBJECTIVE_POINTS.garrick` on main: owed by
   this lane, one row, after merge.
 
