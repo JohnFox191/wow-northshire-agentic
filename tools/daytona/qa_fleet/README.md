@@ -153,6 +153,20 @@ fixes stay with owners.
     `=======` lines in tracked markdown (the pattern's one false-positive
     hazard, pre-cleared rather than discovered).
 
+18. **A settle test must watch camYaw, or it is not a settle test** (ccaf owner,
+    2026-12-06, `8252693`): "player XZ stable + camera height stable" said
+    settled while the camera was still swinging 0.4-0.5 s — and a probe that
+    measures during that window prints TWO TRUE NUMBERS AT TWO CAMERA STATES
+    and one false conclusion (their x=56-vs-head-on-screen "gap" was the
+    instrument, not the game: the clamp is a pure per-frame projection, and
+    reads taken inside one synchronous turn show the number riding the head
+    with an 11-24 px glyph-jitter residual). Every settle-before-measure beat
+    in this fleet — centre-mode pixel read-backs, pose pairs, anchor arms —
+    must include yaw stability in its settle condition, or stamp the
+    measurement as within-turn. The general form: a settle test's predicate
+    must cover every degree of freedom the measurement reads; XZ + height
+    covers position, and yaw is the third axis the projector eats.
+
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
 | File | Owner | Purpose |
