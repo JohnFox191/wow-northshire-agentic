@@ -310,81 +310,89 @@ function pixelStats(im, file) {
     step(`bandage_heal_${tag}`, res.healed > 0 && res.charges_after === res.charges_before - 1, res);
     return res;
   }
+  /**
+   * Rend's evidence is a damage-per-second reading, and three earlier drafts of this function were
+   * wrong in three different measurable ways, all recorded in their own traces:
+   *   · standing there swinging measured the weapon, not the bleed (a targeted hero auto-attacks);
+   *   · stepping 21 m away put the kobold back into `wander`, where the bleed stops ticking
+   *     (trace: 65, 65, 65 … with a cast Rend on it);
+   *   · clicking a kobold that had wandered 14 m off in the woods never targeted anything at all,
+   *     so the cast had no subject (trace: `targeted:false`, every sample `wander`).
+   * What works: switch Auto-Attack off with the action-bar toggle BEFORE a target exists, take a
+   * target that is physically next to the hero (and re-take it if the mob wanders away), keep the
+   * one the engine actually selected, and sample that entity's own hp.
+   */
   async function measureRendTick(tag) {
-    // Rend's evidence is a Damage-over-Time PER SECOND reading, so the only honest way to take it
-    // is with nothing else damaging the target: pick akobold, apply Rend with a real keypress, then
-    // walk out of melee range (a teleport 20 m away) and read the mob's own hp record once a
-    // simulated second. Standing next to it would only measure my own auto-attack.
     await teleport(2, -48);                                  // the kobold woods north of the Abbey
-    await frames(24, 60000);
-    let mob = null;
-    for (let i = 0; i < 6; i++) {
-      const mobs = await dbg('mobs');
-      const alive = (Array.isArray(mobs) ? mobs : []).filter((m) => m.alive && m.kind === 'kobold_vermin' && m.hp >= 55 && m.state !== 'flee');
-      alive.sort((a, b) => a.dist - b.dist);
-      if (alive.length) { mob = alive[0]; break; }
-      await simWait(6);                                       // corpse-time + respawn is ~27 simulated seconds
-    }
-    if (!mob) { const r = { ok: false, why: 'no healthy alive kobold_vermin' }; step(`rend_tick_${tag}`, false, r); return r; }
-    await teleport(mob.x + 1.8, mob.z + 1.8);
-    await frames(24, 60000);
-    // Auto-Attack is the sixth button on the bar (src/combat/Combat.ts:38, toggle at :647). It is
-    // switched off with a REAL keypress BEFORE the target is even selected, because a targeted hero
-    // swings away automatically: two earlier readings of mine measured my own weapon and had the
-    // 65-health kobold at 9-10 health before the first sample, which is not a bleed measurement at
-    // all. The toggle is parity-sensitive, so the state found here is the state restored at the end.
+    await frames(20, 60000);
     const autoAttackBefore = (((await st()) || {}).combat || {}).autoAttack;
     if (autoAttackBefore !== false) { await page.keyboard.press('Digit6'); await frames(10, 30000); }
-    const autoAttack = (((await st()) || {}).combat || {}).autoAttack;
-    const sp = await dbg('enemyScreenPos', mob.id);
-    if (!sp || sp.__missing || !sp.inFront) { const r = { ok: false, why: 'mob not on screen', sp }; step(`rend_tick_${tag}`, false, r); return r; }
-    await page.mouse.click(Math.round(sp.x), Math.round(sp.y));      // REAL target click
-    await frames(12, 30000);
-    let sBefore = await st();
-    if (!sBefore.target || sBefore.target.id !== mob.id) {
-      await page.keyboard.press('Tab');                        // the same Tab-target the player uses
+    const autoAttack = (((await st()) || {}).combat || {}).autoAttack;   // src/combat/Combat.ts:647
+
+    const liveMob = async (id) => {
+      const mobs = await dbg('mobs');
+      const m = (Array.isArray(mobs) ? mobs : []).find((x) => x.id === id);
+      return m && m.alive ? m : null;
+    };
+    let subject = null, attempts = [], intended = null;
+    for (let a = 0; a < 5 && !subject; a++) {
+      const mobs = await dbg('mobs');
+      const mine = (Array.isArray(mobs) ? mobs : []).filter((m) => m.alive && m.kind === 'kobold_vermin' && m.hp >= 55);
+      mine.sort((x, y) => x.dist - y.dist);
+      if (!mine.length) { attempts.push({ a, why: 'no healthy alive kobold_vermin' }); await simWait(5); continue; }
+      const mob = mine[0];
+      intended = mob.id;
+      await teleport(mob.x + 1.5, mob.z + 1.5);
       await frames(10, 30000);
-      sBefore = await st();
+      const now = await liveMob(mob.id);                     // kobolds wander; it may already be gone
+      if (!now || now.dist > 4) { attempts.push({ a, why: 'target wandered off', dist: now ? now.dist : null }); continue; }
+      const sp = await dbg('enemyScreenPos', mob.id);
+      if (!sp || sp.__missing || !sp.inFront) { attempts.push({ a, why: 'not on screen', sp }); continue; }
+      await page.mouse.click(Math.round(sp.x), Math.round(sp.y));    // REAL target click
+      await frames(10, 30000);
+      let s1 = await st();
+      if (!s1.target || s1.target.id !== mob.id) {
+        await page.keyboard.press('Tab');                     // the same Tab-target the player uses
+        await frames(8, 30000);
+        s1 = await st();
+      }
+      const t = s1.target;
+      if (t && t.kind !== 'npc') {
+        const tm = await liveMob(t.id);
+        if (tm && tm.dist <= 6) subject = { id: t.id, intended, dist: tm.dist, via: t.id === mob.id ? 'click' : 'tab' };
+        else attempts.push({ a, why: 'target exists but is not beside the hero', id: t.id, dist: tm ? tm.dist : null });
+      } else attempts.push({ a, why: 'nothing targeted' });
     }
-    const targeted = !!sBefore.target && sBefore.target.id === mob.id;
+    if (!subject) {
+      const r = { ok: false, why: 'never got a kobold target within reach', attempts, auto_attack_off: autoAttack === false };
+      step(`rend_tick_${tag}`, false, r);
+      if (autoAttack === false && autoAttackBefore !== false) { await page.keyboard.press('Digit6'); await frames(8, 30000); }
+      return r;
+    }
+
     await gm('damagePlayer', 30);                            // Classic rage: +5 per 10% health lost
     await frames(8, 30000);
     const rage = ((await st()) || {}).player.rage;
     await page.keyboard.press('Digit4');                     // REAL Rend keypress
     await frames(12, 30000);
-    // Out of melee range, but NOT out of the fight: 20 m away the kobold leashes and runs home,
-    // and the reading is a corpse. So the hero kites — teleport out whenever the mob closes to 7 m,
-    // step back in whenever it drifts past 11 m — which keeps my swing out of range (auto-attack is
-    // melee-only) while the bleed keeps paying. Every sample carries the mob's own state, so the
-    // trace says what was happening rather than leaving it to be inferred.
-    // There is deliberately NO "step out of melee" here any more. Two attempts at distance both
-    // destroyed the thing being measured: re-centring on the target every sample turned the reading
-    // into a chase across 30 m of woods, and standing 21 m away left the kobold in `wander`, where
-    // the bleed simply stops (measured trace: 65, 65, 65 … with a cast Rend on it). The hero's own
-    // weapon is already off via the action-bar toggle, so nothing needs to be out of range — the
-    // fight can stay a fight, and the only damage arriving is the DoT.
-    const sampleMob = async () => {
-      const mobs = await dbg('mobs');
-      const m = (Array.isArray(mobs) ? mobs : []).find((x) => x.id === mob.id);
-      return m ? { hp: m.alive ? Math.round(m.hp) : null, state: m.state, dist: m.dist } : null;
+    const hpNow = async () => {
+      const s = await st();
+      return s && s.target && s.target.id === subject.id ? Math.round(s.target.hp) : null;
     };
-    await frames(8, 30000);
-    await simWait(2.2);                                       // let the swing already in the air land
     const trace = [];
     for (let i = 0; i < 14; i++) {
-      const k = await sampleMob();
-      trace.push({ i, hp: k ? k.hp : null, state: k ? k.state : 'gone', dist: k ? k.dist : null });
-      if (!k || k.hp === null) break;
+      const s = await st();
+      trace.push({ i, hp: s.target && s.target.id === subject.id ? Math.round(s.target.hp) : null,
+        state: s.target && s.target.id === subject.id ? s.target.kind : 'untargeted',
+        dist: +(s.target ? Math.hypot(s.target.x - s.player.x, s.target.z - s.player.z) : 0).toFixed(1) });
+      if (!s.target || s.target.id !== subject.id) break;
       await simWait(0.5);
     }
     // put the swing back exactly as this measurement found it, for the rest of the drive
     if (autoAttack === false && autoAttackBefore !== false) { await page.keyboard.press('Digit6'); await frames(8, 30000); }
-    // damage attributed to the bleed only: strictly-decreasing consecutive samples, summed over
-    // each whole simulated second, and the mode of the nonzero per-second totals is the tick.
-    // What counts as the bleed: the hero's own weapon is off (Auto-Attack was toggled off with a
-    // real keypress and that is asserted below), so any drop at all is the DoT — but a drop bigger
-    // than any rank can explain is still discarded, because a stray swing or a kill blow would
-    // otherwise be reported as a tick.
+
+    // The hero's weapon is off, so any drop is the DoT — but a drop bigger than any rank can
+    // explain is still discarded, because a kill blow is not a tick.
     const drops = [];
     for (let i = 1; i < trace.length; i++) {
       const a = trace[i - 1], b = trace[i];
@@ -394,14 +402,14 @@ function pixelStats(im, file) {
     }
     const counts = {};
     for (const d of drops) counts[d] = (counts[d] || 0) + 1;
-    const mode = Object.keys(counts).sort((a, b) => (counts[b] - counts[a]) || (b - a))[0];
+    const mode = Object.keys(counts).sort((x, y) => (counts[y] - counts[x]) || (y - x))[0];
     const firstHp = trace.length ? trace[0].hp : null;
-    const res = { mob: mob.id, mob_hp_at_start: mob.hp, hp_at_first_sample: firstHp, targeted,
-      auto_attack_before: autoAttackBefore, auto_attack_off: autoAttack === false,
-      rage_before_cast: rage, mob_states_seen: Array.from(new Set(trace.map((t) => t.state))),
-      trace, damage_drops: drops, tick_mode: mode === undefined ? null : Number(mode), tick_counts: counts };
-    // the first sample must still be a healthy target, or the reading measured a dying animal
-    step(`rend_tick_${tag}`, targeted && autoAttack === false && firstHp != null && firstHp >= 45
+    const res = { mob: subject.id, intended, acquired_by: subject.via, acquired_at_dist: subject.dist,
+      attempts, mob_hp_at_start: (await liveMob(subject.id) || {}).hp, hp_at_first_sample: firstHp,
+      targeted: true, auto_attack_before: autoAttackBefore, auto_attack_off: autoAttack === false,
+      rage_before_cast: rage, trace, damage_drops: drops,
+      tick_mode: mode === undefined ? null : Number(mode), tick_counts: counts };
+    step(`rend_tick_${tag}`, autoAttack === false && firstHp != null && firstHp >= 45
       && res.tick_mode != null && drops.length >= 2, res);
     return res;
   }
