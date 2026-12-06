@@ -36,7 +36,7 @@ measures anything (bundle named from the served HTML + sha256 against its own `d
 |---|---|---|---|---|
 | `corpse_clicks_before_final.json` | **primary A/B, pre-fix arm**, on the guarded harness | `index-Dhqc5WkB.js` / `9c9f845` | 33.2 / 32.4 / 41.8 | measured |
 | `corpse_clicks_after_final.json` | **primary A/B, fixed arm**, same harness bytes (md5 `da2cd7d4…`) | `index-IdBvV_YL.js` / `1858597` | 39.7 / 36.1 / 39.3 | measured |
-| `corpse_clicks_after_v3.json` | the same poses with the press-frame cursor read + `hero-moved` refusal | `1858597` | — | **PENDING** (queued) |
+| `corpse_clicks_after_v3.json` | the same poses with the press-frame cursor read + `hero-moved` refusal: 47 presses, 28 opens, **1 silent overall, open phase 14/16 first-attempt = 87.5 %**, 0 empties, console 0; bar line left red on purpose | `1858597` | 22-30 | measured (§3.7) |
 | `corpse_clicks_before_fair.json` / `corpse_clicks_after.json` | the same pair one harness revision earlier — kept because two runs of the same artifact agreeing is the honest variance statement | `9c9f845` / `1858597` | 42.8→50.4 / 40.1→46.7 | measured, dated |
 | `corpse_clicks_before_main.json` | first pre-fix attempt, before the fair-setup rework | main | — | dated, superseded |
 | `archive_{before_fair,after}_54f8c2e.json` | the same sweeps one commit earlier | `54f8c2e` | — | dated, kept for the delta |
@@ -50,10 +50,14 @@ measures anything (bundle named from the served HTML + sha256 against its own `d
 | `empty_loot_{before,after}.json` | the full answer table for pressing E at a corpse | `1858597` / `d0ce5c4` | — | **PENDING** (queued) |
 | `corpse_clicks_main_merged.json` | the same harness on **merged main bytes** (`faf182a`, `index-Djvl0WZv.js`): 43 presses / 22 opens / 0 self-bandages / 2 silent, open phase 9/16, 56.3 % | `faf182a` (origin/main) | 30-34 | measured (§3.6) |
 | `empty_loot_before.json` / `empty_loot_after.json` | the E answer table on both artifacts — the case the fix exists for: in-reach zero-roll corpse answers with a **chat sentence** (merged) vs the visible **'Empty.' frame** (fix) | `1858597` / `d0ce5c4` | 25-26 | measured (§3.7) |
-| `empty_loot_{before,after}_v2.json` | the same table with the two corrected expectations | `1858597` / `d0ce5c4` | — | **PENDING** (queued) |
+| `empty_loot_pre_d0ce5c4_v2.json` | the pre-fix half of the zero-roll answer table on the corrected harness (6 cases: which window / frame / sentence a zero-copper corpse gives) | `d0ce5c4` | 22-29 | measured (§3.7) |
+| `empty_loot_before_v2_VOID_stale-dist.json` | my driver asked the CURRENT lane dist for the `1858597` arm after a rebuild had replaced it - the guard refused: `page build dad9262 != 1858597` | `dad9262` | 15-24 | fatal, kept (§7.16) |
+| `empty_loot_after_v3.json` | the current build's half of the same table | `ca2d6c3` | - | **PENDING** (running) |
 | `click_tap_lane.json` | the router tapped from inside: is the press clean, did it reach `handleClicks`, what did the handler's own pick return, what answered | `1858597` | 27-30 | measured (§3.8) |
 | `reach_probe_settled_lane.json` | the settle law firing: 4 of 12 rows refused as `camera-still-easing` rather than scored | `1858597` | 25-34 | measured (§3.8) |
-| `reach_probe_{before,after}.json` | which distance still resolves a corpse with the **click** seam, and which one speaks `You are too far away.` | `1858597` / `e638cd8` | — | **PENDING** (queued) |
+| `reach_probe_{before,after}.json` | **the reach seam, measured**: opens at 2.3/4.4/4.55 m on the first press, `You are too far away.` at 4.7 m, on both arms; `LOOT_REACH` is 4.6 | `1858597` / `e638cd8` | 21-31 | measured (§3.9) |
+| `reach_seam_tap_VOID_stale-dist.json` | the tap-ladder asked for `1858597` and got `dad9262` (my rebuild again) - zero rows, fatal string inside | `dad9262` | 17-29 | fatal, kept (§7.16) |
+| `reach_seam_tap.json` | the seam ladder with the ROUTER TAPPED: each row carries the game's own pick at the press instant, its clean-click verdict and proof the click reached `handleClicks` | `ca2d6c3` | - | **PENDING** (queued) |
 | `fps_ab6/candle_ab.json` | the paired candle A/B: 3 flames pinned ON vs OFF in one session at one pose, three pairs, equal pixels, equal draws | `1858597` | 30-38 | measured (§9 cost paragraph) |
 | `fps_ab6/census_before.json` | what the ungated build compiles at the scored pose: 4 visible point lights at the Abbey (0 lanterns, 3 candles, 1 gold phantom), 8 at the yard; Abbey median 83.3 ms twice; churn 0 flips / 3 swaps in 8 s | `1858597` | 31–36 | measured |
 | `fps_ab6/census_after.json` | the same census with the candle gate installed: Abbey 4 -> 1 visible point lights, draws 415 -> 414, yard and chamber unchanged at 8 | `e638cd8` | 24-27 | measured (S9) |
@@ -62,7 +66,11 @@ measures anything (bundle named from the served HTML + sha256 against its own `d
 | `candle_percept/{manifest,rmse}_before_v2.json` | the converged curve: x-axis honest (20.01/30/40/46/60 m), 8 m refused itself — and it REFUTES 46 m as a perceptibility number, RMSE 14.6 at "46 m" vs 3.6 at 30 m | `1858597` | 29-34 | measured, but no floor (§9) |
 | `candle_percept/{manifest,rmse}_after_v2.json` | the same curve on the gated arm | `e638cd8` | — | **PENDING** (running) |
 | `candle_percept/{manifest,rmse}_before_v3.json` | the curve WITHOUT a floor (the third shot was photographed then overwritten by the pair-key bug) - signal + changed-fraction, no ratio | `1858597` | 28-39 | measured, floor void (S7.12) |
-| `candle_percept/{manifest,rmse}_before_v4.json` | the curve WITH a floor: on / on-again / off per distance, so signal divides by flicker-plus-camera and the ceiling is chosen from the data | `1858597` | - | **PENDING** (running) |
+| `candle_percept/{manifest,rmse}_before_v4.json` | meant to be the curve WITH a floor; it has one refused row and no pairs because my own control-shot fix introduced a temporal-dead-zone crash | `1858597` | 28-31 | fatal, kept (§7.15) |
+| `candle_percept/{manifest,rmse}_floor.json` | the curve WITH a floor (on / on-again / off), on the 1858597 bytes rebuilt from the commit so the arm has bytes to photograph | `1858597` (rebuilt) | - | **PENDING** (queued) |
+| `dist_rebuild.json` | artifact identity for the current lane build: served sha256 == dist sha256, page build == HEAD | `ca2d6c3` | 18-23 | measured |
+| `fps_ab6/churn_{before,after}_v2.json` | the re-run that was supposed to rate the boundary: BOTH are fatal rows with zero poses (stale dist; `CEIL_FOR_ISO is not defined` inside a page.evaluate) | `dad9262` / `e638cd8` | 16-24 | fatal, kept (§7.14) |
+| `fps_ab6/churn_hyst.json` | the strobe check on the arm that has hold-off installed | `ca2d6c3` | - | **PENDING** (queued) |
 | `corpse_clicks_main_merged.json` | the trio/brackets prophecy on merged bytes | `faf182a` | — | **PENDING** (queued) |
 | `fps_ab3/` | — | — | — | **DEAD**, all six rows, see §6 |
 | `fps_ab/` | an earlier two-arm frame pair | `58cec99`-era | 82–101 | **DATED**, see §6 |
@@ -240,6 +248,49 @@ as silences. The same tool now also clears live mobs out of the ray (counted per
 full health because the first version lost rows to `You have died.` at 4.55 m, and refuses
 `subject-mismatch` when the pixel holds a different corpse than the row claims: the class that made a v2
 row look silent when the click had actually been answered correctly by a nearer body at 1.43 m.
+
+### 3.9 The seam, measured: where a corpse click stops opening and starts speaking
+
+`tools/r3reach_probe.cjs` kills a real mob, parks the hero at a chosen distance, waits until the corpse's
+projected pixel stops moving, aims, presses the left button with a real `page.mouse.click` at that pixel,
+and refuses the row if the body drifts more than 3 px while the button is coming down. First ladder that
+produced numbers, both arms, first press per row, no retries:
+
+| distance / cursor height over the body | `1858597` (lane tip) | `e638cd8` (candle arm) |
+|---|---|---|
+| 2.3 m · body / chest | **window** / **window** | **window** / **window** |
+| 4.4 m · body / chest | **window** / **window** | refused (`camera-still-easing`, 5 px) / **window** |
+| 4.55 m · body / chest | **window** / the pick landed on a nearer corpse at 3.35 m → **"The corpse of Kobold Vermin is empty."** | **window** / **window** |
+| 4.7 m · body | **"You are too far away."** | **"You are too far away."** |
+| 4.7 m · chest | SILENT | SILENT |
+| 5.5 m · body / chest | SILENT (pick hit a nearer corpse at 3.26 m) / SILENT | SILENT / SILENT |
+| 8 m · body / chest | SILENT / the pick returned a **live mob** at 9.45 m | SILENT / refused |
+| 14 / 20 / 26 m | refused or skipped: twelve presses had eaten the camp | skipped — *"no living mob of that kind to kill"* |
+
+**The seam is where the code says it is.** Opens through 4.55 m, the words at 4.7 m, on both artifacts, at
+the first press. `LOOT_REACH` is 4.6 m. That is the ticket's P0 closed as a measurement rather than as a
+claim: inside reach the window opens, just outside reach the hero speaks, and there is no silent band
+between them.
+
+**The residual silence is geometric, and the hypothesis has a name.** Every silent row is the 1.1 m
+cursor height at ≥ 4.7 m; every 0.45 m row at the same distances got an answer. The mechanism I am
+testing is that the **glimmer tell and the click use different tests**: the tell is driven by
+`corpseFocus`, a distance check with a 24 m see-radius, while the click is a ray against a 1.15 m volume.
+Above and beyond a prone kobold a few pixels of easing puts the ray outside that volume, the handler's own
+pick returns null, and the press takes the no-hit branch — clear your target, say nothing — which is what
+Classic does with a click on empty ground. If the tap confirms it, the honest P1 is not *corpse clicks are
+silent* but **the tell promises more than the ray delivers**, and the fix is a `corpseFocus` last resort
+on the no-hit branch or a narrower tell, not a wider radius bought at the cost of mis-clicks. If instead
+the handler's pick returns the corpse at ≥ 4.7 m with no sentence, that is a routing bug and it gets fixed
+in source, not in the README. `reach_seam_tap.json` carries the handler's own pick per row and decides it.
+
+Two secondary findings worth keeping. A left-click can reach the empty-corpse sentence: the 4.55 m chest
+row's pick fell on a nearer corpse at 3.35 m and the answer was *"The corpse of Kobold Vermin is empty."*
+— the zero-roll path proven reachable by click, not only by `E`, which is a second instrument agreeing
+with §3.7's E table. And the ladder now needs one more refusal it does not yet have: two rows where the
+pick resolved the *right corpse at the wrong distance* (3.35 m and 3.26 m for rows asking 4.55 m and
+5.5 m — the hero or the body moved after placement). Subject identity passed, so the guard did not fire;
+a `|pick.dist − want| > 0.5` refusal belongs there before the next ladder is quoted as a distance curve.
 
 ## 4. B — the quest gate, and the ladder
 
