@@ -1,0 +1,610 @@
+{
+  "arms": {
+    "G": "index-IdBvV_YL.js",
+    "P": "index-DDecfcJQ.js",
+    "M": "index-KSe5KmeO.js",
+    "A": "index-DYiXqbE8.js"
+  },
+  "per_arm": {
+    "G": {
+      "locked_full": {
+        "fps": 1.8,
+        "p50": 550.0,
+        "p95": 591.5,
+        "pct250": 98.5,
+        "mpix": 0.92,
+        "lights_total": 7.0,
+        "lights_mine": 0.0,
+        "lights_mine_rows": [
+          0,
+          0
+        ],
+        "census_tris_k": 209.0
+      },
+      "adaptive": {
+        "fps": 5.3,
+        "p50": 200.0,
+        "p95": 200.0,
+        "pct250": 0.2,
+        "mpix": 0.15,
+        "lights_total": 7.0,
+        "lights_mine": 0.0,
+        "lights_mine_rows": [
+          0,
+          0
+        ],
+        "census_tris_k": 175.3
+      },
+      "native_full": {
+        "fps": 1.8,
+        "p50": 583.0,
+        "p95": 600.0,
+        "pct250": 100.0,
+        "mpix": 0.92,
+        "lights_total": 7.0,
+        "lights_mine": 0.0,
+        "lights_mine_rows": [
+          0,
+          0
+        ],
+        "census_tris_k": 209.0
+      },
+      "loadavg_start_end_l1": [
+        13.49,
+        20.62
+      ],
+      "n_rows": 2
+    },
+    "P": {
+      "locked_full": {
+        "fps": 1.4,
+        "p50": 700.0,
+        "p95": 708.5,
+        "pct250": 98.1,
+        "mpix": 0.92,
+        "lights_total": 11.0,
+        "lights_mine": 4.0,
+        "lights_mine_rows": [
+          4,
+          4
+        ],
+        "census_tris_k": 209.0
+      },
+      "adaptive": {
+        "fps": 4.8,
+        "p50": 200.0,
+        "p95": 275.0,
+        "pct250": 8.0,
+        "mpix": 0.15,
+        "lights_total": 11.0,
+        "lights_mine": 4.0,
+        "lights_mine_rows": [
+          4,
+          4
+        ],
+        "census_tris_k": 175.3
+      },
+      "native_full": {
+        "fps": 1.4,
+        "p50": 691.5,
+        "p95": 708.5,
+        "pct250": 100.0,
+        "mpix": 0.92,
+        "lights_total": 11.0,
+        "lights_mine": 4.0,
+        "lights_mine_rows": [
+          4,
+          4
+        ],
+        "census_tris_k": 209.0
+      },
+      "loadavg_start_end_l1": [
+        17.37,
+        17.37
+      ],
+      "n_rows": 2
+    },
+    "M": {
+      "locked_full": {
+        "fps": 1.9,
+        "p50": 550.0,
+        "p95": 558.5,
+        "pct250": 100.0,
+        "mpix": 0.92,
+        "lights_total": 7.0,
+        "lights_mine": 0.0,
+        "lights_mine_rows": [
+          0,
+          0
+        ],
+        "census_tris_k": 253.0
+      },
+      "adaptive": {
+        "fps": 5.8,
+        "p50": 183.0,
+        "p95": 200.0,
+        "pct250": 0.2,
+        "mpix": 0.15,
+        "lights_total": 7.0,
+        "lights_mine": 0.0,
+        "lights_mine_rows": [
+          0,
+          0
+        ],
+        "census_tris_k": 205.9
+      },
+      "native_full": {
+        "fps": 1.9,
+        "p50": 500.0,
+        "p95": 583.0,
+        "pct250": 100.0,
+        "mpix": 0.92,
+        "lights_total": 7.0,
+        "lights_mine": 0.0,
+        "lights_mine_rows": [
+          0,
+          0
+        ],
+        "census_tris_k": 253.0
+      },
+      "loadavg_start_end_l1": [
+        12.27,
+        9.83
+      ],
+      "n_rows": 2
+    },
+    "A": {
+      "locked_full": {
+        "fps": 1.8,
+        "p50": 550.0,
+        "p95": 600.0,
+        "pct250": 100.0,
+        "mpix": 0.92,
+        "lights_total": 7.0,
+        "lights_mine": 0.0,
+        "lights_mine_rows": [
+          0,
+          0
+        ],
+        "census_tris_k": 207.3
+      },
+      "adaptive": {
+        "fps": 5.6,
+        "p50": 191.5,
+        "p95": 200.0,
+        "pct250": 0.0,
+        "mpix": 0.15,
+        "lights_total": 7.0,
+        "lights_mine": 0.0,
+        "lights_mine_rows": [
+          0,
+          0
+        ],
+        "census_tris_k": 173.5
+      },
+      "native_full": {
+        "fps": 1.9,
+        "p50": 508.5,
+        "p95": 583.0,
+        "pct250": 100.0,
+        "mpix": 0.92,
+        "lights_total": 7.0,
+        "lights_mine": 0.0,
+        "lights_mine_rows": [
+          0,
+          0
+        ],
+        "census_tris_k": 207.3
+      },
+      "loadavg_start_end_l1": [
+        7.91,
+        10.38
+      ],
+      "n_rows": 2
+    }
+  },
+  "noise": {
+    "locked_full_per_arm": {
+      "G": 66,
+      "P": 0,
+      "M": 100,
+      "A": 66
+    },
+    "adaptive_per_arm": {
+      "G": 0,
+      "P": 0,
+      "M": 0,
+      "A": 17
+    },
+    "observed_locked": 100,
+    "ceiling_locked": 100,
+    "loot3arm_published": {
+      "locked": 50,
+      "adaptive": 17
+    }
+  },
+  "comparison_arithmetic": {
+    "G-vs-P": {
+      "locked": {
+        "p50_gap_ms": -150.0,
+        "fps_gap": 0.4,
+        "mpix_f": 0.92,
+        "mpix_o": 0.92,
+        "equal_pixel_circuit": true
+      },
+      "adaptive_p50": [
+        200.0,
+        200.0
+      ],
+      "lights_f": [
+        7.0,
+        0.0
+      ],
+      "lights_o": [
+        11.0,
+        4.0
+      ]
+    },
+    "P-vs-M": {
+      "locked": {
+        "p50_gap_ms": 150.0,
+        "fps_gap": -0.5,
+        "mpix_f": 0.92,
+        "mpix_o": 0.92,
+        "equal_pixel_circuit": true
+      },
+      "adaptive_p50": [
+        200.0,
+        183.0
+      ],
+      "lights_f": [
+        11.0,
+        4.0
+      ],
+      "lights_o": [
+        7.0,
+        0.0
+      ]
+    },
+    "G-vs-M": {
+      "locked": {
+        "p50_gap_ms": 0.0,
+        "fps_gap": -0.1,
+        "mpix_f": 0.92,
+        "mpix_o": 0.92,
+        "equal_pixel_circuit": true
+      },
+      "adaptive_p50": [
+        200.0,
+        183.0
+      ],
+      "lights_f": [
+        7.0,
+        0.0
+      ],
+      "lights_o": [
+        7.0,
+        0.0
+      ]
+    },
+    "G-vs-A": {
+      "locked": {
+        "p50_gap_ms": 0.0,
+        "fps_gap": 0.0,
+        "mpix_f": 0.92,
+        "mpix_o": 0.92,
+        "equal_pixel_circuit": true
+      },
+      "adaptive_p50": [
+        200.0,
+        191.5
+      ],
+      "lights_f": [
+        7.0,
+        0.0
+      ],
+      "lights_o": [
+        7.0,
+        0.0
+      ]
+    },
+    "P-vs-A": {
+      "locked": {
+        "p50_gap_ms": 150.0,
+        "fps_gap": -0.4,
+        "mpix_f": 0.92,
+        "mpix_o": 0.92,
+        "equal_pixel_circuit": true
+      },
+      "adaptive_p50": [
+        200.0,
+        191.5
+      ],
+      "lights_f": [
+        11.0,
+        4.0
+      ],
+      "lights_o": [
+        7.0,
+        0.0
+      ]
+    }
+  },
+  "pre_registered": {
+    "axis": "G-vs-M baseline circuit + P-vs-M class (docstring); G-P printed as tasked",
+    "class_window_ms": [
+      75,
+      200
+    ],
+    "noise_ceiling_locked_ms": 100,
+    "census_ok": true
+  },
+  "verdict": {
+    "class": "gate_confirmed",
+    "why": "|G-M|=0.0 <= noise ceiling 100; P-M=150.0 reproduces the +125-133 class; census: G mine-lanterns [0, 0], P mine-lanterns [4, 4]"
+  },
+  "owner_b1_rule": {
+    "gate_confirmed_shape": true,
+    "G-vs-A_locked": 0.0,
+    "noise_ceiling": 100,
+    "census_ok": true
+  },
+  "walk_crossing": {
+    "dir": "wave_walk_a1_stalled",
+    "row": "qa3-l2gate-W1",
+    "served_ok": true,
+    "identity": {
+      "served_script_bundle": "index-IdBvV_YL.js",
+      "page_build": "1858597",
+      "requested_bundle": "index-IdBvV_YL.js",
+      "requested_build": "1858597",
+      "mismatch": null
+    },
+    "ok": false,
+    "failed": null,
+    "blocker": "stalled at 3.99,-11.22 (progress <0.15 m for 15 s) \u2014 trajectory incomplete",
+    "leg_in": {
+      "waypoints": null,
+      "blocker": "stalled at 3.99,-11.22 (progress <0.15 m for 15 s) \u2014 trajectory incomplete",
+      "done": null
+    },
+    "leg_out": {
+      "blocker": null,
+      "done": null
+    },
+    "flips": [
+      {
+        "t": 3055,
+        "from": 4,
+        "to": 0,
+        "px": -12,
+        "pz": 52,
+        "camYaw": 3.142,
+        "gate_dist_m": 163.8
+      }
+    ],
+    "crossing_windows": [
+      {
+        "flip": "4->0",
+        "at": {
+          "t": 3055,
+          "from": 4,
+          "to": 0,
+          "px": -12,
+          "pz": 52,
+          "camYaw": 3.142,
+          "gate_dist_m": 163.8
+        },
+        "before_5s": {
+          "window_s": 5,
+          "frames": 2,
+          "note": "TOO_FEW_FRAMES"
+        },
+        "around_2_5s": {
+          "window_s": 5,
+          "frames": 6,
+          "fps": 1.2,
+          "p50_ms": 67,
+          "p95_ms": 1517,
+          "max_ms": 2233,
+          "over_500ms": 3,
+          "over_1000ms": 3,
+          "pos": {
+            "first": [
+              -12,
+              52
+            ],
+            "last": [
+              -12,
+              52
+            ]
+          },
+          "mineVis_last": 0
+        },
+        "after_5s": {
+          "window_s": 5,
+          "frames": 8,
+          "fps": 1.6,
+          "p50_ms": 500,
+          "p95_ms": 567,
+          "max_ms": 2233,
+          "over_500ms": 2,
+          "over_1000ms": 1,
+          "pos": {
+            "first": [
+              -12,
+              52
+            ],
+            "last": [
+              0,
+              22
+            ]
+          },
+          "mineVis_last": 0
+        },
+        "max_ms_within_2_5s": 2233
+      }
+    ],
+    "sustained": {
+      "inside_gate_radius": {
+        "frames": 0,
+        "note": "TOO_FEW_FRAMES"
+      },
+      "outside_gate_radius": {
+        "windows": 1,
+        "frames": 163,
+        "p50_ms": 583,
+        "p95_ms": 667,
+        "max_ms": 1000,
+        "over_500ms": 115
+      },
+      "note": "flip windows +-3 s EXCLUDED; tier=full fixed 0.92 Mpix both sides, so this is same-build same-pixel steady state"
+    },
+    "gateSet_shipped": {
+      "x": 8,
+      "z": -110.6,
+      "r": 34.4,
+      "lights": 4
+    },
+    "samples_n": 373,
+    "frames_total": 170
+  },
+  "rows": [
+    {
+      "name": "qa3-l2gate-A1",
+      "arm": "A",
+      "round": "1",
+      "served_ok": true,
+      "identity_ok": true,
+      "boot_class": "warm",
+      "proto": "qa-fleet/1",
+      "la_start": [
+        12.67,
+        12.24
+      ],
+      "la_end": [
+        10.9,
+        11.12
+      ]
+    },
+    {
+      "name": "qa3-l2gate-A2",
+      "arm": "A",
+      "round": "2",
+      "served_ok": true,
+      "identity_ok": true,
+      "boot_class": "warm",
+      "proto": "qa-fleet/1",
+      "la_start": [
+        3.15,
+        11.14
+      ],
+      "la_end": [
+        9.86,
+        10.42
+      ]
+    },
+    {
+      "name": "qa3-l2gate-G1",
+      "arm": "G",
+      "round": "1",
+      "served_ok": true,
+      "identity_ok": true,
+      "boot_class": "warm",
+      "proto": "qa-fleet/1",
+      "la_start": [
+        7.84,
+        10.58
+      ],
+      "la_end": [
+        19.32,
+        13.57
+      ]
+    },
+    {
+      "name": "qa3-l2gate-G2",
+      "arm": "G",
+      "round": "2",
+      "served_ok": true,
+      "identity_ok": true,
+      "boot_class": "warm",
+      "proto": "qa-fleet/1",
+      "la_start": [
+        19.15,
+        13.71
+      ],
+      "la_end": [
+        21.91,
+        17.33
+      ]
+    },
+    {
+      "name": "qa3-l2gate-M1",
+      "arm": "M",
+      "round": "1",
+      "served_ok": true,
+      "identity_ok": true,
+      "boot_class": "warm",
+      "proto": "qa-fleet/1",
+      "la_start": [
+        15.11,
+        13.01
+      ],
+      "la_end": [
+        12.83,
+        12.25
+      ]
+    },
+    {
+      "name": "qa3-l2gate-M2",
+      "arm": "M",
+      "round": "2",
+      "served_ok": true,
+      "identity_ok": true,
+      "boot_class": "warm",
+      "proto": "qa-fleet/1",
+      "la_start": [
+        9.43,
+        10.79
+      ],
+      "la_end": [
+        6.83,
+        9.35
+      ]
+    },
+    {
+      "name": "qa3-l2gate-P1",
+      "arm": "P",
+      "round": "1",
+      "served_ok": true,
+      "identity_ok": true,
+      "boot_class": "warm",
+      "proto": "qa-fleet/1",
+      "la_start": [
+        15.11,
+        13.01
+      ],
+      "la_end": [
+        12.83,
+        12.25
+      ]
+    },
+    {
+      "name": "qa3-l2gate-P2",
+      "arm": "P",
+      "round": "2",
+      "served_ok": true,
+      "identity_ok": true,
+      "boot_class": "warm",
+      "proto": "qa-fleet/1",
+      "la_start": [
+        19.62,
+        13.9
+      ],
+      "la_end": [
+        21.91,
+        17.33
+      ]
+    }
+  ]
+}

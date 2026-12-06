@@ -1,0 +1,523 @@
+{
+  "scenario": "walk_crossing",
+  "version": 2,
+  "partial": true,
+  "url": "http://127.0.0.1:4173/?nosave=1&tier=full",
+  "clock_utc": "2026-12-06T01:23:48.260Z",
+  "pose_protocol": false,
+  "basis": "ONE walking row, held keys along the SHIPPED mineN road spline, tier=full (0.92 Mpix frozen); NO fixed-pose claims",
+  "loadavg_start": {
+    "load1": 1.17,
+    "load5": 7.18,
+    "load15": 13.7
+  },
+  "identity": {
+    "served_script_bundle": "index-IdBvV_YL.js",
+    "page_build": "1858597",
+    "requested_bundle": "index-IdBvV_YL.js",
+    "requested_build": "1858597",
+    "mismatch": null
+  },
+  "duration_s": 159.1,
+  "loadavg_end": {
+    "load1": 7.72,
+    "load5": 8.96,
+    "load15": 13.44
+  },
+  "leg_in": {
+    "started_utc": "2026-12-06T01:24:08.784Z",
+    "waypoints": [
+      [
+        0,
+        22
+      ],
+      [
+        2,
+        -8
+      ],
+      [
+        0,
+        -16
+      ],
+      [
+        -2,
+        -36
+      ],
+      [
+        2,
+        -58
+      ],
+      [
+        8,
+        -86
+      ],
+      [
+        8,
+        -100
+      ]
+    ],
+    "timeout_s": 300,
+    "done": false,
+    "blocker": "stalled at -1.59,-11.93 toward -2,-36 after 4 steer-nudges",
+    "segs": [
+      {
+        "leg_from": [
+          0,
+          22
+        ],
+        "leg_to": [
+          2,
+          -8
+        ],
+        "nudges": 0,
+        "stall_s": 0,
+        "reached_dist": 5.8,
+        "last": {
+          "x": 1.62,
+          "z": -2.25
+        },
+        "wall_s": 15.6
+      },
+      {
+        "leg_from": [
+          2,
+          -8
+        ],
+        "leg_to": [
+          0,
+          -16
+        ],
+        "nudges": 0,
+        "stall_s": 0,
+        "reached_dist": 5.7,
+        "last": {
+          "x": 0.67,
+          "z": -10.29
+        },
+        "wall_s": 4.5
+      },
+      {
+        "leg_from": [
+          0,
+          -16
+        ],
+        "leg_to": [
+          -2,
+          -36
+        ],
+        "nudges": 4,
+        "stall_s": 0,
+        "reached_dist": 24.1,
+        "last": {
+          "x": -1.59,
+          "z": -11.93
+        },
+        "blocker": "stalled at -1.59,-11.93 toward -2,-36 after 4 steer-nudges"
+      }
+    ]
+  },
+  "blocker": "stalled at -1.59,-11.93 toward -2,-36 after 4 steer-nudges",
+  "leg_out": {
+    "started_utc": "2026-12-06T01:26:07.962Z",
+    "waypoints": [
+      [
+        8,
+        -100
+      ],
+      [
+        2,
+        -58
+      ]
+    ],
+    "timeout_s": 300,
+    "done": true,
+    "segs": [
+      {
+        "leg_from": [
+          8,
+          -100
+        ],
+        "leg_to": [
+          2,
+          -58
+        ],
+        "nudges": 0,
+        "stall_s": null,
+        "reached_dist": 46.2,
+        "last": {
+          "x": -1.17,
+          "z": -11.93
+        },
+        "reached_until": true
+      }
+    ]
+  },
+  "samples_n": 612,
+  "frames_total": 317,
+  "gateSet_shipped": {
+    "x": 8,
+    "z": -110.6,
+    "r": 34.4,
+    "lights": 4
+  },
+  "flips": [
+    {
+      "t": 2836,
+      "from": 4,
+      "to": 0,
+      "px": -12,
+      "pz": 52,
+      "camYaw": 3.142,
+      "gate_dist_m": 163.8,
+      "phase": "boot-settle-or-teleport"
+    }
+  ],
+  "crossing_windows": [
+    {
+      "flip": "4->0",
+      "phase": "boot-settle-or-teleport",
+      "at": {
+        "t": 2836,
+        "from": 4,
+        "to": 0,
+        "px": -12,
+        "pz": 52,
+        "camYaw": 3.142,
+        "gate_dist_m": 163.8,
+        "phase": "boot-settle-or-teleport"
+      },
+      "before_5s": {
+        "window_s": 5,
+        "frames": 2,
+        "note": "TOO_FEW_FRAMES"
+      },
+      "around_2_5s": {
+        "window_s": 5,
+        "frames": 6,
+        "fps": 1.2,
+        "p50_ms": 83,
+        "p95_ms": 1483,
+        "max_ms": 2083,
+        "over_500ms": 3,
+        "over_1000ms": 3,
+        "pos": {
+          "first": [
+            -12,
+            52
+          ],
+          "last": [
+            -12,
+            52
+          ]
+        },
+        "mineVis_last": 0
+      },
+      "after_5s": {
+        "window_s": 5,
+        "frames": 9,
+        "fps": 1.8,
+        "p50_ms": 467,
+        "p95_ms": 517,
+        "max_ms": 2083,
+        "over_500ms": 3,
+        "over_1000ms": 1,
+        "pos": {
+          "first": [
+            -12,
+            52
+          ],
+          "last": [
+            0,
+            22
+          ]
+        },
+        "mineVis_last": 0
+      },
+      "max_ms_within_2_5s": 2083
+    }
+  ],
+  "sustained": {
+    "inside_gate_radius": {
+      "frames": 0,
+      "note": "TOO_FEW_FRAMES"
+    },
+    "outside_gate_radius": {
+      "windows": 1,
+      "frames": 310,
+      "p50_ms": 500,
+      "p95_ms": 600,
+      "max_ms": 933,
+      "over_500ms": 73
+    },
+    "note": "flip windows +-3 s EXCLUDED; tier=full fixed 0.92 Mpix both sides, so this is same-build same-pixel steady state"
+  },
+  "segments": {
+    "outside_baseline": {
+      "window_s": 12,
+      "frames": 21,
+      "fps": 1.7,
+      "p50_ms": 583,
+      "p95_ms": 600,
+      "max_ms": 600,
+      "over_500ms": 19,
+      "over_1000ms": 0,
+      "pos": {
+        "first": [
+          0,
+          22
+        ],
+        "last": [
+          0,
+          22
+        ]
+      },
+      "mineVis_last": 0
+    }
+  },
+  "errors": [],
+  "ok": false,
+  "sample_tail": [
+    {
+      "t": 155259,
+      "px": -1.17,
+      "pz": -11.93,
+      "camYaw": 3.064,
+      "mineVis": 0,
+      "candleVis": 3,
+      "lights_in_loop": 7,
+      "gateSet": {
+        "x": 8,
+        "z": -110.6,
+        "r": 34.4,
+        "lights": 4
+      }
+    },
+    {
+      "t": 155509,
+      "px": -1.17,
+      "pz": -11.93,
+      "camYaw": 3.064,
+      "mineVis": 0,
+      "candleVis": 3,
+      "lights_in_loop": 7,
+      "gateSet": {
+        "x": 8,
+        "z": -110.6,
+        "r": 34.4,
+        "lights": 4
+      }
+    },
+    {
+      "t": 155759,
+      "px": -1.17,
+      "pz": -11.93,
+      "camYaw": 3.064,
+      "mineVis": 0,
+      "candleVis": 3,
+      "lights_in_loop": 7,
+      "gateSet": {
+        "x": 8,
+        "z": -110.6,
+        "r": 34.4,
+        "lights": 4
+      }
+    },
+    {
+      "t": 156010,
+      "px": -1.17,
+      "pz": -11.93,
+      "camYaw": 3.064,
+      "mineVis": 0,
+      "candleVis": 3,
+      "lights_in_loop": 7,
+      "gateSet": {
+        "x": 8,
+        "z": -110.6,
+        "r": 34.4,
+        "lights": 4
+      }
+    },
+    {
+      "t": 156259,
+      "px": -1.17,
+      "pz": -11.93,
+      "camYaw": 3.064,
+      "mineVis": 0,
+      "candleVis": 3,
+      "lights_in_loop": 7,
+      "gateSet": {
+        "x": 8,
+        "z": -110.6,
+        "r": 34.4,
+        "lights": 4
+      }
+    },
+    {
+      "t": 156509,
+      "px": -1.17,
+      "pz": -11.93,
+      "camYaw": 3.064,
+      "mineVis": 0,
+      "candleVis": 3,
+      "lights_in_loop": 7,
+      "gateSet": {
+        "x": 8,
+        "z": -110.6,
+        "r": 34.4,
+        "lights": 4
+      }
+    },
+    {
+      "t": 156759,
+      "px": -1.17,
+      "pz": -11.93,
+      "camYaw": 3.064,
+      "mineVis": 0,
+      "candleVis": 3,
+      "lights_in_loop": 7,
+      "gateSet": {
+        "x": 8,
+        "z": -110.6,
+        "r": 34.4,
+        "lights": 4
+      }
+    },
+    {
+      "t": 157009,
+      "px": -1.17,
+      "pz": -11.93,
+      "camYaw": 3.064,
+      "mineVis": 0,
+      "candleVis": 3,
+      "lights_in_loop": 7,
+      "gateSet": {
+        "x": 8,
+        "z": -110.6,
+        "r": 34.4,
+        "lights": 4
+      }
+    }
+  ],
+  "sample_head": [
+    {
+      "t": 1532,
+      "px": -12,
+      "pz": 52,
+      "camYaw": 3.142,
+      "mineVis": 4,
+      "candleVis": 0,
+      "lights_in_loop": 8,
+      "gateSet": {
+        "x": 8,
+        "z": -110.6,
+        "r": 34.4,
+        "lights": 4
+      }
+    },
+    {
+      "t": 2836,
+      "px": -12,
+      "pz": 52,
+      "camYaw": 3.142,
+      "mineVis": 0,
+      "candleVis": 3,
+      "lights_in_loop": 7,
+      "gateSet": {
+        "x": 8,
+        "z": -110.6,
+        "r": 34.4,
+        "lights": 4
+      }
+    },
+    {
+      "t": 4945,
+      "px": -12,
+      "pz": 52,
+      "camYaw": 3.142,
+      "mineVis": 0,
+      "candleVis": 3,
+      "lights_in_loop": 7,
+      "gateSet": {
+        "x": 8,
+        "z": -110.6,
+        "r": 34.4,
+        "lights": 4
+      }
+    },
+    {
+      "t": 5009,
+      "px": -12,
+      "pz": 52,
+      "camYaw": 3.142,
+      "mineVis": 0,
+      "candleVis": 3,
+      "lights_in_loop": 7,
+      "gateSet": {
+        "x": 8,
+        "z": -110.6,
+        "r": 34.4,
+        "lights": 4
+      }
+    },
+    {
+      "t": 5290,
+      "px": -12,
+      "pz": 52,
+      "camYaw": 3.142,
+      "mineVis": 0,
+      "candleVis": 3,
+      "lights_in_loop": 7,
+      "gateSet": {
+        "x": 8,
+        "z": -110.6,
+        "r": 34.4,
+        "lights": 4
+      }
+    },
+    {
+      "t": 5510,
+      "px": 0,
+      "pz": 22,
+      "camYaw": 3.075,
+      "mineVis": 0,
+      "candleVis": 3,
+      "lights_in_loop": 7,
+      "gateSet": {
+        "x": 8,
+        "z": -110.6,
+        "r": 34.4,
+        "lights": 4
+      }
+    },
+    {
+      "t": 5760,
+      "px": 0,
+      "pz": 22,
+      "camYaw": 3.075,
+      "mineVis": 0,
+      "candleVis": 3,
+      "lights_in_loop": 7,
+      "gateSet": {
+        "x": 8,
+        "z": -110.6,
+        "r": 34.4,
+        "lights": 4
+      }
+    },
+    {
+      "t": 6010,
+      "px": 0,
+      "pz": 22,
+      "camYaw": 3.075,
+      "mineVis": 0,
+      "candleVis": 3,
+      "lights_in_loop": 7,
+      "gateSet": {
+        "x": 8,
+        "z": -110.6,
+        "r": 34.4,
+        "lights": 4
+      }
+    }
+  ]
+}

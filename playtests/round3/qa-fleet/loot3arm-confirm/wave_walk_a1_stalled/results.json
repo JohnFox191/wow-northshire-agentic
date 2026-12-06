@@ -1,0 +1,559 @@
+{
+  "ok": false,
+  "wall_s": 116.6,
+  "fleet_budget": "20m",
+  "warm_snapshot": "wow-pt-warm-08007833a9",
+  "n_scenarios": 1,
+  "n_ok": 0,
+  "n_failed": 1,
+  "swept_deleted": 0,
+  "teardown": {
+    "verified": true,
+    "polled_s": 5.3,
+    "attempts": 2,
+    "total_alive": 2,
+    "ours_alive": [],
+    "ours_settling": [],
+    "other_alive": [
+      "l3-shack-swap-a7 SANDBOXSTATE.STARTED",
+      "l3-shack-swap-b7 SANDBOXSTATE.STARTED"
+    ]
+  },
+  "interrupted": false,
+  "root": "/root/orca/workspaces/wow-northshire-agentic/gate-confirm/playtests/round3/qa-fleet/loot3arm-confirm/wave_walk",
+  "results": [
+    {
+      "ok": false,
+      "sandbox": "qa3-l2gate-W1",
+      "sandbox_id": "d2f2d628-99e9-4e5c-95d4-1ba68b7aace6",
+      "build_sha": "18585978b05db4bb7da5277b52e46c6e8ffda336",
+      "duration_s": 111.0,
+      "phases": {
+        "create": 1.0,
+        "priv": 0.4,
+        "upload": 3.4,
+        "upload-dist": 0.3,
+        "apt": 0.0,
+        "install": 1.7,
+        "build": 0.0,
+        "preview": 2.2,
+        "scenario": 101.7,
+        "download": 0.2
+      },
+      "artifacts": [
+        "/root/orca/workspaces/wow-northshire-agentic/gate-confirm/playtests/round3/qa-fleet/loot3arm-confirm/wave_walk/qa3-l2gate-W1/artifacts/telemetry.json",
+        "/root/orca/workspaces/wow-northshire-agentic/gate-confirm/playtests/round3/qa-fleet/loot3arm-confirm/wave_walk/qa3-l2gate-W1/artifacts/walk_inside.jpg",
+        "/root/orca/workspaces/wow-northshire-agentic/gate-confirm/playtests/round3/qa-fleet/loot3arm-confirm/wave_walk/qa3-l2gate-W1/artifacts/walk_end_outside.jpg"
+      ],
+      "boot_json": {
+        "scenario": "walk_crossing",
+        "partial": true,
+        "url": "http://127.0.0.1:4173/?nosave=1&tier=full",
+        "clock_utc": "2026-12-06T01:20:53.422Z",
+        "pose_protocol": false,
+        "basis": "ONE walking row, held keys, tier=full (0.92 Mpix frozen); NO fixed-pose claims",
+        "loadavg_start": {
+          "load1": 4.18,
+          "load5": 11.85,
+          "load15": 16.27
+        },
+        "identity": {
+          "served_script_bundle": "index-IdBvV_YL.js",
+          "page_build": "1858597",
+          "requested_bundle": "index-IdBvV_YL.js",
+          "requested_build": "1858597",
+          "mismatch": null
+        },
+        "duration_s": 100,
+        "loadavg_end": {
+          "load1": 3.01,
+          "load5": 9.12,
+          "load15": 14.83
+        },
+        "leg_in": {
+          "started_utc": "2026-12-06T01:21:14.295Z",
+          "timeout_s": 170,
+          "min_gate_dist": 99.5,
+          "last": {
+            "x": 3.99,
+            "z": -11.22
+          },
+          "blocker": "stalled at 3.99,-11.22 (progress <0.15 m for 15 s) \u2014 trajectory incomplete"
+        },
+        "blocker": "stalled at 3.99,-11.22 (progress <0.15 m for 15 s) \u2014 trajectory incomplete",
+        "leg_out": {
+          "started_utc": "1970-01-01T00:01:21.781Z",
+          "timeout_s": 170,
+          "max_gate_dist": 101.3,
+          "last": {
+            "x": 3.79,
+            "z": -9.43
+          },
+          "blocker": null
+        },
+        "samples_n": 373,
+        "frames_total": 170,
+        "gateSet_shipped": {
+          "x": 8,
+          "z": -110.6,
+          "r": 34.4,
+          "lights": 4
+        },
+        "flips": [
+          {
+            "t": 3055,
+            "from": 4,
+            "to": 0,
+            "px": -12,
+            "pz": 52,
+            "camYaw": 3.142,
+            "gate_dist_m": 163.8
+          }
+        ],
+        "crossing_windows": [
+          {
+            "flip": "4->0",
+            "at": {
+              "t": 3055,
+              "from": 4,
+              "to": 0,
+              "px": -12,
+              "pz": 52,
+              "camYaw": 3.142,
+              "gate_dist_m": 163.8
+            },
+            "before_5s": {
+              "window_s": 5,
+              "frames": 2,
+              "note": "TOO_FEW_FRAMES"
+            },
+            "around_2_5s": {
+              "window_s": 5,
+              "frames": 6,
+              "fps": 1.2,
+              "p50_ms": 67,
+              "p95_ms": 1517,
+              "max_ms": 2233,
+              "over_500ms": 3,
+              "over_1000ms": 3,
+              "pos": {
+                "first": [
+                  -12,
+                  52
+                ],
+                "last": [
+                  -12,
+                  52
+                ]
+              },
+              "mineVis_last": 0
+            },
+            "after_5s": {
+              "window_s": 5,
+              "frames": 8,
+              "fps": 1.6,
+              "p50_ms": 500,
+              "p95_ms": 567,
+              "max_ms": 2233,
+              "over_500ms": 2,
+              "over_1000ms": 1,
+              "pos": {
+                "first": [
+                  -12,
+                  52
+                ],
+                "last": [
+                  0,
+                  22
+                ]
+              },
+              "mineVis_last": 0
+            },
+            "max_ms_within_2_5s": 2233
+          }
+        ],
+        "sustained": {
+          "inside_gate_radius": {
+            "frames": 0,
+            "note": "TOO_FEW_FRAMES"
+          },
+          "outside_gate_radius": {
+            "windows": 1,
+            "frames": 163,
+            "p50_ms": 583,
+            "p95_ms": 667,
+            "max_ms": 1000,
+            "over_500ms": 115
+          },
+          "note": "flip windows +-3 s EXCLUDED; tier=full fixed 0.92 Mpix both sides, so this is same-build same-pixel steady state"
+        },
+        "segments": {
+          "outside_baseline": {
+            "window_s": 12,
+            "frames": 20,
+            "fps": 1.7,
+            "p50_ms": 583,
+            "p95_ms": 600,
+            "max_ms": 617,
+            "over_500ms": 20,
+            "over_1000ms": 0,
+            "pos": {
+              "first": [
+                0,
+                22
+              ],
+              "last": [
+                0,
+                22
+              ]
+            },
+            "mineVis_last": 0
+          },
+          "leg_in": {
+            "window_s": 37.4,
+            "frames": 65,
+            "fps": 1.7,
+            "p50_ms": 583,
+            "p95_ms": 683,
+            "max_ms": 700,
+            "over_500ms": 55,
+            "over_1000ms": 0,
+            "pos": {
+              "first": [
+                0,
+                22
+              ],
+              "last": [
+                3.99,
+                -11.22
+              ]
+            },
+            "mineVis_last": 0
+          },
+          "leg_out": {
+            "window_s": 1,
+            "frames": 2,
+            "note": "TOO_FEW_FRAMES"
+          }
+        },
+        "errors": [],
+        "ok": false,
+        "sample_tail": [
+          {
+            "t": 96009,
+            "px": 3.79,
+            "pz": -9.43,
+            "camYaw": -0.113,
+            "mineVis": 0,
+            "candleVis": 3,
+            "lights_in_loop": 7,
+            "gateSet": {
+              "x": 8,
+              "z": -110.6,
+              "r": 34.4,
+              "lights": 4
+            }
+          },
+          {
+            "t": 96259,
+            "px": 3.79,
+            "pz": -9.43,
+            "camYaw": -0.113,
+            "mineVis": 0,
+            "candleVis": 3,
+            "lights_in_loop": 7,
+            "gateSet": {
+              "x": 8,
+              "z": -110.6,
+              "r": 34.4,
+              "lights": 4
+            }
+          },
+          {
+            "t": 96509,
+            "px": 3.79,
+            "pz": -9.43,
+            "camYaw": -0.113,
+            "mineVis": 0,
+            "candleVis": 3,
+            "lights_in_loop": 7,
+            "gateSet": {
+              "x": 8,
+              "z": -110.6,
+              "r": 34.4,
+              "lights": 4
+            }
+          },
+          {
+            "t": 96759,
+            "px": 3.79,
+            "pz": -9.43,
+            "camYaw": -0.113,
+            "mineVis": 0,
+            "candleVis": 3,
+            "lights_in_loop": 7,
+            "gateSet": {
+              "x": 8,
+              "z": -110.6,
+              "r": 34.4,
+              "lights": 4
+            }
+          },
+          {
+            "t": 97009,
+            "px": 3.79,
+            "pz": -9.43,
+            "camYaw": -0.113,
+            "mineVis": 0,
+            "candleVis": 3,
+            "lights_in_loop": 7,
+            "gateSet": {
+              "x": 8,
+              "z": -110.6,
+              "r": 34.4,
+              "lights": 4
+            }
+          },
+          {
+            "t": 97259,
+            "px": 3.79,
+            "pz": -9.43,
+            "camYaw": -0.113,
+            "mineVis": 0,
+            "candleVis": 3,
+            "lights_in_loop": 7,
+            "gateSet": {
+              "x": 8,
+              "z": -110.6,
+              "r": 34.4,
+              "lights": 4
+            }
+          },
+          {
+            "t": 97509,
+            "px": 3.79,
+            "pz": -9.43,
+            "camYaw": -0.113,
+            "mineVis": 0,
+            "candleVis": 3,
+            "lights_in_loop": 7,
+            "gateSet": {
+              "x": 8,
+              "z": -110.6,
+              "r": 34.4,
+              "lights": 4
+            }
+          },
+          {
+            "t": 97759,
+            "px": 3.79,
+            "pz": -9.43,
+            "camYaw": -0.113,
+            "mineVis": 0,
+            "candleVis": 3,
+            "lights_in_loop": 7,
+            "gateSet": {
+              "x": 8,
+              "z": -110.6,
+              "r": 34.4,
+              "lights": 4
+            }
+          }
+        ],
+        "sample_head": [
+          {
+            "t": 1609,
+            "px": -12,
+            "pz": 52,
+            "camYaw": 3.142,
+            "mineVis": 4,
+            "candleVis": 0,
+            "lights_in_loop": 8,
+            "gateSet": {
+              "x": 8,
+              "z": -110.6,
+              "r": 34.4,
+              "lights": 4
+            }
+          },
+          {
+            "t": 3055,
+            "px": -12,
+            "pz": 52,
+            "camYaw": 3.142,
+            "mineVis": 0,
+            "candleVis": 3,
+            "lights_in_loop": 7,
+            "gateSet": {
+              "x": 8,
+              "z": -110.6,
+              "r": 34.4,
+              "lights": 4
+            }
+          },
+          {
+            "t": 5300,
+            "px": -12,
+            "pz": 52,
+            "camYaw": 3.142,
+            "mineVis": 0,
+            "candleVis": 3,
+            "lights_in_loop": 7,
+            "gateSet": {
+              "x": 8,
+              "z": -110.6,
+              "r": 34.4,
+              "lights": 4
+            }
+          },
+          {
+            "t": 5729,
+            "px": 0,
+            "pz": 22,
+            "camYaw": 3.073,
+            "mineVis": 0,
+            "candleVis": 3,
+            "lights_in_loop": 7,
+            "gateSet": {
+              "x": 8,
+              "z": -110.6,
+              "r": 34.4,
+              "lights": 4
+            }
+          },
+          {
+            "t": 5774,
+            "px": 0,
+            "pz": 22,
+            "camYaw": 3.073,
+            "mineVis": 0,
+            "candleVis": 3,
+            "lights_in_loop": 7,
+            "gateSet": {
+              "x": 8,
+              "z": -110.6,
+              "r": 34.4,
+              "lights": 4
+            }
+          },
+          {
+            "t": 6008,
+            "px": 0,
+            "pz": 22,
+            "camYaw": 3.073,
+            "mineVis": 0,
+            "candleVis": 3,
+            "lights_in_loop": 7,
+            "gateSet": {
+              "x": 8,
+              "z": -110.6,
+              "r": 34.4,
+              "lights": 4
+            }
+          },
+          {
+            "t": 6259,
+            "px": 0,
+            "pz": 22,
+            "camYaw": 3.073,
+            "mineVis": 0,
+            "candleVis": 3,
+            "lights_in_loop": 7,
+            "gateSet": {
+              "x": 8,
+              "z": -110.6,
+              "r": 34.4,
+              "lights": 4
+            }
+          },
+          {
+            "t": 6508,
+            "px": 0,
+            "pz": 22,
+            "camYaw": 3.073,
+            "mineVis": 0,
+            "candleVis": 3,
+            "lights_in_loop": 7,
+            "gateSet": {
+              "x": 8,
+              "z": -110.6,
+              "r": 34.4,
+              "lights": 4
+            }
+          }
+        ],
+        "exit_code": 1,
+        "boot_url": "http://127.0.0.1:4173/?nosave=1",
+        "save_isolation": "not-recorded (scenario did not call assertFreshBoot)",
+        "sentinels": "not-harvested (scenario did not drain __WOW_DEBUG__.sentinels)"
+      },
+      "scenario_error": null,
+      "error": null,
+      "served_assert": {
+        "served_bundle": "assets/index-IdBvV_YL.js",
+        "own_bundle": "assets/index-IdBvV_YL.js",
+        "served_html_sha256": "a2144e7178c823bf",
+        "own_html_sha256": "a2144e7178c823bf",
+        "remote_idx_sha256": "a2144e7178c823bf",
+        "served_bytes": 2133,
+        "own_bytes": 2133,
+        "bundle_match": true,
+        "html_match": true,
+        "match": true,
+        "url": "http://127.0.0.1:4173/",
+        "server_pid": "239",
+        "server_etimes_s": null,
+        "server_etimes_trusted": false
+      },
+      "own_dist": {
+        "dist": "/root/orca/workspaces/wow-northshire-agentic/fix-loot-quests-mine/dist",
+        "bundle": "assets/index-IdBvV_YL.js",
+        "html_sha256": "a2144e7178c823bf",
+        "bundle_sha256": "99f17407815ca152",
+        "n_assets": 2
+      },
+      "protocol": {
+        "version": "qa-fleet/1",
+        "browser_args": [
+          "--no-sandbox",
+          "--disable-dev-shm-usage",
+          "--use-gl=angle",
+          "--use-angle=swiftshader",
+          "--enable-unsafe-swiftshader",
+          "--enable-webgl",
+          "--ignore-gpu-blocklist"
+        ],
+        "raf_unthrottle_flags": false,
+        "served_assert_required": true,
+        "boot_classes": [
+          "cold",
+          "warm"
+        ],
+        "wording": {
+          "unmeasurable_rig": "UNMEASURABLE (rig): the adaptive metric could not resolve the game's cost on this environment; the bar is unrebutted, not missed."
+        }
+      },
+      "env_inventory": {
+        "AB_EXPECT_BUNDLE": "***",
+        "AB_EXPECT_BUILD": "***",
+        "QA_PROTOCOL_VERSION": "qa-fleet/1"
+      },
+      "boot_class": "warm",
+      "scenario": "boot",
+      "script": "/root/orca/workspaces/wow-northshire-agentic/gate-confirm/playtests/round3/qa-fleet/loot3arm-confirm/walk_crossing.cjs",
+      "warm_snapshot": "wow-pt-warm-08007833a9",
+      "build_class": {
+        "sha_label": "18585978b05db4bb7da5277b52e46c6e8ffda336",
+        "src": "/root/orca/workspaces/wow-northshire-agentic/fix-loot-quests-mine",
+        "tarball": "/tmp/daytona_fleet_fjcqnvk0/src__18585978b05db4bb7da5277b52e46c6e8ffda336.tar.gz",
+        "tarball_sha256": "6cd8077c47f9a5859038079fd3065edc14fb00aed0417c59a6643d1894b2babb",
+        "build_class_kind": "merged SHA"
+      },
+      "verdict": "FAIL",
+      "attribution": "game: scenario ok=false (see defects/failure fields)",
+      "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+      "build_class_kind": "merged SHA",
+      "tarball_sha256": "6cd8077c47f9a5859038079fd3065edc14fb00aed0417c59a6643d1894b2babb"
+    }
+  ]
+}
