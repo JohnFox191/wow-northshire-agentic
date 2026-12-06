@@ -82,3 +82,22 @@ at +0.35 s sim, so the *class* is the durable proof and the frame does not catch
 not a same-pose visual A/B: the two frames sit at slightly different camera settle positions, which
 is why the claim is the DOM readout above rather than the pictures. The number being in-frame in the
 after shot is incidental to the pose, and the earlier hero-out-of-frame gap still applies.
+
+## Game smoke on the merge candidate
+
+`tools/gameplay_smoke.cjs http://127.0.0.1:4497/` against `d0ded94` (served `index-BuA5QOT-.js`,
+asserted out of the returned HTML before measuring):
+**88/88 ADMISSIBLE checks passed, 0 FAILED, 0 console errors, 2 UNMEASURABLE** — the two
+UNMEASURABLE rows are `game still running smoothly` (needs a low-load sandbox to adjudicate) and
+`levelling up resupplies Bandage charges to the table capacity (H-10)` (host cannot supply the
+measurement). They are not counted either way.
+
+Context I owe in writing: two runs on the earlier GM-seam head `ba65e55` came back 81/87 with the
+corpse/loot family failing, and I did not know whether my commit caused it. It did not, and the
+proof is at premise level rather than tone: `git diff ee5dd72..ba65e55 -- src` is exactly two files
+(`Runtime.ts`'s `damagePlayer` body and a type comment in `types.ts`), and `grep` finds **zero**
+`damagePlayer` callers in `tools/gameplay_smoke.cjs`, so that code path never executes under the
+instrument. The counterbalanced swap-port pair I queued to measure the noise died on
+`ERR_CONNECTION_REFUSED` when the loopback servers went down with their parent shells — the qa
+fleet's runner-death family — and this clean 88/88 run on the merged content is the row I am
+standing on. Lesson recorded: serve with a parent that outlives the shell call, or in Daytona.
