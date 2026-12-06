@@ -111,15 +111,20 @@ def motion_line(beat: str, b: dict) -> str:
         rule = n.get("discrimination_rule") or {}
         return ("head-on close-up of a live Defias thug, 5 orbit stops and a strafe past, the head census re-run at "
                 f"every stop: double_headwear in any sample={g('double_headwear_in_any_sample')} (every sample="
-                f"{g('double_headwear_in_every_sample')}). Bandana counted by COLOUR on the ONE merged vertex-coloured "
+                f"{g('double_headwear_in_every_sample')}). Bandana counted by COLOUR on the rig's OWN merged BODY "
                 f"geometry — authored hex {json.dumps(rule.get('authored_bandana_hex_for_this_mob'))} at the three "
                 f"shades Human.ts:145-147 applies, tolerance {rule.get('match_tolerance_per_channel')}/channel in "
                 f"linear-sRGB, head window {rule.get('head_window_y')} x mob scale, crown band "
-                f"{rule.get('crown_band_y')}: matched vertexes on body {n.get('bandana_vertexes_whole_body')}, in the "
-                f"head window {n.get('bandana_vertexes_head_window')}, in the crown band "
-                f"{n.get('bandana_vertexes_crown_band')}; colour map matched anything at all "
-                f"{n.get('colour_map_matched_in_sample')}. Forma hood read as the NAMED child CharacterGear.ts:73 "
-                f"mounts: present {n.get('hood_child_present')} (names {json.dumps(n.get('hood_child_names'))}). "
+                f"{rule.get('crown_band_y')}. Matched body vertexes: on body {n.get('bandana_vertexes_on_body')}, in "
+                f"the head window {n.get('bandana_vertexes_head_window')}, in the crown band "
+                f"{n.get('bandana_vertexes_crown_band')}; per-triple {json.dumps(n.get('matched_vertexes_per_expected_triple'))}. "
+                f"Positive control (every body vertex in that window, any colour) "
+                f"{n.get('positive_control_body_vertexes_in_window')} — that is what makes a zero mean 'fixed' rather "
+                f"than 'probe found nothing'. The mounted Forma hood is EXCLUDED from the verdict because it is "
+                f"authored from the same red (defias_bandana_hood.forma RED = 0.659,0.196,0.196 = 0xa83232): its own "
+                f"red {n.get('hood_red_vertexes_context')} is quoted as context. Hood read as the NAMED child "
+                f"CharacterGear.ts:73 mounts: present {n.get('hood_child_present')} "
+                f"(names {json.dumps(n.get('hood_child_names'))}, meshes {json.dumps(n.get('gear_mesh_names'))}). "
                 f"Closest camera-to-mob {g('closest_camera_to_mob_m')} m, subject "
                 f"{json.dumps((n.get('subject') or {}).get('kind'))}")
     return f"beat {beat}: {len(json.dumps(n))} bytes of telemetry"
@@ -183,16 +188,20 @@ def verdict_inputs(beat: str, b: dict) -> dict:
         rule = n.get("discrimination_rule") or {}
         return {"double_headwear_in_any_sample": n.get("double_headwear_in_any_sample"),
                 "double_headwear_in_every_sample": n.get("double_headwear_in_every_sample"),
-                "bandana_vertexes_whole_body": n.get("bandana_vertexes_whole_body"),
+                "bandana_vertexes_on_body": n.get("bandana_vertexes_on_body"),
                 "bandana_vertexes_head_window": n.get("bandana_vertexes_head_window"),
                 "bandana_vertexes_crown_band": n.get("bandana_vertexes_crown_band"),
-                "colour_map_matched_in_sample": n.get("colour_map_matched_in_sample"),
+                "positive_control_body_vertexes_in_window": n.get("positive_control_body_vertexes_in_window"),
+                "hood_red_vertexes_context": n.get("hood_red_vertexes_context"),
                 "hood_child_present": n.get("hood_child_present"),
                 "authored_bandana_hex": rule.get("authored_bandana_hex_for_this_mob"),
                 "closest_camera_to_mob_m": n.get("closest_camera_to_mob_m"),
-                "rule": "NOT FIXED while a sample shows BOTH red bandana vertexes in the head window AND the named "
-                        "gear_bandana child; FIXED when the vertex counts fall to 0 with the hood still mounted. The "
-                        "orbit stops exist so the crown wrap cannot be dismissed as a one-angle artifact."}
+                "rule": "NOT FIXED while the rig's OWN merged body geometry carries bandana-coloured vertexes in the "
+                        "head window WITH the named gear_bandana child mounted; FIXED when those vertexes fall to 0 "
+                        "while the positive control (all body vertexes in the window) stays large and the hood stays "
+                        "mounted. The hood's own red is never counted: it is authored from the same hex as the "
+                        "bandana, so counting it would call a fixed build broken. Orbit stops exist so the crown wrap "
+                        "cannot be dismissed as a one-angle artifact."}
     return {}
 
 

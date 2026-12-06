@@ -79,6 +79,26 @@ const MIN_S = parseFloat(process.env.REC_MIN_S || '8') || 8;          // 8-20 s 
 const CAP_S = parseFloat(process.env.REC_CAP_S || '20') || 20;
 const MAX_FRAMES = parseInt(process.env.REC_MAX_FRAMES || '600', 10) || 600;
 const FRAME_ROOT = process.env.REC_FRAME_ROOT || '/tmp/qa3rec';
+// Protocol qa-fleet/1 (qa-review-daytona-fleet, qa_lib.protocol_stamp()). A capture row is only
+// comparable with rows filmed under the same measurement contract, so the exact launch args are
+// stamped into every telemetry. The two extras are capture-side needs and are listed SEPARATELY
+// rather than folded into the protocol list: --mute-audio keeps the sandbox's audio device from
+// misbehaving (the tap mirrors the graph, not the speakers, so muting output does not mute the
+// recorded track — proven locally: mean -27.2 dB with it on), and
+// --autoplay-policy=no-user-gesture-required lets the AudioContext reach 'running' without a
+// human click, which is the only way a headless run gets a master bus to record at all.
+const PROTOCOL_ARGS = ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader',
+  '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'];
+const CAPTURE_EXTRA_ARGS = ['--mute-audio', '--autoplay-policy=no-user-gesture-required'];
+const PROTOCOL = {
+  version: 'qa-fleet/1',
+  browser_args: PROTOCOL_ARGS,
+  capture_extra_args: CAPTURE_EXTRA_ARGS,
+  raf_unthrottle_flags: false,
+  served_assert_required: true,
+  boot_class: process.env.REC_BOOT_CLASS || 'warm',
+  source: 'mirrors qa_lib.protocol_stamp(); the sandbox cannot import the host module, so the row carries its own copy',
+};
 const WARMUP = parseInt(process.env.REC_WARMUP || '2500', 10) || 2500;
 const READY_MS = parseInt(process.env.REC_READY_MS || '180000', 10) || 180000;
 const BEATS = String(process.env.REC_BEATS || 'sign,parapet,mine,water,interior,silhouette,loot3,quest,notice')
@@ -181,42 +201,53 @@ function encodeBeat(tag, rec, capInfo, fps, window_, capS) {
   const seq = path.join(rec.dir, 'frame_%04d.jpg');
   const dur = Math.max(MIN_S, Math.min(capMax, window_.end - window_.start));
   const ss = Math.max(0, window_.start);
-  // AUDIO CONTRACT: mux a real track only if this capture produced one. The audio
-  // lane (audio-soundscape) has not landed, so today there is never a track, and the
-  // row records that instead of shipping a silent file that pretends otherwise.
-  // AUDIO CONTRACT: mux a real track only if this capture PRODUCED one. The tap in
-  // INIT_AUDIO_TAP mirrors the game's own master bus into a MediaRecorder; from main
-  // 16bbb15 up (audio-soundscape merged) that yields a webm/opus file per beat, which is
-  // muxed here with -c:a aac. On an older sha nothing connects to ctx.destination, no
-  // file appears, and the row says `audio: none (lane not landed)` — never a silent file
-  // pretending to be a soundtrack.
+  // AUDIO CONTRACT: mux a real track only if this capture PRODUCED one. CDP's screencast is
+  // video-only, so the track comes from the page: INIT_AUDIO_TAP mirrors the game's own master
+  // bus into a MediaRecorder, and from main 16bbb15 up (audio-soundscape merged) that yields one
+  // webm/opus file per beat, muxed here with -c:a aac. On an older sha nothing connects to
+  // ctx.destination, no file appears, and the row says `audio: none (lane not landed)` — never a
+  // silent file pretending to be a soundtrack.
   const audioFile = ['webm', 'opus', 'wav', 'm4a', 'aac', 'ogg'].map((e) => path.join(OUT, 'audio', `${tag}.${e}`))
     .find((p) => fs.existsSync(p) && fs.statSync(p).size > 0) || null;
-  // audio was recorded across the WHOLE take; the encoded window is trimmed output-side,
-  // so both inputs are cut by the same timestamps. The one real offset is that the recorder
-  // starts a beat after the first screencast frame — measured, not guessed.
+  // The recorder and the screencast do not start on the same millisecond. The recorder starts when
+  // the beat starts; the first screencast frame arrives when SwiftShader gets round to producing
+  // one, which on this pipeline is about a second LATER (measured: sync_offset_ms -1206 on the
+  // 16bbb15 smoke run). Audio timestamps therefore run ahead of video timestamps and have to be
+  // pulled BACK by that difference, which is what -itsoffset does. The part of the take before the
+  // first frame lands on negative PTS and is simply not muxed — the video has nothing there either.
   const aoff = (audioFile && typeof rec.audioStartWallMs === 'number' && rec.walls.length)
     ? +((rec.audioStartWallMs / 1000) - rec.walls[0]).toFixed(3) : 0;
   const tried = [];
   for (const crf of [CRF, CRF + 2, CRF + 4, CRF + 6, CRF + 8]) {
-    const af = audioFile
-      ? `-itsoffset ${aoff.toFixed(3)} -i ${JSON.stringify(audioFile)} -map 0:v -map 1:a -c:a aac -b:a 96k -shortest `
-      : '';
-    const cmd = `ffmpeg -hide_banner -loglevel error -y -framerate ${fps} -i ${JSON.stringify(seq)} `
-      + `-ss ${ss.toFixed(2)} -t ${dur.toFixed(2)} -c:v libx264 -preset veryfast -crf ${crf} `
-      + `-pix_fmt yuv420p -movflags +faststart ${af}${JSON.stringify(out)}`;
+    // INPUT options must all precede OUTPUT options. Putting `-itsoffset … -i audio` after
+    // `-c:v/-pix_fmt/-movflags` makes ffmpeg read those output options as belonging to the audio
+    // file and it refuses both files outright ("Option … cannot be applied to input url", "Error
+    // parsing options for input file") — which is what killed every crf on the first local run.
+    // Order here: inputs, then the output trim, then maps, then codecs, then the file.
+    const audioIn = audioFile ? ` -itsoffset ${aoff.toFixed(3)} -i ${JSON.stringify(audioFile)}` : '';
+    const maps = audioFile ? '-map 0:v -map 1:a ' : '-an ';
+    const acodec = audioFile ? '-c:a aac -b:a 96k -shortest ' : '';
+    const cmd = `ffmpeg -hide_banner -loglevel error -y -framerate ${fps} -i ${JSON.stringify(seq)}${audioIn} `
+      + `-ss ${ss.toFixed(2)} -t ${dur.toFixed(2)} ${maps}-c:v libx264 -preset veryfast -crf ${crf} `
+      + `-pix_fmt yuv420p ${acodec}-movflags +faststart ${JSON.stringify(out)}`;
     try {
-      execSync(cmd, { stdio: 'ignore' });
+      execSync(cmd, { stdio: ['ignore', 'ignore', 'pipe'] });
       const bytes = fs.existsSync(out) ? fs.statSync(out).size : 0;
       tried.push({ crf, bytes });
       if (bytes > 0 && bytes < MAX_MB * 1024 * 1024) {
         return { ok: true, video_path: out, video_bytes: bytes, crf, fps, ss: +ss.toFixed(2),
           target_duration_s: +dur.toFixed(2), audio_track: audioFile ? path.basename(audioFile) : null,
+          audio_offset_applied_s: audioFile ? aoff : null,
           audio: audioFile ? `muxed aac from ${path.basename(audioFile)}` : 'none (lane not landed)',
           attempts: tried, cmd: cmd.replace(JSON.stringify(seq), 'frames/frame_%04d.jpg') };
       }
       try { fs.rmSync(out); } catch (e) { /* nothing to clear */ }
-    } catch (e) { tried.push({ crf, error: String(e).slice(0, 140) }); }
+    } catch (e) {
+      // ffmpeg's own last words, not a truncated "Command failed" — a failed encode has to be
+      // diagnosable from the telemetry alone
+      const errText = (e && e.stderr) ? String(e.stderr).split('\n').filter(Boolean).slice(-4).join(' | ') : String(e);
+      tried.push({ crf, error: errText.slice(0, 400) });
+    }
   }
   return { ok: false, encode_error: 'no crf produced an mp4 under the size cap', attempts: tried };
 }
@@ -568,42 +599,53 @@ const INIT_PROBES = () => {
       return out;
     } catch (e) { return { board_found: null, err: String(e).slice(0, 160) }; }
   };
-  /** Head-census for the main-side double-headwear P1 — discriminated by COLOUR, because a
-   *  position window can never reach zero.
+  /** Head-census for the main-side double-headwear P1 — attributed PER MESH, discriminated by
+   *  COLOUR, and impossible to read backwards.
    *
-   *  Two facts decided the shape of this instrument:
+   *  Three facts, each of which alone would have wrecked an earlier version of this probe:
    *
-   *  1. A humanoid is ONE merged BufferGeometry with baked vertex colours (GeoMerge.add pushes
-   *     transformed arrays into one accumulating buffer), so there is no per-part Object3D to
-   *     count — a mesh traversal on the BUGGY build finds a single merged mesh and would report
-   *     "no bandana", i.e. a false FIXED wearing an instrument's face.
-   *  2. The head window y1.44-1.90 is NOT empty on a correct build either: it holds the neck
-   *     cylinder (y1.53), the head sphere (y1.67), the nose (y1.65), two eye boxes (y1.69) and
-   *     the HAIR (sphere y1.715, box y1.66 — 0x5a3a22 on the thug). Counting positions there
-   *     would read non-zero after the fix and look like the fix failed.
+   *  1. A humanoid is ONE merged vertex-coloured BufferGeometry (GeoMerge.add accumulates
+   *     transformed arrays), so there is no per-part Object3D to count and a mesh census reports
+   *     "no bandana" on the build that HAS the bug.
+   *  2. The head window y1.44-1.90 is not empty on a correct rig either — neck y1.53, head sphere
+   *     y1.67, nose y1.65, eye boxes y1.69, HAIR y1.66/1.715 — so a position-only count can never
+   *     fall to zero and the verdict has to be about colour.
+   *  3. And the colour alone cannot carry it either: the Forma hood is authored from the SAME red
+   *     as the procedural bandana. docs/references/forma/src/defias_bandana_hood.forma declares
+   *     `RED = (0.659, 0.196, 0.196)  # PAL.red`, which is 0xa83232 — the exact hex Enemy.ts:135
+   *     gave the bandana boxes. The smoke run on 16bbb15 (where the bandana opt is GONE) measured
+   *     288 red vertexes in the head window and 126 in the crown band, and every one of them is
+   *     the hood doing its job. Counting red at head height without saying WHICH GEOMETRY it is
+   *     on would have called a fixed build broken.
    *
-   *  So the verdict is a colour match, computed deterministically rather than by tolerance
-   *  guessing. geo.ts:110 bakes each part as `_col.setHex(o.color, THREE.SRGBColorSpace)` and
-   *  multiplies by the part's `shade`, i.e. it stores LINEAR-sRGB floats. Human.ts:145-147 draws
-   *  the bandana as three boxes in the mob's bandana red at shade 1.0 (face mask y1.60), 0.92
-   *  (crown wrap y1.73) and 0.80 (tail y1.53). So the exact stored triples to look for are
-   *  sRGBToLinear(kind red) x {1.0, 0.92, 0.80} — and BOTH Defias mobs are mapped, because a
-   *  single hard-coded hex censuses the thug (0xa83232) and reads a clean zero on Padfoot
-   *  (0xc03434). sRGB->linear is the published IEC 61966-2-1 curve, not a fitted constant.
+   *  So the scan walks the rig's meshes and splits them by ancestry: anything under a named
+   *  gear/hood/cowl group is MOUNTED GEAR, everything else is the rig's own merged BODY. The
+   *  verdict numbers are BODY ONLY. The hood's own red is reported separately as the context it
+   *  is — the thing the fix is supposed to leave alone.
    *
-   *  A match is a stored triple within 0.012 per channel (float32 rounding of the same
-   *  arithmetic), which is tight enough to keep Padfoot's SHIRT (0x9c2f2f -> linear r 0.332)
-   *  out of the bandana set (its three reds sit at r 0.42-0.53). Two independent corroborations
-   *  ride along and are reported even when they agree: a mob-agnostic "saturated red" ratio rule
-   *  (r > 2.5g AND r > 2.5b AND |g-b| <= 0.06), and a colour histogram of the head window so a
-   *  reader can see for themselves which colours are in there. The self-check field
-   *  `colour_map_matched` is false whenever the map matched nothing at all, which is what a
-   *  stale map looks like — the probe then says so instead of reporting a clean zero.
+   *  Within the body the match is deterministic. geo.ts:110 bakes each part with
+   *  setHex(o.color, THREE.SRGBColorSpace) then multiplies by `shade`, so stored floats are
+   *  LINEAR-sRGB; Human.ts:145-147 draws the bandana as three boxes in the mob's red at shade 1.0
+   *  (face mask y1.60), 0.92 (crown wrap y1.73) and 0.80 (tail y1.53). The expected triples are
+   *  sRGBToLinear(kind red) x {1.0, 0.92, 0.80} on the published IEC 61966-2-1 curve, matched
+   *  within 0.012 per channel (float32 slack on the same arithmetic). Against either rig's own
+   *  palette the nearest non-bandana colour is 0.089-0.245 away, i.e. 7-20x the tolerance. Both
+   *  mobs are mapped from the builder, because a single hard-coded hex would census the thug
+   *  (0xa83232) and read a clean zero on Padfoot (0xc03434).
    *
-   *  The independent half of the claim does not touch the buffer at all: the Forma hood is
-   *  mounted as a NAMED child (CharacterGear.ts:73, `gear_bandana`), which the merged geometry
-   *  cannot hide and which stays true on both sides of the pair. `double_headwear` therefore
-   *  means: colour-matched bandana vertexes on the body AND the named hood mounted.
+   *  Positive control, so a zero can never be mistaken for "the probe found nothing":
+   *  body_vertexes_in_head_window counts EVERY body vertex in the window regardless of colour
+   *  (skin, hair, eyes, skull) and the body head-window colour histogram is quoted. On a healthy
+   *  after-rig those stay large while the red triples go to zero. On the before-rig both are
+   *  large. A probe that reached no head at all shows up immediately as control 0.
+   *
+   *  Heights are world-space, measured off the rig root and scaled by root.scale.x, because
+   *  GeoMerge bakes a pivot into the limb meshes (mkArm's pivot is [px, 1.44, 0], so raw geometry y
+   *  on an arm is relative to the shoulder) and rigs are scaled (Human.ts:179, Padfoot 1.07).
+   *
+   *  The rule, the authored hex, the three expected triples, the curve, the tolerance, both
+   *  windows and the mesh attribution all go into the telemetry, so the claim can be re-derived
+   *  without anyone's checkout.
    */
   window.__qaMobHead = (kind) => {
     try {
@@ -619,118 +661,138 @@ const INIT_PROBES = () => {
 
       // ── the rule, in the telemetry, with its numbers ──────────────────────────────────
       const srgbToLinear = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-      const toLinear = (hex) => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255]
-        .map(srgbToLinear);
-      // Enemy.ts:135 / Enemy.ts:140 — one entry per mob that wears a bandana, both of them.
-      const REDS_BY_KIND = { defias_thug: 0xa83232, garrick_padfoot: 0xc03434 };
-      const SHADES = [1.0, 0.92, 0.8];                                   // Human.ts:145/146/147
-      const TOL = 0.012;                                                 // per channel, float32 slack
+      const toLinear = (hex) => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255].map(srgbToLinear);
+      const REDS_BY_KIND = { defias_thug: 0xa83232, garrick_padfoot: 0xc03434 };   // Enemy.ts:135/:140
+      const SHADES = [1.0, 0.92, 0.8];                                             // Human.ts:145/146/147
+      const TOL = 0.012;                                                           // per channel
       const authoredHex = REDS_BY_KIND[mobKind] !== undefined ? REDS_BY_KIND[mobKind] : null;
       const expected = [];
       if (authoredHex !== null) {
         const lin = toLinear(authoredHex);
-        SHADES.forEach((s) => expected.push({ shade: s, stored: lin.map((v) => +v.toFixed(4)),
-          stored_hex: '#' + lin.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('') }));
+        SHADES.forEach((s) => {
+          const t = lin.map((v) => v * s);
+          expected.push({ shade: s, stored: t.map((v) => +v.toFixed(4)),
+            stored_hex: '#' + t.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('') });
+        });
       }
       const RULE = {
-        verdict_measure: 'vertex colour match, not a position window',
+        verdict_measure: 'bandana-coloured vertexes ON THE RIG OWN MERGED BODY GEOMETRY only',
+        why_per_mesh: 'the Forma hood is authored from the same red (defias_bandana_hood.forma: RED = 0.659,0.196,0.196 = 0xa83232 = PAL.red), so red at head height is only a verdict when it is counted on the body and not on the mounted gear',
         authored_bandana_hex_for_this_mob: authoredHex === null ? null : '0x' + authoredHex.toString(16),
         colour_map_from: 'src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)',
         shades_and_boxes: '1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)',
-        stored_colour_space: 'linear-sRGB, because geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade',
+        stored_colour_space: 'linear-sRGB: geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade',
         srgb_to_linear: 'IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4',
         expected_stored_triples: expected,
         match_tolerance_per_channel: TOL,
+        measured_margin: 'nearest non-bandana colour on the same rig is 0.089-0.245 away (Padfoot shirt at the tightest), so 7-20x this tolerance of clear air',
         head_window_y: [1.44, 1.9],
         crown_band_y: [1.65, 1.8],
         why_not_a_position_window: 'neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too',
-        corroborating_ratio_rule: 'r > 2.5*g AND r > 2.5*b AND |g-b| <= 0.06 (mob-agnostic, keeps hair 0x5a3a22 -> r/g 2.42 out)',
+        positive_control: 'body_vertexes_in_head_window counts every body vertex there regardless of colour; if it is large while the red triples are 0, the fix worked and the probe is alive',
       };
 
       const hex = (v) => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, '0');
       const near = (a, b) => Math.abs(a[0] - b[0]) <= TOL && Math.abs(a[1] - b[1]) <= TOL && Math.abs(a[2] - b[2]) <= TOL;
-      const perTriple = {}; expected.forEach((e) => (perTriple[e.stored_hex] = 0));
-      let scanned = 0, matchedBody = 0, matchedHead = 0, matchedCrown = 0, ratioRed = 0;
-      const bands = {}, hist = {}, examples = [];
-      // Heights are taken in WORLD space off the rig root, never as raw geometry y: GeoMerge
-      // bakes a pivot into the limb meshes (Human.ts mkArm uses pivot [px, 1.44, 0], so an arm
-      // vertex's local y is relative to the shoulder), and the rig itself is scaled
-      // (root.scale.setScalar(k), Human.ts:179) — so the window is scaled by k as well.
+      const isGearMesh = (o) => { let c = o, n = 0; while (c && c !== root && n++ < 12) { if (/gear|hood|cowl|bandana|hat|helm|mask/i.test(String(c.name || ''))) return true; c = c.parent; } return false; };
+
       const V = root.position.constructor;
       const rp = root.getWorldPosition ? root.getWorldPosition(new V()) : new V();
       const mobScale = (root.scale && root.scale.x) || 1;
       const Y0 = RULE.head_window_y[0] * mobScale, Y1 = RULE.head_window_y[1] * mobScale;
       const C0 = RULE.crown_band_y[0] * mobScale, C1 = RULE.crown_band_y[1] * mobScale;
-      RULE.head_window_y_scaled = [num(Y0), num(Y1)]; RULE.crown_band_y_scaled = [num(C0), num(C1)];
       RULE.mob_scale = num(mobScale);
-      const vv = new V();
-      root.traverse((o) => {
-        if (!o.isMesh || !o.geometry) return;
-        const pos = o.geometry.attributes && o.geometry.attributes.position;
-        const col = o.geometry.attributes && o.geometry.attributes.color;
-        if (!pos || !col) return;
-        scanned++;
-        if (o.updateWorldMatrix) o.updateWorldMatrix(true, false);
-        const n = Math.min(pos.count, col.count);
-        for (let i = 0; i < n; i++) {
-          const get = (c) => (col.itemSize >= 3 ? col.getComponent(i, c) : (col.getX ? col.getX(i) : 0));
-          const cr = get(0), cg = get(1), cb = get(2);
-          vv.set(pos.getX(i), pos.getY(i), pos.getZ(i));
-          if (o.localToWorld) o.localToWorld(vv);
-          const y = vv.y - rp.y;                                       // metres above its own feet
-          if (Math.hypot(vv.x - rp.x, vv.z - rp.z) > 0.6 * mobScale) continue;   // out from the spine
-          const inHead = y >= Y0 && y <= Y1;
-          if (inHead) {
-            const h = '#' + hex(cr) + hex(cg) + hex(cb);
-            const e = hist[h] || (hist[h] = { count: 0, y_min: +y.toFixed(3), y_max: +y.toFixed(3) });
-            e.count++; if (y < e.y_min) e.y_min = +y.toFixed(3); if (y > e.y_max) e.y_max = +y.toFixed(3);
-          }
-          if (cr > 2.5 * cg && cr > 2.5 * cb && Math.abs(cg - cb) <= 0.06) ratioRed++;
-          if (expected.length) {
+      RULE.head_window_y_scaled = [num(Y0), num(Y1)];
+      RULE.crown_band_y_scaled = [num(C0), num(C1)];
+
+      const body = [], gear = [];
+      root.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position) (isGearMesh(o) ? gear : body).push(o); });
+
+      const mkAcc = () => ({ meshes: 0, verts: 0, windowTotal: 0, matchedBody: 0, matchedHead: 0,
+        matchedCrown: 0, ratioRed: 0, perTriple: {}, bands: {}, hist: {}, examples: [],
+        redYMin: null, redYMax: null });
+      const acc = { body: mkAcc(), gear: mkAcc() };
+      expected.forEach((e) => { acc.body.perTriple['shade' + e.shade + '_' + e.stored_hex] = 0; });
+
+      const scan = (meshes, a) => {
+        meshes.forEach((o) => {
+          const pos = o.geometry.attributes.position;
+          const col = o.geometry.attributes.color;
+          a.meshes++;
+          if (o.updateWorldMatrix) o.updateWorldMatrix(true, false);
+          if (!col) return;
+          const n = Math.min(pos.count, col.count);
+          a.verts += n;
+          const vv = new V();
+          for (let i = 0; i < n; i++) {
+            const get = (c) => (col.itemSize >= 3 ? col.getComponent(i, c) : (col.getX ? col.getX(i) : 0));
+            const cr = get(0), cg = get(1), cb = get(2);
+            vv.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+            if (o.localToWorld) o.localToWorld(vv);
+            const y = vv.y - rp.y;                                     // metres above its own feet
+            if (Math.hypot(vv.x - rp.x, vv.z - rp.z) > 0.6 * mobScale) continue;
+            const inHead = y >= Y0 && y <= Y1;
+            if (inHead) {
+              a.windowTotal++;
+              const h = '#' + hex(cr) + hex(cg) + hex(cb);
+              const e = a.hist[h] || (a.hist[h] = { count: 0, y_min: +y.toFixed(3), y_max: +y.toFixed(3) });
+              e.count++; if (y < e.y_min) e.y_min = +y.toFixed(3); if (y > e.y_max) e.y_max = +y.toFixed(3);
+            }
+            const isRed = cr > 2.5 * cg && cr > 2.5 * cb && Math.abs(cg - cb) <= 0.06;
+            if (isRed) a.ratioRed++;
             let which = null;
-            for (const e of expected) if (near([cr, cg, cb], e.stored)) { which = e.stored_hex; break; }
+            for (const e of expected) if (near([cr, cg, cb], e.stored)) { which = e; break; }
             if (!which) continue;
-            perTriple[which]++;
-            matchedBody++;
-            if (examples.length < 6) examples.push({ stored_hex: '#' + hex(cr) + hex(cg) + hex(cb),
-              matched_expected: which, rgb: [cr, cg, cb].map((v) => +v.toFixed(4)), y: +y.toFixed(3) });
+            a.matchedBody++;
+            a.perTriple['shade' + which.shade + '_' + which.stored_hex] = (a.perTriple['shade' + which.shade + '_' + which.stored_hex] || 0) + 1;
+            if (a.examples.length < 6) a.examples.push({ stored_hex: '#' + hex(cr) + hex(cg) + hex(cb),
+              matched_expected: which.stored_hex, shade: which.shade,
+              rgb: [cr, cg, cb].map((v) => +v.toFixed(4)), y: +y.toFixed(3) });
+            if (a.redYMin === null || y < a.redYMin) a.redYMin = y;
+            if (a.redYMax === null || y > a.redYMax) a.redYMax = y;
             if (!inHead) continue;
-            matchedHead++;
+            a.matchedHead++;
             const band = (Math.round((y / mobScale) * 10) / 10).toFixed(1);   // bands in rig units
-            bands[band] = (bands[band] || 0) + 1;
-            if (y >= C0 && y <= C1) matchedCrown++;
-          } else {
-            // no colour map entry for this mob: keep the mob-agnostic red count, and say loudly
-            // that the position bands are NOT a verdict on their own
-            if (!inHead) continue;
-            if (!(cr > 2.5 * cg && cr > 2.5 * cb && Math.abs(cg - cb) <= 0.06)) continue;
-            matchedHead++;
-            const band = (Math.round(y * 10) / 10).toFixed(1);
-            bands[band] = (bands[band] || 0) + 1;
-            if (y >= RULE.crown_band_y[0] && y <= RULE.crown_band_y[1]) matchedCrown++;
+            a.bands[band] = (a.bands[band] || 0) + 1;
+            if (y >= C0 && y <= C1) a.matchedCrown++;
           }
-        }
-      });
-      const topHist = Object.keys(hist).sort((a, b) => hist[b].count - hist[a].count).slice(0, 10)
-        .reduce((o, k) => (o[k] = hist[k], o), {});
-      const mapMatchedSomewhere = expected.length ? Object.keys(perTriple).some((k) => perTriple[k] > 0) : null;
+        });
+      };
+      scan(body, acc.body);
+      scan(gear, acc.gear);
+
+      const top = (h) => Object.keys(h).sort((x, y) => h[y].count - h[x].count).slice(0, 10)
+        .reduce((o, k) => (o[k] = h[k], o), {});
+      const mapMatched = expected.length ? Object.keys(acc.body.perTriple).some((k) => acc.body.perTriple[k] > 0) : null;
       return {
         found: true, id: m.id, kind: mobKind, name: m.name, alive: !!m.alive,
         x: num(m.pos ? m.pos.x : m.x), z: num(m.pos ? m.pos.z : m.z),
         discrimination_rule: RULE,
-        merged_geometries_scanned: scanned, named_children: named.slice(0, 16),
+        meshes: { body_geometry_meshes: body.length, mounted_gear_meshes: gear.length,
+          body_vertex_total: acc.body.verts, gear_mesh_names: gear.map((o) => String(o.name || '(unnamed)')).slice(0, 8) },
+        named_children: named.slice(0, 16),
         forma_hood_child_present: hoodNames.length > 0, hood_child_names: hoodNames.slice(0, 6),
-        bandana_vertexes_colour_matched_on_body: matchedBody,
-        bandana_vertexes_colour_matched_in_head_window: matchedHead,
-        bandana_vertexes_colour_matched_in_crown_band: matchedCrown,
-        matched_vertexes_per_expected_triple: perTriple,
-        colour_map_matched: mapMatchedSomewhere,
-        independent_ratio_rule_red_vertexes: ratioRed,
-        matched_colour_examples: examples,
-        head_window_colour_histogram_top10: topHist,
-        bandana_vertexes_by_y_band: bands,
-        face_mask_and_crown_and_tail: !!(bands['1.5'] && bands['1.6'] && bands['1.7']),
-        double_headwear: !!((expected.length ? matchedBody : matchedHead) > 0 && hoodNames.length > 0),
+
+        // ── THE VERDICT: the rig's own merged body geometry ─────────────────────────────
+        positive_control_body_vertexes_in_head_window: acc.body.windowTotal,
+        bandana_vertexes_colour_matched_on_body: acc.body.matchedBody,
+        bandana_vertexes_colour_matched_in_head_window: acc.body.matchedHead,
+        bandana_vertexes_colour_matched_in_crown_band: acc.body.matchedCrown,
+        bandana_vertexes_by_y_band_body: acc.body.bands,
+        bandana_red_y_extent_body: [num(acc.body.redYMin), num(acc.body.redYMax)],
+        matched_vertexes_per_expected_triple_body: acc.body.perTriple,
+        colour_map_matched_on_body: mapMatched,
+        ratio_rule_red_vertexes_body: acc.body.ratioRed,
+        matched_colour_examples_body: acc.body.examples,
+        body_head_window_colour_histogram_top10: top(acc.body.hist),
+        face_mask_and_crown_and_tail: !!(acc.body.bands['1.5'] && acc.body.bands['1.6'] && acc.body.bands['1.7']),
+
+        // ── THE CONTEXT: the mounted hood, red BY DESIGN on both sides of the pair ──────
+        gear_red_vertexes_expected_present: acc.gear.matchedBody,
+        gear_vertexes_in_head_window: acc.gear.windowTotal,
+        gear_colour_histogram_top10: top(acc.gear.hist),
+
+        double_headwear: !!(acc.body.matchedHead > 0 && hoodNames.length > 0),
       };
     } catch (e) { return { found: null, err: String(e).slice(0, 150) }; }
   };
@@ -1589,25 +1651,26 @@ BEAT_DEFS.defias = {
       })),
       notes: {
         subject: mob, why_this_take: 'head-on close-up, then 5 orbit stops and a strafe past; every stop re-runs the head census',
-        how_it_is_measured: 'COLOUR, not position: a humanoid is one merged vertex-coloured geometry and the head window '
-          + 'also holds neck/head/nose/eyes/HAIR, so the census matches the stored linear-sRGB triple of the mob\'s own '
-          + 'bandana red at the three shades Human.ts:145-147 applies (1.0 face mask y1.60, 0.92 crown wrap y1.73, '
-          + '0.80 tail y1.53), with the rule and its numbers written into the telemetry. The hood is read separately '
-          + 'as the NAMED child CharacterGear.ts:73 mounts (gear_bandana), which merging cannot hide.',
+        how_it_is_measured: 'COLOUR, attributed PER MESH. A humanoid is one merged vertex-coloured geometry, so the bandana is counted as vertexes of the rig\'s OWN BODY geometry matching sRGBToLinear(kind red) x the three shades Human.ts:145-147 applies. '
+          + 'The mounted Forma hood is authored from the SAME red (defias_bandana_hood.forma: RED = 0.659,0.196,0.196 = 0xa83232), so its red is reported separately and never enters the verdict; the hood itself is read as the NAMED child CharacterGear.ts:73 mounts (gear_bandana). '
+          + 'A position window cannot be the verdict because neck/head/nose/eyes/HAIR live there too on a correct build.',
         discrimination_rule: censuses.length ? censuses[0].discrimination_rule : null,
         orbit_stops: stops, strafe_samples: live.slice(0, 14),
         samples_with_census: censuses.length,
         double_headwear_in_any_sample: censuses.some((h) => h.double_headwear),
         double_headwear_in_every_sample: censuses.length > 0 && censuses.every((h) => h.double_headwear),
+        bandana_vertexes_on_body: censuses.map((h) => vOf(h, 'bandana_vertexes_colour_matched_on_body')),
         bandana_vertexes_head_window: censuses.map((h) => vOf(h, 'bandana_vertexes_colour_matched_in_head_window')),
         bandana_vertexes_crown_band: censuses.map((h) => vOf(h, 'bandana_vertexes_colour_matched_in_crown_band')),
-        bandana_vertexes_whole_body: censuses.map((h) => vOf(h, 'bandana_vertexes_colour_matched_on_body')),
-        colour_map_matched_in_sample: censuses.map((h) => h.colour_map_matched),
+        positive_control_body_vertexes_in_window: censuses.map((h) => vOf(h, 'positive_control_body_vertexes_in_head_window')),
+        hood_red_vertexes_context: censuses.map((h) => vOf(h, 'gear_red_vertexes_expected_present')),
+        colour_map_matched_on_body: censuses.map((h) => h.colour_map_matched_on_body),
         hood_child_present: censuses.map((h) => h.forma_hood_child_present),
         hood_child_names: censuses.length ? censuses[0].hood_child_names : null,
-        matched_vertexes_per_expected_triple: censuses.length ? censuses[0].matched_vertexes_per_expected_triple : null,
-        head_window_colour_histogram_top10: censuses.length ? censuses[0].head_window_colour_histogram_top10 : null,
-        matched_colour_examples: censuses.length ? censuses[0].matched_colour_examples : null,
+        gear_mesh_names: censuses.length ? (censuses[0].meshes || {}).gear_mesh_names : null,
+        matched_vertexes_per_expected_triple: censuses.length ? censuses[0].matched_vertexes_per_expected_triple_body : null,
+        body_head_window_colour_histogram_top10: censuses.length ? censuses[0].body_head_window_colour_histogram_top10 : null,
+        matched_colour_examples: censuses.length ? censuses[0].matched_colour_examples_body : null,
         named_children_first_sample: censuses.length ? censuses[0].named_children : null,
         closest_camera_to_mob_m: Math.min.apply(null, stops.map((s) => s.camera && s.camera.to_mob_m).filter((v) => typeof v === 'number').concat([99])),
       },
@@ -1939,6 +2002,9 @@ BEAT_DEFS.loot3 = {
     // which commit of THIS driver filmed the row, so a pair can be checked for having been
     // filmed by the same measurement code, not just the same game
     driver_rev: process.env.REC_DRIVER_SHA || null,
+    // qa-fleet/1: rows are comparable only inside one protocol version, and lifetimes only inside
+    // one boot class, so both travel with the data instead of living in a footnote
+    protocol: PROTOCOL,
     boot: ready, webgl_renderer: gl, ffmpeg: !missing.length, missing_bins: missing,
     crf: CRF, max_mb: MAX_MB, every_nth_frame: EVERY, jpeg_q: JPEG_Q,
     beats_requested: BEATS, viewport: `${W}x${H}`, beats: {}, ok: false,

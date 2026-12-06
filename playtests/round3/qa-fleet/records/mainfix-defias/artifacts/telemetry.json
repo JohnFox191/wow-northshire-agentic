@@ -1,0 +1,3704 @@
+{
+  "scenario": "rec_capture",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "url_used": "http://127.0.0.1:4173/?nosave=1&tier=low&audio=1",
+  "tier_policy": {
+    "locked_tier_low_for": "defias",
+    "unlocked_for": null,
+    "why": "a locked tier keeps a before/after pair from differing because one build’s governor stepped down mid-take; §6 needs the governor free because its own downgrade is the trigger"
+  },
+  "served_bundle": "./assets/index-D8m7LIZA.js",
+  "page_build": "fe021b4",
+  "driver_rev": "e1053ef",
+  "boot": {
+    "phase": "play",
+    "gate": ".boot-go #1",
+    "ready": true,
+    "build": "fe021b4"
+  },
+  "webgl_renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "ffmpeg": true,
+  "missing_bins": [],
+  "crf": 28,
+  "max_mb": 14,
+  "every_nth_frame": 1,
+  "jpeg_q": 72,
+  "beats_requested": [
+    "defias"
+  ],
+  "viewport": "1280x720",
+  "beats": {
+    "defias": {
+      "feature": "main-side P1: Defias double headwear (procedural bandana under the Forma hood)",
+      "prep": {
+        "mob": {
+          "found": true,
+          "alive": 41,
+          "id": "defias_thug_39",
+          "kind": "defias_thug",
+          "name": "Defias Thug",
+          "level": 4,
+          "hp": 120,
+          "x": 72.4,
+          "z": 55.9,
+          "dist": 84.5
+        },
+        "framed": true,
+        "head_at_prep": {
+          "found": true,
+          "id": "defias_thug_35",
+          "kind": "defias_thug",
+          "name": "Defias Thug",
+          "alive": true,
+          "x": 73.543,
+          "z": 54.238,
+          "discrimination_rule": {
+            "verdict_measure": "vertex colour match, not a position window",
+            "authored_bandana_hex_for_this_mob": "0xa83232",
+            "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+            "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+            "stored_colour_space": "linear-sRGB, because geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+            "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+            "expected_stored_triples": [
+              {
+                "shade": 1,
+                "stored": [
+                  0.3916,
+                  0.0319,
+                  0.0319
+                ],
+                "stored_hex": "#640808"
+              },
+              {
+                "shade": 0.92,
+                "stored": [
+                  0.3916,
+                  0.0319,
+                  0.0319
+                ],
+                "stored_hex": "#640808"
+              },
+              {
+                "shade": 0.8,
+                "stored": [
+                  0.3916,
+                  0.0319,
+                  0.0319
+                ],
+                "stored_hex": "#640808"
+              }
+            ],
+            "match_tolerance_per_channel": 0.012,
+            "head_window_y": [
+              1.44,
+              1.9
+            ],
+            "crown_band_y": [
+              1.65,
+              1.8
+            ],
+            "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+            "corroborating_ratio_rule": "r > 2.5*g AND r > 2.5*b AND |g-b| <= 0.06 (mob-agnostic, keeps hair 0x5a3a22 -> r/g 2.42 out)",
+            "head_window_y_scaled": [
+              1.44,
+              1.9
+            ],
+            "crown_band_y_scaled": [
+              1.65,
+              1.8
+            ],
+            "mob_scale": 1
+          },
+          "merged_geometries_scanned": 4,
+          "named_children": [
+            "gear_bandana",
+            "gear_bandana#body"
+          ],
+          "forma_hood_child_present": true,
+          "hood_child_names": [
+            "gear_bandana",
+            "gear_bandana#body"
+          ],
+          "bandana_vertexes_colour_matched_on_body": 288,
+          "bandana_vertexes_colour_matched_in_head_window": 288,
+          "bandana_vertexes_colour_matched_in_crown_band": 126,
+          "matched_vertexes_per_expected_triple": {
+            "#640808": 288
+          },
+          "colour_map_matched": true,
+          "independent_ratio_rule_red_vertexes": 468,
+          "matched_colour_examples": [
+            {
+              "stored_hex": "#640808",
+              "matched_expected": "#640808",
+              "rgb": [
+                0.3918,
+                0.0319,
+                0.0319
+              ],
+              "y": 1.478
+            },
+            {
+              "stored_hex": "#640808",
+              "matched_expected": "#640808",
+              "rgb": [
+                0.3918,
+                0.0319,
+                0.0319
+              ],
+              "y": 1.478
+            },
+            {
+              "stored_hex": "#640808",
+              "matched_expected": "#640808",
+              "rgb": [
+                0.3918,
+                0.0319,
+                0.0319
+              ],
+              "y": 1.628
+            },
+            {
+              "stored_hex": "#640808",
+              "matched_expected": "#640808",
+              "rgb": [
+                0.3918,
+                0.0319,
+                0.0319
+              ],
+              "y": 1.478
+            },
+            {
+              "stored_hex": "#640808",
+              "matched_expected": "#640808",
+              "rgb": [
+                0.3918,
+                0.0319,
+                0.0319
+              ],
+              "y": 1.628
+            },
+            {
+              "stored_hex": "#640808",
+              "matched_expected": "#640808",
+              "rgb": [
+                0.3918,
+                0.0319,
+                0.0319
+              ],
+              "y": 1.628
+            }
+          ],
+          "head_window_colour_histogram_top10": {
+            "#412d13": {
+              "count": 1050,
+              "y_min": 1.448,
+              "y_max": 1.865
+            },
+            "#1a1108": {
+              "count": 432,
+              "y_min": 1.471,
+              "y_max": 1.789
+            },
+            "#640808": {
+              "count": 288,
+              "y_min": 1.478,
+              "y_max": 1.737
+            },
+            "#b15a22": {
+              "count": 240,
+              "y_min": 1.553,
+              "y_max": 1.867
+            },
+            "#1a0b04": {
+              "count": 192,
+              "y_min": 1.652,
+              "y_max": 1.859
+            },
+            "#964c1d": {
+              "count": 72,
+              "y_min": 1.524,
+              "y_max": 1.616
+            },
+            "#030304": {
+              "count": 72,
+              "y_min": 1.714,
+              "y_max": 1.746
+            },
+            "#340404": {
+              "count": 68,
+              "y_min": 1.502,
+              "y_max": 1.628
+            },
+            "#9f511e": {
+              "count": 36,
+              "y_min": 1.665,
+              "y_max": 1.716
+            },
+            "#170a04": {
+              "count": 36,
+              "y_min": 1.619,
+              "y_max": 1.782
+            }
+          },
+          "bandana_vertexes_by_y_band": {
+            "1.5": 54,
+            "1.6": 108,
+            "1.7": 126
+          },
+          "face_mask_and_crown_and_tail": true,
+          "double_headwear": true
+        },
+        "camera": {
+          "x": 76.4,
+          "y": 2.6,
+          "z": 57.4
+        }
+      },
+      "audio_capture": {
+        "tap": {
+          "taps": 1,
+          "stream": true,
+          "tracks": 1,
+          "ctx_states": [
+            "running"
+          ],
+          "sample_rates": [
+            44100
+          ],
+          "mirrored_node_classes": [
+            "DynamicsCompressorNode"
+          ],
+          "meters_only": 0,
+          "err": null,
+          "media_recorder": true
+        },
+        "recorder_start": {
+          "ok": true,
+          "mime": "audio/webm;codecs=opus"
+        },
+        "sync_offset_ms": -510,
+        "recorder_stop": {
+          "ok": true,
+          "bytes": 266729,
+          "mime": "audio/webm;codecs=opus",
+          "record_s": 23.79,
+          "file": "audio/defias.webm"
+        }
+      },
+      "audio_level_at_end": {
+        "rms": 0.08628,
+        "peak": 0.21269
+      },
+      "audio_build": {
+        "present": true,
+        "debug_state": {
+          "enabled": true,
+          "muted": false,
+          "ctx": "running",
+          "bars": 7,
+          "music": 0.55,
+          "beds": true,
+          "headless": false,
+          "reverb": true,
+          "ring": true,
+          "pending": 0,
+          "gains": {
+            "master": 0.9,
+            "music": 0.55,
+            "amb": 0.3,
+            "sfx": 0.9
+          },
+          "lastCue": "defias_grunt",
+          "cues": {
+            "boot": 1,
+            "defias_grunt": 2,
+            "hit_taken": 8,
+            "hit_flesh": 8
+          }
+        }
+      },
+      "notes": {
+        "subject": {
+          "found": true,
+          "alive": 41,
+          "id": "defias_thug_39",
+          "kind": "defias_thug",
+          "name": "Defias Thug",
+          "level": 4,
+          "hp": 120,
+          "x": 72.4,
+          "z": 55.9,
+          "dist": 84.5
+        },
+        "why_this_take": "head-on close-up, then 5 orbit stops and a strafe past; every stop re-runs the head census",
+        "how_it_is_measured": "COLOUR, not position: a humanoid is one merged vertex-coloured geometry and the head window also holds neck/head/nose/eyes/HAIR, so the census matches the stored linear-sRGB triple of the mob's own bandana red at the three shades Human.ts:145-147 applies (1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53), with the rule and its numbers written into the telemetry. The hood is read separately as the NAMED child CharacterGear.ts:73 mounts (gear_bandana), which merging cannot hide.",
+        "discrimination_rule": {
+          "verdict_measure": "vertex colour match, not a position window",
+          "authored_bandana_hex_for_this_mob": "0xa83232",
+          "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+          "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+          "stored_colour_space": "linear-sRGB, because geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+          "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+          "expected_stored_triples": [
+            {
+              "shade": 1,
+              "stored": [
+                0.3916,
+                0.0319,
+                0.0319
+              ],
+              "stored_hex": "#640808"
+            },
+            {
+              "shade": 0.92,
+              "stored": [
+                0.3916,
+                0.0319,
+                0.0319
+              ],
+              "stored_hex": "#640808"
+            },
+            {
+              "shade": 0.8,
+              "stored": [
+                0.3916,
+                0.0319,
+                0.0319
+              ],
+              "stored_hex": "#640808"
+            }
+          ],
+          "match_tolerance_per_channel": 0.012,
+          "head_window_y": [
+            1.44,
+            1.9
+          ],
+          "crown_band_y": [
+            1.65,
+            1.8
+          ],
+          "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+          "corroborating_ratio_rule": "r > 2.5*g AND r > 2.5*b AND |g-b| <= 0.06 (mob-agnostic, keeps hair 0x5a3a22 -> r/g 2.42 out)",
+          "head_window_y_scaled": [
+            1.44,
+            1.9
+          ],
+          "crown_band_y_scaled": [
+            1.65,
+            1.8
+          ],
+          "mob_scale": 1
+        },
+        "orbit_stops": [
+          {
+            "label": "head-on close-up",
+            "off": 1.7,
+            "head_world_y": 1.66,
+            "head_screen": {
+              "x": 640,
+              "y": 256
+            },
+            "player": {
+              "x": 73.7,
+              "z": 56.4
+            },
+            "camera": {
+              "x": 76.4,
+              "y": 2.6,
+              "z": 57.4,
+              "to_mob_m": 4.37
+            },
+            "head": {
+              "found": true,
+              "id": "defias_thug_35",
+              "kind": "defias_thug",
+              "name": "Defias Thug",
+              "alive": true,
+              "x": 73.563,
+              "z": 54.514,
+              "discrimination_rule": {
+                "verdict_measure": "vertex colour match, not a position window",
+                "authored_bandana_hex_for_this_mob": "0xa83232",
+                "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+                "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+                "stored_colour_space": "linear-sRGB, because geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+                "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+                "expected_stored_triples": [
+                  {
+                    "shade": 1,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.92,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.8,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  }
+                ],
+                "match_tolerance_per_channel": 0.012,
+                "head_window_y": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y": [
+                  1.65,
+                  1.8
+                ],
+                "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+                "corroborating_ratio_rule": "r > 2.5*g AND r > 2.5*b AND |g-b| <= 0.06 (mob-agnostic, keeps hair 0x5a3a22 -> r/g 2.42 out)",
+                "head_window_y_scaled": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y_scaled": [
+                  1.65,
+                  1.8
+                ],
+                "mob_scale": 1
+              },
+              "merged_geometries_scanned": 4,
+              "named_children": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "forma_hood_child_present": true,
+              "hood_child_names": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "bandana_vertexes_colour_matched_on_body": 288,
+              "bandana_vertexes_colour_matched_in_head_window": 288,
+              "bandana_vertexes_colour_matched_in_crown_band": 126,
+              "matched_vertexes_per_expected_triple": {
+                "#640808": 288
+              },
+              "colour_map_matched": true,
+              "independent_ratio_rule_red_vertexes": 468,
+              "matched_colour_examples": [
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.48
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.48
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.63
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.48
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.63
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.63
+                }
+              ],
+              "head_window_colour_histogram_top10": {
+                "#412d13": {
+                  "count": 1050,
+                  "y_min": 1.45,
+                  "y_max": 1.865
+                },
+                "#1a1108": {
+                  "count": 432,
+                  "y_min": 1.472,
+                  "y_max": 1.788
+                },
+                "#640808": {
+                  "count": 288,
+                  "y_min": 1.48,
+                  "y_max": 1.735
+                },
+                "#b15a22": {
+                  "count": 240,
+                  "y_min": 1.513,
+                  "y_max": 1.827
+                },
+                "#1a0b04": {
+                  "count": 192,
+                  "y_min": 1.612,
+                  "y_max": 1.819
+                },
+                "#964c1d": {
+                  "count": 72,
+                  "y_min": 1.485,
+                  "y_max": 1.575
+                },
+                "#030304": {
+                  "count": 72,
+                  "y_min": 1.675,
+                  "y_max": 1.705
+                },
+                "#340404": {
+                  "count": 68,
+                  "y_min": 1.503,
+                  "y_max": 1.628
+                },
+                "#9f511e": {
+                  "count": 36,
+                  "y_min": 1.625,
+                  "y_max": 1.675
+                },
+                "#170a04": {
+                  "count": 36,
+                  "y_min": 1.58,
+                  "y_max": 1.74
+                }
+              },
+              "bandana_vertexes_by_y_band": {
+                "1.5": 54,
+                "1.6": 108,
+                "1.7": 126
+              },
+              "face_mask_and_crown_and_tail": true,
+              "double_headwear": true
+            }
+          },
+          {
+            "label": "head-on hold",
+            "off": 6.1,
+            "head_world_y": 1.66,
+            "head_screen": {
+              "x": 640,
+              "y": 257
+            },
+            "player": {
+              "x": 73.7,
+              "z": 56.4
+            },
+            "camera": {
+              "x": 76.4,
+              "y": 2.6,
+              "z": 57.4,
+              "to_mob_m": 4.37
+            },
+            "head": {
+              "found": true,
+              "id": "defias_thug_35",
+              "kind": "defias_thug",
+              "name": "Defias Thug",
+              "alive": true,
+              "x": 73.563,
+              "z": 54.514,
+              "discrimination_rule": {
+                "verdict_measure": "vertex colour match, not a position window",
+                "authored_bandana_hex_for_this_mob": "0xa83232",
+                "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+                "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+                "stored_colour_space": "linear-sRGB, because geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+                "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+                "expected_stored_triples": [
+                  {
+                    "shade": 1,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.92,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.8,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  }
+                ],
+                "match_tolerance_per_channel": 0.012,
+                "head_window_y": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y": [
+                  1.65,
+                  1.8
+                ],
+                "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+                "corroborating_ratio_rule": "r > 2.5*g AND r > 2.5*b AND |g-b| <= 0.06 (mob-agnostic, keeps hair 0x5a3a22 -> r/g 2.42 out)",
+                "head_window_y_scaled": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y_scaled": [
+                  1.65,
+                  1.8
+                ],
+                "mob_scale": 1
+              },
+              "merged_geometries_scanned": 4,
+              "named_children": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "forma_hood_child_present": true,
+              "hood_child_names": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "bandana_vertexes_colour_matched_on_body": 288,
+              "bandana_vertexes_colour_matched_in_head_window": 288,
+              "bandana_vertexes_colour_matched_in_crown_band": 126,
+              "matched_vertexes_per_expected_triple": {
+                "#640808": 288
+              },
+              "colour_map_matched": true,
+              "independent_ratio_rule_red_vertexes": 468,
+              "matched_colour_examples": [
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.48
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.48
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.63
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.48
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.63
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.63
+                }
+              ],
+              "head_window_colour_histogram_top10": {
+                "#412d13": {
+                  "count": 1050,
+                  "y_min": 1.45,
+                  "y_max": 1.865
+                },
+                "#1a1108": {
+                  "count": 432,
+                  "y_min": 1.472,
+                  "y_max": 1.788
+                },
+                "#640808": {
+                  "count": 288,
+                  "y_min": 1.48,
+                  "y_max": 1.735
+                },
+                "#b15a22": {
+                  "count": 240,
+                  "y_min": 1.525,
+                  "y_max": 1.839
+                },
+                "#1a0b04": {
+                  "count": 192,
+                  "y_min": 1.623,
+                  "y_max": 1.831
+                },
+                "#964c1d": {
+                  "count": 72,
+                  "y_min": 1.497,
+                  "y_max": 1.587
+                },
+                "#030304": {
+                  "count": 72,
+                  "y_min": 1.687,
+                  "y_max": 1.717
+                },
+                "#340404": {
+                  "count": 68,
+                  "y_min": 1.503,
+                  "y_max": 1.628
+                },
+                "#9f511e": {
+                  "count": 36,
+                  "y_min": 1.637,
+                  "y_max": 1.687
+                },
+                "#170a04": {
+                  "count": 36,
+                  "y_min": 1.592,
+                  "y_max": 1.752
+                }
+              },
+              "bandana_vertexes_by_y_band": {
+                "1.5": 54,
+                "1.6": 108,
+                "1.7": 126
+              },
+              "face_mask_and_crown_and_tail": true,
+              "double_headwear": true
+            }
+          },
+          {
+            "label": "orbit 60deg",
+            "off": 7.52,
+            "head_world_y": 1.66,
+            "head_screen": {
+              "x": 644,
+              "y": 239
+            },
+            "player": {
+              "x": 74.5,
+              "z": 57.1
+            },
+            "camera": {
+              "x": 76.9,
+              "y": 2.5,
+              "z": 58.4,
+              "to_mob_m": 5.21
+            },
+            "head": {
+              "found": true,
+              "id": "defias_thug_35",
+              "kind": "defias_thug",
+              "name": "Defias Thug",
+              "alive": true,
+              "x": 73.839,
+              "z": 55.294,
+              "discrimination_rule": {
+                "verdict_measure": "vertex colour match, not a position window",
+                "authored_bandana_hex_for_this_mob": "0xa83232",
+                "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+                "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+                "stored_colour_space": "linear-sRGB, because geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+                "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+                "expected_stored_triples": [
+                  {
+                    "shade": 1,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.92,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.8,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  }
+                ],
+                "match_tolerance_per_channel": 0.012,
+                "head_window_y": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y": [
+                  1.65,
+                  1.8
+                ],
+                "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+                "corroborating_ratio_rule": "r > 2.5*g AND r > 2.5*b AND |g-b| <= 0.06 (mob-agnostic, keeps hair 0x5a3a22 -> r/g 2.42 out)",
+                "head_window_y_scaled": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y_scaled": [
+                  1.65,
+                  1.8
+                ],
+                "mob_scale": 1
+              },
+              "merged_geometries_scanned": 4,
+              "named_children": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "forma_hood_child_present": true,
+              "hood_child_names": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "bandana_vertexes_colour_matched_on_body": 288,
+              "bandana_vertexes_colour_matched_in_head_window": 288,
+              "bandana_vertexes_colour_matched_in_crown_band": 126,
+              "matched_vertexes_per_expected_triple": {
+                "#640808": 288
+              },
+              "colour_map_matched": true,
+              "independent_ratio_rule_red_vertexes": 468,
+              "matched_colour_examples": [
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.484
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.483
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.633
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.484
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.633
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.634
+                }
+              ],
+              "head_window_colour_histogram_top10": {
+                "#412d13": {
+                  "count": 1050,
+                  "y_min": 1.445,
+                  "y_max": 1.864
+                },
+                "#1a1108": {
+                  "count": 432,
+                  "y_min": 1.469,
+                  "y_max": 1.789
+                },
+                "#640808": {
+                  "count": 288,
+                  "y_min": 1.475,
+                  "y_max": 1.739
+                },
+                "#b15a22": {
+                  "count": 240,
+                  "y_min": 1.529,
+                  "y_max": 1.842
+                },
+                "#1a0b04": {
+                  "count": 192,
+                  "y_min": 1.627,
+                  "y_max": 1.834
+                },
+                "#964c1d": {
+                  "count": 72,
+                  "y_min": 1.499,
+                  "y_max": 1.592
+                },
+                "#030304": {
+                  "count": 72,
+                  "y_min": 1.688,
+                  "y_max": 1.722
+                },
+                "#340404": {
+                  "count": 68,
+                  "y_min": 1.503,
+                  "y_max": 1.628
+                },
+                "#9f511e": {
+                  "count": 36,
+                  "y_min": 1.64,
+                  "y_max": 1.691
+                },
+                "#170a04": {
+                  "count": 36,
+                  "y_min": 1.592,
+                  "y_max": 1.759
+                }
+              },
+              "bandana_vertexes_by_y_band": {
+                "1.5": 54,
+                "1.6": 108,
+                "1.7": 126
+              },
+              "face_mask_and_crown_and_tail": true,
+              "double_headwear": true
+            }
+          },
+          {
+            "label": "orbit 120deg",
+            "off": 10.3,
+            "head_world_y": 1.66,
+            "head_screen": {
+              "x": 630,
+              "y": 236
+            },
+            "player": {
+              "x": 74.5,
+              "z": 54.7
+            },
+            "camera": {
+              "x": 77,
+              "y": 2.6,
+              "z": 54,
+              "to_mob_m": 5.06
+            },
+            "head": {
+              "found": true,
+              "id": "defias_thug_35",
+              "kind": "defias_thug",
+              "name": "Defias Thug",
+              "alive": true,
+              "x": 73.839,
+              "z": 55.294,
+              "discrimination_rule": {
+                "verdict_measure": "vertex colour match, not a position window",
+                "authored_bandana_hex_for_this_mob": "0xa83232",
+                "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+                "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+                "stored_colour_space": "linear-sRGB, because geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+                "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+                "expected_stored_triples": [
+                  {
+                    "shade": 1,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.92,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.8,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  }
+                ],
+                "match_tolerance_per_channel": 0.012,
+                "head_window_y": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y": [
+                  1.65,
+                  1.8
+                ],
+                "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+                "corroborating_ratio_rule": "r > 2.5*g AND r > 2.5*b AND |g-b| <= 0.06 (mob-agnostic, keeps hair 0x5a3a22 -> r/g 2.42 out)",
+                "head_window_y_scaled": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y_scaled": [
+                  1.65,
+                  1.8
+                ],
+                "mob_scale": 1
+              },
+              "merged_geometries_scanned": 4,
+              "named_children": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "forma_hood_child_present": true,
+              "hood_child_names": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "bandana_vertexes_colour_matched_on_body": 288,
+              "bandana_vertexes_colour_matched_in_head_window": 288,
+              "bandana_vertexes_colour_matched_in_crown_band": 126,
+              "matched_vertexes_per_expected_triple": {
+                "#640808": 288
+              },
+              "colour_map_matched": true,
+              "independent_ratio_rule_red_vertexes": 468,
+              "matched_colour_examples": [
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.48
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.48
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.63
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.48
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.63
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.63
+                }
+              ],
+              "head_window_colour_histogram_top10": {
+                "#412d13": {
+                  "count": 1050,
+                  "y_min": 1.45,
+                  "y_max": 1.865
+                },
+                "#1a1108": {
+                  "count": 432,
+                  "y_min": 1.472,
+                  "y_max": 1.788
+                },
+                "#640808": {
+                  "count": 288,
+                  "y_min": 1.48,
+                  "y_max": 1.735
+                },
+                "#b15a22": {
+                  "count": 240,
+                  "y_min": 1.518,
+                  "y_max": 1.832
+                },
+                "#1a0b04": {
+                  "count": 192,
+                  "y_min": 1.616,
+                  "y_max": 1.823
+                },
+                "#964c1d": {
+                  "count": 72,
+                  "y_min": 1.49,
+                  "y_max": 1.58
+                },
+                "#030304": {
+                  "count": 72,
+                  "y_min": 1.68,
+                  "y_max": 1.71
+                },
+                "#340404": {
+                  "count": 68,
+                  "y_min": 1.503,
+                  "y_max": 1.628
+                },
+                "#9f511e": {
+                  "count": 36,
+                  "y_min": 1.63,
+                  "y_max": 1.68
+                },
+                "#170a04": {
+                  "count": 36,
+                  "y_min": 1.585,
+                  "y_max": 1.745
+                }
+              },
+              "bandana_vertexes_by_y_band": {
+                "1.5": 54,
+                "1.6": 108,
+                "1.7": 126
+              },
+              "face_mask_and_crown_and_tail": true,
+              "double_headwear": true
+            }
+          },
+          {
+            "label": "orbit 180deg",
+            "off": 12.32,
+            "head_world_y": 1.66,
+            "head_screen": {
+              "x": 628,
+              "y": 233
+            },
+            "player": {
+              "x": 72.4,
+              "z": 53.5
+            },
+            "camera": {
+              "x": 73.1,
+              "y": 2.5,
+              "z": 51,
+              "to_mob_m": 5.01
+            },
+            "head": {
+              "found": true,
+              "id": "defias_thug_35",
+              "kind": "defias_thug",
+              "name": "Defias Thug",
+              "alive": true,
+              "x": 73.666,
+              "z": 55.079,
+              "discrimination_rule": {
+                "verdict_measure": "vertex colour match, not a position window",
+                "authored_bandana_hex_for_this_mob": "0xa83232",
+                "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+                "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+                "stored_colour_space": "linear-sRGB, because geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+                "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+                "expected_stored_triples": [
+                  {
+                    "shade": 1,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.92,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.8,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  }
+                ],
+                "match_tolerance_per_channel": 0.012,
+                "head_window_y": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y": [
+                  1.65,
+                  1.8
+                ],
+                "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+                "corroborating_ratio_rule": "r > 2.5*g AND r > 2.5*b AND |g-b| <= 0.06 (mob-agnostic, keeps hair 0x5a3a22 -> r/g 2.42 out)",
+                "head_window_y_scaled": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y_scaled": [
+                  1.65,
+                  1.8
+                ],
+                "mob_scale": 1
+              },
+              "merged_geometries_scanned": 4,
+              "named_children": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "forma_hood_child_present": true,
+              "hood_child_names": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "bandana_vertexes_colour_matched_on_body": 288,
+              "bandana_vertexes_colour_matched_in_head_window": 288,
+              "bandana_vertexes_colour_matched_in_crown_band": 126,
+              "matched_vertexes_per_expected_triple": {
+                "#640808": 288
+              },
+              "colour_map_matched": true,
+              "independent_ratio_rule_red_vertexes": 468,
+              "matched_colour_examples": [
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.48
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.48
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.63
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.48
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.63
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.63
+                }
+              ],
+              "head_window_colour_histogram_top10": {
+                "#412d13": {
+                  "count": 1050,
+                  "y_min": 1.45,
+                  "y_max": 1.865
+                },
+                "#1a1108": {
+                  "count": 432,
+                  "y_min": 1.472,
+                  "y_max": 1.788
+                },
+                "#640808": {
+                  "count": 288,
+                  "y_min": 1.48,
+                  "y_max": 1.735
+                },
+                "#b15a22": {
+                  "count": 240,
+                  "y_min": 1.509,
+                  "y_max": 1.822
+                },
+                "#1a0b04": {
+                  "count": 192,
+                  "y_min": 1.607,
+                  "y_max": 1.814
+                },
+                "#964c1d": {
+                  "count": 72,
+                  "y_min": 1.48,
+                  "y_max": 1.57
+                },
+                "#030304": {
+                  "count": 72,
+                  "y_min": 1.67,
+                  "y_max": 1.7
+                },
+                "#340404": {
+                  "count": 68,
+                  "y_min": 1.503,
+                  "y_max": 1.628
+                },
+                "#9f511e": {
+                  "count": 36,
+                  "y_min": 1.62,
+                  "y_max": 1.67
+                },
+                "#170a04": {
+                  "count": 36,
+                  "y_min": 1.575,
+                  "y_max": 1.735
+                }
+              },
+              "bandana_vertexes_by_y_band": {
+                "1.5": 54,
+                "1.6": 108,
+                "1.7": 126
+              },
+              "face_mask_and_crown_and_tail": true,
+              "double_headwear": true
+            }
+          },
+          {
+            "label": "orbit 240deg",
+            "off": 14.02,
+            "head_world_y": 1.66,
+            "head_screen": {
+              "x": 629,
+              "y": 232
+            },
+            "player": {
+              "x": 70.3,
+              "z": 54.7
+            },
+            "camera": {
+              "x": 68.5,
+              "y": 2.5,
+              "z": 52.9,
+              "to_mob_m": 4.98
+            },
+            "head": {
+              "found": true,
+              "id": "defias_thug_35",
+              "kind": "defias_thug",
+              "name": "Defias Thug",
+              "alive": true,
+              "x": 72.752,
+              "z": 54.975,
+              "discrimination_rule": {
+                "verdict_measure": "vertex colour match, not a position window",
+                "authored_bandana_hex_for_this_mob": "0xa83232",
+                "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+                "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+                "stored_colour_space": "linear-sRGB, because geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+                "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+                "expected_stored_triples": [
+                  {
+                    "shade": 1,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.92,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.8,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  }
+                ],
+                "match_tolerance_per_channel": 0.012,
+                "head_window_y": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y": [
+                  1.65,
+                  1.8
+                ],
+                "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+                "corroborating_ratio_rule": "r > 2.5*g AND r > 2.5*b AND |g-b| <= 0.06 (mob-agnostic, keeps hair 0x5a3a22 -> r/g 2.42 out)",
+                "head_window_y_scaled": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y_scaled": [
+                  1.65,
+                  1.8
+                ],
+                "mob_scale": 1
+              },
+              "merged_geometries_scanned": 4,
+              "named_children": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "forma_hood_child_present": true,
+              "hood_child_names": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "bandana_vertexes_colour_matched_on_body": 288,
+              "bandana_vertexes_colour_matched_in_head_window": 288,
+              "bandana_vertexes_colour_matched_in_crown_band": 126,
+              "matched_vertexes_per_expected_triple": {
+                "#640808": 288
+              },
+              "colour_map_matched": true,
+              "independent_ratio_rule_red_vertexes": 468,
+              "matched_colour_examples": [
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.483
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.482
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.632
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.483
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.632
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.633
+                }
+              ],
+              "head_window_colour_histogram_top10": {
+                "#412d13": {
+                  "count": 1050,
+                  "y_min": 1.447,
+                  "y_max": 1.865
+                },
+                "#1a1108": {
+                  "count": 432,
+                  "y_min": 1.47,
+                  "y_max": 1.789
+                },
+                "#640808": {
+                  "count": 288,
+                  "y_min": 1.477,
+                  "y_max": 1.738
+                },
+                "#b15a22": {
+                  "count": 284,
+                  "y_min": 1.48,
+                  "y_max": 1.856
+                },
+                "#1a0b04": {
+                  "count": 192,
+                  "y_min": 1.64,
+                  "y_max": 1.847
+                },
+                "#964c1d": {
+                  "count": 72,
+                  "y_min": 1.513,
+                  "y_max": 1.605
+                },
+                "#030304": {
+                  "count": 72,
+                  "y_min": 1.703,
+                  "y_max": 1.735
+                },
+                "#340404": {
+                  "count": 68,
+                  "y_min": 1.503,
+                  "y_max": 1.628
+                },
+                "#172511": {
+                  "count": 36,
+                  "y_min": 1.513,
+                  "y_max": 1.545
+                },
+                "#9f511e": {
+                  "count": 36,
+                  "y_min": 1.653,
+                  "y_max": 1.704
+                }
+              },
+              "bandana_vertexes_by_y_band": {
+                "1.5": 54,
+                "1.6": 108,
+                "1.7": 126
+              },
+              "face_mask_and_crown_and_tail": true,
+              "double_headwear": true
+            }
+          },
+          {
+            "label": "orbit 300deg",
+            "off": 15.81,
+            "head_world_y": 1.66,
+            "head_screen": {
+              "x": 628,
+              "y": 229
+            },
+            "player": {
+              "x": 70.3,
+              "z": 57.1
+            },
+            "camera": {
+              "x": 67.8,
+              "y": 2.5,
+              "z": 57.8,
+              "to_mob_m": 5.04
+            },
+            "head": {
+              "found": true,
+              "id": "defias_thug_35",
+              "kind": "defias_thug",
+              "name": "Defias Thug",
+              "alive": true,
+              "x": 71.739,
+              "z": 55.537,
+              "discrimination_rule": {
+                "verdict_measure": "vertex colour match, not a position window",
+                "authored_bandana_hex_for_this_mob": "0xa83232",
+                "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+                "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+                "stored_colour_space": "linear-sRGB, because geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+                "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+                "expected_stored_triples": [
+                  {
+                    "shade": 1,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.92,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.8,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  }
+                ],
+                "match_tolerance_per_channel": 0.012,
+                "head_window_y": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y": [
+                  1.65,
+                  1.8
+                ],
+                "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+                "corroborating_ratio_rule": "r > 2.5*g AND r > 2.5*b AND |g-b| <= 0.06 (mob-agnostic, keeps hair 0x5a3a22 -> r/g 2.42 out)",
+                "head_window_y_scaled": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y_scaled": [
+                  1.65,
+                  1.8
+                ],
+                "mob_scale": 1
+              },
+              "merged_geometries_scanned": 4,
+              "named_children": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "forma_hood_child_present": true,
+              "hood_child_names": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "bandana_vertexes_colour_matched_on_body": 288,
+              "bandana_vertexes_colour_matched_in_head_window": 288,
+              "bandana_vertexes_colour_matched_in_crown_band": 126,
+              "matched_vertexes_per_expected_triple": {
+                "#640808": 288
+              },
+              "colour_map_matched": true,
+              "independent_ratio_rule_red_vertexes": 468,
+              "matched_colour_examples": [
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.484
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.484
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.633
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.484
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.633
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.634
+                }
+              ],
+              "head_window_colour_histogram_top10": {
+                "#412d13": {
+                  "count": 1050,
+                  "y_min": 1.445,
+                  "y_max": 1.864
+                },
+                "#1a1108": {
+                  "count": 432,
+                  "y_min": 1.469,
+                  "y_max": 1.789
+                },
+                "#640808": {
+                  "count": 288,
+                  "y_min": 1.474,
+                  "y_max": 1.739
+                },
+                "#b15a22": {
+                  "count": 240,
+                  "y_min": 1.534,
+                  "y_max": 1.847
+                },
+                "#1a0b04": {
+                  "count": 192,
+                  "y_min": 1.632,
+                  "y_max": 1.839
+                },
+                "#964c1d": {
+                  "count": 72,
+                  "y_min": 1.504,
+                  "y_max": 1.597
+                },
+                "#030304": {
+                  "count": 72,
+                  "y_min": 1.694,
+                  "y_max": 1.728
+                },
+                "#340404": {
+                  "count": 68,
+                  "y_min": 1.503,
+                  "y_max": 1.628
+                },
+                "#9f511e": {
+                  "count": 36,
+                  "y_min": 1.645,
+                  "y_max": 1.696
+                },
+                "#170a04": {
+                  "count": 36,
+                  "y_min": 1.597,
+                  "y_max": 1.764
+                }
+              },
+              "bandana_vertexes_by_y_band": {
+                "1.5": 54,
+                "1.6": 108,
+                "1.7": 126
+              },
+              "face_mask_and_crown_and_tail": true,
+              "double_headwear": true
+            }
+          },
+          {
+            "label": "after walk-past",
+            "off": 23.71,
+            "head_world_y": 1.66,
+            "head_screen": {
+              "x": 626,
+              "y": 189
+            },
+            "player": {
+              "x": 72.8,
+              "z": 53.1
+            },
+            "camera": {
+              "x": 72,
+              "y": 2.5,
+              "z": 50.6,
+              "to_mob_m": 5.37
+            },
+            "head": {
+              "found": true,
+              "id": "defias_thug_35",
+              "kind": "defias_thug",
+              "name": "Defias Thug",
+              "alive": true,
+              "x": 69.921,
+              "z": 53.226,
+              "discrimination_rule": {
+                "verdict_measure": "vertex colour match, not a position window",
+                "authored_bandana_hex_for_this_mob": "0xa83232",
+                "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+                "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+                "stored_colour_space": "linear-sRGB, because geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+                "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+                "expected_stored_triples": [
+                  {
+                    "shade": 1,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.92,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.8,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  }
+                ],
+                "match_tolerance_per_channel": 0.012,
+                "head_window_y": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y": [
+                  1.65,
+                  1.8
+                ],
+                "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+                "corroborating_ratio_rule": "r > 2.5*g AND r > 2.5*b AND |g-b| <= 0.06 (mob-agnostic, keeps hair 0x5a3a22 -> r/g 2.42 out)",
+                "head_window_y_scaled": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y_scaled": [
+                  1.65,
+                  1.8
+                ],
+                "mob_scale": 1
+              },
+              "merged_geometries_scanned": 4,
+              "named_children": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "forma_hood_child_present": true,
+              "hood_child_names": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "bandana_vertexes_colour_matched_on_body": 288,
+              "bandana_vertexes_colour_matched_in_head_window": 288,
+              "bandana_vertexes_colour_matched_in_crown_band": 126,
+              "matched_vertexes_per_expected_triple": {
+                "#640808": 288
+              },
+              "colour_map_matched": true,
+              "independent_ratio_rule_red_vertexes": 468,
+              "matched_colour_examples": [
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.482
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.482
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.632
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.482
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.632
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.632
+                }
+              ],
+              "head_window_colour_histogram_top10": {
+                "#412d13": {
+                  "count": 1050,
+                  "y_min": 1.448,
+                  "y_max": 1.865
+                },
+                "#1a1108": {
+                  "count": 432,
+                  "y_min": 1.471,
+                  "y_max": 1.789
+                },
+                "#640808": {
+                  "count": 288,
+                  "y_min": 1.478,
+                  "y_max": 1.737
+                },
+                "#b15a22": {
+                  "count": 240,
+                  "y_min": 1.564,
+                  "y_max": 1.878
+                },
+                "#1a0b04": {
+                  "count": 192,
+                  "y_min": 1.662,
+                  "y_max": 1.87
+                },
+                "#964c1d": {
+                  "count": 72,
+                  "y_min": 1.535,
+                  "y_max": 1.627
+                },
+                "#030304": {
+                  "count": 72,
+                  "y_min": 1.725,
+                  "y_max": 1.757
+                },
+                "#340404": {
+                  "count": 68,
+                  "y_min": 1.503,
+                  "y_max": 1.628
+                },
+                "#9f511e": {
+                  "count": 36,
+                  "y_min": 1.676,
+                  "y_max": 1.726
+                },
+                "#170a04": {
+                  "count": 36,
+                  "y_min": 1.629,
+                  "y_max": 1.793
+                }
+              },
+              "bandana_vertexes_by_y_band": {
+                "1.5": 54,
+                "1.6": 108,
+                "1.7": 126
+              },
+              "face_mask_and_crown_and_tail": true,
+              "double_headwear": true
+            }
+          }
+        ],
+        "strafe_samples": [
+          {
+            "off": 19,
+            "head": {
+              "found": true,
+              "id": "defias_thug_35",
+              "kind": "defias_thug",
+              "name": "Defias Thug",
+              "alive": true,
+              "x": 71.335,
+              "z": 55.91,
+              "discrimination_rule": {
+                "verdict_measure": "vertex colour match, not a position window",
+                "authored_bandana_hex_for_this_mob": "0xa83232",
+                "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+                "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+                "stored_colour_space": "linear-sRGB, because geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+                "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+                "expected_stored_triples": [
+                  {
+                    "shade": 1,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.92,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.8,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  }
+                ],
+                "match_tolerance_per_channel": 0.012,
+                "head_window_y": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y": [
+                  1.65,
+                  1.8
+                ],
+                "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+                "corroborating_ratio_rule": "r > 2.5*g AND r > 2.5*b AND |g-b| <= 0.06 (mob-agnostic, keeps hair 0x5a3a22 -> r/g 2.42 out)",
+                "head_window_y_scaled": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y_scaled": [
+                  1.65,
+                  1.8
+                ],
+                "mob_scale": 1
+              },
+              "merged_geometries_scanned": 4,
+              "named_children": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "forma_hood_child_present": true,
+              "hood_child_names": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "bandana_vertexes_colour_matched_on_body": 288,
+              "bandana_vertexes_colour_matched_in_head_window": 288,
+              "bandana_vertexes_colour_matched_in_crown_band": 126,
+              "matched_vertexes_per_expected_triple": {
+                "#640808": 288
+              },
+              "colour_map_matched": true,
+              "independent_ratio_rule_red_vertexes": 468,
+              "matched_colour_examples": [
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.48
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.48
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.63
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.48
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.63
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.63
+                }
+              ],
+              "head_window_colour_histogram_top10": {
+                "#412d13": {
+                  "count": 1050,
+                  "y_min": 1.45,
+                  "y_max": 1.865
+                },
+                "#1a1108": {
+                  "count": 432,
+                  "y_min": 1.472,
+                  "y_max": 1.788
+                },
+                "#640808": {
+                  "count": 288,
+                  "y_min": 1.48,
+                  "y_max": 1.735
+                },
+                "#b15a22": {
+                  "count": 240,
+                  "y_min": 1.515,
+                  "y_max": 1.829
+                },
+                "#1a0b04": {
+                  "count": 192,
+                  "y_min": 1.613,
+                  "y_max": 1.82
+                },
+                "#964c1d": {
+                  "count": 72,
+                  "y_min": 1.487,
+                  "y_max": 1.577
+                },
+                "#030304": {
+                  "count": 72,
+                  "y_min": 1.677,
+                  "y_max": 1.707
+                },
+                "#340404": {
+                  "count": 68,
+                  "y_min": 1.503,
+                  "y_max": 1.628
+                },
+                "#9f511e": {
+                  "count": 36,
+                  "y_min": 1.627,
+                  "y_max": 1.677
+                },
+                "#170a04": {
+                  "count": 36,
+                  "y_min": 1.582,
+                  "y_max": 1.742
+                }
+              },
+              "bandana_vertexes_by_y_band": {
+                "1.5": 54,
+                "1.6": 108,
+                "1.7": 126
+              },
+              "face_mask_and_crown_and_tail": true,
+              "double_headwear": true
+            }
+          },
+          {
+            "off": 19.6,
+            "head": {
+              "found": true,
+              "id": "defias_thug_35",
+              "kind": "defias_thug",
+              "name": "Defias Thug",
+              "alive": true,
+              "x": 70.801,
+              "z": 55.784,
+              "discrimination_rule": {
+                "verdict_measure": "vertex colour match, not a position window",
+                "authored_bandana_hex_for_this_mob": "0xa83232",
+                "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+                "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+                "stored_colour_space": "linear-sRGB, because geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+                "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+                "expected_stored_triples": [
+                  {
+                    "shade": 1,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.92,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.8,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  }
+                ],
+                "match_tolerance_per_channel": 0.012,
+                "head_window_y": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y": [
+                  1.65,
+                  1.8
+                ],
+                "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+                "corroborating_ratio_rule": "r > 2.5*g AND r > 2.5*b AND |g-b| <= 0.06 (mob-agnostic, keeps hair 0x5a3a22 -> r/g 2.42 out)",
+                "head_window_y_scaled": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y_scaled": [
+                  1.65,
+                  1.8
+                ],
+                "mob_scale": 1
+              },
+              "merged_geometries_scanned": 4,
+              "named_children": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "forma_hood_child_present": true,
+              "hood_child_names": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "bandana_vertexes_colour_matched_on_body": 288,
+              "bandana_vertexes_colour_matched_in_head_window": 288,
+              "bandana_vertexes_colour_matched_in_crown_band": 126,
+              "matched_vertexes_per_expected_triple": {
+                "#640808": 288
+              },
+              "colour_map_matched": true,
+              "independent_ratio_rule_red_vertexes": 468,
+              "matched_colour_examples": [
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.474
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.475
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.625
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.474
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.625
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.624
+                }
+              ],
+              "head_window_colour_histogram_top10": {
+                "#412d13": {
+                  "count": 1050,
+                  "y_min": 1.445,
+                  "y_max": 1.864
+                },
+                "#1a1108": {
+                  "count": 432,
+                  "y_min": 1.469,
+                  "y_max": 1.789
+                },
+                "#640808": {
+                  "count": 288,
+                  "y_min": 1.474,
+                  "y_max": 1.739
+                },
+                "#b15a22": {
+                  "count": 240,
+                  "y_min": 1.533,
+                  "y_max": 1.847
+                },
+                "#1a0b04": {
+                  "count": 192,
+                  "y_min": 1.632,
+                  "y_max": 1.839
+                },
+                "#964c1d": {
+                  "count": 72,
+                  "y_min": 1.503,
+                  "y_max": 1.597
+                },
+                "#030304": {
+                  "count": 72,
+                  "y_min": 1.693,
+                  "y_max": 1.727
+                },
+                "#340404": {
+                  "count": 68,
+                  "y_min": 1.501,
+                  "y_max": 1.628
+                },
+                "#9f511e": {
+                  "count": 36,
+                  "y_min": 1.644,
+                  "y_max": 1.696
+                },
+                "#170a04": {
+                  "count": 36,
+                  "y_min": 1.596,
+                  "y_max": 1.764
+                }
+              },
+              "bandana_vertexes_by_y_band": {
+                "1.5": 54,
+                "1.6": 108,
+                "1.7": 126
+              },
+              "face_mask_and_crown_and_tail": true,
+              "double_headwear": true
+            }
+          },
+          {
+            "off": 20.3,
+            "head": {
+              "found": true,
+              "id": "defias_thug_35",
+              "kind": "defias_thug",
+              "name": "Defias Thug",
+              "alive": true,
+              "x": 70.33,
+              "z": 55.497,
+              "discrimination_rule": {
+                "verdict_measure": "vertex colour match, not a position window",
+                "authored_bandana_hex_for_this_mob": "0xa83232",
+                "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+                "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+                "stored_colour_space": "linear-sRGB, because geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+                "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+                "expected_stored_triples": [
+                  {
+                    "shade": 1,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.92,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.8,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  }
+                ],
+                "match_tolerance_per_channel": 0.012,
+                "head_window_y": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y": [
+                  1.65,
+                  1.8
+                ],
+                "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+                "corroborating_ratio_rule": "r > 2.5*g AND r > 2.5*b AND |g-b| <= 0.06 (mob-agnostic, keeps hair 0x5a3a22 -> r/g 2.42 out)",
+                "head_window_y_scaled": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y_scaled": [
+                  1.65,
+                  1.8
+                ],
+                "mob_scale": 1
+              },
+              "merged_geometries_scanned": 4,
+              "named_children": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "forma_hood_child_present": true,
+              "hood_child_names": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "bandana_vertexes_colour_matched_on_body": 288,
+              "bandana_vertexes_colour_matched_in_head_window": 288,
+              "bandana_vertexes_colour_matched_in_crown_band": 126,
+              "matched_vertexes_per_expected_triple": {
+                "#640808": 288
+              },
+              "colour_map_matched": true,
+              "independent_ratio_rule_red_vertexes": 468,
+              "matched_colour_examples": [
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.477
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.477
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.627
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.477
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.627
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.627
+                }
+              ],
+              "head_window_colour_histogram_top10": {
+                "#412d13": {
+                  "count": 1050,
+                  "y_min": 1.447,
+                  "y_max": 1.865
+                },
+                "#1a1108": {
+                  "count": 432,
+                  "y_min": 1.471,
+                  "y_max": 1.789
+                },
+                "#640808": {
+                  "count": 288,
+                  "y_min": 1.477,
+                  "y_max": 1.738
+                },
+                "#b15a22": {
+                  "count": 240,
+                  "y_min": 1.536,
+                  "y_max": 1.85
+                },
+                "#1a0b04": {
+                  "count": 192,
+                  "y_min": 1.634,
+                  "y_max": 1.842
+                },
+                "#964c1d": {
+                  "count": 72,
+                  "y_min": 1.507,
+                  "y_max": 1.599
+                },
+                "#030304": {
+                  "count": 72,
+                  "y_min": 1.697,
+                  "y_max": 1.729
+                },
+                "#340404": {
+                  "count": 68,
+                  "y_min": 1.502,
+                  "y_max": 1.628
+                },
+                "#9f511e": {
+                  "count": 36,
+                  "y_min": 1.648,
+                  "y_max": 1.698
+                },
+                "#170a04": {
+                  "count": 36,
+                  "y_min": 1.601,
+                  "y_max": 1.765
+                }
+              },
+              "bandana_vertexes_by_y_band": {
+                "1.5": 54,
+                "1.6": 108,
+                "1.7": 126
+              },
+              "face_mask_and_crown_and_tail": true,
+              "double_headwear": true
+            }
+          },
+          {
+            "off": 21.1,
+            "head": {
+              "found": true,
+              "id": "defias_thug_35",
+              "kind": "defias_thug",
+              "name": "Defias Thug",
+              "alive": true,
+              "x": 69.924,
+              "z": 55.124,
+              "discrimination_rule": {
+                "verdict_measure": "vertex colour match, not a position window",
+                "authored_bandana_hex_for_this_mob": "0xa83232",
+                "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+                "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+                "stored_colour_space": "linear-sRGB, because geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+                "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+                "expected_stored_triples": [
+                  {
+                    "shade": 1,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.92,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.8,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  }
+                ],
+                "match_tolerance_per_channel": 0.012,
+                "head_window_y": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y": [
+                  1.65,
+                  1.8
+                ],
+                "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+                "corroborating_ratio_rule": "r > 2.5*g AND r > 2.5*b AND |g-b| <= 0.06 (mob-agnostic, keeps hair 0x5a3a22 -> r/g 2.42 out)",
+                "head_window_y_scaled": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y_scaled": [
+                  1.65,
+                  1.8
+                ],
+                "mob_scale": 1
+              },
+              "merged_geometries_scanned": 4,
+              "named_children": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "forma_hood_child_present": true,
+              "hood_child_names": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "bandana_vertexes_colour_matched_on_body": 288,
+              "bandana_vertexes_colour_matched_in_head_window": 288,
+              "bandana_vertexes_colour_matched_in_crown_band": 126,
+              "matched_vertexes_per_expected_triple": {
+                "#640808": 288
+              },
+              "colour_map_matched": true,
+              "independent_ratio_rule_red_vertexes": 468,
+              "matched_colour_examples": [
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.48
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.48
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.63
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.48
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.63
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.63
+                }
+              ],
+              "head_window_colour_histogram_top10": {
+                "#412d13": {
+                  "count": 1050,
+                  "y_min": 1.45,
+                  "y_max": 1.865
+                },
+                "#1a1108": {
+                  "count": 432,
+                  "y_min": 1.472,
+                  "y_max": 1.788
+                },
+                "#640808": {
+                  "count": 288,
+                  "y_min": 1.48,
+                  "y_max": 1.735
+                },
+                "#b15a22": {
+                  "count": 240,
+                  "y_min": 1.549,
+                  "y_max": 1.863
+                },
+                "#1a0b04": {
+                  "count": 192,
+                  "y_min": 1.647,
+                  "y_max": 1.855
+                },
+                "#964c1d": {
+                  "count": 72,
+                  "y_min": 1.521,
+                  "y_max": 1.611
+                },
+                "#030304": {
+                  "count": 72,
+                  "y_min": 1.711,
+                  "y_max": 1.741
+                },
+                "#340404": {
+                  "count": 68,
+                  "y_min": 1.503,
+                  "y_max": 1.628
+                },
+                "#9f511e": {
+                  "count": 36,
+                  "y_min": 1.661,
+                  "y_max": 1.711
+                },
+                "#170a04": {
+                  "count": 36,
+                  "y_min": 1.616,
+                  "y_max": 1.776
+                }
+              },
+              "bandana_vertexes_by_y_band": {
+                "1.5": 54,
+                "1.6": 108,
+                "1.7": 126
+              },
+              "face_mask_and_crown_and_tail": true,
+              "double_headwear": true
+            }
+          },
+          {
+            "off": 21.62,
+            "head": {
+              "found": true,
+              "id": "defias_thug_35",
+              "kind": "defias_thug",
+              "name": "Defias Thug",
+              "alive": true,
+              "x": 69.63,
+              "z": 54.77,
+              "discrimination_rule": {
+                "verdict_measure": "vertex colour match, not a position window",
+                "authored_bandana_hex_for_this_mob": "0xa83232",
+                "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+                "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+                "stored_colour_space": "linear-sRGB, because geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+                "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+                "expected_stored_triples": [
+                  {
+                    "shade": 1,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.92,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.8,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  }
+                ],
+                "match_tolerance_per_channel": 0.012,
+                "head_window_y": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y": [
+                  1.65,
+                  1.8
+                ],
+                "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+                "corroborating_ratio_rule": "r > 2.5*g AND r > 2.5*b AND |g-b| <= 0.06 (mob-agnostic, keeps hair 0x5a3a22 -> r/g 2.42 out)",
+                "head_window_y_scaled": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y_scaled": [
+                  1.65,
+                  1.8
+                ],
+                "mob_scale": 1
+              },
+              "merged_geometries_scanned": 4,
+              "named_children": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "forma_hood_child_present": true,
+              "hood_child_names": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "bandana_vertexes_colour_matched_on_body": 288,
+              "bandana_vertexes_colour_matched_in_head_window": 288,
+              "bandana_vertexes_colour_matched_in_crown_band": 126,
+              "matched_vertexes_per_expected_triple": {
+                "#640808": 288
+              },
+              "colour_map_matched": true,
+              "independent_ratio_rule_red_vertexes": 468,
+              "matched_colour_examples": [
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.485
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.484
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.633
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.485
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.633
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.634
+                }
+              ],
+              "head_window_colour_histogram_top10": {
+                "#412d13": {
+                  "count": 1050,
+                  "y_min": 1.445,
+                  "y_max": 1.864
+                },
+                "#1a1108": {
+                  "count": 432,
+                  "y_min": 1.469,
+                  "y_max": 1.789
+                },
+                "#640808": {
+                  "count": 288,
+                  "y_min": 1.474,
+                  "y_max": 1.739
+                },
+                "#b15a22": {
+                  "count": 240,
+                  "y_min": 1.513,
+                  "y_max": 1.826
+                },
+                "#1a0b04": {
+                  "count": 192,
+                  "y_min": 1.611,
+                  "y_max": 1.818
+                },
+                "#964c1d": {
+                  "count": 72,
+                  "y_min": 1.483,
+                  "y_max": 1.576
+                },
+                "#030304": {
+                  "count": 72,
+                  "y_min": 1.672,
+                  "y_max": 1.706
+                },
+                "#340404": {
+                  "count": 68,
+                  "y_min": 1.503,
+                  "y_max": 1.628
+                },
+                "#9f511e": {
+                  "count": 36,
+                  "y_min": 1.624,
+                  "y_max": 1.675
+                },
+                "#170a04": {
+                  "count": 36,
+                  "y_min": 1.576,
+                  "y_max": 1.743
+                }
+              },
+              "bandana_vertexes_by_y_band": {
+                "1.5": 54,
+                "1.6": 108,
+                "1.7": 126
+              },
+              "face_mask_and_crown_and_tail": true,
+              "double_headwear": true
+            }
+          },
+          {
+            "off": 22.3,
+            "head": {
+              "found": true,
+              "id": "defias_thug_35",
+              "kind": "defias_thug",
+              "name": "Defias Thug",
+              "alive": true,
+              "x": 69.081,
+              "z": 54.032,
+              "discrimination_rule": {
+                "verdict_measure": "vertex colour match, not a position window",
+                "authored_bandana_hex_for_this_mob": "0xa83232",
+                "colour_map_from": "src/entities/Enemy.ts:135 (defias_thug 0xa83232), :140 (garrick_padfoot 0xc03434)",
+                "shades_and_boxes": "1.0 face mask y1.60, 0.92 crown wrap y1.73, 0.80 tail y1.53 (Human.ts:145-147)",
+                "stored_colour_space": "linear-sRGB, because geo.ts:110 does setHex(color, SRGBColorSpace) then multiplies by shade",
+                "srgb_to_linear": "IEC 61966-2-1: c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4",
+                "expected_stored_triples": [
+                  {
+                    "shade": 1,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.92,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  },
+                  {
+                    "shade": 0.8,
+                    "stored": [
+                      0.3916,
+                      0.0319,
+                      0.0319
+                    ],
+                    "stored_hex": "#640808"
+                  }
+                ],
+                "match_tolerance_per_channel": 0.012,
+                "head_window_y": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y": [
+                  1.65,
+                  1.8
+                ],
+                "why_not_a_position_window": "neck y1.53, head y1.67, nose y1.65, eyes y1.69 and HAIR y1.66/1.715 are in that window on a correct build too",
+                "corroborating_ratio_rule": "r > 2.5*g AND r > 2.5*b AND |g-b| <= 0.06 (mob-agnostic, keeps hair 0x5a3a22 -> r/g 2.42 out)",
+                "head_window_y_scaled": [
+                  1.44,
+                  1.9
+                ],
+                "crown_band_y_scaled": [
+                  1.65,
+                  1.8
+                ],
+                "mob_scale": 1
+              },
+              "merged_geometries_scanned": 4,
+              "named_children": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "forma_hood_child_present": true,
+              "hood_child_names": [
+                "gear_bandana",
+                "gear_bandana#body"
+              ],
+              "bandana_vertexes_colour_matched_on_body": 288,
+              "bandana_vertexes_colour_matched_in_head_window": 288,
+              "bandana_vertexes_colour_matched_in_crown_band": 126,
+              "matched_vertexes_per_expected_triple": {
+                "#640808": 288
+              },
+              "colour_map_matched": true,
+              "independent_ratio_rule_red_vertexes": 468,
+              "matched_colour_examples": [
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.486
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.485
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.635
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.486
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.635
+                },
+                {
+                  "stored_hex": "#640808",
+                  "matched_expected": "#640808",
+                  "rgb": [
+                    0.3918,
+                    0.0319,
+                    0.0319
+                  ],
+                  "y": 1.636
+                }
+              ],
+              "head_window_colour_histogram_top10": {
+                "#412d13": {
+                  "count": 1050,
+                  "y_min": 1.442,
+                  "y_max": 1.863
+                },
+                "#1a1108": {
+                  "count": 432,
+                  "y_min": 1.467,
+                  "y_max": 1.79
+                },
+                "#b15a22": {
+                  "count": 327,
+                  "y_min": 1.472,
+                  "y_max": 1.877
+                },
+                "#640808": {
+                  "count": 288,
+                  "y_min": 1.471,
+                  "y_max": 1.741
+                },
+                "#1a0b04": {
+                  "count": 192,
+                  "y_min": 1.662,
+                  "y_max": 1.869
+                },
+                "#964c1d": {
+                  "count": 72,
+                  "y_min": 1.533,
+                  "y_max": 1.628
+                },
+                "#030304": {
+                  "count": 72,
+                  "y_min": 1.722,
+                  "y_max": 1.758
+                },
+                "#340404": {
+                  "count": 68,
+                  "y_min": 1.502,
+                  "y_max": 1.627
+                },
+                "#172511": {
+                  "count": 45,
+                  "y_min": 1.453,
+                  "y_max": 1.597
+                },
+                "#9f511e": {
+                  "count": 36,
+                  "y_min": 1.674,
+                  "y_max": 1.726
+                }
+              },
+              "bandana_vertexes_by_y_band": {
+                "1.5": 54,
+                "1.6": 108,
+                "1.7": 126
+              },
+              "face_mask_and_crown_and_tail": true,
+              "double_headwear": true
+            }
+          }
+        ],
+        "samples_with_census": 14,
+        "double_headwear_in_any_sample": true,
+        "double_headwear_in_every_sample": true,
+        "bandana_vertexes_head_window": [
+          288,
+          288,
+          288,
+          288,
+          288,
+          288,
+          288,
+          288,
+          288,
+          288,
+          288,
+          288,
+          288,
+          288
+        ],
+        "bandana_vertexes_crown_band": [
+          126,
+          126,
+          126,
+          126,
+          126,
+          126,
+          126,
+          126,
+          126,
+          126,
+          126,
+          126,
+          126,
+          126
+        ],
+        "bandana_vertexes_whole_body": [
+          288,
+          288,
+          288,
+          288,
+          288,
+          288,
+          288,
+          288,
+          288,
+          288,
+          288,
+          288,
+          288,
+          288
+        ],
+        "colour_map_matched_in_sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "hood_child_present": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "hood_child_names": [
+          "gear_bandana",
+          "gear_bandana#body"
+        ],
+        "matched_vertexes_per_expected_triple": {
+          "#640808": 288
+        },
+        "head_window_colour_histogram_top10": {
+          "#412d13": {
+            "count": 1050,
+            "y_min": 1.45,
+            "y_max": 1.865
+          },
+          "#1a1108": {
+            "count": 432,
+            "y_min": 1.472,
+            "y_max": 1.788
+          },
+          "#640808": {
+            "count": 288,
+            "y_min": 1.48,
+            "y_max": 1.735
+          },
+          "#b15a22": {
+            "count": 240,
+            "y_min": 1.513,
+            "y_max": 1.827
+          },
+          "#1a0b04": {
+            "count": 192,
+            "y_min": 1.612,
+            "y_max": 1.819
+          },
+          "#964c1d": {
+            "count": 72,
+            "y_min": 1.485,
+            "y_max": 1.575
+          },
+          "#030304": {
+            "count": 72,
+            "y_min": 1.675,
+            "y_max": 1.705
+          },
+          "#340404": {
+            "count": 68,
+            "y_min": 1.503,
+            "y_max": 1.628
+          },
+          "#9f511e": {
+            "count": 36,
+            "y_min": 1.625,
+            "y_max": 1.675
+          },
+          "#170a04": {
+            "count": 36,
+            "y_min": 1.58,
+            "y_max": 1.74
+          }
+        },
+        "matched_colour_examples": [
+          {
+            "stored_hex": "#640808",
+            "matched_expected": "#640808",
+            "rgb": [
+              0.3918,
+              0.0319,
+              0.0319
+            ],
+            "y": 1.48
+          },
+          {
+            "stored_hex": "#640808",
+            "matched_expected": "#640808",
+            "rgb": [
+              0.3918,
+              0.0319,
+              0.0319
+            ],
+            "y": 1.48
+          },
+          {
+            "stored_hex": "#640808",
+            "matched_expected": "#640808",
+            "rgb": [
+              0.3918,
+              0.0319,
+              0.0319
+            ],
+            "y": 1.63
+          },
+          {
+            "stored_hex": "#640808",
+            "matched_expected": "#640808",
+            "rgb": [
+              0.3918,
+              0.0319,
+              0.0319
+            ],
+            "y": 1.48
+          },
+          {
+            "stored_hex": "#640808",
+            "matched_expected": "#640808",
+            "rgb": [
+              0.3918,
+              0.0319,
+              0.0319
+            ],
+            "y": 1.63
+          },
+          {
+            "stored_hex": "#640808",
+            "matched_expected": "#640808",
+            "rgb": [
+              0.3918,
+              0.0319,
+              0.0319
+            ],
+            "y": 1.63
+          }
+        ],
+        "named_children_first_sample": [
+          "gear_bandana",
+          "gear_bandana#body"
+        ],
+        "closest_camera_to_mob_m": 4.37
+      },
+      "marks": {
+        "start": 0,
+        "end": 23.71,
+        "still": 1.7
+      },
+      "raf_stalls": [],
+      "audio_level_final": {
+        "rms": 0.09506,
+        "peak": 0.29059
+      },
+      "capture": {
+        "frames": 59,
+        "fps_capture": 2.5,
+        "fps_capture_raw": 2.49,
+        "fps_basis": "cdp_frame_timestamps",
+        "capture_s": 23.3
+      },
+      "window": {
+        "start": 3.71,
+        "end": 23.71,
+        "note": "take ran 23.7s > 20s cap: window anchored to the tail"
+      },
+      "encode": {
+        "ok": false,
+        "encode_error": "no crf produced an mp4 under the size cap",
+        "attempts": [
+          {
+            "crf": 28,
+            "error": "Error: Command failed: ffmpeg -hide_banner -loglevel error -y -framerate 2.5 -i \"/tmp/qa3rec/defias/frame_%04d.jpg\" -ss 3.71 -t 20.00 -c:v l"
+          },
+          {
+            "crf": 30,
+            "error": "Error: Command failed: ffmpeg -hide_banner -loglevel error -y -framerate 2.5 -i \"/tmp/qa3rec/defias/frame_%04d.jpg\" -ss 3.71 -t 20.00 -c:v l"
+          },
+          {
+            "crf": 32,
+            "error": "Error: Command failed: ffmpeg -hide_banner -loglevel error -y -framerate 2.5 -i \"/tmp/qa3rec/defias/frame_%04d.jpg\" -ss 3.71 -t 20.00 -c:v l"
+          },
+          {
+            "crf": 34,
+            "error": "Error: Command failed: ffmpeg -hide_banner -loglevel error -y -framerate 2.5 -i \"/tmp/qa3rec/defias/frame_%04d.jpg\" -ss 3.71 -t 20.00 -c:v l"
+          },
+          {
+            "crf": 36,
+            "error": "Error: Command failed: ffmpeg -hide_banner -loglevel error -y -framerate 2.5 -i \"/tmp/qa3rec/defias/frame_%04d.jpg\" -ss 3.71 -t 20.00 -c:v l"
+          }
+        ]
+      },
+      "beat_wall_s": 31.5
+    }
+  },
+  "ok": false,
+  "beats_ok": 0,
+  "beats_tried": 1,
+  "console_errors": [],
+  "console_error_count": 0,
+  "total_s": 41.6
+}

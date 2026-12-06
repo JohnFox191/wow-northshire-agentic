@@ -24,9 +24,16 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--owner", required=True, help="sub-lane label (fps|zones|records|review)")
 ap.add_argument("--want", type=int, default=0, help="sandboxes this wave intends to create")
 ap.add_argument("--list", action="store_true", help="just print the inventory")
+ap.add_argument("--reap", action="store_true",
+                help="close ledger creates older than 10 min that are absent from the live list "
+                     "(records an out-of-band delete; never deletes a sandbox)")
 a = ap.parse_args()
 
 try:
+    from qa_lib import reap_stale
+    if a.reap:
+        print(json.dumps({"reap": reap_stale(), "inventory": inventory()}, indent=2))
+        sys.exit(0)
     if a.list:
         print(json.dumps(inventory(), indent=2))
         sys.exit(0)
