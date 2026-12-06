@@ -159,12 +159,11 @@ const PROP_TABLE: readonly LandmarkSpec[] = [
   // best (88,68) at 10.95 m off the lane, stand out in the vineyard field where Vineyard.ts's
   // fence and rows own the ground. Read it as Garrick's pressing hut by the lane with his
   // camped-out shelter up the bank behind it.
-  // DECISION FOR THE LANE OWNER: retire the procedural camp in Vineyard.ts — the hut then
-  // wants the anchor plus a terraced foundation (a small second garrick_shack variant with a
-  // stone plinth, since no un-terraced cell on that bank is flat enough) — or keep the
-  // two-structure reading as shipped.
-  { url: 'garrick_shack', x: 96.0, z: 51.0, rotY: -Math.PI / 2, y: 'ground', minTier: 'low',
-    tag: "Garrick Padfoot's vineyard hut, door open to the lane" },
+  // RETIRED by the shack-swap merge (lane 0f3cc04): the camp retirement + garrick_shack_plinth
+  // made the (112,60) anchor carry THE hut (Vineyard.ts, ground+0.44 terrace). This lane-bench
+  // twin existed only because the bare anchor buried the door-datum hull 1.49 m; keeping it
+  // after the swap shipped two copies of the same mesh 12.04 m apart (both_huts_wide_after.jpg).
+  // defias_raid_camp.glb stays a spares asset for a future quest-visible camp decision.
 ];
 
 const buildPack = makeLandmarkPack('vineyards', PROP_TABLE);
