@@ -104,7 +104,22 @@ demanding a window at 4.5 m is re-speccing Classic at the harness.** fps: B arm 
 `322ca15` (owner's "fps-neutral by inspection" self-labelled as inspection, then paid for a
 measurement — B2 arm on `54f8c2e` dispatched as additive row, never blended).
 
-### Gate (b) tracking — combat lane head moved twice during adjudication (`ee5dd72` → `ba65e55` → **`d0ded94` = single candidate**)
+### Gate (b) tracking — combat lane chain to FINAL tip (`ee5dd72` → `ba65e55` → `d0ded94` → **`8514d93` = DECLARED FINAL, armed**)
+
+**FINAL ARM (Director order + owner declaration, 2026-12-06, all parties independently verified):**
+pair runs on `8514d93` / `index-C3rKbZDl.js`, page stamp **`9849dc2` by design** — last
+src-changing commit (juice merge); `9849dc2..8514d93` = five evidence files, **zero src lines**
+(verified: `git diff -- src/` empty) — byte identity is the property, the string is the label;
+rows carry BOTH shas with the reason. Lane contents at the final tip (three children, all
+owner-verified receipts): numbers layer (one writer + variety + owner-measured anchor clamp at
+46/64 px), gear (equip/5 groups/stat hooks, swing 9→11 min-of-20, 50 incoming → 41 at 12 armour),
+juice (ribbon/cores/streaks/ring/telegraphs, 3/3/6/3 on a real fight, all zero under `?juice=off`).
+Smoke 84/87, 87/87, 87/87; the 84's trio discriminates the PICK path (E-opens passes, click drops,
+corpse state green) — null-matrixWorld vs pose-band told apart by per-silent `game_pick`.
+**Merge-order fact surfaced:** loot's reach-separation (`9b07896`) is NOT an ancestor of `8514d93` —
+out-of-reach clicks in the combat artifact answer silence where main+loot answers words.
+Director's conflict rule for `run_playtest.py`: resolves to main's instrumented lineage —
+*"the version with the self-proving test is the version that wins."*
 
 **Candidate announced and fleet-verified 2026-12-06:** owner merged the anchor fix and declared
 `d0ded94` (`origin/combat-feel-abilities`, bundle `index-BuA5QOT-.js`, `__northshire.build:"d0ded94"`
