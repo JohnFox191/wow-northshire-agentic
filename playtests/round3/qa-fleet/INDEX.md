@@ -393,7 +393,7 @@ not by my choice, and are recorded as such:
 
 ### Corrected mid-round facts (so nobody re-quotes the pre-correction version)
 
-- **SMOKE E-CHECK CLASS (loot owner, measured on merged tip, 2026-12-06): `gameplay_smoke.cjs`'s E-on-corpot check FALSE-FAILS on healthy main** — three immediate E presses at 2.26 m open three windows; with the suite's own ~12 s spacing every press carries `deadHero:true` + newest chat 'You have died.' — the check measures hero survival through the suite, not the E path (their `r3e_probe.cjs`, both spacings, in-tree). Any wave that prints this FAIL on a healthy build reads the class, not a loot regression; fix-shape = rule-18 entity re-assert + spirit-release retry + refuse-not-score.
+- **SMOKE E-CHECK CLASS (loot owner, measured on merged tip, 2026-12-06): `gameplay_smoke.cjs`'s E-on-corpse check FALSE-FAILS on healthy main** — three immediate E presses at 2.26 m open three windows; with the suite's own ~12 s spacing every press carries `deadHero:true` + newest chat 'You have died.' — the check measures hero survival through the suite, not the E path (their `r3e_probe.cjs`, both spacings, in-tree). Any wave that prints this FAIL on a healthy build reads the class, not a loot regression; fix-shape = rule-18 entity re-assert + spirit-release retry + refuse-not-score.
 - **STANDING INTERPRETATION RULE (UI lane's byte-identical ablation, adopted by the
   Director 2026-12-06): loot-family reds at `frameMedian >= ~200 ms` are LOAD, not lane
   signal** — their ablation split the SAME bytes 85/91 vs 90/91 purely by 5-min loadavg, so
