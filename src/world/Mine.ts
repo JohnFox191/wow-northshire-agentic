@@ -85,11 +85,10 @@ const CHAMBER_CEIL = 5.6;
 /** Laborer chamber analytic box (its walls are drawn at ±6.1/±5.7 — see buildTunnel) */
 const CHAMBER_HW = 6.2, CHAMBER_HD = 5.7;
 
-/** Floor height at arc length s: the height of the BAY you are standing in, which is the height
- *  the floor slab under you was built at. Bottoms out at DESCENT_S = the chamber doorway, so
- *  the corridor meets the chamber floor with no step and stops descending under the walls. */
+/** Floor height at arc length s: continuous smooth ramp down to DESCENT_S so movement and
+ *  camera follow smoothly without 0.23 m bay-edge drops. */
 export const tunFloorAtS = (s: number): number =>
-  MOUTH_FLOOR - TUN_DESCENT * Math.min(1, (Math.floor(s / BAY) * BAY) / DESCENT_S);
+  MOUTH_FLOOR - TUN_DESCENT * Math.min(1, Math.max(0, s / DESCENT_S));
 
 /**
  * Where (x,z) falls on the drift: arc length s from the portal + distance d from the

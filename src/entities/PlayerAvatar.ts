@@ -19,6 +19,15 @@ type Anim = 'idle' | 'walk' | 'run' | 'attack' | 'dead';
 const WALK_SPEED = 5.2;
 const RUN_SPEED = 9.0;
 const EYE = 1.55;
+const CTRL_KEY = 'northshire.controls.v1';
+
+function readSwapAD(): boolean {
+  try {
+    const raw = localStorage.getItem(CTRL_KEY);
+    if (raw) return !!(JSON.parse(raw) as { swapAD?: boolean }).swapAD;
+  } catch { /* storage disabled */ }
+  return false;
+}
 
 export class PlayerAvatar implements System {
   name = 'player';
@@ -31,17 +40,27 @@ export class PlayerAvatar implements System {
   animState: Anim = 'idle';
   object3d = new THREE.Group();
 
-  // camera state (spring-damped)
+  // camera state (spring-damped, asymmetric arm smoothing + hysteresis catch-up)
   private camYaw = LANDMARKS.spawn.yaw;
   private camPitch = 0.2;
   private camDist = 7.4;
+  private camKindDist = 7.4;
+  private camArmFrac = 1;
+  private camFastLatch = false;
   private camPos = new THREE.Vector3();
   private camLook = new THREE.Vector3();
+  /** When false (default), A moves screen-left and D moves screen-right; toggleable in Options -> Controls. */
+  swapAD = readSwapAD();
   private velY = 0;
   private grounded = true;
   private t = 0;
   private attackT = -1;
   private deathT = -1;
+
+  setSwapAD(v: boolean): void {
+    this.swapAD = v;
+    try { localStorage.setItem(CTRL_KEY, JSON.stringify({ swapAD: v })); } catch { /* ignore */ }
+  }
 
   private rig!: {
     root: THREE.Group; torso: THREE.Group; head: THREE.Group;
@@ -111,6 +130,16 @@ export class PlayerAvatar implements System {
     this.object3d.visible = true;
     // snap the camera behind the player so nothing flies across the screen
     this.camYaw = this.yaw;
+    this.camKindDist = this.camDist;
+    this.camArmFrac = 1;
+    this.camFastLatch = false;
+    const cp = Math.cos(this.camPitch), sp = Math.sin(this.camPitch);
+    this.camPos.set(
+      this.position.x - Math.sin(this.camYaw) * this.camDist * cp,
+      this.position.y + EYE + 0.35 + this.camDist * sp,
+      this.position.z - Math.cos(this.camYaw) * this.camDist * cp,
+    );
+    this.camLook.set(this.position.x, this.position.y + EYE, this.position.z);
   }
 
   // ---------------------------------------------------------------- obstruction fade (QA R3 §2 A)
@@ -176,21 +205,26 @@ export class PlayerAvatar implements System {
     const dead = this.animState === 'dead';
 
     // ---------------- orientation from the camera, movement from WASD
-    const d = inp.consumeMouseDelta();
+    const rawD = inp.consumeMouseDelta();
+    const dx = Math.max(-80, Math.min(80, rawD.dx));
+    const dy = Math.max(-80, Math.min(80, rawD.dy));
     if (inp.rmbHeld) {
-      this.camYaw -= d.dx * 0.0038;
-      this.camPitch = THREE.MathUtils.clamp(this.camPitch + d.dy * 0.0026, 0.03, 1.15);
-    } else if (d.dx !== 0) {
-      this.camYaw -= d.dx * 0.0012; // light track-turn even without the button
+      this.camYaw -= dx * 0.0038;
+      this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * 0.0026, 0.03, 1.15);
+    } else if (dx !== 0) {
+      this.camYaw -= dx * 0.0012; // light track-turn even without the button
     }
     this.camDist = THREE.MathUtils.clamp(this.camDist + inp.consumeWheel() * 0.0045, 3, 12);
 
     const m = new THREE.Vector3();
+    // Right-handed +Y up: facing (0,0,+1) rotated by camYaw means (+1,0,0) is screen-left
+    // and (-1,0,0) is screen-right. `swapAD` flips A/D on demand from Options -> Controls.
+    const strafeSign = this.swapAD ? -1 : 1;
     if (!dead) {
       if (inp.isDown('KeyW') || inp.isDown('ArrowUp')) m.z += 1;
       if (inp.isDown('KeyS') || inp.isDown('ArrowDown')) m.z -= 1;
-      if (inp.isDown('KeyA') || inp.isDown('ArrowLeft')) m.x -= 1;
-      if (inp.isDown('KeyD') || inp.isDown('ArrowRight')) m.x += 1;
+      if (inp.isDown('KeyA') || inp.isDown('ArrowLeft')) m.x += strafeSign;
+      if (inp.isDown('KeyD') || inp.isDown('ArrowRight')) m.x -= strafeSign;
     }
     const sprint = inp.isDown('ShiftLeft') || inp.isDown('ShiftRight');
     const wantMove = m.lengthSq() > 0;
@@ -206,8 +240,12 @@ export class PlayerAvatar implements System {
       const next = this.position.clone().addScaledVector(m, speed * dt);
       // axis-separated probing so you slide along walls instead of sticking
       if (game.world) {
+        const prevX = this.position.x, prevZ = this.position.z;
         if (game.world.isWalkable(next.x, this.position.z)) this.position.x = next.x;
         if (game.world.isWalkable(this.position.x, next.z)) this.position.z = next.z;
+        if (game.world.meshCollisionEnabled) {
+          game.world.resolveMeshCollision(prevX, prevZ, this.position, 0.35);
+        }
         this.yaw = Math.atan2(m.x, m.z);
       } else {
         this.position.copy(next);
@@ -215,13 +253,18 @@ export class PlayerAvatar implements System {
       }
     }
 
-    // ---------------- gravity + ground snap
+    // ---------------- gravity + ground snap (with step-down adhesion so slopes/stairs never sawtooth)
     const groundY = game.world ? game.world.heightAt(this.position.x, this.position.z) : 0;
     if (!dead && inp.pressed('Space', 'avatar') && this.grounded) { this.velY = 5.2; this.grounded = false; }
-    this.velY -= 16 * dt;
-    this.position.y += this.velY * dt;
-    if (this.position.y <= groundY) { this.position.y = groundY; this.velY = 0; this.grounded = true; }
-    else this.grounded = false;
+    if (this.grounded && this.velY <= 0 && this.position.y > groundY && this.position.y - groundY <= 0.48) {
+      this.position.y = groundY;
+      this.velY = 0;
+    } else {
+      this.velY -= 16 * dt;
+      this.position.y += this.velY * dt;
+      if (this.position.y <= groundY) { this.position.y = groundY; this.velY = 0; this.grounded = true; }
+      else this.grounded = false;
+    }
 
     // ---------------- state
     if (!dead) {
@@ -236,80 +279,83 @@ export class PlayerAvatar implements System {
     this.object3d.position.copy(this.position);
     this.object3d.rotation.y = this.yaw;
 
-    // ---------------- spring camera
-    // W1b: indoors the 7 m / 20-degree arm rams the low ceilings (the containment march then
-    // crams the view against the player's back). The arm shortens + flattens inside rooms.
+    // ---------------- spring camera (jitter-free: raw dt, asymmetric arm smooth, hysteresis catch-up)
+    const camDt = (game as unknown as { rawDt?: number }).rawDt ?? dt;
     const kind = game.world ? game.world.interiorKindAt(this.position.x, this.position.y + EYE, this.position.z) : 0;
     const camPitch = kind === 2 ? Math.min(this.camPitch, 0.12) : kind === 1 ? Math.min(this.camPitch, 0.3) : this.camPitch;
     const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
-    let camDist = kind === 2 ? 3.9 : kind === 1 ? 5.2 : this.camDist;
-    // QA R3 mine threshold (fix-loot-quests evidence after_03): a FIXED interior arm parks
-    // the camera outside the door it faces — 3.9 m at the drift mouth sat the eye on the
-    // spoil apron behind the player, framed on porch timber, for the whole walk-in. Shorten
-    // the arm to the interior's actual air along the arm direction so the camera always fits
-    // inside the room the player stands in (open air and big rooms keep their normal arm).
+    let desiredDist = kind === 2 ? 3.9 : kind === 1 ? 5.2 : this.camDist;
     if (game.world && kind !== 0) {
       const lim = game.world.interiorArmLimit(this.position.x, this.position.y + EYE, this.position.z,
         -Math.sin(this.camYaw) * cp, sp, -Math.cos(this.camYaw) * cp);
-      if (lim < camDist) camDist = lim;
+      if (lim < desiredDist) desiredDist = lim;
     }
-    const target = new THREE.Vector3(
+    // Smooth arm-length transition across interior thresholds (no instant 7.4->3.9 snap)
+    const distRate = desiredDist < this.camKindDist ? 14 : 6;
+    this.camKindDist += (desiredDist - this.camKindDist) * (1 - Math.exp(-camDt * distRate));
+    const camDist = this.camKindDist;
+
+    const pivotY = this.position.y + 1.35;
+    const desiredTarget = new THREE.Vector3(
       this.position.x - Math.sin(this.camYaw) * camDist * cp,
-      // the +0.35 overhead bias buys bird's-eye framing outdoors; inside a low room every
-      // centimetre of it is a centimetre of arm lost to the ceiling
       this.position.y + EYE + (kind === 0 ? 0.35 : 0.08) + camDist * sp,
-      this.position.z - Math.cos(this.camYaw) * camDist * cp
+      this.position.z - Math.cos(this.camYaw) * camDist * cp,
     );
+    const target = desiredTarget.clone();
     if (game.world) {
-      // W1b: pull the 7 m spring arm up when it would cross a building wall or the mine shell,
-      // so interiors (nave, mine drift/chamber) stay visible instead of the camera popping out
-      // through the hill or a wall. Outdoors this returns the plain anchor unchanged.
-      const a = game.world.camAnchorFor(this.position.x, this.position.y, this.position.z, target.x, target.y, target.z);
-      target.set(a.x, a.y, a.z);
-      // never let the ground eat the camera
+      const a = game.world.camAnchorFor(this.position.x, this.position.y, this.position.z,
+        desiredTarget.x, desiredTarget.y, desiredTarget.z);
+      const fullLen = Math.hypot(desiredTarget.x - this.position.x, desiredTarget.y - pivotY, desiredTarget.z - this.position.z);
+      const hitLen = Math.hypot(a.x - this.position.x, a.y - pivotY, a.z - this.position.z);
+      const rawFrac = fullLen > 1e-4 ? Math.min(1, Math.max(0.15, hitLen / fullLen)) : 1;
+      // Asymmetric arm smoothing: pull in fast on wall/cliff obstruction, release smoothly to stop 4 m pumping
+      const armRate = rawFrac < this.camArmFrac ? 24 : 4.5;
+      this.camArmFrac += (rawFrac - this.camArmFrac) * (1 - Math.exp(-camDt * armRate));
+      target.set(
+        this.position.x + (desiredTarget.x - this.position.x) * this.camArmFrac,
+        pivotY + (desiredTarget.y - pivotY) * this.camArmFrac,
+        this.position.z + (desiredTarget.z - this.position.z) * this.camArmFrac,
+      );
       const h = game.world.heightAt(target.x, target.z) + 0.55;
       if (target.y < h) target.y = h;
     }
-    // critically damped follow (frame-rate independent)
-    let k = 1 - Math.pow(0.0015, Math.max(0, dt));
-    // QA R3 mine threshold: when the camera and the player are not in the SAME room (the
-    // crossing frame itself, or a teleport), OR the eye is more than one arm-length behind
-    // where the arm wants to be (trailing at a doorway — the porch reports the same room kind
-    // as the drift, so room-mismatch alone misses it), damp ~3x faster. The normal
-    // half-second spring dragged the eye through the porch timber behind the player, which
-    // IS the bury window.
-    const fast = !!game.world && (game.world.interiorKindAt(this.camPos.x, this.camPos.y, this.camPos.z) !== kind ||
-      this.camPos.distanceTo(this.position) > camDist + 1.2);
-    if (fast) k = Math.min(1, k * 3);
+    if (kind === 2) {
+      // Clamp target (not post-lerp camPos) so mine ceilings stay smooth without vertical sawtooth
+      const eyeMax = this.position.y + 1.75;
+      if (target.y > eyeMax) target.y = eyeMax;
+    }
+
+    // Hysteresis catch-up based on TRUE lag to target (never feet-vs-camDist, which oscillated 20-55 Hz
+    // when walking forward/diagonally or locked ON permanently above pitch 0.5)
+    const roomMismatch = !!game.world && game.world.interiorKindAt(this.camPos.x, this.camPos.y, this.camPos.z) !== kind;
+    const lag = this.camPos.distanceTo(target);
+    if (roomMismatch || lag > 4.5) this.camFastLatch = true;
+    else if (lag < 0.8) this.camFastLatch = false;
+
+    const followRate = this.camFastLatch ? 18 : 10.5;
+    const k = 1 - Math.exp(-camDt * followRate);
     this.camPos.lerp(target, k);
-    // QA R3 §2 (A): if a teleport or the damped lerp left the camera INSIDE a sign-board /
-    // wall stop volume, walk it back along the arm to the first free point.
     if (game.world) {
       const esc = game.world.camEscape(this.camPos.x, this.camPos.y, this.camPos.z,
         this.position.x, this.position.y, this.position.z);
       this.camPos.set(esc.x, esc.y, esc.z);
-      // QA R3 mine threshold: keep the eye under the air ceiling of the interior it is in —
-      // the mine's roof is the rock shell, not a camStop volume, and a 5.9 m camera inside a
-      // 2.65 m drift is 3 m of hill over the lens. Never raise, only bring down into the air.
       const air = game.world.interiorAirCeil(this.camPos.x, this.camPos.y, this.camPos.z);
       if (air !== null && this.camPos.y > air) this.camPos.y = air;
     }
-    // QA R3 mine threshold: in a LOW room the eye must also stay near hero-head height —
-    // an 1.8 m-high camera under a 2.2 m ceiling looks down its own floor and the hero falls
-    // off the bottom of frame while crossing the door.
-    if (kind === 2) {
-      const eyeMax = this.position.y + 1.75;
-      if (this.camPos.y > eyeMax) this.camPos.y = eyeMax;
-    }
-    // QA R3 mine threshold: during a fast doorway convergence the aim must not lag behind
-    // the eye — the slow look-lerp kept pointing at the apron the camera had just left, and
-    // the hero fell off the top of the frame for the rest of the crossing. Snap while fast.
-    const eyeNow = new THREE.Vector3(this.position.x, this.position.y + EYE, this.position.z);
-    if (fast) this.camLook.copy(eyeNow);
-    else this.camLook.lerp(eyeNow, 1 - Math.pow(0.0009, dt));
+
+    // Smooth look target — never hard-snap outdoors (kind 0), eliminating diagonal & pitch kick
+    const eyeNowX = this.position.x;
+    const eyeNowY = this.position.y + EYE;
+    const eyeNowZ = this.position.z;
+    const lookXZ = 1 - Math.exp(-camDt * (this.camFastLatch ? 24 : 18));
+    const lookY = 1 - Math.exp(-camDt * (this.camFastLatch ? 18 : 12));
+    this.camLook.x += (eyeNowX - this.camLook.x) * lookXZ;
+    this.camLook.y += (eyeNowY - this.camLook.y) * lookY;
+    this.camLook.z += (eyeNowZ - this.camLook.z) * lookXZ;
+
     game.camera.position.copy(this.camPos);
     game.camera.lookAt(this.camLook);
-    this.updateBoardFade(dt);
+    this.updateBoardFade(camDt);
 
     game.bus.emit('player.moved', { pos: this.position, yaw: this.yaw, moving: this.moving });
     void now;

@@ -20,6 +20,13 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+/** Resolve root-relative asset URLs (`/models/...`) against Vite's configured base (`./` for GitHub Pages). */
+export function resolveAssetUrl(url: string): string {
+  if (!url.startsWith('/')) return url;
+  const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './';
+  return base.endsWith('/') ? `${base}${url.slice(1)}` : `${base}/${url.slice(1)}`;
+}
+
 /** Optional per-instance material rebind; default (absent) leaves Forma materials untouched. */
 export type RemapFn = (m: THREE.Material) => THREE.Material;
 
@@ -144,7 +151,7 @@ class ModelLibraryClass {
   /** One GLTFLoader hit per url; on failure warns once and resolves null (never rejects). */
   private async load(url: string): Promise<THREE.Group | null> {
     try {
-      const gltf = await this.loader.loadAsync(url);
+      const gltf = await this.loader.loadAsync(resolveAssetUrl(url));
       const template = gltf.scene as THREE.Group;
       // Rule 5 — no shadow pass in the rig. Set on the template once; clone() copies the flags.
       template.traverse((o) => {

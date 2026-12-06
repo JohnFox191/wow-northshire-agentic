@@ -13,6 +13,46 @@ import { HITSTOP_MAX_FRAME } from '../feel/contract';
 
 const params = new URLSearchParams(location.search);
 
+export type ResolutionPreset = '720p' | '1080p' | '1440p' | '4k' | 'native';
+export interface FxToggles {
+  grass: boolean;
+  sway: boolean;
+  fog: boolean;
+  campGlow: boolean;
+  waterRipples: boolean;
+  particles: boolean;
+  cameraShake: boolean;
+  meshCollision: boolean;
+}
+const GFX_KEY = 'northshire.gfx.v1';
+const RES_CAPS: Record<Exclude<ResolutionPreset, 'native'>, { w: number; h: number }> = {
+  '720p': { w: 1280, h: 720 },
+  '1080p': { w: 1920, h: 1080 },
+  '1440p': { w: 2560, h: 1440 },
+  '4k': { w: 3840, h: 2160 },
+};
+const DEFAULT_FX: FxToggles = {
+  grass: true, sway: true, fog: true, campGlow: true,
+  waterRipples: true, particles: true, cameraShake: true, meshCollision: true,
+};
+function loadGfxPrefs(): { res: ResolutionPreset; fx: FxToggles } {
+  let res: ResolutionPreset = '1080p';
+  const fx: FxToggles = { ...DEFAULT_FX };
+  try {
+    const raw = localStorage.getItem(GFX_KEY);
+    if (raw) {
+      const p = JSON.parse(raw) as { res?: string; fx?: Partial<FxToggles> };
+      if (p.res && ['720p', '1080p', '1440p', '4k', 'native'].includes(p.res)) res = p.res as ResolutionPreset;
+      if (p.fx && typeof p.fx === 'object') {
+        for (const k of Object.keys(DEFAULT_FX) as Array<keyof FxToggles>) {
+          if (typeof p.fx[k] === 'boolean') fx[k] = p.fx[k]!;
+        }
+      }
+    }
+  } catch { /* storage disabled */ }
+  return { res, fx };
+}
+
 /** Game facade: renderer, scene, camera, loop, system registry, quality governor. */
 export class Game implements GameContract {
   bus = new EventBus();
@@ -36,10 +76,16 @@ export class Game implements GameContract {
   quests: QuestsView | null = null;
   floaters: FloatersView | null = null;
   quality = { grass: true, fps: 60, lowFx: false, tier: 'full' as QualityTier };
-  aa = params.get('aa') === '1';
+  aa = params.get('aa') !== '0' && params.get('headless') !== '1' && params.get('perf') !== '1';
   headless = params.get('headless') === '1';
   /** ?perf=1 — force the low tier from boot (Daytona perf runs) */
   perf = params.get('perf') === '1';
+  /** Clamped frame dt BEFORE hitstop scaling so camera follow never freezes during hitstop. */
+  rawDt = 1 / 60;
+  /** Target resolution ceiling (default 1080p; selectable 720p / 1080p / 1440p / 4k / native). */
+  maxResolution: ResolutionPreset = loadGfxPrefs().res;
+  /** Individual live FX quality toggles exposed in Esc -> Options -> Graphics. */
+  fx: FxToggles = loadGfxPrefs().fx;
   /** ?tier=full|low|minimal — force AND lock a tier for deterministic benchmarking.
    *  No shipped URL uses this; the ?tier-less default path keeps the live auto-governor.
    *  (Render Performance & SwiftShader FPS Lead — bench hook.) */
@@ -129,13 +175,52 @@ export class Game implements GameContract {
     this.input.attach(canvas);
   }
 
-  /** Size the render BACKING STORE at the tier's scale. The canvas element stays
-   *  position:fixed;100vw/100vh (index.html) with updateStyle=false, so a smaller buffer
-   *  is simply upscaled by the compositor — no letterboxing, fewer rasterised pixels. */
-  private applyViewport(): void {
-    this.renderer.setSize(
-      Math.round(window.innerWidth * this.renderScale),
-      Math.round(window.innerHeight * this.renderScale), false);
+  /** Size the render BACKING STORE at the active resolution ceiling × renderScale (up to 4K).
+   *  The canvas CSS stays 100vw/100vh with updateStyle=false, preserving exact aspect ratio. */
+  applyViewport(): void {
+    const vw = Math.max(1, window.innerWidth);
+    const vh = Math.max(1, window.innerHeight);
+    let baseW = vw;
+    let baseH = vh;
+    if (!this.headless && !this.perf && this.forceScale <= 0) {
+      const aspect = vw / vh;
+      if (this.maxResolution === 'native') {
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        baseW = Math.min(3840, Math.round(vw * dpr));
+        baseH = Math.min(2160, Math.round(vh * dpr));
+      } else {
+        const cap = RES_CAPS[this.maxResolution];
+        baseH = Math.min(cap.h, Math.max(1, Math.round(cap.w / aspect)));
+        baseW = Math.min(cap.w, Math.max(1, Math.round(baseH * aspect)));
+      }
+    }
+    const w = Math.min(3840, Math.max(160, Math.round(baseW * this.renderScale)));
+    const h = Math.min(2160, Math.max(90, Math.round(baseH * this.renderScale)));
+    this.renderer.setSize(w, h, false);
+  }
+
+  private saveGfxPrefs(): void {
+    try { localStorage.setItem(GFX_KEY, JSON.stringify({ res: this.maxResolution, fx: this.fx })); } catch { /* ignore */ }
+  }
+
+  setResolutionPreset(preset: ResolutionPreset): void {
+    this.maxResolution = preset;
+    this.renderScale = 1;
+    this.tierLock = true;
+    this.applyViewport();
+    this.saveGfxPrefs();
+  }
+
+  setFx(patch: Partial<FxToggles>): void {
+    Object.assign(this.fx, patch);
+    this.quality.grass = this.fx.grass;
+    this.sway = this.fx.sway;
+    this.quality.lowFx = !this.fx.sway && !this.fx.fog && !this.fx.campGlow;
+    if (this.world && typeof patch.meshCollision === 'boolean') {
+      (this.world as unknown as { meshCollisionEnabled?: boolean }).meshCollisionEnabled = patch.meshCollision;
+    }
+    this.saveGfxPrefs();
+    this.bus.emit('quality.changed', { grass: this.quality.grass, lowFx: this.quality.lowFx, fps: this.quality.fps });
   }
 
   start(): void {
@@ -170,9 +255,15 @@ export class Game implements GameContract {
     // abbey. Bench semantics untouched: ?tier=/?scale=/?quality=/?perf paths above and the
     // tier lock all still win. The notice is suppressed for this deliberate start (it is a
     // default, not a reactive downgrade); 'restored to full quality' still fires when earned.
-    if (!this.tierLock && !this.perf && !qParam && this.forceScale <= 0) {
-      this.noticeShown.add('low');                 // policy start, not an auto-quality event
+    // Headless/SwiftShader boots start at `low` for CI pacing; interactive browser web-deploy
+    // boots crisp at `full` + 1080p (honouring saved FX toggles) unless URL flags override.
+    if (this.headless && !this.tierLock && !this.perf && !qParam && this.forceScale <= 0) {
+      this.noticeShown.add('low');
       this.setTier('low');
+    } else if (!this.headless && !this.perf && !qParam && !this.tierLock && this.forceScale <= 0) {
+      this.quality.grass = this.fx.grass;
+      this.sway = this.fx.sway;
+      this.applyViewport();
     }
     // ?scale=<0..1> — force the internal buffer scale and freeze the governor (explicit bench
     // intent). Applied AFTER the tier params so ?tier still sets dressing/far-plane while the
@@ -198,6 +289,7 @@ export class Game implements GameContract {
       const dt = Math.min(0.1, Math.max(0, raw));      // …physics stays clamped
       last = now;
       this.lastRawDt = raw;                            // the hitstop guard reads THIS frame's length
+      this.rawDt = dt;                                 // camera spring reads un-slowed clamped dt
       // combat-feel lane seam: a hitstop slows the SIM clock only — `game.time` and every system's
       // dt — while the renderer keeps presenting frames at full rate. sampleFps still sees the raw
       // delta, so the quality governor can never be fooled by a slowed clock, and the hitstop is
@@ -283,17 +375,11 @@ export class Game implements GameContract {
     this.quality.tier = tier;
     this.quality.grass = tier === 'full';
     this.quality.lowFx = tier !== 'full';
-    // Real work per tier — the fixed per-frame cost (draw calls + vertices) is what the
-    // governor must attack, not just pixels. far-plane + dressing density + sway are the
-    // geometry/CPU levers; renderScale is the pixel lever (the canvas stays full-viewport
-    // and the compositor upscales the smaller backing store, so low internal res = free).
-    // B41v3/v4 (fleet2c+2d evidence, three measured floors): the probe fixed the DESCENT
-    // (36.9% -> 6.8/11.9%, settle 28.2 s -> 6.3-8.7 s) but the governor's live endpoint has to
-    // LAND on a floor that clears <=5% at the hero abbey: 0.55 = 36.9->6.8/11.9% (STEADY 8/17,
-    // p95 ON the 250 ms line), 0.45 = 8.1/4.9% (still one sample over), 0.40 = 1.0/1.1% with
-    // STEADY 0/0 AND slightly better fps (sweep abbey 6.5 vs 6.0). 0.40 dominates the
-    // pacing/fps pair; its only cost is 512x288 vs 576x324 sharpness, and pacing is the half
-    // of the restated bar this policy can actually win. Chosen floor: 0.40.
+    this.fx.grass = this.quality.grass;
+    this.fx.sway = tier === 'full';
+    this.fx.fog = tier !== 'minimal';
+    this.fx.campGlow = tier !== 'minimal';
+    this.fx.waterRipples = tier !== 'minimal';
     this.renderScale = tier === 'minimal' ? 0.4 : tier === 'low' ? 0.85 : 1;
     this.dressLevel = tier === 'minimal' ? 2 : tier === 'low' ? 1 : 0;
     this.sway = tier === 'full';

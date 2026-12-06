@@ -907,8 +907,8 @@ export class CombatSystem implements System {
     const k = Math.min(1, this.charge.t);
     const e = k * k * (3 - 2 * k);
     p.position.lerpVectors(this.charge.from, this.charge.to, e);
-    p.object3d.position.copy(p.position);
     if (this.game.world) p.position.y = this.game.world.heightAt(p.position.x, p.position.z);
+    p.object3d.position.copy(p.position);
     if (k >= 1) {
       this.charge.active = false;
       const m = this.charge.mob;

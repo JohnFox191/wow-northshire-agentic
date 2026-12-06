@@ -38,6 +38,9 @@
  * does NOT touch ui.css / hud2.css (sibling lanes).
  */
 import type { Game, QualityTier } from '../state/types';
+import type { LevelKind } from '../audio/AudioContract';
+import type { FxToggles, ResolutionPreset } from '../core/Game';
+import type { MeshBvhStats } from '../world/MeshCollisionBVH';
 import { RT, byId, el, clamp } from './Runtime';
 
 /**
@@ -73,9 +76,23 @@ interface GovernorView {
   tierLock: boolean;
   dressLevel?: 0 | 1 | 2;
   sway?: boolean;
+  maxResolution?: ResolutionPreset;
+  fx?: FxToggles;
   setTier?: (tier: QualityTier) => void;
+  setResolutionPreset?: (p: ResolutionPreset) => void;
+  setFx?: (patch: Partial<FxToggles>) => void;
+  applyViewport?: () => void;
 }
 const gov = (): GovernorView | null => RT.game as unknown as GovernorView | null;
+
+interface PlayerCtrlView {
+  swapAD?: boolean;
+  setSwapAD?: (v: boolean) => void;
+}
+interface WorldBvhView {
+  meshCollisionEnabled?: boolean;
+  meshBvhStats?: () => MeshBvhStats;
+}
 
 /** Everything the Graphics page prints, read live. `buffer` is the renderer's real backing store. */
 export interface QualityRead {
@@ -95,7 +112,29 @@ type PageId = 'controls' | 'audio' | 'graphics';
 const TIER_LABEL: Record<QualityTier, string> = { full: 'Full', low: 'Reduced', minimal: 'Minimal' };
 /** Game.setTier's own pixel ladder (src/core/Game.ts): full 1 · low 0.85 · minimal 0.40. */
 const SCALE_MIN = 0.40;
-const SCALE_MAX = 1.00;
+const SCALE_MAX = 2.00;
+const RES_PRESETS: Array<{ id: ResolutionPreset; label: string; sub: string }> = [
+  { id: '720p', label: '720p', sub: '1280×720' },
+  { id: '1080p', label: '1080p', sub: 'default' },
+  { id: '1440p', label: '1440p', sub: '2560×1440' },
+  { id: '4k', label: '4K', sub: '3840×2160' },
+  { id: 'native', label: 'Native', sub: 'screen DPR' },
+];
+const FX_ROWS: Array<{ key: keyof FxToggles; label: string }> = [
+  { key: 'grass', label: 'Grass & Foliage' },
+  { key: 'sway', label: 'Wind Sway & Banners' },
+  { key: 'fog', label: 'Fog & Waterfall Mist' },
+  { key: 'campGlow', label: 'Campfire Glow' },
+  { key: 'waterRipples', label: 'Water Ripples' },
+  { key: 'particles', label: 'Combat Particles' },
+  { key: 'cameraShake', label: 'Camera Shake' },
+  { key: 'meshCollision', label: 'OBB/BVH Mesh Collision' },
+];
+const EXTRA_AUDIO: Array<{ kind: Exclude<LevelKind, 'master'>; label: string }> = [
+  { kind: 'music', label: 'Music Volume' },
+  { kind: 'ambient', label: 'Ambience Volume' },
+  { kind: 'sfx', label: 'Effects Volume' },
+];
 
 let panel: HTMLElement | null = null;
 let open = false;
@@ -107,6 +146,11 @@ let tick = 0;
 const pageEls: Partial<Record<PageId, HTMLElement>> = {};
 const tabEls: Partial<Record<PageId, HTMLElement>> = {};
 const tierBtns = new Map<string, HTMLElement>();
+const resBtns = new Map<ResolutionPreset, HTMLElement>();
+const fxBtns = new Map<keyof FxToggles, HTMLElement>();
+const extraVolInputs = new Map<Exclude<LevelKind, 'master'>, { input: HTMLInputElement; val: HTMLElement }>();
+let swapAdBtn: HTMLElement | null = null;
+let swapAdHint: HTMLElement | null = null;
 let liveEls: Record<string, HTMLElement> = {};
 let audioEls: Record<string, HTMLElement> = {};
 let muteBtn: HTMLElement | null = null;
@@ -160,7 +204,8 @@ export function applyRenderScale(v: number): void {
   const s = Math.max(SCALE_MIN, Math.min(SCALE_MAX, v));
   q.renderScale = s;
   q.tierLock = true;                              // the player owns the pixels now
-  window.dispatchEvent(new Event('resize'));
+  if (typeof q.applyViewport === 'function') q.applyViewport();
+  else window.dispatchEvent(new Event('resize'));
 }
 
 export function audioMuted(): boolean {
@@ -214,7 +259,8 @@ function volumeIsApplied(): boolean {
 const CSS = `
 #esc-menu {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  width: 470px; padding: 0; margin: 0; text-align: left; z-index: 44; pointer-events: auto;
+  width: 500px; max-height: 90vh; display: flex; flex-direction: column;
+  padding: 0; margin: 0; text-align: left; z-index: 44; pointer-events: auto;
   font-size: 12.5px; color: #e9dcbe; border: 1px solid #0a0806; border-radius: 5px;
   background-image:
     linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.34)),
@@ -249,9 +295,11 @@ const CSS = `
   background-image: linear-gradient(180deg, #6d5a31, #3a2f1b);
 }
 #esc-menu #settings-body {
-  min-height: 336px; padding: 9px 12px 12px; border-top: 1px solid #000;
+  min-height: 336px; overflow-y: auto; flex: 1 1 auto; padding: 9px 12px 12px; border-top: 1px solid #000;
   background: rgba(9,8,6,.42); box-shadow: inset 0 1px 0 rgba(201,161,60,.14);
 }
+#esc-menu .esc-fx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; margin-top: 4px; }
+#esc-menu .esc-fx-grid .esc-check { width: 100%; min-width: 0; font-size: 11.5px; padding: 4px 6px 4px 24px; }
 #esc-menu .esc-page { display: none; }
 #esc-menu .esc-page.sel { display: block; }
 #esc-menu .esc-sec {
@@ -365,6 +413,15 @@ function buildControls(body: HTMLElement): HTMLElement {
   keyRow(left, 'W A S D', 'Walk (arrows work too)');
   keyRow(left, 'Shift', 'Sprint');
   keyRow(left, 'Space', 'Jump');
+  const adRow = el('div', 'esc-opt', left);
+  swapAdBtn = el('button', 'stone-btn clickable esc-check', adRow, 'Swap A / D Keys');
+  swapAdBtn.id = 'ctrl-swap-ad';
+  swapAdBtn.addEventListener('click', () => {
+    const pl = RT.game?.player as unknown as PlayerCtrlView | null;
+    if (pl && typeof pl.setSwapAD === 'function') pl.setSwapAD(!pl.swapAD);
+    refreshControls();
+  });
+  swapAdHint = el('div', 'esc-note', left, 'Default: A = Left · D = Right');
   el('div', 'esc-sec', left, 'Camera');
   keyRow(left, 'RMB drag', 'Orbit the camera');
   keyRow(left, 'Wheel', 'Zoom in / out');
@@ -418,6 +475,27 @@ function buildAudio(body: HTMLElement): HTMLElement {
     emitVolume(clamp(parseFloat(volInput!.value) / 100, 0, 1), audioMuted());
     refreshAudio();
   });
+
+  // Channel sliders (Music / Ambience / Effects) wired directly to AudioEngine.setLevels
+  for (const ch of EXTRA_AUDIO) {
+    const crow = el('div', 'esc-opt', p);
+    el('div', 'esc-opt-l', crow, ch.label);
+    const inp = el('input', 'esc-range', crow) as HTMLInputElement;
+    inp.type = 'range';
+    inp.min = '0';
+    inp.max = '100';
+    inp.step = '1';
+    inp.value = '80';
+    inp.dataset.vol = ch.kind;
+    const val = el('span', 'esc-v', crow, '—');
+    inp.addEventListener('input', () => {
+      const lv = clamp(parseFloat(inp.value) / 100, 0, 1);
+      RT.audio?.setLevels?.({ [ch.kind]: lv });
+      val.textContent = `${inp.value}%`;
+      refreshAudio();
+    });
+    extraVolInputs.set(ch.kind, { input: inp, val });
+  }
   el('div', 'esc-note', p, 'Mute Sound drives the real engine (AudioEngine.toggleMute). The '
     + 'slider puts { level, muted } on the ui.volume bus; the row below reports whether the '
     + 'engine took it (measured: the level it now holds, gain movement as fallback — not a name '
@@ -460,9 +538,21 @@ function buildGraphics(body: HTMLElement): HTMLElement {
   el('div', 'esc-note', p, 'Picking a tier locks it so the choice sticks; Automatic unlocks '
     + 'the fps-driven governor and it takes the tier back.');
 
-  el('div', 'esc-sec', p, 'Resolution');
+  el('div', 'esc-sec', p, 'Viewport Resolution (up to 4K)');
+  const rbtns = el('div', 'esc-btns', p);
+  for (const rp of RES_PRESETS) {
+    const rb = el('button', 'stone-btn clickable esc-tier', rbtns);
+    rb.dataset.res = rp.id;
+    el('span', '', rb, rp.label);
+    el('small', '', rb, rp.sub);
+    rb.addEventListener('click', () => {
+      gov()?.setResolutionPreset?.(rp.id);
+      refresh();
+    });
+    resBtns.set(rp.id, rb);
+  }
   const srow = el('div', 'esc-opt', p);
-  el('div', 'esc-opt-l', srow, 'Render scale');
+  el('div', 'esc-opt-l', srow, 'Fine render scale');
   scaleInput = el('input', 'esc-range', srow) as HTMLInputElement;
   scaleInput.type = 'range';
   scaleInput.min = String(SCALE_MIN);
@@ -475,20 +565,31 @@ function buildGraphics(body: HTMLElement): HTMLElement {
     refresh();
   });
   liveEls.scaleBtn = el('span', 'esc-v', srow, '—');
-  el('div', 'esc-note', p, 'Sizes the render buffer, not the window: the picture is upscaled '
-    + 'to the same 1280x720 viewport. Range is the governor\'s own 0.40–1.00 ladder.');
+
+  el('div', 'esc-sec', p, 'FX Quality & Mesh Collision');
+  const fxGrid = el('div', 'esc-fx-grid', p);
+  for (const row of FX_ROWS) {
+    const fb = el('button', 'stone-btn clickable esc-check', fxGrid, row.label);
+    fb.dataset.fx = row.key;
+    fb.addEventListener('click', () => {
+      const cur = gov()?.fx?.[row.key] ?? true;
+      gov()?.setFx?.({ [row.key]: !cur });
+      refresh();
+    });
+    fxBtns.set(row.key, fb);
+  }
 
   el('div', 'esc-sec', p, 'What the renderer is running at (live)');
   const live = el('div', 'esc-live', p);
   liveRow(live, 'tier', 'Quality tier', liveEls);
   liveRow(live, 'governor', 'Governor', liveEls);
-  liveRow(live, 'scale', 'Render scale', liveEls);
+  liveRow(live, 'scale', 'Resolution · scale', liveEls);
   liveRow(live, 'buffer', 'Render buffer', liveEls);
   liveRow(live, 'css', 'Viewport (CSS)', liveEls);
   liveRow(live, 'mpx', 'Pixels per frame', liveEls);
   liveRow(live, 'fps', 'Governor fps', liveEls);
-  liveRow(live, 'grass', 'Grass · low FX', liveEls);
-  liveRow(live, 'dress', 'Dressing · sway', liveEls);
+  liveRow(live, 'grass', 'Grass · sway', liveEls);
+  liveRow(live, 'dress', 'Dressing · OBB/BVH', liveEls);
   return p;
 }
 
@@ -525,6 +626,17 @@ function refreshMute(): boolean {
     muteBtn.classList.toggle('on', muted);
   }
   return muted;
+}
+
+function refreshControls(): void {
+  const pl = RT.game?.player as unknown as PlayerCtrlView | null;
+  const swapped = !!pl?.swapAD;
+  if (swapAdBtn) swapAdBtn.classList.toggle('on', swapped);
+  if (swapAdHint) {
+    swapAdHint.textContent = swapped
+      ? 'Swapped: A = Right · D = Left (legacy inverted)'
+      : 'Default: A = Left · D = Right';
+  }
 }
 
 function refreshAbilities(): void {
@@ -587,6 +699,15 @@ function refreshAudio(): void {
     }
     audioEls.volVal.textContent = `${volInput.value}%`;
   }
+  const levels = RT.audio?.getLevels?.();
+  for (const [kind, r] of extraVolInputs) {
+    const lv = levels?.[kind];
+    if (document.activeElement !== r.input && typeof lv === 'number' && lv >= 0) {
+      const pct = String(Math.round(lv * 100));
+      if (r.input.value !== pct) r.input.value = pct;
+    }
+    r.val.textContent = `${r.input.value}%`;
+  }
 }
 
 function refresh(): void {
@@ -594,25 +715,32 @@ function refresh(): void {
   const q = readQuality();
   const cw = typeof window.innerWidth === 'number' ? window.innerWidth : 0;
   const ch = typeof window.innerHeight === 'number' ? window.innerHeight : 0;
+  const g = gov();
+  const resPreset = g?.maxResolution ?? '1080p';
+  const bvh = (RT.game?.world as unknown as WorldBvhView | null)?.meshBvhStats?.();
   liveEls.tier.textContent = `${TIER_LABEL[q.tier]} (${q.tier})`;
   liveEls.tier.classList.toggle('hi', true);
   liveEls.governor.textContent = q.locked ? 'Locked by you' : 'Automatic (fps-driven)';
-  liveEls.scale.textContent = q.renderScale.toFixed(2);
+  liveEls.scale.textContent = `${resPreset} · ${q.renderScale.toFixed(2)}×`;
   liveEls.buffer.textContent = `${q.buffer.w}x${q.buffer.h}`;
   liveEls.buffer.classList.toggle('hi', true);
   liveEls.css.textContent = `${cw}x${ch}`;
   liveEls.mpx.textContent = `${((q.buffer.w * q.buffer.h) / 1e6).toFixed(2)} Mpx`;
   liveEls.fps.textContent = `${q.fps}`;
-  liveEls.grass.textContent = `${q.grass ? 'grass on' : 'grass off'} · ${q.lowFx ? 'low FX' : 'full FX'}`;
-  liveEls.dress.textContent = `level ${q.dressLevel} · sway ${q.sway ? 'on' : 'off'}`;
-  if (liveEls.scaleBtn) liveEls.scaleBtn.textContent = `${q.renderScale.toFixed(2)} → ${q.buffer.w}x${q.buffer.h}`;
+  liveEls.grass.textContent = `${q.grass ? 'grass on' : 'grass off'} · sway ${q.sway ? 'on' : 'off'}`;
+  liveEls.dress.textContent = bvh?.enabled
+    ? `L${q.dressLevel} · BVH ON (${bvh.obbs} OBB, ${bvh.tris} tris, ${bvh.buildMs}ms)`
+    : `L${q.dressLevel} · BVH OFF (nav grid only)`;
+  if (liveEls.scaleBtn) liveEls.scaleBtn.textContent = `${q.renderScale.toFixed(2)}× → ${q.buffer.w}x${q.buffer.h}`;
   if (scaleInput && document.activeElement !== scaleInput) scaleInput.value = q.renderScale.toFixed(2);
   tierBtns.forEach((b, key) => {
     const sel = key === 'auto' ? !q.locked : q.locked && q.tier === key;
     b.classList.toggle('sel', sel);
   });
+  resBtns.forEach((b, key) => b.classList.toggle('sel', key === resPreset));
+  fxBtns.forEach((b, key) => b.classList.toggle('on', g?.fx?.[key] ?? true));
   if (page === 'audio') refreshAudio();
-  if (page === 'controls') refreshAbilities();
+  if (page === 'controls') { refreshControls(); refreshAbilities(); }
 }
 
 // ---------------------------------------------------------------- shell

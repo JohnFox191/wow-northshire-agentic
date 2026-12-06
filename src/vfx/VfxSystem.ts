@@ -280,9 +280,6 @@ export class VfxSystem implements System {
   private _up = new THREE.Vector3(0, 1, 0);
   private _right = new THREE.Vector3();
   private _upv = new THREE.Vector3();
-  /** the shake nudge currently sitting in game.camera (subtracted again next frame) */
-  private _applied = new THREE.Vector3();
-  private appliedOn = false;
 
   constructor(game: Game, opts?: VfxOptions) {
     this.game = game;
@@ -407,22 +404,16 @@ export class VfxSystem implements System {
     this.tickSpiral(dt);
     this.tickMotes();
 
-    // Optional camera nudge (VfxOptions.cameraShake). Undo-then-apply every frame keeps the
-    // offset out of the follow-camera lerp, so the shake can never feed back into the
-    // camera system's own smoothing and ring.
-    if (this.wantCamShake) {
+    const fxOpts = (game as unknown as { fx?: { particles?: boolean; cameraShake?: boolean } }).fx;
+    const showFx = fxOpts?.particles !== false;
+    if (this.group.visible !== showFx) this.group.visible = showFx;
+
+    // Optional camera nudge (VfxOptions.cameraShake). PlayerAvatar overwrites camera.position from
+    // its spring camPos every frame before VfxSystem runs, so apply shake purely additively (no
+    // stale subtract of the previous frame's offset, which doubled/aliased shake and popped on end).
+    if (this.wantCamShake && fxOpts?.cameraShake !== false) {
       const cam = game.camera;
-      if (cam) {
-        if (this.appliedOn) {
-          cam.position.sub(this._applied);
-          this.appliedOn = false;
-        }
-        const off = this.applyShake(cam);
-        if (off.lengthSq() > 0) {
-          this._applied.copy(off);
-          this.appliedOn = true;
-        }
-      }
+      if (cam) this.applyShake(cam);
     }
   }
 

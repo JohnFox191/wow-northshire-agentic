@@ -182,17 +182,22 @@ const PROP_TABLE: readonly LandmarkSpec[] = [
   // ---- VINEYARD ROAD (ROADS.vineyard, (50,44) -> (112,60)) --------------------------
   // Its west end is IN the river channel and the first ~20 m of both shoulders are gorge
   // wall (measured relief 0.8-2.3 m per 4 m), so dressing starts at arc ~19. The whole
-  // north (-Z) shoulder is used because Vineyard.ts pushes its 5x34 m trellis block 9.6 m
-  // off the SOUTH side (row band measured x 58.2..93.4, z 53.0..69.7) and solveBarnSite()
-  // parks the 15x10 m barn at (84,39) => rect x 76.5..91.5 z 34..44; every row below is
-  // >= 11 m from a trellis row and >= 3.2 m from that barn rect, and >= 5.5 m from the
-  // shipped defias_camp at (90,44).
+  // north (-Z) shoulder is used because Vineyard.ts pushes its 5x34 m trellis block off the
+  // SOUTH side (row band measured x 58.2..93.4, z 53.0..69.7) and solveBarnSite() parks the
+  // 15x10 m barn at (84,39) - BARN_RECT pads that by 0.25 m to x 76.25..91.75, z 33.75..44.25,
+  // and World.ts:172 pushes the pad into WALLS, so it is a SOLID box with no landmark row
+  // claiming it. Measured clearances of the three rows below: the wall at 70.19,42.49 is 3.94 m
+  // clear of that collider and the two fences 1.76 m / 10.09 m, all >= 6.0 m from the trellis
+  // band, and >= 2.7 m from the shipped defias_camp at (90,44) / its re-placed raid camp.
+  // The barn centre is not assumed - it is read from the running page's own log line
+  // (`[vineyard] rows 5x34 m pitch 2.3 yaw 13.2 deg - barn @84,39`), because that family solves
+  // it against the channel and the lane at build time.
   { url: 'stone_boundary_wall', x: 70.19, z: 42.49, rotY: -0.278, y: 'ground', minTier: 'full',
-    tag: 'stone boundary wall, vineyard road north shoulder arc 19 — CLR +0.79 m at every corner of the measured footprint box (limiting road vineyard), REL 0.101/0.2 m on live ctx.y, structure lift 0 m, water +12.49 m, occupancy +14.45 m (defias_camp), sibling gap +22.77 m (field_fence), y -0.145' },
-  { url: 'field_fence', x: 96.40, z: 48.93, rotY: -0.278, y: 'ground', minTier: 'full',
-    tag: 'field fence, vineyard road north shoulder east of the barn — CLR +0.79 m at every corner of the measured footprint box (limiting road vineyard), REL 0.035/0.2 m on live ctx.y, structure lift 0 m, water +38.82 m, occupancy +2.7 m (defias_camp), sibling gap +3.01 m (field_fence), y -0.062' },
-  { url: 'field_fence', x: 102.23, z: 46.85, rotY: -0.278, y: 'ground', minTier: 'full',
-    tag: 'field fence, vineyard road north shoulder toward Garrick’s hut (112,60) — CLR +4.22 m at every corner of the measured footprint box (limiting road vineyard), REL 0.069/0.2 m on live ctx.y, structure lift 0.005 m, water +44.48 m, occupancy +0.77 m (defias_raid_camp), sibling gap +3.01 m (field_fence), y -0.134 — position history: moved 3.50 m south along the same bearing after the vineyards family merged and placed defias_raid_camp at (104.0,51.5) on top of the original site (-2.67 m)' },
+    tag: 'stone boundary wall, vineyard road north shoulder arc 19 — CLR +0.79 m at every corner of the measured footprint box (limiting road vineyard), REL 0.101/0.2 m on live ctx.y, structure lift 0 m, water +12.49 m, occupancy +14.45 m (defias_camp), sibling gap +11.33 m (field_fence), y -0.145' },
+  { url: 'field_fence', x: 85.15, z: 46.68, rotY: -0.278, y: 'ground', minTier: 'full',
+    tag: 'field fence, vineyard road north shoulder on the barn’s north side, closing the paddock between the barn and the lane — CLR +0.52 m at every corner of the measured footprint box (limiting road vineyard), REL 0.037/0.2 m on live ctx.y, structure lift 0 m, water +27.42 m, occupancy +0.7 m (defias_camp), sibling gap +11.33 m (stone_boundary_wall), y -0.029 — position history: moved twice in one merge cycle. The vineyards family RE-placed its pack (f2856af) and the new garrick_shack/wine_press cluster took this shoulder (-3.46 m); the first replacement site this solver offered (92.4,44.43) was refused because its west end sat inside the vineyard barn collider (BARN_RECT, pushed into WALLS by World.ts:172), and the second (89.15,46.93) was refused at -0.58 m against the shipped defias_camp, because the solver had a weaker FormaProps loader than the audit. Both tools now share one rule implementation, and this site passed it with slack' },
+  { url: 'field_fence', x: 104.23, z: 42.85, rotY: -0.278, y: 'ground', minTier: 'full',
+    tag: 'field fence, vineyard road north shoulder on the approach to Garrick’s hut (112,60) — CLR +8.59 m at every corner of the measured footprint box (limiting road vineyard), REL 0.067/0.2 m on live ctx.y, structure lift 0.005 m, water +46.46 m, occupancy +0.93 m (harvest_barrels), sibling gap +15.42 m (field_fence), y -0.205 — position history: moved 4.39 m after the vineyards family re-placed its barrels onto the original site (-1.89 m); that is the second time this row has lost its berth to that family, which is exactly why rule 4 re-audits every sibling table on every rebase instead of trusting a one-time check' },
 
   // ---- WOLF DENS (LANDMARKS.wolfSpot1/-55, wolfSpot2/-42) ---------------------------
   // wolfSpot1 is open meadow: the den goes on the anchor itself, mouth turned EAST to look

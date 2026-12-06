@@ -27,7 +27,7 @@
 import * as THREE from 'three';
 import { GeoMerge, charMaterial, prim } from '../entities/builders/geo';
 import { PAL } from '../data/palette';
-import { ModelLibrary } from '../models/ModelLibrary';
+import { ModelLibrary, resolveAssetUrl } from '../models/ModelLibrary';
 import type { ItemDef } from '../state/types';
 
 export type EquipSlot = NonNullable<ItemDef['equip']>['slot'];
@@ -299,7 +299,7 @@ export function tryShipped(url: string): Promise<THREE.Object3D | null> {
   if (!hit) {
     hit = (async (): Promise<THREE.Object3D | null> => {
       try {
-        const r = await fetch(url, { method: 'HEAD' });
+        const r = await fetch(resolveAssetUrl(url), { method: 'HEAD' });
         if (!r.ok) return null;
         const lib = ModelLibrary as unknown as {
           place?: (u: string, p: THREE.Vector3, ry: number, s?: number, remap?: (m: THREE.Material) => THREE.Material) => Promise<THREE.Object3D | null>;

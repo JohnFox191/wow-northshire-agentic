@@ -22,6 +22,7 @@ import { buildDressing, type Dressing } from './Dressing';
 import { DrawBudget, chunkMesh } from './DrawBudget';
 import { buildSky, type Sky, type DayState } from './Sky';
 import { buildCampGlow, type CampGlow } from './CampGlow';
+import { MeshCollisionBVH, type MeshBvhStats } from './MeshCollisionBVH';
 
 /** solid wall bands: buildings are solid, their interiors are not, doorways are gaps */
 const WALLS: Array<[number, number, number, number]> = [
@@ -110,6 +111,19 @@ export class World implements System {
   private goldenPose!: LightPose;
   /** W1: warm campfire light pools (adds ground decals only; sees no other lane's meshes) */
   private campGlow!: CampGlow;
+  /** Optional lightweight OBB/BVH mesh collision index (toggleable in Esc -> Options -> Graphics). */
+  private meshBvh = new MeshCollisionBVH();
+  private fogBaseDensity = 0.0044;
+
+  get meshCollisionEnabled(): boolean { return this.meshBvh.enabled; }
+  set meshCollisionEnabled(v: boolean) {
+    this.meshBvh.enabled = v;
+    if (v && this.game) this.meshBvh.forceRebuild(this.game.scene, this.scene);
+  }
+  meshBvhStats(): MeshBvhStats { return this.meshBvh.stats(); }
+  resolveMeshCollision(oldX: number, oldZ: number, pos: THREE.Vector3, radius = 0.35): void {
+    this.meshBvh.resolvePlayerMove(oldX, oldZ, pos, radius);
+  }
 
   // ---------------------------------------------------------------- lifecycle
   init(game: Game): void {
@@ -192,6 +206,8 @@ export class World implements System {
 
     this.buildNav();
     this.buildSolids();
+    const gfxFx = (game as unknown as { fx?: { meshCollision?: boolean } }).fx;
+    this.meshBvh.enabled = gfxFx?.meshCollision ?? true;
 
     // D10 perf: ?perf=1 forces a 0.85 render scale (Game.ts is frozen — hook lands here).
     if (new URLSearchParams(location.search).get('perf') === '1') {
@@ -335,12 +351,18 @@ export class World implements System {
   update(dt: number, now: number): void {
     // keep the ?nodress seam applied while props stream in asynchronously (bounded, transient)
     if (this.hideTokens.length && performance.now() < this.hideUntil) this.applyDressingRemoval();
+    // Lazily keep OBB/BVH mesh collision synced as async Forma GLBs mount
+    this.meshBvh.syncIfNeeded(this.game.scene, this.scene, dt);
+    const fx = (this.game as unknown as {
+      fx?: { grass?: boolean; sway?: boolean; fog?: boolean; campGlow?: boolean; waterRipples?: boolean };
+      sway?: boolean;
+    }).fx;
     // DRAW BUDGET: three.js already frustum-culls the chunked cells for free; this is the
     // distance half of the LOD (lean canopy/pine swap, far-cell suppression), ~300 cheap tests.
     this.drawBudget.update(this.game.camera);
-    // river scroll + sparkle (B8): ribbon drifts downstream, the patch's finer ripple layer
-    // drifts at its own rate/angle, the sun-glint sheen slides — two layers + a moving specular.
-    if (this.riverTex) {
+    // river scroll + sparkle (B8)
+    const waterOn = fx?.waterRipples ?? !this.game.quality.lowFx;
+    if (this.riverTex && waterOn) {
       this.riverTex.offset.y -= dt * 0.1;
       this.riverTex.offset.x = Math.sin(now * 0.25) * 0.012;
       const wu = (this.mats.water.userData as {
@@ -351,35 +373,38 @@ export class World implements System {
         wu.uGlintOff.value.set(-(now * 0.055) % 1, (now * 0.13) % 1);
       }
     }
-    if (this.mats.foam.map) {
+    if (this.mats.foam.map && waterOn) {
       this.mats.foam.map.offset.y -= dt * 0.8;
       this.mats.foam.map.offset.x = Math.sin(now * 2.1) * 0.05;
     }
     this.sky.drift(dt);
-    // W1: campfire pools flicker and gate on distance (cheap: 6 items, only near ones touch a material)
+    // W1: campfire pools flicker and gate on distance
     const gp = this.game.player?.position;
-    this.campGlow.animate(dt, now, gp ? gp.x : 0, gp ? gp.z : 0);
-    // Same idea as the campfire pools and the foam, but for lights: three.js builds every material's
-    // light loop from the lights VISIBLE in the scene, so the mine's four lanterns are paid for at
-    // the Abbey until the hero is close enough to see them (measured: +133.5 ms/frame at equal px).
+    const glowOn = fx?.campGlow ?? !this.game.quality.lowFx;
+    if (this.campGlow.group.visible !== glowOn) this.campGlow.group.visible = glowOn;
+    if (glowOn) this.campGlow.animate(dt, now, gp ? gp.x : 0, gp ? gp.z : 0);
     this.ctx.gateLights(gp ? gp.x : 0, gp ? gp.z : 0);
-    // Sway/banner/flame animation is the governor's first thing to go: on lowFx we stop
-    // advancing the shared wind uniform (GPU trig on every foliage vertex) AND skip the
-    // per-frame banner vertex-waves + flicker (CPU, incl. a per-mesh computeBoundingSphere).
-    // The scene simply holds its last pose — reads as a calm day, not a defect.
-    if (!this.game.quality.lowFx) {
+    // Wind sway + banners (honours explicit FX toggle or quality tier)
+    const swayOn = fx?.sway ?? !this.game.quality.lowFx;
+    if (swayOn) {
       this.ctx.animate(dt, now);
       this.dressing.windU.value = now;
     }
+    // Fog & waterfall mist toggle
+    const fogOn = fx?.fog ?? !this.game.quality.lowFx;
+    const fogObj = this.game.scene.fog as THREE.FogExp2 | null;
+    if (fogObj && 'density' in fogObj) {
+      const targetDensity = fogOn ? this.fogBaseDensity : 0;
+      if (fogObj.density !== targetDensity) fogObj.density = targetDensity;
+    }
+    if (this.mats.mist.visible !== fogOn) this.mats.mist.visible = fogOn;
 
     // foam only shows near the falls
     const p = this.game.player?.position;
-    const near = p ? Math.hypot(p.x - 31, p.z + 128) < 60 : false;
+    const near = waterOn && (p ? Math.hypot(p.x - 31, p.z + 128) < 60 : false);
     for (const f of this.foamMeshes) f.visible = near;
-    if (this.veilTex) {
+    if (this.veilTex && waterOn) {
       this.veilTex.offset.y += dt * 1.1;   // the veils scroll DOWN-face
-      // layered falls: each ribbon/spray/slide clone has its own scroll rate (parallax);
-      // ring entries swirl (circular offset) — all metadata was registered by River.buildRiver.
       const scr = this.veilTex.userData.scroll as { tex: THREE.Texture; spd: number; ring?: number }[] | undefined;
       if (scr) for (const s of scr) {
         if (s.ring) s.tex.offset.set(Math.sin(now * s.spd) * s.ring, Math.cos(now * s.spd * 0.87) * s.ring);
@@ -387,13 +412,12 @@ export class World implements System {
       }
     }
 
-    // auto-quality governor: honour game.quality every 2 s (contract-visible fields only)
+    // Immediate grass toggle + periodic dressing tier check
+    const grassOn = fx?.grass ?? this.game.quality.grass;
+    if (this.dressing.grass.visible !== grassOn) this.dressing.grass.visible = grassOn;
     this.qualityCheck -= dt;
     if (this.qualityCheck <= 0) {
-      this.qualityCheck = 2;
-      const on = this.game.quality.grass;
-      if (this.dressing.grass.visible !== on) this.dressing.grass.visible = on;
-      this.mats.mist.visible = !this.game.quality.lowFx;
+      this.qualityCheck = 1;
       const t = this.game.quality.tier;
       const level: 0 | 1 | 2 = t === 'minimal' ? 2 : t === 'low' ? 1 : 0;
       if (level !== this.dressLevel) { this.dressLevel = level; this.dressing.setTier(level); }
@@ -478,36 +502,59 @@ export class World implements System {
     return abbeyRoomAt(x, y, z) !== null ? 1 : 0;
   }
 
-  /** March the follow-camera's spring arm from the player's eye toward the desired anchor and
-   * stop just inside the first wall / solid rock / shell it reaches. Outdoors this returns the
-   * plain anchor (the march only ever stops inside geometry), so normal framing is untouched.
-   */
+  /** March the follow-camera's spring arm from the player's eye toward the desired anchor using
+   *  coarse sampling + 6-step binary refinement (< 7 mm precision, no 0.45 m stepping) and
+   *  consistent heightAt terrain checks. When OBB/BVH mesh collision is enabled, also clamps
+   *  against solid world meshes (barns, transepts, Forma shacks). */
   camAnchorFor(px: number, py: number, pz: number, ax: number, ay: number, az: number): { x: number; y: number; z: number } {
     const STEPS = 22;
-    const y0 = py + 1.0;
-    let out = { x: px, y: Math.max(y0, (this.hf ? this.hf.at(px, pz) : 0) + 0.9), z: pz };
-    for (let i = 1; i <= STEPS; i++) {
-      const t = i / STEPS;
+    const y0 = py + 1.35;
+    const blockedAt = (t: number): boolean => {
       const x = px + (ax - px) * t;
       const y = y0 + (ay - y0) * t;
       const z = pz + (az - pz) * t;
-      const fl = this.interiorAt(x, y, z);
-      if (fl !== null) { out = { x, y: Math.max(y, fl + 0.7), z }; continue; }
-      // QA R3 §2 (A): the arm stops at an outdoor sign board / wall band just short of the
-      // surface. A BOARD stop additionally lifts the anchor over the board's top edge, so
-      // the approach to the abbey gate reads as camera-pull-in-and-over, never as a screen
-      // full of blurry letters with Willem behind the wood.
+      if (this.interiorAt(x, y, z) !== null) return false;
       const st = this.camStopAt(x, y, z);
-      if (st) {
-        if (st.board) out = { x: out.x, y: Math.max(out.y, st.y1 + 0.45), z: out.z };
-        break;
-      }
-      if (mineHillAt(x, y, z) || abbeyWallAt(x, y, z)) break;
-      const s = this.hf ? this.hf.at(x, z) : groundHeight(x, z);
-      if (y < s - 0.25) break;
-      out = { x, y, z };
+      // Thin sign boards are already faded smoothly to glass by PlayerAvatar.updateBoardFade;
+      // skipping board stops avoids the abrupt +2.4 m skyward "sign slam".
+      if (st && !st.board) return true;
+      if (mineHillAt(x, y, z) || abbeyWallAt(x, y, z)) return true;
+      const s = this.heightAt(x, z);
+      if (y < s + 0.15) return true;
+      return false;
+    };
+
+    let lo = 0;
+    let hit = false;
+    let hi = 1;
+    for (let i = 1; i <= STEPS; i++) {
+      const t = i / STEPS;
+      if (blockedAt(t)) { hi = t; hit = true; break; }
+      lo = t;
     }
-    return out;
+    let bestT = 1;
+    if (hit) {
+      for (let k = 0; k < 6; k++) {
+        const mid = (lo + hi) * 0.5;
+        if (blockedAt(mid)) hi = mid;
+        else lo = mid;
+      }
+      bestT = lo;
+    }
+    if (this.meshBvh.enabled) {
+      const bvhT = this.meshBvh.raycastSegment(px, y0, pz, ax, ay, az);
+      if (bvhT < bestT) {
+        const segLen = Math.hypot(ax - px, ay - y0, az - pz);
+        const padT = segLen > 0.5 ? 0.28 / segLen : 0;
+        bestT = Math.max(0.18, bvhT - padT);
+      }
+    }
+    const rx = px + (ax - px) * bestT;
+    let ry = y0 + (ay - y0) * bestT;
+    const rz = pz + (az - pz) * bestT;
+    const fl = this.interiorAt(rx, ry, rz);
+    if (fl !== null) ry = Math.max(ry, fl + 0.7);
+    return { x: rx, y: ry, z: rz };
   }
 
   /** The camera-stop box containing (x,y,z) with a small skin, or null. Linear scan —

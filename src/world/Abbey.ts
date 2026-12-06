@@ -36,8 +36,8 @@ export function buildAbbey(ctx: Ctx, mats: Mats): THREE.Group {
 
   // ---------------------------------------------------------------- terrace + plinth
   const terrace = FLOOR;
-  k.boxTileM(M, 42, 1.5, 46, { p: [0, terrace - 0.75, 3] }, 2.0, 0.94); // big platform
-  k.boxTileM(M, 44, 0.5, 48, { p: [0, terrace - 1.45, 3] }, 2.0, 0.8);  // footing
+  k.boxTileM(M, 42, 3.0, 46, { p: [0, terrace - 1.5, 3] }, 2.0, 0.94);   // big platform rooted deep into terrain
+  k.boxTileM(M, 44, 2.2, 48, { p: [0, terrace - 2.35, 3] }, 2.0, 0.8);  // deep footing down to y = -2.0
   // terrace parapet + steps at the south front. QA R3 §2 (B): the parapet used to run the
   // FULL 42 m, straight across the stair corridor — walking the wall route meant wading
   // chest-deep through the stone. It now stops at the stair mouth (|x| ≤ 4.6), matching the
@@ -45,7 +45,11 @@ export function buildAbbey(ctx: Ctx, mats: Mats): THREE.Group {
   // (World.buildSolids), so nothing clips a wall again.
   k.boxTileM(M, 16.4, 0.55, 0.7, { p: [-12.8, terrace + 0.27, 25.6] }, 2, 1.05);
   k.boxTileM(M, 16.4, 0.55, 0.7, { p: [12.8, terrace + 0.27, 25.6] }, 2, 1.05);
-  for (let s = 0; s < 3; s++) k.boxTileM(M, 13, 0.34, 0.9, { p: [0, terrace - 0.17 - s * 0.34, 26.4 + s * 0.9] }, 1.6, 1.02);
+  for (let s = 0; s < 3; s++) {
+    const stepTop = terrace - s * 0.34;
+    const stepH = stepTop + 1.0; // solid masonry risers rooted into terrain so stairs never float
+    k.boxTileM(M, 13, stepH, 0.9, { p: [0, stepTop - stepH / 2, 26.4 + s * 0.9] }, 1.6, 1.02);
+  }
   for (const sx of [-1, 1]) { // cheek walls of the stair
     k.boxTileM(M, 0.7, 1.1, 3.1, { p: [sx * 6.9, terrace - 0.1, 27.6] }, 2, 1);
   }
@@ -284,16 +288,29 @@ export function buildAbbey(ctx: Ctx, mats: Mats): THREE.Group {
   buildInterior(k, ctx, mats, terrace, interiorGlow);
 
   // ---------------------------------------------------------------- plaza, lamps, banners, gate
-  // cobble plaza disc in front of the portal
-  const plazaY = terrace + 0.02;
+  // cobble plaza disc in front of the portal — clipped strictly inside the terrace south edge
+  // (worldZ <= 25.45) so it never overhangs the stairs or slices through Deputy Willem at z=28.
+  const plazaY = terrace + 0.015;
   const discGeo = new THREE.CircleGeometry(13, 28).toNonIndexed();
   {
+    const pos = discGeo.getAttribute('position') as THREE.BufferAttribute;
     const uv = discGeo.getAttribute('uv') as THREE.BufferAttribute;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * 2 - 1) * 13 / 2.8, (uv.getY(i) * 2 - 1) * 13 / 2.8);
+    const minLocalY = ABBEY.plaza.z - 25.45; // after rotation.x = -PI/2, worldZ = plaza.z - localY
+    for (let i = 0; i < pos.count; i++) {
+      const lx = pos.getX(i);
+      const ly = Math.max(minLocalY, pos.getY(i));
+      pos.setY(i, ly);
+      uv.setXY(i, lx / 2.8, ly / 2.8);
+    }
+    pos.needsUpdate = true;
+    uv.needsUpdate = true;
+    discGeo.computeBoundingBox();
+    discGeo.computeBoundingSphere();
   }
   const disc = new THREE.Mesh(discGeo, tileMat('cobble'));
+  disc.name = 'abbey_plaza_disc';
   disc.rotation.x = -Math.PI / 2;
-  disc.position.set(0, plazaY + 0.03, ABBEY.plaza.z);
+  disc.position.set(0, plazaY, ABBEY.plaza.z);
   g.add(disc);
 
   // gate: post-and-rail wooden gateway at ABBEY.gate
@@ -441,9 +458,10 @@ export function abbeyFloor(x: number, z: number): number | null {
   if (Math.abs(x) <= 6.9) {
     if (z > 27.75 && z <= 28.65) return FLOOR - 0.68;
     if (z > 26.85 && z <= 27.75) return FLOOR - 0.34;
+    if (z > 26.0 && z <= 26.85) return FLOOR;
   }
-  // the walled terrace precinct (platform box is 42 × 46, parapet at z 25.6, wall on the ring)
-  if (Math.abs(x) <= 21 && z >= -20 && z <= 26.85) return FLOOR;
+  // the walled terrace precinct (platform box is 42 × 46, z = -20..26)
+  if (Math.abs(x) <= 21 && z >= -20 && z <= 26.0) return FLOOR;
   return null;
 }
 
