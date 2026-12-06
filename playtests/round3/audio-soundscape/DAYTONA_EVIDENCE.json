@@ -1,0 +1,95 @@
+{
+  "source": "Daytona sandbox audio-ev-1 (node:22-bookworm, 4c/8G), built and served inside the sandbox; host load at the time of the local runs was 100-180, which is why this run exists",
+  "sandbox": "audio-ev-1",
+  "ok": true,
+  "duration_s": 138.4,
+  "phases": {
+    "create": 2.7,
+    "priv": 0.4,
+    "upload": 3.7,
+    "apt": 29.9,
+    "install": 2.1,
+    "build": 1.8,
+    "preview": 2.1,
+    "scenario": 85.0,
+    "download": 9.6
+  },
+  "artifactProvenance": {
+    "servedBundle": "assets/index-BDB8QbgJ.js",
+    "distBundle": "index-BDB8QbgJ.js",
+    "bundleMatch": true
+  },
+  "laneState": {
+    "attached": true,
+    "ctx": "running",
+    "modules": [
+      "sfx-combat",
+      "sfx-ui",
+      "footsteps",
+      "ambient",
+      "music"
+    ],
+    "moduleErrors": {}
+  },
+  "cues": {
+    "fx_step_grass": 12,
+    "fx_step_cobble": 4,
+    "fx_step_stone": 1,
+    "fx_step_wood": 2,
+    "fx_step_water": 7,
+    "ux_ui_hover": 1,
+    "ux_ui_click": 5,
+    "ux_window_panel": 4,
+    "ux_bag_open": 1,
+    "ux_bag_close": 1,
+    "cx_growl_aggro_kobold": 2,
+    "cx_growl_hit": 7,
+    "cx_player_hurt": 4,
+    "cx_crit_crunch": 1,
+    "cx_heroic_windup": 3,
+    "cx_heroic_impact": 3,
+    "cx_block_clang": 2
+  },
+  "masterRms": {
+    "idle": 0.033,
+    "ui": 0.0214,
+    "combat": 0.0344,
+    "muted": 0,
+    "unmuted": 0.0242
+  },
+  "muteProof": "idle 0.0330 audible -> muted 0.0000 -> unmuted 0.0242, measured at the master bus",
+  "footstepsBySurface": {
+    "grass": [
+      "fx_step_grass"
+    ],
+    "dirt": [
+      "fx_step_grass"
+    ],
+    "stone": [
+      "fx_step_grass",
+      "fx_step_cobble",
+      "fx_step_stone"
+    ],
+    "wood": [
+      "fx_step_grass",
+      "fx_step_cobble",
+      "fx_step_stone",
+      "fx_step_wood",
+      "fx_step_water"
+    ]
+  },
+  "footstepNote": "the 'dirt' teleport spot (-12,78) produced fx_step_grass only - the sample point missed the road polygon; fx_step_dirt is not disproven, this run simply did not stand on it",
+  "video": {
+    "mp4_bytes": 3250160,
+    "wav_bytes": 4829184,
+    "frames": 387,
+    "captureSeconds": 70.2,
+    "encodedAtFps": 5
+  },
+  "gameplaySmoke": {
+    "exit": 1,
+    "summary": [],
+    "note": "NOT MEASURED by this run: the scenario captured only the smoke's stdout and the summary lines go to stderr, so the quiet-box smoke row is an instrument gap of mine, not a result. Local load-stamped A/B stands: base 84/87 vs merged 84/87."
+  },
+  "consoleErrors": []
+}

@@ -1,0 +1,9 @@
+{
+  "what": "L2 merge re-verification of l3/ambient-music on the fully merged lane build, run by the lane owner",
+  "servedBundle": "assets/index-B9zE2EMG.js",
+  "asserted": "dist bundle read out of the served HTML before measuring",
+  "noon_30s": { "mx_lute_phrase": 5, "mx_motif_answer": 4, "ax_bird_trill": 4, "mx_pad_swell": 2, "mx_harp_gliss": 2, "ax_bell_hour": 1, "ax_crickets": 0, "timeOfDay": 12 },
+  "after_posing_hour_22_plus_28s": { "ax_crickets": 7, "mx_lute_phrase": 9, "mx_motif_answer": 8, "ax_bird_trill": 6, "mx_pad_swell": 4, "mx_harp_gliss": 4, "ax_bell_hour": 1, "timeOfDay": 22 },
+  "why_it_matters": "the cricket bed is 0 at noon and 7 at a posed 22:00 in the same spot, which is only possible because rig.hour() now reads __WOW_DEBUG__.state() (it read a non-existent snapshot() before fd0aaed, which would have pinned the hour at noon and shipped every night bed silent)",
+  "moduleErrors": {}, "pageErrors": [], "masterRms": 0.0493
+}

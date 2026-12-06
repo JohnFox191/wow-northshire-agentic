@@ -177,7 +177,12 @@ export const NPCS: NpcDef[] = [
   },
   // --- crowd dressing: the abbey's wounded (lore §3 — Anetta heals them along the walls) ---
   {
-    id: 'trainee1', name: 'Wounded Trainee', role: 'wounded', pos: { x: -7, z: 15 }, facing: 0,
+    // -7,15 sits in the nave-wall nav cell: `world.isWalkable(-7,15)` is false on f658ba7 and was false
+    // before the bands too (reported by fix-camera-collision-ui, confirmed by spawn_band_audit.cjs, which
+    // asks the shipped seam rather than re-deriving the bands). The audit's own nudge search says the
+    // nearest accepted point is 1.0 m east, so that is where he stands now: same spot in the courtyard,
+    // one metre off the wall, still inside the trainee group at (-9,5)/(6.5,16).
+    id: 'trainee1', name: 'Wounded Trainee', role: 'wounded', pos: { x: -6, z: 15 }, facing: 0,
     gossip: ['They were in the cellar... kobolds in the walls, they were. I only remember the candles.'], model: 'wounded',
   },
   {

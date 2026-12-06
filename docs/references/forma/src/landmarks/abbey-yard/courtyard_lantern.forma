@@ -1,0 +1,49 @@
+# FORMASPEC — wrought-iron post lantern (Abbey yard)
+# Datum: origin = footprint centre at ground. Z-up (exports Y-up).
+# Glass panes are emissive (warm lantern glow) so the loader preserves emissive.
+def rect2(a, b) = [(-a, -b), (a, -b), (a, b), (-a, b)]
+
+IRON = (0.28, 0.29, 0.31)
+IRON_D = (0.18, 0.19, 0.21)
+GLASS = (1.0, 0.78, 0.45)
+
+# post
+base = cyl(0.18, 0.12, segs=8, at=(0, 0, 0.06))
+  | add(cyl(0.12, 0.1, segs=8, at=(0, 0, 0.16)))
+  | mat("lantern_iron_dark", color=IRON_D, roughness=0.7, metallic=0.5)
+post = cyl(0.05, 1.7, segs=8, at=(0, 0, 1.05))
+  | mat("lantern_iron", color=IRON, roughness=0.65, metallic=0.6)
+
+# arm + hook
+arm = box(0.08, 0.08, 0.32, at=(0, 0, 1.92))
+  | add(box(0.26, 0.06, 0.06, at=(0.13, 0, 1.98)))
+  | mat("lantern_iron", color=IRON, roughness=0.65, metallic=0.6)
+hook = box(0.04, 0.04, 0.18, at=(0.24, 0, 1.86), rot=(0, 18, 0))
+  | mat("lantern_iron_dark", color=IRON_D, roughness=0.7, metallic=0.5)
+
+# lantern cage
+cage_top = box(0.28, 0.28, 0.05, at=(0.24, 0, 1.78))
+  | mat("lantern_iron", color=IRON, roughness=0.65, metallic=0.6)
+cage_bot = box(0.24, 0.24, 0.05, at=(0.24, 0, 1.38))
+  | mat("lantern_iron", color=IRON, roughness=0.65, metallic=0.6)
+finial = sphere(0.06, segs=8, at=(0.24, 0, 1.84))
+  | add(cyl(0.05, 0.06, segs=8, at=(0.24, 0, 1.33)))
+  | mat("lantern_iron_dark", color=IRON_D, roughness=0.7, metallic=0.5)
+
+# cage posts
+posts = box(0.04, 0.04, 0.4, at=(0.13, -0.1, 1.58))
+  | add(box(0.04, 0.04, 0.4, at=(0.35, -0.1, 1.58)))
+  | add(box(0.04, 0.04, 0.4, at=(0.13, 0.1, 1.58)))
+  | add(box(0.04, 0.04, 0.4, at=(0.35, 0.1, 1.58)))
+  | mat("lantern_iron_dark", color=IRON_D, roughness=0.7, metallic=0.5)
+
+# glass panes (emissive warm glow)
+glass = box(0.18, 0.02, 0.32, at=(0.24, -0.1, 1.58))
+  | add(box(0.18, 0.02, 0.32, at=(0.24, 0.1, 1.58)))
+  | add(box(0.02, 0.18, 0.32, at=(0.13, 0, 1.58)))
+  | add(box(0.02, 0.18, 0.32, at=(0.35, 0, 1.58)))
+  | mat("lantern_glass", color=GLASS, emissive=GLASS, emissive_strength=2.0, roughness=0.3, metallic=0.0)
+
+# inner flame hint
+flame = sphere(0.06, segs=8, at=(0.24, 0, 1.56))
+  | mat("lantern_flame", color=(1.0, 0.65, 0.2), emissive=(1.0, 0.65, 0.2), emissive_strength=2.5, roughness=0.5)

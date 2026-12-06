@@ -1,0 +1,43 @@
+{
+  "bundle": "index-DUTll4P5.js",
+  "loadavg": "75.99 75.66 89.09",
+  "pageerrors": [],
+  "results": [
+    {
+      "label": "Wolves Across the Border — quest LOG row (PRE-FIX geometry reproduced)",
+      "ok": false,
+      "level": 6,
+      "accepted": false,
+      "rowInLog": false,
+      "clickedRow": false,
+      "why": "quest not in the log (accept=false, inLog=false, level=6) — refusing to report \"no overlap\" for a row that does not exist"
+    },
+    {
+      "label": "Wolves Across the Border — quest LOG row (shipped CSS)",
+      "ok": false,
+      "level": 6,
+      "accepted": false,
+      "rowInLog": false,
+      "clickedRow": false,
+      "why": "quest not in the log (accept=false, inLog=false, level=6) — refusing to report \"no overlap\" for a row that does not exist"
+    },
+    {
+      "label": "Brotherhood of Thieves — quest LOG row (PRE-FIX geometry reproduced)",
+      "ok": false,
+      "level": 6,
+      "accepted": false,
+      "rowInLog": false,
+      "clickedRow": false,
+      "why": "quest not in the log (accept=false, inLog=false, level=6) — refusing to report \"no overlap\" for a row that does not exist"
+    },
+    {
+      "label": "Brotherhood of Thieves — quest LOG row (shipped CSS)",
+      "ok": false,
+      "level": 6,
+      "accepted": false,
+      "rowInLog": false,
+      "clickedRow": false,
+      "why": "quest not in the log (accept=false, inLog=false, level=6) — refusing to report \"no overlap\" for a row that does not exist"
+    }
+  ]
+}

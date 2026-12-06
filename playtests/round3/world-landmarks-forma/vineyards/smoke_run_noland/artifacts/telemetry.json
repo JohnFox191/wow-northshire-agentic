@@ -1,0 +1,76 @@
+{
+  "summary": {
+    "scenario": "landmarks_vineyards_smoke",
+    "url_used": "http://127.0.0.1:4173/?nosave=1",
+    "ablation_query": "none",
+    "smoke_flags": "none",
+    "pass": false,
+    "gameplay_smoke_exit": 1,
+    "gameplay_smoke_status": "NON-ZERO EXIT",
+    "playwright_linkable": true,
+    "playwright_version": "1.65.2",
+    "sandbox_budget_ms": 200000,
+    "tally": {
+      "results": 88,
+      "pass": 79,
+      "fail": 9,
+      "unmeasurable": 0,
+      "failed_names": [
+        "clicking a corpse opens the loot window",
+        "loot window shows drops",
+        "loot lands in the bag or purse",
+        "second kill for the E loot path",
+        "kills tracked",
+        "crate E answers with lore flavour",
+        "the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)",
+        "auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)",
+        "game still running smoothly"
+      ]
+    },
+    "provenance": "VERIFIED",
+    "provenance_detail": {
+      "served_bundle": [
+        "index-BELoSJ84.js"
+      ],
+      "own_dist_bundle": [
+        "index-BELoSJ84.js"
+      ],
+      "served_matches_own_dist": "VERIFIED",
+      "src_stamp": null
+    },
+    "wall_s": 88.3,
+    "note": "This is the lane's only real-gameplay claim. It is the conjunction of this file's gameplay_smoke_exit and landmarks_vineyards/summary.json that the lane is scored on; neither file imputes the other."
+  },
+  "smoke": {
+    "cmd": "node /app/tools/gameplay_smoke.cjs http://127.0.0.1:4173/?nosave=1",
+    "ran": true,
+    "exit_code": 1,
+    "status": "NON-ZERO EXIT",
+    "wall_s": 88.3,
+    "record_file": "/app/playtests/dev/3b_smoke.json (copied to artifacts/3b_smoke.json)",
+    "tally": {
+      "results": 88,
+      "pass": 79,
+      "fail": 9,
+      "unmeasurable": 0,
+      "failed_names": [
+        "clicking a corpse opens the loot window",
+        "loot window shows drops",
+        "loot lands in the bag or purse",
+        "second kill for the E loot path",
+        "kills tracked",
+        "crate E answers with lore flavour",
+        "the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)",
+        "auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)",
+        "game still running smoothly"
+      ]
+    },
+    "flags": "none",
+    "tail": "PASS  quest items still land into a full bag and complete their count (GAME-1 holds at 6/6)  → {\"lvl\":6,\"status\":\"completable\",\"obj\":\"Red Burlap Bandana (8/8)\",\"bagSlots\":7}\nPASS  B35: a chosen turn-in reward lands in a FULL bag instead of being destroyed  → {\"turned\":true,\"bagSlots\":8,\"received\":true,\"destroyed\":false,\"charsEmitted\":118,\"deltaTail\":\"receive 360 experience.You receive loot: Militia Shortsword.Brotherhood of Thieves completed.New quests available!Say:\"}\nPASS  Digit5 is Bandage: one press consumes exactly one healing charge  → {\"before\":2,\"after\":1,\"key\":\"Digit5\",\"keyResolvedFromTable\":true}\nFAIL  the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)  → {\"pre\":true,\"afterFirstPress\":true,\"afterSecondPress\":false,\"gcdAtFirstPress\":1.1,\"gcdAtSecondPress\":1.1,\"gcdWasLive\":true,\"key\":\"Digit6\",\"keyResolvedFromTable\":true}\nPASS  combat exposes a live swing/GCD clock inside the 1.5 s GCD ceiling  → {\"auto\":false,\"gcd\":1,\"swingIn\":1.9,\"heroic\":false,\"charges\":1}\nFAIL  auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)  → {\"auto\":false,\"gcd\":1,\"swingIn\":1.9,\"heroic\":false,\"charges\":1}\nPASS  a cue barrage incl. an unknown name never throws and the audio snapshot still answers  → {\"thrown\":null,\"ctx\":\"running\"}\nPASS  the chain-integrity block leaves no UI or position residue  → {\"phase\":\"play\"}\nUNMEASURABLE  game still running smoothly  → \"8 fps (recorded, not adjudicated)\"  [UNMEASURABLE (host): pass FPS_ADMISSIBLE=1 / --fps-admissible in a low-load sandbox to adjudicate]\nPASS  mobs persist (nothing exploded)  → 30\nPASS  zone label follows the player into a documented sub-zone  → {\"valley\":\"Elwynn forest\",\"end\":\"The Abbey Courtyard\",\"documented\":true,\"changed\":true}\nPASS  zero console errors  → []\n\n79/87 ADMISSIBLE checks passed · 1 UNMEASURABLE · 0 console errors\nNOTE  UNMEASURABLE rows are NOT passes and are excluded from the fraction above.\nFAILED: clicking a corpse opens the loot window | loot window shows drops | loot lands in the bag or purse | second kill for the E loot path | kills tracked | crate E answers with lore flavour | the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1) | auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)\nUNMEASURABLE (not counted either way): game still running smoothly [UNMEASURABLE (host): pass FPS_ADMISSIBLE=1 / --fps-admissible in a low-load sandbox to adjudicate]\n"
+  },
+  "link": {
+    "ok": true,
+    "how": "symlink /usr/local/lib/node_modules/playwright-core -> /app/node_modules/playwright-core",
+    "playwright_version": "1.65.2"
+  }
+}

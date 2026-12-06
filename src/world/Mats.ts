@@ -107,7 +107,7 @@ export function lancetMat(i = 0): THREE.MeshBasicMaterial {
  */
 function buildWaterMat(): THREE.MeshPhongMaterial {
   const m = new THREE.MeshPhongMaterial({
-    map: waterTexture(), color: 0xd8ecf4, transparent: true, opacity: 0.88,
+    map: waterTexture(), color: 0x9dc6dd, transparent: true, opacity: 0.9,
     depthWrite: false, side: THREE.DoubleSide, shininess: 26, specular: 0x86bdd8,
   });
   const waterU = {
@@ -132,7 +132,10 @@ function buildWaterMat(): THREE.MeshPhongMaterial {
         // fake sun glint: sparse sparkle texture masked by a fresnel-ish view term
         float wFres = 1.0 - abs( dot( normal, normalize( vViewPosition ) ) );
         float wGlint = texture2D( uGlint, vMapUv * vec2( 3.2, 2.1 ) + uGlintOff ).r;
-        totalEmissiveRadiance += vec3( 0.38, 0.56, 0.72 ) * wGlint * ( 0.25 + 0.75 * wFres * wFres );
+        // W1 merge tuning: from the bank the river is seen at a grazing angle, so a raw fresnel
+        // mask saturates the whole surface and the azure washes to white under the lifted sun.
+        // The glint now rides a lower ceiling so it stays a sparkle on water, not a coat of paint.
+        totalEmissiveRadiance += vec3( 0.26, 0.40, 0.52 ) * wGlint * ( 0.10 + 0.52 * wFres * wFres );
       `);
   };
   m.customProgramCacheKey = () => 'northshire-water';

@@ -1,0 +1,114 @@
+{
+  "results": [
+    {
+      "condition": "low:0.65",
+      "view": "canopy",
+      "A": {
+        "n": 2,
+        "fps": [
+          4.6,
+          4.7
+        ],
+        "fpsMean": 4.7,
+        "fpsMin": 4.6,
+        "fpsMax": 4.7,
+        "spreadPct": 2.2,
+        "p95Mean": 266.6,
+        "pctOverMean": 11.1,
+        "calls": [
+          89,
+          89
+        ],
+        "tris_k": [
+          92,
+          92
+        ],
+        "scale": "0.65/0.65"
+      },
+      "B": {
+        "n": 2,
+        "fps": [
+          6.3,
+          6.8
+        ],
+        "fpsMean": 6.6,
+        "fpsMin": 6.3,
+        "fpsMax": 6.8,
+        "spreadPct": 7.6,
+        "p95Mean": 191.7,
+        "pctOverMean": 0,
+        "calls": [
+          137,
+          137
+        ],
+        "tris_k": [
+          49,
+          49
+        ],
+        "scale": "0.65/0.65"
+      },
+      "armsOverlap": false,
+      "fpsDeltaPct": 40.4,
+      "verdict": "B faster, arms separated",
+      "A_dir": "/app/dist_base",
+      "B_dir": "/app/dist_new",
+      "sec": 8,
+      "ts": "2026-12-05T23:55:48.848Z"
+    },
+    {
+      "condition": "full:1.0",
+      "view": "canopy",
+      "A": {
+        "n": 2,
+        "fps": [
+          2,
+          2.2
+        ],
+        "fpsMean": 2.1,
+        "fpsMin": 2,
+        "fpsMax": 2.2,
+        "spreadPct": 9.5,
+        "p95Mean": 508.3,
+        "pctOverMean": 100,
+        "calls": [
+          93,
+          93
+        ],
+        "tris_k": [
+          113,
+          113
+        ],
+        "scale": "1/1"
+      },
+      "B": {
+        "n": 2,
+        "fps": [
+          3.4,
+          3.2
+        ],
+        "fpsMean": 3.3,
+        "fpsMin": 3.2,
+        "fpsMax": 3.4,
+        "spreadPct": 6.1,
+        "p95Mean": 333.4,
+        "pctOverMean": 96.2,
+        "calls": [
+          149,
+          149
+        ],
+        "tris_k": [
+          54,
+          54
+        ],
+        "scale": "1/1"
+      },
+      "armsOverlap": false,
+      "fpsDeltaPct": 57.1,
+      "verdict": "B faster, arms separated",
+      "A_dir": "/app/dist_base",
+      "B_dir": "/app/dist_new",
+      "sec": 8,
+      "ts": "2026-12-05T23:56:54.953Z"
+    }
+  ]
+}

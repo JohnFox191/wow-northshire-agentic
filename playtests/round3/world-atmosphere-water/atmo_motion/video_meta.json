@@ -1,0 +1,369 @@
+{
+ "url": "http://127.0.0.1:4179/",
+ "servedBundle": "index-OrVwqo-u.js",
+ "pageBuild": "3ea2b7a",
+ "frames": 75,
+ "spanSeconds": 25.83,
+ "fpsEncode": 3,
+ "endPlayer": {
+  "x": 6.03,
+  "z": -60.21
+ },
+ "endFps": 7,
+ "hostLoadavg1_5_15": [
+  126.3,
+  128.6,
+  104.8
+ ],
+ "hostCores": 24,
+ "errors": [],
+ "campPoolFlicker": {
+  "frames": [
+   {
+    "frame": 1,
+    "poolMean": 72.69,
+    "poolRGB": [
+     84.78,
+     94.3,
+     38.98
+    ],
+    "skyMean": 128.37
+   },
+   {
+    "frame": 2,
+    "poolMean": 65.87,
+    "poolRGB": [
+     71.45,
+     75.74,
+     50.41
+    ],
+    "skyMean": 74.75
+   },
+   {
+    "frame": 3,
+    "poolMean": 67.04,
+    "poolRGB": [
+     73.86,
+     77.43,
+     49.83
+    ],
+    "skyMean": 76.82
+   },
+   {
+    "frame": 4,
+    "poolMean": 69.84,
+    "poolRGB": [
+     76.06,
+     71.42,
+     62.05
+    ],
+    "skyMean": 71.25
+   },
+   {
+    "frame": 5,
+    "poolMean": 67.12,
+    "poolRGB": [
+     73.88,
+     67.7,
+     59.78
+    ],
+    "skyMean": 65.89
+   },
+   {
+    "frame": 6,
+    "poolMean": 67.12,
+    "poolRGB": [
+     74.68,
+     67.39,
+     59.3
+    ],
+    "skyMean": 64.79
+   },
+   {
+    "frame": 7,
+    "poolMean": 67.04,
+    "poolRGB": [
+     74.57,
+     67.31,
+     59.23
+    ],
+    "skyMean": 64.58
+   },
+   {
+    "frame": 8,
+    "poolMean": 66.43,
+    "poolRGB": [
+     73.44,
+     66.81,
+     59.04
+    ],
+    "skyMean": 64.46
+   },
+   {
+    "frame": 9,
+    "poolMean": 66.33,
+    "poolRGB": [
+     73.21,
+     66.71,
+     59.06
+    ],
+    "skyMean": 64.48
+   },
+   {
+    "frame": 10,
+    "poolMean": 66.96,
+    "poolRGB": [
+     74.5,
+     67.2,
+     59.18
+    ],
+    "skyMean": 64.28
+   },
+   {
+    "frame": 11,
+    "poolMean": 67.19,
+    "poolRGB": [
+     74.97,
+     67.41,
+     59.19
+    ],
+    "skyMean": 64.24
+   },
+   {
+    "frame": 12,
+    "poolMean": 66.67,
+    "poolRGB": [
+     73.92,
+     67.01,
+     59.08
+    ],
+    "skyMean": 64.33
+   },
+   {
+    "frame": 13,
+    "poolMean": 66.27,
+    "poolRGB": [
+     73.15,
+     66.66,
+     59.0
+    ],
+    "skyMean": 64.41
+   },
+   {
+    "frame": 14,
+    "poolMean": 66.67,
+    "poolRGB": [
+     73.91,
+     66.98,
+     59.12
+    ],
+    "skyMean": 64.41
+   },
+   {
+    "frame": 15,
+    "poolMean": 66.93,
+    "poolRGB": [
+     74.43,
+     67.21,
+     59.15
+    ],
+    "skyMean": 64.44
+   },
+   {
+    "frame": 16,
+    "poolMean": 66.49,
+    "poolRGB": [
+     73.55,
+     66.84,
+     59.09
+    ],
+    "skyMean": 64.34
+   },
+   {
+    "frame": 17,
+    "poolMean": 65.88,
+    "poolRGB": [
+     72.4,
+     66.33,
+     58.91
+    ],
+    "skyMean": 64.23
+   },
+   {
+    "frame": 18,
+    "poolMean": 65.92,
+    "poolRGB": [
+     72.51,
+     66.36,
+     58.88
+    ],
+    "skyMean": 64.28
+   },
+   {
+    "frame": 19,
+    "poolMean": 66.38,
+    "poolRGB": [
+     73.37,
+     66.76,
+     59.01
+    ],
+    "skyMean": 64.33
+   },
+   {
+    "frame": 20,
+    "poolMean": 66.13,
+    "poolRGB": [
+     73.08,
+     66.41,
+     58.89
+    ],
+    "skyMean": 64.01
+   },
+   {
+    "frame": 21,
+    "poolMean": 64.54,
+    "poolRGB": [
+     71.82,
+     64.99,
+     56.81
+    ],
+    "skyMean": 63.29
+   },
+   {
+    "frame": 22,
+    "poolMean": 65.08,
+    "poolRGB": [
+     73.93,
+     65.38,
+     55.93
+    ],
+    "skyMean": 62.57
+   },
+   {
+    "frame": 23,
+    "poolMean": 69.14,
+    "poolRGB": [
+     81.21,
+     68.88,
+     57.33
+    ],
+    "skyMean": 62.05
+   },
+   {
+    "frame": 24,
+    "poolMean": 73.44,
+    "poolRGB": [
+     89.22,
+     72.42,
+     58.67
+    ],
+    "skyMean": 62.13
+   },
+   {
+    "frame": 25,
+    "poolMean": 74.65,
+    "poolRGB": [
+     91.5,
+     73.61,
+     58.83
+    ],
+    "skyMean": 62.89
+   },
+   {
+    "frame": 26,
+    "poolMean": 73.6,
+    "poolRGB": [
+     90.07,
+     72.79,
+     57.95
+    ],
+    "skyMean": 64.39
+   },
+   {
+    "frame": 27,
+    "poolMean": 76.98,
+    "poolRGB": [
+     96.03,
+     76.46,
+     58.45
+    ],
+    "skyMean": 65.17
+   },
+   {
+    "frame": 28,
+    "poolMean": 80.54,
+    "poolRGB": [
+     102.33,
+     80.22,
+     59.08
+    ],
+    "skyMean": 65.87
+   },
+   {
+    "frame": 29,
+    "poolMean": 79.44,
+    "poolRGB": [
+     102.77,
+     79.29,
+     56.27
+    ],
+    "skyMean": 67.07
+   },
+   {
+    "frame": 30,
+    "poolMean": 73.29,
+    "poolRGB": [
+     92.73,
+     72.98,
+     54.15
+    ],
+    "skyMean": 66.87
+   }
+  ],
+  "poolMeanMin": 64.54,
+  "poolMeanMax": 80.54,
+  "poolSwingPercent": 23.17,
+  "skyControlMin": 62.05,
+  "skyControlMax": 128.37,
+  "skyControlSwingPercent": 98.25,
+  "settledWindow": {
+   "windowFrames": [
+    9,
+    21
+   ],
+   "why": "camera-settled window: the sky control region drifts less than 1 % here, so the pool region swing is not camera drift",
+   "poolMeans": [
+    66.33,
+    66.96,
+    67.19,
+    66.67,
+    66.27,
+    66.67,
+    66.93,
+    66.49,
+    65.88,
+    65.92,
+    66.38,
+    66.13,
+    64.54
+   ],
+   "skyControlMeans": [
+    64.48,
+    64.28,
+    64.24,
+    64.33,
+    64.41,
+    64.41,
+    64.44,
+    64.34,
+    64.23,
+    64.28,
+    64.33,
+    64.01,
+    63.29
+   ],
+   "poolSwingPercent": 3.99,
+   "skyControlSwingPercent": 1.85
+  }
+ }
+}

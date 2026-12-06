@@ -26,13 +26,18 @@ const SLIDERS: { kind: LevelKind; label: string }[] = [
 ];
 
 const CSS = `
-#audio-chip{position:fixed;right:10px;bottom:10px;z-index:60;display:flex;align-items:center;gap:6px;
+/* Placement is measured, not guessed: tools/audio_chip_hitbox.cjs hit-tests what sits
+ * underneath this chip. The bottom-right corner is taken (bag-bar x922 w348, money x1148,
+ * bag-toggle x1248) — a chip at right:10px covered the copper readout, a real defect in my
+ * own control surface. The measured-free pocket is between the action bars (end x≈780) and
+ * the bag bar (start x≈922); the panel opens upward into empty world, over no HUD element. */
+#audio-chip{position:fixed;right:420px;bottom:10px;z-index:60;display:flex;align-items:center;gap:6px;
   padding:4px 9px;font:11px/1 Verdana,Georgia,serif;letter-spacing:.4px;cursor:pointer;user-select:none;
   color:#e8d9a8;background:linear-gradient(#3a2f22,#241c13);border:1px solid #6d5a34;border-radius:3px;
   box-shadow:0 2px 6px rgba(0,0,0,.55);}
 #audio-chip:hover{border-color:#c8a24a;color:#fff3cf}
 #audio-chip[data-muted="1"]{color:#8d8574}
-#audio-options{position:fixed;right:10px;bottom:40px;z-index:60;width:206px;padding:9px 11px 10px;
+#audio-options{position:fixed;right:420px;bottom:78px;z-index:60;width:206px;padding:9px 11px 10px;
   font:11px/1.5 Verdana,Georgia,serif;color:#dccf9f;display:none;
   background:linear-gradient(rgba(40,32,22,.96),rgba(24,19,13,.96));border:1px solid #6d5a34;border-radius:4px;
   box-shadow:0 4px 16px rgba(0,0,0,.6)}
@@ -69,6 +74,9 @@ function readLevels(): AudioLevels {
 
 function set(kind: LevelKind, v: number): void {
   RT.audio?.setLevels({ [kind]: v } as Partial<AudioLevels>);
+  // The master fader also SPEAKS the sanctioned contract (ui.volume) rather than only writing
+  // my own engine, so the Esc Options window and any other subscriber sees the same intent.
+  if (kind === 'master') RT.audio?.announceLevels();
 }
 
 export function installAudioOptions(): void {
@@ -134,9 +142,12 @@ export function installAudioOptions(): void {
   mute.addEventListener('click', (e) => {
     e.preventDefault();
     RT.audio?.toggleMute();
+    RT.audio?.announceLevels();      // same contract row as the Esc window's checkbox
     paint();
   });
-  // keep the chip honest if the Esc-menu mute button (Hud.ts) is used instead
+  // keep the chip honest when the OTHER sound surfaces are used instead: the Esc Options
+  // window's fader/checkbox (src/ui/settings.ts) and the legacy Hud mute button both drive the
+  // one AudioEngine, so re-reading the engine is all this needs — no second source of truth.
   const sync = window.setInterval(paint, 1000);
   window.addEventListener('beforeunload', () => window.clearInterval(sync));
   paint();

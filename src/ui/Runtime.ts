@@ -12,6 +12,10 @@
 import * as THREE from 'three';
 import type { Game, NpcHandle, QualityTier } from '../state/types';
 import type { NpcSystem } from '../entities/Npc';
+// P1-2b (nodded by the Director, same additive family as HOOK-SNAP): the gear layer reports which kit
+// assets it asked for and which ones did not arrive, so a harness row can distinguish "nothing missing"
+// from "nothing asked" -- see docs/GAMEPLAY_AUDIT.md and src/entities/CharacterGear.ts.
+import { missingGearAssets, requestedGearAssets } from '../entities/CharacterGear';
 import type { EnemySystem, MobState } from '../entities/Enemy';
 import type { CombatSystem } from '../combat/Combat';
 import type { LootSystem } from '../combat/Loot';
@@ -219,18 +223,31 @@ export interface DebugSnapshot {
   };
   camera: { x: number; y: number; z: number };
   combat: {
-    autoAttack: boolean; fighting: boolean; gcd: number; charges: number; heroic: boolean;
+    autoAttack: boolean; fighting: boolean; gcd: number; charges: number; chargesMax: number; heroic: boolean;
     rageMax: number; swingIn: number; range: number;
   };
   target: { id: string; name: string; kind: string; hp: number; maxHp: number; x: number; z: number } | null;
   quests: { internal: string; title: string; status: string; objectives: string[] }[];
   npcs: { id: string; name: string; x: number; z: number; dist: number }[];
-  mobs: { id: string; name: string; kind: string; level: number; hp: number; state: MobState; x: number; z: number; dist: number; alive: boolean }[];
+  // HOOK-SNAP (approved): maxHp + aggroed. "Has this mob already been damaged?" is the question that
+  // separates leftover aggro from my own earlier attacks from a mob that engaged me unprompted, and
+  // "why is it chasing" is the same question in another tense. Without maxHp a driver had to hardcode
+  // 65 out of spawns.ts to answer it, which is exactly the coupling a debug seam exists to remove;
+  // chain_probe.cjs (now tools/qa/) carried that hardcoded 65 and indoors_census.cjs showed why the
+  // answer mattered (75 of 88 indoor mine points are walkable, so "indoors" is no excuse for a mob
+  // stuck in a rock).
+  mobs: { id: string; name: string; kind: string; level: number; hp: number; maxHp: number; aggroed: boolean; aggro: number; state: MobState; x: number; z: number; dist: number; alive: boolean }[];
   markers: { npcId: string; kind: string }[];
   bag: { item: string; count: number }[];
   crates: { id: string; x: number; z: number; taken: boolean }[];
   money: number;
-  stats: { kills: number; crits: number; damageDealt: number; damageTaken: number; questsDone: number; mobsAlive: number };
+  // chargesMax is one field BEYOND the approved HOOK-SNAP spec, and is flagged as such in the report:
+  // without it an oracle can assert "charges went up" but not "charges came back FULL", which is the
+  // whole claim H-10 makes. Same additive family, same single mapping line, read from the ability table.
+  // P1-2b: missingGearAssets is the nod; requestedGearAssets is one field further and is flagged as such in
+  // docs/QA_HOOK_REQUESTS.md, because without a denominator "zero missing" is indistinguishable from
+  // "the gear layer never ran" -- a row that cannot be made vacuous is not yet a row.
+  stats: { kills: number; crits: number; damageDealt: number; damageTaken: number; questsDone: number; mobsAlive: number; spawnNudged: number; spawnSeparated: number; spawnCrowded: number; missingGearAssets: string[]; requestedGearAssets: string[] };
 }
 
 declare global {
@@ -502,6 +519,20 @@ export function installDebugApi(game: Game): void {
       /** B20: drive the day/night clock (clamped 0–24). Returns the applied hour. */
       setTimeOfDay: (h: number) => setGmTimeOfDay(h),
       /**
+       * lore-quests-npcs: coin for the vendor/trainer windows, through the same public field the
+       * money label reads. Same justification as `setHp` two rows up — isolating the trade windows
+       * should not cost a QA run ten minutes of kobold farming at SwiftShader frame rates, and the
+       * window itself is still driven by real clicks.
+       */
+      money: (v: number) => {
+        const l = RT.loot;
+        if (!l) { sentinel({ ok: false, reason: 'seam-missing', seam: 'LootSystem.moneyCopper' }); return 0; }
+        l.moneyCopper = Math.max(0, Math.round(v));
+        l.refreshBag();           // repaints the money label, which is the only honest way to do this
+        sentinel({ ok: true, reason: 'handled', seam: 'LootSystem.moneyCopper' });
+        return l.moneyCopper;
+      },
+      /**
        * HOOK-KEYS - the shipped ability keymap read from the LIVE `ABILITIES` table, so a driver never
        * hard-codes `Digit3` again. `B36` (drivers stranded when the keymap moved) and `GAME-KEY1` (the
        * auto-attack toggle swallowed by the GCD) were both born from drivers guessing these codes.
@@ -580,6 +611,7 @@ function buildSnapshot(game: Game): DebugSnapshot {
     camera: { x: +game.camera.position.x.toFixed(1), y: +game.camera.position.y.toFixed(1), z: +game.camera.position.z.toFixed(1) },
     combat: {
       autoAttack: !!c?.autoAttack, fighting: !!c?.fighting, gcd: +(c?.gcdRemaining ?? 0).toFixed(2),
+      chargesMax: c?.chargesMax ?? 0,
       charges: c?.healingCharges ?? 0, heroic: !!c?.heroicReady, rageMax: c?.rageMax ?? 100,
       swingIn: +(c?.swingIn ?? 0).toFixed(2),
       range: c && c.target ? +dist2D(px, pz, c.target.pos.x, c.target.pos.z).toFixed(1) : -1,
@@ -594,7 +626,11 @@ function buildSnapshot(game: Game): DebugSnapshot {
       dist: +dist2D(px, pz, n.pos.x, n.pos.z).toFixed(1),
     })),
     mobs: enemies.map((m) => ({
-      id: m.id, name: m.name, kind: m.kind, level: m.level, hp: Math.round(m.hp), state: m.state,
+      id: m.id, name: m.name, kind: m.kind, level: m.level, hp: Math.round(m.hp),
+      maxHp: Math.round(m.maxHp), aggroed: !!m.aggroed,
+      // P1 spacing needs the per-kind sight radius in the snapshot: without it a spacing row has to
+      // hardcode 9 out of spawns.ts, which is the same coupling HOOK-SNAP was raised to remove
+      aggro: m.stats?.aggro ?? 0, state: m.state,
       x: +m.pos.x.toFixed(1), z: +m.pos.z.toFixed(1), dist: +dist2D(px, pz, m.pos.x, m.pos.z).toFixed(1),
       alive: m.alive,
     })),
@@ -605,7 +641,9 @@ function buildSnapshot(game: Game): DebugSnapshot {
     })),
     money: RT.loot?.moneyCopper ?? 0,
     timeOfDay: gmHour,
-    stats: { kills: c?.stats.kills ?? 0, crits: c?.stats.crits ?? 0, damageDealt: c?.stats.damageDealt ?? 0, damageTaken: c?.stats.damageTaken ?? 0, questsDone: qs?.doneCount() ?? 0, mobsAlive: enemies.filter((m) => m.alive).length },
+    stats: { kills: c?.stats.kills ?? 0, crits: c?.stats.crits ?? 0, damageDealt: c?.stats.damageDealt ?? 0, damageTaken: c?.stats.damageTaken ?? 0, questsDone: qs?.doneCount() ?? 0, mobsAlive: enemies.filter((m) => m.alive).length, spawnNudged: RT.enemy?.spawnNudged ?? 0, spawnSeparated: RT.enemy?.spawnSeparated ?? 0,
+    // P1 spacing: a crowding the world could not resolve is reported, never smoothed over
+    spawnCrowded: RT.enemy?.spawnCrowded ?? 0, missingGearAssets: missingGearAssets(), requestedGearAssets: requestedGearAssets() },
   };
   return out;
 }

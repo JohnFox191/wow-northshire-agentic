@@ -41,6 +41,8 @@ interface LaneDebug {
   ctx: string;
   rms: number;
   forced: boolean;
+  /** how many `ui.volume` rows have crossed the bus since boot (both sound surfaces) */
+  volumeEvents: number;
 }
 
 export class AudioRoot implements System {
@@ -56,6 +58,7 @@ export class AudioRoot implements System {
   private warned = new Set<string>();
   private rmsTimer = 0;
   private rms = 0;
+  private volumeEvents = 0;
   /** ?audio=1 forces beds/music/ambience on inside an automated (headless) run. */
   private force = new URLSearchParams(location.search).get('audio') === '1';
 
@@ -64,6 +67,10 @@ export class AudioRoot implements System {
   init(game: Game): void {
     this.game = game;
     installAudioOptions();
+    // INSTRUMENT, not behaviour: a second, count-only listener on the sanctioned row. Both sound
+    // surfaces (this lane's chip and the Esc Options window) put their intent on `ui.volume`, so
+    // "did the fader actually reach the bus?" is one number a driver can read instead of a claim.
+    game.bus.on('ui.volume', () => { this.volumeEvents++; });
     // Autoplay policy: the engine only opens a context from a trusted gesture. BootCard
     // already does this on its dismiss click; this one-shot is the belt so the lane works
     // even if the boot surface changes hands later.
@@ -81,6 +88,7 @@ export class AudioRoot implements System {
       ctx: RT.audio?.laneCtxState() ?? 'none',
       rms: +this.rms.toFixed(4),
       forced: this.force,
+      volumeEvents: this.volumeEvents,
     })) as (() => LaneDebug) & { captureStart?: (s: number) => boolean; captureRead?: () => string | null };
     /**
      * Playtest-only master recorder, dormant until a driver calls it. This is how an AUDIO
@@ -226,9 +234,13 @@ export class AudioRoot implements System {
   private hour(): number {
     if (this.hourAge > 1) {
       this.hourAge = 0;
-      const dbg = window.__WOW_DEBUG__ as { snapshot?: () => { timeOfDay?: number } } | undefined;
+      // The snapshot method is `state()` (Runtime.ts:239). My first version called
+      // `snapshot()`, which does not exist, so the optional chain silently returned undefined
+      // and this returned 12 forever — a clock that never moves is exactly as wrong as no
+      // clock, and every bed gated on it would have shipped silent.
+      const dbg = window.__WOW_DEBUG__ as { state?: () => { timeOfDay?: number } } | undefined;
       try {
-        const h = dbg?.snapshot?.().timeOfDay;
+        const h = dbg?.state?.().timeOfDay;
         if (typeof h === 'number' && Number.isFinite(h)) this.hourCache = h;
       } catch { /* snapshot not installed yet: keep the last hour */ }
     }

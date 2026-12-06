@@ -1,0 +1,98 @@
+# FORMASPEC — Echo Ridge ore cart, LOADED, standing on its own 3.8 m rail stub
+# Family: landmarks/mine · owner: forma-mine-props (lane world-landmarks-forma, round 3)
+# Ref: lore §2/§5 mine yard ("narrow-gauge rails … dying in a derailed cart"), the shipped
+#      EMPTY /models/mine_cart.glb (this is a DIFFERENT model — it loads its own file).
+#
+# DATUM: origin = footprint centre at GROUND level. A ballast berth runs to z=-0.34 and the
+#        sleepers to z=-0.11, so the stub is honest at y:'ground' with NO yOff on any surface
+#        whose ctx.y sits up to 0.2 m under the datum (probe: 0.19 m cross-track relief at the row).
+# FACING: front (the drawbar/coupler end) toward forma -Y => glTF +Z => SOUTH at rotY=0.
+#         Track/long axis runs forma Y => glTF Z => N-S at rotY=0; rotY=±90° = E-W.
+# SIZE: 1.72 W x 4.02 L x ~1.45 H above the berth (m). 1 forma unit = 1 game metre, Z-up.
+# BUDGET: <3000 drawn tris, <150 KB, <=8 mats (this file: 7 mats).
+# RE-CUT: forma eval --strict --scene --out ../../../../public/models/landmarks/mine/mine_cart_loaded.glb \
+#           --render ../../../../docs/references/forma/renders/landmarks/mine/mine_cart_loaded-quad.png \
+#           --view quad --size 512 mine_cart_loaded.forma
+#
+# Intermediates are all '_'-prefixed so --scene exports EXACTLY ONE part (an un-prefixed
+# intermediate would ship as a duplicate node and z-fight — the WIP cut's bug, fixed here).
+def rect2(a, b) = [(-a, -b), (a, -b), (a, b), (-a, b)]
+
+WOOD   = (0.478, 0.353, 0.200)   # PAL.woodOak   0x7a5a33
+WOOD_D = (0.353, 0.204, 0.043)   # PAL.woodDark  0x5a340b
+IRON   = (0.400, 0.430, 0.470)   # between PAL.stoneMid / PAL.stoneShadow
+IRON_D = (0.240, 0.260, 0.290)   # ≈ PAL.stoneShadow 0x5b6060, darkened
+ROCK_D = (0.357, 0.376, 0.376)   # PAL.stoneShadow 0x5b6060 (spoil/rock)
+COPPER = (0.720, 0.350, 0.180)   # spec-mandated warm copper facet
+COPPER_D = (0.520, 0.240, 0.120)
+
+# ---- ballast berth: a low tailings berm under the whole stub (to z=-0.34) so the model
+#      sits honestly where ctx.y varies by up to ~0.2 m across its 1.6 m width (probe at
+#      (2.5,-89.2): cross-track relief 0.19 m). Without it the downhill ties would float.
+_berth = box(1.72, 4.02, 0.34, at=(0, 0, -0.18))
+  | mat("cart_ballast", color=(0.541, 0.455, 0.306), roughness=0.98)   # PAL.dirt 0x8a744e
+
+# ---- yard stub: 4 sleepers, half-sunk (base at z=-0.11) ------------------------------
+_ties = box(1.52, 0.26, 0.14, at=(0, 1.42, -0.04))
+  | add(box(1.52, 0.26, 0.14, at=(0.02, 0.47, -0.04)))
+  | add(box(1.52, 0.26, 0.14, at=(-0.02, -0.47, -0.045)))
+  | add(box(1.52, 0.26, 0.14, at=(0, -1.42, -0.04)))
+
+# ---- the cart body on the stub: bolsters, side frames, tapered tub, rim lip ---------
+_frame = box(1.30, 0.16, 0.12, at=(0, 0.92, 0.24))
+  | add(box(1.30, 0.16, 0.12, at=(0, -0.92, 0.24)))
+  | add(box(0.13, 2.26, 0.11, at=(-0.60, 0, 0.24)))
+  | add(box(0.13, 2.26, 0.11, at=(0.60, 0, 0.24)))
+  | add(box(1.16, 2.10, 0.10, at=(0, 0, 0.46)))
+_tub = loft([(0.50, rect2(0.60, 1.00)), (0.74, rect2(0.66, 1.06)), (1.00, rect2(0.76, 1.14))], segs=8)
+_rim = box(1.62, 0.10, 0.13, at=(0, 1.20, 1.00))
+  | add(box(1.62, 0.10, 0.13, at=(0, -1.20, 1.00)))
+  | add(box(0.10, 2.50, 0.13, at=(0.76, 0, 1.00)))
+  | add(box(0.10, 2.50, 0.13, at=(-0.76, 0, 1.00)))
+_wood = _ties | add(_frame) | add(_tub) | add(_rim)
+  | mat("cart_wood", color=WOOD, roughness=0.88)
+
+# ---- rails (head + flange), iron corner bands, drawbar hook -------------------------
+# NOTE (CSG hygiene, learned the hard way): every join here OVERLAPS by >= 0.03 m and no
+# two faces are ever coplanar or tangent — a wheel tread merely *kissing* the rail head made
+# the strict boolean non-manifold (CW=true) and the whole cut rolled back.
+_rails = box(0.22, 3.80, 0.06, at=(-0.62, 0, 0.05))
+  | add(box(0.09, 3.80, 0.07, at=(-0.62, 0, 0.115)))
+  | add(box(0.22, 3.80, 0.06, at=(0.62, 0, 0.05)))
+  | add(box(0.09, 3.80, 0.07, at=(0.62, 0, 0.115)))
+# drawbar plate + a box-built J hook at the FRONT (forma -Y = south at rotY=0).
+# Boxes, not arc_tube: the tube sweep alone cost ~350 tris of a <3000-tri budget.
+_hook = box(0.20, 0.42, 0.10, at=(0, -1.44, 0.50), rot=(0, 14, 0))
+  | add(box(0.10, 0.34, 0.10, at=(0, -1.20, 0.46), rot=(0, 14, 0)))
+  | add(box(0.09, 0.09, 0.26, at=(0, -1.60, 0.50), rot=(0, 14, 0)))
+  | add(box(0.09, 0.30, 0.09, at=(0, -1.49, 0.62), rot=(0, 14, 0)))
+  | add(box(0.09, 0.22, 0.10, at=(0, -1.40, 0.52), rot=(0, 14, 0)))
+_iron = _rails | add(_hook)
+  | mat("cart_iron", color=IRON_D, metallic=0.72, roughness=0.48)
+
+# ---- axles + wheels riding the rail head (head spans z 0.08..0.15; treads sink 0.055
+#      into it on purpose so the boolean has real volume to bite, never a tangent kiss) ----
+def _wheel(px, py) = cyl(0.245, 0.14, segs=9, axis=x, at=(px, py, 0.34))
+_wheels = box(1.50, 0.11, 0.11, at=(0, 0.92, 0.30))
+  | add(box(1.50, 0.11, 0.11, at=(0, -0.92, 0.30)))
+  | add(_wheel(-0.66, 0.92)) | add(_wheel(0.66, 0.92))
+  | add(_wheel(-0.66, -0.92)) | add(_wheel(0.66, -0.92))
+  | mat("cart_wheels", color=IRON, metallic=0.70, roughness=0.52)
+
+# ---- the load: grey spoil tailings under a heaped copper ore seam --------------------
+_rock = box(1.24, 2.02, 0.22, at=(0, 0, 0.92))
+  | add(box(0.26, 0.30, 0.20, at=(-0.18, -0.42, 1.06), rot=(17, -8, 44)))
+  | add(box(0.30, 0.24, 0.18, at=(0.44, 0.62, 1.04), rot=(6, 21, -18)))
+  | mat("cart_rock", color=ROCK_D, roughness=0.95)
+_ore = box(0.36, 0.42, 0.30, at=(-0.26, 0.42, 1.12), rot=(14, 9, 22))
+  | add(box(0.44, 0.34, 0.28, at=(0.24, -0.30, 1.10), rot=(-11, 17, 8)))
+  | add(box(0.30, 0.38, 0.32, at=(0.06, 0.86, 1.10), rot=(22, -14, 5)))
+  | add(box(0.28, 0.32, 0.26, at=(-0.34, -0.72, 1.06), rot=(9, 25, -12)))
+  | add(box(0.36, 0.28, 0.24, at=(0.36, 0.20, 1.08), rot=(-19, 11, 31)))
+  | add(box(0.24, 0.30, 0.22, at=(-0.06, -0.96, 1.06), rot=(17, -8, 44)))
+  | mat("copper_ore", color=COPPER, metallic=0.34, roughness=0.66)
+_ore_d = box(0.22, 0.26, 0.20, at=(0.10, -0.05, 1.22), rot=(28, 12, -18))
+  | add(box(0.20, 0.22, 0.18, at=(-0.14, 0.10, 1.18), rot=(6, -22, 12)))
+  | mat("copper_ore_d", color=COPPER_D, metallic=0.28, roughness=0.74)
+
+mine_cart_loaded = _berth | add(_wood) | add(_iron) | add(_wheels) | add(_rock) | add(_ore) | add(_ore_d)

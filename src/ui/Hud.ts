@@ -1,7 +1,11 @@
 import type { Game, System } from '../state/types';
 import { RT, byId, clamp, el, fmtMoney, PLAYER_NAME } from './Runtime';
 import { iconURL, portraitURL, qualityBorder } from './icons';
-import { item as itemDef } from '../data/items';
+// LANE CONTRACT (ui-hud-map-polish, Round 3): the tooltip markup and the Esc-menu content
+// were lifted out of this file into ui/tooltip.ts and ui/settings.ts so two lanes can work
+// on the HUD without editing Hud.ts. This file now only CALLS them.
+import { installTooltip, refreshHoverTooltip, showItemTooltip as showItemTip, hideTooltip as hideTip } from './tooltip';
+import { installSettingsMenu, toggleSettingsMenu } from './settings';
 // B25: the bag row's cell count comes from the loot system's own constant, not a number
 // this file remembers (Loot enforces it on grant, the save system clamps to it too).
 import { BAG_CAPACITY } from '../combat/Loot';
@@ -34,11 +38,9 @@ export class Hud implements System {
   private buffRow!: HTMLElement;
   private tooltip!: HTMLElement;
   private death!: HTMLElement;
-  private menu!: HTMLElement;
   private vignette!: HTMLElement;
   private gcdFlash = 0;
   private acc = 0;
-  private tooltipShown = '';
 
   init(game: Game): void {
     this.game = game;
@@ -50,6 +52,8 @@ export class Hud implements System {
     this.buildBagBar();
     this.buildTracker();
     this.buildOverlays();
+    installTooltip(game);            // owns #tooltip markup (ui/tooltip.ts)
+    installSettingsMenu(game);       // owns the Esc menu content (ui/settings.ts)
 
     game.bus.on('combat.playerHit', () => this.flashHit());
     game.bus.on('levelup', () => this.flashHit(false));
@@ -230,23 +234,8 @@ export class Hud implements System {
     const rel = el('button', 'stone-btn release clickable', inner, 'Release Spirit');
     rel.addEventListener('click', () => RT.combat?.release());
 
-    this.menu = el('div', 'esc-menu hidden', root);
-    this.menu.id = 'esc-menu';
-    el('div', 'pane-title', this.menu, 'Northshire Valley');
-    const mute = el('button', 'stone-btn clickable', this.menu, 'Sound: On');
-    mute.id = 'menu-mute';
-    mute.addEventListener('click', () => {
-      const on = RT.audio?.toggleMute() ?? false;
-      mute.textContent = on ? 'Sound: Muted' : 'Sound: On';
-    });
-    const hide = el('button', 'stone-btn clickable', this.menu, 'Hide UI (H)');
-    hide.addEventListener('click', () => { this.toggleUi(); this.toggleMenu(false); });
-    const quit = el('button', 'stone-btn clickable', this.menu, 'Close menu');
-    quit.addEventListener('click', () => this.toggleMenu(false));
-    const keys = el('div', 'esc-keys', this.menu);
-    el('div', '', keys, 'WASD move · Shift run · Right-drag camera');
-    el('div', '', keys, 'Tab target · Right-click attack · E talk / loot');
-    el('div', '', keys, '1-6 abilities · L quests · M map · B bags');
+    // The Esc menu's CONTENT lives in ui/settings.ts (lane contract) — Hud only owns the
+    // Escape keypress and the panel's open/close, so installSettingsMenu() above built it.
   }
 
   // ---------------------------------------------------------------- refresh
@@ -411,62 +400,17 @@ export class Hud implements System {
     if (list.length > MAX_TRACK) el('div', 'qt-more', this.tracker, `+${list.length - MAX_TRACK} more`);
   }
 
+  /** DELEGATED (lane contract): every tooltip surface is built by ui/tooltip.ts. */
   private refreshTooltip(): void {
-    const h = RT.hover;
-    if (!h) { if (this.tooltipShown === 'unit') this.hideTooltip(); return; }
-    if (h.type === 'npc') {
-      const n = RT.npc?.byId(h.id);
-      if (!n) return this.hideTooltip();
-      const def = n.def;
-      const quest = RT.quests?.markerList().find((m) => m.npcId === h.id);
-      this.showTooltip(`
-        <div class="tt-name">${def.name}</div>
-        <div class="tt-sub">${def.title ? def.title : 'Citizen of Northshire'}</div>
-        <div class="tt-sep"></div>
-        <div class="tt-interact">Talk to ${def.name}</div>
-        ${quest ? `<div class="tt-quest">${quest.kind === 'offer' ? 'A quest awaits.' : 'Wants to speak with you.'}</div>` : ''}
-      `);
-    } else if (h.type === 'mob') {
-      const m = RT.enemy?.find(h.id);
-      if (!m) return this.hideTooltip();
-      const lvl = RT.combat && m.level > RT.combat.level + 2 ? '??' : String(m.level);
-      this.showTooltip(`
-        <div class="tt-name hostile">${m.name}</div>
-        <div class="tt-sub">Level ${lvl} ${mobClassLabel(m.kind)}${m.stats.aggression === 'hostile' ? ' · Attacks on sight' : ' · Defensive'}</div>
-        <div class="tt-sep"></div>
-        <div class="tt-interact attack">Attack ${m.name}</div>
-      `);
-    } else if (h.type === 'crate') {
-      this.showTooltip(`<div class="tt-name">Harvest Crate</div><div class="tt-sub">Milly Osworth's grapes</div><div class="tt-sep"></div><div class="tt-interact">Open Crate</div>`);
-    }
+    refreshHoverTooltip();
   }
 
   private showItemTooltip(itemId: string): void {
-    const d = itemDef(itemId);
-    this.showTooltip(`
-      <div class="tt-item">${d.name}</div>
-      <div class="tt-sub">${['Poor', 'Common', 'Uncommon', 'Rare'][d.quality] ?? 'Common'}${d.equip ? ` · ${slotLabel(d.equip.slot)}` : ' · Item'}</div>
-      ${d.equip?.stats ? `<div class="tt-stat">${d.equip.stats}</div>` : ''}
-      ${d.desc ? `<div class="tt-desc">${d.desc}</div>` : ''}
-      ${d.questItem ? '<div class="tt-quest">Quest Item</div>' : ''}
-    `);
-  }
-
-  private showTooltip(html: string): void {
-    if (!this.tooltip) return;
-    if (this.tooltip.innerHTML !== html) this.tooltip.innerHTML = html;
-    this.tooltip.classList.remove('hidden');
-    this.tooltipShown = 'unit';
-    const m = this.game.input.mouseNDC;
-    const x = (m.x * 0.5 + 0.5) * window.innerWidth + 16;
-    const y = (-m.y * 0.5 + 0.5) * window.innerHeight + 14;
-    this.tooltip.style.left = `${Math.min(window.innerWidth - 270, x)}px`;
-    this.tooltip.style.top = `${Math.min(window.innerHeight - 150, y)}px`;
+    showItemTip(itemId);
   }
 
   private hideTooltip(): void {
-    this.tooltip?.classList.add('hidden');
-    this.tooltipShown = '';
+    hideTip();
   }
 
   private refreshDeath(): void {
@@ -491,11 +435,9 @@ export class Hud implements System {
     this.game.bus.emit('sfx', { name: RT.uiHidden ? 'window_close' : 'window_open' });
   }
 
+  /** DELEGATED (lane contract): the panel itself is built and owned by ui/settings.ts. */
   toggleMenu(force?: boolean): void {
-    if (!this.menu) return;
-    const open = force ?? this.menu.classList.contains('hidden');
-    this.menu.classList.toggle('hidden', !open);
-    this.game.bus.emit('sfx', { name: open ? 'window_open' : 'window_close' });
+    toggleSettingsMenu(force);
   }
 
   /** used by the debug harness + tests: is a given panel open? */
@@ -519,8 +461,5 @@ function mobClassLabel(kind: string): string {
   return 'Humanoid';
 }
 
-function slotLabel(slot: string): string {
-  return slot.charAt(0).toUpperCase() + slot.slice(1);
-}
 
 export const HUD_SLOT_SIZE = SLOT;

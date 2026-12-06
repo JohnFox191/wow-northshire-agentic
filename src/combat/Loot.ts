@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Game, System } from '../state/types';
 import type { Mob, MobDropStack } from '../entities/Enemy';
 import { ITEMS, item as itemDef } from '../data/items';
-import { LANDMARKS } from '../data/layout';
+import { HARVEST_SPOTS, VINEYARD_BARRELS } from '../data/harvestCrates';
 import { buildCrate, buildBarrel } from '../entities/builders/Wolf';
 import { RT, dist2D, el, byId, registerPickable, fmtMoney } from '../ui/Runtime';
 import { iconURL, qualityBorder } from '../ui/icons';
@@ -13,6 +13,14 @@ export interface Crate {
   object3d: THREE.Group;
   taken: boolean;
   respawnT: number;
+  /** what harvesting yields + which quest counter it feeds (data/harvestCrates.ts owns the table) */
+  item?: string;
+  /** present-tense affordance label for the tooltip/interact line */
+  label?: string;
+  /** what the node says when no active quest wants it (never a silent click) */
+  flavour?: string;
+  /** seconds until the node refills (0 = the LootSystem default) */
+  respawn?: number;
 }
 
 /**
@@ -90,28 +98,28 @@ export class LootSystem implements System {
   // ---------------------------------------------------------------- crates
 
   private buildCrates(): void {
-    const v = LANDMARKS.vineyard;
-    // 5 trellis rows (plan §2) — crates tucked along the rows, y from world.heightAt
-    const spots: [number, number][] = [
-      [v.x - 9, v.z - 5], [v.x - 3, v.z - 6], [v.x + 4, v.z - 4], [v.x + 10, v.z - 1],
-      [v.x - 8, v.z + 3], [v.x - 1, v.z + 5], [v.x + 6, v.z + 6], [v.x + 12, v.z + 8],
-    ];
-    for (let i = 0; i < spots.length; i++) {
-      const [x, z] = spots[i];
+    // Placement is DATA (src/data/harvestCrates.ts, lore-quests-npcs lane) so the vineyard's crate
+    // row can move without editing this file, which the loot lane owns. The barrels are scenery and
+    // stay here: they are not interactable and nobody's objective depends on them.
+    for (const spot of HARVEST_SPOTS) {
+      const { x, z } = spot.pos;
       const y = this.game.world ? this.game.world.heightAt(x, z) : 0;
-      const g = buildCrate(true);
+      const g = buildCrate(spot.open ?? true);
       g.position.set(x, y, z);
-      g.rotation.y = (i * 0.7) % 6.28;
-      const id = `crate_${i + 1}`;
+      g.rotation.y = spot.rotation ?? (HARVEST_SPOTS.indexOf(spot) * 0.7) % 6.28;
+      const id = spot.id;
       this.scene.add(g);
       registerPickable(g, 'crate', id);
-      this.crates.push({ id, pos: g.position.clone(), object3d: g, taken: false, respawnT: 0 });
+      this.crates.push({
+        id, pos: g.position.clone(), object3d: g, taken: false, respawnT: 0,
+        item: spot.item, label: spot.label, flavour: spot.flavour, respawn: spot.respawn,
+      });
     }
     // flavour barrels so the crate row reads as a vineyard harvest
-    for (const [bx, bz] of [[v.x - 12, v.z + 1], [v.x + 14, v.z + 3], [v.x + 1, v.z - 10]] as [number, number][]) {
-      const b = buildBarrel();
-      b.position.set(bx, this.game.world ? this.game.world.heightAt(bx, bz) : 0, bz);
-      this.scene.add(b);
+    for (const b of VINEYARD_BARRELS) {
+      const m = buildBarrel();
+      m.position.set(b.x, this.game.world ? this.game.world.heightAt(b.x, b.z) : 0, b.z);
+      this.scene.add(m);
     }
   }
 
@@ -127,21 +135,25 @@ export class LootSystem implements System {
     return best;
   }
 
-  /** E / click on a harvest crate. Only counts while Milly's Harvest is active. */
+  /** E / click on a harvest crate. Only counts while the quest that wants this yield is active. */
   harvestCrate(c: Crate): void {
     if (c.taken) return;
     const quests = RT.quests;
-    const wants = quests ? quests.counterActive('loot:millys_harvest') : true;
+    const itemId = c.item ?? 'millys_harvest';
+    const wants = quests ? quests.counterActive(`loot:${itemId}`) : true;
     if (!wants) {
-      this.game.bus.emit('chat', { channel: 'system', text: 'A crate of Milly Osworth\'s grapes — she will want these back.' });
+      this.game.bus.emit('chat', {
+        channel: 'system',
+        text: c.flavour ?? `${c.label ?? 'A crate'} — nothing here is wanted yet.`,
+      });
       this.game.bus.emit('sfx', { name: 'error' });
       return;
     }
     c.taken = true;
-    c.respawnT = 20;
+    c.respawnT = c.respawn ?? 20;
     c.object3d.visible = false;
     this.game.bus.emit('sfx', { name: 'bag_rustle' });
-    this.grant('millys_harvest', 1);
+    this.grant(itemId, 1);
   }
 
   // ---------------------------------------------------------------- corpse loot
@@ -297,7 +309,9 @@ export class LootSystem implements System {
     this.refreshBag();
   }
 
-  private refreshBag(): void {
+  /** Bag + money repaint. Public (not private) because the trade windows and the debug coin seam
+   *  both mutate `moneyCopper` through LootSystem's own methods and need the label to follow at once. */
+  refreshBag(): void {
     const grid = byId('bag-grid');
     if (!grid) return;
     grid.innerHTML = '';
@@ -325,5 +339,40 @@ export class LootSystem implements System {
       const def = itemDef(b.item);
       return { icon: def.icon, count: b.count, quality: def.quality, name: def.name };
     });
+  }
+
+  /**
+   * lore-quests-npcs VENDOR SEAM — the coin sink the buy pane needs. `moneyCopper` is public but
+   * dropping it from outside this class would leave the money label lying until the next bag
+   * refresh, so the window pays through here. Returns false (and pays nothing) when the purse is
+   * short, which is the whole of the "not enough money" rule.
+   */
+  spendCopper(amount: number): boolean {
+    const cost = Math.round(amount);
+    if (!Number.isFinite(cost) || cost <= 0 || this.moneyCopper < cost) return false;
+    this.moneyCopper -= cost;
+    this.refreshBag();
+    return true;
+  }
+
+  /**
+   * lore-quests-npcs VENDOR SEAM — take stacks back out of the bag for a sale. Returns how many
+   * were actually handed over (0 when the player is not carrying the item). Whether an item may be
+   * sold at all is the window's rule, not the bag's: quest items are refused in src/ui/VendorTrainer.
+   */
+  takeFromBag(itemId: string, count = 1): number {
+    let want = Math.max(0, Math.round(count));
+    let taken = 0;
+    for (let i = this.bag.length - 1; i >= 0 && want > 0; i--) {
+      const slot = this.bag[i];
+      if (slot.item !== itemId) continue;
+      const take = Math.min(slot.count, want);
+      slot.count -= take;
+      want -= take;
+      taken += take;
+      if (slot.count <= 0) this.bag.splice(i, 1);
+    }
+    if (taken > 0) this.refreshBag();
+    return taken;
   }
 }

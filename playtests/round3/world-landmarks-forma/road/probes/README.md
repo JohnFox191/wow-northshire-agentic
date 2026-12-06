@@ -1,0 +1,16 @@
+# Placement probes for the road family (committed so the numbers in RoadMarkers.ts are reproducible)
+
+| file | what it does |
+|---|---|
+| `live_audit.mjs` | the definitive validator: 17 rows x 15 samples on true `.glb` footprint boxes; road/water/occupancy node-side from the game's own `Terrain.ts`/`River.ts`/`layout.ts`, relief + structure-lift in the running page against live `ctx.y`; exact oriented-rect gaps row-to-row. Aborts on any per-family load shortfall. |
+| `audit.json` | its machine-readable output — the tags in `RoadMarkers.ts` are GENERATED from this file. |
+| `retag2.mjs` | rewrites every `tag:` measurement clause from `audit.json`, so a tag cannot disagree with its measurement. |
+| `joint_solve.mjs` | solves out row-row rectangle overlaps (what turned my "0.06 m butt joint" into a measured -0.05 m overlap). |
+| `live_solve.mjs` | nearest-site re-solver for a refused row: analytic rules node-side, live relief + structure lift page-side, ranked by displacement with slack. |
+| `bridge_claim.mjs` | the measured footbridge SKIP: riverHalf/waterY/ribbon/bed/bank numbers quoted in the source header. |
+| `live_grid.cjs` | prints a live `ctx.y` grid vs the bare heightfield around any point — how the deck edge at x~20.5 was found. |
+
+Run order after any change to `src/world/landmarks/RoadMarkers.ts` or a sibling family landing:
+`vite preview --port 4321` then `LIVE_PORT=4349 node live_audit.mjs` (exit 0 = table clean),
+`node retag2.mjs`, then `npx tsc --noEmit`. They are host probes, not lane evidence: all lane
+evidence in this directory comes from Daytona.

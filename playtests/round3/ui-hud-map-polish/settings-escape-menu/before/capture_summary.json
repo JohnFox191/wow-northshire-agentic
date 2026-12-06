@@ -1,0 +1,28 @@
+{
+  "greybox": true,
+  "rows": [
+    {
+      "name": "Esc opens the menu",
+      "ok": true
+    },
+    {
+      "name": "Esc closes the menu",
+      "ok": true
+    },
+    {
+      "name": "Esc reopens the menu",
+      "ok": true
+    },
+    {
+      "name": "build is the greybox baseline",
+      "ok": true,
+      "info": {
+        "tabs": 0
+      }
+    },
+    {
+      "name": "Esc closes the menu (second close)",
+      "ok": true
+    }
+  ]
+}

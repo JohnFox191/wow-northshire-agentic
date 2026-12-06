@@ -1,0 +1,23 @@
+{
+ "url": "http://127.0.0.1:4179/",
+ "servedJs": "assets/index-DlLxwcur.js",
+ "pageBuild": "fc1326a",
+ "views": [
+  {
+   "label": "00_valley_boot_pose",
+   "hour": 5.28,
+   "player": {
+    "x": -12,
+    "y": -0.33,
+    "z": 52
+   },
+   "camera": {
+    "x": -13.8,
+    "y": 3.8,
+    "z": 59.7
+   },
+   "fps": 9
+  }
+ ],
+ "errors": []
+}

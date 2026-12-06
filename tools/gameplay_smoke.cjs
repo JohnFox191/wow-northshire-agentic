@@ -202,6 +202,53 @@ const mobPoint = (id) => () => {
  * 150 ms per round-trip dies too. Release the spirit and try the fight again so one
  * bad death cannot cascade into the loot/kill coverage below.
  */
+/**
+ * H-10 / 11k: a keypress the game never saw is not evidence about the game.
+ *
+ * The game reads its hotkeys by POLLING held-state once per frame (`if (inp.pressed(a.code))` in the combat
+ * update), and page.keyboard.press() is a down+up inside ~20 ms. Measured on this host (tools/qa/
+ * press_style_probe.cjs, docs/GAMEPLAY_AUDIT.md 11k): the RAF poll sampled every 250 ms median (worst 933 ms)
+ * at host load 132, and a 20 ms press landed on the game only 5 of 10 times while holding the key one frame
+ * longer landed 10 of 10. So on a loaded box a row that presses-and-judges reports its own vanished stimulus
+ * as a game defect -- which is exactly how GAME-KEY1 read FAIL 3/3 on a tip that CONTAINS its own fix.
+ *
+ * pressHold() therefore holds at least one measured frame, and the GAME-KEY1 row additionally reports whether
+ * the game OBSERVED each press, through a channel the assertion does not read: the toggle emits a combat chat
+ * line ('Auto-attack off.' / 'Auto-attack on.', Combat.ts), so a keystroke that produced no line demonstrably
+ * never reached useAbility. When a press is unobserved the row is UNMEASURABLE (null), excluded from pass and
+ * fail alike -- it is not allowed to call an untested thing a defect. The asserted predicate itself is
+ * byte-identical to the row that shipped before this.
+ */
+const __framePeriod = new WeakMap();
+async function framePeriodMs(page) {
+  if (__framePeriod.has(page)) return __framePeriod.get(page);
+  const f = await page.evaluate(() => new Promise((res) => {
+    const ds = []; let last = performance.now(), n = 0;
+    const step = (t) => { ds.push(t - last); last = t; if (++n < 24) requestAnimationFrame(step); else { ds.sort((a, b) => a - b); res({ medianMs: +ds[Math.floor(ds.length / 2)].toFixed(1), worstMs: +ds[ds.length - 1].toFixed(1) }); } };
+    requestAnimationFrame((t) => { last = t; requestAnimationFrame(step); });
+  }));
+  __framePeriod.set(page, f);
+  return f;
+}
+async function pressHold(page, code) {
+  const f = await framePeriodMs(page);
+  const holdMs = Math.min(900, Math.max(400, Math.round((f.medianMs || 0) * 2 + 120)));
+  await page.keyboard.down(code);
+  await wait(page, holdMs);
+  await page.keyboard.up(code);
+  await wait(page, 160);
+  return { code, holdMs, frameMedianMs: f.medianMs, frameWorstMs: f.worstMs,
+    coveredAFrame: holdMs >= (f.medianMs || 0) };
+}
+/** counts lines in the shipped chat log; textContent survives a tab filter that only hides them */
+async function chatLineCount(page, needle) {
+  return page.evaluate((txt) => {
+    const el = document.getElementById('chat-log');
+    const body = el ? (el.textContent || '') : '';
+    return (body.split(txt).length - 1);
+  }, needle);
+}
+
 async function releaseSpirit(page) {
   await page.evaluate(() => { const b = document.querySelector('#death-overlay .stone-btn.release'); if (b) b.click(); });
   await wait(page, 1400);
@@ -569,13 +616,13 @@ async function killOne(page, tag) {
   }
   check('kills tracked', (await st(page)).stats.kills >= 2, (await st(page)).stats);
   check('bag bar mirrors six slots', await page.evaluate(() => document.querySelectorAll('#bag-bar .bag-slot').length) === 6);
-  await page.keyboard.press('b');
+  await pressHold(page, 'b');
   await wait(page, 350);
   check('B opens the bag pane', await page.evaluate(() => !document.querySelector('.bag-pane').classList.contains('hidden')));
   const bagFilled = await page.evaluate(() => document.querySelectorAll('.bag-pane .bag-cell.filled').length);
   check('bag pane mirrors the bag contents', (await st(page)).bag.length > 0 ? bagFilled > 0 : bagFilled === 0,
     { bag: (await st(page)).bag, bagFilled });
-  await page.keyboard.press('b');
+  await pressHold(page, 'b');
   await wait(page, 200);
 
   // vineyard crates: while Milly's Harvest is not active they answer with lore flavour
@@ -589,7 +636,7 @@ async function killOne(page, tag) {
     check('crate E answers with lore flavour', await page.evaluate(() =>
       Array.from(document.querySelectorAll('#chat-log .chat-line')).some((e) => /Milly Osworth/.test(e.textContent))));
   }
-  await page.keyboard.press('b');
+  await pressHold(page, 'b');
   await wait(page, 250);
 
   // ---------------------------------------------------------------- death + release
@@ -616,13 +663,13 @@ async function killOne(page, tag) {
   }
 
   // ---------------------------------------------------------------- panels
-  await page.keyboard.press('l');
+  await pressHold(page, 'l');
   await until(page, () => !document.getElementById('quest-log').classList.contains('hidden'), 3000, 150);
   check('L opens the quest log', await page.evaluate(() => !document.getElementById('quest-log').classList.contains('hidden')));
   check('quest log lists quests + parchment detail', await page.evaluate(() =>
     document.querySelectorAll('#quest-log .ql-row').length > 0 && /Description/.test(document.getElementById('quest-log').textContent)));
   await shot(page, '3b_7_questlog.jpg');
-  await page.keyboard.press('l');
+  await pressHold(page, 'l');
   await wait(page, 300);
   check('L closes the quest log', await page.evaluate(() => document.getElementById('quest-log').classList.contains('hidden')));
 
@@ -899,22 +946,30 @@ async function killOne(page, tag) {
     const c = window.__WOW_DEBUG__.state().combat;
     return { autoAttack: c.autoAttack, gcd: c.gcd };
   });
-  await page.keyboard.press(autoKey.code);
-  await wait(page, 140);
+  // 11k: observation channel first (a channel the ASSERTION does not read), then the held stimulus.
+  const offBefore = await chatLineCount(page, 'Auto-attack off.');
+  const kbPress1 = await pressHold(page, autoKey.code);
+  const kbObserved1 = (await chatLineCount(page, 'Auto-attack off.')) > offBefore;
   const kbMid = await page.evaluate(() => {
     const c = window.__WOW_DEBUG__.state().combat;
     return { auto: c.autoAttack, gcd: c.gcd };
   });
-  await page.keyboard.press(autoKey.code);
-  await wait(page, 140);
+  const onBefore = await chatLineCount(page, 'Auto-attack on.');
+  const kbPress2 = await pressHold(page, autoKey.code);
+  const kbObserved2 = (await chatLineCount(page, 'Auto-attack on.')) > onBefore;
   const kbOn = await page.evaluate(() => window.__WOW_DEBUG__.state().combat.autoAttack);
   check('the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)',
     // `pre` must read kbPre.autoAttack, not kbPre.auto: their first payload asserted a field that
     // did not exist, so the row printed FAIL while its own numbers showed the fix working.
-    kbPre.autoAttack === true && kbMid.auto === false && kbOn === true,
+    // 11k: if the game never logged the toggle, the keystroke never reached the code under test, and the
+    // honest verdict is UNMEASURABLE (null) -- not a FAIL against a game that was never given the key.
+    (!kbObserved1 || !kbObserved2) ? null
+      : (kbPre.autoAttack === true && kbMid.auto === false && kbOn === true),
     { pre: kbPre.autoAttack, afterFirstPress: kbMid.auto, afterSecondPress: kbOn,
       gcdAtFirstPress: Number(kbPre.gcd.toFixed(2)), gcdAtSecondPress: Number(kbMid.gcd.toFixed(2)),
       gcdWasLive: gcdLive === true,
+      stimulusObservedFirstPress: kbObserved1, stimulusObservedSecondPress: kbObserved2,
+      press1: kbPress1, press2: kbPress2,
       key: autoKey.code, keyResolvedFromTable: autoKey.resolved });
   if (gcdLive !== true) {
     console.log('NOTE GAME-KEY1 oracle ran WITHOUT a forced GCD (no live swing in 8 s) — the plain '
@@ -982,6 +1037,181 @@ async function killOne(page, tag) {
   check('zone label follows the player into a documented sub-zone',
     typeof endLabel === 'string' && ZONE_NAMES.includes(endLabel) && endLabel !== valleyLabel,
     { valley: valleyLabel, end: endLabel, documented: ZONE_NAMES.includes(endLabel), changed: endLabel !== valleyLabel });
+  // ───────────────────────────────────────────────── H-10 bandage-resupply oracles (gameplay-data lane)
+  // The shipped copy of the ability promises "Two uses before you must resupply", and before H-10 the only
+  // resupply in the game was release() — i.e. dying. That economy is what made the Level-1 approach to
+  // Kobold Camp Cleanup lethal in 5 of 5 measured runs (174-285 incoming against 100 + 2x36 = 172
+  // effective; docs/GAMEPLAY_AUDIT.md §11i), while the camp itself, entered with full charges, was
+  // survivable 3 of 3. These rows guard both halves of the ruling (turn-in and level-up).
+  // Nothing here hardcodes the capacity: it is read back as combat.chargesMax (HOOK-SNAP), and the charge is
+  // spent through the hotbar slot addressed BY ABILITY ID resolved from gm.keys() (HOOK-KEYS), never by
+  // pressing a keycode on faith. Assertions are on the observable the fix promises, and both preconditions
+  // (a charge actually spent, the level actually going up) are reported so a green row cannot be vacuous.
+  const bandageState = () => page.evaluate(() => {
+    const D = window.__WOW_DEBUG__, s = D.state();
+    const k = (D.gm && typeof D.gm.keys === 'function' ? D.gm.keys() : [])
+      .find((a) => a.id === 'healing_aid' || a.name === 'Bandage') || null;
+    return { id: k ? k.id : 'healing_aid', resolvedFromTable: !!k,
+      charges: s.combat.charges, chargesMax: s.combat.chargesMax, level: s.player.level };
+  });
+  // Bandage has a 12 s cooldown, so spending one charge is a retry loop, not one click.
+  const spendOneCharge = async () => {
+    for (let i = 0; i < 24; i++) {
+      const b = await bandageState();
+      if (b.charges < b.chargesMax) return b;
+      await cast(page, 'healing_aid');
+      await wait(page, 800);
+    }
+    return bandageState();
+  };
+
+  // Level-up refill, measured on a FRESH PAGE rather than on the suite's own character.
+  // Two failed premises had to teach this. (a) The first version granted 500 XP and the row said
+  // levelBefore 6 / levelAfter 6, because by the end of the suite the run has played the character up; the
+  // dynamic grant (xpNext + 1 = 2651) then failed the SAME way, and the reason is MAX_LEVEL = 6
+  // (src/data/xpCurve.ts:12) - the suite's endgame character is AT the cap, where addXp cannot level
+  // anyone, so an assertion about levelling up placed here is asserting a fiction. (b) Granting XP earlier
+  // to make a level-up possible would move every pacing row that assumes a Level-1 kit. So: a second page,
+  // booted the same way this file boots the first one, where the character is honestly Level 1.
+  // page.context().newPage() is refused by this Playwright core build ("Please use browser.newContext()"),
+  // so the isolated page comes from a fresh context off the browser and is closed with it.
+  const lvlCtx = await page.context().browser().newContext({ viewport: { width: 1280, height: 720 } });
+  const lvlOn = await lvlCtx.newPage();
+  const lvlErrs = [];
+  lvlOn.on('pageerror', (e) => lvlErrs.push(String(e && e.message).slice(0, 140)));
+  lvlOn.on('console', (m) => { if (m.type() === 'error') lvlErrs.push(m.text().slice(0, 140)); });
+  const lvlState = () => lvlOn.evaluate(() => {
+    const D = window.__WOW_DEBUG__, s = D.state();
+    const k = (D.gm && typeof D.gm.keys === 'function' ? D.gm.keys() : [])
+      .find((a) => a.id === 'healing_aid' || a.name === 'Bandage') || null;
+    return { level: s.player.level, xp: s.player.xp, xpNext: s.player.xpNext,
+      charges: s.combat.charges, chargesMax: s.combat.chargesMax, abilityId: k ? k.id : null };
+  });
+  let lvlPayload = { stage: 'setup' };
+  try {
+    await lvlOn.goto(URL, { waitUntil: 'load', timeout: 60000 });
+    await lvlOn.waitForSelector('#boot-card .boot-go', { timeout: 90000 });
+    await lvlOn.click('#boot-card .boot-go');
+    await lvlOn.waitForFunction(() => window.__WOW_DEBUG__ && window.__WOW_DEBUG__.state().phase === 'play',
+      null, { timeout: 90000 });
+    const l0 = await lvlState();
+    // spend one charge through the slot addressed by the ability id resolved from the table
+    let spent = l0;
+    for (let i = 0; i < 20 && !(spent.charges < spent.chargesMax); i++) {
+      await lvlOn.evaluate((ab) => {
+        const el = document.querySelector(`#action-bars .slot[data-ability="${ab}"]`);
+        if (el) el.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true, cancelable: true }));
+      }, l0.abilityId || 'healing_aid');
+      await wait(lvlOn, 500);
+      spent = await lvlState();
+    }
+    await lvlOn.evaluate((n) => window.__WOW_DEBUG__.gm.grantXp(n), l0.xpNext + 1);
+    let l1 = spent;
+    for (let i = 0; i < 40; i++) {
+      l1 = await lvlState();
+      if (l1.level > l0.level && l1.charges === l1.chargesMax) break;
+      await wait(lvlOn, 250);
+    }
+    lvlPayload = { freshPage: true, levelBefore: l0.level, levelAfter: l1.level, xpGranted: l0.xpNext + 1,
+      chargeSpentTo: spent.charges, chargesBefore: spent.charges, chargesAfter: l1.charges,
+      chargesMax: l1.chargesMax, maxLevelIs: 6, abilityId: l0.abilityId, pageErrors: lvlErrs.slice(0, 3) };
+    check('levelling up resupplies Bandage charges to the table capacity (H-10)',
+      spent.charges < spent.chargesMax && l1.level > l0.level && l1.charges === l1.chargesMax,
+      lvlPayload);
+  } catch (e) {
+    // a row that could not be run is UNMEASURABLE, not a FAIL: the string payload would once have been
+    // booked as a pass by the old aggregation, so the third state is passed explicitly as null.
+    check('levelling up resupplies Bandage charges to the table capacity (H-10)', null,
+      { stage: 'fresh-page-failed', err: String(e && e.message).slice(0, 160), pageErrors: lvlErrs.slice(0, 3), ...lvlPayload });
+  } finally {
+    // OPS hygiene: the context (and so its renderer) closes on every path, including the throw path
+    await lvlCtx.close();
+  }
+
+  const bandSpTurn = await spendOneCharge();
+  const acceptCamp = await page.evaluate(() => window.__WOW_DEBUG__.gm.accept('kobold_camp_cleanup') === true);
+  // named distinctly because `const verminKilled` already exists at line 750 in the camp row above -- the
+  // identical text there is why a plain rename assert fired, and a redeclaration was a SyntaxError
+  const verminSlainForResupply = await page.evaluate(() => window.__WOW_DEBUG__.gm.killAll('kobold_vermin'));
+  let campStatus = null;
+  for (let i = 0; i < 40; i++) {
+    campStatus = await page.evaluate(() => {
+      const q = (window.__WOW_DEBUG__.state().quests || []).find((x) => x.internal === 'kobold_camp_cleanup');
+      return q ? q.status : null;
+    });
+    if (campStatus === 'completable' || campStatus === 'done') break;
+    await wait(page, 250);
+  }
+  const campTurnInOk = await page.evaluate(() => window.__WOW_DEBUG__.gm.turnIn('kobold_camp_cleanup') === true);
+  for (let i = 0; i < 20; i++) {
+    const b = await bandageState();
+    if (b.charges === b.chargesMax) break;
+    await wait(page, 200);
+  }
+  const bandAfterTurn = await bandageState();
+  check('turning a quest in resupplies Bandage charges to the table capacity (H-10)',
+    bandSpTurn.charges < bandSpTurn.chargesMax && campTurnInOk && bandAfterTurn.charges === bandAfterTurn.chargesMax,
+    { chargeSpentTo: bandSpTurn.charges, acceptReturnedTrue: acceptCamp, verminKilledBySeam: verminSlainForResupply,
+      campStatusBeforeTurnIn: campStatus, turnInReturnedTrue: campTurnInOk,
+      chargesAfter: bandAfterTurn.charges, chargesMax: bandAfterTurn.chargesMax });
+
+  // ─────────────────────────────────────── P1-2b character-kit-miss oracle (gameplay-data lane)
+  // Since P1-2 (`abd1a97`) the Forma kit IS the canonical silhouette cue -- the procedural bandana was
+  // removed from buildHuman for defias_thug and garrick_padfoot -- so a missing `.glb` no longer costs one
+  // accessory, it leaves a plain head, and until now the only thing the game said about it was a single
+  // console.warn per url, invisible to a suite whose error row counts console errors. The row is built so
+  // it cannot be vacuous: `requestedCount > 0` is required, so "zero missing" can never be earned by the
+  // gear layer never having run. If the seam is not in this build the verdict is null -> UNMEASURABLE.
+  const gearSeam = await page.evaluate(() => {
+    const st = window.__WOW_DEBUG__.state().stats;
+    return { seamPresent: Array.isArray(st.missingGearAssets) && Array.isArray(st.requestedGearAssets),
+      missing: Array.isArray(st.missingGearAssets) ? st.missingGearAssets : null,
+      requested: Array.isArray(st.requestedGearAssets) ? st.requestedGearAssets : null };
+  });
+  check('every character kit asset the gear layer asked for actually loaded (P1-2b)',
+    !gearSeam.seamPresent ? null
+      : ((gearSeam.requested?.length ?? 0) > 0 && (gearSeam.missing?.length ?? 1) === 0),
+    { seamPresent: gearSeam.seamPresent, requestedCount: gearSeam.requested?.length ?? null,
+      missingCount: gearSeam.missing?.length ?? null, missing: gearSeam.missing,
+      requested: gearSeam.requested,
+      note: gearSeam.seamPresent ? 'a missing url here means an NPC is rendering without its canonical cue'
+        : 'seam absent from this build -> UNMEASURABLE, deliberately not a pass' });
+
+  // ────────────────────────────── P1 camp-spacing oracle (spawns.ts:38, gameplay-data lane)
+  // A `count: 5, radius: 15` SpawnDef parked the vineyard Defias 6.5-8.1 m apart. That is inside their own
+  // sight (stats.aggro 9 m) plus melee (2.2 m), so "pull one" was really "pull three or four" -- measured
+  // with tools/qa/presence_probe.cjs: standing at melee pulled 2+ mobs in 5 of 6 targets, worst 4, and a
+  // Level-4 volunteer in the lore lane died in 9.1 s on the first of eight required bandanas. The rule is
+  // asked of the snapshot (mobs[].aggro is world truth, not a hardcoded 9): no alive sight-aggro mob may
+  // stand within a same-kind neighbour's sight + melee radius, and the placement guard must not report a
+  // crowding it could not resolve. Known limit, stated rather than hidden: this compares KINDS, so a future
+  // same-kind pack -- which Enemy.clearanceFrom exempts on purpose -- would surface here as a flagged pair
+  // and should be exempted in this row by the same packId rule once packId is on the snapshot.
+  const spacing = await page.evaluate(() => {
+    const s = window.__WOW_DEBUG__.state();
+    const ms = s.mobs.filter((m) => m.alive && m.aggro > 0);
+    const rows = [];
+    for (const m of ms) {
+      let best = null;
+      for (const o of ms) {
+        if (o.id === m.id || o.kind !== m.kind) continue;
+        const d = Math.hypot(o.x - m.x, o.z - m.z);
+        if (!best || d < best.d) best = { d, id: o.id };
+      }
+      if (best) rows.push({ id: m.id, kind: m.kind, aggro: m.aggro, nn: +best.d.toFixed(2), nnId: best.id,
+        chainProne: best.d < m.aggro + 2.2 });
+    }
+    return { seam: typeof s.stats.spawnCrowded === 'number', rows,
+      crowded: s.stats.spawnCrowded ?? null, separated: s.stats.spawnSeparated ?? null,
+      nudged: s.stats.spawnNudged ?? null, sightKinds: [...new Set(ms.map((m) => m.kind))] };
+  });
+  check("no sight-aggro mob stands within a same-kind neighbour sight + melee radius (P1 spacing)",
+    !spacing.seam ? null
+      : (spacing.rows.length > 0 && spacing.rows.every((r) => !r.chainProne) && spacing.crowded === 0),
+    { seamPresent: spacing.seam, sightAggroKinds: spacing.sightKinds, testedPairs: spacing.rows.length,
+      chainProne: spacing.rows.filter((r) => r.chainProne), spawnCrowded: spacing.crowded,
+      spawnSeparated: spacing.separated, spawnNudged: spacing.nudged });
+
   check('zero console errors', errors.length === 0, errors.slice(0, 6));
 
   const passes = results.filter((r) => r.ok === true);

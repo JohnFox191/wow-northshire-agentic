@@ -1,0 +1,101 @@
+# FORMASPEC — harvest_barrels: barrel + crate cluster at the barn apron / vineyard headland
+# Brief: the harvest dressing the field needs — one stood hoop barrel, one barrel tipped out
+# of the press cart, a closed crate stencilled with the vintagero's mark, an open crate of
+# picked bunches and a leaning lid. PAIR-PLACEABLE: dropped twice (see the two Vineyards.ts
+# rows), so the silhouette is deliberately asymmetric and reads differently from each side;
+# leave ~0.8 m of clear ground between two copies.
+# Datum: origin = GROUND at the footprint centre, +Z up in forma (glb exports Y-up).
+# Front (the stencilled crate cheek + the open crate of pick) is forma -Y, which the exporter
+maps to game +Z, so the asset honours 'front faces +Z (south) at rotY=0'.
+# Footprint ~2.1 x 1.6 m, tallest 0.79 m. Budget <3000 drawn tris, <150 KB, <=8 mats.
+#   crate plank 0xbda26b · batten 0x6f4f28 · interior 0x241610 · iron 0x5c5f63
+#   PAL.canopy 0x557f31 · vine must 0x5b2740
+# Transform rule used everywhere below: spin a piece about its OWN centre (build it at the
+# origin), rot, then move — every piece of one sub-assembly carries the identical chain.
+
+PLANK = (0.741, 0.620, 0.420)       # pale harvest plank (matches the shipped crate tint)
+BATTEN = (0.435, 0.310, 0.157)      # PAL.bark-ish batten brown
+INTERIOR = (0.141, 0.086, 0.063)    # dark crate inside
+IRON = (0.361, 0.373, 0.388)        # the game's hoop iron
+LEAF = (0.333, 0.498, 0.192)        # PAL.canopy — the leaf left on the pick
+GRAPE = (0.427, 0.184, 0.302)       # wine purple
+STENCIL = (0.250, 0.150, 0.080)     # tar stencil, darker than the batten
+
+# ---------------------------------------------------------------- stood barrel (the tall bit)
+_barrel = revolve([(0.0, 0.0), (0.245, 0.0), (0.325, 0.16), (0.36, 0.36), (0.325, 0.56),
+                   (0.245, 0.72), (0.0, 0.72)], segs=12)
+barrel = _barrel | move(-0.6, -0.3, 0)
+  | mat("hb_barrel", color=PLANK, roughness=0.9)
+barrel_hoops = cyl(0.305, 0.05, segs=12, at=(-0.6, -0.3, 0.11))
+  | add(cyl(0.375, 0.055, segs=12, at=(-0.6, -0.3, 0.36)))
+  | add(cyl(0.305, 0.05, segs=12, at=(-0.6, -0.3, 0.61)))
+  | mat("hb_iron", color=IRON, metallic=0.7, roughness=0.5)
+barrel_head = cyl(0.25, 0.05, segs=12, at=(-0.6, -0.3, 0.725))
+  | add(cyl(0.05, 0.06, segs=8, at=(-0.6, -0.09, 0.42)))
+  | mat("hb_batten", color=BATTEN, roughness=0.94)
+# juice stain running down the stave face under the bung
+barrel_stain = box(0.15, 0.035, 0.32, at=(-0.6, 0.06, 0.5))
+  | mat("hb_grape", color=GRAPE, roughness=0.7)
+
+# ---------------------------------------------------------------- tipped barrel (off the cart)
+_tipped = revolve([(0.0, 0.0), (0.225, 0.0), (0.30, 0.15), (0.33, 0.33), (0.30, 0.51),
+                   (0.225, 0.66), (0.0, 0.66)], segs=12)
+  | rot(0, 90, 0)                       # lies along +X, one head at the origin
+tip_chain_x = 0.05
+tip_chain_y = 0.36
+tip_chain_z = 0.34
+tipped = _tipped | rot(-15, 0, 8) | move(tip_chain_x, tip_chain_y, tip_chain_z)
+  | mat("hb_barrel", color=PLANK, roughness=0.9)
+_tiphoops = cyl(0.275, 0.05, segs=12, axis=x, at=(0.14, 0, 0))
+  | add(cyl(0.332, 0.055, segs=12, axis=x, at=(0.33, 0, 0)))
+  | add(cyl(0.275, 0.05, segs=12, axis=x, at=(0.52, 0, 0)))
+tipped_hoops = _tiphoops | rot(-15, 0, 8) | move(tip_chain_x, tip_chain_y, tip_chain_z)
+  | mat("hb_iron", color=IRON, metallic=0.7, roughness=0.5)
+tipped_head = cyl(0.225, 0.05, segs=12, axis=x, at=(0.655, 0, 0))
+  | rot(-15, 0, 8) | move(tip_chain_x, tip_chain_y, tip_chain_z)
+  | mat("hb_batten", color=BATTEN, roughness=0.94)
+# a loose stave and a broken hoop lying in the dirt
+debris = box(0.72, 0.09, 0.045, z0=0.015) | rot(0, 0, 22) | move(0.1, -0.72, 0)
+  | add(box(0.5, 0.08, 0.045, at=(0.62, -0.74, 0.03)))
+  | mat("hb_batten", color=BATTEN, roughness=0.95)
+
+# ---------------------------------------------------------------- closed crate + vintagero stencil
+crate = box(0.72, 0.72, 0.66, z0=0) | rot(0, 0, 12) | move(0.62, -0.3, 0)
+  | mat("hb_plank", color=PLANK, roughness=0.9)
+crate_battens = box(0.78, 0.78, 0.07, z0=0.63) | rot(0, 0, 12) | move(0.62, -0.3, 0)
+  | add(box(0.78, 0.78, 0.07, z0=0.005) | rot(0, 0, 12) | move(0.62, -0.3, 0))
+  | add(box(0.78, 0.1, 0.13, z0=0.30) | rot(0, 0, 12) | move(0.62, -0.665, 0))
+  | add(box(0.78, 0.1, 0.13, z0=0.30) | rot(0, 0, 12) | move(0.62, 0.065, 0))
+  | add(box(0.1, 0.78, 0.13, z0=0.30) | rot(0, 0, 12) | move(0.985, -0.3, 0))
+  | add(box(0.1, 0.78, 0.13, z0=0.30) | rot(0, 0, 12) | move(0.255, -0.3, 0))
+  | mat("hb_batten", color=BATTEN, roughness=0.92)
+# stencilled mark on the FRONT cheek (forma -Y = game +Z at rotY=0): a tar triangle of bunches over a leaf bar
+stencil = box(0.24, 0.04, 0.06, z0=0.50) | rot(0, 0, 12) | move(0.62, -0.655, 0)
+  | add(box(0.16, 0.04, 0.06, z0=0.42) | rot(0, 0, 12) | move(0.62, -0.655, 0))
+  | add(box(0.08, 0.04, 0.06, z0=0.34) | rot(0, 0, 12) | move(0.62, -0.655, 0))
+  | add(box(0.30, 0.04, 0.05, z0=0.24) | rot(0, 0, 12) | move(0.62, -0.655, 0))
+  | mat("hb_stencil", color=STENCIL, roughness=0.98)
+
+# ---------------------------------------------------------------- open crate of picked bunches
+open_crate = box(0.68, 0.62, 0.44, z0=0)
+  | cut(box(0.58, 0.52, 0.4, at=(0, 0, 0.32)))
+  | rot(0, 0, -8) | move(-0.05, -0.62, 0)
+  | mat("hb_plank", color=PLANK, roughness=0.9)
+open_void = box(0.56, 0.50, 0.14, z0=0.24)
+  | rot(0, 0, -8) | move(-0.05, -0.62, 0)
+  | mat("hb_interior", color=INTERIOR, roughness=0.98)
+open_rim = box(0.72, 0.66, 0.06, z0=0.43)
+  | cut(box(0.56, 0.50, 0.3, at=(0, 0, 0.43)))
+  | rot(0, 0, -8) | move(-0.05, -0.62, 0)
+  | mat("hb_batten", color=BATTEN, roughness=0.92)
+# the pick: three bunches proud of the rim + a vine leaf laid across the mouth
+pick = cone(0.03, 0.12, 0.26, segs=10, z0=0) | rot(150, 0, 10) | move(-0.24, -0.74, 0.6)
+  | add(cone(0.03, 0.12, 0.26, segs=10, z0=0) | rot(168, 0, -14) | move(-0.02, -0.55, 0.58))
+  | add(cone(0.03, 0.11, 0.24, segs=10, z0=0) | rot(140, 0, 26) | move(0.16, -0.72, 0.56))
+  | mat("hb_grape", color=GRAPE, roughness=0.6)
+pick_leaf = box(0.3, 0.22, 0.05, z0=-0.025) | rot(8, -14, 24) | move(-0.1, -0.48, 0.47)
+  | mat("hb_leaf", color=LEAF, roughness=0.95)
+# lid leaning against the marked crate
+lid = box(0.66, 0.6, 0.055, z0=-0.027) | rot(64, 0, -24) | move(0.98, 0.14, 0.34)
+  | add(box(0.7, 0.09, 0.075, z0=-0.04) | rot(64, 0, -24) | move(0.98, 0.14, 0.34))
+  | mat("hb_batten", color=BATTEN, roughness=0.92)

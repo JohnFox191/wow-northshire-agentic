@@ -1,0 +1,48 @@
+# FORMASPEC — Stormwind lion banner on timber pole (Abbey yard)
+# Datum: origin = footprint centre at ground. Z-up (exports Y-up). Front faces +Y in forma (+Z in game).
+# Budget target: < 3k drawn tris, < 150 KB, <= 8 materials.
+def rect2(a, b) = [(-a, -b), (a, -b), (a, b), (-a, b)]
+
+POLE = (0.42, 0.30, 0.18)
+POLE_D = (0.30, 0.20, 0.11)
+BLUE = (0.165, 0.306, 0.612)   # PAL.stormwindBlue
+BLUE_D = (0.11, 0.21, 0.45)
+GOLD = (1.0, 0.82, 0.0)        # PAL.stormwindGold
+GOLD_D = (0.79, 0.63, 0.24)
+IRON = (0.28, 0.29, 0.31)
+
+# pole
+pole = cyl(0.07, 2.8, segs=8, at=(0, 0, 1.4))
+  | mat("banner_pole", color=POLE, roughness=0.9)
+pole_base = cyl(0.16, 0.1, segs=8, at=(0, 0, 0.05))
+  | add(cyl(0.11, 0.08, segs=8, at=(0, 0, 0.14)))
+  | mat("banner_pole_dark", color=POLE_D, roughness=0.92)
+# crossbar
+crossbar = box(0.14, 0.9, 0.08, at=(0, 0.0, 2.55))
+  | mat("banner_pole", color=POLE, roughness=0.9)
+cap = sphere(0.09, segs=8, at=(0, 0, 2.86))
+  | mat("banner_gold", color=GOLD, metallic=0.7, roughness=0.35)
+
+# banner cloth (two-sided thickness via box)
+cloth = box(0.04, 0.72, 1.05, at=(0.02, 0.0, 2.0))
+  | mat("banner_blue", color=BLUE, roughness=0.85)
+cloth_trim = box(0.06, 0.76, 0.06, at=(0.02, 0.0, 2.52))
+  | add(box(0.06, 0.76, 0.06, at=(0.02, 0.0, 1.48)))
+  | add(box(0.06, 0.06, 1.06, at=(0.02, -0.35, 2.0)))
+  | add(box(0.06, 0.06, 1.06, at=(0.02, 0.35, 2.0)))
+  | mat("banner_gold", color=GOLD, metallic=0.6, roughness=0.35)
+
+# lion emblem (stylized: head + mane ring + body diamond) — reads as gold lion at distance
+lion_mane = cyl(0.18, 0.05, segs=8, at=(0.05, 0.0, 2.15), rot=(0, 90, 0))
+  | mat("banner_gold", color=GOLD, metallic=0.6, roughness=0.35)
+lion_head = sphere(0.12, segs=8, at=(0.06, 0.0, 2.18))
+  | mat("banner_gold", color=GOLD_D, metallic=0.55, roughness=0.38)
+lion_body = box(0.05, 0.18, 0.32, at=(0.05, 0.0, 1.9))
+  | mat("banner_gold", color=GOLD, metallic=0.6, roughness=0.35)
+lion_tail = box(0.04, 0.06, 0.28, at=(0.05, -0.12, 1.78), rot=(-18, 0, 0))
+  | mat("banner_gold", color=GOLD_D, metallic=0.55, roughness=0.38)
+
+# hanging ties
+tie1 = box(0.02, 0.04, 0.16, at=(0.03, -0.32, 2.52))
+  | add(box(0.02, 0.04, 0.16, at=(0.03, 0.32, 2.52)))
+  | mat("banner_pole_dark", color=POLE_D, roughness=0.9)

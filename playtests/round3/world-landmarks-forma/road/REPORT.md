@@ -1,0 +1,252 @@
+# L3 `forma-road-markers` — road landmark family, round 3 close-out
+
+Lane `world-landmarks-forma` · branch `forma-road-markers` · worker `forma-road-markers`
+Code tip `55f0e93` (on lane tip `f1f1091`, which is an ancestor of it) · `origin/main` at close-out `9843b8b`
+`git merge-tree --write-tree origin/main HEAD` → `4ea6a49d8530ae5b86648ad92fc161e4fda201f7`, exit **0** (clean)
+
+---
+
+## 1. What shipped
+
+Five Forma models, all built `--strict` (watertight, `NM=0`), measured straight out of the
+committed `.glb` files:
+
+| model | tris | bytes | materials | footprint half-extents (x × z) |
+|---|---|---|---|---|
+| `signpost_4way.glb` | 308 | 20 884 | 7 | 0.74 × 0.88 m |
+| `signpost_single.glb` | 220 | 16 096 | 6 | 0.51 × 0.58 m |
+| `stone_boundary_wall.glb` | 560 | 31 616 | 6 | 2.07 × 0.46 m |
+| `field_fence.glb` | 332 | 19 464 | 3 | 2.13 × 0.35 m |
+| `wolf_den_rocks.glb` | 2 320 | 91 224 | 7 | 1.86 × 1.97 m |
+
+Budgets: < 3 000 tris ✓ (< 150 KB ✓, ≤ 8 materials ✓). Datum = footprint centre at ground, front
++Z. Sources in `docs/references/forma/src/landmarks/road/*.forma`, four-view renders in
+`docs/references/forma/renders/landmarks/road/*-quad.png`.
+
+`PROP_TABLE` in `src/world/landmarks/RoadMarkers.ts`: **17 rows — 7 `low`, 10 `full`, 0 `minimal`**
+(the tier policy forbids `minimal` for this family and the census below proves it in the running
+page). In-world cost at `tier=full`: 17 objects, 10 400 tris, 82 draws.
+
+The timber footbridge row is **deliberately not placed** — see §5.
+
+## 2. Placement rules, and where each number comes from
+
+Every rule is evaluated at **15 sample points on the model's true `.glb` footprint box**
+(`POSITION` min/max, i.e. the corners and edges a player can actually see, never an assumed
+radius), against **the game's own bundled functions** (`Terrain.ts` `groundHeight`/`riverHalf`/
+`riverDist`, `River.ts` `waterY`, `layout.ts` `ROADS`/`RIVER_PATH`/`LANDMARKS`/`ABBEY`):
+
+1. **Road clearance** ≥ `width/2 + 3.25 m` from every `ROADS` polyline — 3 m beyond the
+   carriageway plus a 0.25 m corner margin. Worst in the table: **exactly at the applied bar**
+   (`CLR +0 m`), i.e. **+0.25 m** clear of the 3 m rule at every corner.
+2. **Dry** ≥ `riverHalf(z) + 1.2 m` from `RIVER_PATH`. Worst: **+10.38 m**.
+3. **Relief** on the **live `ctx.y`** surface ≤ 0.14 m (signposts) / 0.20 m (walls, fences) /
+   0.34 m (dens). Worst: **0.121 m**. Plus a second half of the rule: `|ctx.y − groundHeight|`
+   ≤ 0.35 m at every sample — *a road prop stands on ground, not on somebody's deck*. Worst
+   structure lift: **0.005 m**.
+4. **No clash** ≥ measured circumscribed radius + 0.7 m from every foreign standing prop —
+   **67 props**: AbbeyYard 9, MineProps 12, Vineyards 10, RoadMarkers 17, 19 shipped `FormaProps`
+   rows, 5 procedural anchors (both footbridges, abbey gate, spawn, waygate). Their coordinates
+   are resolved through **each module's own consts**, so `M.x - 5.5` and `F.x + 6.0` mean what the
+   game means. Worst: **+0.73 m**.
+5. **No self-overlap** — exact signed gap between oriented footprint rectangles ≥ 0. Worst:
+   **+0.09 m**.
+
+`npx tsc --noEmit` exit 0 · `npm run build` exit 0.
+
+## 3. Two rules I had to invent because the first version of the rule was wrong
+
+**Relief is measured on `ctx.y`, not on the heightfield.** `ctx.y` is the live surface and it
+also carries structures. The offline heightfield agreed with it to ≤ 0.01 m on 15 of 17 rows and
+was **60× wrong on the 16th**: row 4, `signpost_single`, read 0.02 m offline and **1.274 m live**,
+because its SW corner straddled the footbridge deck edge at x≈20.5 (live 1.45 on the deck vs 0.19
+on the ground). Grounding at the base point is exact (placed `y` − `ctx.y` = **0.000 m**), so this
+was not a float at the centre — it is a board standing across a surface that changes underneath
+it. Row 4 moved 0.79 m south; live relief there is 0.02 m with structure lift 0.000 m.
+
+**Row-row clearance is a rectangle gap, not a radius.** My previous commit described rows 6/7 as a
+"butt joint at 0.06 m apart" and rows 9/12 as a "T-joint at 0.20 m". Those numbers were measured
+**along the run's centreline**. Box-to-box, using the exact signed gap between two oriented
+rectangles (SAT for the overlap case, vertex-to-edge minimum distance for the disjoint case), they
+were interpenetrations of **−0.05 m** and **−0.77 m**. A circumscribed radius cannot express
+either: a 4.14 × 0.92 m wall has a 2.12 m circumscribed radius, which flags collinear
+butt-jointed segments as "overlapping by 0.45 m" while missing a real 0.77 m crossing. Both
+segments were slid along their own bearing (0.15 m, 0.89 m) until every gap in the table is
+positive, so the table now needs **no approved-exception list at all**.
+
+Rows moved in this pass, with the reason:
+
+| row | model | from | to | move | why |
+|---|---|---|---|---|---|
+| 4 | `signpost_single` | 21.55, −3.60 | 21.80, −4.35 | 0.79 m | live relief 1.274 m (bridge-deck edge) |
+| 7 | `stone_boundary_wall` | −72.90, 33.70 | −73.05, 33.70 | 0.15 m | −0.05 m overlap with row 6 |
+| 12 | `field_fence` | −58.00, 46.20 | −57.60, 47.00 | 0.89 m | −0.77 m overlap with row 9 |
+| 15 | `field_fence` | 102.23, 50.35 | 102.23, 46.85 | 3.50 m | `Vineyards:defias_raid_camp` merged onto the site (−2.67 m) |
+
+Row 15 is the one that hurts in the good way: it was **valid** when written and was invalidated by
+another family landing afterwards. That is why rule 4 now loads every sibling family instead of the
+shipped props only. A landmark row is not done at merge time, only at re-audit time against
+whatever the lane has become.
+
+## 4. The validator (and the three false passes it caught in itself)
+
+`live_audit.mjs` (probe, output `audit.json`) prints per-family **parsed/loaded counts against the
+number of rows written in each source and aborts on a shortfall**. That single assertion caught
+three of my own false passes while it was being written:
+
+* the 16 shipped `FormaProps` rows silently missing twice — first from a typo'd character class
+  (`[^]+?`), then because `const F = LANDMARKS.farmPlots;   // west farmstead cluster` did not
+  match a "must reach end-of-line" const pattern. Both made every occupancy margin read as a
+  meaningless `+55 m (spawn)`.
+* 6 of MineProps' 12 rows dropped by a row regex that required `y:` and `minTier:` to be adjacent
+  (they carry `yOff: -0.30` between them).
+
+It also initially mis-reported its own bar (double-counting the 0.25 m corner margin) and used
+circumscribed radii for sibling clearance. Tags in the source file are now **generated from this
+audit** (`retag2.mjs`), so a tag cannot disagree with the measurement it quotes — two tag numbers
+in the previous commit were wrong precisely because they were typed by hand.
+
+## 5. The timber footbridge: measured SKIP, rebuilt on the current tree
+
+The only crossing near the vineyard road is where that road's own spline starts **in** the channel
+((50,44) is a vertex of both `ROADS.vineyard` and `RIVER_PATH`). At the nearest centreline station
+(49.9, 44.2), from the game's own modules:
+
+```
+riverHalf(z)                                  5.66 m  -> 11.3 m of open water
+waterY / rendered ribbon                     -3.72 / -3.62
+riverbed at the centreline                   -4.54
+ground at +-4.5 m along the span axis        -4.61 / -4.46
+=> bank minus ribbon                         -0.99 m   (a crossing needs >= -0.15)
+```
+
+Clearing the ribbon by 0.20 m at the model's own lowest deck point forces the crown to −2.27,
+which puts the **deck ends 1.19 m above dry ground** and leaves **0.46 m of air under the abutment
+feet** — a floater on both banks, with its ends in open water, because 11.3 m of channel is wider
+than the model's 7.5 m span. Best margin anywhere on the whole river: **+0.05 m** at (19.1, 87.8),
+3.6 m from the shipped footbridge at (16, 86). Refused; the row stays commented out with these
+numbers in the header.
+
+## 6. Evidence (all of it produced in Daytona, one sandbox per run, deleted in `finally`)
+
+### 6a. Before/after A/B at a posed hour — `l3-road-visual-3`, tree `d946cc8`, `ok: true`
+
+Hour posed to **13** (`gm.setTimeOfDay(13)`; this tree has no `hour` URL reader, so the page-reported
+hour is recorded in telemetry as `posed_hour: 13`) and **both halves of every pair shot at that same
+hour**, with the landmark packs off via `?noland=1`. No absolute "grey/greener" claim is made
+anywhere: only the A/B deltas below.
+
+| pair | RMSE | mean (noland → landmarks) | std (noland → landmarks) |
+|---|---|---|---|
+| `road_crossroads_signpost` | **0.016033** | 0.32691 → 0.32680 | 0.14066 → 0.14073 |
+| `road_farm_west` | **0.040749** | 0.30265 → 0.30235 | 0.11731 → 0.11809 |
+
+All six PNGs are 1280×720 (`road_*_{landmarks,noland}.png`, plus `road_context.png` and
+`road_abbey_gate_tier_low.png`).
+
+### 6b. Grounding + tier census (same run)
+
+17/17 rows placed and matched **by world position** (not by traversal order); worst
+`|placed y − ctx.y|` = **0.000 m**; worst live footprint relief **0.121 m**; floaters over 2 cm:
+**none**; invisible at `tier=full`: **none**; `audit_error: null`.
+
+Tier census: 17 rows = 7 `low` + 10 `full`, `any_minimal_rows: false`; at `tier=full`
+17 expected / 17 placed; at `tier=low` 7 expected / 7 placed / 7 visible; `tier_locked: "low"`.
+`?noland=1` removed the whole pack (`road_pack_here: 0 objects`), confirming the A/B seam.
+
+### 6c. Frame cost — the honest form of this claim
+
+| | fps at the abbey-gate pose, 15 s, `tier=low`, hour 13 |
+|---|---|
+| road packs **ON** | 1.9 fps (36 counted frames) |
+| road packs **OFF** (`?noland=1`, identical pose/tier/hour) | 2.0 fps |
+| **cost of this family** | **−3.4 % (i.e. nothing measurable; within frame-count noise)** |
+
+The absolute 10 fps gate is **not measurable in this host**: the SwiftShader baseline with *zero
+landmark packs* is 2.0 fps at that pose. The scenario now reports the baseline next to the number
+and passes only if the gate is met outright or the family costs ≤ 10 % of a baseline that is itself
+below the bar. That claim is the delta, not the raw figure.
+
+### 6d. Gameplay take — `l3-road-video-3`, tree `2b3d3f1`, `ok: true`
+
+`road_gameplay_take.mp4`: h264, 1280×720, 25 fps, **43.08 s**, **1 084 229 bytes** (budget 15 MB).
+Take 1 is a continuous, un-cut `w` walk of the spawn sightline (15.6 m from (−12,52) toward the
+abbey gate) past the 4-way fingerpost, then one disclosed teleport to the west farm plots and a
+pan across the stone boundary line and the field fences. Two still frames extracted alongside.
+This run also needed a fix I own: Playwright's context recorder refuses to start without **its own
+bundled ffmpeg**, which killed two earlier attempts; the scenario now probes for it, reads the
+demanded path out of the error, and installs a two-line wrapper execing the sandbox's system
+ffmpeg (recorded as `playwright_recorder_ffmpeg: {shimmed: true, …}`).
+
+### 6e. The repo's real smoke (`tools/gameplay_smoke.cjs`) — run in Daytona, not moved out
+
+Four attempts, every one kept. Nothing was dropped from the harness; the only boot params added
+are the lane's own seams (`tier=low`, `hour=13`, `scale=0.5`, `--fps-admissible`) and all of them
+are recorded in telemetry (`smoke_boot_params`).
+
+| attempt | sandbox | config | result |
+|---|---|---|---|
+| 3 | `l3-road-smoke-3` | scale 0.5 + `--fps-admissible` | exit 1 · **86 pass / 2 fail / 0 UNMEASURABLE** / 88 admissible · 0 console errors |
+| 4 | `l3-road-smoke-4` | same | exit 1 · 84 / 4 / 0 · 0 console errors |
+| 5 | `l3-road-smoke-5` | intended full-res (see below) | exit 1 · 86 / 2 / 0 · 0 console errors |
+| 6 | `l3-road-smoke-6` | same as 3 | **exit 0 · 88 / 0 / 0 UNMEASURABLE / 88 admissible · 0 console errors** |
+
+**The red rows are not this family's and they are flaky, not deterministic.** Every failure across
+all four attempts is in the `auto_attack` pair (`the auto-attack toggle flips OFF and back ON while
+the GCD is running (GAME-KEY1)` and `auto-attack ships ON so a stray keypress cannot stop a fight`),
+owned by `src/combat/Combat.ts` / the input path. The signature moves run to run while the config
+does not:
+
+* attempt 3: `{pre: true, afterFirstPress: true, afterSecondPress: false, gcdAtFirstPress: 1.13, gcdAtSecondPress: 1.13}` — the **first** Digit6 press lost.
+* attempt 6 (clean): both presses landed, 88/88.
+* attempt 5: `{pre: true, afterFirstPress: false, afterSecondPress: false, gcdAtFirstPress: 1.10}` — the **second** press lost.
+* The mine family's own archived run (`…/mine/smoke/artifacts/gameplay_smoke.json`, a tree containing none of my rows) fails **the same two rows** (84 / 3 / 1).
+
+So the shape of the bug is: **exactly one Digit6 press per fight is swallowed while a GCD is
+running**, and the second row then fails as a consequence, because the toggle test ends with
+`autoAttack: false` and nothing resets the preference at the next engagement (`{auto: false, gcd:
+1.03, swingIn: 2}` — note `swingIn: 2.0`, which also exceeds the 1.5 s ceiling its passing
+neighbour asserts). `Combat.ts:553` already exempts `auto_attack` from the GCD gate for exactly
+this B14 failure mode, so the remaining swallow is elsewhere in the press path. Reported to the
+coordinator; fixing it is outside my owned paths.
+
+## 7. Perf-lane discipline (Director handoff) — answer for this family
+
+All five models are `--strict` watertight **single-winding closed shells** with **no inner skins**:
+there is no back-side panelling behind a solid face, and no prop in this family has glass or a lamp
+pane to double-wind. Nothing to re-cut. Family marginal cost at the scored sightline is §6c: not
+measurably different from the zero-pack baseline.
+
+## 8. Provenance chain (what the served page actually ran)
+
+`.git` is stripped from the uploaded tarball, so `window.__northshire.build` reads `unknown` —
+identity is therefore carried by the artifact hashes, which the scenario reports:
+
+* **visual run, the page under test**: served bundle `index-BctDgZQR.js`, sha256 `7bd60e881c7c2e7d…`,
+  `served_matches_sandbox_dist: VERIFIED` (served bytes == the sandbox's own `dist/`).
+* family source `RoadMarkers.ts` sha256 `8740c85f2dfc8022…`; asset hashes
+  `signpost_4way 4f5d9c46ded72f08`, `signpost_single 3a45b8e2a0940c8a`,
+  `stone_boundary_wall 4cc25c5551848f4a`, `field_fence 329a88d07cbd3616`,
+  `wolf_den_rocks bdafa26935b7…` — identical in every run.
+* Runs sit on trees `d946cc8` (visual + smoke 3/4), `2b3d3f1` (video), `19d7691`/`55f0e93`
+  (smoke 5/6). `git diff d946cc8..HEAD -- src/ public/` is **empty**: every commit after `d946cc8`
+  touches only `tools/daytona/scenarios/*.cjs`, so the page, the table and the assets are
+  byte-identical across all of them.
+
+## 9. Errors I own from this pass
+
+* I wrote "row 8 sat 2 cm inside the +3 m rule" as **20 cm** — an arithmetic slip in the prose, not
+  a measurement error. Owned and corrected.
+* I shipped two tag numbers ("0.06 m butt joint", "0.20 m T-joint") that were measured along a
+  centreline and were wrong box-to-box (−0.05 m, −0.77 m). Corrected, the metric replaced, and the
+  tags made machine-generated so the file cannot drift from its own measurements again.
+* My first Daytona scenario pair died on first-run bugs (a page-scope `ReferenceError` swallowed
+  into `{error}`, and a `MODULE_NOT_FOUND` because `tools/gameplay_smoke.cjs` hard-requires
+  `/usr/local/lib/node_modules/playwright-core`, which a Daytona sandbox does not have). Both are
+  fixed and the failure modes are reported in telemetry rather than being allowed to read as quiet
+  zeros.
+* **Still open, in a file I don't own:** `tools/daytona/run_playtest.py` accepts `--scenario-env`
+  (line 577) and **never uses it** — attempts 5 and 6 were launched to select full resolution and
+  the telemetry proves the env never arrived (`env_as_seen: {ROAD_SMOKE_SCALE: "<unset>"}`). My
+  scale knob therefore drives direct invocations (and my local dry runs) but cannot yet be driven
+  through the pipeline; that is one line in a file outside this lane.

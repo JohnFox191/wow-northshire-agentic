@@ -1,8 +1,23 @@
 {
  "url": "http://127.0.0.1:4179/",
- "servedJs": "assets/index-BW-Rj6xp.js",
- "pageBuild": "13e6586",
+ "servedJs": "assets/index-OrVwqo-u.js",
+ "pageBuild": "3ea2b7a",
  "views": [
+  {
+   "label": "00_valley_boot_pose",
+   "hour": 5.28,
+   "player": {
+    "x": -12,
+    "y": -0.33,
+    "z": 52
+   },
+   "camera": {
+    "x": -13.6,
+    "y": 3.8,
+    "z": 59.6
+   },
+   "fps": 1
+  },
   {
    "label": "01_valley_midday_abbey",
    "hour": 12,
@@ -16,7 +31,7 @@
     "y": 3.8,
     "z": 59.7
    },
-   "fps": 12
+   "fps": 4
   },
   {
    "label": "02_farm_path_midday",
@@ -31,7 +46,7 @@
     "y": 3.9,
     "z": 31.8
    },
-   "fps": 21
+   "fps": 11
   },
   {
    "label": "03_east_road_midday",
@@ -42,11 +57,11 @@
     "z": 2
    },
    "camera": {
-    "x": 16.2,
-    "y": 4.3,
-    "z": 3.3
+    "x": 21.9,
+    "y": 2,
+    "z": 2.4
    },
-   "fps": 15
+   "fps": 10
   },
   {
    "label": "04_mine_road_midday",
@@ -61,7 +76,202 @@
     "y": 3.8,
     "z": -42.2
    },
-   "fps": 17
+   "fps": 7
+  },
+  {
+   "label": "05_camp_dusk",
+   "hour": 19.6,
+   "player": {
+    "x": 9.5,
+    "y": -0.37,
+    "z": -79
+   },
+   "camera": {
+    "x": 9.5,
+    "y": 3.5,
+    "z": -71.8
+   },
+   "fps": 5
+  },
+  {
+   "label": "06_campB_dusk",
+   "hour": 19.6,
+   "player": {
+    "x": 30,
+    "y": -4.23,
+    "z": -71
+   },
+   "camera": {
+    "x": 30,
+    "y": -0.4,
+    "z": -63.8
+   },
+   "fps": 7
+  },
+  {
+   "label": "10_water_close",
+   "hour": 12,
+   "player": {
+    "x": 38.5,
+    "y": -4.3,
+    "z": 18
+   },
+   "camera": {
+    "x": 35.8,
+    "y": -0.7,
+    "z": 17.4
+   },
+   "fps": 6
+  },
+  {
+   "label": "11_water_mid_bridge",
+   "hour": 12,
+   "player": {
+    "x": 36,
+    "y": -0.18,
+    "z": -9
+   },
+   "camera": {
+    "x": 32.6,
+    "y": 4.1,
+    "z": -14.5
+   },
+   "fps": 9
+  },
+  {
+   "label": "12_falls_close",
+   "hour": 12,
+   "player": {
+    "x": 31,
+    "y": 11.9,
+    "z": -113
+   },
+   "camera": {
+    "x": 31,
+    "y": 15.6,
+    "z": -106.6
+   },
+   "fps": 10
+  },
+  {
+   "label": "13_falls_wide",
+   "hour": 12,
+   "player": {
+    "x": 24,
+    "y": 5.55,
+    "z": -104
+   },
+   "camera": {
+    "x": 21.4,
+    "y": 9.7,
+    "z": -96.8
+   },
+   "fps": 7
+  },
+  {
+   "label": "20_ridge_east_vineyard",
+   "hour": 12,
+   "player": {
+    "x": 78,
+    "y": -0.02,
+    "z": 56
+   },
+   "camera": {
+    "x": 71.2,
+    "y": 4.2,
+    "z": 59.4
+   },
+   "fps": 8
+  },
+  {
+   "label": "21_ridge_east_road",
+   "hour": 12,
+   "player": {
+    "x": 96,
+    "y": -0.06,
+    "z": 56
+   },
+   "camera": {
+    "x": 88.6,
+    "y": 4.2,
+    "z": 58
+   },
+   "fps": 4
+  },
+  {
+   "label": "22_ridge_south",
+   "hour": 12,
+   "player": {
+    "x": 16,
+    "y": 0.2,
+    "z": 88
+   },
+   "camera": {
+    "x": 10.1,
+    "y": 4.5,
+    "z": 83.3
+   },
+   "fps": 4
+  },
+  {
+   "label": "23_ridge_north_mine",
+   "hour": 12,
+   "player": {
+    "x": 2,
+    "y": -0.36,
+    "z": -60
+   },
+   "camera": {
+    "x": 0.5,
+    "y": 3.8,
+    "z": -52.4
+   },
+   "fps": 6
+  },
+  {
+   "label": "24_ridge_west",
+   "hour": 12,
+   "player": {
+    "x": -72,
+    "y": -0.38,
+    "z": 42
+   },
+   "camera": {
+    "x": -64.5,
+    "y": 3.9,
+    "z": 43.3
+   },
+   "fps": 5
+  },
+  {
+   "label": "30_crop_vineyard_row",
+   "hour": 12,
+   "player": {
+    "x": 70,
+    "y": -0.02,
+    "z": 50
+   },
+   "camera": {
+    "x": 66.7,
+    "y": 2.1,
+    "z": 49.2
+   },
+   "fps": 7
+  },
+  {
+   "label": "31_crop_bush_east_road",
+   "hour": 12,
+   "player": {
+    "x": 22.5,
+    "y": 0.23,
+    "z": 13.5
+   },
+   "camera": {
+    "x": 21.8,
+    "y": 1.7,
+    "z": 14.1
+   },
+   "fps": 9
   }
  ],
  "errors": []

@@ -36,6 +36,11 @@ const VIEWS = [
   ['22_ridge_south', 16, 88, 60, 122, 0.30, 8.0, 12.0],
   ['23_ridge_north_mine', 2, -60, 10, -100, 0.28, 8.0, 12.0],
   ['24_ridge_west', -72, 42, -140, 30, 0.30, 8.0, 12.0],
+  // Grounding-audit crop zooms (round 3, sub-task D). 30 looks down a vineyard row at eye
+  // height — the vine cards stood a full metre off the soil before the fix. 31 stands beside a
+  // dressing bush (26.2,10.2 — the worst measured bush floater, gap 1.80 m) on the east road.
+  ['30_crop_vineyard_row', 70, 50, 86, 54, 0.08, 3.4, 12.0],
+  ['31_crop_bush_east_road', 22.5, 13.5, 26.2, 10.2, 0.16, 2.6, 12.0],
 ];
 
 const SETTLE_MS = 3800;
@@ -64,6 +69,10 @@ const SETTLE_MS = 3800;
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader',
       '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
   });
+  // OPS (round 3 host hygiene): never leak a browser - if anything below throws, the chromium
+  // process tree still goes down with this process instead of haunting the host.
+  const __killBrowser = () => { try { browser.process()?.kill('SIGKILL'); } catch { /* already gone */ } };
+  process.on('exit', __killBrowser); process.on('SIGINT', __killBrowser); process.on('SIGTERM', __killBrowser);
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });

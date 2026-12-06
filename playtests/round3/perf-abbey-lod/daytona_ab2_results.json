@@ -1,0 +1,499 @@
+{
+  "results": [
+    {
+      "condition": "low:0.65",
+      "view": "abbey",
+      "A": {
+        "n": 2,
+        "fps": [
+          4.1,
+          4.1
+        ],
+        "fpsMean": 4.1,
+        "fpsMin": 4.1,
+        "fpsMax": 4.1,
+        "spreadPct": 0,
+        "p95Mean": 300,
+        "pctOverMean": 40.6,
+        "calls": [
+          458,
+          458
+        ],
+        "tris_k": [
+          144,
+          144
+        ],
+        "scale": "0.65/0.65"
+      },
+      "B": {
+        "n": 2,
+        "fps": [
+          4.7,
+          4.6
+        ],
+        "fpsMean": 4.7,
+        "fpsMin": 4.6,
+        "fpsMax": 4.7,
+        "spreadPct": 2.2,
+        "p95Mean": 283.4,
+        "pctOverMean": 15.1,
+        "calls": [
+          524,
+          524
+        ],
+        "tris_k": [
+          109,
+          109
+        ],
+        "scale": "0.65/0.65"
+      },
+      "armsOverlap": false,
+      "fpsDeltaPct": 14.6,
+      "verdict": "B faster, arms separated",
+      "A_dir": "/app/dist_base",
+      "B_dir": "/app/dist_new",
+      "sec": 8,
+      "ts": "2026-12-05T23:44:21.455Z"
+    },
+    {
+      "condition": "low:0.65",
+      "view": "approach",
+      "A": {
+        "n": 2,
+        "fps": [
+          4,
+          3.9
+        ],
+        "fpsMean": 4,
+        "fpsMin": 3.9,
+        "fpsMax": 4,
+        "spreadPct": 2.5,
+        "p95Mean": 300,
+        "pctOverMean": 57.4,
+        "calls": [
+          461,
+          461
+        ],
+        "tris_k": [
+          144,
+          144
+        ],
+        "scale": "0.65/0.65"
+      },
+      "B": {
+        "n": 2,
+        "fps": [
+          4.7,
+          4.7
+        ],
+        "fpsMean": 4.7,
+        "fpsMin": 4.7,
+        "fpsMax": 4.7,
+        "spreadPct": 0,
+        "p95Mean": 283.3,
+        "pctOverMean": 12.4,
+        "calls": [
+          534,
+          534
+        ],
+        "tris_k": [
+          111,
+          111
+        ],
+        "scale": "0.65/0.65"
+      },
+      "armsOverlap": false,
+      "fpsDeltaPct": 17.5,
+      "verdict": "B faster, arms separated",
+      "A_dir": "/app/dist_base",
+      "B_dir": "/app/dist_new",
+      "sec": 8,
+      "ts": "2026-12-05T23:45:25.162Z"
+    },
+    {
+      "condition": "low:0.65",
+      "view": "canopy",
+      "A": {
+        "n": 2,
+        "fps": [
+          4.7,
+          4.7
+        ],
+        "fpsMean": 4.7,
+        "fpsMin": 4.7,
+        "fpsMax": 4.7,
+        "spreadPct": 0,
+        "p95Mean": 283.4,
+        "pctOverMean": 14.9,
+        "calls": [
+          89,
+          89
+        ],
+        "tris_k": [
+          92,
+          92
+        ],
+        "scale": "0.65/0.65"
+      },
+      "B": {
+        "n": 2,
+        "fps": [
+          4.1,
+          4.2
+        ],
+        "fpsMean": 4.2,
+        "fpsMin": 4.1,
+        "fpsMax": 4.2,
+        "spreadPct": 2.4,
+        "p95Mean": 283.4,
+        "pctOverMean": 39.1,
+        "calls": [
+          522,
+          522
+        ],
+        "tris_k": [
+          109,
+          109
+        ],
+        "scale": "0.65/0.65"
+      },
+      "armsOverlap": false,
+      "fpsDeltaPct": -10.6,
+      "verdict": "B SLOWER, arms separated",
+      "A_dir": "/app/dist_base",
+      "B_dir": "/app/dist_new",
+      "sec": 8,
+      "ts": "2026-12-05T23:46:30.569Z"
+    },
+    {
+      "condition": "full:1.0",
+      "view": "abbey",
+      "A": {
+        "n": 2,
+        "fps": [
+          2.1,
+          2.1
+        ],
+        "fpsMean": 2.1,
+        "fpsMin": 2.1,
+        "fpsMax": 2.1,
+        "spreadPct": 0,
+        "p95Mean": 508.4,
+        "pctOverMean": 100,
+        "calls": [
+          472,
+          472
+        ],
+        "tris_k": [
+          166,
+          166
+        ],
+        "scale": "1/1"
+      },
+      "B": {
+        "n": 2,
+        "fps": [
+          2.5,
+          2.6
+        ],
+        "fpsMean": 2.6,
+        "fpsMin": 2.5,
+        "fpsMax": 2.6,
+        "spreadPct": 3.9,
+        "p95Mean": 408.4,
+        "pctOverMean": 100,
+        "calls": [
+          543,
+          543
+        ],
+        "tris_k": [
+          113,
+          113
+        ],
+        "scale": "1/1"
+      },
+      "armsOverlap": false,
+      "fpsDeltaPct": 23.8,
+      "verdict": "B faster, arms separated",
+      "A_dir": "/app/dist_base",
+      "B_dir": "/app/dist_new",
+      "sec": 8,
+      "ts": "2026-12-05T23:47:37.872Z"
+    },
+    {
+      "condition": "full:1.0",
+      "view": "approach",
+      "A": {
+        "n": 2,
+        "fps": [
+          2,
+          2
+        ],
+        "fpsMean": 2,
+        "fpsMin": 2,
+        "fpsMax": 2,
+        "spreadPct": 0,
+        "p95Mean": 533.3,
+        "pctOverMean": 100,
+        "calls": [
+          475,
+          475
+        ],
+        "tris_k": [
+          166,
+          166
+        ],
+        "scale": "1/1"
+      },
+      "B": {
+        "n": 2,
+        "fps": [
+          2.9,
+          2.7
+        ],
+        "fpsMean": 2.8,
+        "fpsMin": 2.7,
+        "fpsMax": 2.9,
+        "spreadPct": 7.1,
+        "p95Mean": 391.7,
+        "pctOverMean": 100,
+        "calls": [
+          555,
+          555
+        ],
+        "tris_k": [
+          116,
+          116
+        ],
+        "scale": "1/1"
+      },
+      "armsOverlap": false,
+      "fpsDeltaPct": 40,
+      "verdict": "B faster, arms separated",
+      "A_dir": "/app/dist_base",
+      "B_dir": "/app/dist_new",
+      "sec": 8,
+      "ts": "2026-12-05T23:48:44.165Z"
+    },
+    {
+      "condition": "full:1.0",
+      "view": "canopy",
+      "A": {
+        "n": 2,
+        "fps": [
+          2,
+          2.1
+        ],
+        "fpsMean": 2.1,
+        "fpsMin": 2,
+        "fpsMax": 2.1,
+        "spreadPct": 4.9,
+        "p95Mean": 500,
+        "pctOverMean": 100,
+        "calls": [
+          93,
+          93
+        ],
+        "tris_k": [
+          113,
+          113
+        ],
+        "scale": "1/1"
+      },
+      "B": {
+        "n": 2,
+        "fps": [
+          2.2,
+          2.2
+        ],
+        "fpsMean": 2.2,
+        "fpsMin": 2.2,
+        "fpsMax": 2.2,
+        "spreadPct": 0,
+        "p95Mean": 491.6,
+        "pctOverMean": 100,
+        "calls": [
+          541,
+          541
+        ],
+        "tris_k": [
+          113,
+          113
+        ],
+        "scale": "1/1"
+      },
+      "armsOverlap": false,
+      "fpsDeltaPct": 4.8,
+      "verdict": "B faster, arms separated",
+      "A_dir": "/app/dist_base",
+      "B_dir": "/app/dist_new",
+      "sec": 8,
+      "ts": "2026-12-05T23:49:51.367Z"
+    },
+    {
+      "condition": "adaptive:*",
+      "view": "abbey",
+      "A": {
+        "n": 2,
+        "fps": [
+          5.9,
+          5.7
+        ],
+        "fpsMean": 5.8,
+        "fpsMin": 5.7,
+        "fpsMax": 5.9,
+        "spreadPct": 3.4,
+        "p95Mean": 200.1,
+        "pctOverMean": 0,
+        "calls": [
+          417,
+          422
+        ],
+        "tris_k": [
+          126,
+          127
+        ],
+        "scale": "0.4/0.4"
+      },
+      "B": {
+        "n": 2,
+        "fps": [
+          6.7,
+          6.6
+        ],
+        "fpsMean": 6.7,
+        "fpsMin": 6.6,
+        "fpsMax": 6.7,
+        "spreadPct": 1.5,
+        "p95Mean": 200,
+        "pctOverMean": 0,
+        "calls": [
+          463,
+          473
+        ],
+        "tris_k": [
+          93,
+          94
+        ],
+        "scale": "0.4/0.4"
+      },
+      "armsOverlap": false,
+      "fpsDeltaPct": 15.5,
+      "verdict": "B faster, arms separated",
+      "A_dir": "/app/dist_base",
+      "B_dir": "/app/dist_new",
+      "sec": 8,
+      "ts": "2026-12-05T23:50:56.381Z"
+    },
+    {
+      "condition": "adaptive:*",
+      "view": "approach",
+      "A": {
+        "n": 2,
+        "fps": [
+          7.4,
+          8.6
+        ],
+        "fpsMean": 8,
+        "fpsMin": 7.4,
+        "fpsMax": 8.6,
+        "spreadPct": 15,
+        "p95Mean": 183.3,
+        "pctOverMean": 0.9,
+        "calls": [
+          368,
+          368
+        ],
+        "tris_k": [
+          121,
+          121
+        ],
+        "scale": "0.4/0.4"
+      },
+      "B": {
+        "n": 2,
+        "fps": [
+          9.7,
+          9.2
+        ],
+        "fpsMean": 9.5,
+        "fpsMin": 9.2,
+        "fpsMax": 9.7,
+        "spreadPct": 5.3,
+        "p95Mean": 158.3,
+        "pctOverMean": 0,
+        "calls": [
+          427,
+          427
+        ],
+        "tris_k": [
+          90,
+          90
+        ],
+        "scale": "0.4/0.4"
+      },
+      "armsOverlap": false,
+      "fpsDeltaPct": 18.8,
+      "verdict": "B faster, arms separated",
+      "A_dir": "/app/dist_base",
+      "B_dir": "/app/dist_new",
+      "sec": 8,
+      "ts": "2026-12-05T23:52:00.294Z"
+    },
+    {
+      "condition": "adaptive:*",
+      "view": "canopy",
+      "A": {
+        "n": 2,
+        "fps": [
+          9.1,
+          8.2
+        ],
+        "fpsMean": 8.6,
+        "fpsMin": 8.2,
+        "fpsMax": 9.1,
+        "spreadPct": 10.4,
+        "p95Mean": 175,
+        "pctOverMean": 0,
+        "calls": [
+          83,
+          83
+        ],
+        "tris_k": [
+          81,
+          81
+        ],
+        "scale": "0.4/0.4"
+      },
+      "B": {
+        "n": 2,
+        "fps": [
+          8.2,
+          7.6
+        ],
+        "fpsMean": 7.9,
+        "fpsMin": 7.6,
+        "fpsMax": 8.2,
+        "spreadPct": 7.6,
+        "p95Mean": 175,
+        "pctOverMean": 0,
+        "calls": [
+          478,
+          478
+        ],
+        "tris_k": [
+          95,
+          95
+        ],
+        "scale": "0.4/0.4"
+      },
+      "armsOverlap": true,
+      "fpsDeltaPct": -8.1,
+      "verdict": "NOT SEPARABLE from host drift at this n",
+      "A_dir": "/app/dist_base",
+      "B_dir": "/app/dist_new",
+      "sec": 8,
+      "ts": "2026-12-05T23:53:04.502Z"
+    }
+  ]
+}

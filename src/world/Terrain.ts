@@ -291,7 +291,7 @@ export function bakeGroundMap(hf: HeightField): readonly [THREE.CanvasTexture, T
       // reaches (Echo Ridge from the mine road) went near-black blue-grey and read as a
       // floating dark mass. Steep ground now goes to dry bracken/ochre-rock instead: the slope
       // still reads as slope, but it stays in the sunlit value range.
-      if (slope > 0.5) col = mixHex(col, mixHex(PAL.oliveDeep, 0x9a8b62, 0.55), Math.min(0.38, (slope - 0.5) * 0.72));
+      if (slope > 0.62) col = mixHex(col, mixHex(PAL.oliveDeep, 0x9a8b62, 0.55), Math.min(0.24, (slope - 0.62) * 0.62));
       let paved = 0;
 
       // --- rim: forest floor then bare rock on the steep walls
@@ -349,23 +349,23 @@ export function bakeGroundMap(hf: HeightField): readonly [THREE.CanvasTexture, T
           ? mixHex(PAL.cobble, PAL.stoneLight, n * 0.45)
           : mixHex(mixHex(PAL.dirt, PAL.soil, n * 0.34), 0xc0a163, (1 - n) * 0.5);
         col = mixHex(col, rc, m);
-        // The paving DETAIL layer is a stone lattice. Feeding a dirt road's full mask into it
-        // is what made every dirt track in the valley look like grey cobble (visible down the
-        // mine road). Dirt keeps a grit hint only: mask stays under the shader's 0.5 branch.
-        paved = Math.max(paved, m * (road.cobble ? 1 : 0.22));
+        // W1: only STONE surfaces write the paving mask. The paving detail is a mortar lattice,
+        // and any nonzero dirt-road weight painted it onto every track in the valley - the mine
+        // road read as grey cobble at every playtest distance. A dirt road is now pure baked
+        // earth with the grass grain's brightness mottling over it.
       }
       // --- farm plots (tilled rows)
       if (Math.abs(x - LANDMARKS.farmPlots.x) < 21 && z > 29 && z < 59) {
         const rows = Math.sin((z - 29) * 2.0) * 0.5 + 0.5;
         col = mixHex(col, mixHex(PAL.soil, PAL.mapBrown, rows), 0.74);
-        paved = Math.max(paved, 0.3);   // W1: tilled earth, not a stone floor
+        // (W1: no paving mask - tilled earth, see the roads comment)
       }
       // --- vineyard rows
       const dvx = x - LANDMARKS.vineyard.x, dvz = z - LANDMARKS.vineyard.z;
       if (Math.abs(dvx) < 27 && Math.abs(dvz) < 23) {
         if (Math.sin((dvx * 0.94 + dvz * 0.34)) > 0.15) {
           col = mixHex(col, mixHex(PAL.soil, PAL.mapBrown, 0.25), 0.7);
-          paved = Math.max(paved, 0.34);   // W1: gravel between the rows, not paving
+          // (W1: no paving mask - gravel between vine rows is earth)
         }
       }
       // --- trampled earth
@@ -374,12 +374,25 @@ export function bakeGroundMap(hf: HeightField): readonly [THREE.CanvasTexture, T
         if (dd < s[2]) {
           const m = (1 - dd / s[2]) * s[3];
           col = mixHex(col, s[4], m);
-          paved = Math.max(paved, m * 0.3);   // W1: trampled earth stays earth
+          // (W1: no paving mask - trampled earth stays earth)
         }
       }
       d[i] = (col >> 16) & 255; d[i + 1] = (col >> 8) & 255; d[i + 2] = col & 255;
       d[i + 3] = Math.round(Math.min(1, paved) * 255);
     }
+  }
+  // ---- 1b. THE ALPHA CHANNEL WAS DOUBLY BOUND (W1, the actual root cause of "the valley reads
+  // overcast/flat"). The loop above parks the paving mask in alpha, but this same canvas is then
+  // drawImage'd over the grassBase fill — and source-over composites BY ALPHA. So every texel that
+  // was not paved (the entire valley floor, every road once the mask stopped being written) was
+  // transparent and silently fell back to the flat base fill: the baked meadow gradient, the slope
+  // bracken, the road earth and the tilled plots were all computed and then thrown away. The mask is
+  // lifted out into its own array first, then the colour canvas is made opaque as it always should
+  // have been.
+  const maskVals = new Uint8ClampedArray(MASK_N * MASK_N);
+  for (let i = 0; i < MASK_N * MASK_N; i++) {
+    maskVals[i] = d[i * 4 + 3]!;
+    d[i * 4 + 3] = 255;
   }
   mk.c.putImageData(img, 0, 0);
 
@@ -388,7 +401,7 @@ export function bakeGroundMap(hf: HeightField): readonly [THREE.CanvasTexture, T
   {
     const mi = mkMask.c.createImageData(MASK_N, MASK_N);
     for (let i = 0; i < MASK_N * MASK_N; i++) {
-      const p = d[i * 4 + 3]!;
+      const p = maskVals[i]!;
       mi.data[i * 4] = p; mi.data[i * 4 + 1] = p; mi.data[i * 4 + 2] = p; mi.data[i * 4 + 3] = 255;
     }
     mkMask.c.putImageData(mi, 0, 0);
@@ -479,39 +492,79 @@ export function buildTerrain(ground: THREE.CanvasTexture, paved: THREE.CanvasTex
  * multiplied by two tiling detail maps. Keeps MeshLambert's lighting + fog intact
  * and costs three texture fetches for the whole 400 × 400 m valley — one draw call.
  */
+/**
+ * Grain statistics for a detail map, measured from the map's own canvas: `gain` puts its mean
+ * luminance at 1.0 and `k` rescales its relative (mean-normalised) contrast to `targetDev`, so
+ * the shader modulates the baked map's BRIGHTNESS by a known, visible amount instead of
+ * multiplying in the detail's own hue and average darkness.
+ */
+function grainStats(t: THREE.Texture, targetDev: number): { gain: number; k: number } {
+  const img = t.image as HTMLCanvasElement | ImageBitmap | undefined;
+  // The shader samples these maps in LINEAR space (toTex tags them SRGBColorSpace, three
+  // decodes on fetch) and weighs the channels equally, so the statistics have to be measured in
+  // that same space with those same weights. Measuring in canvas units puts the mean about 1.6x
+  // too high and silently pins the whole grain at its floor - which is how a detail pass ends up
+  // a quarter darker than the build it replaced.
+  const eotf = (v: number) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+  try {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const k = c.getContext('2d', { willReadFrequently: true })!;
+    k.drawImage(img as CanvasImageSource, 0, 0, 64, 64);
+    const d = k.getImageData(0, 0, 64, 64).data;
+    let m = 0, m2 = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const l = (eotf(d[i] / 255) + eotf(d[i + 1] / 255) + eotf(d[i + 2] / 255)) / 3;
+      m += l; m2 += l * l; n++;
+    }
+    m /= n; m2 /= n;
+    const std = Math.sqrt(Math.max(0, m2 - m * m));
+    const rel = m > 0.005 ? std / m : 0;
+    return { gain: 1 / Math.max(0.02, m), k: rel > 1e-3 ? targetDev / rel : 1 };
+  } catch {
+    return { gain: 1, k: 1 };
+  }
+}
+
 function injectSplat(mat: THREE.MeshLambertMaterial, grassD: THREE.Texture, paveD: THREE.Texture, paved: THREE.Texture): void {
+  const gs = grainStats(grassD, 0.20);
+  const ps = grainStats(paveD, 0.16);
+  mat.userData.grain = gs;
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uGrassD = { value: grassD };
     sh.uniforms.uPaveD = { value: paveD };
     sh.uniforms.uPaveMask = { value: paved };
+    sh.uniforms.uGrassGain = { value: gs.gain };
+    sh.uniforms.uGrassK = { value: gs.k };
+    sh.uniforms.uPaveGain = { value: ps.gain };
+    sh.uniforms.uPaveK = { value: ps.k };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vTUv;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTUv = transformed.xz;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vTUv;\nuniform sampler2D uGrassD;\nuniform sampler2D uPaveD;\nuniform sampler2D uPaveMask;\n'
-        + '// W1: detail layers modulate value, never hue (a GLSL global, not a main() local)\n'
-        + 'vec3 dnrm(vec3 t) { return clamp(t / max(dot(t, vec3(0.333333)), 0.10), 0.0, 1.85); }')
+        + 'uniform float uGrassGain;\nuniform float uGrassK;\nuniform float uPaveGain;\nuniform float uPaveK;\n'
+        + '// W1: a detail layer contributes its BRIGHTNESS only. dot() takes its luminance, the\n'
+        + '// gain puts the map mean at 1, k sets how hard that grain bites. Hue stays the baked\n'
+        + '// map\'s business - multiplying raw detail RGB in is what greyed the whole valley.\n'
+        + 'float grain(vec3 d, float gain, float k) { return clamp(1.0 + (dot(d, vec3(0.333333)) * gain - 1.0) * k, 0.52, 1.55); }')
       .replace('#include <map_fragment>', `
         vec4 gnd = texture2D( map, vMapUv );
         float paved = texture2D( uPaveMask, vMapUv ).r;
-        // W1 (round 3, the real "overcast" mechanism): both detail layers were multiplied in
-        // at raw RGB, so the ground's colour was map × detail-hue. The grass detail averages
-        // about 0.5 luminance and leans green, which pulled every baked colour down and
-        // greyed it — a sunlit ochre dirt road came out the same value as a wet slate path.
-        // The detail now carries VALUE only (normalised by its own luminance), so the baked
-        // map owns the hue and the detail only owns the grain.
+        // W1 (round 3, the real "overcast" mechanism): both detail layers used to be multiplied
+        // in at raw RGB, so the ground was map × detail-hue × detail-darkness. The grass detail
+        // averages about 0.5 luminance, which dragged every baked colour down with it, and it
+        // leans green, which greyed warm earth — a sunlit ochre road came out the same value as
+        // a wet slate path. The grain is now a mean-1 brightness modulator.
         // branch, do not blend: on a software rasteriser a coherent branch saves a fetch
         vec3 paint;
         if (paved < 0.5) {
-          vec3 dg = dnrm(texture2D( uGrassD, vTUv * 0.42 ).rgb);
-          paint = gnd.rgb * mix( vec3(1.0), dg * 0.72, 0.78 ) * 0.82;
+          paint = gnd.rgb * grain( texture2D( uGrassD, vTUv * 0.42 ).rgb, uGrassGain, uGrassK ) * 0.70;
           if (paved > 0.06) {
-            vec3 dp = dnrm(texture2D( uPaveD, vTUv * 1.05 ).rgb);
-            paint *= mix( vec3(1.0), dp * 0.86, paved * 1.25 );
+            paint *= mix( vec3(1.0), vec3( grain( texture2D( uPaveD, vTUv * 1.05 ).rgb, uPaveGain, uPaveK ) ), paved * 1.25 );
           }
         } else {
-          vec3 dp = dnrm(texture2D( uPaveD, vTUv * 1.05 ).rgb);
-          paint = gnd.rgb * mix( vec3(1.0), dp * 0.80, 0.78 ) * 0.86;
+          paint = gnd.rgb * grain( texture2D( uPaveD, vTUv * 1.05 ).rgb, uPaveGain, uPaveK ) * 0.75;
         }
         diffuseColor.rgb = paint;
       `);

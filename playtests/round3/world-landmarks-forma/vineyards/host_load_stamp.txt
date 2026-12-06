@@ -1,0 +1,19 @@
+Host load at the moment each Daytona run was launched (cat /proc/loadavg on the B300 host;
+the 1-minute average is the one to read). Every browser in this lane's evidence runs inside a
+Daytona sandbox on a 4-vCPU remote — the host never rendered a frame for this lane, because it
+was carrying other lanes' builds and playtests throughout (and had thousands of stale chromium
+processes from earlier rounds; see docs/QA_ROUND3_FEEDBACK.md and the round-3 prelude).
+
+run 1  l3-vineyards-1  sha 4389a97  load 124.5 (1m at launch)  log closed 2026-12-05T23:55:38Z  superseded coordinates
+run 2  l3-vineyards-2  sha f2856af  load 110.0 (1m at launch)  launched 2026-12-06T00:02:47Z, killed at scenario 240.1 s, teardown 00:08:15Z, no artifacts
+run 3  l3-vineyards-3  sha 5bb4b0d  load  83.7 (1m at launch)  launched 2026-12-06T00:21:12Z  visual/geometry verdict
+run 4  l3-vineyards-4  sha 5bb4b0d  load  83.7 (1m at launch)  launched 2026-12-06T00:21:12Z  gameplay-smoke verdict
+
+run 5  l3-vineyards-5  sha 04b75e6  load  91.1 (1m at launch)  launched 2026-12-06T00:24:47Z  THE visual verdict (pass, 112.7 s)
+run 6  l3-vineyards-6  sha 04b75e6  load  91.1 (1m at launch)  launched 2026-12-06T00:24:47Z  smoke, plain url (dead --scenario-env)
+run 7  l3-vineyards-7  sha 04b75e6  load  91.1 (1m at launch)  launched 2026-12-06T00:24:47Z  smoke, plain url (dead --scenario-env)
+run 8  l3-vineyards-8  sha 5703db8  load  53.6 (1m at launch)  launched 2026-12-06T00:28:39Z  died at scenario 0.1 s (sibling require), no artifacts
+run 9  l3-vineyards-9  sha 48be2f3  load  67.1 (1m at launch)  launched 2026-12-06T00:29:54Z  THE noland=1 ablation (same 2 rows as run 4)
+
+(Run 1's launch time is the only one I did not stamp at the moment of launch — its log's last
+write is quoted instead, so nothing here is rounded into a guess.)

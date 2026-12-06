@@ -1,0 +1,40 @@
+[
+  {
+    "name": "qa3-finalcap-before-r1",
+    "src": "/tmp/opencode/finalcap/build_before",
+    "sha": "f181f65",
+    "script": "/tmp/opencode/finalcap/final_capture.cjs",
+    "out": "/tmp/opencode/finalcap/wave/before",
+    "budget": "45m",
+    "scenario_timeout": 1800,
+    "env": {
+      "FC_ARM": "before",
+      "FC_EXPECT_SHA": "f181f65",
+      "FC_FILMED_SHA": "f181f65",
+      "FC_TIP_AT_CAPTURE": "6c66f45",
+      "FC_DRIVER_REV": "0799852c13c0",
+      "FC_FPS": "0",
+      "FC_BOOT_CLASS": "warm",
+      "FC_LABEL": "BEFORE arm: round-3 kickoff build f181f65 (forever). One scripted take + five still poses; every red on this side is the round's delta, never an instrument difference - AFTER films the byte-identical driver."
+    }
+  },
+  {
+    "name": "qa3-finalcap-after-r1",
+    "src": "/tmp/opencode/finalcap/build_after_tip",
+    "sha": "9c9fc0d",
+    "script": "/tmp/opencode/finalcap/final_capture.cjs",
+    "out": "/tmp/opencode/finalcap/wave/after",
+    "budget": "45m",
+    "scenario_timeout": 1800,
+    "env": {
+      "FC_ARM": "after",
+      "FC_EXPECT_SHA": "9c9fc0d",
+      "FC_FILMED_SHA": "9c9fc0d",
+      "FC_TIP_AT_CAPTURE": "6c66f45",
+      "FC_DRIVER_REV": "0799852c13c0",
+      "FC_FPS": "1",
+      "FC_BOOT_CLASS": "warm",
+      "FC_LABEL": "AFTER arm: main tip AT capture start = 9c9fc0d (combat revert-of-revert LANDED per Director tip-lock ping msg_686d4e007b58: numbers layer PRESENT (content grep combatText/FeelHost non-zero at tip src; __feel present in the served bundle), vendor/trainer PRESENT, loot tell ABSENT (loitableCorpses 0 at tip). Dated-not-wrong per rule 14; the fps row measures this same served sha."
+    }
+  }
+]

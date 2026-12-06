@@ -1,0 +1,192 @@
+{
+  "row": "lore-quests-npcs-trade-windows",
+  "scenario": "trade_windows",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "build_kind": "unlabelled",
+  "served": "unknown",
+  "build_at_end": "unknown",
+  "lane_seams": {
+    "coin_seam": false,
+    "trade_window": false
+  },
+  "ok": false,
+  "checks": [
+    {
+      "what": "game booted to play",
+      "ok": true,
+      "info": {
+        "phase": "play",
+        "money": 0,
+        "hp": 100,
+        "hpMax": 100,
+        "level": 1,
+        "bag": 0,
+        "build": "unknown"
+      }
+    },
+    {
+      "what": "coin seam exists",
+      "ok": false,
+      "info": {
+        "note": "this build has no __WOW_DEBUG__.gm.money — the lane seam is not present"
+      }
+    },
+    {
+      "what": "trade_window_present",
+      "ok": false,
+      "info": {
+        "head": ""
+      }
+    },
+    {
+      "what": "trade_window_visible",
+      "ok": false,
+      "info": {
+        "rows": 0,
+        "purse": ""
+      }
+    },
+    {
+      "what": "vendor_lists_buy_rows",
+      "ok": false,
+      "info": []
+    },
+    {
+      "what": "purchase moved coin into an item",
+      "ok": false,
+      "info": {
+        "before": 0,
+        "after": 0,
+        "bagBefore": 0,
+        "bagAfter": 0
+      }
+    },
+    {
+      "what": "purchase is announced in chat",
+      "ok": false,
+      "info": [
+        "Northshire Valley — Elwynn Forest. Type /help for commands, or just walk west into adventure.",
+        "L: quest log · M: map · B: bags · Tab: target · 1-6: abilities · E: interact · Esc: menu",
+        "A Threat Within — speak with Deputy Willem at the gate."
+      ]
+    },
+    {
+      "what": "purse line matches the real purse",
+      "ok": false,
+      "info": {
+        "pane": "",
+        "state": 0
+      }
+    },
+    {
+      "what": "sell pane lists gray junk with a price",
+      "ok": false,
+      "info": []
+    },
+    {
+      "what": "selling paid copper",
+      "ok": false,
+      "info": {
+        "before": 0,
+        "after": 0
+      }
+    },
+    {
+      "what": "a quest item is not sellable",
+      "ok": true,
+      "info": []
+    },
+    {
+      "what": "provisions tray shows the food in the bag",
+      "ok": false,
+      "info": {
+        "present": false,
+        "cells": 0
+      }
+    },
+    {
+      "what": "eating restored health",
+      "ok": false,
+      "info": {
+        "hurt": 55,
+        "fed": 55
+      }
+    },
+    {
+      "what": "consumption is announced",
+      "ok": false,
+      "info": [
+        "You receive loot: Candle-Singed Pelt.",
+        "You receive loot: Small Wooden Hammer.",
+        "You receive loot: Tough Wolf Meat."
+      ]
+    },
+    {
+      "what": "trainer window opens at Llane",
+      "ok": false,
+      "info": {
+        "head": "",
+        "rows": 0
+      }
+    },
+    {
+      "what": "a rank is level-gated at the current level",
+      "ok": false,
+      "info": []
+    },
+    {
+      "what": "training a rank marks it Known",
+      "ok": false,
+      "info": {
+        "rows": [],
+        "chat": [
+          "Level 4! The valley seems a little less daunting.",
+          "You are now level 4."
+        ]
+      }
+    }
+  ],
+  "passed": 2,
+  "failed": 15,
+  "consoleErrors": [],
+  "debug_assists": [
+    "gm.money(600) so a purchase is reachable without farming (absent on the before-build)",
+    "teleport(-17.63,6.98) + aimAt(-18,4)",
+    "gm.addBag(kobold_scalp / small_wooden_hammer) = the gray junk mobs really drop",
+    "gm.damagePlayer(45) so a heal is measurable",
+    "teleport(7.28,-4.72) + aimAt(10,-6)",
+    "gm.grantXp(2600) to reach the level the ladder wants"
+  ],
+  "shots": {
+    "danil_trade_open": {
+      "file": "01_danil_trade_open.jpg",
+      "std": 0.125397
+    },
+    "danil_purse_after": {
+      "file": "02_danil_purse_after.jpg",
+      "std": 0.125453
+    },
+    "danil_sell_pane": {
+      "file": "03_danil_sell_pane.jpg",
+      "std": 0.125735
+    },
+    "provisions_tray": {
+      "file": "04_provisions_tray.jpg",
+      "std": 0.126017
+    },
+    "after_eating": {
+      "file": "05_after_eating.jpg",
+      "std": 0.126005
+    },
+    "llane_trainer_locked": {
+      "file": "06_llane_trainer_locked.jpg",
+      "std": 0.136947
+    },
+    "llane_trainer_after": {
+      "file": "07_llane_trainer_after.jpg",
+      "std": 0.136087
+    }
+  },
+  "viewport": "1280x720",
+  "duration_s": 36.6
+}
