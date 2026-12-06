@@ -46,6 +46,11 @@ measures anything (bundle named from the served HTML + sha256 against its own `d
 | `fps_ab5/crossing_{A_pre_gate,B_gated}.json` | the gate's one-time recompile hitch while actually walking | `54f8c2e` / `1858597` | 42.3 / 36.8 | measured |
 | `e_probe_merged_tip.json` / `e_probe_delayed.json` | the shipped smoke's E-check FAIL is the hero dying, not the loot path | `1858597` | 25–33 | measured |
 | `empty_loot_{before,after}.json` | the full answer table for pressing E at a corpse | `1858597` / `d0ce5c4` | — | **PENDING** (queued) |
+| `corpse_clicks_main_merged.json` | the same harness on **merged main bytes** (`faf182a`, `index-Djvl0WZv.js`): 43 presses / 22 opens / 0 self-bandages / 2 silent, open phase 9/16, 56.3 % | `faf182a` (origin/main) | 30-34 | measured (§3.6) |
+| `empty_loot_before.json` / `empty_loot_after.json` | the E answer table on both artifacts — the case the fix exists for: in-reach zero-roll corpse answers with a **chat sentence** (merged) vs the visible **'Empty.' frame** (fix) | `1858597` / `d0ce5c4` | 25-26 | measured (§3.7) |
+| `empty_loot_{before,after}_v2.json` | the same table with the two corrected expectations | `1858597` / `d0ce5c4` | — | **PENDING** (queued) |
+| `reach_probe_{before,after}.json` | which distance still resolves a corpse with the **click** seam, and which one speaks `You are too far away.` | `1858597` / `e638cd8` | — | **PENDING** (queued) |
+| `fps_ab6/candle_ab.json` | the paired candle A/B at the boot pose (both conditions pinned in one session) | `1858597` | — | **PENDING** (queued) |
 | `fps_ab6/census_before.json` | what the ungated build compiles at the scored pose: 4 visible point lights at the Abbey (0 lanterns, 3 candles, 1 gold phantom), 8 at the yard; Abbey median 83.3 ms twice; churn 0 flips / 3 swaps in 8 s | `1858597` | 31–36 | measured |
 | `fps_ab6/census_after.json` | the same census with the candle gate installed | `e638cd8` | — | **PENDING** (queued) |
 | `fps_ab6/churn_{before,after}.json` | the strobe test at 18 / 44 / 60 m | `1858597` / `e638cd8` | — | **PENDING** (queued) |
@@ -127,6 +132,70 @@ the fixed build, out-of-range presses were 1 silent and 3 refused; **0 spoke the
 lives in `empty_loot_{before,after}.json` (PENDING), which tests out-of-reach in all three corpse
 states with a living hero and a calmed camp and expects `You are too far away.` on every path. If those
 rows show a window where words belong, the too-far path is broken and §3 gets rewritten.
+
+### 3.6 The trio on **merged main bytes** (`faf182a`) — what the prophecy bought
+
+The lane was asked to score the merge rather than its own tip, so `origin/main` at `faf182a` was built in
+an isolated worktree and run through the **same harness, byte identical** to §3.5's pair: 43 presses,
+22 opens, **zero self-bandages**, 2 silences, open phase **9/16 first-attempt opens** (56.3 %), host load
+30-34. Bundle `index-Djvl0WZv.js`, build string `faf182a` asserted against the page, served bytes
+sha-matched to that worktree's artifact — main being measured, not the lane's dist.
+
+What the merge gate bought is **the voids, not the rate**:
+
+* the 4.5 m bracket was refused by the lane's respawn guard (`voidReason: "respawned"`) **on mainline
+  bytes** — the class earning its keep exactly as predicted;
+* 5.0 m voided (`nothing-under-cursor-at-press`), and 4.7 m measured at **107.82 m** because
+  `Release Spirit` is a transfer and the hero had been moved to the graveyard;
+* `pre`/`post` phases were killed again by the pack at the mine camp, so only 16 open-phase presses exist.
+
+Both silences are mine, not the merge's. One is the outrange pose with a **live packmate interposing**
+(it reached 1.85 m between the read-back and the press; the ray then hits ground, which `handleClicks`
+answers by clearing the target — Classic behaviour, invisible to a classifier that wants sound, text or a
+window). The other is a **mismatched subject**: the press was aimed at a Kobold Vermin corpse whose screen
+position was 28 px above the hero's torso, and the pixel actually held a *different* corpse
+(`kobold_worker_43`) at 1.43 m, whose title is "Kobold Worker" — so the click was correctly answered by the
+nearer body and my classifier scored it silent because the window title did not match the row's intended
+subject. v3 fixes exactly this class by recording the router's own answer at the press frame.
+
+Rate comparison, stated as a range and not a verdict: 9/16 merged vs 12/16 and 11/16 on the lane artifact.
+That is inside the spread my own repeat runs of one artifact already produce, and the merged arm absorbed 5
+live-mob presses to the artifact's 4, so **no regression signal and no proof either**. The citable number
+is v3's eligible-press denominator, not this one — and the 5-yard "words" claim is still unmet on merged
+bytes too (0/4 out-of-range presses spoke `You are too far away.`, `summary.reachline`).
+
+### 3.7 The E answer table on both artifacts (`empty_loot_{before,after}.json`)
+
+Both arms: same harness, same six states forced on a real corpse, real `e` keypress, hero released and
+calmed between rows, load 25-26. The row the fix exists for:
+
+| state | merged artifact `1858597` | fix `d0ce5c4` |
+|---|---|---|
+| in reach, unlooted, **zero copper + zero drops** | no window; chat `The corpse of Kobold Vermin is empty.`; `looted` stays false | **window open, 0 tiles, `Empty.` frame visible**; body marked looted after closing |
+| in reach, unlooted, has loot | window, 2 tiles (42c + 1 item), title = mob name | same |
+| in reach, already looted | no window, sentence | same |
+| out of reach (6.5 m), all three kinds | no window, **no sentence** | same |
+
+So the two builds differ on exactly one state, and the difference is *visible vs spoken*: the merged
+tree answers a zero-roll corpse with a chat line, the fix shows the `Empty.` frame that `Loot.ts`
+already contained and could never reach. Scope, stated small: with today's tables **no mob rolls zero**
+(all seven copper-rolling defs roll ≥ 4 copper; `PET_STATS` has no copper line and is not a corpse), so
+this state is unreachable in normal play and reachable only by forcing the flags — which is why a
+deterministic table, not a playtest, is the right evidence, and why the change is safe to merge.
+
+**Two harness bugs, both found by running it, both named rather than quietly recomputed.** The
+`in-reach unlooted with loot` row scored FAIL on *both* arms because the expectation said `tiles: 1`
+while copper is its own tile (42c + 1 drop = 2): arithmetic in my assertion, identical on both sides, so
+it does not confound the comparison. Worse, the three out-of-reach rows asserted `/too far/i` — and this
+harness presses **`E`**, which is range-gated from top to bottom (`Combat.interactNearest` checks the
+target, the corpse focus and `corpseNear` against `E_LOOT_RANGE` and has **no fallthrough sentence**), so
+`E` pressed with nothing in reach does nothing, exactly as in Classic. That silence is correct behaviour
+that my expectation called a defect. `You are too far away.` is a **click-path** sentence
+(`handleClicks`), and it has never been observed in any run on any build — so it is chased directly by
+`tools/r3reach_probe.cjs` (`pick()` before the press, `clickRight()` as the press, the sentence read from
+chat, at 2.3/4.4/4.55/4.7/5.5/8/14/20/26 m and at two aim heights), not asserted from a reading of
+`Loot.openLoot`. Until that row lands, the claim is: *the words exist in the code on every path out of
+`openLoot`, and no test has yet made a click produce them.*
 
 ## 4. B — the quest gate, and the ladder
 
@@ -222,7 +291,7 @@ Things in this folder that do not mean what a reader might assume. Naming them i
 
 ## 7. Bugs found by running the instrument, not by reading it
 
-Seven in one night, which is the argument for the instruments existing — and every one of them was invisible
+Nine in one night, which is the argument for the instruments existing — and every one of them was invisible
 to reading, including two in files I had already read twice.
 
 1. `r3quest_gate.cjs` — `let results_loadAtStart` declared below its first use: a temporal-dead-zone
@@ -238,7 +307,20 @@ to reading, including two in files I had already read twice.
 6. `r3candle_percept.cjs` — the drifting x-axis and the clipped crop above (§9), and its log line
    printing `actual undefined m` because it read `proj.actualM` while the field is `actualD` (the JSON
    rows were right; the decoration was wrong).
-7. `r3light_census.cjs` — the churn row's log line printed `load=undefined` while the JSON row carried
+7. `r3quest_ladder.cjs` — **two guessed seam names**, both fatal-or-worse, both invisible until the run:
+   the seam is `gm.grantXp(n)`, not `gm.xp(n)` (`TypeError: gm.xp is not a function`, which killed the
+   ladder at its first rung), and the level lives at `state().player.level`, not `state().level`
+   (`undefined >= want` is false forever, so a climb loop would spin its guards and measure every rung at
+   whatever level the hero happened to be). The second is the more dangerous shape of the two: a read-back
+   path that is wrong returns a plausible number instead of an error.
+8. `r3empty_loot.cjs` — **an assertion that contradicted the game, and a key I confused with a click.**
+   Copper occupies its own loot tile, so `42 copper + 1 item = 2 tiles` while the expectation said 1: a
+   correct build scored FAIL, on both arms, identically. And three rows asserted `You are too far away.`
+   against the `E` key, which is range-gated with no fallthrough sentence (`interactNearest`) and is
+   *supposed* to do nothing on empty air — my expectation called Classic behaviour a defect. The
+   committed pair carries both FAILs; the corrected table runs as `*_v2`. The lesson is the same one as
+   the drifting ladder: an assertion that fails is information about the instrument first.
+9. `r3light_census.cjs` — the churn row's log line printed `load=undefined` while the JSON row carried
    the loadavg: same shape, `churn.loadAtRow` instead of the pushed row's field. Both of these are the
    same lesson twice: a log line is not an artifact, and only the JSON can be trusted to be quoted.
 
@@ -317,6 +399,15 @@ load-26 host, which is this renderer's baseline and not this lane's delta.
   (`fps_ab6/churn_{before,after}.json`). Verdict rule fixed in advance: more than one state change per
   second at the boundary is a strobe, and a strobe is not shippable at any fps — the radius moves or a
   hysteresis goes in, pre-approved as one-frame hysteresis or one light per camp.
+* **The `openLoot` empty-roll change (`d0ce5c4`, on the branch, not yet on main).** Measured on both
+  artifacts (§3.7): the merged tree answers a zero-copper zero-drop corpse with a chat sentence, the
+  branch shows the `Empty.` frame the file already had. Scope, stated small and provable: every one of the
+  seven copper-rolling mob definitions rolls ≥ 4 copper, `PET_STATS` has no copper line and is not a
+  corpse, and `m.copper = 0` outside a respawn re-roll appears only inside `markLooted`, which sets
+  `looted` in the same breath — so with today's tables the state is unreachable in normal play and the
+  two builds cannot differ for a player. It is still worth merging because the frame is the right answer
+  for the day a zero-copper critter ships, and the QA fleet's independent two-arm run covers the same
+  state on their own copy of the harness.
 * **`LevelUpFx.ts:141`** gold light at intensity 0, permanently registered visible (the census counts it
   as `otherPointColours: [16765184]` at every pose on both arms): found by this lane's census, routed by
   the Director to the vfx owner. Not touched here.

@@ -8,11 +8,21 @@
  * sentence instead of the loot frame — even though Loot.ts contains an 'Empty.' frame for exactly
  * that case, sitting unreachable behind the guard. The rule this table enforces:
  *
- *   in reach, unlooted, has loot   -> WINDOW with tiles
+ *   in reach, unlooted, has loot   -> WINDOW with tiles (copper is its OWN tile: 42c + 1 item = 2)
  *   in reach, unlooted, empty roll -> WINDOW with the 'Empty.' frame   <- the case that was broken
  *   in reach, already looted       -> no window, the sentence
- *   out of reach, any kind         -> no window, "You are too far away."  (reach beats content)
+ *   out of reach, any kind         -> no window, and NO sentence either: E is range-gated with no
+ *                                     fallthrough, so E on empty air is silent, exactly as in Classic.
+ *                                     "You are too far away." is a CLICK-path sentence (handleClicks)
+ *                                     and is chased by r3reach_probe.cjs, not asserted here.
  *   close the empty window, press  -> now it IS looted, so the sentence   (the loop closes)
+ *
+ * Two expectations in the first version of this table were wrong and both were only findable by
+ * measuring: the tile count forgot copper is a tile of its own (so a correct build scored FAIL), and
+ * the three out-of-reach rows asserted /too far/i against the E key, which does not speak at all.
+ * The committed `empty_loot_{before,after}.json` pair carries those FAILs; the case that the table
+ * exists to settle — in-reach empty roll, sentence on the merged artifact vs the visible 'Empty.'
+ * frame on the fix — is unaffected by either.
  *
  * Every case sets the mob's loot/looted flags directly, because the case is about the state of the
  * corpse, not about the roll; the press itself is a real keyboard 'e' through the real key path, and
@@ -60,6 +70,16 @@ const READ = () => {
     copper: g.player.copper, bag: (g.player.bag || []).length,
     reach: (() => { const m = g.__case; if (!m) return null;
       return +Math.hypot(p.x - m.pos.x, p.z - m.pos.z).toFixed(2); })(),
+    // WHY an E press can be silent without anything being wrong: interactNearest is range-gated all the
+    // way down (E_LOOT_RANGE on the target, on the corpse focus, and on corpseNear) and has no
+    // fallthrough sentence, so E pressed with nothing in reach is Classic's E on empty air. These two
+    // numbers are what let a row say that instead of leaving 'SILENT' hanging there.
+    nearestCorpseM: (() => { let bd = 999;
+      for (const m of g.enemies.mobs) { if (m.alive || m.vanished) continue;
+        const d = Math.hypot(p.x - m.pos.x, p.z - m.pos.z); if (d < bd) bd = d; }
+      return +bd.toFixed(2); })(),
+    targetIsCorpse: (() => { const t = g.combat.target;
+      return !!t && !t.alive && !t.vanished; })(),
   };
 };
 
@@ -94,12 +114,22 @@ const READ = () => {
   };
 
   const CASES = [
-    { name: 'in-reach unlooted with loot', d: 2.3, loot: 'some', looted: false, want: { window: true, tiles: 1, empty: false, says: null } },
-    { name: 'in-reach unlooted EMPTY roll', d: 2.3, loot: 'none', looted: false, want: { window: true, tiles: 0, empty: true, says: null } },
+    // tiles is not the drop count. The loot window gives copper its OWN tile, so a corpse holding
+    // 42 copper and one item shows TWO — which the first version of this table asserted as 1, scoring
+    // a correct build FAIL on the one case that is supposed to be uncontroversial. Both arms of the
+    // committed pair carry that FAIL; it is arithmetic in the harness, identical on both sides, and it
+    // is named in the README rather than quietly recomputed.
+    { name: 'in-reach unlooted with loot', d: 2.3, loot: 'some', looted: false, want: { window: true, tiles: 2, empty: false } },
+    { name: 'in-reach unlooted EMPTY roll', d: 2.3, loot: 'none', looted: false, want: { window: true, tiles: 0, empty: true } },
     { name: 'in-reach already looted', d: 2.3, loot: 'none', looted: true, want: { window: false, says: /empty/i } },
-    { name: 'out-of-reach unlooted with loot', d: 6.5, loot: 'some', looted: false, want: { window: false, says: /too far/i } },
-    { name: 'out-of-reach unlooted EMPTY roll', d: 6.5, loot: 'none', looted: false, want: { window: false, says: /too far/i } },
-    { name: 'out-of-reach already looted', d: 6.5, loot: 'none', looted: true, want: { window: false, says: /too far/i } },
+    // The three 6.5 m rows deliberately assert NOTHING about words. This harness presses E, and E is
+    // range-gated with no fallthrough sentence (Combat.interactNearest), so silence is the correct
+    // answer for the key. The 5-yard words belong to the CLICK path and are chased by
+    // r3reach_probe.cjs; asserting /too far/i here measured the wrong key and produced three FAILs
+    // against behaviour that is right.
+    { name: 'out-of-reach unlooted with loot', d: 6.5, loot: 'some', looted: false, want: { window: false }, ePathNote: 'E is range-gated: silence here is correct (see interactNearest)' },
+    { name: 'out-of-reach unlooted EMPTY roll', d: 6.5, loot: 'none', looted: false, want: { window: false }, ePathNote: 'E is range-gated: silence here is correct (see interactNearest)' },
+    { name: 'out-of-reach already looted', d: 6.5, loot: 'none', looted: true, want: { window: false }, ePathNote: 'E is range-gated: silence here is correct (see interactNearest)' },
   ];
 
   try {
@@ -152,6 +182,8 @@ const READ = () => {
       await sleep(700);
       const after = await page.evaluate(READ);
       const row = { case: c.name, expect: c.want, setup, distAtPress: after.reach, heroDeadAtPress: before.dead,
+        nearestCorpseAtPress: after.nearestCorpseM, targetIsCorpseAtPress: after.targetIsCorpse,
+        ePathNote: c.ePathNote,
         windowBefore: before.open, window: after.open, tiles: after.tiles, emptyFrame: after.emptyFrame,
         title: after.title, chat: after.chat.slice(-2), newest: after.chat[after.chat.length - 1] || '' };
       // the newest chat line AFTER the press is the answer; a line from before it is not the answer

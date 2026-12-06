@@ -6,7 +6,7 @@
  * exists". That is a claim about numbers, so it gets a table of numbers, read from the game's own
  * QuestSystem at each level rather than computed by hand from the data file:
  *
- *   level      : raised with __WOW_DEBUG__.gm.xp(), i.e. the real CombatSystem.addXp path, so the
+ *   level      : raised with __WOW_DEBUG__.gm.grantXp(n) in chunks until the level is reached — the real
  *                XP curve and the level-up chain are the shipped ones, not a number I typed in.
  *   prereqs    : satisfied by writing the QuestSystem's OWN state map to 'done' and letting its own
  *                recompute() run. That is a poke, and it is labelled one in the artifact: it exists
@@ -162,16 +162,22 @@ const PROBE = ({ done, q }) => {
     let opensAt = null;
     const perLevel = [];
     for (let want = 1; want <= TOP_LEVEL && opensAt === null; want++) {
-      // the real XP path: grant until the game itself reports the level we want
-      for (let guard = 0; guard < 14; guard++) {
-        const lvl = await page.evaluate(() => window.__WOW_DEBUG__.state().level);
+      // Raise the hero through the REAL XP path. Two bugs live in the first version of this block and
+      // both were only findable by running it: the seam is gm.grantXp(n), not gm.xp(n) (the guess threw
+      // a TypeError and killed the whole ladder), and the level is at state().player.level, not
+      // state().level (undefined >= n is false forever, so the loop would spin its 14 guards and
+      // measure every rung at whatever level the hero happened to be). grantXp returns the new level
+      // straight from CombatSystem.addXp, so it is the read-back as well as the mechanism.
+      for (let guard = 0; guard < 20; guard++) {
+        const lvl = await page.evaluate(() => (window.__WOW_DEBUG__.state().player || {}).level || 1);
         if (lvl >= want) break;
-        await page.evaluate(() => window.__WOW_DEBUG__.gm.xp(700));
-        await sleep(450);
+        const ret = await page.evaluate(() => window.__WOW_DEBUG__.gm.grantXp(500));
+        if (ret === 0) { log(`  grantXp returned 0 (seam missing) — cannot climb past L${lvl}`); break; }
+        await sleep(350);
       }
       const done = ALL.map((x) => x.internal).filter((id) => id !== d.internal);
       const r = await page.evaluate(PROBE, { done, q: d.internal });
-      const lvl = await page.evaluate(() => window.__WOW_DEBUG__.state().level);
+      const lvl = await page.evaluate(() => window.__WOW_DEBUG__.state().player.level);
       perLevel.push({ level: lvl, status: r.status, markers: r.markers });
       if (r.status === 'available') opensAt = lvl;
       if (r.error) { log(`  ${d.internal}: ${r.error}`); break; }
@@ -186,7 +192,7 @@ const PROBE = ({ done, q }) => {
 
   const rec = { label: 'quest_ladder', servedBundle: bundle.split('/').pop(), pageBuild, checkoutSha: SHA,
     url: URL, at: new Date().toISOString(), hostLoadAtStart: hostLoad(), hostLoadAtEnd: hostLoad(),
-    method: { level: '__WOW_DEBUG__.gm.xp -> CombatSystem.addXp (real XP curve)',
+    method: { level: '__WOW_DEBUG__.gm.grantXp(400) repeated -> CombatSystem.addXp (real XP curve, stops when level reads as reached)',
       prereqs: "QuestSystem.states.set(id,'done') + QuestSystem.recompute() — a labelled poke so the "
         + 'LEVEL gate is measured alone; real prerequisite behaviour is quest_gate_*.json, which turns '
         + 'A Threat Within in with mouse clicks at L1 and sees Kobold Camp Cleanup unlock at L1',
