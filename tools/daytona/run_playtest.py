@@ -442,8 +442,33 @@ class Pipeline:
             # is a harmless no-op there while still recording the boot intent.
             if os.environ.get("QASAVE") != "1":
                 url += ("&" if "?" in url else "?") + "nosave=1"
-            out = self.run(f"node /app/scenario.cjs {url} /app/artifacts",
-                           cwd="/app", step_timeout=240, check=False)
+            # (a) --scenario-env was parsed since Round 1 and NEVER passed through:
+            # `node /app/scenario.cjs <url>` ran with a bare environment, so every
+            # scenario relying on env silently defaulted (lore lane, measured,
+            # Director-forwarded 2026-12-06). Inject the same way fleet.py's verified
+            # path does — exported, shell-quoted.
+            env_list = getattr(self.a, "scenario_env", None) or []
+            exports = ""
+            for kv in env_list:
+                if "=" in kv:
+                    k, v = kv.split("=", 1)
+                    exports += f"export {k}={shlex.quote(v)}; "
+            # (b) step_timeout=240 was hardcoded, and a scenario that needed longer
+            # raised through run() — the pipeline's except then skipped download(),
+            # so teardown destroyed every artifact a long run HAD produced: silent
+            # destruction, zero failed-artifact records. Timeout is now configurable
+            # AND non-fatal: the failure is recorded visibly, and download() still
+            # runs, because a partial artifact set with a visible failure beats a
+            # clean nothing.
+            to_s = float(getattr(self.a, "scenario_timeout", None) or 240)
+            scenario_error = None
+            try:
+                out = self.run(exports + f"node /app/scenario.cjs {url} /app/artifacts",
+                               cwd="/app", step_timeout=to_s, check=False)
+            except Exception as e:
+                scenario_error = f"{type(e).__name__}: {e}"
+                out = ""
+                log(f"[scenario] FAILED visibly: {scenario_error}")
             log("[scenario] stdout tail:\n" + out[-1200:])
             # The script prints one JSON summary line last; also persisted to telemetry.json.
             line = ""
@@ -457,9 +482,23 @@ class Pipeline:
             except Exception:
                 self.boot_json = {"raw": out[-500:]}
             if self.boot_json is None:
-                tele = self.sb.fs.download_file("/app/artifacts/telemetry.json") \
-                    if self._remote_exists("/app/artifacts/telemetry.json") else b""
-                self.boot_json = json.loads(tele) if tele else {"raw": out[-500:]}
+                try:
+                    tele = self.sb.fs.download_file("/app/artifacts/telemetry.json") \
+                        if self._remote_exists("/app/artifacts/telemetry.json") else b""
+                    self.boot_json = json.loads(tele) if tele else {"raw": out[-500:]}
+                except Exception as e:
+                    # sandbox exec/transport itself failing (dead connection,
+                    # mid-destroy race): still a visible record, not a crash
+                    self.boot_json = {"ok": False, "telemetry-unreachable": str(e)[:300],
+                                      "raw": out[-500:]}
+            self.scenario_error = scenario_error
+            if scenario_error and isinstance(self.boot_json, dict):
+                self.boot_json["scenario_error"] = scenario_error
+                self.boot_json.setdefault("ok", False)
+            elif scenario_error:
+                self.boot_json = {"ok": False, "scenario_error": scenario_error,
+                                  "note": "scenario raised before printing a summary; "
+                                          "download() still ran, partial artifacts may exist"}
             # Boot-isolation audit trail (Director): the field must be PRESENT and
             # honest on every row. A scenario that calls assertFreshBoot reports
             # 'enforced' | 'NOT-ENFORCEABLE' | 'violated'; one that does not must say
@@ -550,6 +589,7 @@ class Pipeline:
             "phases": self.phases,
             "artifacts": self.artifacts,
             "boot_json": self.boot_json,
+            "scenario_error": getattr(self, "scenario_error", None),
             "error": None if err is None else f"{type(err).__name__}: {err}",
         }
 
@@ -575,6 +615,10 @@ def main() -> int:
     ap.add_argument("--playwright", default="1.65.2", help="playwright-core version to pin")
     ap.add_argument("--warm-snapshot", help="boot from this Daytona snapshot (skip apt)")
     ap.add_argument("--scenario-env", action="append", default=[], help="KEY=VAL env for scenario (repeatable)")
+    ap.add_argument("--scenario-timeout", type=float, default=240.0,
+                    help="seconds the scenario exec may run (default 240); on exceed the run"
+                         " is recorded visibly (scenario_error) and download() still collects "
+                         "whatever artifacts exist")
     a = ap.parse_args()
 
     src = Path(a.src).resolve()
