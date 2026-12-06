@@ -75,6 +75,14 @@ function writeWav(b64, sampleRate, file) {
 
     await page.goto(URL, { waitUntil: 'load' });
     await sleep(9000);
+    // FLEET RULE: the artifact self-reports the commit that produced it. `__BUILD_SHA__` is baked
+    // in at build time by vite.config (from host `git rev-parse --short HEAD`, injected by the
+    // pipeline as BUILD_SHA because the archive has no .git), so this is the page's own identity,
+    // not a tool's checkout. Read it before anything else is claimed.
+    out.pageBuild = await page.evaluate(() => {
+      const n = window.__northshire;
+      return n ? { version: n.version, build: n.build } : null;
+    });
     await session.send('Page.startScreencast', { format: 'jpeg', quality: 72, maxWidth: 1280, maxHeight: 720, everyNthFrame: 1 });
     await page.mouse.click(640, 360);                       // trusted gesture opens the ctx
     await sleep(800);
