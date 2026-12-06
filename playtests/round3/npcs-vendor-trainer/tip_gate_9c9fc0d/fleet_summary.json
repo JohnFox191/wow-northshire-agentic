@@ -1,0 +1,148 @@
+{
+ "fleet_summary_verbatim_except_artifact_paths": {
+  "ok": true,
+  "wall_s": 370.9,
+  "fleet_budget": "25m",
+  "warm_snapshot": null,
+  "n_scenarios": 1,
+  "n_ok": 1,
+  "n_failed": 0,
+  "swept_deleted": 0,
+  "teardown": {
+   "verified": true,
+   "polled_s": 5.3,
+   "attempts": 2,
+   "total_alive": 6,
+   "ours_alive": [],
+   "ours_settling": [],
+   "other_alive": [
+    "l3-road-smoke-9 SANDBOXSTATE.STARTED",
+    "l3-road-visual-8 SANDBOXSTATE.STARTED",
+    "qa3-l2gate-A1 SANDBOXSTATE.STARTED",
+    "qa3-l2gate-G2 SANDBOXSTATE.STARTED",
+    "qa3-l2gate-P2 SANDBOXSTATE.STARTED",
+    "ui-legc-base SANDBOXSTATE.STARTED"
+   ]
+  },
+  "interrupted": false,
+  "root": "/tmp/opencode/l3d-gate2",
+  "results": [
+   {
+    "ok": true,
+    "sandbox": "qa3-vendor-trade-tipgate",
+    "sandbox_id": "9bf10608-80b4-4af5-9c6e-01592a3ed1f0",
+    "build_sha": "UNLABELLED (matrix row carried no sha)",
+    "duration_s": 365.1,
+    "phases": {
+     "create": 1.4,
+     "priv": 0.4,
+     "upload": 10.3,
+     "upload-dist": 0.4,
+     "apt": 27.9,
+     "install": 1.9,
+     "build": 0.0,
+     "preview": 2.2,
+     "scenario": 315.7,
+     "download": 4.5
+    },
+    "artifacts": [
+     "<184 artifact paths dropped: the telemetry.json / *.jpg / playtest.mp4 that matter are committed in this directory>"
+    ],
+    "boot_json": {
+     "ok": true,
+     "ok_count": 69,
+     "fail_count": 0,
+     "failed": [],
+     "video": "playtest.mp4:1916358",
+     "provenance": "VERIFIED",
+     "page_build": "9c9fc0d",
+     "expected_build": "9c9fc0d",
+     "console_errors": 0,
+     "bandage_heal": {
+      "untrained": 55,
+      "trained": 67
+     },
+     "rend_tick": {
+      "untrained": 3,
+      "trained": 5
+     },
+     "chatter": true,
+     "shots": 18,
+     "wall_s": 311.8,
+     "exit_code": 0,
+     "boot_url": "http://127.0.0.1:4173/?nosave=1",
+     "save_isolation": "not-recorded (scenario did not call assertFreshBoot)",
+     "sentinels": "not-harvested (scenario did not drain __WOW_DEBUG__.sentinels)"
+    },
+    "scenario_error": null,
+    "error": null,
+    "served_assert": {
+     "served_bundle": "assets/index-KSe5KmeO.js",
+     "own_bundle": "assets/index-KSe5KmeO.js",
+     "served_html_sha256": "98e8e1c362328acb",
+     "own_html_sha256": "98e8e1c362328acb",
+     "remote_idx_sha256": "98e8e1c362328acb",
+     "served_bytes": 2133,
+     "own_bytes": 2133,
+     "bundle_match": true,
+     "html_match": true,
+     "match": true,
+     "url": "http://127.0.0.1:4173/",
+     "server_pid": "4510",
+     "server_etimes_s": null,
+     "server_etimes_trusted": false
+    },
+    "own_dist": {
+     "dist": "/tmp/opencode/gate-tip/dist",
+     "bundle": "assets/index-KSe5KmeO.js",
+     "html_sha256": "98e8e1c362328acb",
+     "bundle_sha256": "59a98f7b4ec65f9f",
+     "n_assets": 2
+    },
+    "protocol": {
+     "version": "qa-fleet/1",
+     "browser_args": [
+      "--no-sandbox",
+      "--disable-dev-shm-usage",
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader",
+      "--enable-webgl",
+      "--ignore-gpu-blocklist"
+     ],
+     "raf_unthrottle_flags": false,
+     "served_assert_required": true,
+     "boot_classes": [
+      "cold",
+      "warm"
+     ],
+     "wording": {
+      "unmeasurable_rig": "UNMEASURABLE (rig): the adaptive metric could not resolve the game's cost on this environment; the bar is unrebutted, not missed."
+     }
+    },
+    "env_inventory": {
+     "DRIVER_BUDGET_S": "***",
+     "REC_EVERY": "***",
+     "EXPECT_BUILD_SHA": "***",
+     "QA_PROTOCOL_VERSION": "qa-fleet/1"
+    },
+    "boot_class": "cold",
+    "scenario": "boot",
+    "script": "/tmp/opencode/gate-tip/tools/daytona/../../playtests/round3/npcs-vendor-trainer/drive.cjs",
+    "warm_snapshot": null,
+    "build_class": {
+     "sha_label": null,
+     "src": "/tmp/opencode/gate-tip",
+     "tarball": "/tmp/daytona_fleet_wq0rcsb2/src__gate-tip.tar.gz",
+     "tarball_sha256": "e5d694b2e6e2f8a9eefc34c9e576e8364141ee69bebe617dc565683b1c9a09e4",
+     "build_class_kind": "tree (unlabelled)"
+    },
+    "verdict": "PASS",
+    "attribution": null,
+    "clock": "ABSENT from telemetry \u2014 timings in this row are wall-clock unless the artifact says otherwise",
+    "build_class_kind": "tree (unlabelled)",
+    "tarball_sha256": "e5d694b2e6e2f8a9eefc34c9e576e8364141ee69bebe617dc565683b1c9a09e4"
+   }
+  ]
+ }
+}

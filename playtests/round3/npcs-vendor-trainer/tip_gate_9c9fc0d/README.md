@@ -27,6 +27,7 @@ dist built from the tip tree, plus the two identity rows the lane run did not ha
 | tray eats on click and on `KeyQ` | `eating_consumes_one_from_the_stack` (`breadx2 → breadx1`) and `tray_follows_the_stack_and_keeps_the_remaining_kind` (bread gone, water cell kept, tray open) |
 | training ladder numbers reproduce | `bandage_heal_grew_after_training` **55 → 67** (`hp 40→95` then `40→107`, same 144 ceiling) and `rend_bled_harder_after_training` **3 → 5** (`damage_drops [3,3,3,3]` → `[5,5,5,5]`) |
 | zero console errors | `zero_console_errors` `{count: 0, first: []}` over the whole run |
+| the fleet's own verdict | `fleet_summary.json` — `"ok": true, "n_ok": 1, "n_failed": 0`, `verdict: "PASS"`, `teardown.ours_alive: []`, phases `apt 33.4 / scenario 305.7 / download 5.5` (verbatim row with the 160 artifact paths elided; they are this directory) |
 
 The bandage delta is exactly +12 here and in the lane run (55/67 vs 56/68); `Combat.ts:697`
 `30 + 6*level + bonus` = 48 at Level 3, the remainder is the regeneration that landed inside the
