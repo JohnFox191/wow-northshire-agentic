@@ -447,10 +447,9 @@ const HELPERS = () => {
       // would make L6 (a level-6 player would change the fight, which is not what this lane is testing).
       c.level_after_xp = await gm('grantXp', 4000);
       c.level_from_state = await page.evaluate(() => { const s = window.__st(); return s && s.player ? s.player.level : null; });
-      c.bandana_bag_rows = await gm('addBag', 'red_burlap_bandana', 8);
-      // Brotherhood of Thieves is gated on A Threat Within (src/data/quests.ts:109), so that prerequisite
-      // is closed the real way first: accept it, satisfy its `interact:mcbride` objective through
-      // gm.interactNpc — the same public NpcSystem.interact the E key calls, which emits the
+      // Brotherhood of Thieves is gated on A Threat Within (src/data/quests.ts:109), so that
+      // prerequisite is closed the real way first: accept, satisfy its `interact:mcbride` objective
+      // through gm.interactNpc — the same public NpcSystem.interact the E key calls, which emits the
       // interact.npc event QuestSystem:61 counts — and turn it in.
       await gm('accept', 'a_threat_within');
       c.a_threat_status_after_accept = await statusOf('a_threat_within');
@@ -459,7 +458,14 @@ const HELPERS = () => {
       c.a_threat_status_after_mcbride = await statusOf('a_threat_within');
       await gm('turnIn', 'a_threat_within');
       c.a_threat_status_after_turnin = await statusOf('a_threat_within');
+      // THEN take Brotherhood and hand in the bandanas. The order is the whole point: QuestSystem.bump
+      // only counts for quests whose status is 'active', so bandanas granted before the accept are not
+      // in the counter (the first cut of this scenario did it the other way round and turnIn correctly
+      // refused a quest that was still 8 short). gm.addBag → LootSystem.grant emits the real
+      // loot.acquired (Loot.ts:271) that QuestSystem:60 turns into `loot:red_burlap_bandana`.
       await gm('accept', 'brotherhood_of_thieves');
+      c.bandana_bag_rows = await gm('addBag', 'red_burlap_bandana', 8);
+      await page.waitForTimeout(300);
       c.brotherhood_status_before_turnin = await statusOf('brotherhood_of_thieves');
       c.brotherhood_turnin_via_gm = await gm('turnIn', 'brotherhood_of_thieves', 'militia_dagger');
       c.brotherhood_status_after_turnin = await statusOf('brotherhood_of_thieves');
@@ -531,7 +537,7 @@ const HELPERS = () => {
           const gg = window.__game;
           gg.bus.on('combat.hit', () => { window.__hits++; });
           gg.bus.on('combat.swing', () => { window.__swings++; });
-          gg.bus.on('loot.acquired', (p) => { window.__loot.push(String((p && p.item) || '?')); });
+          gg.bus.on('loot.acquired', (p) => { window.__loot.push(String((p && p.item && p.item.id) || (p && p.item) || '?') + ' x' + ((p && p.count) || 1)); });
         } catch (e) { /* the counters are evidence, not requirements */ }
       });
       const combat = () => page.evaluate(() => { const s = window.__st(); return s && s.combat ? s.combat : null; });
