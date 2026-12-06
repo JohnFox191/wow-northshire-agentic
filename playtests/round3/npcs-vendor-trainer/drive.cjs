@@ -89,8 +89,10 @@ const INIT = () => {
       trainRows: rows('#trade-window [data-trade="train"]'),
       chat: (() => { const e = document.querySelector('#chat-log'); return e ? (e.innerText || '').replace(/\s+/g, ' ').trim().slice(-1200) : null; })(),
       // the same log as ENTRIES, so a quote can be attributed to the line that actually carried it
-      chatLines: (() => { const e = document.querySelector('#chat-log'); if (!e) return null;
-        return Array.from(e.querySelectorAll('.line, .chat-line, > *')).map((x) => (x.innerText || '').replace(/\s+/g, ' ').trim()).filter(Boolean).slice(-16); })(),
+      // (Chat.ts:185 appends one div per line into .chat-body — an invalid selector here once took
+      // the whole driver down in both environments, which is why it is written out plainly).
+      chatLines: (() => Array.from(document.querySelectorAll('#chat-log .chat-body > div'))
+        .map((x) => (x.innerText || '').replace(/\s+/g, ' ').trim()).filter(Boolean).slice(-16))(),
       tracker: (() => { const e = document.querySelector('#quest-tracker'); return e ? (e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 400) : null; })(),
     };
   };
@@ -318,7 +320,7 @@ function pixelStats(im, file) {
     let mob = null;
     for (let i = 0; i < 6; i++) {
       const mobs = await dbg('mobs');
-      const alive = (Array.isArray(mobs) ? mobs : []).filter((m) => m.alive && m.kind === 'kobold_vermin' && m.hp >= 40);
+      const alive = (Array.isArray(mobs) ? mobs : []).filter((m) => m.alive && m.kind === 'kobold_vermin' && m.hp >= 55 && m.state !== 'flee');
       alive.sort((a, b) => a.dist - b.dist);
       if (alive.length) { mob = alive[0]; break; }
       await simWait(6);                                       // corpse-time + respawn is ~27 simulated seconds
@@ -337,6 +339,13 @@ function pixelStats(im, file) {
       sBefore = await st();
     }
     const targeted = !!sBefore.target && sBefore.target.id === mob.id;
+    // Auto-Attack is the sixth button on the bar (src/combat/Combat.ts:38, Digit6). Toggling it off
+    // with a REAL keypress is what makes this a bleed measurement instead of a swing measurement:
+    // every earlier attempt of mine measured my own weapon, because a targeted hero swings away
+    // automatically and took the 65-health kobold to 9 before the first sample was even taken.
+    await page.keyboard.press('Digit6');
+    await frames(10, 30000);
+    const autoAttack = (((await st()) || {}).combat || {}).autoAttack;
     await gm('damagePlayer', 30);                            // Classic rage: +5 per 10% health lost
     await frames(8, 30000);
     const rage = ((await st()) || {}).player.rage;
@@ -347,14 +356,18 @@ function pixelStats(im, file) {
     // step back in whenever it drifts past 11 m — which keeps my swing out of range (auto-attack is
     // melee-only) while the bleed keeps paying. Every sample carries the mob's own state, so the
     // trace says what was happening rather than leaving it to be inferred.
-    const holdDistance = (mx, mz) => page.evaluate(([x, z]) => {
+    // Step out of melee ONCE and stay out. Re-centring on the target every sample turned this
+    // measurement into a chase: a kobold that flees at low health pulled the hero 30 m across the
+    // woods while the driver kept teleporting to keep up with it.
+    const stepOutOfMelee = (mx, mz) => page.evaluate(([x, z]) => {
       const g = window.__game, w = g.world;
       const p = g.player ? g.player.position : null;
       if (!p) return null;
       const d = Math.hypot(p.x - x, p.z - z);
-      if (d > 7 && d < 11) return +d.toFixed(1);
-      const tx = x + 9, tz = z;
-      try { if (w.isWalkable(tx, tz)) { window.__WOW_DEBUG__.teleport(tx, tz); return 9; } } catch (e) { }
+      if (d > 7 && d < 12) return +d.toFixed(1);
+      for (const dx of [9, -9, 0]) { for (const dz of [0, 9, -9]) {
+        try { if (dx === 0 && dz === 0) continue; if (w.isWalkable(x + dx, z + dz)) { window.__WOW_DEBUG__.teleport(x + dx, z + dz); return +Math.hypot(x + dx - p.x, z + dz - p.z).toFixed(1); } } catch (e) { }
+      } }
       return +d.toFixed(1);
     }, [mx, mz]);
     const sampleMob = async () => {
@@ -362,17 +375,18 @@ function pixelStats(im, file) {
       const m = (Array.isArray(mobs) ? mobs : []).find((x) => x.id === mob.id);
       return m ? { hp: m.alive ? Math.round(m.hp) : null, state: m.state, dist: m.dist } : null;
     };
-    await holdDistance(mob.x, mob.z);
+    const steppedTo = await stepOutOfMelee(mob.x, mob.z);
     await frames(8, 30000);
     await simWait(2.2);                                       // let the swing already in the air land
     const trace = [];
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 14; i++) {
       const k = await sampleMob();
-      const keep = await holdDistance(mob.x, mob.z);
-      trace.push({ i, hp: k ? k.hp : null, state: k ? k.state : 'gone', dist: k ? k.dist : null, kept_at: keep });
+      trace.push({ i, hp: k ? k.hp : null, state: k ? k.state : 'gone', dist: k ? k.dist : null });
       if (!k || k.hp === null) break;
       await simWait(0.5);
     }
+    // put the swing back for the rest of the drive
+    if (autoAttack !== false) { await page.keyboard.press('Digit6'); await frames(8, 30000); }
     // damage attributed to the bleed only: strictly-decreasing consecutive samples, summed over
     // each whole simulated second, and the mode of the nonzero per-second totals is the tick.
     // only damage taken while the hero stood clear of melee range counts (my swing is melee-only),
@@ -388,9 +402,10 @@ function pixelStats(im, file) {
     const counts = {};
     for (const d of drops) counts[d] = (counts[d] || 0) + 1;
     const mode = Object.keys(counts).sort((a, b) => (counts[b] - counts[a]) || (b - a))[0];
-    const res = { mob: mob.id, mob_hp_at_start: mob.hp, targeted, rage_before_cast: rage,
+    const res = { mob: mob.id, mob_hp_at_start: mob.hp, targeted, auto_attack_off: autoAttack === false,
+      rage_before_cast: rage, stepped_out_to: steppedTo,
       trace, damage_drops: drops, tick_mode: mode === undefined ? null : Number(mode), tick_counts: counts };
-    step(`rend_tick_${tag}`, targeted && res.tick_mode != null && drops.length >= 2, res);
+    step(`rend_tick_${tag}`, targeted && autoAttack === false && res.tick_mode != null && drops.length >= 2, res);
     return res;
   }
   bandBefore = await measureBandage('before_training');
