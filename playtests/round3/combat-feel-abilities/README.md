@@ -204,3 +204,27 @@ Numbers and gear each append one hunk at EOF on a shared base, so the conflict r
 conflict markers instead strands **two** closing braces (the `.floater.heal` rule and the
 `gear-sated-warm` keyframes share the marker boundary), which the CSS pipeline will happily ship.
 The resolution here asserts `count('{') === count('}')` per hunk rather than eyeballing it.
+
+## Flag matrix: every A/B seam together, and the camera budget under each (`driver_flag_matrix.cjs`)
+
+Five arms on one artifact (`index-C3rKbZDl.js`, stamp `9849dc2`), each a fresh page, booting the
+game and emitting an over-budget punch (`pitch/yaw/roll` = 50 degrees) through the bus:
+
+| arm | `juiceOn` | `punchMaxDeg` | `layersDown` | console+page errors |
+|---|---|---|---|---|
+| default | true | 2.0 | `[]` | 0 |
+| `?text=off` | true | 2.0 | `[]` | 0 |
+| `?gear=off` | true | 2.0 | `[]` | 0 |
+| `?juice=off` | **false** | 2.0 | `[]` | 0 |
+| all three off | **false** | 2.0 | `[]` | 0 |
+
+So all three seams coexist, the all-off arm boots and plays, and the punch clamp holds at 2 degrees
+per axis no matter which layers are switched off. Camera `position` moved 0.069 m across the two
+sampled frames in every arm — that is the follow rig settling, and it is the same in the all-off
+arm, which is the point: the lane's punch writes quaternion only, never position.
+
+Disclosed because it is the kind of error that fakes a result: my first version of this driver built
+its URL as `...?nosave=1&tier=low` + `?juice=off`, a second `?` in the query string, so no flag ever
+parsed and all five arms reported `juiceOn: true`. The fix is `c.replace('?', '&')`; the table above
+is the re-run. An A/B whose "off" arm silently ran the "on" code is exactly the false pass the pool
+class of bugs is made of.
