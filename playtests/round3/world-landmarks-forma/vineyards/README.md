@@ -134,6 +134,17 @@ runs gave 79, 85, 85, 87 passes and exits 1, 1, 1, 0, with a 5-check loot-chain 
 
 ## Harness findings (fleet, not this lane's fix)
 
+- **Daytona evidence cannot currently prove which sha it rendered.** `vite.config.ts:4-16`
+  bakes `__BUILD_SHA__` into the bundle precisely so an artifact self-reports its commit (the
+  comment records the 2026-12-05 incident that motivated it), but `run_playtest.py` builds with
+  plain `npx vite build` inside a tarball with no `.git` and no `BUILD_SHA`, so
+  `git rev-parse` fails and every cloud-built bundle is stamped `'unknown'`. Direct proof in
+  this lane: `smoke_run/artifacts/3b_smoke.json` → `"build": {"sha": "unlabelled", ...}`.
+  My strongest available provenance is therefore "the page served the bundle this sandbox built
+  from the tarball of the branch HEAD I had just pushed and committed" (`provenance: VERIFIED` +
+  clean tree at launch), not "the page is sha X". One-line fix for whoever owns the runner:
+  `env BUILD_SHA=$SHA npx vite build` (and it should not rely on `--scenario-env`, which is the
+  next bullet).
 - `tools/daytona/run_playtest.py` **parses `--scenario-env` (line 577) and never reads
   `a.scenario_env`**, so nothing is passed to any scenario. Proven by the two records above.
   Any lane that has been setting `BUILD_SHA` / `EXPECT_BUILD_SHA` / `FIGHT_BUDGET_S` this way
