@@ -70,6 +70,18 @@ fixes stay with owners.
     teleport-then-real-combat is a post-kill verdict and clean; the zones walk sweeps
     walk. The records worker found this for their lane at the line level before the rule
     existed — the rule only keeps the finding alive for whoever writes beat eleven.
+12. **Name rows so a leak can never squat; if it does, the ledger points at the id.**
+    Row names must be unique per attempt — suffix the driver rev or a counter
+    (`qa3-rec-<rev>-<leg>`), because Daytona names are unique and deletes are async, so a
+    re-shoot under a bare leg name collides with its own orphan. The records worker proved
+    the cost: four SIGTERM-orphaned sandboxes made four later rows UNMEASURABLE in 0.2 s.
+    On `DaytonaConflictError`, call `qa_lib.find_open_by_name(name)` — the unclosed ledger
+    create IS the pointer to the squatting id (read-only, always safe) — and
+    `qa_lib.reap_on_conflict(name, requester_owner)` to clear it, but only for YOUR OWN
+    leaked rows: it refuses foreign owners' rows, refuses anything younger than a 10-minute
+    grace (a live parallel sandbox is not a leak), never crashes when the sandbox is
+    already absent (closes the row as `absent-ledger-closed` instead), and every path is
+    returned, never swallowed.
 
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
