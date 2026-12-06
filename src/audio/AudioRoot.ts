@@ -226,9 +226,13 @@ export class AudioRoot implements System {
   private hour(): number {
     if (this.hourAge > 1) {
       this.hourAge = 0;
-      const dbg = window.__WOW_DEBUG__ as { snapshot?: () => { timeOfDay?: number } } | undefined;
+      // The snapshot method is `state()` (Runtime.ts:239). My first version called
+      // `snapshot()`, which does not exist, so the optional chain silently returned undefined
+      // and this returned 12 forever — a clock that never moves is exactly as wrong as no
+      // clock, and every bed gated on it would have shipped silent.
+      const dbg = window.__WOW_DEBUG__ as { state?: () => { timeOfDay?: number } } | undefined;
       try {
-        const h = dbg?.snapshot?.().timeOfDay;
+        const h = dbg?.state?.().timeOfDay;
         if (typeof h === 'number' && Number.isFinite(h)) this.hourCache = h;
       } catch { /* snapshot not installed yet: keep the last hour */ }
     }
