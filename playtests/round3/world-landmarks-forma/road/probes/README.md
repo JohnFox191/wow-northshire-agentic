@@ -6,7 +6,8 @@
 | `audit.json` | its machine-readable output — the tags in `RoadMarkers.ts` are GENERATED from this file. |
 | `retag2.mjs` | rewrites every `tag:` measurement clause from `audit.json`, so a tag cannot disagree with its measurement. |
 | `joint_solve.mjs` | solves out row-row rectangle overlaps (what turned my "0.06 m butt joint" into a measured -0.05 m overlap). |
-| `live_solve.mjs` | nearest-site re-solver for a refused row: analytic rules node-side, live relief + structure lift page-side, ranked by displacement with slack. |
+| `solve_rows.mjs` | nearest-site re-solver for a refused row. Deliberately imports the SAME rule code as `live_audit.mjs` and aborts on any load shortfall: the previous solver had its own weaker `FormaProps.ts` loader, proposed a site 0.58 m inside the shipped `defias_camp`, and a site whose end sat inside the vineyard barn collider. Two tools disagreeing about the world is how a bad site ships. |
+| `ask_barn.cjs` | reads the solid structures the game actually built, off the running page's own log (`[vineyard] ... barn @84,39`), instead of re-deriving them offline. Source of the `BARN_RECT` used by rule 6. |
 | `bridge_claim.mjs` | the measured footbridge SKIP: riverHalf/waterY/ribbon/bed/bank numbers quoted in the source header. |
 | `live_grid.cjs` | prints a live `ctx.y` grid vs the bare heightfield around any point — how the deck edge at x~20.5 was found. |
 

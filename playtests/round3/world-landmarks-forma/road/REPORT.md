@@ -51,6 +51,12 @@ radius), against **the game's own bundled functions** (`Terrain.ts` `groundHeigh
    game means. Worst: **+0.73 m**.
 5. **No self-overlap** — exact signed gap between oriented footprint rectangles ≥ 0. Worst:
    **+0.09 m**.
+6. **Not inside a solid structure** — ≥ +0.2 m rectangle gap to a solid box that *no landmark row
+   claims*. There is exactly one such box today: the vineyard barn. `Vineyard.ts` solves its site
+   against the channel and the lane, publishes `BARN_RECT` (15 × 10 m + 0.25 m pad) and `World.ts:172`
+   pushes that rect into `WALLS`, so it is solid everywhere inside while owning no table entry. Its
+   centre is not assumed — it is read from the running page's own log line (`[vineyard] … barn
+   @84,39`). Worst gap in the table: **+1.51 m**. This rule was added *because* of the incident in §10.
 
 `npx tsc --noEmit` exit 0 · `npm run build` exit 0.
 
@@ -250,3 +256,50 @@ identity is therefore carried by the artifact hashes, which the scenario reports
   the telemetry proves the env never arrived (`env_as_seen: {ROAD_SMOKE_SCALE: "<unset>"}`). My
   scale knob therefore drives direct invocations (and my local dry runs) but cannot yet be driven
   through the pipeline; that is one line in a file outside this lane.
+
+---
+
+## 10. Re-audit after the vineyards re-placement (supersedes §3's row table and §2's worst-case line)
+
+Closing out at `c7f4c43` (the lane had advanced again), the same failure that took my old row 15
+happened **twice more in one merge cycle**, and it exposed a hole in my own tooling:
+
+| row | model | site at §3 | site now | move | cause |
+|---|---|---|---|---|---|
+| 14 | `field_fence` | 96.40, 48.93 | **85.15, 46.68** | 11.3 m total | vineyards re-placed `garrick_shack` / `wine_press` onto the shoulder: **−3.46 m** |
+| 15 | `field_fence` | 102.23, 46.85 | **104.23, 42.85** | 4.39 m | their barrels re-placed onto it: **−1.89 m** |
+
+The re-placement came from `f2856af` ("re-place the pack against the REAL barn site"), which landed
+after my rows were merged. Nothing I wrote is wrong for it — a landmark row is provisional until it
+has been re-audited against the lane as it now stands.
+
+But re-solving them found a real gap in the audit, and it is worth stating plainly: **the audit had
+no rule about solid structures that own no table row.** The first replacement site the solver
+proposed, (92.4, 44.43), was rejected by hand only because I went and read `Vineyard.ts`: the vineyard
+barn's collider (`BARN_RECT`, pushed into `WALLS`) sits at (84,39) as 15 × 10 m + 0.25 m pad, and the
+proposed fence's west end was **inside it**. A prop can be legally clear of every *row* and still be
+inside a wall. That is now rule 6, checked with the same exact rectangle gap.
+
+The second proposed site, (89.15, 46.93), was then refused by the audit at **−0.58 m against the
+shipped `defias_camp`** — and that failure was a tooling bug rather than a placement bug: the solver
+carried its own weaker `FormaProps.ts` loader, so 16 of the 19 shipped props (all the ones written as
+`F.x + 6.0`) were invisible to it while the audit could see them. Two tools that disagree about the
+world will produce a site that passes one and fails the other, and the one that ships is whichever
+ran last. So the solver was rewritten (`probes/solve_rows.mjs`) to share **one** rule implementation
+with the audit and to abort if any family's rows fail to load — 72 standing props + 1 solid box now
+load identically in both.
+
+Measured state on `c7f4c43`, all 17 rows × 15 samples, live `ctx.y` from the running page:
+
+```
+rows 17   RULE FAILURES 0
+worst solid-structure gap 1.51 m (rule +0.2)   worst road margin 0 m past the applied bar (= +0.25 past the 3 m rule)
+worst water 10.38 m (rule +1.2)                worst occupancy +0.70 m
+worst sibling gap +0.09 m                      worst LIVE relief 0.121 m
+worst structure lift 0.005 m                   worst |placed y - ctx.y| 0.004 m
+```
+
+Tags were regenerated from this re-audit, so the numbers in `RoadMarkers.ts` above are the ones the
+superseded sections quote as well; where §2–§4 disagree with this section, **this section is
+current**. Evidence runs in §6 were produced on the earlier tree; the runs that follow this section
+are the ones that belong to the final tip.

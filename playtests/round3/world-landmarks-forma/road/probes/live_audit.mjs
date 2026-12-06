@@ -149,6 +149,15 @@ while ((fm = fpRe.exec(fpSrc))) {
   if (!existsSync(abs)) { fpSkip.push(`FormaProps:${fm[1]} indoor/absent model (public/models/${fm[1]}.glb not shipped — abbey interiors are procedural)`); continue; }
   ALL.push({ fam: 'FormaProps', url: fm[1], x, z, rotY: 0, box: boxCached(abs) });
 }
+// SOLID STRUCTURES that are not rows in any table. The vineyard barn is the one that matters:
+// Vineyard.ts solves its site, publishes BARN_RECT (15 x 10 m footprint, 0.25 m pad) and
+// World.ts:172 pushes that rect into WALLS, so it is a solid box a prop can visibly intersect
+// even though no landmark row claims the space. My audit missed exactly this: after the
+// vineyards family re-placed their pack, the site my solver proposed for row 14 had its west end
+// inside the barn collider. The centre comes from the RUNNING page's own log line
+// (`[vineyard] ... barn @84,39`, see ask_barn.cjs); W/D/pad come from Vineyard.ts:69/220.
+const BARN = { x: 84, z: 39, rotY: 0, box: { hx: 15 / 2 + 0.25, hz: 10 / 2 + 0.25 } };
+const RECT_OBSTACLES = [{ who: 'vineyard_barn_collider', ...BARN }];
 const L = M.LANDMARKS;
 for (const [n, x, z, r] of [['footbridgeW', 40, -6, 6.5], ['footbridgeE', 16, 86, 6.5], ['abbeyGate', M.ABBEY.gate.x, M.ABBEY.gate.z, 3],
   ['spawn', L.spawn.pos.x, L.spawn.pos.z, 2], ['waygate', 12, 91, 4.2]])
@@ -191,10 +200,12 @@ const rows = MINE.map((r) => {
     for (const [px, pz] of pts) { const d = Math.hypot(px - o.x, pz - o.z) - o.box.circR - 0.7; if (d < occ) { occ = d; occWho = o.url; } } }
   let sib = Infinity, sibWho = '', sibIdx = 0;
   MINE.forEach((o, k) => { if (o === r) return; const g = rectGap(r, o); if (g < sib) { sib = g; sibWho = o.url; sibIdx = k + 1; } });
+  let rectObs = Infinity, rectWho = '';
+  for (const o of RECT_OBSTACLES) { const g = rectGap(r, o); if (g < rectObs) { rectObs = g; rectWho = o.who; } }
   const gh = pts.map(([px, pz]) => M.groundHeight(px, pz));
   return { url: r.url, x: r.x, z: r.z, tier: r.tier, lim: LIM[r.url], pts, gh, yTable: M.groundHeight(r.x, r.z),
     road: +road.toFixed(2), roadWho, water: +water.toFixed(2), occ: +occ.toFixed(2), occWho,
-    sib: +sib.toFixed(2), sibWho, sibIdx, offlineRelief: +(Math.max(...gh) - Math.min(...gh)).toFixed(3) };
+    sib: +sib.toFixed(2), sibWho, sibIdx, rectObs: +rectObs.toFixed(2), rectWho, offlineRelief: +(Math.max(...gh) - Math.min(...gh)).toFixed(3) };
 });
 
 // ── the live surface, sampled in the running game ───────────────────────────────────────
@@ -231,7 +242,7 @@ try {
 } finally { await browser.close().catch(() => {}); server.close(); }
 
 // ── verdict ─────────────────────────────────────────────────────────────────────────────
-console.log(`\n# url                 x       z     tier road  limiting       water    occ   owner              sibling  liveREL/lim  live y   lift    offline  verdict`);
+console.log(`\n# url                 x       z     tier road  limiting       water    occ   owner              sibling  solidGap  liveREL/lim  live y   lift   offline  verdict`);
 let bad = 0;
 rows.forEach((r, i) => {
   const o = live[i], fails = [];
@@ -239,14 +250,15 @@ rows.forEach((r, i) => {
   if (r.water < 1.2) fails.push(`water ${r.water}`);
   if (r.occ < 0) fails.push(`occupancy ${r.occ} (${r.occWho})`);
   if (r.sib < 0) fails.push(`sibling overlap ${r.sib} with row ${r.sibIdx} (${r.sibWho})`);
+  if (r.rectObs < 0.2) fails.push(`inside solid structure ${r.rectWho}: gap ${r.rectObs} m`);
   if (o.relief > r.lim) fails.push(`live relief ${o.relief} > ${r.lim}`);
   if (o.lift > 0.35) fails.push(`standing on a structure: lift ${o.lift}`);
   if (fails.length) bad++;
-  console.log(`${String(i + 1).padStart(2)} ${r.url.padEnd(20)}${String(r.x).padStart(6)}${String(r.z).padStart(7)}  ${r.tier.padEnd(4)}${('+' + r.road).padStart(5)} ${r.roadWho.padEnd(13)}${('+' + r.water).padStart(7)} ${('+' + r.occ).padStart(5)} ${r.occWho.padEnd(18)}${('+' + r.sib).padStart(8)}   ${(o.relief + '/' + r.lim).padStart(11)} ${String(o.y).padStart(7)} ${String(o.lift).padStart(6)}  ${String(r.offlineRelief).padStart(6)}   ${fails.length ? 'FAIL ' + fails.join(', ') : 'ok'}`);
+  console.log(`${String(i + 1).padStart(2)} ${r.url.padEnd(20)}${String(r.x).padStart(6)}${String(r.z).padStart(7)}  ${r.tier.padEnd(4)}${('+' + r.road).padStart(5)} ${r.roadWho.padEnd(13)}${('+' + r.water).padStart(7)} ${('+' + r.occ).padStart(5)} ${r.occWho.padEnd(18)}${('+' + r.sib).padStart(8)} ${(r.rectObs >= 0 ? '+' : '') + r.rectObs + (r.rectObs < 0.2 ? '*' : ' ')}   ${(o.relief + '/' + r.lim).padStart(11)} ${String(o.y).padStart(7)} ${String(o.lift).padStart(6)}  ${String(r.offlineRelief).padStart(6)}   ${fails.length ? 'FAIL ' + fails.join(', ') : 'ok'}`);
 });
 const minOf = (k) => Math.min(...rows.map((r) => r[k]));
 console.log(`\nrows ${rows.length}   RULE FAILURES ${bad}`);
-console.log(`worst road margin ${minOf('road')} m beyond the applied bar (width/2 + 3.25 = the 3 m rule + 0.25 corner margin)`);
+console.log(`worst solid-structure gap ${minOf('rectObs')} m (needs >= +0.2 m; * marks a failure) | worst road margin ${minOf('road')} m beyond the applied bar (width/2 + 3.25 = the 3 m rule + 0.25 corner margin)`);
 console.log(`worst water margin ${minOf('water')} m (rule +1.2) | worst occupancy ${minOf('occ')} m | worst sibling gap ${minOf('sib')} m`);
 console.log(`worst LIVE relief ${Math.max(...live.map((o) => o.relief))} m | worst structure lift ${Math.max(...live.map((o) => o.lift))} m | worst |placed y - groundHeight| ${Math.max(...live.map((o) => Math.abs(o.centreDelta)))} m`);
 // machine-readable copy, so the tags in RoadMarkers.ts can be GENERATED from this audit

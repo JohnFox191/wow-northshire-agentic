@@ -16,7 +16,8 @@ const NOTES = {
   4: 'position history: 0.40 m off the lane by the corner audit, then 0.79 m further south by the LIVE-SURFACE audit, because ctx.y carries the footbridge deck here and the board straddled its edge (live 1.45 on the deck vs 0.19 on the ground = 1.274 m of relief across a 1.02 x 1.16 m footprint, where the offline heightfield said 0.02)',
   7: 'position history: slid 0.15 m west so its end box clears the middle segment; the earlier tag said "butt-jointed at 0.06 m apart", which was a centreline number - box-to-box the two walls actually OVERLAPPED by 0.05 m',
   12: 'position history: slid 0.89 m north along its own bearing until its near end cleared the field-edge fence box-to-box; the earlier tag called this a "0.20 m T-joint", also a centreline number, and the true gap was -0.77 m',
-  15: 'position history: moved 3.50 m south along the same bearing after the vineyards family merged and placed defias_raid_camp at (104.0,51.5) on top of the original site (-2.67 m)',
+  14: 'position history: moved twice in one merge cycle. The vineyards family RE-placed its pack (f2856af) and the new garrick_shack/wine_press cluster took this shoulder (-3.46 m); the first replacement site this solver offered (92.4,44.43) was refused because its west end sat inside the vineyard barn collider (BARN_RECT, pushed into WALLS by World.ts:172), and the second (89.15,46.93) was refused at -0.58 m against the shipped defias_camp, because the solver had a weaker FormaProps loader than the audit. Both tools now share one rule implementation, and this site passed it with slack',
+  15: 'position history: moved 4.39 m after the vineyards family re-placed its barrels onto the original site (-1.89 m); that is the second time this row has lost its berth to that family, which is exactly why rule 4 re-audits every sibling table on every rebase instead of trusting a one-time check',
 };
 const signed = (v) => (v >= 0 ? '+' : '') + v;
 
