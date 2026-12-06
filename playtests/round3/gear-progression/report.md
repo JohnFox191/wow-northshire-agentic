@@ -31,7 +31,7 @@ items into the same bag, teleported to the same stand, and given the same camera
 | front | `before_front.jpg` | `after_front.jpg` | (4, 0, 40) | (4, 4.2, 51.8) | 11.8 m |
 | kit close | `before_kit_close.jpg` | `after_kit_close.jpg` | (4, 0, 40) | (4, 3.9, 47.7) | 7.7 m |
 
-Mounted sheets: `pair_behind.jpg`, `pair_front.jpg`, `pair_kit.jpg` — **left is always `?gear=off`**,
+Mounted sheets: `pair_behind.jpg`, `pair_front.jpg`, `pair_kit.jpg` (and `daytona_pair_behind.jpg`, the cloud render of the same pose) — **left is always `?gear=off`**,
 right is the default arm. `identify` reports 1280×720 on all six frames.
 
 What changes: the recruit in a flat blue tabard becomes a Stormwind militia volunteer — gold-trimmed
@@ -48,11 +48,15 @@ the left arm, a shaped **cloak** with a gold clasp and scalloped hem, **sword** 
 | HP lost from 50 raw hits (`onPlayerHit(5)` × 10) | 50 | **29** | **21 absorbed** |
 | `__feel.equips` after six right-clicks | 0 | **6** | +6 |
 | gear meshes under `gearAnchor:*` | 0 | **5** | +5 |
-| `__gear.visuals()` after six right-clicks | `null` (no API at all) | `["mainhand","offhand","plate","helm","cloak"]` | +5 groups |
+| `renderer.info.render.calls` (same page, same pose, before vs after the clicks) | 62 | **63** | +4 in this run — see §4, this row is noise-dominated; the hide-one test says exactly +5 |
+| gear geometry | 0 tris | **756 tris / 2,268 verts** | +756 |
+| `__gear.visuals()` | `null` (no API at all) | `["mainhand","offhand","plate","helm","cloak"]` | +5 groups |
 | `__gear.numbers()` | `null` (no API at all) | `damageBonus 2, armor 44, armorReduction 0.4231, swing 11` | — |
 | console errors / `layersDown` | 0 / `[]` | 0 / `[]` | the layer never threw |
 
-The armour figure is arithmetic, not decoration: 50 raw × (1 − 44/(44+60)) = 28.85 → **29** observed.
+The armour figure is arithmetic, not decoration: 50 raw × (1 − 44/(44+60)) = 28.85 → **29** observed,
+and the HUD says the same thing in words — the chat log in every screenshot reads
+`+40 armour (40% of a blow)` / `+4 armour (42% of a blow)`.
 
 ## 4 · Draw calls and triangles — the row the perf lane reads (`gear_render_cost.cjs`)
 
@@ -87,7 +91,11 @@ touching anything moves by 1–2 calls between two consecutive samples, which is
 per-group column is the number to publish. `telemetry.json → renderCost.hideAllFiveRemovesCalls`
 carries all three raw pairs. No `Raycaster` anywhere near it, in this lane's code or its tools.
 
-## 5 · `upgrade.mp4` — the loop in one take (37.3 s, 264 frames, 1.8 MB, 7.08 fps real capture rate)
+## 5 · `upgrade.mp4` — the loop in one take (37.7 s, 272 frames, 1.9 MB, 7.22 fps real capture rate)
+
+Recorded in a **Daytona sandbox** running this lane's driver against the committed tree; the same
+take on this host is kept as `upgrade_host.mp4` (37.3 s, 264 frames, 7.08 fps). `daytona_pair_behind.jpg`
+is the cloud render of the same pose, pixel-for-pixel the same hero.
 
 | beat | what happens | read back out of the page |
 |---|---|---|
@@ -97,11 +105,10 @@ carries all three raw pairs. No `Raycaster` anywhere near it, in this lane's cod
 | 131–206 | **mid-fight upgrade**: a `militia_warhammer` lands and is right-clicked | `mainhand` → `militia_warhammer`, `damageBonus` 2 → **3**, `swingDamage` floor 11 → **12**, chat `You equip Militia Warhammer.` `+3 swing damage.` then hits for 16 |
 | 206–264 | **the meal**, out of combat at low HP | HP 42 → **55**, `#gear-sated.on` = true, chat `You sit down and eat a soldier's field ration.` |
 
-The clip plays at wall clock — `captureSeconds 37.1` (CDP timestamps) vs `wallSeconds 37.3` (the
-driver's own clock) vs `durationSeconds 37.3` (ffprobe on the mp4). 7 fps is the **honest SwiftShader
-capture rate at 1280×720**, not the game's: the same artifact has been captured at 4.3 fps on a loaded
-host and 8.6 fps in a Daytona sandbox, and `tools/gameplay_smoke.cjs` measures 5–6 fps here with the
-layer off too.
+The clip plays at wall clock — `captureSeconds 37.5` (CDP timestamps) vs `wallSeconds 37.6` (the
+driver's own clock) vs `durationSeconds 37.7` (ffprobe on the mp4). 7 fps is the **honest SwiftShader
+capture rate at 1280×720**, not the game's: `tools/gameplay_smoke.cjs` measures 5–6 fps on this host
+with the layer switched off too.
 
 ## 6 · Tab ring + facing assist (`telemetry.json → targetAssist`)
 
@@ -118,23 +125,33 @@ next to the sequence.
 
 ## 7 · Cross-host reproducibility (Daytona)
 
-`driver.cjs` runs unmodified in the cloud pipeline, which built the committed tree from a git archive:
+`driver.cjs` runs unmodified in the cloud pipeline, which builds the committed tree from a git archive:
 
 ```
-python3 tools/daytona/run_playtest.py --name wow-ccaf-gear-shots --src . --scenario script \
+python3 tools/daytona/run_playtest.py --name wow-ccaf-gear-final --src . --scenario script \
         --script playtests/round3/gear-progression/driver.cjs --out … --budget 15m
 ```
 
-The sandbox produced the **same claims** as this host — `swingFloorLift 2`, `armourAbsorbedOf50Raw 21`,
-`addedMeshesSamePage 5`, `equips 6`, five visuals, `errors []` — from a different CPU, a different
-chromium build and a different vite run, at 8.6 fps. Both sandboxes were deleted (`teardown deleted …`,
-`EXIT=0`); nothing was left running. Three findings about the pipeline itself, filed to the
-coordinator because they bite other lanes:
+`daytona_crosshost_telemetry.json` is that run's telemetry. Its `claims` block is **field-for-field
+identical** to this host's:
 
-1. `--scenario-env PHASE=shots` never reaches the sandbox process (both telemetry files say
-   `"phase": "all"`), so that flag is currently a no-op through `run_playtest.py`.
+```
+swingFloorLift 2 · armourAbsorbedOf50Raw 21 · addedMeshesSamePage 5 · addedDrawCallsSamePage 4
+gearTriangles 756 · gearVertices 2268 · equips 6 · visuals [mainhand offhand plate helm cloak]
+numbers {damageBonus 2, armor 44, armorReduction 0.4231, swing 11} · errors []
+```
+
+— from a different CPU, a different chromium build and a different `vite build`, with the same six
+right-clicks (`equips` 1→6), the same mid-fight warhammer (`damageBonus` 3) and the same meal
+(HP 42 → 55, `#gear-sated.on`). Both sandboxes were deleted (`teardown deleted …`, `EXIT=0`); nothing
+was left running. Three findings about the pipeline itself, filed to the coordinator because they bite
+other lanes:
+
+1. `--scenario-env PHASE=shots` never reaches the sandbox process (telemetry says `"phase": "all"`
+   despite the flag), so that option is currently a no-op through `run_playtest.py`.
 2. Daytona git-archives **without `.git`**, so the sandbox's own build bakes
-   `__northshire.build = "unknown"` (`pipe.log`: `fatal: not a git repository`). Cloud artifacts cannot
+   `__northshire.build = "unknown"` (`pipe.log`: `fatal: not a git repository`) — note it in
+   `daytona_crosshost_telemetry.json → arms.after.ident.build`. Cloud artifacts therefore cannot
    assert identity in-page; it has to be asserted host-side, which is what §1 does.
 3. Sibling lane drivers `require('/usr/local/lib/node_modules/playwright-core')`, a path that does not
    exist in `node:22-bookworm` (playwright-core lands in `/app/node_modules`). Their remote runs cannot
