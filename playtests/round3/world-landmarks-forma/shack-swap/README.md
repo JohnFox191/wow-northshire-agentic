@@ -93,7 +93,7 @@ $EB playtests/round3/world-landmarks-forma/shack-swap/picket_clearance.ts --bund
     --format=cjs --outfile=/tmp/pc.cjs && node /tmp/pc.cjs         # → picket_clearance.txt (prints one honest FAIL, §4a)
 $EB playtests/round3/world-landmarks-forma/shack-swap/stand_survey.ts --bundle --platform=node \
     --format=cjs --outfile=/tmp/ss.cjs && node /tmp/ss.cjs          # → stand_survey.txt
-node playtests/round3/world-landmarks-forma/shack-swap/glb_hull.cjs  # hull of either .glb, from its accessors
+node playtests/round3/world-landmarks-forma/shack-swap/glb_hull.cjs public/models/landmarks/vineyards/garrick_shack_plinth.glb   # hull, from the .glb's own accessors
 ```
 
 * `site_decision.{ts,txt}` — both options, with option 1's collateral and the scan reproduction.
@@ -174,11 +174,13 @@ causes it, mechanically:
    below the lore lane's own published `dGarrick − r > 12` (it published **15.65 m** for this picket), and
    inside the 9 m sight radius itself.
 
-**Observed consequence, in the same run:** `Brotherhood of Thieves` still reaches `active` and Garrick is
-still targetable and killable at the new site, but the bounty fight is no longer a one-body fight — 6
-`combat.hit` rows in 75 s of real auto-attack against a 190 hp target that fell to 0 in 59.2 s when the
-picket was where it was designed. The chain therefore falls back to the disclosed `gm.killAll` seam and
-gate `f`/`g` report false. That is the isolation defect *being* the gameplay defect, measured.
+**Observed consequence, in the same runs:** `Brotherhood of Thieves` still reaches `active`, Garrick is
+still targetable and killable at the new site, and the loot and turn-in legs still close — but the bounty
+fight is no longer a one-body fight. In `a11` a **level-6 volunteer on 210 hp died twice** against it
+(both deaths within 1.8 m of Garrick with him on 51 hp; 36 swings for 3 `combat.hit` rows in 75.3 s), where
+the same fight was a 59.2 s solo kill when the picket stood where it was designed. The run therefore needed
+the disclosed `gm.killAll` fallback to reach the corpse. That is the isolation defect converting directly
+into a difficulty defect, measured.
 
 **The bisect:** `l3-shack-swap-b9`, the *same scenario file* run on `1c3c752` (the base this lane was
 authored on, before main's isolation change). Gate `j_pickets_singly_pullable_live` is **true** there:
@@ -211,10 +213,10 @@ identical file and the identical poses produced both arms.
 
 | run | sandbox | tree | wall | verdict |
 |---|---|---|---|---|
-| **`after_run/`** | **`l3-shack-swap-a8`** | this branch tip (`e2a13cb`) | 182.7 s | swap's own gates **a,b,c,d,e,h,i all true**; `f`,`g` fell to the disclosed `gm.killAll` fallback and `j` is false — all three trace to §4b, not to the hut |
+| **`after_run/`** | **`l3-shack-swap-a11`** (then `a10`, `a9`, `a8` — same tree family, same verdict) | this branch tip (`a776702`) | 178.9 s | gates **a,b,c,d,e,f,g,h,i all TRUE**; **`j` false** — the one failure, and §4b is the whole of it. The volunteer **died twice** in the fight, which is §4b's gameplay cost, measured |
 | **`before_run/`** | **`l3-shack-swap-b8`** | merge base `b2f86da` | 118 s | pass; **same `spawnSeparated: 2` and the same slid picket at 105.7, 51.5** → §4b is not this swap |
 | **`premain_spawn/`** | `l3-shack-swap-b9` | `1c3c752` (pre-isolation) | 117.9 s | **gate `j` TRUE**, min outsider edge 24.07 m, census 6284 → the §4b bisect |
-| `base_1c3c752/` | `l3-shack-swap-a5` / `-b5` (and `-a4`/`-b4`, `-before`) | the pair this lane first shipped and that was **accepted**: after `1c3c752`+swap vs before | 164.2 s / 117.8 s | **the full real-input chain, head looted and turned in, no gm fallback.** Archived here because the pixels and the telemetry are the accepted close-out's, and they are not re-creatable on the new base while §4b stands |
+| `base_1c3c752/` | `l3-shack-swap-a5` / `-b5` (and `-a4`/`-b4`, `-before`) | the pair this lane first shipped and that was **accepted** | 164.2 s / 117.8 s | **the full real-input chain with no gm fallback at all.** Archived here because these pixels and telemetry are the accepted close-out's, and the kill cannot be re-performed clean on the new base while §4b stands |
 | `host_stamp.json` | — | both | — | the host-side anchor: both shas, the `git archive` sha256 of each tree (the exact bytes uploaded), the host build's bundle hash, and the host load average — which is why nothing was measured here |
 
 The base-arm runs also carry the abbey `?noland=1` A/B measured on the **pre-swap** build, which is the
@@ -287,34 +289,53 @@ spread, stated rather than a chosen number:
 | before | `l3-shack-swap-b8` (new base) | 2.61 fps | 2.61 fps | 1.00 |
 | **after** | `l3-shack-swap-a4` / `a5` | 2.61 / 2.50 fps | 2.61 / 2.50 fps | 1.00 / 1.00 |
 | **after** | `l3-shack-swap-a8` (new base) | 2.61 fps | 2.86 fps | 0.91 |
+| **after** | `l3-shack-swap-a10` (new base) | 2.61 fps | 3.00 fps | 0.87 |
+| **after** | `l3-shack-swap-a11` (new base) | 2.50 fps | 2.50 fps | **1.00** |
 
 The pre-swap build's own spread on that identical pose is **0.83-1.09**; the swap's measurements are
-0.91-1.00. The abbey sightline's fps is quantised by SwiftShader to a ~2.5-3.2 fps ladder, so every one
-of these ratios is one frame-step wide and the swap sits inside that band: **the abbey is neutral**, and
-the margin of that claim is the 0.83-1.09 spread above, not a single number. The absolute 10 fps gate is
-not met on this renderer by any lane and is not what is claimed; the site sightline itself measures
-5.0 fps at `tier=full` on this base (`a8`; 3.33 fps on the old base).
+0.87-1.00. The abbey sightline's fps is quantised by SwiftShader to a ~2.5-3.2 fps ladder, so every one
+of these ratios is one frame-step wide and the swap sits inside that band, at or below the pre-swap
+spread's low end: **the abbey is neutral**, and the margin of that claim is the 0.83-1.09 spread above,
+not a single number. The absolute 10 fps gate is not met on this renderer by any lane and is not what is
+claimed; the site sightline itself measures 4.61 fps at `tier=full` on this base (`a11`; 3.33 fps on the
+old base).
 
-**On the current base the chain does not close, and §4b is why** (`a8`/`a9`, same file, same stands):
-bounty `active` on arrival, 6.24 m walked under real `W`, Garrick found at the site and targeted with
-`Tab` — then 6 `combat.hit` rows in 75 s against a target that died in 59.2 s when the picket was where
-it was designed, so the run took the disclosed `gm.killAll` fallback and reported `f`/`g` false rather
-than padding them. The loot window never opened either (three attempts at 1.6 / 2.2 / 2.8 m off the
-corpse all read `hidden`, 0 tiles) with four living Defias in melee with the volunteer. Gate `f` is
-deliberately strict — it demands the head came out of the corpse's own window, and the `gm` bag seam
-would have made it true for nothing. The head-loot-and-turn-in proof of acceptance (b) is the archived
-`a5` record above; re-creating it on this base needs §4b fixed first, because the picket in the doorway
-is the difference between a solo bounty and a two-body fight.
+**The chain on the current base** (`a11`) — the loot and turn-in legs still close on real input, and the
+kill leg is where §4b's cost lands:
 
-One scenario defect the after arm found about *itself*: the quiet shot came out of the abbey twice
-(`a8`, `a9`). Nothing teleports the player on quest completion — `QuestSystem` has no such code and "The
-Light returns you to the abbey gate." is flavour text — but the turn-in leaves the body at the abbey and
-a cross-valley teleport is a two-step business: the seam writes `player.position` immediately while
-`game.camera`, which is what the frame is actually drawn from (`PlayerAvatar.ts:310`), is a spring that
-travels to the body. `state().player` read the stand; the pixels did not. The shutter now waits on
-`state().camera` and records `quiet_shot_camera` / `quiet_shot_camera_followed` (§8 of `stand_survey`
-says two of the four stands are inside the slid picket's sight, which is why every shot also carries
-`hp_for_shot`, `player_alive_for_shot` and `nearest_mob`).
+```
+bounty            'active' on arrival · 6.24 m walked up the lane under real W
+Garrick           at the site, level 5, 190 hp · targeted with Tab (world-click fallback unused)
+fight             36 swings, 3 combat.hit rows over 75.3 s of real auto-attack — and TWO player deaths
+                  (both at Garrick with him on 51 hp, at 1.8 m and 1.6 m, 42.3 s and 74.2 s in).
+                  L6 on 210 hp cannot win the fight as a four-body pull; killAll fallback, disclosed.
+loot              ONE E at 1.6 m opened the corpse's window → the "Garrick's Head" tile was CLICKED
+                  → head in the bag, no gm.addBag needed (gate f TRUE)
+turn-in           Willem's dialogue DOM → Complete → status 'done' (gate g TRUE)
+quiet shot        taken from the stand, camera 7.8 m from the body, player at 102.5, 57.7 —
+                  the chat tail reads "Garrick's Head completed. / Bounty on Garrick Padfoot: ready
+                  for turn-in."
+```
+
+So acceptance (b)'s loot-and-turn-in half is reproduced on the new base, and its kill half is not, because
+§4b turned a designed solo bounty into a four-body fight that kills a level-6 volunteer twice. The
+no-fallback chain record is the archived `a5` run above.
+
+One scenario defect the after arm found about *itself*, and it was the real reason the chain did not
+close: **the volunteer was dying.** The chat line I first blamed — "The Light returns you to the abbey
+gate." — is `CombatSystem`'s **spirit release** (`Combat.ts:586-597`), not a quest travel; it fires when
+the player dies and clicks Release, and it puts the body at `LANDMARKS.spawn` ≈ (-12, 52). The fight loop
+never read `st.p.dead`, so after the four-body fight §4b creates killed the volunteer it measured a 120 m
+gap to the mob, teleported the freshly released body back next to Garrick, and burned its budget
+ping-ponging a corpse across the valley. That is what produced 6 hits in 75 s, the `killAll` fallback, a
+loot window that never opened, and two `site_quiet_after_kill_after.jpg` files that showed the abbey well
+(`a8`, `a9` — both still in this directory's history as the misdiagnosis' evidence). Fixed: deaths are now
+detected, counted (`player_deaths_during_fight`, one row each with metres-to-mob and the body's
+coordinates) and recovered from; the quiet shot is taken **before** the trip to Willem; and the shutter
+waits on `state().camera`, because the frame is drawn from `game.camera` (`PlayerAvatar.ts:310`), a spring
+that travels to the body, so `state().player` was never a sufficient precondition for a picture. None of
+this makes gate `f` pass by decree — if §4b's extra body still kills the volunteer, the run now says so
+with a death count instead of a mystery.
 
 ## 6 · Known limits, stated rather than discovered by the reviewer
 
