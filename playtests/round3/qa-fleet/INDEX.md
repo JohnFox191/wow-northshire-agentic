@@ -136,6 +136,19 @@ all four poses (same-turn drift 23–38 px, camera never converged) with the hon
 CORPSE at every pose: **the self-band is gone at the router level on `54f8c2e`**; click-level
 confirmation is the v3.5 re-run with 2 px settle + one re-settle retry.
 
+**GATE-(b) FINAL: PASS on `8514d93`** (wave 4; the Director's booked merge trigger): byte-identical
+pair on `index-C3rKbZDl.js`, both arms' page-stamp `9849dc2` printed by the instrument itself;
+on-arm drew floaters (2 over 141 counted frames, pool 40, `f-slot`) with sha-named numbers-stills;
+off-arm pool ABSENT (0 children), zero drawn, no still — a pure `?text=off` delta on the shipping
+bytes. **Three dated PASSes now bracket the chain** (`ee5dd72`, `d0ded94`, `8514d93`) — no
+merge-candidate move ever escaped the gate. Loot quality on the final arm: **8/8 and 6/6 OPENED,
+0 silents, every attempt router-CORPSE.** And a third instrument catch worth the report: the
+wave-3/4 centre **"refusals" were the worker's own anchor-semantics bug** — reported drift equalled
+|ground-anchor − live-anchor| to the decimal at all four poses (the camera WAS converged; router hit
+CORPSE at every live pixel); v3.6 fixes settle to the live anchor (`b4b01e9`), and the same-turn
+read-backs already answer the residual: **no self answer at 2.9/4.5/2.9 m on `54f8c2e` — band gone
+at router level**; wave 5 delivers the clicked-pose confirmation.
+
 **Post-arm updates (all fleet-verified, no re-arm):** tip `192d8cd` is two evidence files,
 zero src — artifact still `index-C3rKbZDl.js` off `9849dc2`. That commit is a **five-arm seam
 flag matrix** on the one artifact: all boot, `layersDown` empty, zero errors, `punchMaxDeg`
