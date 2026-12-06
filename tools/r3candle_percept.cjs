@@ -39,6 +39,32 @@ if (!SHA) { console.error('need --sha'); process.exit(2); }
 fs.mkdirSync(DIR, { recursive: true });
 const load = () => { const [a, b, c] = require('os').loadavg(); return [+a.toFixed(2), +b.toFixed(2), +c.toFixed(2)]; };
 
+/** park the hero at `want` metres from a living candle-holding kobold, facing it */
+const PLACE_AT = ({ want, from }) => {
+  const g = window.__game, D = window.__WOW_DEBUG__;
+  for (const m of g.enemies.mobs) { if (m.alive) { m.threat = null; if (typeof g.enemies.aggro === 'function') g.enemies.aggro(m, false); } }
+  const holders = g.enemies.mobs.filter((m) => m.alive && m.rig && m.rig.candle && !m.vanished);
+  if (!holders.length) return { err: 'no living candle-holding kobold' };
+  const crowd = (x) => Math.min(999, ...holders.filter((o) => o !== x).map((o) => Math.hypot(o.pos.x - x.pos.x, o.pos.z - x.pos.z)));
+  // keep the SAME subject across a row's retries when we can: re-picking a different kobold every
+  // attempt means the "distance ladder" is also a ladder of different mobs, which is two variables
+  const keep = from && holders.find((m) => m.id === from);
+  const pick = keep || holders.slice().sort((a, b) => crowd(b) - crowd(a))[0];
+  let best = null;
+  for (let a = 0; a < 12; a++) {
+    const th = (a / 12) * Math.PI * 2;
+    const x = pick.pos.x + Math.cos(th) * want, z = pick.pos.z + Math.sin(th) * want;
+    const free = typeof D.walkable === 'function' ? D.walkable(x, z) : true;
+    const nearer = Math.hypot(x - g.player.position.x, z - g.player.position.z);
+    if (free && (!best || nearer < best.nearer)) best = { x, z, nearer };
+  }
+  if (!best) return { err: 'no walkable ring position' };
+  D.teleport(best.x, best.z, { face: [pick.pos.x, pick.pos.z], seat: true });
+  D.aimAt(pick.pos.x, pick.pos.z);
+  return { id: pick.id, keptSubject: !!keep, neighbours: holders.filter((o) => o !== pick
+    && Math.hypot(o.pos.x - g.player.position.x, o.pos.z - g.player.position.z) < want + 15).length };
+};
+
 /** force ONE mob's own candle light to a state and keep it there across frames */
 const HOLD = ([uuid, on, ms]) => new Promise((res) => {
   const g = window.__game;
@@ -102,36 +128,79 @@ const HOLD = ([uuid, on, ms]) => new Promise((res) => {
     if (manifest.pageBuild !== SHA) throw new Error(`page build ${manifest.pageBuild} != ${SHA}`);
     console.log(`[${LABEL}] serving ${asset} · build ${manifest.pageBuild} · load=${load()}`);
 
-    // one candle-holding kobold, and the hero parked straight in front of it at a known distance
+    // One candle-holding kobold per row, and the hero parked in front of it at a KNOWN distance.
+    //
+    // The first version of this loop teleported once, waited 2.5 s, and re-projected — and the rows it
+    // wrote were labelled 8/20/30/40/46 m while actually measuring 3.49/13.78/30/40/28.93 m, because a
+    // kobold walks at 1.6 m/s and the one this tool deliberately picks (the least crowded holder in the
+    // valley) is the one most likely to be walking. A perceptibility curve whose x-axis is wrong is the
+    // borrowed-number failure mode this whole file exists to avoid, so the row is now CONVERGED or
+    // REFUSED: re-place until the live distance is within 1 m of the intent, and refuse with the drift
+    // named if it will not hold. The distance used for the row is the one re-measured immediately
+    // before each screenshot, so a row cannot drift out from under its own number.
+    let lastHolderId = null;
     for (const d of DISTS) {
-      const place = await page.evaluate((d) => {
-        const g = window.__game, D = window.__WOW_DEBUG__;
-        for (const m of g.enemies.mobs) { if (m.alive) { m.threat = null; if (typeof g.enemies.aggro === 'function') g.enemies.aggro(m, false); } }
-        const holders = g.enemies.mobs.filter((m) => m.alive && m.rig && m.rig.candle);
-        // the holder whose pack is least crowded, so a packmate does not steal the framing
-        const pick = holders.sort((a, b) => {
-          const near = (x) => Math.min(999, ...holders.filter((o) => o.id !== x.id).map((o) => Math.hypot(o.pos.x - x.pos.x, o.pos.z - x.pos.z)));
-          return near(b) - near(a);
-        })[0];
-        if (!pick) return { err: 'no candle-holding kobold alive' };
-        D.teleport(pick.pos.x, pick.pos.z + d, { face: [pick.pos.x, pick.pos.z], seat: true });
-        D.aimAt(pick.pos.x, pick.pos.z);
-        return { id: pick.id, d: +Math.hypot(g.player.position.x - pick.pos.x, g.player.position.z - pick.pos.z).toFixed(2) };
-      }, d);
-      if (place.err) { manifest.dists.push({ intendedM: d, err: place.err }); continue; }
-      await sleep(2500);
-      const proj = await page.evaluate((id) => {
-        const g = window.__game, D = window.__WOW_DEBUG__;
-        const m = g.enemies.mobs.find((x) => x.id === id);
-        const q = D.screenPos(m.pos.x, m.pos.y + 1.1, m.pos.z);
-        return { inFront: !!q.inFront, x: Math.round(q.x), y: Math.round(q.y), actualD: +Math.hypot(g.player.position.x - m.pos.x, g.player.position.z - m.pos.z).toFixed(2) };
-      }, place.id);
-      if (!proj.inFront) { manifest.dists.push({ intendedM: d, actualM: place.d, err: 'mob off screen' }); continue; }
-      const cx = Math.max(0, Math.min(1280 - CROP, proj.x - CROP / 2));
-      const cy = Math.max(0, Math.min(720 - CROP, proj.y - CROP / 2));
-      const clip = { x: cx, y: cy, width: CROP, height: CROP };
-      const row = { intendedM: d, ...proj, crop: [cx, cy, CROP, CROP], pairs: {} };
+      let place = { err: 'not-attempted' }, proj = null, tries = 0, drift = null;
+      while (tries++ < 6) {
+        place = await page.evaluate(PLACE_AT, { want: d, from: lastHolderId });
+        if (place.err) { await sleep(600); continue; }
+        // once a row has a subject it keeps it: a distance ladder that also swaps mobs is two variables
+        if (place.id) lastHolderId = place.id;
+        await sleep(900);
+        proj = await page.evaluate((id) => {
+          const g = window.__game, D = window.__WOW_DEBUG__;
+          const m = g.enemies.mobs.find((x) => x.id === id);
+          if (!m || m.vanished) return { err: 'holder-gone' };
+          const q = D.screenPos(m.pos.x, m.pos.y + 1.1, m.pos.z);
+          return { inFront: !!q.inFront, x: Math.round(q.x), y: Math.round(q.y),
+            actualD: +Math.hypot(g.player.position.x - m.pos.x, g.player.position.z - m.pos.z).toFixed(2) };
+        }, place.id);
+        drift = proj.err ? null : Math.abs(proj.actualD - d);
+        if (!proj.err && proj.inFront && drift <= 1.0) break;
+        await sleep(500);
+      }
+      if (place.err || !proj || proj.err) {
+        manifest.dists.push({ intendedM: d, err: (proj && proj.err) || place.err, tries });
+        console.log(`  ${String(d).padStart(3)} m  REFUSED (${(proj && proj.err) || place.err}) after ${tries} placements`);
+        continue;
+      }
+      if (drift > 1.0) {
+        manifest.dists.push({ intendedM: d, err: `distance-would-not-converge`, actualD: proj.actualD,
+          driftM: +drift.toFixed(2), tries });
+        console.log(`  ${String(d).padStart(3)} m  REFUSED (stuck at ${proj.actualD} m, drift ${drift.toFixed(2)} m)`);
+        continue;
+      }
+      lastHolderId = place.id;
+      // The crop has to CONTAIN the flame with margin, not merely touch the viewport. At 40-60 m the
+      // camera puts a small mob near the top edge, and clamping a 260 px box to y=0 put the flame half
+      // outside the frame — which measures sky, not a candle. Try centred, then shifted, and refuse if
+      // no fully-contained window exists.
+      const box = await page.evaluate(([px, py]) => {
+        const C = 260, M = 20;
+        for (const dy of [0, -40, 40, -80, 80, -120, 120]) {
+          const cy = Math.max(0, Math.min(720 - C, py - C / 2 + dy));
+          if (py >= cy + M && py <= cy + C - M) {
+            const cx = Math.max(0, Math.min(1280 - C, px - C / 2));
+            if (px >= cx + M && px <= cx + C - M) return { x: cx, y: cy, width: C, height: C };
+          }
+        }
+        return null;
+      }, [proj.x, proj.y]);
+      if (!box) {
+        manifest.dists.push({ intendedM: d, actualD: proj.actualD, err: 'no-in-frame-crop', mobAt: [proj.x, proj.y], tries });
+        console.log(`  ${String(d).padStart(3)} m  REFUSED (flame at ${proj.x},${proj.y} cannot fit a contained 260px window)`);
+        continue;
+      }
+      const row = { intendedM: d, ...proj, mobId: place.id, neighbours: place.neighbours, crop: [box.x, box.y, box.width, box.height], pairs: {} };
+      const clip = box;
       for (const on of [true, false]) {
+        // re-measure the distance the instant the shutter opens, per state, so the row reports the
+        // distance it photographed rather than the one someone planned
+        row['actualD_' + (on ? 'on' : 'off')] = await page.evaluate((id) => {
+          const g = window.__game;
+          const m = g.enemies.mobs.find((x) => x.id === id);
+          return +Math.hypot(g.player.position.x - m.pos.x, g.player.position.z - m.pos.z).toFixed(2);
+        }, place.id);
         const held = await page.evaluate(HOLD, [place.id, on, 1500]);
         await sleep(120);
         const file = path.join(DIR, `candle_${LABEL}_${d}m_${on ? 'on' : 'off'}.jpg`);
@@ -140,8 +209,11 @@ const HOLD = ([uuid, on, ms]) => new Promise((res) => {
         row.hold = held;
       }
       manifest.dists.push(row);
-      console.log(`  ${String(d).padStart(3)} m  mob at (${proj.x},${proj.y}) actual ${proj.actualM} m · held=${JSON.stringify(row.hold)}`);
+      console.log(`  ${String(d).padStart(3)} m  mob at (${proj.x},${proj.y}) · photographed at ` +
+        `${row.actualD_on}/${row.actualD_off} m · held=${JSON.stringify(row.hold)}`);
     }
+    manifest.measured = manifest.dists.filter((r) => r.pairs && Object.keys(r.pairs).length === 2).length;
+    manifest.refused = manifest.dists.filter((r) => r.err).map((r) => ({ intendedM: r.intendedM, err: r.err }));
     manifest.consoleErrors = collectors.consoleErrors.length + collectors.pageErrors.length;
     manifest.hostLoadAtEnd = load();
     fs.writeFileSync(path.join(DIR, `manifest_${LABEL}.json`), JSON.stringify(manifest, null, 1));
