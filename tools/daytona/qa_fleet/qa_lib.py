@@ -548,10 +548,19 @@ class QaFleetPipeline(fleet.FleetPipeline):
 # ---------------------------------------------------------------------------
 # Row-level admissibility helper the sub-lanes use when they tabulate
 # ---------------------------------------------------------------------------
-def admissible(row: dict) -> bool:
-    """A fleet row is only quotable if it served its own artifact."""
+def admissible(row: dict, require_artifacts: int = 0) -> bool:
+    """A fleet row is only quotable if it served its own artifact.
+
+    `require_artifacts` (added after the records worker's wave-2 post-mortem:
+    every leg passed served_assert and the artifact stage was broken anyway —
+    six legs, zero mp4s, identical encoder error): a row that must produce N
+    artifacts is not admissible with fewer, however clean its other fields.
+    The measurement gate passing on a row that produced nothing is rule 13's
+    failure aimed at the pipeline itself.
+    """
     sa = row.get("served_assert") or {}
-    return bool(sa.get("match")) and not row.get("error")
+    arts = row.get("artifacts") or []
+    return bool(sa.get("match")) and not row.get("error") and len(arts) >= require_artifacts
 
 
 def fmt_row(row: dict) -> str:
