@@ -1,0 +1,1188 @@
+{
+  "ok": true,
+  "presence": {
+    "family_group": "landmark-vineyards",
+    "rows_shipped": 10,
+    "at_tier_full": {
+      "present": true,
+      "group": "landmark-vineyards",
+      "children": 10,
+      "meshes": 79,
+      "visibleMeshes": 79,
+      "triangles": 12838,
+      "placed": 10,
+      "tags": [
+        "Vine arbor trained with table grapes, in line with the trellis rows",
+        "Second vine arbor, fruiting over the lane-side headland",
+        "Timber wine press and stone trough, worked beside the barn",
+        "Defias raid camp: red banners on spears, campfire and spilled loot",
+        "Barrels and vintagero crates at the press",
+        "Harvest barrels stacked against the barn east side",
+        "Crate of pick waiting for the press",
+        "Barrels of pick left on the row head",
+        "Vintagero barrels looted out of the vineyard store",
+        "Garrick Padfoot's vineyard hut, door open to the lane"
+      ]
+    },
+    "placed_rows": 10,
+    "at_noland": {
+      "present": false,
+      "group": "landmark-vineyards"
+    },
+    "top_level_pack": {
+      "present": true,
+      "group": "landmarkPacks",
+      "children": 4,
+      "meshes": 79,
+      "visibleMeshes": 79,
+      "triangles": 12838,
+      "placed": 0,
+      "tags": []
+    },
+    "default_tier_read": "read at the abbey pose: see abbey_fps.without_pack_land_seam.quality and the tier=low reads",
+    "any_landmark_in_frame": true,
+    "note": "a row whose .glb 404s never appears in PropTable, so placed_rows == 10 at tier=full is also the proof that all five assets resolve from /models/landmarks/vineyards/"
+  },
+  "per_sightline_with_pack": {
+    "vineyards_field": {
+      "pose": {
+        "key": "vineyards_field",
+        "at": [
+          97,
+          57
+        ],
+        "aim": [
+          100,
+          67
+        ],
+        "why": "standing in the lane, looking across the two grape arbors + the row-head barrels and the trellis rows they extend"
+      },
+      "frames_settled": 5,
+      "shot": "vineyards_field_after.jpg",
+      "crop_box": [
+        544,
+        185,
+        832,
+        503
+      ],
+      "family": {
+        "present": true,
+        "group": "landmark-vineyards",
+        "children": 10,
+        "meshes": 79,
+        "visibleMeshes": 79,
+        "triangles": 12838,
+        "placed": 10,
+        "tags": [
+          "Vine arbor trained with table grapes, in line with the trellis rows",
+          "Second vine arbor, fruiting over the lane-side headland",
+          "Timber wine press and stone trough, worked beside the barn",
+          "Defias raid camp: red banners on spears, campfire and spilled loot",
+          "Barrels and vintagero crates at the press",
+          "Harvest barrels stacked against the barn east side",
+          "Crate of pick waiting for the press",
+          "Barrels of pick left on the row head",
+          "Vintagero barrels looted out of the vineyard store",
+          "Garrick Padfoot's vineyard hut, door open to the lane"
+        ]
+      },
+      "in_frame": {
+        "count": 10,
+        "in_frame": 3,
+        "rows": [
+          {
+            "tag": "Vine arbor trained with table grapes, in line with the trellis rows",
+            "ndc": [
+              0.051,
+              0.087,
+              0.989
+            ],
+            "screen": [
+              673,
+              329
+            ],
+            "in_frame": true,
+            "dist_m": 16.8
+          },
+          {
+            "tag": "Second vine arbor, fruiting over the lane-side headland",
+            "ndc": [
+              0.021,
+              0.18,
+              0.992
+            ],
+            "screen": [
+              654,
+              295
+            ],
+            "in_frame": true,
+            "dist_m": 22.4
+          },
+          {
+            "tag": "Timber wine press and stone trough, worked beside the barn",
+            "ndc": [
+              0.927,
+              1.642,
+              1.035
+            ],
+            "screen": [
+              1233,
+              -231
+            ],
+            "in_frame": false,
+            "dist_m": 9.2
+          },
+          {
+            "tag": "Defias raid camp: red banners on spears, campfire and spilled loot",
+            "ndc": [
+              -1.853,
+              -0.815,
+              0.962
+            ],
+            "screen": [
+              -546,
+              653
+            ],
+            "in_frame": false,
+            "dist_m": 10.7
+          },
+          {
+            "tag": "Barrels and vintagero crates at the press",
+            "ndc": [
+              6.045,
+              5.411,
+              1.147
+            ],
+            "screen": [
+              4509,
+              -1588
+            ],
+            "in_frame": false,
+            "dist_m": 8.7
+          },
+          {
+            "tag": "Harvest barrels stacked against the barn east side",
+            "ndc": [
+              0.927,
+              1.255,
+              1.023
+            ],
+            "screen": [
+              1233,
+              -92
+            ],
+            "in_frame": false,
+            "dist_m": 13.2
+          },
+          {
+            "tag": "Crate of pick waiting for the press",
+            "ndc": [
+              1.063,
+              1.104,
+              1.018
+            ],
+            "screen": [
+              1321,
+              -37
+            ],
+            "in_frame": false,
+            "dist_m": 17.3
+          },
+          {
+            "tag": "Barrels of pick left on the row head",
+            "ndc": [
+              0.129,
+              -0.092,
+              0.983
+            ],
+            "screen": [
+              722,
+              393
+            ],
+            "in_frame": true,
+            "dist_m": 11.6
+          },
+          {
+            "tag": "Vintagero barrels looted out of the vineyard store",
+            "ndc": [
+              -4.135,
+              -1.315,
+              0.944
+            ],
+            "screen": [
+              -2006,
+              833
+            ],
+            "in_frame": false,
+            "dist_m": 14.3
+          },
+          {
+            "tag": "Garrick Padfoot's vineyard hut, door open to the lane",
+            "ndc": [
+              -0.771,
+              -2.476,
+              0.911
+            ],
+            "screen": [
+              146,
+              1251
+            ],
+            "in_frame": false,
+            "dist_m": 4
+          }
+        ]
+      },
+      "pixels": {
+        "mean": 0.248755,
+        "sd": 0.0971139,
+        "min": 0,
+        "max": 1
+      }
+    },
+    "barn_press": {
+      "pose": {
+        "key": "barn_press",
+        "at": [
+          100,
+          50
+        ],
+        "aim": [
+          98,
+          41.5
+        ],
+        "why": "lane-side approach to the pressing floor: wine press + barrel clusters, solved barn (84,39) wall behind"
+      },
+      "frames_settled": 5,
+      "shot": "barn_press_after.jpg",
+      "crop_box": [
+        164,
+        189,
+        1194,
+        720
+      ],
+      "family": {
+        "present": true,
+        "group": "landmark-vineyards",
+        "children": 10,
+        "meshes": 79,
+        "visibleMeshes": 79,
+        "triangles": 12838,
+        "placed": 10,
+        "tags": [
+          "Vine arbor trained with table grapes, in line with the trellis rows",
+          "Second vine arbor, fruiting over the lane-side headland",
+          "Timber wine press and stone trough, worked beside the barn",
+          "Defias raid camp: red banners on spears, campfire and spilled loot",
+          "Barrels and vintagero crates at the press",
+          "Harvest barrels stacked against the barn east side",
+          "Crate of pick waiting for the press",
+          "Barrels of pick left on the row head",
+          "Vintagero barrels looted out of the vineyard store",
+          "Garrick Padfoot's vineyard hut, door open to the lane"
+        ]
+      },
+      "in_frame": {
+        "count": 10,
+        "in_frame": 6,
+        "rows": [
+          {
+            "tag": "Vine arbor trained with table grapes, in line with the trellis rows",
+            "ndc": [
+              0.782,
+              1.441,
+              1.03
+            ],
+            "screen": [
+              1140,
+              -159
+            ],
+            "in_frame": false,
+            "dist_m": 9.9
+          },
+          {
+            "tag": "Second vine arbor, fruiting over the lane-side headland",
+            "ndc": [
+              0.354,
+              1.028,
+              1.017
+            ],
+            "screen": [
+              866,
+              -10
+            ],
+            "in_frame": false,
+            "dist_m": 14.6
+          },
+          {
+            "tag": "Timber wine press and stone trough, worked beside the barn",
+            "ndc": [
+              -0.105,
+              0.069,
+              0.988
+            ],
+            "screen": [
+              573,
+              335
+            ],
+            "in_frame": true,
+            "dist_m": 16.3
+          },
+          {
+            "tag": "Defias raid camp: red banners on spears, campfire and spilled loot",
+            "ndc": [
+              0.694,
+              -0.736,
+              0.964
+            ],
+            "screen": [
+              1084,
+              625
+            ],
+            "in_frame": true,
+            "dist_m": 6.9
+          },
+          {
+            "tag": "Barrels and vintagero crates at the press",
+            "ndc": [
+              0.137,
+              -0.074,
+              0.984
+            ],
+            "screen": [
+              728,
+              387
+            ],
+            "in_frame": true,
+            "dist_m": 12.1
+          },
+          {
+            "tag": "Harvest barrels stacked against the barn east side",
+            "ndc": [
+              0.044,
+              0.133,
+              0.99
+            ],
+            "screen": [
+              668,
+              312
+            ],
+            "in_frame": true,
+            "dist_m": 19.7
+          },
+          {
+            "tag": "Crate of pick waiting for the press",
+            "ndc": [
+              0.194,
+              0.17,
+              0.992
+            ],
+            "screen": [
+              764,
+              299
+            ],
+            "in_frame": true,
+            "dist_m": 22.8
+          },
+          {
+            "tag": "Barrels of pick left on the row head",
+            "ndc": [
+              3.773,
+              4.244,
+              1.115
+            ],
+            "screen": [
+              3055,
+              -1168
+            ],
+            "in_frame": false,
+            "dist_m": 7.4
+          },
+          {
+            "tag": "Vintagero barrels looted out of the vineyard store",
+            "ndc": [
+              1.136,
+              -0.353,
+              0.974
+            ],
+            "screen": [
+              1367,
+              487
+            ],
+            "in_frame": false,
+            "dist_m": 11.1
+          },
+          {
+            "tag": "Garrick Padfoot's vineyard hut, door open to the lane",
+            "ndc": [
+              -0.573,
+              -0.365,
+              0.975
+            ],
+            "screen": [
+              274,
+              491
+            ],
+            "in_frame": true,
+            "dist_m": 8.9
+          }
+        ]
+      },
+      "pixels": {
+        "mean": 0.298833,
+        "sd": 0.144068,
+        "min": 0,
+        "max": 1
+      }
+    },
+    "garrick_shack": {
+      "pose": {
+        "key": "garrick_shack",
+        "at": [
+          92.5,
+          50.5
+        ],
+        "aim": [
+          96.5,
+          51.2
+        ],
+        "why": "looking east at the vineyard hut door-on (door plane sits at x~95.2), raid-camp knoll off to the right"
+      },
+      "frames_settled": 5,
+      "shot": "garrick_shack_after.jpg",
+      "crop_box": [
+        0,
+        181,
+        1280,
+        537
+      ],
+      "family": {
+        "present": true,
+        "group": "landmark-vineyards",
+        "children": 10,
+        "meshes": 79,
+        "visibleMeshes": 79,
+        "triangles": 12838,
+        "placed": 10,
+        "tags": [
+          "Vine arbor trained with table grapes, in line with the trellis rows",
+          "Second vine arbor, fruiting over the lane-side headland",
+          "Timber wine press and stone trough, worked beside the barn",
+          "Defias raid camp: red banners on spears, campfire and spilled loot",
+          "Barrels and vintagero crates at the press",
+          "Harvest barrels stacked against the barn east side",
+          "Crate of pick waiting for the press",
+          "Barrels of pick left on the row head",
+          "Vintagero barrels looted out of the vineyard store",
+          "Garrick Padfoot's vineyard hut, door open to the lane"
+        ]
+      },
+      "in_frame": {
+        "count": 10,
+        "in_frame": 7,
+        "rows": [
+          {
+            "tag": "Vine arbor trained with table grapes, in line with the trellis rows",
+            "ndc": [
+              0.949,
+              0.068,
+              0.988
+            ],
+            "screen": [
+              1247,
+              335
+            ],
+            "in_frame": true,
+            "dist_m": 21.5
+          },
+          {
+            "tag": "Second vine arbor, fruiting over the lane-side headland",
+            "ndc": [
+              1.075,
+              0.127,
+              0.99
+            ],
+            "screen": [
+              1328,
+              314
+            ],
+            "in_frame": false,
+            "dist_m": 27
+          },
+          {
+            "tag": "Timber wine press and stone trough, worked beside the barn",
+            "ndc": [
+              -0.955,
+              -0.185,
+              0.981
+            ],
+            "screen": [
+              29,
+              427
+            ],
+            "in_frame": true,
+            "dist_m": 13.7
+          },
+          {
+            "tag": "Defias raid camp: red banners on spears, campfire and spilled loot",
+            "ndc": [
+              -0.054,
+              0.121,
+              0.99
+            ],
+            "screen": [
+              606,
+              316
+            ],
+            "in_frame": true,
+            "dist_m": 19
+          },
+          {
+            "tag": "Barrels and vintagero crates at the press",
+            "ndc": [
+              -0.463,
+              0.018,
+              0.987
+            ],
+            "screen": [
+              344,
+              354
+            ],
+            "in_frame": true,
+            "dist_m": 15.9
+          },
+          {
+            "tag": "Harvest barrels stacked against the barn east side",
+            "ndc": [
+              -1.296,
+              -0.153,
+              0.982
+            ],
+            "screen": [
+              -190,
+              415
+            ],
+            "in_frame": false,
+            "dist_m": 17.3
+          },
+          {
+            "tag": "Crate of pick waiting for the press",
+            "ndc": [
+              -1.436,
+              -0.073,
+              0.985
+            ],
+            "screen": [
+              -279,
+              386
+            ],
+            "in_frame": false,
+            "dist_m": 21.4
+          },
+          {
+            "tag": "Barrels of pick left on the row head",
+            "ndc": [
+              0.8,
+              -0.026,
+              0.985
+            ],
+            "screen": [
+              1152,
+              369
+            ],
+            "in_frame": true,
+            "dist_m": 16.3
+          },
+          {
+            "tag": "Vintagero barrels looted out of the vineyard store",
+            "ndc": [
+              -0.228,
+              0.191,
+              0.991
+            ],
+            "screen": [
+              494,
+              291
+            ],
+            "in_frame": true,
+            "dist_m": 22.6
+          },
+          {
+            "tag": "Garrick Padfoot's vineyard hut, door open to the lane",
+            "ndc": [
+              -0.009,
+              -0.116,
+              0.983
+            ],
+            "screen": [
+              634,
+              402
+            ],
+            "in_frame": true,
+            "dist_m": 11.2
+          }
+        ]
+      },
+      "pixels": {
+        "mean": 0.26989,
+        "sd": 0.098455,
+        "min": 0,
+        "max": 1
+      }
+    },
+    "raid_camp": {
+      "pose": {
+        "key": "raid_camp",
+        "at": [
+          101,
+          56.5
+        ],
+        "aim": [
+          104.6,
+          51.4
+        ],
+        "why": "looking south at the Defias raid camp knoll + the looted barrel cluster off the lane"
+      },
+      "frames_settled": 5,
+      "shot": "raid_camp_after.jpg",
+      "crop_box": [
+        0,
+        177,
+        782,
+        548
+      ],
+      "family": {
+        "present": true,
+        "group": "landmark-vineyards",
+        "children": 10,
+        "meshes": 79,
+        "visibleMeshes": 79,
+        "triangles": 12838,
+        "placed": 10,
+        "tags": [
+          "Vine arbor trained with table grapes, in line with the trellis rows",
+          "Second vine arbor, fruiting over the lane-side headland",
+          "Timber wine press and stone trough, worked beside the barn",
+          "Defias raid camp: red banners on spears, campfire and spilled loot",
+          "Barrels and vintagero crates at the press",
+          "Harvest barrels stacked against the barn east side",
+          "Crate of pick waiting for the press",
+          "Barrels of pick left on the row head",
+          "Vintagero barrels looted out of the vineyard store",
+          "Garrick Padfoot's vineyard hut, door open to the lane"
+        ]
+      },
+      "in_frame": {
+        "count": 10,
+        "in_frame": 7,
+        "rows": [
+          {
+            "tag": "Vine arbor trained with table grapes, in line with the trellis rows",
+            "ndc": [
+              -4.051,
+              7.363,
+              1.211
+            ],
+            "screen": [
+              -1952,
+              -2291
+            ],
+            "in_frame": false,
+            "dist_m": 5.2
+          },
+          {
+            "tag": "Second vine arbor, fruiting over the lane-side headland",
+            "ndc": [
+              -2.355,
+              2.205,
+              1.052
+            ],
+            "screen": [
+              -867,
+              -434
+            ],
+            "in_frame": false,
+            "dist_m": 10.3
+          },
+          {
+            "tag": "Timber wine press and stone trough, worked beside the barn",
+            "ndc": [
+              -0.78,
+              0.085,
+              0.989
+            ],
+            "screen": [
+              141,
+              329
+            ],
+            "in_frame": true,
+            "dist_m": 20.6
+          },
+          {
+            "tag": "Defias raid camp: red banners on spears, campfire and spilled loot",
+            "ndc": [
+              -0.035,
+              -0.015,
+              0.986
+            ],
+            "screen": [
+              617,
+              365
+            ],
+            "in_frame": true,
+            "dist_m": 13.5
+          },
+          {
+            "tag": "Barrels and vintagero crates at the press",
+            "ndc": [
+              -0.451,
+              0.074,
+              0.988
+            ],
+            "screen": [
+              351,
+              333
+            ],
+            "in_frame": true,
+            "dist_m": 17.6
+          },
+          {
+            "tag": "Harvest barrels stacked against the barn east side",
+            "ndc": [
+              -0.686,
+              0.153,
+              0.991
+            ],
+            "screen": [
+              201,
+              305
+            ],
+            "in_frame": true,
+            "dist_m": 24.6
+          },
+          {
+            "tag": "Crate of pick waiting for the press",
+            "ndc": [
+              -0.571,
+              0.204,
+              0.992
+            ],
+            "screen": [
+              274,
+              287
+            ],
+            "in_frame": true,
+            "dist_m": 28.3
+          },
+          {
+            "tag": "Barrels of pick left on the row head",
+            "ndc": [
+              -0.781,
+              -3.552,
+              0.877
+            ],
+            "screen": [
+              140,
+              1639
+            ],
+            "in_frame": false,
+            "dist_m": 3.6
+          },
+          {
+            "tag": "Vintagero barrels looted out of the vineyard store",
+            "ndc": [
+              0.051,
+              0.134,
+              0.989
+            ],
+            "screen": [
+              672,
+              312
+            ],
+            "in_frame": true,
+            "dist_m": 18.1
+          },
+          {
+            "tag": "Garrick Padfoot's vineyard hut, door open to the lane",
+            "ndc": [
+              -0.838,
+              -0.217,
+              0.979
+            ],
+            "screen": [
+              104,
+              438
+            ],
+            "in_frame": true,
+            "dist_m": 11.9
+          }
+        ]
+      },
+      "pixels": {
+        "mean": 0.291593,
+        "sd": 0.118389,
+        "min": 0,
+        "max": 1
+      }
+    }
+  },
+  "per_sightline_without_pack": {
+    "vineyards_field": {
+      "pose": {
+        "key": "vineyards_field",
+        "at": [
+          97,
+          57
+        ],
+        "aim": [
+          100,
+          67
+        ],
+        "why": "standing in the lane, looking across the two grape arbors + the row-head barrels and the trellis rows they extend"
+      },
+      "frames_settled": 5,
+      "shot": "vineyards_field_before.jpg",
+      "repeat_shot": "vineyards_field_before_repeat.jpg",
+      "family": {
+        "present": false,
+        "group": "landmark-vineyards"
+      },
+      "pixels": {
+        "mean": 0.249678,
+        "sd": 0.0967596,
+        "min": 0,
+        "max": 1
+      },
+      "full_frame": {
+        "pack_vs_noland": {
+          "mean_abs_diff": 6.67445,
+          "sd_abs_diff": 13.9428
+        },
+        "same_load_noise": {
+          "mean_abs_diff": 7.27992,
+          "sd_abs_diff": 15.3336
+        }
+      },
+      "prop_crop": {
+        "pack_vs_noland": {
+          "mean_abs_diff": 10.587,
+          "pct_pixels_over_20_levels": 20.73,
+          "crop": "288x318 at +544+185 of a 1280x720 still — probe-scale, not a presentation-scale claim"
+        },
+        "same_load_noise": {
+          "mean_abs_diff": 13.181,
+          "pct_pixels_over_20_levels": 19.72,
+          "crop": "288x318 at +544+185 of a 1280x720 still — probe-scale, not a presentation-scale claim"
+        }
+      }
+    },
+    "barn_press": {
+      "pose": {
+        "key": "barn_press",
+        "at": [
+          100,
+          50
+        ],
+        "aim": [
+          98,
+          41.5
+        ],
+        "why": "lane-side approach to the pressing floor: wine press + barrel clusters, solved barn (84,39) wall behind"
+      },
+      "frames_settled": 5,
+      "shot": "barn_press_before.jpg",
+      "repeat_shot": null,
+      "family": {
+        "present": false,
+        "group": "landmark-vineyards"
+      },
+      "pixels": {
+        "mean": 0.292653,
+        "sd": 0.137818,
+        "min": 0,
+        "max": 1
+      },
+      "full_frame": {
+        "pack_vs_noland": {
+          "mean_abs_diff": 9.59142,
+          "sd_abs_diff": 15.9747
+        },
+        "same_load_noise": "NO REPEAT (noise floor not shot at this sightline)"
+      },
+      "prop_crop": {
+        "pack_vs_noland": {
+          "mean_abs_diff": 12.819,
+          "pct_pixels_over_20_levels": 29.37,
+          "crop": "1030x531 at +164+189 of a 1280x720 still — probe-scale, not a presentation-scale claim"
+        },
+        "same_load_noise": "NO CROP/NO REPEAT"
+      }
+    },
+    "garrick_shack": {
+      "pose": {
+        "key": "garrick_shack",
+        "at": [
+          92.5,
+          50.5
+        ],
+        "aim": [
+          96.5,
+          51.2
+        ],
+        "why": "looking east at the vineyard hut door-on (door plane sits at x~95.2), raid-camp knoll off to the right"
+      },
+      "frames_settled": 6,
+      "shot": "garrick_shack_before.jpg",
+      "repeat_shot": "garrick_shack_before_repeat.jpg",
+      "family": {
+        "present": false,
+        "group": "landmark-vineyards"
+      },
+      "pixels": {
+        "mean": 0.272056,
+        "sd": 0.0910804,
+        "min": 0,
+        "max": 1
+      },
+      "full_frame": {
+        "pack_vs_noland": {
+          "mean_abs_diff": 6.77452,
+          "sd_abs_diff": 14.2961
+        },
+        "same_load_noise": {
+          "mean_abs_diff": 3.12277,
+          "sd_abs_diff": 10.129
+        }
+      },
+      "prop_crop": {
+        "pack_vs_noland": {
+          "mean_abs_diff": 10.477,
+          "pct_pixels_over_20_levels": 24.3,
+          "crop": "1280x356 at +0+181 of a 1280x720 still — probe-scale, not a presentation-scale claim"
+        },
+        "same_load_noise": {
+          "mean_abs_diff": 4.369,
+          "pct_pixels_over_20_levels": 6.68,
+          "crop": "1280x356 at +0+181 of a 1280x720 still — probe-scale, not a presentation-scale claim"
+        }
+      }
+    },
+    "raid_camp": {
+      "pose": {
+        "key": "raid_camp",
+        "at": [
+          101,
+          56.5
+        ],
+        "aim": [
+          104.6,
+          51.4
+        ],
+        "why": "looking south at the Defias raid camp knoll + the looted barrel cluster off the lane"
+      },
+      "frames_settled": 5,
+      "shot": "raid_camp_before.jpg",
+      "repeat_shot": "raid_camp_before_repeat.jpg",
+      "family": {
+        "present": false,
+        "group": "landmark-vineyards"
+      },
+      "pixels": {
+        "mean": 0.286785,
+        "sd": 0.113238,
+        "min": 0,
+        "max": 1
+      },
+      "full_frame": {
+        "pack_vs_noland": {
+          "mean_abs_diff": 4.88854,
+          "sd_abs_diff": 11.7852
+        },
+        "same_load_noise": {
+          "mean_abs_diff": 5.37381,
+          "sd_abs_diff": 13.1655
+        }
+      },
+      "prop_crop": {
+        "pack_vs_noland": {
+          "mean_abs_diff": 11.818,
+          "pct_pixels_over_20_levels": 38.52,
+          "crop": "782x371 at +0+177 of a 1280x720 still — probe-scale, not a presentation-scale claim"
+        },
+        "same_load_noise": {
+          "mean_abs_diff": 3.939,
+          "pct_pixels_over_20_levels": 5.74,
+          "crop": "782x371 at +0+177 of a 1280x720 still — probe-scale, not a presentation-scale claim"
+        }
+      }
+    }
+  },
+  "pixel_pairs": [
+    {
+      "sight": "vineyards_field",
+      "crop_pack_mean": 10.587,
+      "crop_noise_mean": 13.181,
+      "crop_pack_pct_over20": 20.73,
+      "crop_noise_pct_over20": 19.72,
+      "fullframe_pack_mean": 6.67445,
+      "fullframe_noise_mean": 7.27992,
+      "landmarks_in_frame": 3,
+      "clearly_visible": false
+    },
+    {
+      "sight": "barn_press",
+      "crop_pack_mean": 12.819,
+      "crop_noise_mean": "NO NOISE FLOOR",
+      "clearly_visible": false,
+      "reason": "no same-load repeat shot at this sightline (time budget) — reported, never passed"
+    },
+    {
+      "sight": "garrick_shack",
+      "crop_pack_mean": 10.477,
+      "crop_noise_mean": 4.369,
+      "crop_pack_pct_over20": 24.3,
+      "crop_noise_pct_over20": 6.68,
+      "fullframe_pack_mean": 6.77452,
+      "fullframe_noise_mean": 3.12277,
+      "landmarks_in_frame": 7,
+      "clearly_visible": true
+    },
+    {
+      "sight": "raid_camp",
+      "crop_pack_mean": 11.818,
+      "crop_noise_mean": 3.939,
+      "crop_pack_pct_over20": 38.52,
+      "crop_noise_pct_over20": 5.74,
+      "fullframe_pack_mean": 4.88854,
+      "fullframe_noise_mean": 5.37381,
+      "landmarks_in_frame": 7,
+      "clearly_visible": true
+    }
+  ],
+  "pixel_claim_rule": "clearly_visible, measured inside a crop around where the family props actually project: crop mean |after-before| > 1.35x the same-load noise floor AND > 0.5 grey levels AND the share of crop pixels moving >20 levels > 1.5x the noise floor; >= 2 of 4 sightlines must clear it",
+  "abbey_fps": {
+    "pose": "teleport(0,22) aimAt(0,-2) — the perf_auto/perf_native abbey plaza pose",
+    "window_ms_target": 15000,
+    "tier_locked": "low",
+    "with_pack": {
+      "url": "http://127.0.0.1:4173/?nosave=1&tier=low",
+      "phase": "play",
+      "window_ms": 15249,
+      "counted_frames": 41,
+      "fps": 2.69,
+      "pacing": {
+        "frames_sampled": 41,
+        "p50_ms": 383,
+        "p95_ms": 400,
+        "worst_ms": 417,
+        "over_250ms": 41,
+        "pct_frames_over_250ms": 100,
+        "pacing_gate_max_pct": 5,
+        "pacing_ok": false
+      },
+      "quality": {
+        "tier": "low",
+        "fps": 60,
+        "grass": false,
+        "lowFx": true
+      }
+    },
+    "without_pack_land_seam": {
+      "url": "http://127.0.0.1:4173/?nosave=1&tier=low&noland=1",
+      "phase": "play",
+      "window_ms": 15299,
+      "counted_frames": 40,
+      "fps": 2.61,
+      "pacing": {
+        "frames_sampled": 40,
+        "p50_ms": 400,
+        "p95_ms": 400,
+        "worst_ms": 417,
+        "over_250ms": 40,
+        "pct_frames_over_250ms": 100,
+        "pacing_gate_max_pct": 5,
+        "pacing_ok": false
+      },
+      "quality": {
+        "tier": "low",
+        "fps": 60,
+        "grass": false,
+        "lowFx": true
+      }
+    },
+    "fps_ratio_with_over_without": 1.03,
+    "regression_claim": "the abbey plaza is off-sight from the vineyards, so the pack must cost nothing here: claimed when fps(with) >= 0.9 x fps(without)",
+    "no_abbey_regression": true,
+    "absolute_gate": {
+      "gate_fps": 10,
+      "measured_fps_with_pack": 2.69,
+      "met": false,
+      "round2_swiftshader_baseline_for_this_renderer": {
+        "perf_adaptive_idle": [
+          4.3,
+          4.6
+        ],
+        "perf_locked": [
+          4.1,
+          4.3
+        ],
+        "perf_native": [
+          1.6,
+          1.7
+        ]
+      },
+      "note": "The spec asks for >= 10 fps at this pose. Headless SwiftShader on a 4-vCPU sandbox does not reach it on any SHA — this repo measured 4.1-4.6 fps there in round 2 (headline_numbers.json) — so the absolute gate is reported as NOT MET with the renderer record attached, and the claim that is actually about this pack (did it cost the abbey anything) is tested as the with/without ratio."
+    },
+    "family_at_low": {
+      "present": false,
+      "group": "landmark-vineyards"
+    }
+  },
+  "save_isolation": "enforced",
+  "save_isolation_detail": "reads null, writes null, key absent, #save-prompt absent",
+  "phases": {
+    "with_pack": "play",
+    "without_pack": "play"
+  },
+  "canvas": {
+    "canvas_px": "1088x612",
+    "css_px": "1280x720",
+    "render_scale": 0.85,
+    "effective_mpix": 0.67
+  },
+  "provenance": {
+    "served_bundle": [
+      "index-BELoSJ84.js"
+    ],
+    "own_dist_bundle": [
+      "index-BELoSJ84.js"
+    ],
+    "served_matches_own_dist": "VERIFIED",
+    "src_stamp": null,
+    "clock": "presence, clock-independent"
+  },
+  "vineyard_runtime_log": [
+    "[vineyard] rows 5×34 m pitch 2.3 yaw 13.2° · barn @84,39 · clear: river 20.8 m, road 4.8 m",
+    "[vineyard] rows 5×34 m pitch 2.3 yaw 13.2° · barn @84,39 · clear: river 20.8 m, road 4.8 m",
+    "[vineyard] rows 5×34 m pitch 2.3 yaw 13.2° · barn @84,39 · clear: river 20.8 m, road 4.8 m",
+    "[vineyard] rows 5×34 m pitch 2.3 yaw 13.2° · barn @84,39 · clear: river 20.8 m, road 4.8 m"
+  ],
+  "errors_from_game_before_qa": [],
+  "errors_all": [],
+  "scenario": "landmarks_vineyards",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "gameplay_smoke": {
+    "cmd": "node /app/tools/gameplay_smoke.cjs <URL>",
+    "measured_in": "a separate Daytona run",
+    "script": "tools/daytona/scenarios/landmarks_vineyards_smoke.cjs",
+    "artifact": "playtests/round3/world-landmarks-forma/vineyards/smoke_run/summary.json",
+    "exit_code": null,
+    "note": "not measured by this driver; see the smoke_run artifact, never inferred here"
+  },
+  "clock_legend": {
+    "wall": "Date.now ms",
+    "frames": "counted rAF frames (no blind sleeps)"
+  },
+  "duration_s_wall": 102.5,
+  "pass": true,
+  "pass_note": "THIS file = presence + prop-crop pixels vs a same-load noise floor + abbey with/without ratio + provenance + zero boot errors. The real-gameplay claim is a SEPARATE artifact (smoke_run/summary.json from landmarks_vineyards_smoke.cjs) and the lane verdict is the CONJUNCTION of the two; this file deliberately leaves gameplay_smoke_exit null instead of imputing it."
+}

@@ -1,0 +1,36 @@
+{
+  "scenario": "landmarks_vineyards_smoke",
+  "url_used": "http://127.0.0.1:4173/?nosave=1&noland=1",
+  "ablation_query": "noland=1",
+  "smoke_flags": "none",
+  "pass": false,
+  "gameplay_smoke_exit": 1,
+  "gameplay_smoke_status": "NON-ZERO EXIT",
+  "playwright_linkable": true,
+  "playwright_version": "1.65.2",
+  "sandbox_budget_ms": 200000,
+  "tally": {
+    "results": 88,
+    "pass": 85,
+    "fail": 3,
+    "unmeasurable": 0,
+    "failed_names": [
+      "the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)",
+      "auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)",
+      "game still running smoothly"
+    ]
+  },
+  "provenance": "VERIFIED",
+  "provenance_detail": {
+    "served_bundle": [
+      "index-BELoSJ84.js"
+    ],
+    "own_dist_bundle": [
+      "index-BELoSJ84.js"
+    ],
+    "served_matches_own_dist": "VERIFIED",
+    "src_stamp": null
+  },
+  "wall_s": 108.5,
+  "note": "This is the lane's only real-gameplay claim. It is the conjunction of this file's gameplay_smoke_exit and landmarks_vineyards/summary.json that the lane is scored on; neither file imputes the other."
+}
