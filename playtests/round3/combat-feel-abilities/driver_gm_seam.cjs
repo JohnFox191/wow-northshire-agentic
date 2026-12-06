@@ -47,7 +47,7 @@ fs.mkdirSync(dir, { recursive: true });
       window.__t = g.time;
       return { hp0, ret, hp1: Math.round(g.combat.playerHp) };
     });
-    await page.waitForFunction(() => window.__game.time - window.__t >= 0.35, { timeout: 20000, polling: 60 }).catch(() => null);
+    await page.waitForFunction(() => window.__game.time - window.__t >= 0.35, undefined, { timeout: 20000, polling: 60 }).catch(() => null);
     const after = await page.evaluate(() => {
       const g = window.__game;
       const vig = document.getElementById('hit-vignette');

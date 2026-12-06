@@ -69,7 +69,7 @@ async function arm(browser, url, tag, shot) {
       window.__t = g.time;
       return { critId: m.id, dyingId, healPath, charges };
     });
-    await page.waitForFunction(() => window.__game.time - window.__t >= 0.45, { timeout: 30000, polling: 60 }).catch(() => null);
+    await page.waitForFunction(() => window.__game.time - window.__t >= 0.45, undefined, { timeout: 30000, polling: 60 }).catch(() => null);
 
     const floats = await page.evaluate(() => [...document.querySelectorAll('#floaters > *')]
       .filter((n) => (n.style.display || getComputedStyle(n).display) !== 'none')

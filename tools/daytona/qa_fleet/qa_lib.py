@@ -22,6 +22,20 @@ scenario launch + short polling, name-conflict resolution, teardown sweep,
     file to `/app/scenario.cjs`; a sibling `require()` CANNOT resolve in the sandbox.
     Be self-contained, or stage helpers under `/app/tools/` yourself and require
     those absolute paths. Copy helpers from `qa_fleet/probes.cjs` into your file.
+  * **kill only the PID you started** (host port incident, 2026-12-06,
+    Director rule): a lane's `pgrep -f 'http.server'` cleanup killed SIBLING
+    servers — two hosts' serves dead UNRESTORABLE (cwd lost with the process),
+    two restored only because dists were on disk. `pkill -f <pattern>` on
+    command lines and `pgrep -f <generic name>` for cleanup are ONE family:
+    pattern-matching kills what MATCHES, not what you own. Contract: capture
+    `$!` of every serve you start, kill exactly those PIDs; port-scoped patterns
+    are a fallback, never primary. (Reading a PID by port pattern is a
+    different verb — this lib's `pgrep -f 'http.server <port>'` is identity
+    READ-ONLY for served_assert; servers here die with their sandbox.) Any
+    queued host-local run pointed at a dead port re-serves from its OWN dist
+    on a fresh port and re-asserts served-bundle identity before measuring —
+    an identity fence catches a wrong bundle, but a dead port just fails the
+    arm, so check before launch, not mid-row.
   * **drivers must guarantee the browser dies with the driver** (UI lane's
     cleanup audit, Director routing 2026-12-06: 5,918 orphaned headless
     chromians found on the host, ppid=1, median 4.7 h — my later census 9,800,
@@ -41,6 +55,17 @@ scenario launch + short polling, name-conflict resolution, teardown sweep,
     interpretation rule while conversions land: **loot-family reds at
     frameMedian >= ~200 ms are LOAD, not lane signal — quote the rule when
     adjudicating.**
+    THE GENERAL LAW (dt-clamp, combat lane measured twice, Game.ts:198
+    `dt = Math.min(0.1, raw)` per frame): on this instrument 2.3 s of GAME
+    time measured 5274 ms of WALL time — ANY wall-clock settle or timeout
+    budget is a wrong-UNIT guess, and both naive 'fixes' (instant read, fixed
+    2.8 s wait) landed inside a still-peaking pulse and printed a plausible
+    regression. Unit-level rule: EVERY timed-effect row (cooldowns, buffs,
+    hitstop, animation-completion — not just clicks and camera) settles on a
+    waitForFunction of the object's OWN state, generous ceiling, and carries a
+    `settledByPredicate` + `settleWallMs` pair so a non-settling scene reports
+    ITSELF — 'the scene never settled' is an ANSWER; helper: probes.cjs
+    settledWait().
   * **git stash is REPOSITORY-GLOBAL, not per-worktree** (UI lane's A/B
     disaster, same silent-mislabel class as scenario-env): another lane's WIP
     sat one slot below theirs in the same repo; a pop-refusal carried THEIR

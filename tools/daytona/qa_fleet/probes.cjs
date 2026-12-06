@@ -46,3 +46,26 @@ function censusVisible(root) {                  // THREE.Object3D -> summary
 // group is toggled off` and `0 meshes because none exist` are different worlds,
 // and only the ancestor walk can tell them apart.
 module.exports = { visibleAncestors, censusVisible }; // for HOST-side tests only
+
+// dt-clamp law (combat lane, Game.ts:198 dt=Math.min(0.1,raw); Director
+// citation 2026-12-06): on this instrument 2.3 s of GAME time measured 5274 ms
+// of WALL time. A wall-clock settle is a wrong-UNIT guess. The settle is a
+// predicate on the object's own state, with a generous ceiling AND a report of
+// what it settled on — 'the scene never settled' is an ANSWER (rows that
+// cannot say it are the silent-mislabel class in a timing costume).
+async function settledWait(page, name, predicateFn, ceilingMs = 30000) {
+  const t0 = Date.now();
+  try {
+    // options MUST ride argument slot 3 — slot 2 is playwright's ARG slot
+    // (combat lane proved at msg_711281e2dd23: options-in-slot-2 silently ships
+    // the 30 s default; regression: tools/qa/wait_sig_proof.cjs).
+    await page.waitForFunction(predicateFn, undefined, { timeout: ceilingMs });
+    return { settledByPredicate: name, settled: true,
+             settleWallMs: Date.now() - t0 };
+  } catch {
+    return { settledByPredicate: name, settled: false,
+             settleWallMs: Date.now() - t0,
+             reason: 'scene-never-settled-within-ceiling' };
+  }
+}
+module.exports = { ...module.exports, settledWait };
