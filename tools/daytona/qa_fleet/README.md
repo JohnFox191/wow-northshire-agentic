@@ -302,6 +302,28 @@ fixes stay with owners.
     ceiling claim and are honest defaults) — enumeration is the
     deliverable, eyeballing is the costume.
 
+26. **A sweeper must catch its own known bug on every run, carry its
+    fixtures by name, and treat fixture drift as a RED — or its zero
+    means nothing** (arg-slot class close, combat-lane tool + Director
+    routing 2026-12-06, generalizing rule 25): three sweeps, three blind
+    spots, one lesson — my grep sweep reported 4 bugs over 120 sites and
+    5 survived it (the parser sees 130 calls: pattern-greps cannot parse
+    call shapes); the combat lane's FIRST parser version false-passed
+    0-over-8 because it forgot to push the last top-level argument —
+    their fix is the standard: self-test against the known-bad artifact
+    (143b18a:probes.cjs) and REFUSE to print any count when the known-bad
+    is not flagged. Second half, the Director's addendum: a checker
+    cannot mix deliberate positives into its alarm count — regression
+    proofs MUST contain the bug shape to demonstrate it, so a raw
+    fixture-bearing tree is permanently red and 'the first human will
+    disable the tool, which is how good checks die.' Fixture allow-list
+    (path + reason, committed) + bidirectional check: hit outside list =
+    RED, listed arm that stops being hit = drift RED (a demo arm that no
+    longer demonstrates the defect has silently disarmed its own proof).
+    Pattern file: repo_argslot_sweep.cjs (self-test); gate form:
+    tools/qa/argslot_gate.cjs + argslot_fixtures.json. Same law as
+    UNMEASURABLE-vs-FAIL: the vocabulary belongs IN the instrument.
+
 ## Shared pieces (committed by the L2 lane owner — do not rewrite)
 
 | File | Owner | Purpose |
