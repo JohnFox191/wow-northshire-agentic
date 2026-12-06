@@ -443,7 +443,11 @@ class Pipeline:
             if os.environ.get("QASAVE") != "1":
                 url += ("&" if "?" in url else "?") + "nosave=1"
             out = self.run(f"node /app/scenario.cjs {url} /app/artifacts",
-                           cwd="/app", step_timeout=240, check=False)
+                           cwd="/app", step_timeout=240, check=False,
+                           # --scenario-env KEY=VAL was parsed but never reached the process, so a
+                           # scenario could never be told which SHA it is supposed to be measuring.
+                           env={kv.split("=", 1)[0]: kv.split("=", 1)[1]
+                                for kv in self.a.scenario_env if "=" in kv} or None)
             log("[scenario] stdout tail:\n" + out[-1200:])
             # The script prints one JSON summary line last; also persisted to telemetry.json.
             line = ""

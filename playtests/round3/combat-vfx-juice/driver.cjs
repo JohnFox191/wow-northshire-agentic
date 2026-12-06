@@ -339,17 +339,10 @@ async function fight(page, snap, opts) {
   });
   await probeCtx.close();
   if (!gl) throw new Error('WebGL2 unavailable — environment failure, no evidence from this run is valid');
-  // The whole A/B is only honest if I can name the bytes both arms ran. The pipeline archives git
-  // HEAD but has no .git in the sandbox, so the baked SHA comes out 'unknown' unless the launcher
-  // exports BUILD_SHA — refuse rather than report an artifact I cannot identify.
+  // The whole A/B is only honest if I can name the bytes both arms ran. The Daytona pipeline archives
+  // git HEAD but has no .git in the sandbox, so the baked SHA comes out 'unknown' unless the launcher
+  // exports BUILD_SHA. Checked once arm A has booted (below), not up here.
   const EXPECT_SHA = (process.env.EXPECT_BUILD_SHA || '').trim();
-  if (!bA.build || bA.build === 'unknown') {
-    throw new Error(`served artifact does not self-identify (build="${bA.build}" bundle=${bA.bundle}); `
-      + 'run the pipeline with EXPECT_BUILD_SHA/BUILD_SHA exported');
-  }
-  if (EXPECT_SHA && bA.build !== EXPECT_SHA) {
-    throw new Error(`served build ${bA.build} != tested HEAD ${EXPECT_SHA}`);
-  }
 
   const fpsSamples = [];
 
@@ -357,6 +350,13 @@ async function fight(page, snap, opts) {
   const ctxA = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const pageA = attach(await ctxA.newPage(), errors, pageErrors);
   const bA = await boot(pageA, base, errors, pageErrors);
+  if (!bA.build || bA.build === 'unknown') {
+    throw new Error(`served artifact does not self-identify (build="${bA.build}" bundle=${bA.bundle}); `
+      + 'run the pipeline with BUILD_SHA + EXPECT_BUILD_SHA exported');
+  }
+  if (EXPECT_SHA && bA.build !== EXPECT_SHA) {
+    throw new Error(`served build ${bA.build} != tested HEAD ${EXPECT_SHA}`);
+  }
   await pageA.evaluate(() => {
     window.__fps = { frames: 0, samples: [], t0: performance.now() };
     const loop = () => { window.__fps.frames++; requestAnimationFrame(loop); };
