@@ -1,0 +1,11 @@
+line 244: build=fc1326a served=./assets/index-EUcXb0tG.js beat=water ok=False mp4=None err=no crf produced an mp4 under the size cap attempts=null
+
+line 263: build=746313f served=./assets/index-mQwOTo9i.js beat=mine ok=False mp4=None err=no crf produced an mp4 under the size cap attempts=null
+
+line 313: build=29a638a served=./assets/index-CM_WzlW-.js beat=interior ok=False mp4=None err=no crf produced an mp4 under the size cap attempts=null
+
+line 386: build=0bb2929 served=./assets/index-BDOB9wiO.js beat=defias ok=False mp4=None err=no crf produced an mp4 under the size cap attempts=null
+
+line 400: build=16bbb15 served=./assets/index-3vkoKcq8.js beat=defias ok=False mp4=None err=no crf produced an mp4 under the size cap attempts=null
+
+line 412: build=fe021b4 served=./assets/index-D8m7LIZA.js beat=defias ok=False mp4=None err=no crf produced an mp4 under the size cap attempts=null

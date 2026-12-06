@@ -1,0 +1,1098 @@
+{
+  "beat": "parapet",
+  "build": "f181f65",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "out": {
+    "feature": "§2 parapet / wall walkway",
+    "prep": {
+      "entry": {
+        "x": -10,
+        "z": 21,
+        "y": 1.45,
+        "heightAt": 1.45,
+        "gap": 0,
+        "isWalkable": true
+      },
+      "band_census_at_prep": [
+        {
+          "label": "south-parapet-W",
+          "x": -10,
+          "z": 25.8,
+          "band": "B(-21.85,-4.3, 24.9..26.7)",
+          "isWalkable": true,
+          "heightAt": 1.45
+        },
+        {
+          "label": "south-parapet-E",
+          "x": 10,
+          "z": 25.8,
+          "band": "B(4.3,21.85, 24.9..26.7)",
+          "isWalkable": true,
+          "heightAt": 1.45
+        },
+        {
+          "label": "west-garden-wall",
+          "x": -21,
+          "z": 5,
+          "band": "B(-21.85,-20.15, -16.85..26.85)",
+          "isWalkable": true,
+          "heightAt": 1.45
+        },
+        {
+          "label": "east-garden-wall",
+          "x": 21,
+          "z": 5,
+          "band": "B(20.15,21.85, -16.85..26.85)",
+          "isWalkable": true,
+          "heightAt": 1.45
+        },
+        {
+          "label": "north-wall",
+          "x": 0,
+          "z": -16.1,
+          "band": "B(-21.85,21.85, -16.85..-15.35)",
+          "isWalkable": true,
+          "heightAt": 1.45
+        },
+        {
+          "label": "gate-post-E",
+          "x": 3.6,
+          "z": 28,
+          "band": "B(3.1,4.1, 27.55..28.45)",
+          "isWalkable": true,
+          "heightAt": 0.77
+        },
+        {
+          "label": "CONTROL-stair-corridor",
+          "x": 0,
+          "z": 25.8,
+          "band": "the corridor the fix LEAVES open",
+          "isWalkable": true,
+          "heightAt": 1.45
+        },
+        {
+          "label": "CONTROL-plaza",
+          "x": 0,
+          "z": 20,
+          "band": "open terrace",
+          "isWalkable": true,
+          "heightAt": 1.45
+        }
+      ]
+    },
+    "audio_capture": {
+      "tap": {
+        "taps": 1,
+        "stream": true,
+        "tracks": 1,
+        "ctx_states": [
+          "running"
+        ],
+        "sample_rates": [
+          44100
+        ],
+        "mirrored_node_classes": [
+          "DynamicsCompressorNode"
+        ],
+        "meters_only": 0,
+        "err": null,
+        "media_recorder": true
+      },
+      "recorder_start": {
+        "ok": true,
+        "mime": "audio/webm;codecs=opus"
+      },
+      "sync_offset_ms": -609,
+      "recorder_stop": {
+        "ok": true,
+        "bytes": 273876,
+        "mime": "audio/webm;codecs=opus",
+        "record_s": 22.71,
+        "file": "audio/parapet.webm"
+      }
+    },
+    "pad_s": 0,
+    "audio_level_at_end": {
+      "rms": 0.09081,
+      "peak": 0.25636
+    },
+    "audio_build": {
+      "present": true,
+      "debug_state": {
+        "enabled": true,
+        "muted": false,
+        "ctx": "running",
+        "bars": 17,
+        "music": 0.55,
+        "beds": true,
+        "headless": false,
+        "reverb": true,
+        "ring": true,
+        "pending": 0,
+        "gains": {
+          "master": 0.9,
+          "music": 0.55,
+          "amb": 0.3,
+          "sfx": 0.9
+        },
+        "lastCue": "boot",
+        "cues": {
+          "boot": 1
+        }
+      }
+    },
+    "notes": {
+      "band_census": [
+        {
+          "label": "south-parapet-W",
+          "x": -10,
+          "z": 25.8,
+          "band": "B(-21.85,-4.3, 24.9..26.7)",
+          "isWalkable": true,
+          "heightAt": 1.45
+        },
+        {
+          "label": "south-parapet-E",
+          "x": 10,
+          "z": 25.8,
+          "band": "B(4.3,21.85, 24.9..26.7)",
+          "isWalkable": true,
+          "heightAt": 1.45
+        },
+        {
+          "label": "west-garden-wall",
+          "x": -21,
+          "z": 5,
+          "band": "B(-21.85,-20.15, -16.85..26.85)",
+          "isWalkable": true,
+          "heightAt": 1.45
+        },
+        {
+          "label": "east-garden-wall",
+          "x": 21,
+          "z": 5,
+          "band": "B(20.15,21.85, -16.85..26.85)",
+          "isWalkable": true,
+          "heightAt": 1.45
+        },
+        {
+          "label": "north-wall",
+          "x": 0,
+          "z": -16.1,
+          "band": "B(-21.85,21.85, -16.85..-15.35)",
+          "isWalkable": true,
+          "heightAt": 1.45
+        },
+        {
+          "label": "gate-post-E",
+          "x": 3.6,
+          "z": 28,
+          "band": "B(3.1,4.1, 27.55..28.45)",
+          "isWalkable": true,
+          "heightAt": 0.77
+        },
+        {
+          "label": "CONTROL-stair-corridor",
+          "x": 0,
+          "z": 25.8,
+          "band": "the corridor the fix LEAVES open",
+          "isWalkable": true,
+          "heightAt": 1.45
+        },
+        {
+          "label": "CONTROL-plaza",
+          "x": 0,
+          "z": 20,
+          "band": "open terrace",
+          "isWalkable": true,
+          "heightAt": 1.45
+        }
+      ],
+      "census_points_inside_bands": 6,
+      "census_walkable_inside_bands": 6,
+      "census_control_walkable": 2,
+      "walks": [
+        {
+          "label": "A: into south parapet (x -10)",
+          "band": "B(-21.85,-4.3, 24.9..26.7)",
+          "from": [
+            -10,
+            21
+          ],
+          "aims_at": [
+            -10,
+            27
+          ],
+          "edge": 24.9,
+          "axis": "z",
+          "start": {
+            "x": -10,
+            "z": 21,
+            "y": 1.45
+          },
+          "furthest_along": 29.32,
+          "crossed_the_edge": true,
+          "margin_m": 4.42,
+          "min_y_in_walk": 0.38,
+          "isWalkable_false_at_player": 0,
+          "trace": [
+            {
+              "z": 22.04,
+              "x": -10,
+              "y": 1.45,
+              "wk": true
+            },
+            {
+              "z": 23.08,
+              "x": -10,
+              "y": 1.45,
+              "wk": true
+            },
+            {
+              "z": 24.12,
+              "x": -10,
+              "y": 1.45,
+              "wk": true
+            },
+            {
+              "z": 25.16,
+              "x": -10,
+              "y": 1.45,
+              "wk": true
+            },
+            {
+              "z": 26.2,
+              "x": -10,
+              "y": 1.45,
+              "wk": true
+            },
+            {
+              "z": 27.24,
+              "x": -10,
+              "y": 1.29,
+              "wk": true
+            },
+            {
+              "z": 28.28,
+              "x": -10,
+              "y": 0.49,
+              "wk": true
+            },
+            {
+              "z": 29.32,
+              "x": -10,
+              "y": 0.38,
+              "wk": true
+            }
+          ]
+        },
+        {
+          "label": "B: into west garden wall (z 5)",
+          "band": "B(-21.85,-20.15, -16.85..26.85)",
+          "from": [
+            -18,
+            5
+          ],
+          "aims_at": [
+            -22,
+            5
+          ],
+          "edge": 20.15,
+          "axis": "x",
+          "start": {
+            "x": -18,
+            "z": 5,
+            "y": 1.45
+          },
+          "furthest_along": 26.75,
+          "crossed_the_edge": true,
+          "margin_m": 6.6,
+          "min_y_in_walk": 0.15,
+          "isWalkable_false_at_player": 0,
+          "trace": [
+            {
+              "z": 5,
+              "x": -18.43,
+              "y": 1.45,
+              "wk": true
+            },
+            {
+              "z": 5,
+              "x": -19.47,
+              "y": 1.45,
+              "wk": true
+            },
+            {
+              "z": 5,
+              "x": -20.51,
+              "y": 1.45,
+              "wk": true
+            },
+            {
+              "z": 5,
+              "x": -21.55,
+              "y": 0.97,
+              "wk": true
+            },
+            {
+              "z": 5,
+              "x": -22.59,
+              "y": 0.2,
+              "wk": true
+            },
+            {
+              "z": 5,
+              "x": -23.63,
+              "y": 0.19,
+              "wk": true
+            },
+            {
+              "z": 5,
+              "x": -24.67,
+              "y": 0.17,
+              "wk": true
+            },
+            {
+              "z": 5,
+              "x": -25.71,
+              "y": 0.16,
+              "wk": true
+            },
+            {
+              "z": 5,
+              "x": -26.75,
+              "y": 0.15,
+              "wk": true
+            }
+          ]
+        },
+        {
+          "label": "C: CONTROL stair corridor (x 0)",
+          "band": "the corridor the fix LEAVES open (|x| <= 4.3)",
+          "from": [
+            0,
+            20
+          ],
+          "aims_at": [
+            0,
+            27
+          ],
+          "edge": 24.9,
+          "axis": "z",
+          "start": {
+            "x": 0,
+            "z": 20,
+            "y": 1.45
+          },
+          "furthest_along": 27.28,
+          "crossed_the_edge": true,
+          "margin_m": 2.38,
+          "min_y_in_walk": 1.29,
+          "isWalkable_false_at_player": 0,
+          "trace": [
+            {
+              "z": 21.04,
+              "x": 0,
+              "y": 1.45,
+              "wk": true
+            },
+            {
+              "z": 22.08,
+              "x": 0,
+              "y": 1.45,
+              "wk": true
+            },
+            {
+              "z": 23.12,
+              "x": 0,
+              "y": 1.45,
+              "wk": true
+            },
+            {
+              "z": 24.16,
+              "x": 0,
+              "y": 1.45,
+              "wk": true
+            },
+            {
+              "z": 25.2,
+              "x": 0,
+              "y": 1.45,
+              "wk": true
+            },
+            {
+              "z": 26.24,
+              "x": 0,
+              "y": 1.45,
+              "wk": true
+            },
+            {
+              "z": 27.28,
+              "x": 0,
+              "y": 1.29,
+              "wk": true
+            }
+          ]
+        }
+      ],
+      "walks_into_a_band": 2,
+      "control_reached": true,
+      "trace_points": 31,
+      "trace": [
+        {
+          "t": 60.306100002288815,
+          "x": -10,
+          "y": 1.45,
+          "z": 21,
+          "anim": "idle",
+          "moving": false,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -10,
+            "y": 5,
+            "z": 14.2
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 61.391900001525876,
+          "x": -10,
+          "y": 1.45,
+          "z": 21,
+          "anim": "idle",
+          "moving": false,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -10,
+            "y": 5,
+            "z": 14.2
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 62.19120000076294,
+          "x": -10,
+          "y": 1.45,
+          "z": 22.04,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -10,
+            "y": 5,
+            "z": 14.8
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 62.88970000076294,
+          "x": -10,
+          "y": 1.45,
+          "z": 23.08,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -10,
+            "y": 5,
+            "z": 15.8
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 63.61240000152588,
+          "x": -10,
+          "y": 1.45,
+          "z": 24.12,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -10,
+            "y": 5,
+            "z": 16.8
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 64.49210000228882,
+          "x": -10,
+          "y": 1.45,
+          "z": 25.16,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -10,
+            "y": 5,
+            "z": 17.8
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 65.19380000305176,
+          "x": -10,
+          "y": 1.45,
+          "z": 26.2,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -10,
+            "y": 5,
+            "z": 18.8
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 65.99010000228881,
+          "x": -10,
+          "y": 1.29,
+          "z": 27.24,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -10,
+            "y": 4.9,
+            "z": 19.9
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 66.61380000305176,
+          "x": -10,
+          "y": 0.49,
+          "z": 28.28,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -10,
+            "y": 4.4,
+            "z": 20.9
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 67.3955,
+          "x": -10,
+          "y": 0.38,
+          "z": 29.32,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -10,
+            "y": 4.1,
+            "z": 22
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 68.19270000076294,
+          "x": -10,
+          "y": 0.38,
+          "z": 29.32,
+          "anim": "idle",
+          "moving": false,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -10,
+            "y": 4,
+            "z": 22.4
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 69.80890000152588,
+          "x": -18,
+          "y": 1.45,
+          "z": 5,
+          "anim": "idle",
+          "moving": false,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -11,
+            "y": 4.9,
+            "z": 7.5
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 69.99160000228882,
+          "x": -18.43,
+          "y": 1.45,
+          "z": 5,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -11.3,
+            "y": 4.9,
+            "z": 6.4
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 70.59340000152588,
+          "x": -19.47,
+          "y": 1.45,
+          "z": 5,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -12.2,
+            "y": 5,
+            "z": 5.4
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 71.19120000076293,
+          "x": -20.51,
+          "y": 1.45,
+          "z": 5,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -13.2,
+            "y": 5,
+            "z": 5.1
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 71.87140000152588,
+          "x": -21.55,
+          "y": 0.97,
+          "z": 5,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -14.2,
+            "y": 4.7,
+            "z": 5
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 72.49170000076293,
+          "x": -22.59,
+          "y": 0.2,
+          "z": 5,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -15.2,
+            "y": 4.1,
+            "z": 5
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 73.09160000228881,
+          "x": -23.63,
+          "y": 0.19,
+          "z": 5,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -16.3,
+            "y": 3.8,
+            "z": 5
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 73.69130000305175,
+          "x": -24.67,
+          "y": 0.17,
+          "z": 5,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -17.3,
+            "y": 3.8,
+            "z": 5
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 74.29010000228882,
+          "x": -25.71,
+          "y": 0.16,
+          "z": 5,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -18.3,
+            "y": 3.7,
+            "z": 5
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 74.89160000228881,
+          "x": -26.75,
+          "y": 0.15,
+          "z": 5,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -19.4,
+            "y": 3.7,
+            "z": 5
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 75.49180000305176,
+          "x": -26.75,
+          "y": 0.15,
+          "z": 5,
+          "anim": "idle",
+          "moving": false,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -19.8,
+            "y": 3.7,
+            "z": 5
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 76.49160000228882,
+          "x": 0,
+          "y": 1.45,
+          "z": 20,
+          "anim": "idle",
+          "moving": false,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -2.8,
+            "y": 4.8,
+            "z": 12
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 77.19220000076294,
+          "x": 0,
+          "y": 1.45,
+          "z": 21.04,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -0.8,
+            "y": 5,
+            "z": 13.5
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 78.09160000228881,
+          "x": 0,
+          "y": 1.45,
+          "z": 22.08,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -0.2,
+            "y": 5,
+            "z": 14.7
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 78.99180000305176,
+          "x": 0,
+          "y": 1.45,
+          "z": 23.12,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": -0.1,
+            "y": 5,
+            "z": 15.7
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 79.81220000076294,
+          "x": 0,
+          "y": 1.45,
+          "z": 24.16,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": 0,
+            "y": 5,
+            "z": 16.8
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 80.79140000152587,
+          "x": 0,
+          "y": 1.45,
+          "z": 25.2,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": 0,
+            "y": 5,
+            "z": 17.8
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 81.49170000076293,
+          "x": 0,
+          "y": 1.45,
+          "z": 26.24,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": 0,
+            "y": 5,
+            "z": 18.9
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 82.19820000076294,
+          "x": 0,
+          "y": 1.29,
+          "z": 27.28,
+          "anim": "walk",
+          "moving": true,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": 0,
+            "y": 4.9,
+            "z": 19.9
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        },
+        {
+          "t": 82.99070000076294,
+          "x": 0,
+          "y": 1.11,
+          "z": 27.28,
+          "anim": "idle",
+          "moving": false,
+          "level": 1,
+          "xp": 0,
+          "cam": {
+            "x": 0,
+            "y": 4.7,
+            "z": 20.3
+          },
+          "fighting": false,
+          "dmg": 0,
+          "fps": 60
+        }
+      ],
+      "player_y_min": 0.15,
+      "player_y_max": 1.45,
+      "deck": 1.45,
+      "sank_below_deck_samples": 10,
+      "gap_to_floor_min": -0.005,
+      "gap_to_floor_max": 0.824
+    },
+    "marks": {
+      "start": 0,
+      "end": 22.7,
+      "still": 5
+    },
+    "raf_stalls": [],
+    "audio_level_final": {
+      "rms": 0.08244,
+      "peak": 0.22377
+    },
+    "capture": {
+      "frames": 62,
+      "fps_capture": 2.8,
+      "fps_capture_raw": 2.77,
+      "fps_basis": "cdp_frame_timestamps",
+      "capture_s": 22
+    },
+    "window": {
+      "start": 2.7,
+      "end": 22.7,
+      "note": "take ran 22.7s > 20s cap: window anchored to the tail"
+    },
+    "encode": {
+      "ok": true,
+      "video_path": "/app/artifacts/parapet.mp4",
+      "video_bytes": 1607601,
+      "crf": 28,
+      "fps": 2.8,
+      "ss": 2.7,
+      "target_duration_s": 20,
+      "audio_track": "parapet.webm",
+      "audio_offset_applied_s": -0.609,
+      "audio": "muxed aac from parapet.webm",
+      "attempts": [
+        {
+          "crf": 28,
+          "bytes": 1607601
+        }
+      ],
+      "cmd": "ffmpeg -hide_banner -loglevel error -y -framerate 2.8 -i frames/frame_%04d.jpg -itsoffset -0.609 -i \"/app/artifacts/audio/parapet.webm\" -ss 2.70 -t 20.00 -map 0:v -map 1:a -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest -movflags +faststart \"/app/artifacts/parapet.mp4\""
+    },
+    "verify": {
+      "duration_s": 19.29,
+      "size_bytes": 1607601,
+      "codec": "h264",
+      "pix_fmt": "yuv420p",
+      "width": 1280,
+      "height": 720,
+      "streams": 2,
+      "audio_streams": 1,
+      "faststart": true
+    },
+    "ok": true,
+    "audio_stream": {
+      "codec_name": "aac",
+      "sample_rate": "48000",
+      "channels": 2,
+      "channel_layout": "stereo",
+      "bit_rate_bps": 71279,
+      "duration_s": 19.29
+    },
+    "audio_level": {
+      "ok": true,
+      "mean_db": -22.9,
+      "max_db": -8.6,
+      "silent_carrier": false
+    },
+    "audio": "present (aac 48000 Hz 2ch, mean -22.9 dB / max -8.6 dB, muxed from parapet.webm)",
+    "sheet": {
+      "ok": true,
+      "contact_sheet_path": "/app/artifacts/parapet_sheet.jpg",
+      "contact_sheet_bytes": 460502,
+      "quality_step": null,
+      "tool": "montage",
+      "tiles": 19,
+      "font": "DejaVu-Sans",
+      "titled": true
+    },
+    "still": {
+      "ok": true,
+      "still_path": "/app/artifacts/parapet_still.jpg",
+      "still_bytes": 141372,
+      "still_at_s": 2.3,
+      "width": 1280,
+      "height": 720,
+      "over_1_5mb": false
+    },
+    "frames_retained": false,
+    "beat_wall_s": 37.3
+  }
+}

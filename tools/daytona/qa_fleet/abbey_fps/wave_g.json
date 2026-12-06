@@ -1,0 +1,23 @@
+[
+ {
+  "name": "qa3-fps-fix-loot-quests-mine",
+  "src": "/tmp/opencode/qa_fps/builds/fix-loot-quests-mine",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-abbey-fps/tools/daytona/qa_fleet/abbey_fps/abbey_fps.cjs",
+  "sha": "58cec995991b026c633870aa742f88b44261b3ac",
+  "scenario_timeout": 420
+ },
+ {
+  "name": "qa3-fps-perf-abbey-lod",
+  "src": "/tmp/opencode/qa_fps/builds/perf-abbey-lod",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-abbey-fps/tools/daytona/qa_fleet/abbey_fps/abbey_fps.cjs",
+  "sha": "ae3093745eeb0a50af0271514722a03933727e78",
+  "scenario_timeout": 420
+ },
+ {
+  "name": "qa3-fps-ui-hud-map-polish",
+  "src": "/tmp/opencode/qa_fps/builds/ui-hud-map-polish",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-abbey-fps/tools/daytona/qa_fleet/abbey_fps/abbey_fps.cjs",
+  "sha": "ab41090e2f271b974a94174bf35f4eae8cf8be7e",
+  "scenario_timeout": 420
+ }
+]

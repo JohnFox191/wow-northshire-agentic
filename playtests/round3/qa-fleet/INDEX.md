@@ -17,14 +17,277 @@ A row is quotable only if its `results.json` has `served_assert.match == true`
 that was uploaded). Rows without it are reported as `UNMEASURABLE (artifact)`, never as a
 game-side result.
 
+## Peer-review P1 register (owners cite these files; fixes stay with owners)
+
+| # | Lane / head | Player-visible claim | Review file | Status |
+|---|---|---|---|---|
+| P1-1 **CLOSED at `4dec7c7`** (gate (a) verified by me: `git grep -n 'RT\.floaters' 4dec7c7 -- src/` = 3 lines, none a spawn — `FloatingText.ts:46` registration + 2 comments; `src/ui/combatText.ts` subscribes `combat.hit` :43, `combat.playerHit` :49, `player.healed` :54, `mob.died` :60 + `xp.gained` :66 and spawns on each; registered in `src/feel/FeelHost.ts:57`) | `combat-feel-abilities` @ `66741b5` → `4dec7c7` | Every damage / hit-taken / heal number disappears: 4 live `RT.floaters` call sites on main become 1 (`Enemy.ts:418`, the +N XP death floater) and the replacement `src/ui/combatText.ts` is a `does nothing` skeleton | [`docs/QA_ROUND3_REVIEWS/combat-feel-abilities-2026-12-06.md`](../../../docs/QA_ROUND3_REVIEWS/combat-feel-abilities-2026-12-06.md) | **HELD** by Director: sequence after `ccaf-numbers` lands a real `CombatText`. Gate on the lane head: (a) `git grep -n 'RT\.floaters\|CombatText\.' <head> -- src/` shows the four ported sites or floaters routed through `CombatText` with those sites intact, (b) a smoke assertion that a landed hit produces a visible number, (c) before/after still of a kobold hit showing numbers. |
+| P1-2 **CLOSED on main at `fe021b4`** (ancestor of `origin/main`; `Enemy.ts:145/150` no longer pass `bandana` for those kinds — `// bandana lives on the Forma hood (P1-2)`, fail-open on a missing `.glb`). **My suggested fix was wrong and I verified why:** `hideOnLoad` cannot work here because `src/entities/builders/geo.ts:97` `add()` pushes transformed **vertex arrays** into one accumulating buffer (`this.px.push(...)`), colours included — a humanoid is one merged geometry with no per-part `Object3D` to hide, so the kobold `candle_prop` pattern (a real named child) does not transfer. Had the owner landed my one-liner it would have shipped a no-op line and a false green. | `art-forma-characters` @ `82dc498`, merged at `d0adb46`, fixed at `fe021b4` | Two heads of headwear on every Defias: `gearForMob` sets `bandanaHood:true` for `defias_thug` **and** `garrick_padfoot` while `Enemy.ts` still passes `bandana` to `buildHuman`, so `builders/Human.ts:146-148` draws three procedural boxes (mask y1.60, crown wrap y1.73, tail y1.53) under the un-hidden Forma hood | [`docs/QA_ROUND3_REVIEWS/art-forma-characters-2026-12-06.md`](../../../docs/QA_ROUND3_REVIEWS/art-forma-characters-2026-12-06.md) | Open with owner. Their own kobold crown mount (`CharacterGear.ts:~91`) already shows the `hideOnLoad` fix. |
+
+Measured field the fleet carries for P1-1: `floaters_seen` = max over counted rAF frames of the
+**visible** children of `#floaters`:
+
+```js
+[...document.querySelectorAll('#floaters > *')]
+  .filter(n => (n.style.display || getComputedStyle(n).display) !== 'none').length
+```
+
+**The expression I first spec'd — `querySelectorAll('#floaters > *').length` — was a false PASS and
+is retired.** The pool is 40 pre-created nodes that sit in `#floaters` permanently with
+`display:none`, so the raw selector reads a constant 40 whether or not a number was ever drawn; and
+the class is not stable across builds (`origin/main` `FloatingText.ts:49-52` creates the pool as
+`.floater` and toggles `display`; the combat lane head creates them as `.f-slot` and flips
+className to `floater <kind>` only while live, `:100/:136/:167`), so `#floaters .floater` reads 40
+on main and 1-3 on the lane head — a manufactured regression on the build that is actually the fixed
+one. Caught twice, independently: by the lane owner's source read and by my own fps swing probe
+hitting the constant 40. Every row now also carries `pool_children` (expect 40) and `idle_class`
+(`floater` on main, `f-slot` on the lane head); if `pool_children` is 0 or fully visible the row is
+`UNMEASURABLE`, not `0` and not `40`.
+
+### B38 corpse-loot: what the fleet measured, and where my own causal read was wrong
+
+| Tree | opens / empties / silents of 15 | Note |
+|---|---|---|
+| `f658ba7` (integrated) | **15 / 0 / 0** | First clean sweep on an integrated tree — looked like closure. It was aim luck, see below. |
+| `mine-walk-r3` @ `746313f` | 12 / 0 / **3** | Every silent: canvas-received in-bounds click, `Combat.pick` read the corpse at the same nx/ny, no chat line, no window; real `E` at 2.2 m reopened loot on all 3. |
+| `9c9f845` (lane artifact, screen-centre aimed) | 5 opens / **24 silent of 29** | Deliberate centre aim, router type recorded at the failed pixel: `{"type":"self","id":"player"}` on a corpse 2.9 m away. |
+
+**Root cause (`fix-loot-quests-mine` @ `2733e37`):** `Combat.pick()` tested the hero's own 0.65 m
+torso sphere *first* and returned the moment the ray touched it, and from a third-person follow
+camera the hero is always nearer along the ray than anything in front of him. Any click inside that
+band resolved to self, bandaged twice silently (the old self branch only called `useAbility` when
+charges > 0), then did nothing — so `handleClicks` consumed the queue and `openLoot` never ran.
+**My fleet's "all three silents were mid-fight" correlation was coincidence, not cause**: the defect
+is aim-position dependent, not fight dependent, which is exactly why the 15/15 sweep looked clean.
+The lane fix (first at `2733e37`, current tip `58cec99`) ports the fix as a depth-ordered candidate
+pass with self last, a body-size corpse volume, travel-based press classification, no silent exits
+in the corpse path, `E` looting the selected corpse, and a gold glimmer over loitable corpses in
+range. New sweep target: 15/15 with 0 silent, plus the empty and out-of-range messages appearing.
+
+**Classifier contract for centre-mode sweeps (from the lane owner, adopted for my fleet):**
+score an **answered** click, not only a loot window — a click on a live mob between hero and corpse
+targets and swings (correct play, not a drop); a re-click on an emptied corpse answers
+`"The corpse of X is empty."`; an out-of-reach one answers `"You are too far away."` (usually a
+harness collision artifact pushing the hero out). `interact.focus {kind:"corpse",id}` on the bus is
+the cleanest router-saw-it tap; the **glimmer** within 16 m is the ground-truth oracle — corpse with
+no glimmer on camera = genuinely empty, score as empty not failure. Pixel read-back (`pick()` output
+type/id) is now recorded on every silent row and names the culprit in one line, because `pick()` is
+a pure function of the pixel. The lane owner also disclosed their own harness artifact (old sweeps
+aimed where the corpse *was* while the camera lerped) and will report raw first-attempt and
+corrective-press numbers separately; if fleet and lane numbers still disagree post-correction,
+**the fleet number governs the merge decision** — agreed by the owner in writing.
+
+**CENTRE-MODE ADJUDICATION RESULT (zones stage A, telemetry-backed, served-asserted):**
+pre-fix `0bb2929`/`746313f` **CONFIRMED** — the game's own `Combat.pick` answers `{type:"self"}`
+AT the corpse pixel and the real click goes SILENT at all centre poses (B38 root cause proven by
+per-pixel read-back, not inference). Post-fix `58cec99`: **2.9 m OPENED (router reads the corpse —
+the fix lands at close range) but 4.5 m still self+SILENT — a RESIDUAL RANGE BAND.** The loot
+lane's merge decision consumes this as-is: `2733e37` is a partial closure at the pixel level,
+and the residual band is exactly the aim-position-dependent family the ccaf 81/87 trio kept
+touching. Zones wave 3 (v3.3, rule-18-full) carries any follow-up probes at the 4.5 m pose.
+Same stage-A bank: **gate-(b) on-arm @`ee5dd7247`** drew `floaters_seen=3` (pool 40, idle
+`f-slot` — corrected instrument), off-arm pool **not built at all** — `?text=off` proves itself
+structurally (layer absent, instrument prints UNREADABLE-by-design, and that absence IS the
+off-arm proof). **B14/GAME-KEY1 settled on quiet hosts:** `autoAttack=true` at spawn every row;
+15-click sweep @`0bb2929` with real combat engaged = **15/0/0 GATE PASS**, retiring the
+`f658ba7` zero-damage framing as predicted by the auto-attack switch fix.
+
+**RESIDUAL-BAND RESOLUTION (owner, verified by this lane, 2026-12-06):** the 4.5 m silent was
+measured on `58cec99`, where the corpse volume entered the ray only if already reachable — my
+`{type:"self"}` was measuring **the absence of a candidate**, the second half of the same bug.
+`9b07896` separates ray-sees-body (24 m) from can-reach (tested on the pick RESULT). Current tip
+**`54f8c2e`** (`index-DDecfcJQ.js`, stamp verified off their dist): reach `3.6→4.2 m` (Classic
+~5 yards; `04f2806` = `Loot.ts` +9/−2 verified) plus a midrange sweep phase (router read BEFORE
+press; 4.5 m spoken refusal / 3.0 m window, both sides of the line). **Adjudication law adopted:
+past reach, a SPOKEN REFUSAL SCORES AS AN ANSWER — the ticket's defect was the *nothing*; a sweep
+demanding a window at 4.5 m is re-speccing Classic at the harness.** fps: B arm dated to
+`322ca15` (owner's "fps-neutral by inspection" self-labelled as inspection, then paid for a
+measurement — B2 arm on `54f8c2e` dispatched as additive row, never blended).
+
+### Gate (b) tracking — combat lane head moved twice during adjudication (`ee5dd72` → `ba65e55` → **`d0ded94` = single candidate**)
+
+**Candidate announced and fleet-verified 2026-12-06:** owner merged the anchor fix and declared
+`d0ded94` (`origin/combat-feel-abilities`, bundle `index-BuA5QOT-.js`, `__northshire.build:"d0ded94"`
+read out of the bundle) the ONE shipping candidate — all six chain commits ancestors, src delta vs
+`ba65e55` exactly the anchor fix's two files (+79/+28). Zones wave-3 gate-(b) pair retargeted to it
+under the no-chase policy (finished `ba65e55` rows publish dated, candidate gets its own pair;
+serve from owner's prebuilt dist — no rebuild may rename the candidate). **Carrier confirmed: the pair ships as zones driver v3.3** — rule-18-full (camYaw stability sampled through `candidates()` + settle/projection/`Combat.pick` read-back inside ONE `page.evaluate`, bulletproof on a single-threaded runtime). Stage-A centre rows publish **without** the rule-18 stamp with a named mechanism note: `settledProject` (verified at `loot_sweep.cjs:204-215`) is projection-based (3 px / 350 ms consecutive samples — yaw moves the sampled quantity), so those rows sit in the middle tier: weaker than yaw-settled+same-turn, strictly stronger than the XZ-only settle rule 18 retires. Owner acceptance was
+INDEPENDENT of their child's receipt: own driver on `d0ded94`, misattribution-clause pose (taken 11
+at 46 px from head, +24 at 64 px, in-frame; clamped-edge x=56 arms; `?text=off` → 0 both poses),
+plus one self-disclosed non-gating follow-up (clamped numbers don't chase camera — my read: correct
+world-anchored default; lifetime-overlap bounds the cosmesis). Their smoke loopback pair died with
+parent shells (runner-death family, 4th victim) — servers must be managed jobs or Daytona-served.
+
+The lane converted the GM seam per Director ruling (`damagePlayer` now emits
+`combat.playerHit`; direct consumer call REMOVED, not kept beside it — replace-not-add is the only
+version that cannot double-fire, and their before/after shows the identical single 12-damage drop
+with `floats ['12|taken|15px']` on the after arm, bundle asserted per artifact). Fleet decisions,
+made locally (coordinator silent a 4th time) and stated for the report: (1) the zones wave's
+`qa3-zones-ccaf-loot ± textoff` pair on `ee5dd7247` identical bytes stays valid evidence **for
+`ee5dd72`** — no chasing moving tips, no re-running finished work; (2) the merge candidate gets its
+own identical-bytes A/B: one added pair on `ba65e55` ordered as an addition, and the lane's
+before/after seam pair cannot substitute (two-artifact delta vs one-artifact on/off is exactly the
+distinction (b) was defined on); (3) served-bundle cross-check: the lane says `ba65e55` serves
+`index-DAkGfTi1.js` — my row reports a mismatch as an artifact-disagreement even if benign.
+**Open adjudication the owner disclosed before I found it:** `gameplay_smoke` fell 87/87 → 81/87 at
+their head, six corpse/loot-chain failures, both arms (`ba65e55` vs `ee5dd72`) running same host
+same moment with a pre-registered decision rule — pre-seam fails the same six ⇒ load or the known
+pick fragility; only their arm fails ⇒ theirs to fix before merge. Register prediction on record:
+if the six are aim-position-dependent they match the B38 self-targeting band my centre-mode rows
+measured, not the seam.
+**CLOSED 2026-12-06 — harness noise, proven not apologized:** owner's fresh smoke on the candidate
+`d0ded94` (asserted bundle `index-BuA5QOT-.js` out of returned HTML) = **88/88 ADMISSIBLE, 0 FAILED,
+0 console errors, 2 UNMEASURABLE** — smoothness row (host load 68–100, needs a low-load sandbox) and
+H-10 bandage resupply (host cannot supply) — **no corpse/loot row failed**. Post-mortem filed in-lane
+at `e46be7f` (README-only, verified: `d0ded94..e46be7f` touches only the README; smoke tool itself
+byte-identical across `ee5dd72..ba65e55..d0ded94`, diff zero — so the candidate chain never moved
+artifact bytes and zones needs no retarget). **Denominator resolved from row-sets, verified in code by this lane** (owner answered from the
+instrument, not memory; `d5fe2cd` README-only verified): the tool computes
+`admissible = passes.length + fails.length` (`gameplay_smoke.cjs:998`, comment: *"never
+`total - unmeasurable`"*) — UNMEASURABLE leaves BOTH sides of the slash, so the denominator moves
+with the rows a run can answer. Registered-row census: `4dec7c7` 88 reg (84/3/1 → 84/87), `ee5dd72`
+88 reg (85/2/1 → 85/87), `d0ded94` 90 reg (88/0/2 → 88/88); set-diff shows exactly two rows new in
+the last run, both H-10 Bandage-resupply (one passed, one UNMEASURABLE). **Register quoting rule
+from this: quote smoke runs as `admissible/reg/unmeasurable/failed` — this candidate is
+"88 of 88 admissible, 90 registered, 2 unmeasurable, 0 failed" — and the 81/87 as its six row
+names, never as a fraction comparable to 88/88. Fractions across runs are NOT comparable in this
+tool; property of the instrument.** Fleet parse trap from the same investigation: the tool prints
+summary lines `FAILED:` / `UNMEASURABLE (not counted either way):` (`:1011`), so `grep -c ^FAIL`
+and `^UNMEASURABLE` each read one above the true count — counts must exclude summary lines.
+
+### Review flags I refuted rather than forwarded
+
+| Flag | Why it does not hold |
+|---|---|
+| "`perf-abbey-lod` deletes shared `twoSided` helpers → must merge first" | `git grep -l twoSided origin/main -- src/` = 5 files, on the lane head = 6. Their src diff is `DrawBudget.ts` + `Dressing.ts` + `World.ts`: they drop their own *use* of `Kit.twoSided` for the oak canopy, not the helper. No merge-order obligation. Real gap is visual (single-sided canopy read from below), which is what I asked them for. |
+| "`ui-hud-map-polish` head `7a51712` adds `src/world/landmarks/**`, colliding with the landmarks contract" | `git diff --name-only origin/main...ui-hud-map-polish -- src/` → `Hud.ts`, `settings.ts`, `tooltip.ts`. Scanning every branch for additions under `src/world/landmarks` returns nothing. |
+
 ## Wave log
 
 | Wave | Date | Builds measured (sha) | Sandboxes | Result | Artifacts |
 |---|---|---|---|---|---|
-| _pending_ | | | | | |
+| `fps wave_a..wave_g` | 2026-12-05/06 | `aa2bf95`, `0bb2929`, `16bbb15` + every Round-3 lane tip with commits at pin time (13 builds) | 23 (all `served_assert.match`, verified 1+9+5+1+2+2+3) | **0 of 16 scored adaptive rows clear ≥10 fps — sensitivity SINCE ADJUDICATED `INSTRUMENT OK` (VERDICT, this index): real rig-truth, quotable with the SwiftShader label.** Best `perf-abbey-lod@ae30937` 6.6 fps / 0% >250 ms; worst `fix-loot-quests-mine@58cec99` 4.8 fps **and** 8.9% >250 ms (only row failing both); native `renderScale=1.0` 1.3–2.2 fps, ~100% >250 ms, published unsoftened | [`fps/TABLE.md`](fps/TABLE.md) (54 rows), [`fps/REPORT.md`](fps/REPORT.md), [`fps/ATTRIBUTION.md`](fps/ATTRIBUTION.md) |
+| freshness under rule 14 | — | rows stamped exact shas are honest at pin time; as of 2026-12-06 the atmo rows (`c8e4eeb`) are **dated** — 9 src commits behind tip `5cb19fa` (incl. the shader water + face lighting) — and the loot row (`58cec99`) is **dated** — tip moved `322ca15` (B38 fix + "too far away" answer); the art row (`82dc498`) is current. Dated ≠ retracted: the numbers stand for the shas stamped; nothing in this table certifies those lanes' CURRENT tips. |
+| loot merge-hold re-run (in flight) | `322ca15` (pushed, verified) | Measurement carried by my `fps-loot3arm` worker (owner's handover: their local six rows all died — browser closes + ERR_CONNECTION_REFUSED, kept at `fps_ab3/`), Daytona, A,B,C,A,B,C + **arm D (B at quarter-pixel, named-never-blended)**. **Director binding (msg_09f9250403a7, propagated to worker):** every row carries measured `canvas_px`/`render_scale`/`effective_mpix` — subtraction in measured pixels only, fieldless rows are UNMEASURABLE-for-subtraction (adaptive governor's 0.55 renderScale floor makes 0.04-Mpix INTENT untrustworthy, and D is the arm most at risk); **C-vs-A carries the verdict, D alone convicts nothing** (B-alone sensitivity calibration). Worker design, verified before crediting: D locks via `?tier=minimal&scale=0.2` (src/core/Game.ts :43/:158/:170 + the :176 contract comment — tierLock exempts D from the governor, measured-mpix window 0.04±0.01 referees it anyway, clamp → self-file UNMEASURABLE); fields read live from the in-page QPROBE per phase; VERDICT prints the adaptive quotient vs ~737 ms/Mpix AND a locked-full pair at EQUAL mpix (0.92 by construction) where any p50 gap is non-pixel cost by definition — the light-loop signature isolated without subtraction. Three-arm alternating design, per-row loadavg + own served_assert incl. server pid/uptime. **Arm definitions, owner-stamped:** A=main `abd1a97`/`index-DYiXqbE8.js`; B=tip `322ca15`/`index-B7dE2HY1.js` (src delta from base = 9 commits, 3 files: `Combat.ts`+`Loot.ts` loot, `Mine.ts`+`World.ts` mine); **C=`854f6bd` = main + cherry-picks `3c0f697`/`854f6bd` (loot only)**/`index-CAhm_fOK.js` — so **B−C is exactly the mine merge**: walkability geometry (+1.7k tris), warm albedo, four PointLights, nothing else. Owner correction on record: the earlier "tip src identical to `9b07896`" claim failed verification (`Mine.ts` +8/−1 rode the drift-bay merge) — corrected pre-emptively by the owner before C wrote the story. Dated r1 pair pending C: main 6.6 idle / 5.1 walk / **2.9%** >250 ms vs tip 5.2 / 3.7 / **14.3%** — 5x pacing gap, real until C attributes it; owner commits to naming the FILES that own the gap and separating lanterns (footprint-gate fix) from geometry (different patch, different reviewer) before calling it. r2 discarded with named reason (main collapsed 4.6/4.2/22% at load 142; lane's preview server died mid-pair — connection refused captured in row log; dead row kept in the evidence dir, not deleted). |
+
+| `envbuild_proof` (Director A+B closeout) | 2026-12-06 | lane `4759080` built IN-SANDBOX with host-exported `BUILD_SHA` | 1 run, full pipeline 53.8 s, teardown verified | **build_sha `4759080` == page_build `4759080` == lane sha; `env_LANDMARK_TEST:"1"` echoed AS SAW** (`export LANDMARK_TEST=1; node /app/scenario.cjs …` visible in the exec log). Defect A: page identity was INERT in all cloud-built playtests (byte-hash joins were the workaround) — now stamped end-to-end and surfaced as `build_sha` in every summary row so an inert stamp is VISIBLE. Defect B: the lane-copy export discipline (:445) is the same path the proof exercised; main's zero-consumer state is the pending lane merge. Echo-or-fail instrument (`scenarios/envbuild_proof.cjs`) makes report-fixed-unverified structurally impossible: exits nonzero if env absent OR page build null/'unknown'. Fallback lane stood down on the claim. |
+| records (before/after video) | 2026-12-06 | `f181f65`, `f658ba7`, `746313f`, `fc1326a`, `29a638a`, `3cdbeec`, `0bb2929`→`fe021b4`→`16bbb15`, `322ca15`, `82dc498`, `5cb19fa` | 26 legs, waves 1–4, parallel ≤4, preflight-gated | 22 legs served-asserted with surviving artifacts (4 wave-2 defias legs predate the encode fix — superseded, recorded in `records/_instrument_history/`); every shipped row `served_assert.match=true`, protocol `qa-fleet/1`, boot class taken from measured phases; 28 mp4s all h264/yuv420p/crf28/<15 MB, all measured moov-before-mdat, all carrying an aac 48 kHz master-bus track (volumedetect −32.1…−22.1 dB — no silent carriers) | `records/` + `records/REPORT.md` + `records/pairs/` |
+### Protocol `qa-fleet/1` (Director ruling 3, landed at `a258b51`)
+
+Every row through `QaFleetPipeline.execute()` now stamps `protocol` (version, exact 7 chromium args,
+`raf_unthrottle_flags=false`) and `boot_class` (`warm`/`cold` from `warm_snapshot`). Rows compare only
+within one version; if the unthrottle flags change the answer the version bumps and **pre-flag rows stay
+published but marked incomparable, never quietly re-scored**; control arms (quarter-res, `?nodress`,
+`?text=off`) are arms, never blended. Broadcast to all live workers; the finished fps worker stays on
+pre-protocol rows, which are published-and-incomparable by this same rule. Pre-adjudication the register's
+approved alternative wording for any capped metric is: *"UNMEASURABLE (rig): the adaptive metric could not
+resolve the game's cost on this environment; the bar is unrebutted, not missed."*
+
+### Instrument caveat on the adaptive rows (RESOLVED — see verdict at section end)
+
+I merged the table, then could not vouch for the headline. Recomputed across all 17 adaptive rows: every
+one settles `tier=minimal, renderScale=0.40, 0.15 Mpix` and reports p50 of **exactly 183 ms or exactly
+200.0 ms** (p95 also 200.0 on most) across last-frame triangle counts from 92.2k to 177k. Inside one
+lane's own LOD ladder — 92.2k @ 183 ms vs 98.1k @ 183 ms — the coefficient is **0.00 ms per 1k triangles**
+where the brief's model says 1.13. 200.0 ms is exactly a 5 Hz rAF supply period, and the reported fps
+values are its reciprocals (5.0 = 1/0.200; 6.6 = a mix of 183/200). A metric that does not move when
+triangles move 2× may be measuring the frame supply, not the game. Telemetry retains only summary
+percentiles, no per-frame deltas, so the table itself cannot settle it — hence a dedicated 1–2 sandbox
+audit: rAF control on an empty page, three clocks on the real game in one window, and a
+`?nodress=formaProps` (`src/world/World.ts:190-204`) sensitivity arm, plus rAF-unthrottle flags.
+Until that verdict lands, quote the adaptive rows as *"do not resolve the game's cost on this rig"*, not
+as a settled product fact. The two live readings are **MIXED/ENVIRONMENT-BOUND** (rAF supply caps the
+adaptive column; only locked/native rows and census data carry game cost) and the Director's ruling below
+is written to survive either outcome. `locked` and `native` rows and the triangle census are unaffected by
+the caveat — they are cost attribution, not a pass/fail gate.
+
+**Counter-evidence since (perf-abbey-lod, pre-empting the instrument check), and my independent
+recompute of my own table.** Their case against a hard 5 Hz supply cap: (1) their p50 lattices are
+multiples of 16.67 ms with sub-200 p50s COMMON (50 ms hide-* floors, 100 ms adaptive) — forbidden under a
+200 ms supply; (2) raw wrapped rAF timestamp counts on Daytona read 6.7–9.5 fps, above a 5.0 ceiling;
+(3) the workspace rig drifts 5.7 vs 3.7 fps minutes apart on the SAME artifact — drift, not cap, explains
+clustering. My recompute of the 54-row table: **161/162 frame-time samples sit on the 16.67 ms lattice**
+(one off-lattice) — so "200.0 = 5 Hz supply" was under-determined: 200 ms is ALSO exactly 12 quanta of
+60 Hz vsync. Caveat weighing it honestly: a 60 Hz lattice does NOT by itself refute throttled supply
+(a 5 Hz supply is 12 quanta, still on-lattice); the discriminating parts of their evidence are the
+sub-200 ms rows and the Daytona >5 fps counts — and note **my table contains ZERO sub-150 ms samples**,
+so their "common 50/100 ms" comes from THEIR protocol (hide-* floor runs), not mine. The empty-page rAF
+control remains the decisive arm nobody has run yet: empty page at ~16.7 ms ⇒ my rows are real game cost
+quantized by vsync; empty page at ~200 ms ⇒ supply-capped after all. fps-instrument-check's VERDICT.md
+adjudicates, with per-arm version tags; the Director's pending-note flips to dismissal in one commit if
+"rows are real, load-drift explains the rest" is the fall.
+
+**RESOLVED — VERDICT `INSTRUMENT OK` (2026-12-06, merged at `6e8531b`).** Empty-page control on the
+same sandbox class: **p50 16.7 ms / p95 16.8 / 60.0 fps / n=3603, zero frames near 200** — no 5 Hz
+supply cap exists; unthrottle flags change nothing (arm stamped `qa-fleet/1+args-3f5f1786`, published
+incomparable, protocol v2 moot). The discriminating arm is `minimal_quarter`: the SAME game page
+reaches **p50 116.7 ms (min 16.6) at 0.04 Mpix**, so the ~190 ms beyond in-page clocks (callback work
+4.2 ms, render-submit 2.8 ms) is **SwiftShader raster+present of the game's own canvas** (~737 ms/Mpix
+marginal, ~90 ms fixed floor), quantized onto the 16.7 ms grid — exactly the flat 183/200 ladder that
+made me suspect the instrument. `?nodress` null arm behaved as predicted (Δp50 0.0 at Δtris −2.5k).
+**The 54-row table stands unsoftened**: the ≥10 fps miss is real rig-truth, quotable now with the
+SwiftShader label; the Director's note flips to dismissal. The suspicion chain was productive even
+wrong: lattice recompute found the ambiguity, the perf lane's >5 fps counts narrowed it, the quarter
+arm refuted it — and the 5 Hz theory died holding its own control. Protocol gains per the verdict:
+per-frame deltas kept in telemetry (the unreadability gap is closed), a 10 s empty-page control per
+wave, quarter-pixel arms in-band.
+
+### Director's ruling on the fleet (msg_d688da3810d9, 2026-12-06)
+
+My `ask` reached the coordinator, which stopped without answering (third time this round) — but the
+Director's ruling reached this dispatch mailbox directly, so both questions are settled by owner ruling,
+not by my choice, and are recorded as such:
+
+1. **The ≥10 fps bar stands** and will not be softened in any report; **the work is restated as a
+   renderer-level brief** (draw-call/overdraw/shader cost, not prop count), and every statement of it
+   must carry the **SwiftShader label**: these are CPU-rasterizer numbers, deliberately the hardest
+   reading of the bar. Follow-up phase 2 dispatched to `perf-abbey-lod`: draw-call census at the Abbey
+   pose then material batching until the *call* count is down; one pass converting worst transparent
+   overdraw to opaque/alpha-tested (the `1.84·mean_overdraw` term is the biggest live coefficient); the
+   LOD stays as necessary-not-sufficient — `ae30937` at 6.6 fps / 0% >250 ms is the best adaptive row
+   ever recorded here and is not underdelivery.
+2. **The taken/heal anchor gap is assigned, not held**: `combat-feel-abilities` (`ccaf-numbers` owns
+   `src/ui/combatText.ts`, where the fix lives). Acceptance test is the lane's own repro —
+   `gm.screenPos(headAnchor)` x=9669 `inFront:true` at the nearest-kobold corner; after: `taken` and
+   `+heal` visible there, asserted bundle, on/off arms, one smoke row. It is a main-side gap so it ships
+   on their branch and merges with their gates; **my swing row on their head with the corrected
+   instrument remains the (b) gate** (owner confirmed `pool_children=40`, `idle_class='f-slot'`,
+   `?text=off` → 0 visible).
+3. **`fix-loot-quests-mine@58cec99` is merge-held by me until a re-run on its current tip separates
+   host-load from content**: the B38 raycast guard should be fps-neutral; the discriminating test is the
+   lane's build *versus main in the same sandbox wave*, not against an absolute bar under host load 105+.
+   Ruled not-mergeable before that; the owner has been mailed with exactly that protocol, and told the
+   loot/B38 tallies stay my fleet's job so they do not re-run settled evidence.
+
+### Corrected mid-round facts (so nobody re-quotes the pre-correction version)
+
+- **Audio**: my instruction to the records worker — "a capture before `16bbb15` keeps
+  `audio: none (lane not landed)`" — was **wrong**, measured against three builds with one
+  instrument (`f181f65`: one node reaching `ctx.destination`, muxed track mean **-22.7 dB /
+  max -8.7 dB** = audible; `0bb2929`: same, -22.6/-7.8; `16bbb15`: **two** nodes,
+  `[DynamicsCompressorNode, GainNode]`, -27.2/-7.2). The `audio-soundscape` lane's measured
+  contribution is the **master GainNode + mute/volume panel**, not the existence of audible
+  sound. Presence claims are three numbers (ffprobe facts + volumedetect mean/max + game
+  audio state); the honest discriminator column is `mirrored_node_classes`. Open boundary:
+  volumedetect proves PRESENCE, not CONTENT — whether the lane made ambient *beds* audible
+  needs a quiet-pose pre/post volumedetect at the same position (proposed to records; a
+  near-silent pre-lane reading at the mine/bridge pose would confirm the content delta, a
+  rich one narrows the lane's claim to control + fader).
 
 ## Videos
 
 | Feature / lane | Build sha | Before | After | Video (size) | Contact sheet |
 |---|---|---|---|---|---|
-| _pending_ | | | | | |
+| **FIXED** — §2 Abbey notice-board slams camera (`fix-camera-collision-ui`) | `f181f65` → `f658ba7` (driver `3f9dca1`) | `records/before-cam/sign_still.jpg` | `records/main-cam/sign_still.jpg` | `records/before-cam/sign.mp4` 1.33 MB · `records/main-cam/sign.mp4` 1.58 MB | `records/before-cam/sign_sheet.jpg` · `records/main-cam/sign_sheet.jpg` |
+| **FIXED** — §2 Abbey parapet/wall walkway (`fix-camera-collision-ui`) | `f181f65` → `f658ba7` (driver `3f9dca1`) | `records/before-cam/parapet_still.jpg` | `records/main-cam/parapet_still.jpg` | `records/before-cam/parapet.mp4` 1.53 MB · `records/main-cam/parapet.mp4` 1.22 MB | `records/before-cam/parapet_sheet.jpg` · `records/main-cam/parapet_sheet.jpg` |
+| **FIXED** — §6 Notice-board text routing, chat vs tracker (`fix-camera-collision-ui`) | `f181f65` → `f658ba7` (driver `3f9dca1`) | `records/before-cam/notice_still.jpg` | `records/main-cam/notice_still.jpg` | `records/before-cam/notice.mp4` 0.35 MB · `records/main-cam/notice.mp4` 0.49 MB | `records/before-cam/notice_sheet.jpg` · `records/main-cam/notice_sheet.jpg` |
+| **FIXED** — §2 Echo Ridge mine walkability (`mine-walk-r3`) | `f658ba7` → `746313f` (driver `3f9dca1`) | `records/main-cam/mine_still.jpg` | `records/mine-after/mine_still.jpg` | `records/main-cam/mine.mp4` 1.39 MB · `records/mine-after/mine.mp4` 1.68 MB | `records/main-cam/mine_sheet.jpg` · `records/mine-after/mine_sheet.jpg` |
+| **HOLDS at lane tip** — §2 Echo Ridge mine, shipping state incl. drift-bay sky-slit fix (`fix-loot-quests-mine`) | `f658ba7` → `322ca15` (driver `28ed5ab`) | `records/main-cam/mine_still.jpg` | `records/lootlane-after/mine_still.jpg` | `records/main-cam/mine.mp4` 1.39 MB · `records/lootlane-after/mine.mp4` 1.64 MB | `records/main-cam/mine_sheet.jpg` · `records/lootlane-after/mine_sheet.jpg` |
+| **FIXED at lane tip `322ca15`** — §1 B38 corpse-loot + missing visual tell; both legs clicked a `corpse_confirmed` corpse (`fix-loot-quests-mine`) | `f658ba7` → `322ca15` (driver `28ed5ab` both sides) | `records/lootlane-before/loot3_still.jpg` | `records/lootlane-after/loot3_still.jpg` | `records/lootlane-before/loot3.mp4` 0.64 MB · `records/lootlane-after/loot3.mp4` 0.63 MB | `records/lootlane-before/loot3_sheet.jpg` · `records/lootlane-after/loot3_sheet.jpg` |
+| **UNCHANGED by the lane (measured, not assumed)** — §3 L1 quest flow gating (`fix-loot-quests-mine` ships no quest change) | `f658ba7` → `322ca15` (driver `28ed5ab`) | `records/main-visual/quest_still.jpg` | `records/lootlane-after/quest_still.jpg` | `records/main-visual/quest.mp4` 0.75 MB · `records/lootlane-after/quest.mp4` 0.83 MB | `records/main-visual/quest_sheet.jpg` · `records/lootlane-after/quest_sheet.jpg` |
+| **FIXED at lane tip `82dc498`** — §4 Mob/NPC silhouette distinctness; discriminator = 33-rig census: gear children 0→66, distinguishable pairs 83.9%→92.2% (`art-forma-characters`) | `f658ba7` → `82dc498` (driver `28ed5ab` both sides) | `records/main-visual/silhouette_still.jpg` | `records/chars-tip/silhouette_still.jpg` | `records/main-visual/silhouette.mp4` 1.51 MB · `records/chars-tip/silhouette.mp4` 1.63 MB | `records/main-visual/silhouette_sheet.jpg` · `records/chars-tip/silhouette_sheet.jpg` · `records/chars-before/` (same-rev before leg) |
+| **NO measured difference at `fc1326a`** (dated intermediate row, census-identical to main) — §5 River/waterfall (`world-atmosphere-water`) | `f658ba7` → `fc1326a` (driver `3f9dca1`) | `records/main-visual/water_still.jpg` | `records/atmo-after/water_still.jpg` | `records/main-visual/water.mp4` 1.14 MB · `records/atmo-after/water.mp4` 1.27 MB | `records/main-visual/water_sheet.jpg` · `records/atmo-after/water_sheet.jpg` |
+| **SHIPS at lane tip `5cb19fa`** — §5 River/waterfall; water material census actually moves (`#cfe4ee`@0.90→`#d8ecf4`@0.88, 24→27 sparkle meshes) (`world-atmosphere-water`) | `f658ba7` → `5cb19fa` (driver `28ed5ab`) | `records/main-visual/water_still.jpg` | `records/atmo-tip/water_still.jpg` | `records/main-visual/water.mp4` 1.14 MB · `records/atmo-tip/water.mp4` 1.49 MB | `records/main-visual/water_sheet.jpg` · `records/atmo-tip/water_sheet.jpg` |
+| **INCONCLUSIVE (instrument)** — §5 Abbey interior kit: named census {} and scene mesh count 593==593 on both builds; geometry-hash census missing; no verdict claimed (`abbey-interior-kit`) | `f658ba7` → `29a638a` (driver `3f9dca1`) | `records/main-visual/interior_still.jpg` | `records/interior-after/interior_still.jpg` | `records/main-visual/interior.mp4` 0.83 MB · `records/interior-after/interior.mp4` 0.94 MB | `records/main-visual/interior_sheet.jpg` · `records/interior-after/interior_sheet.jpg` |
+| **AUDIO content pair (pose-matched, no combat)** — §5 ambient beds, main tip `16bbb15` vs `f658ba7`, same water+interior beats | `f658ba7` → `16bbb15` (driver `3f9dca1`) | `records/main-visual/interior_still.jpg` | `records/maintip-atmo/interior_still.jpg` | `records/maintip-atmo/water.mp4` · `records/maintip-atmo/interior.mp4` (mean −32.1 dB / −27.7 dB, GainNode present) | `records/maintip-atmo/interior_sheet.jpg` · `records/maintip-atmo/water_sheet.jpg` |
+| **FIXED at `fe021b4`, holds at tip `16bbb15`** — P1 Defias double headwear (main-side regression). ONE row per fleet rule. Vertex census: `double_headwear` true 14/14 at `0bb2929` (bandana 108 vtx head-window) → false everywhere after, hood's 288 red vtx present as positive control. **Visual verdict credited to artemis** (`../artemis/hero/defias_after_sheet.jpg`) — this lane ships numbers + angle-matched cards (`records/pairs/defias_head-on close-up_pair_0bb2929_vs_16bbb15.jpg`, `_croppair`, manifest shas) (`art-forma-characters`) | `0bb2929` → `fe021b4` → tip `16bbb15` (driver `3f9dca1`) | `records/pairs/defias_still_before_0bb2929.jpg` | `records/pairs/defias_still_after_16bbb15.jpg` | `records/main-defias/defias.mp4` 1.39 MB · `records/mainfix-defias/defias.mp4` 1.35 MB · `records/maintip-defias/defias.mp4` 1.35 MB | `records/main-defias/defias_sheet.jpg` · `records/maintip-defias/defias_sheet.jpg` · `records/pairs/defias_manifest.json` |
