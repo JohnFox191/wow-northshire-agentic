@@ -1,0 +1,138 @@
+# FORMASPEC — garrick_shack: Garrick Padfoot's vineyard shack (structure only, no NPCs)
+# Brief: the ramshackle hut at the east end of the vineyard road — the little wrongness at the
+# edge of a peaceful farming valley (quest 'Brotherhood of Thieves', LORE §5). Timber-and-daub
+# hut, patched slanted roof, CROOKED door with a dark open throat, red storm lantern on the
+# door cheek (emissive), stone hearth stack through the roof. The Garrick / Defias mobs and the
+# Battered Chest prop are other lanes': this is the STRUCTURE only, door modelled open/dark.
+#
+# DATUM (asset contract): origin = GROUND at the DOOR-SIDE footprint centre — the hut stands
+#   BEHIND the datum so the doorway lands exactly where the row puts it. Forma is Z-up and the
+#   exporter maps (x,y,z) -> glb (x,z,-y), so the contract's "front faces +Z (south) at rotY=0"
+#   means the door side is forma -Y: the body occupies y 0 .. +3.4. In Vineyards.ts the row is
+#   rotY = -pi/2 so the door faces WEST, straight down the vineyard road.
+# Footprint 4.40 x 3.60 m (door plane at the datum), tallest 3.60 m at the flue.
+# Budget <3000 drawn tris, <150 KB, <=8 mats.
+#   PAL.parchment-family daub · PAL.bark 0x6b5138 framing · Vineyard.ts SH_ROOF 0x5d4529
+#   PAL.stoneMid 0x8e959f · dark 0x14100a · iron 0x5c5f63 · PAL.goldTrim-family lantern glow
+# Roof maths: the shared chain rot(9,0,3.2) | move(0.06,1.62,2.92) is one plane whose surface
+#   height is z = 2.92 + (y-1.62)*tan(9deg) = 2.92 + 0.158*(y-1.62). Patch plates and the ridge
+#   are placed on that line so nothing floats and nothing buries.
+
+DAUB = (0.604, 0.592, 0.490)        # weathered parchment daub
+DAUB_P = (0.706, 0.678, 0.565)      # fresh daub patch over a crack
+TIMBER = (0.420, 0.318, 0.220)      # PAL.bark — framing + door
+ROOF = (0.365, 0.271, 0.161)        # Vineyard.ts SH_ROOF
+STONE = (0.557, 0.584, 0.624)       # PAL.stoneMid
+DARK = (0.078, 0.063, 0.039)        # the dark throat, the window hole
+IRON = (0.361, 0.373, 0.388)        # the game's hoop iron
+GLOW = (1.000, 0.549, 0.145)        # storm-lantern flame (PAL.goldTrim family)
+
+# ---------------------------------------------------------------- stone foot + daub box
+plinth = box(4.40, 3.60, 0.36, z0=0, at=(0, 1.70, 0))
+  | mat("shack_stone", color=STONE, roughness=0.97)
+walls = box(4.00, 3.20, 2.25, z0=0.30, at=(0, 1.70, 0))
+  | cut(box(1.00, 0.66, 2.10, at=(0.85, 0.00, 1.00)))      # the doorway, 0.55 deep
+  | cut(box(0.92, 0.34, 0.78, at=(-1.20, 0.05, 1.58)))     # the front window hole
+  | mat("shack_daub", color=DAUB, roughness=0.95)
+# throat: dark back plate + dark floor inside the recess, so the opening reads as interior
+throat = box(1.00, 0.10, 2.02, z0=-0.01, at=(0.85, 0.34, 0))
+  | add(box(1.00, 0.50, 0.06, at=(0.85, 0.14, 0.02)))
+  | mat("shack_dark", color=DARK, roughness=1.0)
+window_dark = box(0.90, 0.08, 0.76, at=(-1.20, 0.22, 1.58))
+  | mat("shack_dark", color=DARK, roughness=1.0)
+# daub repairs on the sun-facing wall
+patch = box(1.10, 0.07, 0.86, at=(-0.95, 0.08, 1.45))
+  | add(box(0.62, 0.07, 0.50, at=(1.72, 0.08, 0.86)))
+  | add(box(0.70, 0.07, 0.42, at=(-1.85, 0.08, 1.05)))
+  | mat("shack_daub_patch", color=DAUB_P, roughness=0.93)
+
+# stepped gable infill under the shed slope (three shrinking daub steps, each top kept just
+# under the roof plane z = 2.92 + 0.158*(y-1.62) at its exposed edge — no gap, nothing pokes)
+gable = box(4.00, 2.20, 0.31, z0=2.55, at=(0, 2.20, 0))
+  | add(box(4.00, 1.20, 0.16, z0=2.86, at=(0, 2.70, 0)))
+  | add(box(4.00, 0.40, 0.13, z0=3.02, at=(0, 3.10, 0)))
+  | mat("shack_daub", color=DAUB, roughness=0.95)
+
+# ---------------------------------------------------------------- timber framing (posts + sills)
+_post = box(0.19, 0.19, 2.55, z0=0.22) | mat("shack_timber", color=TIMBER, roughness=0.92)
+posts = inst(_post,
+  at=[(-1.90, 0.10, 0), (1.90, 0.10, 0), (-1.90, 3.30, 0), (1.90, 3.30, 0),
+      (-0.24, 0.10, 0), (1.86, 1.70, 0), (-1.90, 1.70, 0)],
+  rot=[(0, 0, 1.4), (0, 0, -1.1), (0, 0, 0.8), (0, 0, -1.6), (0, 0, 2.2), (0, 0, 1.0), (0, 0, -0.9)],
+  group="shack/posts")
+sills = box(3.98, 0.16, 0.16, at=(0, 0.12, 0.62))
+  | add(box(3.98, 0.16, 0.16, at=(0, 0.12, 2.10)))
+  | add(box(3.98, 0.16, 0.16, at=(0, 3.28, 1.40)))
+  | add(box(0.16, 3.20, 0.16, at=(-1.92, 1.70, 2.10)))
+  | add(box(0.16, 3.20, 0.16, at=(1.92, 1.70, 2.10)))
+  | mat("shack_timber", color=TIMBER, roughness=0.92)
+# header plate along the front in three short lengths (a dead-straight beam would lie)
+header = box(1.44, 0.20, 0.18, at=(-1.18, 0.12, 2.46))
+  | add(box(1.10, 0.20, 0.18, at=(0.16, 0.12, 2.49)))
+  | add(box(0.92, 0.20, 0.18, at=(1.55, 0.12, 2.44)))
+  | mat("shack_timber", color=TIMBER, roughness=0.92)
+
+# ---------------------------------------------------------------- crooked door (swung open)
+door_frame = box(0.15, 0.16, 2.10, z0=0, at=(0.30, 0.10, 0))
+  | add(box(0.15, 0.16, 2.10, z0=0, at=(1.42, 0.10, 0)))
+  | add(box(1.24, 0.16, 0.16, at=(0.86, 0.10, 2.02)))
+  | mat("shack_timber", color=TIMBER, roughness=0.92)
+# leaf built centred on its own origin, hinged on its +X end, swung 72 deg out (yaw about Z),
+# 4 deg crooked, then dropped onto the jamb; the battens ride the identical chain.
+door_leaf = box(0.94, 0.09, 1.94, z0=-0.97)
+  | add(box(1.00, 0.06, 0.13, z0=0.50))
+  | add(box(1.00, 0.06, 0.13, z0=-0.34))
+  | add(box(0.15, 0.07, 0.90, z0=0.05))
+  | rot(0, 0, 72) | rot(-4, 0, 0) | move(1.275, -0.31, 1.00)
+  | mat("shack_timber", color=TIMBER, roughness=0.92)
+door_step = box(1.24, 0.56, 0.14, z0=0, at=(0.86, -0.24, 0))
+  | mat("shack_stone", color=STONE, roughness=0.97)
+
+# ---------------------------------------------------------------- patched slanted roof
+roof = box(4.86, 4.02, 0.15, z0=-0.075) | rot(9, 0, 3.2) | move(0.06, 1.62, 2.92)
+  | mat("shack_roof", color=ROOF, roughness=0.94)
+# battens: all six built in the slab's own space, then the identical chain
+roof_battens = box(4.72, 0.16, 0.06, at=(0, -1.50, 0.08))
+  | add(box(4.72, 0.16, 0.06, at=(0, -0.80, 0.08)))
+  | add(box(4.72, 0.16, 0.06, at=(0, -0.10, 0.08)))
+  | add(box(4.72, 0.16, 0.06, at=(0, 0.60, 0.08)))
+  | add(box(4.72, 0.16, 0.06, at=(0, 1.30, 0.08)))
+  | add(box(4.72, 0.16, 0.06, at=(0, 1.92, 0.08)))
+  | rot(9, 0, 3.2) | move(0.06, 1.62, 2.92)
+  | mat("shack_roof", color=ROOF, roughness=0.94)
+patch_slab = box(2.10, 1.70, 0.13, z0=-0.065) | rot(4, 0, -7) | move(-1.30, 2.55, 3.18)
+  | mat("shack_roof", color=ROOF, roughness=0.94)
+patch_slab2 = box(1.60, 1.30, 0.12, z0=-0.06) | rot(15, 0, 6) | move(1.62, 2.42, 3.16)
+  | mat("shack_roof", color=ROOF, roughness=0.94)
+ridge = box(4.66, 0.24, 0.20, z0=-0.10) | rot(9, 0, 3.2) | move(0.06, 3.52, 3.22)
+  | mat("shack_timber", color=TIMBER, roughness=0.92)
+
+# ---------------------------------------------------------------- stone hearth stack through the roof
+chimney = box(0.62, 0.62, 2.70, z0=0.20, at=(-1.25, 3.10, 0))
+  | mat("shack_stone", color=STONE, roughness=0.97)
+chimney_top = box(0.80, 0.80, 0.14, z0=2.90, at=(-1.25, 3.10, 0))
+  | add(box(0.46, 0.46, 0.42, z0=3.04, at=(-1.25, 3.10, 0)))
+  | mat("shack_stone", color=STONE, roughness=0.97)
+flue = box(0.32, 0.32, 0.12, z0=3.46, at=(-1.25, 3.10, 0))
+  | mat("shack_dark", color=DARK, roughness=1.0)
+
+# ---------------------------------------------------------------- front window frame
+window_frame = box(1.12, 0.13, 0.14, at=(-1.20, 0.12, 1.99))
+  | add(box(1.12, 0.13, 0.14, at=(-1.20, 0.12, 1.17)))
+  | add(box(0.14, 0.13, 0.92, at=(-1.71, 0.12, 1.58)))
+  | add(box(0.14, 0.13, 0.92, at=(-0.69, 0.12, 1.58)))
+  | add(box(0.09, 0.14, 0.80, at=(-1.20, 0.14, 1.58)))
+  | mat("shack_timber", color=TIMBER, roughness=0.92)
+
+# ---------------------------------------------------------------- red storm lantern by the door
+bracket = box(0.09, 0.50, 0.09, at=(1.66, 0.28, 2.02))
+  | mat("shack_iron", color=IRON, metallic=0.7, roughness=0.5)
+lantern_top = box(0.24, 0.24, 0.06, at=(1.66, 0.50, 2.10))
+  | add(box(0.07, 0.07, 0.14, at=(1.66, 0.50, 2.17)))
+  | mat("shack_iron", color=IRON, metallic=0.7, roughness=0.5)
+lantern_glass = box(0.19, 0.19, 0.26, at=(1.66, 0.50, 1.92))
+  | mat("shack_lantern_glow", color=GLOW, roughness=0.4,
+        emissive=(1.0, 0.55, 0.15), emissive_strength=2.4)
+lantern_base = box(0.26, 0.26, 0.07, at=(1.66, 0.50, 1.75))
+  | add(box(0.06, 0.06, 0.10, at=(1.66, 0.50, 1.70)))
+  | mat("shack_iron", color=IRON, metallic=0.7, roughness=0.5)
