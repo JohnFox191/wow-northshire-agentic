@@ -34,11 +34,12 @@
  *
  * ASSETS (`public/models/landmarks/mine/`, sources in
  * `docs/references/forma/src/landmarks/mine/`, 4-view PNGs in the renders twin):
- *  mine_cart_loaded (2082 tris/79.5 KB/6 mats) · rail_stretcher (1214/46.9/4) ·
+ *  mine_cart_loaded (2272 tris/85.7 KB/7 mats) · rail_stretcher (1496/55.7/5) ·
  *  ore_vein_copper_a (1150/41.6/5) · ore_vein_copper_b (1100/40.9/5) ·
- *  timber_portal_strut (1182/42.0/3) · mine_lantern_post (424/18.7/4) ·
+ *  timber_portal_strut (1198/42.7/3) · mine_lantern_post (442/19.4/4) ·
  *  mine_lantern_hung (308/13.2/2). All `forma eval --strict` WT=ok NM=0, one exported part
- *  each, < 3000 drawn tris, < 150 KB, ≤ 8 mats.
+ *  each, < 3000 drawn tris, < 150 KB, ≤ 8 mats. The 12 placed rows of these files are 13,006
+ *  scene triangles EXACTLY — l3-mine-visual-2 counted 13,006 in the live `landmark-mine` group.
  *
  * WHY NO `absUrl` ROW. The skeleton note suggested reusing the shipped EMPTY
  * `/models/mine_cart.glb`. Rejected on two counts, both measured: (a) Mine.ts already builds
