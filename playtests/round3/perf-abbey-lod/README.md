@@ -80,7 +80,38 @@ sites, and the working single-winding pattern are in the art-lane note.
 * `base_shots/`, `new_shots/`, `final_shots/`, `canopy_new(F)/` — the individual 1280×720
   frames with their `gate_results.json` (bundle+SHA asserted before each capture).
 
+## 5a. PHASE 2 (Director brief, 2026-12-05) — draw-call census + the transparency hypothesis
+
+`tools/perf/abbey_mat.cjs` buckets every SUBMITTED object at the Abbey pose by material class
+(`?tier=low&scale=0.65`, exact geometry census — not fps):
+
+| build | calls / frame | tris / frame | TRANSPARENT fill | biggest fill classes |
+|---|---|---|---|---|
+| base `f658ba7` | 458 | 144 k | **0.08 layers** (10 calls: abbey lancet/rose glass) | abbey opaque skins 8.8 (hide-ladder delta, §3), sky 1.0 |
+| lane head `ff6a1d9` | 526 | 109 k | 0.08 layers | same abbey skins 8.8, dressing 1.9 (alphaTest), terrain cells ~3 |
+| Phase-2 tip (`TREE_CELL` 75, grass 60, terrain 100) | **511** | 116 k | 0.08 layers | — |
+
+**Measured finding against brief item (2): the transparent-overdraw conversion has nothing to
+convert.** Every card in the scene (mine and the dressing's) is already `alphaTest` cutout with
+`transparent:false`; the whole frame's true `transparent:true` surface area at the hero pose is
+0.08 layers (the stained-glass — converting it to opaque would delete the glow QA asked for).
+The overdraw the regression coefficient sees is **opaque multi-skin architecture** (the abbey's
+inner+outer wall/roof skins — §3, art lane) and the already-lean alpha-tested cards. Numbers:
+`tools/perf/abbey_mat.cjs` output above is reproducible in one command.
+
+Brief item (1), call count: 458 → 526 was chunking's cost at the first cell size; the Phase-2
+rebalance (fewer, coarser cells) returns it to **511 at the same poses**, and A/B on Daytona
+(ab3) carries that arm's call count per sample as the metric.
+
+**The bar, labeled honestly:** every number here is ANGLE/SwiftShader — a CPU rasteriser, the
+hardest possible reading of this scene (the fleet's own matrix: EVERY adaptive row across 16
+builds lands 4.8–6.6 even at the governor's 0.4 scale, i.e. the floor is renderer CPU, not
+props). Real GPUs clear this scene's 30–45 k on-screen triangles trivially; the ≥10 fps
+SwiftShader row is a release bar for the CPU path, and this lane's rows moved it +15–57 %
+separated, with §3's abbey-fill hand-off being the remaining term the renderer floor needs.
+
 ## 5. Draw-call honesty
+
 
 Chunking ADDED draw calls at the old cell size and the canopy pose proved it costs real time
 (535 draws / 2.5 fps vs base's 89 / 3.7). Cells were re-budgeted to 90 m (55 m for trees, the
