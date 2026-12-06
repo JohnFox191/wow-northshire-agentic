@@ -69,3 +69,47 @@ async function settledWait(page, name, predicateFn, ceilingMs = 30000) {
   }
 }
 module.exports = { ...module.exports, settledWait };
+
+// Row-shape guards (loot lane's self-caughts, Director routing 2026-12-06).
+// (i) A rate that embeds its own audit trail: a sampler passed an 8 s WINDOW
+// as its INTERVAL, printed 0.12/s from TWO samples. rateRow() refuses to
+// emit a bare number: samples, interval and window ride IN the row, so a
+// rate that isn't one cannot be quoted out of context.
+function rateRow(samples, intervalMs, windowMs) {
+  const n = Array.isArray(samples) ? samples.length : samples;
+  const row = { samples: n, intervalMs: +intervalMs, windowMs: +windowMs };
+  if (n < 2 || !intervalMs) {
+    row.ratePerS = null;
+    row.rateNote = 'REFUSED: fewer than two samples or no interval -- '
+                 + 'a rate from this row is not a rate';
+  } else {
+    row.ratePerS = +(((n - 1) * 1000) / intervalMs).toFixed(3);
+    row.rateNote = `computed over ${n - 1} intervals of ${intervalMs} ms `
+                 + `inside a ${windowMs} ms window`;
+  }
+  return row;
+}
+// (ii) A probe may only call what EXISTS: it records the real predicate
+// (typeof) into the row BEFORE attempting the call, so a number printed by a
+// mechanism that never existed announces itself. Call with the page, the
+// dotted path from window (e.g. 'combat.useAbility'), and an optional
+// arguments array.
+async function methodProbe(page, dottedPath, args = []) {
+  return await page.evaluate(([p, a]) => {
+    const parts = p.split('.');
+    let host = window;
+    for (const k of parts.slice(0, -1)) host = host == null ? undefined : host[k];
+    const fn = host == null ? undefined : host[parts.at(-1)];
+    const exists = typeof fn === 'function';
+    const row = { method: p, predicate_type: typeof fn, predicate_exists: exists };
+    if (exists) {
+      try { row.result = fn.apply(host, a); } catch (e) { row.error = String(e); }
+    } else {
+      row.result = null;
+      row.error = 'REFUSED: predicate does not exist -- any number attributed '
+                + 'to this method came from a mechanism that was never there';
+    }
+    return row;
+  }, [dottedPath, args]);
+}
+module.exports = { ...module.exports, rateRow, methodProbe };

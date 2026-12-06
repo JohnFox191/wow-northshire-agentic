@@ -23,10 +23,12 @@ const REPO = execFileSync('git', ['rev-parse', '--show-toplevel']).toString().tr
 const SWEEPER = 'playtests/round3/combat-feel-abilities/repo_argslot_sweep.cjs';
 const LIST = path.join(__dirname, 'argslot_fixtures.json');
 
-// The RAW sweeper exits 1 whenever its hit list is non-empty — INCLUDING the
-// deliberate demo arms — so on a healthy tree it is permanently red: exactly
-// the "first human disables the tool" trap the Director's addendum names. The
-// wrapper therefore never trusts the raw exit code alone: it parses stdout;
+// DATED (pre-calibration, true at bake): the raw sweeper originally exited 1
+// whenever its hit list was non-empty — demo arms included — making healthy
+// trees permanently red, the Director's 'first human disables the tool' trap.
+// Post-calibration (comment-blanking + path-excluded exit) a clean tree exits
+// 0; the wrapper's design choice is unchanged and still correct: NEVER trust
+// the raw exit code alone — parse stdout;
 // JSON with the self-test line is a VALID run whose hits still need the
 // fixture vocabulary; no JSON (or an altered self-test field) is a RED.
 let raw = '';

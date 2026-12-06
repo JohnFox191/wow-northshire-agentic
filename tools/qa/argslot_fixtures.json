@@ -1,17 +1,13 @@
 {
-  "_law": "Fixture allow-list for the arg-slot close-out gate (Director routing msg_e3dd5680c72c + addendum msg_872b15268dc2, 2026-12-06). A checker cannot mix deliberate positives into its alarm count \u2014 the vocabulary must be in the instrument. Entries are PATH -> reason; gate fails on (a) any sweeper hit outside this list, (b) any listed path that stops being hit (fixture drift: a demo arm that no longer demonstrates the defect has silently disarmed its own proof).",
+  "_law": "Fixture allow-list for the arg-slot close-out gate (Director routing msg_e3dd5680c72c + addendum msg_872b15268dc2 + calibration update msg_990187a55732, 2026-12-06). Dated history: first list carried THREE entries (pre-calibration, prose counted); the comment-blanking calibration retired the prose hits and THIS list's drift check fired RED on exactly the entry the calibration made obsolete \u2014 the obsolescence detector detecting its own obsolescence is the list working as designed. Post-calibration the raw tool self-excludes these paths from its EXIT CODE by substring ('wait_sig_proof'), but NOT from the report, and it cannot see a DEAD fixture \u2014 this gate keeps the bidirectional check the instrument lacks: hit outside list = RED, listed arm that stops being hit = drift RED.",
   "fixtures": [
     {
-      "path": "playtests/round3/combat-feel-abilities/repo_argslot_sweep.cjs",
-      "reason": "the sweeper's own known-bad shape (header comment + self-test input): it must contain the defect to red-prove its parser every run \u2014 this is the un-gameable self-test the Director's adoption is built on"
-    },
-    {
       "path": "playtests/round3/combat-feel-abilities/wait_sig_proof.cjs",
-      "reason": "combat lane's regression proof (their copy): MUST contain the wrong-slot call \u2014 that IS the experiment's other arm (their line 9 demo vs line 12 fix)"
+      "reason": "executable proof: the wrong-slot call is the experiment's other arm (line 9 demo vs line 12 fix); deleting it leaves the fixed arm unproven"
     },
     {
       "path": "tools/qa/wait_sig_proof.cjs",
-      "reason": "fleet's standing regression (this lane's copy): the slot==='arg' branch runs the bug shape deliberately to time it (~30 s vs ~ceiling); removing it would leave the fixed arm unproven"
+      "reason": "executable proof: the slot==='arg' branch runs the bug shape deliberately to TIME it (~30 s vs ~ceiling); removing it disarms the regression"
     }
   ]
 }
