@@ -1191,39 +1191,110 @@ async function killOne(page, tag) {
       note: gearSeam.seamPresent ? 'a missing url here means an NPC is rendering without its canonical cue'
         : 'seam absent from this build -> UNMEASURABLE, deliberately not a pass' });
 
-  // ────────────────────────────── P1 camp-spacing oracle (spawns.ts:38, gameplay-data lane)
+  // P1 camp-spacing oracle (spawns.ts, gameplay-data lane) ── rewritten after P1-FLAKE
   // A `count: 5, radius: 15` SpawnDef parked the vineyard Defias 6.5-8.1 m apart. That is inside their own
   // sight (stats.aggro 9 m) plus melee (2.2 m), so "pull one" was really "pull three or four" -- measured
-  // with tools/qa/presence_probe.cjs: standing at melee pulled 2+ mobs in 5 of 6 targets, worst 4, and a
-  // Level-4 volunteer in the lore lane died in 9.1 s on the first of eight required bandanas. The rule is
-  // asked of the snapshot (mobs[].aggro is world truth, not a hardcoded 9): no alive sight-aggro mob may
-  // stand within a same-kind neighbour's sight + melee radius, and the placement guard must not report a
-  // crowding it could not resolve. Known limit, stated rather than hidden: this compares KINDS, so a future
-  // same-kind pack -- which Enemy.clearanceFrom exempts on purpose -- would surface here as a flagged pair
-  // and should be exempted in this row by the same packId rule once packId is on the snapshot.
+  // with tools/qa/presence_probe.cjs: standing at melee pulled 2+ mobs in 5 of 6 targets, worst 4.
+  //
+  // P1-FLAKE rewrite, after the audio lane's clean-box control red this row and only this row, in the arm
+  // WITHOUT audioRoot (impossible causality) and green with it. Two premises were wrong here and the
+  // second is the interesting one:
+  //   (1) RESPAWN RE-CLUSTERING was the player-visible hypothesis. False in code and now measured false:
+  //       Enemy.respawn() copies m.home back into m.pos (Enemy.ts:591-607) and home is the point
+  //       clearanceFrom validated (Enemy.ts:256-263), so every respawn wave returns to the separated
+  //       geometry. tools/qa/respawn_cluster.cjs samples nearest-neighbour across five kill / 30 s-respawn
+  //       waves at the vineyard, so the claim rests on the running game and not on the diff.
+  //   (2) THE ROW MEASURED THE WRONG OBJECT. It compared LIVE positions, but a spacing claim is a claim
+  //       about PLACEMENT. A Defias the player is dragging is in the wrong place CORRECTLY -- and ~90 rows
+  //       of fighting and teleporting run before this one, so the sample lands on a chase whenever the
+  //       frame cadence happens to put one in flight. Frame cadence is exactly what differs between an
+  //       audio arm and an audio-absent arm, which is the whole "audio moved the mobs" illusion. Same class
+  //       as 11k: a red that is the instrument's moment, not the game's state.
+  // So the row gates on two honest things and prints the rest: the HOME (placement) distance, and the LIVE
+  // distance between mobs nobody has aggroed -- the live term still catches real wander drift, which is
+  // worth catching. Mobs in chase/attack or flagged aggroed are excluded from the live term BY STATE, and
+  // the engaged set is printed, so every exclusion is auditable rather than a silent green.
   const spacing = await page.evaluate(() => {
     const s = window.__WOW_DEBUG__.state();
     const ms = s.mobs.filter((m) => m.alive && m.aggro > 0);
+    const eng = (m) => m.state === 'chase' || m.state === 'attack' || m.aggroed;
+    const homeSeam = ms.length === 0 || typeof ms[0].homeX === 'number';
     const rows = [];
     for (const m of ms) {
-      let best = null;
+      let bh = null, bl = null;
       for (const o of ms) {
         if (o.id === m.id || o.kind !== m.kind) continue;
-        const d = Math.hypot(o.x - m.x, o.z - m.z);
-        if (!best || d < best.d) best = { d, id: o.id };
+        const dh = Math.hypot((o.homeX ?? o.x) - (m.homeX ?? m.x), (o.homeZ ?? o.z) - (m.homeZ ?? m.z));
+        if (!bh || dh < bh.d) bh = { d: dh, id: o.id };
+        if (!eng(o) && !eng(m)) {
+          const dl = Math.hypot(o.x - m.x, o.z - m.z);
+          if (!bl || dl < bl.d) bl = { d: dl, id: o.id };
+        }
       }
-      if (best) rows.push({ id: m.id, kind: m.kind, aggro: m.aggro, nn: +best.d.toFixed(2), nnId: best.id,
-        chainProne: best.d < m.aggro + 2.2 });
+      const need = m.aggro + 2.2;
+      if (!bh && !bl) continue;
+      rows.push({ id: m.id, kind: m.kind, aggro: m.aggro, need: +need.toFixed(2), engaged: eng(m),
+        nnHome: bh ? +bh.d.toFixed(2) : null, nnHomeId: bh ? bh.id : null,
+        nnLive: bl ? +bl.d.toFixed(2) : null, nnLiveId: bl ? bl.id : null,
+        badHome: !!bh && bh.d < need, badLive: !!bl && bl.d < need });
     }
-    return { seam: typeof s.stats.spawnCrowded === 'number', rows,
+    return { seam: typeof s.stats.spawnCrowded === 'number', homeSeam, rows,
       crowded: s.stats.spawnCrowded ?? null, separated: s.stats.spawnSeparated ?? null,
-      nudged: s.stats.spawnNudged ?? null, sightKinds: [...new Set(ms.map((m) => m.kind))] };
+      nudged: s.stats.spawnNudged ?? null, sightKinds: [...new Set(ms.map((m) => m.kind))],
+      engagedNow: ms.filter(eng).map((m) => m.id + ':' + m.state) };
   });
+  // ────────────────── GATE-j camp-encroachment oracle (gameplay-data lane) ──────────────────
+  // A regression this lane CAUSED, and the row that keeps it from coming back. The vineyard re-spacing
+  // (8cc615c) placed a thug 11.5 m from the lore lane's bridge-approach picket, and Enemy.clearanceFrom,
+  // hunting separation from its own kind, slid that picket to 8.1 m from Garrick Padfoot — inside Garrick's
+  // 9 m sight, on a pack that answers at any distance. The bounty quest's duel became a four-body pull and
+  // a Level-6 volunteer died twice at a man left on 51 hp (landmark lane, l3-shack-swap-a11; the Director
+  // confirmed ownership). The engine half of the fix refuses candidate points inside another camp's ring;
+  // the data half makes the authored homes legal so nothing needs sliding. This row asks the question the
+  // guard should have been asking all along, of world truth: does any body stand inside a pack camp's sight
+  // + melee ring that is NOT part of that camp? A stranger there means fighting one mob drags the camp in,
+  // which is the definition of the hazard, and it does not care which of the three mechanisms put it there.
+  const encroach = await page.evaluate(() => {
+    const s = window.__WOW_DEBUG__.state();
+    const ms = s.mobs.filter((m) => m.alive);
+    const seam = ms.length === 0 || typeof ms[0].packId === 'string' || ms[0].packId === null;
+    // a camp is a sight-aggro mob that belongs to a pack: Garrick's shack, the wolf pairs
+    const camps = ms.filter((m) => m.packId && m.aggro > 0);
+    const rows = [];
+    for (const c of camps) {
+      const ring = c.aggro + 2.2;                       // sight, plus ATTACK_RANGE (Enemy.ts:45)
+      for (const m of ms) {
+        if (m.id === c.id || m.packId === c.packId) continue;
+        const d = Math.hypot(m.x - c.x, m.z - c.z);
+        const dHome = Math.hypot((m.homeX ?? m.x) - (c.homeX ?? c.x), (m.homeZ ?? m.z) - (c.homeZ ?? c.z));
+        if (d < ring * 2 || dHome < ring * 2) {         // report the neighbourhood, gate on the ring
+          rows.push({ camp: c.id, campPack: c.packId, intruder: m.id, kind: m.kind, ring: +ring.toFixed(2),
+            live: +d.toFixed(2), home: +(dHome).toFixed(2), bad: d < ring || dHome < ring });
+        }
+      }
+    }
+    const garrick = ms.find((m) => m.kind === 'garrick_padfoot');
+    return { seam, camps: camps.map((c) => c.packId), rows,
+      garrickPresent: !!garrick,
+      garrickHome: garrick ? { x: garrick.homeX, z: garrick.homeZ } : null,
+      packFieldOnSnapshot: seam };
+  });
+  const encroachBad = encroach.rows.filter((r) => r.bad);
+  check("no mob outside a pack camp's own pack stands inside that camp's sight + melee ring (GATE-j)",
+    !encroach.seam || !encroach.garrickPresent ? null : encroachBad.length === 0,
+    { packFieldOnSnapshot: encroach.packFieldOnSnapshot, campsChecked: encroach.camps,
+      garrickHome: encroach.garrickHome, neighboursReported: encroach.rows.length,
+      violations: encroachBad, closestApproach: Math.min(...encroach.rows.map((r) => r.home ?? 999)) });
+
+  const spacingBad = spacing.rows.filter((r) => r.badHome || r.badLive);
   check("no sight-aggro mob stands within a same-kind neighbour sight + melee radius (P1 spacing)",
-    !spacing.seam ? null
-      : (spacing.rows.length > 0 && spacing.rows.every((r) => !r.chainProne) && spacing.crowded === 0),
-    { seamPresent: spacing.seam, sightAggroKinds: spacing.sightKinds, testedPairs: spacing.rows.length,
-      chainProne: spacing.rows.filter((r) => r.chainProne), spawnCrowded: spacing.crowded,
+    !spacing.seam || spacing.rows.length === 0 ? null
+      : (spacingBad.length === 0 && spacing.crowded === 0),
+    { seamPresent: spacing.seam, homeFieldOnSnapshot: spacing.homeSeam, sightAggroKinds: spacing.sightKinds,
+      testedPairs: spacing.rows.length, badPairs: spacingBad,
+      closestHome: Math.min(...spacing.rows.map((r) => r.nnHome ?? 999)),
+      closestLiveUnengaged: Math.min(...spacing.rows.map((r) => r.nnLive ?? 999)),
+      aggroedAtSample: spacing.engagedNow, spawnCrowded: spacing.crowded,
       spawnSeparated: spacing.separated, spawnNudged: spacing.nudged });
 
   check('zero console errors', errors.length === 0, errors.slice(0, 6));

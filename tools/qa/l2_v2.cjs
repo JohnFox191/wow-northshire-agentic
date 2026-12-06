@@ -47,6 +47,17 @@ const RAW = process.argv[2] || 'http://127.0.0.1:4173/';
 const RUNS = Number(process.argv[3] || 3);
 const URL0 = RAW + (RAW.includes('?') ? '&' : '?') + 'nosave=1';
 const OUT = process.env.L2_OUT || '/tmp/opencode/gameplay-data/l2_evidence.jsonl';
+// H-10b (approach lethality). Two knobs added because the campaign's OWN pace turned out to be a variable
+// worth measuring rather than a constant worth trusting: L2_TRAVEL_MS is the simulated walk between one
+// kill and the next (0 = the original back-to-back teleport pace, which denies the player the game's only
+// recovery channel, out-of-combat regen, entirely), and L2_APPROACH_ONLY stops the run at Level 2 so the
+// grind can be sampled at n=8 without re-playing a camp that is already measured survivable.
+const TRAVEL_MS = Number(process.env.L2_TRAVEL_MS || 0);
+const APPROACH_ONLY = process.env.L2_APPROACH_ONLY === '1';
+// L2_PLAY_LOOP makes the character play the game's own recovery economy (loot, buy bread, eat, retreat).
+// A PASS from this arm is a statement about playability, NOT a mechanics fix: it drives smarter than an
+// average player. It exists so that a tuning change is not credited with what a shop trip was doing.
+const PLAY_LOOP = process.env.L2_PLAY_LOOP === '1';
 const ARGS = ['--headless', '--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle',
   '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--remote-allow-origins=*'];
 
@@ -99,6 +110,15 @@ async function driveInPage(opts) {
       return null;
     }
     const p0 = me(); const s0 = S().stats; const c0 = S().combat.charges; const t0 = simNow(); const w0 = wall();
+    // Pace and combat state AT THE START of the pull. Both belong here rather than in the record at the end:
+    // read at the end they describe the wrong moment, which is exactly how my first draft of this field
+    // reported "peaceSimBefore" as the interval ending at the pull's close (i.e. including the fight).
+    const peaceSimBefore = opts._lastPullEndSim === undefined ? null : +(t0 - opts._lastPullEndSim).toFixed(1);
+    const inCombatAtStart = S().combat.fighting;
+    // WHO CAN HIT ME AT THE MOMENT THE FIGHT BEGINS. `meleeAttackersMax` below is a maximum over the whole
+    // pull, so it cannot tell a pair that spawns on top of you from a pair that converges in 3.5 s -- and
+    // that difference is the entire H-10b change. The first sample is the honest one.
+    const meleeAtStart = S().mobs.filter((q) => q.alive && q.dist <= 3.5 && (q.state === 'chase' || q.state === 'attack')).length;
     let hpMin = p0.hp, chargesUsed = 0, guard = 0;
     // Chain accounting. A vermin is hp 65, dmg [4,6], swingTime 2 (spawns.ts:76-83) and ATTACK_RANGE is
     // 2.2 m (Enemy.ts:44), so a 6-s single-target pull can receive at most ~3 swings = 18 damage. Batch A
@@ -107,6 +127,8 @@ async function driveInPage(opts) {
     // pair), so the tail is either a second attacker or something else entirely. Count engaged mobs per
     // tick (state chase|attack) and attribute the tail instead of asserting it.
     let chainOthersMax = 0, attackersEnd = 0, chainDetail = '', chainWasDamaged = null;
+    let meleeOthersMax = 0, meleeDetail = '';
+    const MELEE_BAND = 3.5; // ATTACK_RANGE is 2.2 (Enemy.ts:45); 3.5 is a swing's worth of slack
     const engagedOthers = () => S().mobs.filter((q) => q.alive && q.id !== id && (q.state === 'chase' || q.state === 'attack')).length;
     for (;;) {
       const s = S(); const p = s.player;
@@ -116,6 +138,15 @@ async function driveInPage(opts) {
       // different finding entirely (my driver's travel, not the camp's tuning).
       const engList = s.mobs.filter((q) => q.alive && q.id !== id && (q.state === 'chase' || q.state === 'attack'));
       const eng = engList.length;
+      // H-10b attribution: "2 others engaged" is only a cost if they can actually reach me. A wolf answering
+      // a pack call from 90 m is on its way but deals nothing; one standing in melee does. Count the ones
+      // inside striking distance (mobs[].dist is distance to the player) so a far-away escort is not
+      // silently billed to the fight, and keep the far count too so the difference stays visible.
+      const meleeList = s.mobs.filter((q) => q.alive && q.dist <= MELEE_BAND && (q.state === 'chase' || q.state === 'attack'));
+      if (meleeList.length > meleeOthersMax) {
+        meleeOthersMax = meleeList.length;
+        meleeDetail = meleeList.map((q) => q.kind + '@' + Math.round(q.dist) + 'm').join(',');
+      }
       // hp tells me WHICH code path can put a vermin in attack state at all: aggro-on-sight is impossible
       // (Enemy.ts:175 requires stats.aggro > 0 and kobold_vermin has aggro 0, spawns.ts:78), the pack/touch
       // chain is disabled for vermin (assistRadius 0, no packId, Enemy.ts:336-341), so the only remaining
@@ -152,10 +183,13 @@ async function driveInPage(opts) {
       damageDealt: s1.stats.damageDealt - s0.damageDealt, chargesUsed, dead: p1.dead,
       xpAfter: p1.xp, xpNext: p1.xpNext,
       chainOthersMax, attackersEnd: engagedOthers(), chainDetail,
+      // H-10b: the pace the instrument itself imposed, and who could really hit me during this pull.
+      meleeAttackersMax: meleeOthersMax, meleeDetail, inCombatAtStart, peaceSimBefore, meleeAtStart,
       // what one mob could have done in this window, at the shipped statline: floor(sim/swing)*dmgMax
       // approximate: a mob whose swingT is already charged at pull start lands one extra swing, hence ceil
       singleMobCeiling: Math.ceil(Math.max(0, simNow() - t0) / 2) * 6,
     };
+    opts._lastPullEndSim = simNow();
     ev({ type: 'pull', ...rec });
     return rec;
   }
@@ -168,6 +202,77 @@ async function driveInPage(opts) {
     const b = ov.querySelector('.stone-btn, button.release, button') || document.querySelector('#death .stone-btn, button.release');
     if (!b) return false;
     b.click(); await sleep(1400); out.deaths++; ev({ type: 'death_resumed' }); return true;
+  }
+
+  // ── H-10b Arm B: play the recovery loop the SHIPPED game already offers ───────────────────────────
+  // Why this exists: the campaign's own BEFORE numbers show `inCombatAtStart: true` and
+  // `peaceSimBefore` of 0.5-1.2 SIM seconds on essentially every grind pull, so the out-of-combat regen
+  // (Combat.ts:191, measured live at 3.2 HP per sim second) never opens, and the character never eats,
+  // never sells, never walks to a vendor and never retreats. Before concluding the game needs a tuning
+  // change, the game's OWN answer has to be tested: loot the copper, buy Brother Danil's bread
+  // (25c -> 20 health now + 5/s for 15 s, src/content/vendorTrainer.ts:189), eat it from the shipped
+  // Provisions tray, and break off to heal when broke. Every step goes through a shipped affordance:
+  // E on a corpse, clicks on #trade-window .trade-row[data-item], clicks on #provisions-tray cells,
+  // and the driver's own disclosed teleport travel. Nothing writes HP or money.
+  async function recover() {
+    const anchor = opts.campAnchor;
+    const rec = { hp: me().hp, hpPct: +(me().hp / me().hpMax).toFixed(2), money: S().money, ate: 0, bought: 0, retreated: 0 };
+    // 1. LOOT the kill. Copper is the whole economy under test, and it is picked up, not automatic.
+    const win = () => document.querySelector('.loot-window');
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', bubbles: true }));
+    await sleep(700);
+    if (win() && !win().classList.contains('hidden')) {
+      for (let i = 0; i < 8; i++) {
+        const t = document.querySelector('.loot-window .loot-tile');
+        if (!t) break;
+        t.click(); await sleep(220);
+      }
+      rec.looted = true;
+    }
+    // 2. EAT if hurt and carrying food (the shipped tray click, the same affordance a player uses).
+    const heldProv = () => Array.from(document.querySelectorAll('#provisions-tray [data-provision]'));
+    if (me().hp / me().hpMax < opts.loopEatAt && heldProv().length) {
+      const before = me().hp;
+      heldProv()[0].click();
+      await sleep(1500);
+      rec.ate = 1; rec.healFromEat = me().hp - before;
+    }
+    // 3. SHOP if hurt, broke on food, and able to afford it. Danil's coordinates come from the snapshot.
+    const broke = !heldProv().length;
+    if (me().hp / me().hpMax < opts.loopShopAt && broke && S().money >= opts.breadCost) {
+      const dan = S().npcs.find((n) => n.id === 'danil');
+      if (dan && anchor) {
+        await tp(dan.x + 1.7, dan.z + 1.7, 'loop:to-danil');
+        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', bubbles: true }));
+        let t = wall();
+        while (wall() - t < 6000) { const w0 = document.getElementById('trade-window'); if (w0 && !w0.classList.contains('hidden')) break; await sleep(200); }
+        const moneyBefore = S().money;
+        const row = document.querySelector('#trade-window .trade-row[data-item="' + opts.breadId + '"]');
+        if (row) { row.click(); await sleep(700); rec.bought = S().money < moneyBefore ? 1 : 0; }
+        rec.rowFound = !!row; rec.moneyBefore = moneyBefore; rec.moneyAfter = S().money;
+        const cl = document.querySelector('#trade-window .win-close, #trade-window .close, #trade-window button');
+        if (cl) cl.click();
+        await sleep(400);
+        // eat what was just bought if still hurt, then walk back to the wolves
+        if (me().hp / me().hpMax < opts.loopEatAt) {
+          const p = heldProv(); if (p.length) { const b4 = me().hp; p[0].click(); await sleep(1500); rec.ate++; rec.healFromEat = (rec.healFromEat || 0) + (me().hp - b4); }
+        }
+        await tp(anchor.x, anchor.z, 'loop:back-to-wolves');
+      } else rec.noDanil = 'danil=' + !!dan + ' anchor=' + !!anchor;
+    }
+    // 4. RETREAT when it is hopeless: no food, no money. Sprinting away is a player option (RUN_SPEED 9.0
+    // vs a wolf's chase 5.1-5.4, PlayerAvatar.ts:19-20), so this mirrors "run, wait, come back"; the wait
+    // is wall-clock and is NOT inside any pull's simSeconds.
+    if (me().hp / me().hpMax < opts.loopRetreatAt && !heldProv().length) {
+      await tp((anchor ? anchor.x : S().player.x) + 60, (anchor ? anchor.z : S().player.z) + 60, 'loop:retreat');
+      const t = wall();
+      while (wall() - t < 30000 && me().hp < me().hpMax) await sleep(500);
+      rec.retreated = 1; rec.retreatWallSec = +((wall() - t) / 1000).toFixed(1);
+      await tp(anchor ? anchor.x : S().player.x, anchor ? anchor.z : S().player.z, 'loop:return');
+    }
+    rec.hpAfter = me().hp; rec.moneyAfter2 = S().money;
+    if (rec.ate || rec.bought || rec.retreated || rec.looted) ev({ type: 'loop', ...rec });
+    return rec;
   }
 
   /** nearest live mob of a predicate, as the player's own list gives it */
@@ -227,6 +332,7 @@ async function driveInPage(opts) {
   // ── phase 2: reach Level 2 on real XP ──────────────────────────────────────────────────────
   const g0 = simNow(); const w2 = wall(); const k0 = S().stats.kills;
   const grind = [];
+  out.travelPausesMs = 0; out.loopActions = [];
   ev({ type: 'instr', where: 'grind entry', level: me().level, xp: me().xp, dead: me().dead,
     hp: me().hp, kills: S().stats.kills, mobsLive: S().mobs.filter((m) => m.alive).length,
     wolves: S().mobs.filter((m) => m.alive && /Wolf/i.test(m.name)).length,
@@ -240,10 +346,20 @@ async function driveInPage(opts) {
     // My own previous patch deleted this call and left `let r; if (!r) continue;`, i.e. an await-free
     // infinite loop that never fought anything: 544,620 iterations, level 1, hp 100, zero pulls. Recorded
     // here because the instrument (the loop heartbeat) is what found it, not reading the diff.
+    // where the fight is, so the recovery loop can walk back to it after shopping (in-page truth, not a
+    // coordinate copied into Node)
+    opts.campAnchor = { x: Math.round(S().player.x), z: Math.round(S().player.z) };
     const r = await guarded('grind pull ' + m.kind, () => pull('grind:' + m.kind, m.x, m.z, m.id, 40000));
     if (!r) { out.skips.push('acquire failed ' + m.id); continue; }
     grind.push(r);
     if (r.dead) await releaseSpirit();
+    // H-10b: the disclosed walk to the next wolf. A real player covers the gap between two wolf spots on
+    // foot; this driver teleports, and a teleport is instant, so the original version never once let the
+    // 6-second out-of-combat window (Combat.ts:808) open. The pause is wall-clock, it is counted in
+    // out.travelPausesMs, and it is NOT counted in any pull's simSeconds, so it cannot inflate a
+    // survivability number by pretending the player healed during a fight.
+    if (opts.travelMs > 0) { await sleep(opts.travelMs); out.travelPausesMs += opts.travelMs; }
+    if (opts.playLoop) { const rc = await guarded('recovery loop after ' + r.id, recover); out.loopActions.push(rc); }
   }
   out.phases.toLevel2 = {
     level: me().level, kills: S().stats.kills - k0, simSeconds: +(simNow() - g0).toFixed(1),
@@ -255,6 +371,13 @@ async function driveInPage(opts) {
   };
   ev({ type: 'phase', phase: 'to_level_2', ...out.phases.toLevel2 });
   if (me().level < 2) { ev({ type: 'verdict', ok: false, why: 'never reached Level 2 - camp unmeasurable' }); return out; }
+  if (opts.approachOnly) {
+    // The approach verdict on its own: the camp is separately measured (11i: survivable, 0 deaths), and
+    // replaying it would only make each sample of the grind slower and the host hotter.
+    ev({ type: 'verdict', ok: true, approachOnly: true, deaths: grind.filter((p) => p.dead).length,
+      pulls: grind.length, hpLow: out.phases.toLevel2.hpLow, travelPausesMs: out.travelPausesMs });
+    return out;
+  }
 
   // ── phase 3: accept the camp AT LEVEL 2, dialogue first, fallback disclosed ────────────────
   await tp(mac.x + 1.7, mac.z + 1.7, 'travel:to-mcbride-2');
@@ -372,6 +495,11 @@ async function driveInPage(opts) {
       // do the error handling inside it (the per-pull try/catch below emits L2EV instr lines with stacks).
       r = await page.evaluate(driveInPage, {
         healAt: 0.45, aidId: 'healing_aid', grindCeilingMs: 240000, campCeilingMs: 240000,
+        travelMs: TRAVEL_MS, approachOnly: APPROACH_ONLY, playLoop: PLAY_LOOP,
+        loopEatAt: 0.55, loopShopAt: 0.6, loopRetreatAt: 0.25,
+        breadId: 'tough_hunk_of_bread', breadCost: 25,
+        // the anchor is where the last fight happened, which only the page knows; set in-page below
+        campAnchor: null,
       });
     } catch (e) { r = { error: String(e).slice(0, 200) }; }
     r.errs = errs.slice(0, 4);

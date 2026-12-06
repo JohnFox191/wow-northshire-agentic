@@ -44,18 +44,37 @@ export const SPAWNS: SpawnDef[] = [
   // CHAIN-PRONE, nearest-neighbour [6.48, 6.48, 6.76, 7.65, 8.11, 22.66] m; a lore-lane volunteer at
   // Level 4 died in 9.1 s on the first of eight required bandanas.
   //
-  // The quincunx below keeps all six in the same camp (the landmark, ±13 m) and the same count and
-  // respawn, at a design separation of 18.4 m — 11.2 m chain threshold plus 7 m of margin for wander
-  // (wanderSpeed 1.2) and for the player drifting mid-pull. Enemy.ts now also enforces that separation
-  // at placement for any sight-aggro kind, so a future `count: N` cannot re-park a camp inside itself.
-  { kind: 'defias_thug', count: 1, center: LANDMARKS.vineyard, radius: 3, respawn: 30 },
-  { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.vineyard.x - 13, z: LANDMARKS.vineyard.z - 13 }, radius: 3, respawn: 30 },
-  { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.vineyard.x + 13, z: LANDMARKS.vineyard.z - 13 }, radius: 3, respawn: 30 },
-  { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.vineyard.x - 13, z: LANDMARKS.vineyard.z + 13 }, radius: 3, respawn: 30 },
-  { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.vineyard.x + 13, z: LANDMARKS.vineyard.z + 13 }, radius: 3, respawn: 30 },
+  // GATE-j RE-LAYOUT (this branch). The quincunx above said it wanted 18.4 m of design separation and
+  // then placed rows 11.5 m from two things it did not enumerate: the lore lane's lane-picket at the
+  // bridge approach (LANDMARKS.garrickShack -14,-13, authored in src/content/wolvesDefias.ts as "first
+  // body a player meets coming from the bridge, pullable alone"), and Garrick's own door guard. When
+  // Enemy.clearanceFrom found the pair inside its requirement it slid whichever def was placed LAST, and
+  // chain spawns are appended after this array, so the quest-critical picket lost the argument and landed
+  // 8.1 m from Garrick: the bounty fight became a four-body pull and a Level-6 volunteer died twice at a
+  // man left standing on 51 hp (landmark lane's l3-shack-swap-a11, bisected on identical scenarios).
+  // That is a hazard REVERSAL in this guard's own subject, and the fix has two halves:
+  //   (1) the guard may never slide a body INTO another camp (Enemy.ts, hostileCamp);
+  //   (2) THIS data has to satisfy its own requirement, so nothing needs sliding at all. Design homes are
+  //       authored content — a bounty target's camp, a picket's post — and a guard that has to move one
+  //       has already lost the argument it is trying to win.
+  // The five vineyard bodies now stand on the vineyard and its river-side flank, min pair 18.0 m against
+  // the 17.2 m the guard requires of two radius-2 neighbours (sight 9 + ATTACK_RANGE 2.2 + 2 + 2 + 2),
+  // every one of them 20.6 m or more from the lane picket (needs 18.4) and 28.8 m or more from Garrick's
+  // door guard (needs 18.4). Roam radius 6 -> 3 on the door guard for the same reason: at radius 6 its
+  // roam budget alone ate the picket's standoff. `spawnSeparated` for this kind is therefore expected to
+  // read 0, which is the point: an authored camp that needs no rescue is a camp that cannot be rescued
+  // into someone else's fight.
+  { kind: 'defias_thug', count: 1, center: LANDMARKS.vineyard, radius: 2, respawn: 30 },
+  { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.vineyard.x, z: LANDMARKS.vineyard.z - 18 }, radius: 2, respawn: 30 },
+  { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.vineyard.x - 18, z: LANDMARKS.vineyard.z - 8 }, radius: 2, respawn: 30 },
+  { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.vineyard.x - 18, z: LANDMARKS.vineyard.z + 10 }, radius: 2, respawn: 30 },
+  { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.vineyard.x, z: LANDMARKS.vineyard.z + 18 }, radius: 2, respawn: 30 },
   // Garrick Padfoot + one thug companion at the shack east of the vineyards
   { kind: 'garrick_padfoot', count: 1, center: LANDMARKS.garrickShack, radius: 7, packId: 'garrick', respawn: 45 },
-  { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.garrickShack.x - 7, z: LANDMARKS.garrickShack.z + 3 }, radius: 6, packId: 'garrick', respawn: 30 },
+  // GATE-j: 7,3 -> 5.5,5.5 with radius 6 -> 3. "West of the door" still (Garrick's own home is 6.9 m
+  // away, still one arm's length for the pack rule), but now 20.3 m from the lane picket instead of 17.5,
+  // which is the difference between the bounty being a duel and being a four-body pull.
+  { kind: 'defias_thug', count: 1, center: { x: LANDMARKS.garrickShack.x - 5.5, z: LANDMARKS.garrickShack.z + 5.5 }, radius: 3, packId: 'garrick', respawn: 30 },
 ];
 
 export interface MobDrop { item: string; chance: number; count: number }

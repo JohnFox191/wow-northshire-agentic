@@ -236,7 +236,17 @@ export interface DebugSnapshot {
   // chain_probe.cjs (now tools/qa/) carried that hardcoded 65 and indoors_census.cjs showed why the
   // answer mattered (75 of 88 indoor mine points are walkable, so "indoors" is no excuse for a mob
   // stuck in a rock).
-  mobs: { id: string; name: string; kind: string; level: number; hp: number; maxHp: number; aggroed: boolean; aggro: number; state: MobState; x: number; z: number; dist: number; alive: boolean }[];
+  mobs: { id: string; name: string; kind: string; level: number; hp: number; maxHp: number; aggroed: boolean; aggro: number; state: MobState; x: number; z: number; dist: number; alive: boolean;
+    /** GATE-j: the designed pack this mob belongs to, or null for a body no rule links. The bounty camp
+     *  and the wolves are the two pack camps in the valley, and whether a neighbour standing inside a
+     *  camp's sight ring is a hazard or the design depends ENTIRELY on this field — without it a row that
+     *  asks "is Garrick's camp being reinforced by strangers?" has to re-derive the answer from distances.
+     *  The P1 spacing row's own comment has been asking for it since §11l. Additive, stable key. */
+    packId: string | null;
+    /** P1-FLAKE: where this mob was PLACED (its validated, clearance-slided home point), which is what
+     *  respawn returns to (Enemy.ts:591-607). A spacing claim is about placement, so it has to be asked
+     *  of the home point: a mob the player is dragging is in the wrong place CORRECTLY. */
+    homeX: number; homeZ: number }[];
   markers: { npcId: string; kind: string }[];
   bag: { item: string; count: number }[];
   crates: { id: string; x: number; z: number; taken: boolean }[];
@@ -641,6 +651,8 @@ function buildSnapshot(game: Game): DebugSnapshot {
       aggro: m.stats?.aggro ?? 0, state: m.state,
       x: +m.pos.x.toFixed(1), z: +m.pos.z.toFixed(1), dist: +dist2D(px, pz, m.pos.x, m.pos.z).toFixed(1),
       alive: m.alive,
+      packId: m.def?.packId ?? null,
+      homeX: +(m.home?.x ?? m.pos.x).toFixed(1), homeZ: +(m.home?.z ?? m.pos.z).toFixed(1),
     })),
     markers: (qs?.markerList() ?? []).map((m: MarkerInfo) => ({ npcId: m.npcId, kind: m.kind })),
     bag: (RT.loot?.bag ?? []).map((b) => ({ item: b.item, count: b.count })),

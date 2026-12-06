@@ -1199,6 +1199,312 @@ cannot see them during the boot pass — `awayFromInteractables` therefore binds
 onward**, which is stated in the code rather than assumed away. Making it bind at boot is a `main.ts`
 construction-order change, outside this lane's fence, so it is reported for the Director rather than done.
 The measured boot placement is clean anyway (4.62 m minimum), so no hazard is being papered over.
+## 11o. P1-FLAKE: my spacing row red in a clean box, and the camp really could still chain-pull
+
+The audio lane's control was well built and it caught me. Same commit `a418de3`, one mount line different
+(`AudioRoot` registered vs not), run inside three Daytona sandboxes so nothing was host-loaded: **91/91
+with the lane on, 90/91 with it off, and the single red was my `P1 spacing` row** (`SMOKE_QUIETBOX.json`,
+arms `audio-q-main` build stamp a0a037d and `audio-q-off` build stamp 4a0d4cc). They were right that the
+causality is impossible, right that one of the two hypotheses is player-visible, and right to hand it to
+me. Both of my own hypotheses were wrong before the answer was in.
+
+**Hypothesis (b), respawn re-clustering, is false — and false for a reason worth keeping.**
+`Enemy.respawn()` does not re-randomize inside the SpawnDef: it copies `m.home` back into `m.pos`
+(`Enemy.ts:591-607`), and `home` is the same validated, clearance-slided point that `pos` and `wander` were
+cloned from (`Enemy.ts:256-263`). So every respawn wave returns to the separated geometry, for free. I
+still ran the experiment they asked for rather than arguing from the diff: `tools/qa/respawn_cluster.cjs`
+kills the whole camp with the shipped `gm.killAll`, waits the real cycle (`respawn: 30`, corpse 25), and
+re-samples nearest-neighbour distances from the snapshot. Waves sampled at t+37 s came back with the camp
+whole and the same gaps.
+
+**Hypothesis (a), "the row needs a settle", is half right, and the wrong half is the interesting part.**
+Placement on this host is not the culprit either: `tools/qa/placement_variance.cjs` boots the page eight
+times and prints the placement gaps and guard counters per boot, and they are **identical in every boot**
+(min home gap 12.4 m, `spawnCrowded 0`, `spawnSeparated 2`) — the jitter in `spawnMob` is derived from
+`index`, not from `Math.random()`. So there is no draw to settle, and no moment to retry past.
+
+What the row was actually doing wrong is that **it compared home points against a claim about the live
+configuration, and the shipped wander rule makes those different things**. `doWander` chooses
+`r = Math.random() * m.def.radius` (`Enemy.ts:386-394`): every mob may stand anywhere inside its own
+SpawnDef radius, forever. Garrick's companion is a `defias_thug` with `radius: 6` (`spawns.ts`), a
+vineyard thug has `radius: 3`, and their homes were **12.4 m** apart — so those two could stand
+**3.4 m** apart at any moment, inside the 11.2 m chain threshold (sight 9 + `ATTACK_RANGE` 2.2). The camp
+I separated in §11l could still walk itself back into a chain pull, and the closeness was real for seconds
+at a time; only its *timing* moved with `Math.random()`, which is exactly why one arm saw it and the other
+did not. The audio arm did not move the mobs. It changed the frame cadence, which changed when the sample
+landed inside a wander. **The row was correct to red; my separation was the thing that was wrong** — my
+§11l caveat ("13.81 m, above the physics, below my margin") was true of the homes and false of the camp as
+played, and I should have asked the roam question when I wrote it.
+
+Two things came out of that, both measured before and after:
+
+1. **`Enemy.clearanceFrom` had a pack exemption that was too wide.** The intent was "do not pull a wolf off
+   its partner". The code said `if (def.packId) return` and `!m.def.packId` — a mob in *any* pack did not
+   have to be separated from *anyone*, which is how a companion ended up 12.4 m from a stranger's camp.
+   It is now per-pair and per-pack: the requirement for a pair is
+   `max(aggroA, aggroB) + ATTACK_RANGE + radiusA + radiusB + 2`, where the two radii are the roam budgets
+   themselves, and a neighbour is exempt only when it shares the new mob's own `packId`. The spiral's reach
+   scales with that requirement instead of stopping at a hardcoded 16 m.
+   Result on the running game (`placement_variance.cjs`, 4 boots): sight-aggro `defias_thug` nearest-home
+   gaps went from `[12.4, 12.4, 13.81, 18.42, …]` to `[19.18, 19.18, 19.34, 19.47, 19.72, 20.96, 22.56,
+   22.56]`, `spawnSeparated 2 → 4`, `spawnCrowded 0 → 0`. Worst live gap after full roam is therefore
+   19.18 − 6 = **13.2 m**, above the 11.2 m threshold **by construction rather than by luck** — and the
+   companion pair's 22.56 m clears its own 9 m roam budget the same way.
+2. **The row now gates on what it claims and prints the rest**: nearest gap measured on `mobs[].homeX/homeZ`
+   (a new additive snapshot field, because a placement claim has to be asked of the placement) *and* on live
+   positions between mobs nobody has aggroed — that second term still catches genuine drift, which is the
+   thing worth catching. Mobs in `chase`/`attack` or flagged `aggroed` are excluded **by state**, and
+   `aggroedAtSample` is printed so every exclusion is auditable instead of a silent green. A build without
+   the new field reports `homeFieldOnSnapshot: false` rather than pretending. Current payload: `testedPairs
+   8, badPairs [], closestHome 19.18, closestLiveUnengaged 17.7, spawnCrowded 0`.
+
+**And the row that red on a *dragged* mob is a separate defect in the same row, which I also fixed.** The
+old predicate counted every alive same-kind mob by live position, so any Defias the suite had pulled — and
+~90 rows of fighting and teleporting run before mine — could put two mobs inside the threshold at the
+instant of sampling. That is correct game behaviour being reported as a game defect: the same class as
+§11k's lost keystroke. Excluding engaged mobs by state removes it, and `aggroedAtSample` keeps it visible.
+
+**What I got wrong in the instrument while proving this**, because it nearly produced a second false claim:
+my first `respawn_cluster.cjs` filtered the camp by `kind` only, and the Abbey's training dummies are
+`def.kind = 'defias_thug'` **deliberately** (`src/world/landmarks/TrainingDummy.ts` gives them `dmg [0,0]`,
+`swingTime 999`, `aggro 0`, `xp 0` so their kills advance no quest). Eleven "Defias" at 2.24 m apart lit up
+my probe and it printed "HOME ALSO RED, so the claim is real". It was measuring dummies that cannot attack,
+cannot aggro and cannot chain, and the shipped row excludes them with its `aggro > 0` filter. The premise
+failure is now a filter in the probe. Fifth premise failure this round on this lane, all five caught by
+instrument checks rather than by the fleet.
+
+**Residual, reported rather than fixed.** The loot-click family (`clicking a corpse opens the loot window`,
+`loot window shows drops`, `loot lands in the bag or purse`, `second kill for the E loot path`) reds
+intermittently **on this host**: 3 of 6 runs on my tree (`smoke_mine_r1-6.txt` → 88/91, 91/91, 84/91,
+91/91, 91/91, 85/91; every red run is the same four rows, never a different shape, and two of them also
+took `crate E answers with lore flavour` and a `kills tracked` dependent with them). The same tree also
+produced three fully green 91/91s, and one clean-`a418de3` control run came back 91/91. The discriminator
+looks like the box rather than the tree: the audio lane's three Daytona arms — two at `a418de3`, one with
+their lane mounted — were green on these rows (`SMOKE_AB.json`, `SMOKE_QUIETBOX.json`). Click pixels on a
+24-core host at load 24-140 is the family §11k is about, and my diff moves spawn geometry, the placement
+guard and two additive snapshot fields, none of which is in a click path. Filed as an observation with a
+count, not a claim, and explicitly not a reason to weaken the rows.
+
+## 11n. H-10b: why the first minutes kill the player, measured to the mechanism
+
+Un-parked by the Director on my own recount (4/4 campaign runs die on the approach, one run never
+activated *A Threat Within*, while the camp is provably survivable). The threshold was written into the
+task note **before** any tuning change: approach deaths on the campaign driver at its own pace
+**4/4 → ≤1/8**, and zero runs where the quest chain fails to activate; the travel-paced arm, the
+game's-own-recovery-loop arm, median damage per kill and `meleeAttackersMax` are reported, not gating.
+
+### What the deaths actually are
+
+Every death record in the post-H-10 campaign starts at **hpBefore 1-6** and ends in 0.2-1.7 sim seconds to
+a swing of 5-7 damage having dealt 0 damage. The killing blow is trivial; the accumulated bill is the
+defect. Reading the whole grind staircase rather than the death rows:
+
+| run | grind pulls | damage taken | pulls with a 2nd engaged mob | bandage charges | outcome |
+|---|---|---|---|---|---|
+| 1 | 20 | 507 | 8/20 | 6 | died, resumed, reached L2 |
+| 2 | 18 | 435 | 8/18 | 5 | died, resumed, reached L2 |
+| 3 | 9 | 228 | 4/9 | 2 | died, resumed, reached L2 |
+| 4 | 9 | 216 | 4/9 | 2 | died, resumed, reached L2 |
+
+Nine kills are needed for Level 2 (400 XP at 40-50 XP a wolf). Median damage per kill on the new
+instrument is **28** (max 46) against **100 HP**, so the grind's cost is roughly **2.5× the player's health
+pool** and the only bridges are two bandages (39 each, measured), out-of-combat regen, and death itself.
+
+### The three mechanisms, each measured on the running game
+
+1. **The recovery channel never opens during a grind.** New `tools/qa/recovery_probe.cjs` measures the
+   channel itself: out-of-combat regen is **3.2 HP per sim second** and starts immediately when the player
+   is truly at peace (A: 40 → 88 HP over 14.9-17.7 sim s, `fightingEver: false`), one bandage heals
+   **38-39** (B, clicked through the shipped hotbar seam), and the combat flag holds **6 s** after the last
+   combat event (`Combat.ts:808`). The campaign's grind, instrumented with the fields this lane added,
+   shows why that never helps: `inCombatAtStart` is **true on 39/39, 27/27, 18/18 pulls at three different
+   paces** and `peaceSimBefore` is **0.9 sim s median** at the driver's pace. A pull begins inside the hold
+   every single time, so the regen's contribution to the entire Level-1 grind is zero.
+2. **A wolf pull is a two-wolf fight.** Attacking one timber wolf the way a player does (target, auto-attack,
+   no abilities) put `timber_wolf@2m, young_wolf@2m` both engaged (C1). The pair spawned 6.4 m apart, so the
+   pack assist lore asks for ("attacking one aggroes the partner") arrives as a second wolf already standing
+   in melee. The campaign agrees: 20 of 39 pulls had two mobs inside striking distance, and pulls above the
+   one-mob swing ceiling are 10/20, 8/18, 4/9, 5/9.
+3. **Breaking off pays nothing while a wolf is in sight.** C2: after breaking away 29 m from the pair and
+   standing perfectly still, both wolves followed — 29 m → 2 m in about **11.5 sim seconds** — `fighting`
+   stayed true in **60/60 samples**, HP went **45 → 15**, and no regen arrived at all
+   (`riseAfterBreakOffSimSec: null`). Read precisely, because the shape of this test matters: it is a
+   statement about *standing still* while being hunted (any pursuer catches a stationary target) and about
+   the **6-second hold**, which is the load-bearing part — a player with a wolf in sight gets no regen,
+   ever, so the only recovery channel during a grind is the one the grind keeps switching off. Whether a
+   player who *keeps moving* breaks the chase is a different question, and the shipped seams cannot yet ask
+   it: `Tab` will not acquire a mob beyond ~2.5 m, so a driver cannot start a fight from outside it
+   (**HOOK-TARGET**, `docs/QA_HOOK_REQUESTS.md` §J). My first version of this probe told the player to stop
+   moving, which is why its number is about standing still and not about retreating.
+
+### The pace sweep, because the instrument's own pace was the first suspect
+
+The driver teleports between fights, which denies the recovery channel entirely, so the campaign was given
+two honest knobs (`L2_TRAVEL_MS`, disclosed simulated walk, and `L2_APPROACH_ONLY`) and run at three paces
+on the unmodified build:
+
+| pace between pulls | runs | runs with a death | median `peaceSimBefore` | `inCombatAtStart` | median dmg/kill |
+|---|---|---|---|---|---|
+| 0 ms (the shipped driver) | 4 | **3/4** | 0.9 sim s | 39/39 | 28 |
+| 6 s walk | 2 | 2/2 | 5.2 sim s | 27/27 | 24 |
+| 15 s walk | 1 | 1/1 | 10.95 sim s | 18/18 | 23.5 |
+
+This is the number that stopped me calling it an artifact. Fifteen seconds of wall-clock walking buys about
+11 sim seconds of peace at this host's clock compression, of which ~5 are inside the 6 s hold, so a
+generously-paced player recovers roughly **16-20 of the ~24 HP the next kill costs** — still a downward
+spiral, and the 15 s arm still died. Pace matters and is not the whole story.
+
+### The game already has a recovery economy, and it works — which changes what the defect is
+
+Arm B adds a disclosed behaviour to the driver: **play the loop the shipped game provides** — loot the
+corpse for copper (E, click the tiles), walk to Brother Danil when hurt and able to pay (`#trade-window
+.trade-row[data-item]`), eat from the Provisions tray, retreat and wait when broke. Every step is a shipped
+affordance; nothing writes HP or money. At the *harshest* pace (teleport, zero travel) one validation run
+did the whole grind: **9 kills, 0 deaths, low-water HP 41, never used a bandage, bought two hunks of bread
+at 25c each (money 40 → 15, 59 → 34), ate twice.**
+
+So the correct statement of H-10b is not "Level 1 is overtuned". It is: **a player who fights and does
+nothing else is arithmetically doomed (≈250 damage needed, ≈172 available), and the economy that closes the
+gap is discovered only by pressing the eat key with an empty bag** — at which point the game says *"You
+have no provisions. Brother Danil sells bread by the hunk."* (And Danil's own gossip line,
+`src/data/npcs.ts:134`, advertises his food as "free for the taking" while `vendorTrainer.ts` prices the
+bread at 25 copper. That contradiction is in another lane's fence and is a proposal, not my edit.)
+
+### Levers measured, the one the data offers, and the one dropped
+
+**The pair's geometry (`src/data/spawns.ts`) — measured, and the A/B for it is the last number in this
+section.** Lever chosen by the size of the
+measured term, not by taste: mechanism 2. No stat on any animal was touched; the pack link, the
+assist-at-any-distance lore rule, the count of wolves and their standing as a camp all remain. What changed
+is that the partners now stand ~18 m apart instead of 6.4 m, so the called partner needs ~3.5 s at chase
+speed to arrive — about the time a Level-1 player takes to kill the wolf they actually attacked. A pair
+still converges, still punishes standing in the middle of it, and stops being a guaranteed two-on-one the
+moment a player swings. Effect on the instrument built for exactly this (`meleeAtStart`: how many mobs are
+inside striking distance *at the instant the fight starts*, which `meleeAttackersMax` could not see because
+it is a maximum over the whole pull): **mobs-in-melee-at-pull-start went from 2 on 20 of 39 shipped pulls
+to 2 on 3 of 36** on the new tree, and median damage per pull 28 → 25.
+
+**Dropped, because it measured nothing: chase speed below the player's walk.** The arithmetic looked
+compelling — `chaseSpeed` 5.4/5.1 vs `WALK_SPEED` 5.2 means a walking player is *losing* ground to a
+pursuer, so retreat is not a move and every fight the player cannot win is terminal instead of
+recoverable. I implemented 4.45/4.35 and re-ran the four-run gate: **3/4 runs died either way**. Two
+reasons it did not help, and both are worth keeping in writing. First, the deaths are not caused by being
+unable to escape a losing fight; they are caused by a nine-fight bill with no bridge (§11n above), and a
+player who cannot see that they are losing cannot decide to flee. Second, `chaseSpeed` is combat-feel's
+fence, and the Director's standing instruction for this lane is that numbers arrive once with the numbers
+layer. The change is reverted; the branch's diff keeps the geometry only.
+
+**Not measurable through the shipped seams: whether a *fleeing* player breaks a fight off.** My first
+answer to that question was wrong in shape — `recovery_probe.cjs` C2 told the player to "break off and
+stand still", and a stationary target is caught by any pursuer, so its `-30 HP / 11.5 sim s, regen never
+started` is a true statement about standing still and no statement at all about retreating. The corrected
+instrument (`tools/qa/retreat_probe.cjs`) aims away from the nearest hunter and holds the shipped forward
+key, but it cannot *start* the fight honestly: `Tab` will not acquire a wolf at 16 m even dead-centre on
+screen, so a driver has to be inside ~2.5 m to target, which means the escape attempt begins inside melee.
+That is **HOOK-TARGET** in `docs/QA_HOOK_REQUESTS.md`. What C2 does establish, and what no counter-argument
+has touched, is that **the 6-second hold means a player being chased gets no regen at all** — `fighting`
+true in 60/60 samples while two wolves closed 29 m.
+
+## 11p. GAME-CAMPSCALE — three findings, one class: placement interactions at camp scale
+
+The Director asked for one head over H-10b, P1-FLAKE and GATE-j, because they are the same mistake seen
+from three places. **Every camp claim in this lane is about which bodies can reach the same swing, and the
+thing being measured kept being a different object than the thing being claimed**: the *moment* instead of
+the *placement* (§11o), the *stat* instead of the *arrival* (§11n), and the *separation* instead of the
+*destination* (GATE-j below). The invariant this branch now encodes, in code and in rows:
+
+> a spacing claim is asked of placement; a placement fix may not create the hazard it removes; and a row
+> may not sample a state it did not control.
+
+### GATE-j — my guard cured a chain pull by building a worse one (their bisect, my ownership)
+
+The landmark lane bisected it on identical scenario files and the Director confirmed it against me
+(`msg_10649adc2546`, hash correction `msg_7c04101ca9f8`): on `8cc615c` my vineyard quincunx row at
+(91, 39) stands **11.51 m** from the lore lane's bridge-approach picket, authored at
+`LANDMARKS.garrickShack − (14, 13)` in `src/content/wolvesDefias.ts` as *"first body a player meets coming
+from the bridge, pullable alone"*. That is under the guard's own 18.2 m requirement, so
+`Enemy.clearanceFrom` slid whichever def was placed **last** — chain spawns are appended after `SPAWNS`, so
+the quest-critical picket always loses the argument — and it slid **to (105.7, 51.5), 8.1 m from Garrick
+Padfoot**, whose sight is also 9 m and whose pack answers at any distance. Consequence they measured:
+*The bounty on Garrick Padfoot*, designed as a duel, became a four-body pull; a Level-6 volunteer on 210 HP
+died twice at the camp with Garrick left on 51 HP (36 swings, 75 s). Their before-arm at `1c3c752` shows
+the picket unmoved with a 24.07 m minimum outsider edge, which is both their exoneration and the shape my
+fix has to land in.
+
+Two things make this worse than bad luck, and I want them in the record rather than smoothed over:
+
+1. **My §11l comment promised 18.4 m of design separation and my data delivered 11.5 m to a body that
+   comment never enumerated.** I checked the camp against itself and not against its neighbours.
+2. **My P1-FLAKE fix would have amplified the same complaint.** The blanket `if (def.packId) return` I
+   narrowed in §11o was also, without anyone intending it, the reason a picket did not have to separate
+   from a *pack* neighbour: the old `tooClose` skipped any neighbour carrying a `packId`, so the picket's
+   17.5 m from Garrick's door guard was legal. With the exemption narrowed to same-pack-only, that pair's
+   requirement became 9 + 2.2 + 3 + 6 + 2 = **22.2 m**, so this branch was going to slide the same picket
+   further than the version that killed the volunteer. A guard's exemption that has no stated reason is a
+   hazard in either direction; the reason turns out to have been *designed camps*, and the correct rule is
+   the one now in the file — exempt by **shared** `packId`, and never slide into a camp.
+
+### The fix, in two halves, and what each half is for
+
+- **Engine (`src/entities/Enemy.ts`).** Every candidate point in the separation spiral is now also asked
+  `hostileCamp`: is it inside a *different-kind* sight-aggro camp's neighbourhood — that camp's sight, plus
+  `ATTACK_RANGE`, plus **both** roam budgets, plus margin? If the only points satisfying same-kind
+  separation are inside somebody else's camp, the guard does not improvise: it keeps the authored home and
+  increments `spawnCrowded`, which the `P1 spacing` row already gates at zero. Separation that lands the mob
+  in the next camp is the same defect with better paperwork; two designed camps that cannot both stand where
+  they were authored is a data conflict for the owning lanes, loudly, not a load-time relocation of a quest
+  body.
+- **Data (`src/data/spawns.ts`).** The vineyard's five bodies moved to a layout that satisfies its own
+  comment: minimum pair **18.0 m** against the **17.2 m** the guard requires of two radius-2 neighbours,
+  every one of them **20.6 m+** from the lane picket (needs 18.4) and **28.8 m+** from Garrick's door guard.
+  The door guard itself moved 7,3 → 5.5,5.5 with its roam radius 6 → 3: still 6.9 m from Garrick's own home
+  (one arm's length, the pack rule intact, still "west of the door"), now **20.4 m** from the lane picket
+  instead of 17.5 m. Nothing in the bounty camp needs rescuing now, which is the point — `spawnSeparated`
+  for this kind is expected to read near zero because an authored camp that needs no rescue cannot be
+  rescued into somebody else's fight.
+
+Measured on the running game (`tools/qa/placement_variance.cjs`, 4 boots, load 38-40): sight-aggro
+`defias_thug` nearest-home gaps `[18, 18, 18, 18, 18, 20.82, 20.82, 25.43]` — up from the §11o arm's
+`[19.18, …]` and, unlike it, with **no pair under the requirement it is supposed to meet**; `spawnCrowded 0`
+in every boot, `spawnSeparated 1`, `spawnNudged 2`, identical across boots.
+
+### The durable oracle (and the red-then-green pair that proves it bites)
+
+`tools/gameplay_smoke.cjs` gains one row: **"no mob outside a pack camp's own pack stands inside that camp's
+sight + melee ring (GATE-j)"**. It takes every alive mob that has both a `packId` and a sight radius (Garrick's
+shack, the wolf pairs), builds the physical ring `aggro + ATTACK_RANGE`, and asks whether any *other* pack's
+body — or any unpacked stranger — stands inside it, on **both** home and live positions. It is mechanism-agnostic:
+it does not care whether the intruder got there through the slide, through wander, through a respawn or through
+somebody's spreadsheet, which is what a regression oracle for a *class* has to be. Vacuity-guarded the way the
+rest of the suite is: no `garrick_padfoot` on the board, or no `packId` field on the snapshot, reports
+`null`, never green. It required one additive snapshot field, `mobs[].packId` (the `P1 spacing` row's own
+comment has been asking for it since §11l), and it prints `garrickHome`, the nearest approach found and the
+full neighbour list so a green is auditable.
+
+The pair that proves it bites, both arms run through the same row on the same bundle port with the same
+tool, differing only in whether this branch's two halves are applied (`git stash` of `spawns.ts` +
+`Enemy.ts` builds the shipped arm — `smoke_gatej_REDarm.txt`, `smoke_gatej_GREENarm.txt`):
+
+- **Shipped arm (`a418de3`, i.e. the `8cc615c`-era data and guard): 89/91, and the only two reds are the
+  two rows that name the two hazards.** GATE-j's payload: `campsChecked ["garrick","garrick"]`,
+  `violations` = `defias_thug_52` at **home 11.1 m / live 10.74 m** inside Garrick's 11.2 m ring, and
+  `defias_thug_39` at **home 13.81 m / live 10.85 m** inside the door guard's ring. The second one is the
+  13.81 m pair the Director asked to keep visible — a row now names it as an encroachment of Garrick's
+  camp and points at the slide that put it there. The landmark lane measured 8.1 m for the same body by a
+  different measurement (live distance at the roam edge); my row measures home-to-home and live-to-live,
+  and both arms of mine agree with their bisect on which body moved and which camp it landed in.
+- **This branch: 89/92 ADMISSIBLE, 1 UNMEASURABLE (the host-gated FPS row), 0 reds**, GATE-j `violations:
+  []`, `closestApproach 18.61 m`, and `P1 spacing` green with `closestHome 18`, `closestLiveUnengaged
+  16.91`, `spawnCrowded 0`, `spawnSeparated 1`, `spawnNudged 2`.
+
+### The class, said once
+
+| finding | object claimed | object measured | cost of the gap |
+|---|---|---|---|
+| §11o P1-FLAKE | placement | a live instant, wander included | the row was right, my separation was wrong |
+| §11n H-10b | Level-1 survivability | per-fight damage | the bridge is an economy, not a stat |
+| GATE-j | separation | distance to own kind only | a bounty duel became a four-body pull |
+
 ## 12. Open, outside this lane
 
 Two rows in this table were **my own mis-specifications**, corrected here rather than left for
