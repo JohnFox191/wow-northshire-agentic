@@ -1,0 +1,93 @@
+{
+ "label": "floor_partial",
+ "artifact": "index-IdBvV_YL.js (1858597 rebuilt from the commit; Vite reproduced the same bundle name)",
+ "method": "signal = RMSE(on,off); floor = RMSE(on,on_again) over the same crop ~1.5 s apart; AE -fuzz 2%% counts pixels that changed at all; rule fixed in advance: perceptible only if ratio >= 3 AND >= 1/1000 of the crop changed",
+ "how_it_was_cut": "the run lost its 60 m OFF shot and its manifest when I cleaned my own ports after closing the dispatch; the four complete distances are computed here from the photographs themselves because the control pair does not need the manifest",
+ "rows": [
+  {
+   "intendedM": 20,
+   "crop": [
+    260,
+    260
+   ],
+   "cropPx": 67600,
+   "controlMissing": false,
+   "signalRmse_0_255": 5.1,
+   "signalChangedPx": 5763,
+   "signalChangedFraction": 0.085251,
+   "floorRmse_0_255": 5.09,
+   "floorChangedPx": 5735,
+   "floorChangedFraction": 0.084837,
+   "ratioSignalOverFloor": 1.0,
+   "resolvableAboveNoise": false
+  },
+  {
+   "intendedM": 30,
+   "crop": [
+    260,
+    260
+   ],
+   "cropPx": 67600,
+   "controlMissing": false,
+   "signalRmse_0_255": 7.322,
+   "signalChangedPx": 2009,
+   "signalChangedFraction": 0.029719,
+   "floorRmse_0_255": 7.322,
+   "floorChangedPx": 2011,
+   "floorChangedFraction": 0.029749,
+   "ratioSignalOverFloor": 1.0,
+   "resolvableAboveNoise": false
+  },
+  {
+   "intendedM": 40,
+   "crop": [
+    260,
+    260
+   ],
+   "cropPx": 67600,
+   "controlMissing": false,
+   "signalRmse_0_255": 2.111,
+   "signalChangedPx": 1021,
+   "signalChangedFraction": 0.015104,
+   "floorRmse_0_255": 2.491,
+   "floorChangedPx": 1327,
+   "floorChangedFraction": 0.01963,
+   "ratioSignalOverFloor": 0.85,
+   "resolvableAboveNoise": false
+  },
+  {
+   "intendedM": 46,
+   "crop": [
+    260,
+    260
+   ],
+   "cropPx": 67600,
+   "controlMissing": false,
+   "signalRmse_0_255": 2.336,
+   "signalChangedPx": 680,
+   "signalChangedFraction": 0.010059,
+   "floorRmse_0_255": 2.443,
+   "floorChangedPx": 644,
+   "floorChangedFraction": 0.009527,
+   "ratioSignalOverFloor": 0.96,
+   "resolvableAboveNoise": false
+  },
+  {
+   "intendedM": 60,
+   "crop": [
+    260,
+    260
+   ],
+   "cropPx": 67600,
+   "controlMissing": false,
+   "signalRmse_0_255": 3.511,
+   "signalChangedPx": 3439,
+   "signalChangedFraction": 0.050873,
+   "floorRmse_0_255": 5.006,
+   "floorChangedPx": 2675,
+   "floorChangedFraction": 0.039571,
+   "ratioSignalOverFloor": 0.7,
+   "resolvableAboveNoise": false
+  }
+ ]
+}

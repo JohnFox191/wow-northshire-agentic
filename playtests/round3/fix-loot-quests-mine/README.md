@@ -67,7 +67,7 @@ measures anything (bundle named from the served HTML + sha256 against its own `d
 | `candle_percept/{manifest,rmse}_after_v2.json` | the same curve on the gated arm | `e638cd8` | — | **PENDING** (running) |
 | `candle_percept/{manifest,rmse}_before_v3.json` | the curve WITHOUT a floor (the third shot was photographed then overwritten by the pair-key bug) - signal + changed-fraction, no ratio | `1858597` | 28-39 | measured, floor void (S7.12) |
 | `candle_percept/{manifest,rmse}_before_v4.json` | meant to be the curve WITH a floor; it has one refused row and no pairs because my own control-shot fix introduced a temporal-dead-zone crash | `1858597` | 28-31 | fatal, kept (§7.15) |
-| `candle_percept/{manifest,rmse}_floor.json` | the curve WITH a floor (on / on-again / off), on the 1858597 bytes rebuilt from the commit so the arm has bytes to photograph | `1858597` (rebuilt) | - | **PENDING** (queued) |
+| `candle_percept/rmse_floor_partial.json` + `candle_floor_*.jpg` | the curve WITH a floor: signal = d(on,off), floor = d(on,on-again), ratio 0.70-1.00 at every distance 20-60 m, so **no distance in that range is resolvable above the instrument** and the ceiling loses its perceptibility defense; 4 distances complete, manifest lost to my own port cleanup, table computed from the photographs | `1858597` (rebuilt, same bundle name) | 17-28 | measured (§9) |
 | `dist_rebuild.json` | artifact identity for the current lane build: served sha256 == dist sha256, page build == HEAD | `ca2d6c3` | 18-23 | measured |
 | `fps_ab6/churn_{before,after}_v2.json` | the re-run that was supposed to rate the boundary: BOTH are fatal rows with zero poses (stale dist; `CEIL_FOR_ISO is not defined` inside a page.evaluate) | `dad9262` / `e638cd8` | 16-24 | fatal, kept (§7.14) |
 | `fps_ab6/churn_hyst.json` | the strobe check on the arm that has hold-off installed | `ca2d6c3` | - | **PENDING** (queued) |
@@ -650,6 +650,34 @@ load-26 host, which is this renderer's baseline and not this lane's delta.
   no such binding exists. Both files stay in the tree with their `fatal` strings so nobody has to take my
   word for how they failed. Stated plainly: **there is no measurable changes-per-second number for the
   boundary on this box**, and the QA lead has been asked to un-bank the row-shape claim I sent from v1.
+* **The floor curve landed, and it destroys the perceptibility defense of the ceiling — at every
+  distance.** `candle_percept/rmse_floor_partial.json` (photographs from the run against the 1858597 bytes
+  rebuilt from the commit — Vite reproduced `index-IdBvV_YL.js`, so it is the same artifact the earlier
+  rows name; x-axis honest at 20.02 / 30.01 / 40.00 / 46.00 m, the 8 m row refusing itself again at
+  6.36 m). `signal` is RMSE(on, off), `floor` is RMSE(on, on-again) over the same crop about 1.5 s apart:
+
+  | distance | signal / 255 | floor / 255 | ratio | crop changed (signal) | resolvable above noise |
+  |---|---|---|---|---|---|
+  | 20 m | 5.10 | 5.09 | **1.00** | 8.5 % | no |
+  | 30 m | 7.32 | 7.32 | **1.00** | 3.0 % | no |
+  | 40 m | 2.11 | 2.49 | **0.85** | 1.5 % | no |
+  | 46 m | 2.34 | 2.44 | **0.96** | 1.0 % | no |
+  | 60 m | 3.51 | 5.01 | **0.70** | 5.1 % | no |
+
+  Forcing a candle light on or off is **not distinguishable from photographing the same state twice**, from
+  20 m out to 60 m. So there is no perceptibility argument for 46 m, or for 20 m, or for any radius in this
+  range on this renderer: the honest sentence is the one §9 pre-declared as the fallback — **the gate ships
+  as a cost decision with its mechanism measured (8 point lights in the graph, 0 visible at the Abbey on the
+  merged bytes), and the perceptibility sentence is dropped.**
+  One caveat that a reasonable reader must be given, because it cuts the other way and I am not hiding it:
+  the floor is *large* — 2.1 to 7.3 RMSE and 1.0 % to 8.5 % of the crop changing between two photographs of
+  the SAME state. That is either the flame animation plus camera micro-drift being genuinely violent, or the
+  pinned light not being the dominant contributor inside the crop. The discriminator is a near-field row (a
+  few metres, where a flame must measurably matter) and that row is exactly the one the tool keeps refusing
+  (`stuck at 6.36 m` — the hero cannot be placed at 8 m on walkable ground there). Round 4 gets that pose,
+  and until it does the claim above is "no distance in 20-60 m is resolvable", not "candles are invisible".
+  What is *not* in doubt is the cost mechanism, which is counted rather than inferred.
+
 * **So the strobe class is closed by construction instead of by a number** (`ca2d6c3`). A candle light
   **lights immediately** on entering `CANDLE_LIGHT_RANGE` and goes out only after
   `CANDLE_HOLDOFF_CHECKS` (4 — roughly 2 s of the 0.5 s reassignment tick) consecutive checks beyond it.

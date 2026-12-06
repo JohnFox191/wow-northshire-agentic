@@ -1,0 +1,118 @@
+{
+ "manifest": "manifest_floor.json",
+ "label": "floor",
+ "servedBundle": "assets/index-IdBvV_YL.js",
+ "pageBuild": "1858597",
+ "metrics": "RMSE scaled to 0-255 and AE(-fuzz 2%) pixel count over 260x260 crops; floor = same-state pair; rule: ratio >= 3 AND changed fraction >= 0.001",
+ "rows": [
+  {
+   "intendedM": 8,
+   "err": "distance-would-not-converge"
+  },
+  {
+   "intendedM": 20,
+   "actualM": null,
+   "signalRmse_0_255": 5.1,
+   "signalChangedPx": 5763,
+   "signal": {
+    "on": "candle_floor_20m_on.jpg",
+    "off": "candle_floor_20m_off.jpg"
+   },
+   "signalChangedFraction": 0.085251,
+   "floorRmse_0_255": 5.09,
+   "floorChangedPx": 5735,
+   "floorChangedFraction": 0.084837,
+   "control": {
+    "on": "candle_floor_20m_on.jpg",
+    "on_b": "candle_floor_20m_on_b.jpg"
+   },
+   "ratioSignalOverFloor": 1.0,
+   "resolvableAboveNoise": false
+  },
+  {
+   "intendedM": 30,
+   "actualM": null,
+   "signalRmse_0_255": 7.322,
+   "signalChangedPx": 2009,
+   "signal": {
+    "on": "candle_floor_30m_on.jpg",
+    "off": "candle_floor_30m_off.jpg"
+   },
+   "signalChangedFraction": 0.029719,
+   "floorRmse_0_255": 7.322,
+   "floorChangedPx": 2011,
+   "floorChangedFraction": 0.029749,
+   "control": {
+    "on": "candle_floor_30m_on.jpg",
+    "on_b": "candle_floor_30m_on_b.jpg"
+   },
+   "ratioSignalOverFloor": 1.0,
+   "resolvableAboveNoise": false
+  },
+  {
+   "intendedM": 40,
+   "actualM": null,
+   "signalRmse_0_255": 2.111,
+   "signalChangedPx": 1021,
+   "signal": {
+    "on": "candle_floor_40m_on.jpg",
+    "off": "candle_floor_40m_off.jpg"
+   },
+   "signalChangedFraction": 0.015104,
+   "floorRmse_0_255": 2.491,
+   "floorChangedPx": 1327,
+   "floorChangedFraction": 0.01963,
+   "control": {
+    "on": "candle_floor_40m_on.jpg",
+    "on_b": "candle_floor_40m_on_b.jpg"
+   },
+   "ratioSignalOverFloor": 0.85,
+   "resolvableAboveNoise": false
+  },
+  {
+   "intendedM": 46,
+   "actualM": null,
+   "signalRmse_0_255": 2.336,
+   "signalChangedPx": 680,
+   "signal": {
+    "on": "candle_floor_46m_on.jpg",
+    "off": "candle_floor_46m_off.jpg"
+   },
+   "signalChangedFraction": 0.010059,
+   "floorRmse_0_255": 2.443,
+   "floorChangedPx": 644,
+   "floorChangedFraction": 0.009527,
+   "control": {
+    "on": "candle_floor_46m_on.jpg",
+    "on_b": "candle_floor_46m_on_b.jpg"
+   },
+   "ratioSignalOverFloor": 0.96,
+   "resolvableAboveNoise": false
+  },
+  {
+   "intendedM": 60,
+   "actualM": null,
+   "signalRmse_0_255": 3.511,
+   "signalChangedPx": 3439,
+   "signal": {
+    "on": "candle_floor_60m_on.jpg",
+    "off": "candle_floor_60m_off.jpg"
+   },
+   "signalChangedFraction": 0.050873,
+   "floorRmse_0_255": 5.006,
+   "floorChangedPx": 2675,
+   "floorChangedFraction": 0.039571,
+   "control": {
+    "on": "candle_floor_60m_on.jpg",
+    "on_b": "candle_floor_60m_on_b.jpg"
+   },
+   "ratioSignalOverFloor": 0.7,
+   "resolvableAboveNoise": false
+  }
+ ],
+ "hostLoad": [
+  22.38,
+  23.01,
+  27.55
+ ]
+}

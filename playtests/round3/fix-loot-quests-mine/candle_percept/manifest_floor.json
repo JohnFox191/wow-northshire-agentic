@@ -1,0 +1,271 @@
+{
+ "label": "floor",
+ "url": "http://127.0.0.1:4731/",
+ "requestedSha": "1858597",
+ "cropPx": 260,
+ "dists": [
+  {
+   "intendedM": 8,
+   "err": "distance-would-not-converge",
+   "actualD": 6.36,
+   "driftM": 1.64,
+   "tries": 7
+  },
+  {
+   "intendedM": 20,
+   "inFront": true,
+   "x": 689,
+   "y": 166,
+   "actualD": 20.02,
+   "mobId": "kobold_vermin_2",
+   "neighbours": 2,
+   "crop": [
+    559,
+    36,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_floor_20m_on.jpg",
+    "on_b": "candle_floor_20m_on_b.jpg",
+    "off": "candle_floor_20m_off.jpg"
+   },
+   "actualD_on": 20.02,
+   "hold_on": {
+    "ok": true,
+    "heldForMs": 1727,
+    "borrowed": false,
+    "intensity": 2.6
+   },
+   "hold": {
+    "ok": true,
+    "heldForMs": 1593,
+    "borrowed": false,
+    "intensity": 1.87
+   },
+   "actualD_on_b": 20.04,
+   "hold_on_b": {
+    "ok": true,
+    "heldForMs": 1547,
+    "borrowed": false,
+    "intensity": 2.6
+   },
+   "actualD_off": 20.04,
+   "hold_off": {
+    "ok": true,
+    "heldForMs": 1593,
+    "borrowed": false,
+    "intensity": 1.87
+   }
+  },
+  {
+   "intendedM": 30,
+   "inFront": true,
+   "x": 660,
+   "y": 162,
+   "actualD": 30.01,
+   "mobId": "kobold_vermin_2",
+   "neighbours": 5,
+   "crop": [
+    530,
+    32,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_floor_30m_on.jpg",
+    "on_b": "candle_floor_30m_on_b.jpg",
+    "off": "candle_floor_30m_off.jpg"
+   },
+   "actualD_on": 30.01,
+   "hold_on": {
+    "ok": true,
+    "heldForMs": 1614,
+    "borrowed": false,
+    "intensity": 2.6
+   },
+   "hold": {
+    "ok": true,
+    "heldForMs": 1642,
+    "borrowed": false,
+    "intensity": 2.09
+   },
+   "actualD_on_b": 30.01,
+   "hold_on_b": {
+    "ok": true,
+    "heldForMs": 1683,
+    "borrowed": false,
+    "intensity": 2.6
+   },
+   "actualD_off": 30.01,
+   "hold_off": {
+    "ok": true,
+    "heldForMs": 1642,
+    "borrowed": false,
+    "intensity": 2.09
+   }
+  },
+  {
+   "intendedM": 40,
+   "inFront": true,
+   "x": 647,
+   "y": 151,
+   "actualD": 40,
+   "mobId": "kobold_vermin_2",
+   "neighbours": 5,
+   "crop": [
+    517,
+    21,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_floor_40m_on.jpg",
+    "on_b": "candle_floor_40m_on_b.jpg",
+    "off": "candle_floor_40m_off.jpg"
+   },
+   "actualD_on": 40,
+   "hold_on": {
+    "ok": true,
+    "heldForMs": 1535,
+    "borrowed": false,
+    "intensity": 2.6
+   },
+   "hold": {
+    "ok": true,
+    "heldForMs": 1610,
+    "borrowed": false,
+    "intensity": 2.48
+   },
+   "actualD_on_b": 40,
+   "hold_on_b": {
+    "ok": true,
+    "heldForMs": 1620,
+    "borrowed": false,
+    "intensity": 2.6
+   },
+   "actualD_off": 40,
+   "hold_off": {
+    "ok": true,
+    "heldForMs": 1610,
+    "borrowed": false,
+    "intensity": 2.48
+   }
+  },
+  {
+   "intendedM": 46,
+   "inFront": true,
+   "x": 647,
+   "y": 86,
+   "actualD": 46,
+   "mobId": "kobold_vermin_2",
+   "neighbours": 5,
+   "crop": [
+    517,
+    0,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_floor_46m_on.jpg",
+    "on_b": "candle_floor_46m_on_b.jpg",
+    "off": "candle_floor_46m_off.jpg"
+   },
+   "actualD_on": 46,
+   "hold_on": {
+    "ok": true,
+    "heldForMs": 1518,
+    "borrowed": false,
+    "intensity": 2.6
+   },
+   "hold": {
+    "ok": true,
+    "heldForMs": 1539,
+    "borrowed": false,
+    "intensity": 2.18
+   },
+   "actualD_on_b": 46,
+   "hold_on_b": {
+    "ok": true,
+    "heldForMs": 1585,
+    "borrowed": false,
+    "intensity": 2.6
+   },
+   "actualD_off": 46,
+   "hold_off": {
+    "ok": true,
+    "heldForMs": 1539,
+    "borrowed": false,
+    "intensity": 2.18
+   }
+  },
+  {
+   "intendedM": 60,
+   "inFront": true,
+   "x": 644,
+   "y": 116,
+   "actualD": 60,
+   "mobId": "kobold_vermin_2",
+   "neighbours": 5,
+   "crop": [
+    514,
+    0,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_floor_60m_on.jpg",
+    "on_b": "candle_floor_60m_on_b.jpg",
+    "off": "candle_floor_60m_off.jpg"
+   },
+   "actualD_on": 60,
+   "hold_on": {
+    "ok": true,
+    "heldForMs": 1544,
+    "borrowed": false,
+    "intensity": 2.6
+   },
+   "hold": {
+    "ok": true,
+    "heldForMs": 1591,
+    "borrowed": false,
+    "intensity": 2.48
+   },
+   "actualD_on_b": 60,
+   "hold_on_b": {
+    "ok": true,
+    "heldForMs": 1506,
+    "borrowed": false,
+    "intensity": 2.6
+   },
+   "actualD_off": 60,
+   "hold_off": {
+    "ok": true,
+    "heldForMs": 1591,
+    "borrowed": false,
+    "intensity": 2.48
+   }
+  }
+ ],
+ "hostLoadAtStart": [
+  18.09,
+  22.58,
+  27.7
+ ],
+ "servedBundle": "assets/index-IdBvV_YL.js",
+ "bundleBytesMatch": true,
+ "pageBuild": "1858597",
+ "measured": 0,
+ "refused": [
+  {
+   "intendedM": 8,
+   "err": "distance-would-not-converge"
+  }
+ ],
+ "consoleErrors": 0,
+ "hostLoadAtEnd": [
+  22.38,
+  23.01,
+  27.55
+ ]
+}
