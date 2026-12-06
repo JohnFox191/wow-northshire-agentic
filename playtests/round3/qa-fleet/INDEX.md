@@ -114,10 +114,19 @@ measured, not the seam.
 H-10 bandage resupply (host cannot supply) — **no corpse/loot row failed**. Post-mortem filed in-lane
 at `e46be7f` (README-only, verified: `d0ded94..e46be7f` touches only the README; smoke tool itself
 byte-identical across `ee5dd72..ba65e55..d0ded94`, diff zero — so the candidate chain never moved
-artifact bytes and zones needs no retarget). Register caveat pending owner's one-line answer: the
-byte-identical instrument printed /87 twice before and /88 now — denominator question sent (conditional
-rows vs UNMEASURABLE accounting), because 88/88 vs 81/87 cannot be quoted as improvement without
-knowing what the slash counts.
+artifact bytes and zones needs no retarget). **Denominator resolved from row-sets, verified in code by this lane** (owner answered from the
+instrument, not memory; `d5fe2cd` README-only verified): the tool computes
+`admissible = passes.length + fails.length` (`gameplay_smoke.cjs:998`, comment: *"never
+`total - unmeasurable`"*) — UNMEASURABLE leaves BOTH sides of the slash, so the denominator moves
+with the rows a run can answer. Registered-row census: `4dec7c7` 88 reg (84/3/1 → 84/87), `ee5dd72`
+88 reg (85/2/1 → 85/87), `d0ded94` 90 reg (88/0/2 → 88/88); set-diff shows exactly two rows new in
+the last run, both H-10 Bandage-resupply (one passed, one UNMEASURABLE). **Register quoting rule
+from this: quote smoke runs as `admissible/reg/unmeasurable/failed` — this candidate is
+"88 of 88 admissible, 90 registered, 2 unmeasurable, 0 failed" — and the 81/87 as its six row
+names, never as a fraction comparable to 88/88. Fractions across runs are NOT comparable in this
+tool; property of the instrument.** Fleet parse trap from the same investigation: the tool prints
+summary lines `FAILED:` / `UNMEASURABLE (not counted either way):` (`:1011`), so `grep -c ^FAIL`
+and `^UNMEASURABLE` each read one above the true count — counts must exclude summary lines.
 
 ### Review flags I refuted rather than forwarded
 
