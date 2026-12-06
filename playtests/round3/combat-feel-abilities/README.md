@@ -358,3 +358,12 @@ is `escape_merchant_before_after_base_faf182a_after.jpg`, the picture a player a
 the fix (`index-eiI1dAy1.js`) reports only `dialogue`, the merchant window dismissed and the menu never
 opened (`..._fix_5256657_after.jpg`). The `_before` frames show the same merchant window on both arms,
 so the pair differs by the key press and nothing else.
+
+**One instrument fact worth carrying forward:** the commit stamp is inlined into the bundle, so the
+artifact hash is *not* a pure hash of the code — re-measuring at the evidence commit produced
+`index-FPOkclm2.js` (stamp `8716c71`) where the measured pair was taken on `index-eiI1dAy1.js` (stamp
+`5256657`), sources identical. That new artifact is re-run, not assumed: boot `ready=true std 0.134196
+errors []`, and all six gesture rows reproduce (bare → Options opens, second press closes it,
+merchant / dialogue / bag each close, two windows → topmost closes and the bag stays). This is also why
+the two arms' `stamp` fields can agree while their bundles differ, which is what bit me on the phantom
+light: bundle name and stamp together are the identity, neither alone.
