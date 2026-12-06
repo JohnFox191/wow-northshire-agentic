@@ -91,8 +91,8 @@
       "ground_at_origin": 1.194
     },
     "waited_ms": {
-      "shack": 30303,
-      "plinth": 15397,
+      "shack": 30094,
+      "plinth": 15305,
       "chest": 1
     },
     "method": "scene-graph walk for the names Vineyard.ts gives the two Forma instances, polled until they land"
@@ -189,10 +189,10 @@
     {
       "key": "site_lane_approach",
       "shot": "site_lane_approach_before.jpg",
-      "bytes": 138099,
+      "bytes": 141548,
       "settle_frames": {
         "got": 5,
-        "ms": 1685,
+        "ms": 1226,
         "timed_out": false
       },
       "stand": [
@@ -211,12 +211,12 @@
         "dead": false
       },
       "nearest_mob": {
-        "name": "Garrick Padfoot",
-        "kind": "garrick_padfoot",
-        "dist_m": 3.6,
-        "x": 100.1,
-        "z": 60.4,
-        "state": "chase"
+        "name": "Defias Thug",
+        "kind": "defias_thug",
+        "dist_m": 1.8,
+        "x": 101.4,
+        "z": 59.1,
+        "state": "attack"
       },
       "why": "up the lane at the door: terrace, hut frontage, fire apron and the Battered Chest (the lane IS the approach, and this is where a volunteer stops)",
       "in_frame": {
@@ -229,30 +229,30 @@
         "chest": {
           "present": true,
           "screen": [
-            755,
-            254
+            1149,
+            278
           ],
           "in_frame": true,
-          "dist_m": 19.2
+          "dist_m": 17.1
         },
         "sibling_hut_placed_by_the_vineyards_lane": {
           "present": true,
           "screen": [
-            23290,
-            -17143
+            -645,
+            681
           ],
           "in_frame": false,
-          "dist_m": 5.6
+          "dist_m": 10.2
         }
       }
     },
     {
       "key": "site_three_quarter",
       "shot": "site_three_quarter_before.jpg",
-      "bytes": 94624,
+      "bytes": 95794,
       "settle_frames": {
         "got": 5,
-        "ms": 1576,
+        "ms": 1286,
         "timed_out": false
       },
       "stand": [
@@ -273,10 +273,10 @@
       "nearest_mob": {
         "name": "Defias Thug",
         "kind": "defias_thug",
-        "dist_m": 3.5,
-        "x": 102.7,
-        "z": 57.7,
-        "state": "chase"
+        "dist_m": 1.7,
+        "x": 103.9,
+        "z": 56.3,
+        "state": "attack"
       },
       "why": "south-west three-quarter: the terrace retaining face, the five-riser stair, and the hill banking the rear wall",
       "in_frame": {
@@ -289,7 +289,7 @@
         "chest": {
           "present": true,
           "screen": [
-            737,
+            738,
             254
           ],
           "in_frame": true,
@@ -298,8 +298,8 @@
         "sibling_hut_placed_by_the_vineyards_lane": {
           "present": true,
           "screen": [
-            -477,
-            -1442
+            -508,
+            -1444
           ],
           "in_frame": false,
           "dist_m": 4.7
@@ -309,10 +309,10 @@
     {
       "key": "site_from_the_bank",
       "shot": "site_from_the_bank_before.jpg",
-      "bytes": 199576,
+      "bytes": 199364,
       "settle_frames": {
         "got": 5,
-        "ms": 2702,
+        "ms": 2924,
         "timed_out": false
       },
       "stand": [
@@ -331,11 +331,11 @@
         "dead": false
       },
       "nearest_mob": {
-        "name": "Defias Thug",
-        "kind": "defias_thug",
-        "dist_m": 15,
-        "x": 106.4,
-        "z": 57.3,
+        "name": "Garrick Padfoot",
+        "kind": "garrick_padfoot",
+        "dist_m": 11.6,
+        "x": 109.6,
+        "z": 58.5,
         "state": "chase"
       },
       "why": "four metres above the ridge line, looking back west down the bank: the terrace edge that dies in the hill",
@@ -350,29 +350,29 @@
           "present": true,
           "screen": [
             424,
-            492
+            493
           ],
           "in_frame": true,
-          "dist_m": 13.1
+          "dist_m": 13.2
         },
         "sibling_hut_placed_by_the_vineyards_lane": {
           "present": true,
           "screen": [
-            733,
-            289
+            732,
+            291
           ],
           "in_frame": true,
-          "dist_m": 31.6
+          "dist_m": 31.7
         }
       }
     },
     {
       "key": "both_huts_wide",
       "shot": "both_huts_wide_before.jpg",
-      "bytes": 191059,
+      "bytes": 191124,
       "settle_frames": {
         "got": 5,
-        "ms": 2587,
+        "ms": 2527,
         "timed_out": false
       },
       "stand": [
@@ -393,9 +393,9 @@
       "nearest_mob": {
         "name": "Garrick Padfoot",
         "kind": "garrick_padfoot",
-        "dist_m": 6.9,
-        "x": 106.8,
-        "z": 60.2,
+        "dist_m": 2.7,
+        "x": 105.8,
+        "z": 64.5,
         "state": "chase"
       },
       "why": "the duplicate-hut record: this site and the vineyards lane’s own shipped garrick_shack row at (96,51) in one frame (12.04 m hull-to-hull)",
@@ -409,17 +409,17 @@
         "chest": {
           "present": true,
           "screen": [
-            1143,
-            300
+            1141,
+            299
           ],
           "in_frame": true,
-          "dist_m": 13.7
+          "dist_m": 13.8
         },
         "sibling_hut_placed_by_the_vineyards_lane": {
           "present": true,
           "screen": [
-            296,
-            295
+            295,
+            296
           ],
           "in_frame": true,
           "dist_m": 23.8
@@ -436,9 +436,9 @@
     "pose": "site_lane_approach @106.5,60.6 aim 112.6,60.9 tier=full"
   },
   "abbey_with": {
-    "fps": 2.5,
-    "counted_frames": 21,
-    "median_frame_ms": 399.9,
+    "fps": 2.73,
+    "counted_frames": 22,
+    "median_frame_ms": 366.6,
     "window_ms": 8000,
     "method": "median rAF delta inside the window (excludes the screenshot stalls)",
     "label": "landmark packs IN (default seams)",
@@ -446,8 +446,8 @@
   },
   "abbey_without": {
     "fps": 2.5,
-    "counted_frames": 19,
-    "median_frame_ms": 400,
+    "counted_frames": 21,
+    "median_frame_ms": 399.9,
     "window_ms": 8000,
     "method": "median rAF delta inside the window (excludes the screenshot stalls)",
     "label": "landmark packs OUT (?noland=1)",
@@ -455,9 +455,9 @@
   },
   "abbey": {
     "pose": "teleport(0,22) aimAt(0,-2) — the perf_auto/perf_native abbey plaza pose, tier=low",
-    "with_pack": 2.5,
+    "with_pack": 2.73,
     "without_pack_land_seam": 2.5,
-    "ratio": 1,
+    "ratio": 1.09,
     "quote_against": "the vineyards lane baseline measured the same pose at ratio 1.03 (2.58 fps with the packs vs 2.50 without); SwiftShader is draw-bound and its absolute 10 fps gate is NOT met on this renderer by any lane"
   },
   "gates": {
@@ -475,7 +475,7 @@
   },
   "gates_note": "mode=before: the gameplay gates are not applicable to the pre-swap build; this row exists to supply the same-pose BEFORE pixels and the plank-camp census number",
   "pass": true,
-  "duration_s_wall": 105.3,
+  "duration_s_wall": 117.8,
   "errors_total": 0,
   "errors": []
 }
