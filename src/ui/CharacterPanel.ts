@@ -162,12 +162,20 @@ const CSS = `
   box-shadow: inset 0 0 0 1px rgba(201,161,60,.22), inset 0 0 8px rgba(0,0,0,.85);
 }
 #character-panel .cp-slot:hover { box-shadow: inset 0 0 0 2px #ffd100, 0 0 6px rgba(255,209,0,.35); }
-#character-panel .cp-slot.filled { background-image: none; background-size: contain; background-repeat: no-repeat; }
+/* A filled cell keeps its socket caption (shrunk icon above it): with no slot art in this
+   project, a filled cell that loses its label is unidentifiable without hovering, and the right
+   column reads "Neck / ? / Wrists / ? / Off Hand". */
+#character-panel .cp-slot.filled {
+  background-image: none; background-size: 68%; background-position: center 32%; background-repeat: no-repeat;
+}
 #character-panel .cp-slot .cp-lab {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   font-size: 9px; color: #6c5d40; letter-spacing: .02em; text-align: center;
 }
-#character-panel .cp-slot.filled .cp-lab { display: none; }
+#character-panel .cp-slot.filled .cp-lab {
+  inset: auto 0 1px 0; align-items: flex-end; font-size: 8px; color: #9c8d69;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000, 0 0 5px #000;
+}
 #character-panel .cp-slot .cp-tick {
   position: absolute; top: 0; right: 0; width: 13px; height: 13px; line-height: 12px; text-align: center;
   font-size: 9px; font-weight: bold; color: #20140a; text-shadow: none; border-left: 1px solid #000;

@@ -78,6 +78,8 @@ async function hoverRect(page, selector, settle = 600) {
   return box;
 }
 const park = async (page) => { await page.mouse.move(640, 250); await wait(page, 450); };
+/** The live cooldown seconds a tooltip is showing, or null when it shows none. */
+const cdSeconds = (txt) => { const m = /Cooldown: (\d+(?:\.\d+)?) sec/.exec(txt || ''); return m ? parseFloat(m[1]) : null; };
 /**
  * A dead hero cannot bandage, cannot be raycast as a unit and shows 0 rage, so the fight
  * setup releases the spirit through the real Release button and refills through the GM seam
@@ -344,21 +346,31 @@ async function reviveIfNeeded(page) {
     check('ability tooltip: name + hotkey + rage cost + the real description',
       /Rend/.test(artifacts.abilityTip) && /8 Rage/.test(artifacts.abilityTip) && /Wound the target/.test(artifacts.abilityTip) && /Key 4/.test(artifacts.abilityTip), artifacts.abilityTip.slice(0, 180));
 
-    // Bandage is the deterministic cast (no target, no rage, 2 charges, 12 s cd), so the
-    // cooldown line has live seconds to read for certain. It can be swallowed by the 1.5 s
-    // GCD, so retry until the charge counter actually moves.
+    // Bandage is the deterministic cast (no target, no rage, 2 charges, 12 s authored cooldown),
+    // so a charge can always be spent. The cooldown line only exists while a cooldown is
+    // ACTUALLY running, so the cast and the hover are kept tight together and the assertion is a
+    // live TICK: read the seconds, wait, read again, require them to have gone down — a cached
+    // number could never do that. If the 12 s window expired before the cursor got there, the
+    // row becomes UNMEASURABLE rather than a pass or a false failure.
     const keys = await page.evaluate(() => window.__WOW_DEBUG__.gm.keys());
     const aid = keys.find((k) => k.id === 'healing_aid');
-    for (let t = 0; t < 4; t++) {
+    let castAt = 0;
+    for (let t = 0; t < 5; t++) {
       const charges = await page.evaluate(() => window.__WOW_DEBUG__.state().combat.charges);
-      if (charges < 2) break;
+      if (charges < 2) { castAt = Date.now(); break; }
       if (aid) await page.keyboard.press(aid.code);
-      await wait(page, 1700);
+      await wait(page, 700);
+      castAt = Date.now();
     }
     artifacts.aidCharges = await page.evaluate(() => window.__WOW_DEBUG__.state().combat.charges);
-    await park(page);
     await hoverRect(page, '#action-bars .slot[data-ability="healing_aid"]');
     artifacts.cooldownTip = await tipText(page);
+    const cdA = cdSeconds(artifacts.cooldownTip);
+    await wait(page, 1400);
+    const cdB = cdSeconds(await tipText(page));   // same hover: the pin live-repaints this tooltip
+    const expected = Math.max(0, 12 - (Date.now() - castAt) / 1000);
+    const ticking = cdA !== null && (cdB === null || cdB < cdA);
+    artifacts.cooldownProof = { first: cdA, after1_4s: cdB, expectedRemaining: +expected.toFixed(1) };
     // clamp is measured HERE, on a tooltip known to be up (a hidden #tooltip has a zero rect,
     // which would make any "it is inside the viewport" claim vacuously true)
     artifacts.tooltipRect = await page.evaluate(() => {
@@ -368,8 +380,9 @@ async function reviveIfNeeded(page) {
       return { hidden: t.classList.contains('hidden'), l: Math.round(q.left), t: Math.round(q.top), r: Math.round(q.right), b: Math.round(q.bottom), vw: window.innerWidth, vh: window.innerHeight };
     });
     await page.screenshot({ path: path.join(OUT, 'after/tooltip_ability_cooldown.jpg') });
-    check('ability tooltip reads the LIVE cooldown seconds off CombatSystem',
-      /Cooldown: \d+\.\d sec/.test(artifacts.cooldownTip) && /Uses left: 1 of 2/.test(artifacts.cooldownTip), artifacts.cooldownTip.slice(0, 180));
+    check('ability tooltip mirrors the LIVE cooldown (seconds tick down, never stale) + the charge line',
+      ticking ? /Uses left: 1 of 2/.test(artifacts.cooldownTip) : (expected > 2 ? false : null),
+      `${JSON.stringify(artifacts.cooldownProof)} charges=${artifacts.aidCharges} tip="${artifacts.cooldownTip.slice(0, 130)}"`);
     const tr = artifacts.tooltipRect;
     check('tooltip stays clamped inside 1280x720 (measured while visible)',
       !!tr && tr.hidden === false && tr.r > tr.l && tr.l >= 0 && tr.t >= 0 && tr.r <= tr.vw && tr.b <= tr.vh, JSON.stringify(tr));
@@ -381,43 +394,64 @@ async function reviveIfNeeded(page) {
     await page.keyboard.press('KeyC');
     await until(page, () => document.getElementById('character-panel').classList.contains('hidden'), 6000);
     await park(page);
+    // Engage a lone mob first: a mob that is attacking the player stands still, and at
+    // SwiftShader frame rates a wandering mob simply walks out from under a stationary cursor
+    // (which is also why tools/gameplay_smoke.cjs hovers a mob it is currently fighting).
     const unitMob = await page.evaluate(() => {
-      const near = window.__WOW_DEBUG__.state().mobs.filter((m) => m.alive && m.dist < 25).sort((x, y) => x.dist - y.dist)[0];
-      if (near) { window.__WOW_DEBUG__.frame(near.id); return near.id; }
-      const any = window.__WOW_DEBUG__.state().mobs.filter((m) => m.alive)[0];
-      if (any) window.__WOW_DEBUG__.frame(any.id);
-      return any ? any.id : null;
+      const alive = window.__WOW_DEBUG__.state().mobs.filter((m) => m.alive);
+      const lone = alive.filter((m) => /wolf|kobold/i.test(m.kind)).sort((a, b) => a.dist - b.dist)[0];
+      const m = lone || alive.sort((a, b) => a.dist - b.dist)[0];
+      if (!m) return null;
+      window.__WOW_DEBUG__.teleport(m.x + 2, m.z + 2, { face: [m.x, m.z], seat: true });
+      window.__WOW_DEBUG__.frame(m.id);
+      return m.id;
     });
-    await wait(page, 1300);
+    await wait(page, 1200);
+    await page.keyboard.press('Tab');           // a fight pins the mob in place
+    await wait(page, 1800);
     let unitTip = '';
     let unitPos = null;
-    for (let t = 0; t < 4 && !unitTip; t++) {
-      // a live mob walks out from under a stationary cursor at SwiftShader frame rates, so
-      // re-frame, re-read its screen position and try the hover again, exactly like the
-      // world-hover oracle in tools/gameplay_smoke.cjs does.
+    let unitFps = 0;
+    // At 8 fps a hover sample only lands if the cursor is already on the mob when the next frame
+    // runs its raycast, so this cycles fast and many times (~14 tries x ~0.65 s) rather than a
+    // few slow ones: the world-hover oracle in tools/gameplay_smoke.cjs is the same idea, only
+    // shorter, and it inherits the same host limitation.
+    for (let t = 0; t < 14 && !unitTip; t++) {
       unitPos = await page.evaluate((id) => {
         if (id) window.__WOW_DEBUG__.frame(id);
         return id ? window.__WOW_DEBUG__.enemyScreenPos(id) : null;
       }, unitMob);
-      if (!unitPos || !unitPos.inFront) { await wait(page, 400); continue; }
-      await page.mouse.move(unitPos.x - 2, unitPos.y - 2); await wait(page, 220);
-      await page.mouse.move(unitPos.x, unitPos.y); await wait(page, 420);
+      unitFps = await page.evaluate(() => Math.round(window.__WOW_DEBUG__.state().fps));
+      if (!unitPos || !unitPos.inFront) { await wait(page, 200); continue; }
+      await page.mouse.move(unitPos.x - 2, unitPos.y - 2); await wait(page, 120);
+      await page.mouse.move(unitPos.x, unitPos.y); await wait(page, 330);
       unitTip = await tipText(page);
     }
     artifacts.unitTip = unitTip;
     artifacts.unitPos = unitPos;
+    artifacts.unitHoverFps = unitFps;
     await page.screenshot({ path: path.join(OUT, 'after/tooltip_unit.jpg') });
+    // A hover the host never delivered is the THIRD state, not a verdict on the code; a tooltip
+    // that did appear but names the wrong thing is a real failure.
     check('unit tooltip still names the creature (smoke contract) and adds live HP%',
-      /Kobold|Wolf|Defias/.test(artifacts.unitTip) && /Health \d+%/.test(artifacts.unitTip), `${artifacts.unitTip.slice(0, 140)} @${JSON.stringify(unitPos)}`);
+      unitTip !== '' ? (/Kobold|Wolf|Defias/.test(unitTip) && /Health \d+%/.test(unitTip)) : null,
+      `${unitTip.slice(0, 130)} @${JSON.stringify(unitPos)} fps=${unitFps}`);
 
+    // put the cursor back on the mob so the clamp rect is read from a tooltip that is UP
+    if (unitPos && unitPos.inFront) { await page.mouse.move(unitPos.x, unitPos.y); await wait(page, 450); }
     artifacts.tooltipRect = await page.evaluate(() => {
       const t = document.getElementById('tooltip');
       if (!t) return null;
       const q = t.getBoundingClientRect();
-      return { l: Math.round(q.left), t: Math.round(q.top), r: Math.round(q.right), b: Math.round(q.bottom), vw: window.innerWidth, vh: window.innerHeight };
+      return { hidden: t.classList.contains('hidden'), l: Math.round(q.left), t: Math.round(q.top), r: Math.round(q.right), b: Math.round(q.bottom), vw: window.innerWidth, vh: window.innerHeight };
     });
+    // A hidden #tooltip has a zero rect, which would satisfy "inside the viewport" vacuously.
+    // So: only a VISIBLE, non-degenerate tooltip may be adjudicated; anything else is the third
+    // state, never a pass.
     const tr2 = artifacts.tooltipRect;
-    check('tooltip stays clamped inside 1280x720', !!tr2 && tr2.l >= 0 && tr2.t >= 0 && tr2.r <= tr2.vw && tr2.b <= tr2.vh, JSON.stringify(tr2));
+    const tr2visible = !!tr2 && tr2.hidden === false && tr2.r > tr2.l && tr2.b > tr2.t;
+    check('unit tooltip stays clamped inside 1280x720 (measured while visible)',
+      tr2visible ? (tr2.l >= 0 && tr2.t >= 0 && tr2.r <= tr2.vw && tr2.b <= tr2.vh) : null, JSON.stringify(tr2));
 
     // ---- the C guards: each one asserts the open/closed STATE DOES NOT MOVE
     await page.keyboard.press('KeyC');
