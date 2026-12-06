@@ -193,7 +193,14 @@ const HOLD = ([uuid, on, ms]) => new Promise((res) => {
       }
       const row = { intendedM: d, ...proj, mobId: place.id, neighbours: place.neighbours, crop: [box.x, box.y, box.width, box.height], pairs: {} };
       const clip = box;
-      for (const on of [true, false]) {
+      // WHY there are three shots and not two. The committed curve has no floor, and this world needs
+      // one: the candle FLICKERS (the same held state reads intensity 2.71 on one row and 2.11 on
+      // another, straight out of the rows' own hold records), so an on/off difference is partly phase
+      // and not only the light. Without a same-state pair there is no number for what that instrument's
+      // own noise is worth, and 'imperceptible' has no definition. So each distance photographs ON, then
+      // ON again, then OFF: on-vs-on_b is the floor, on-vs-off is the signal, and the ratio is the only
+      // sentence about perceptibility this file is allowed to make.
+      for (const on of [true, true, false]) {
         // re-measure the distance the instant the shutter opens, per state, so the row reports the
         // distance it photographed rather than the one someone planned
         row['actualD_' + (on ? 'on' : 'off')] = await page.evaluate((id) => {
@@ -203,7 +210,8 @@ const HOLD = ([uuid, on, ms]) => new Promise((res) => {
         }, place.id);
         const held = await page.evaluate(HOLD, [place.id, on, 1500]);
         await sleep(120);
-        const file = path.join(DIR, `candle_${LABEL}_${d}m_${on ? 'on' : 'off'}.jpg`);
+        const tag = on ? (row.pairs.on ? 'on_b' : 'on') : 'off';
+        const file = path.join(DIR, `candle_${LABEL}_${d}m_${tag}.jpg`);
         await page.screenshot({ path: file, type: 'jpeg', quality: 95, clip });
         row.pairs[on ? 'on' : 'off'] = path.basename(file);
         row.hold = held;

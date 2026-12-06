@@ -1,0 +1,99 @@
+{
+ "label": "before",
+ "url": "http://127.0.0.1:4596/",
+ "requestedSha": "1858597",
+ "ceilingM": 46,
+ "sampleMs": 100,
+ "windowMs": 8000,
+ "hostLoadAtStart": [
+  24.37,
+  28.08,
+  31.41
+ ],
+ "poses": [
+  {
+   "pose": "near",
+   "intendedM": 18,
+   "id": "kobold_vermin_3",
+   "dist": 18,
+   "neighbours": 16,
+   "samples": 2,
+   "windowMs": 8000,
+   "visibleMin": 3,
+   "visibleMax": 3,
+   "visibleChanges": 0,
+   "holderChanges": 1,
+   "perSecond": 0.13,
+   "nearestHolderMin": 1.9,
+   "nearestHolderMax": 9.7,
+   "loadAtRow": [
+    25.89,
+    28.19,
+    31.38
+   ]
+  },
+  {
+   "pose": "boundary",
+   "intendedM": 44,
+   "id": "kobold_laborer_28",
+   "dist": 44,
+   "neighbours": 27,
+   "samples": 2,
+   "windowMs": 8000,
+   "visibleMin": 3,
+   "visibleMax": 3,
+   "visibleChanges": 0,
+   "holderChanges": 1,
+   "perSecond": 0.12,
+   "nearestHolderMin": 1.9,
+   "nearestHolderMax": 4.5,
+   "loadAtRow": [
+    28.55,
+    28.68,
+    31.5
+   ]
+  },
+  {
+   "pose": "outside",
+   "intendedM": 60,
+   "id": "kobold_laborer_22",
+   "dist": 60,
+   "neighbours": 23,
+   "samples": 2,
+   "windowMs": 8001,
+   "visibleMin": 3,
+   "visibleMax": 3,
+   "visibleChanges": 0,
+   "holderChanges": 1,
+   "perSecond": 0.12,
+   "nearestHolderMin": 7.6,
+   "nearestHolderMax": 8.4,
+   "loadAtRow": [
+    29.1,
+    28.8,
+    31.51
+   ]
+  }
+ ],
+ "servedBundle": "assets/index-IdBvV_YL.js",
+ "bundleBytesMatch": true,
+ "pageBuild": "1858597",
+ "consoleErrors": 0,
+ "hostLoadAtEnd": [
+  29.1,
+  28.8,
+  31.51
+ ],
+ "verdict": {
+  "ceilingM": 46,
+  "consoleErrors": 0,
+  "boundaryFlipsPerSecond": 0.12,
+  "boundaryVisibleRange": [
+   3,
+   3
+  ],
+  "strobe": false,
+  "gateDarkOutside": false,
+  "litInside": true
+ }
+}

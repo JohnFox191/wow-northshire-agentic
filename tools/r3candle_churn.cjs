@@ -40,6 +40,8 @@ const URL0 = argv.url || 'http://127.0.0.1:4596/';
 const DIST = argv.dist || 'dist', SHA = argv.sha, LABEL = argv.label || 'run';
 const OUT = argv.out || 'playtests/round3/fix-loot-quests-mine/fps_ab6/churn.json';
 const CEIL = Number(argv.ceiling || 46);
+/** the isolation rule only binds the far poses; declared here because the file is strict */
+let CEIL_FOR_ISO = 0;
 const SAMPLE_MS = Number(argv.sampleMs || 100);
 const WINDOW_MS = Number(argv.windowMs || 8000);
 const CANDLE = 0x9dff6a;
@@ -67,14 +69,32 @@ const PLACE = ({ want, ceil }) => {
     if (free && (!best || d < best.d)) best = { x, z, d };
   }
   if (!best) return { err: 'no walkable ring position at that distance' };
+  // The pose has to ISOLATE. The first version teleported `want` metres from one chosen holder and
+  // reported 'outside the ceiling' while 22 other holders sat nearer — so 'three candles still visible
+  // at 60 m' measured the camp, not the gate. So: choose the direction that maximises the distance to
+  // the NEAREST holder of any kind, then verify after the teleport that nothing is actually nearer than
+  // `want`, and REFUSE the pose with the true nearest distance if something is.
+  let bestIso = null;
+  for (let a = 0; a < 24; a++) {
+    const th = (a / 24) * Math.PI * 2;
+    const x = pick.pos.x + Math.cos(th) * want, z = pick.pos.z + Math.sin(th) * want;
+    if (typeof D.walkable === 'function' && !D.walkable(x, z)) continue;
+    const nearestOther = Math.min(...holders.concat(g.enemies.mobs.filter((o) => o.alive && o.rig && o.rig.candle && !holders.includes(o)))
+      .map((o) => Math.hypot(o.pos.x - x, o.pos.z - z)));
+    if (!bestIso || nearestOther > bestIso.nearestOther) bestIso = { x, z, nearestOther };
+  }
+  if (bestIso) { best = { x: bestIso.x, z: bestIso.z, nearer: Math.hypot(bestIso.x - g.player.position.x, bestIso.z - g.player.position.z) }; }
   D.teleport(best.x, best.z, { face: [pick.pos.x, pick.pos.z], seat: true });
   D.aimAt(pick.pos.x, pick.pos.z);
+  if (want > CEIL_FOR_ISO && bestIso && bestIso.nearestOther < want - 6) {
+    return { err: `not-isolated(nearest candle-holder ${bestIso.nearestOther.toFixed(1)} m, wanted ${want} m)` };
+  }
   return { id: pick.id, dist: +Math.hypot(g.player.position.x - pick.pos.x, g.player.position.z - pick.pos.z).toFixed(2),
     neighbours: holders.filter((o) => o !== pick
       && Math.hypot(o.pos.x - g.player.position.x, o.pos.z - g.player.position.z) < ceil + 20).length };
 };
 
-const SAMPLER = (ms) => new Promise((res) => {
+const SAMPLER = ([intervalMs, windowMs]) => new Promise((res) => {
   const samples = [];
   const grab = () => {
     const g = window.__game, lights = [];
@@ -90,19 +110,24 @@ const SAMPLER = (ms) => new Promise((res) => {
     });
   };
   grab();
-  const iv = setInterval(grab, ms);
+  const iv = setInterval(grab, intervalMs);
   setTimeout(() => {
     clearInterval(iv);
     const v = samples.map((s) => s.visible), h = samples.map((s) => s.holders), n = samples.map((s) => s.nearestHolder);
     const ch = (arr) => arr.filter((x, i) => i && x !== arr[i - 1]).length;
     res({
       samples: samples.length, windowMs: Date.now() - samples[0].t,
+      // A rate computed from two samples 8 s apart is not a rate — that is exactly how the first run of
+      // this file printed 0.12 changes/s for what was one holder swap. The row now refuses to be read as
+      // a rate unless the sampling actually happened at the requested cadence.
+      samplesWanted: Math.round(windowMs / intervalMs),
+      samplingHonest: samples.length >= Math.round(windowMs / intervalMs) * 0.6,
       visibleMin: Math.min(...v), visibleMax: Math.max(...v),
       visibleChanges: ch(v), holderChanges: ch(h),
       perSecond: +((ch(v) + ch(h)) / ((Date.now() - samples[0].t) / 1000)).toFixed(2),
       nearestHolderMin: Math.min(...n), nearestHolderMax: Math.max(...n),
     });
-  }, ms);
+  }, windowMs);
 });
 
 (async () => {
@@ -130,10 +155,11 @@ const SAMPLER = (ms) => new Promise((res) => {
     console.log(`[${LABEL}] serving ${asset} · build ${out.pageBuild} · ceiling ${CEIL} m · load=${load()}`);
 
     for (const [name, want] of [['near', 18], ['boundary', CEIL - 2], ['outside', CEIL + 14]]) {
+      CEIL_FOR_ISO = CEIL * 0.6;   // only the far poses must isolate
       const place = await page.evaluate(PLACE, { want, ceil: CEIL });
       if (place.err) { out.poses.push({ pose: name, intendedM: want, err: place.err }); console.log(`  ${name}: skip (${place.err})`); continue; }
       await sleep(2500);   // let the pool's 500 ms reassignment settle onto the new geometry
-      const st = await page.evaluate(SAMPLER, WINDOW_MS);
+      const st = await page.evaluate(SAMPLER, [SAMPLE_MS, WINDOW_MS]);
       const row = { pose: name, intendedM: want, ...place, ...st, loadAtRow: load() };
       out.poses.push(row);
       console.log(`  ${name.padEnd(9)} holder at ${row.dist} m (drifted ${row.nearestHolderMin}-${row.nearestHolderMax}) ·` +

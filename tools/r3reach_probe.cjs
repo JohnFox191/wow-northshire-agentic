@@ -18,7 +18,8 @@
  *
  *   pick BEFORE  : __northshire.pick() at the aim point — what the hover layer sees, the same pick()
  *                  a click will run, recorded before the press so it cannot be a post-hoc rationalisation
- *   press        : __northshire.clickRight() — the real handleClicks, cursor at the aim point
+ *   press        : page.mouse.click(x, y, left) at the settled pixel — the real mousedown/mouseup on
+ *                  the real canvas, which is what reaches handleClicks through onUp/isCleanClick
  *   answer       : window open? which sentence is new in chat? charges moved? hero hurt?
  *
  * Each distance is measured at TWO aim heights on purpose. A corpse lies flat and its pick volume is
@@ -55,14 +56,29 @@ const KIND = argv.kind || 'kobold_vermin';
 const DISTANCES = String(argv.dists || '2.3,4.4,4.55,4.7,5.5,8,14,20,26').split(',').map(Number);
 const HEIGHTS = { body: 0.45, chest: 1.1 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** the router's own pick, called exactly the way handleClicks calls it (there is no __northshire.pick) */
+const PICK_AT = ([x, y]) => {
+  const g = window.__game;
+  const sys = (g.systems || []).find((z) => z.name === 'combat') || g.combat;
+  if (!sys || typeof sys.pick !== 'function') return 'no-pick-method';
+  try {
+    const h = sys.pick((x / window.innerWidth) * 2 - 1, -((y / window.innerHeight) * 2 - 1));
+    return h ? { type: h.type, id: h.id, dist: h.dist === undefined ? null : +h.dist.toFixed(2) } : null;
+  } catch (e) { return 'threw: ' + String(e).split('\n')[0]; }
+};
 if (!SHA) { console.error('need --sha'); process.exit(2); }
 fs.mkdirSync(path.dirname(path.resolve(OUT)), { recursive: true });
 const load = () => { const [a, b, c] = require('os').loadavg(); return [+a.toFixed(2), +b.toFixed(2), +c.toFixed(2)]; };
+/** the chat log as an array of lines, newest last — the router's own answer sheet */
+const CHAT = () => Array.from((document.querySelector('#chat-log .chat-body') || { children: [] }).children)
+  .map((e) => e.textContent);
 
 (async () => {
   const { browser, page, collectors } = await launchBrowser({ outDir: path.dirname(path.resolve(OUT)) });
   const out = { label: LABEL, url: URL0, requestedSha: SHA, kind: KIND, aimHeights: HEIGHTS,
-    seam: 'pick() and clickRight() from main.ts — the hover pick and the real handleClicks',
+    seam: 'the combat system\'s own pick(nx,ny) called the way handleClicks calls it, and a real '
+      + 'page.mouse.click on the canvas — there is no __northshire.pick/clickRight (that was a guess, '
+      + 'and the run named it)',
     hostLoadAtStart: load(), rows: [] };
   try {
     const html = await (await fetch(URL0)).text();
@@ -85,7 +101,11 @@ const load = () => { const [a, b, c] = require('os').loadavg(); return [+a.toFix
     console.log(`[${LABEL}] serving ${asset} · build ${out.pageBuild} · reach constants read from the page next · load=${load()}`);
     out.constants = await page.evaluate(() => ({
       lootReach: (window.__northshire.lootRange ? window.__northshire.lootRange() : null),
-      seamFns: ['pick', 'clickRight', 'aimAt', 'aimScreen', 'screenPos'].map((k) => k + '=' + typeof window.__northshire[k]),
+      // what the page ACTUALLY exposes, recorded so a future reader does not repeat my guess
+      seamFns: Object.keys(window.__northshire || {}),
+      pickMethodOnCombat: (() => { const g = window.__game;
+        const sys = (g.systems || []).find((z) => z.name === 'combat') || g.combat;
+        return typeof (sys && sys.pick); })(),
     }));
 
     for (const want of DISTANCES) {
@@ -93,8 +113,16 @@ const load = () => { const [a, b, c] = require('os').loadavg(); return [+a.toFix
         // ---- setup: a real dead body, parked, quiet, hero at exactly `want` metres
         const setup = await page.evaluate(async ([kind, want, y]) => {
           const g = window.__game, D = window.__WOW_DEBUG__;
-          const m = g.enemies.mobs.find((x) => x.kind === kind && x.alive && !x.vanished);
-          if (!m) return { err: 'no living mob of that kind to kill' };
+          for (const o of g.enemies.mobs) { if (o.alive) { o.threat = null; if (typeof g.enemies.aggro === 'function') g.enemies.aggro(o, false); } }
+          // Choose the camp with the fewest live neighbours, then CLEAR the ray: every live mob within
+          // 15 m of the body is walked 25 m outward. Without this the ladder cannot reach the far rungs
+          // at all — the pack eats the hero (two rows in the first run of this file ended in 'You have
+          // died.') or stands between the cursor and the corpse, and a click that lands on a live body
+          // is a different question than the one being asked. Both counts are written into the row.
+          const cands = g.enemies.mobs.filter((x) => x.kind === kind && x.alive && !x.vanished);
+          if (!cands.length) return { err: 'no living mob of that kind to kill' };
+          const crowd = (x) => g.enemies.mobs.filter((o) => o.alive && o !== x && Math.hypot(o.pos.x - x.pos.x, o.pos.z - x.pos.z) < 15).length;
+          const m = cands.slice().sort((a, b) => crowd(a) - crowd(b))[0];
           const home = { x: m.pos.x, z: m.pos.z };
           for (const o of g.enemies.mobs) { if (o.alive) { o.threat = null; if (typeof g.enemies.aggro === 'function') g.enemies.aggro(o, false); } }
           g.enemies.kill(m, 'probe');
@@ -110,57 +138,120 @@ const load = () => { const [a, b, c] = require('os').loadavg(); return [+a.toFix
           D.teleport(hx, hz, { face: [home.x, home.z], seat: true });
           m.pos.set(home.x, m.pos.y, home.z);
           if (m.rig && typeof m.rig.setPose === 'function') m.rig.setPose('die');
+          let clearedLiveMobs = 0;
+          for (const o of g.enemies.mobs) {
+            if (!o.alive || o === m) continue;
+            if (Math.hypot(o.pos.x - home.x, o.pos.z - home.z) > 15) continue;
+            const dx = o.pos.x - home.x, dz = o.pos.z - home.z, L = Math.hypot(dx, dz) || 1;
+            o.pos.set(home.x + dx / L * 25, o.pos.y, home.z + dz / L * 25);
+            if (o.threat) o.threat = null;
+            clearedLiveMobs++;
+          }
+          // A hero being killed mid-ladder answers the wrong question (the first run of this file lost
+          // rows to 'You have died.' at 4.55 m), so the ladder runs at full health. This is a labelled
+          // poke through the debug seam, not a silent fudge: clearedLiveMobs and hpAtPlace are in the row.
+          if (window.__WOW_DEBUG__.gm && typeof window.__WOW_DEBUG__.gm.setHp === 'function') window.__WOW_DEBUG__.gm.setHp(9999);
           await new Promise((r) => setTimeout(r, 260));
           const dist = +Math.hypot(g.player.position.x - m.pos.x, g.player.position.z - m.pos.z).toFixed(2);
-          return { id: m.id, dist, copper: m.copper, drops: (m.drops || []).length, looted: !!m.looted };
+          return { id: m.id, kind: m.kind, dist, copper: m.copper, drops: (m.drops || []).length,
+            looted: !!m.looted, clearedLiveMobs, nearestLiveAfterClear: Math.min(999,
+              ...g.enemies.mobs.filter((o) => o.alive).map((o) => +Math.hypot(g.player.position.x - o.pos.x,
+                g.player.position.z - o.pos.z).toFixed(1))),
+            hpAtPlace: Math.round(g.combat.playerHp) };
         }, [KIND, want, hY]);
         if (setup.err) { out.rows.push({ wantM: want, aim: hName, err: setup.err }); console.log(`  ${want} m/${hName}: skip (${setup.err})`); continue; }
 
-        const row = { wantM: want, aim: hName, aimY: hY, ...setup };
-        // ---- aim at the chosen height, then read the pick the SAME way the hover layer does
-        const pre = await page.evaluate(([id, y]) => {
-          const g = window.__game, D = window.__WOW_DEBUG__, N = window.__northshire;
+        const row0 = { wantM: want, aim: hName, aimY: hY, ...setup };
+        // WAIT FOR THE CAMERA TO STOP, then press, then prove it had not moved.
+        //
+        // This is the law this instrument was rewritten to obey, and the reason is measured, not
+        // theorised (click_tap_lane.json, build 1858597, the merged bytes): a press at 6.5 m whose pixel
+        // was computed while the follow-camera was still easing returned pick:null — the ray no longer
+        // contained the corpse, so handleClicks cleared the target, which is silent BY DESIGN and is
+        // what four sweeps of '0/4 out-of-range presses spoke the words' actually recorded. The pose
+        // where the camera had settled, minutes earlier in the same page, returned pick:{type:'corpse',
+        // dist:6.5} and the hero said `You are too far away.` The words are reachable; a projection read
+        // off a moving camera is not a fact about the world. So: re-project twice 100 ms apart until the
+        // corpse's screen position has stopped moving, aim, re-project at the instant of the press, and
+        // REFUSE the row with the drift in px if it moved more than 3 px while the finger came down.
+        let pre = { err: 'not-attempted' }, driftPx = null, tries = 0;
+        while (tries++ < 8) {
+          const a = await page.evaluate(([id2, y2]) => {
+            const g = window.__game, D = window.__WOW_DEBUG__;
+            const m = g.enemies.mobs.find((x) => x.id === id2);
+            if (!m) return { err: 'body-gone' };
+            if (m.alive) return { err: 'respawned-before-aim' };
+            const q = D.screenPos(m.pos.x, m.pos.y + y2, m.pos.z);
+            return q.inFront ? { x: Math.round(q.x), y: Math.round(q.y) } : { err: 'body-off-screen' };
+          }, [setup.id, hY]);
+          if (a.err) { pre = a; break; }
+          await sleep(100);
+          const b = await page.evaluate(([id2, y2]) => {
+            const g = window.__game, D = window.__WOW_DEBUG__;
+            const m = g.enemies.mobs.find((x) => x.id === id2);
+            const q = D.screenPos(m.pos.x, m.pos.y + y2, m.pos.z);
+            return q.inFront ? { x: Math.round(q.x), y: Math.round(q.y) } : { err: 'body-off-screen' };
+          }, [setup.id, hY]);
+          if (b.err) { pre = b; break; }
+          const move = Math.hypot(a.x - b.x, a.y - b.y);
+          if (move <= 2) {
+            await page.mouse.move(b.x, b.y);
+            // the press-frame re-projection: what the cursor is over when the button actually lands
+            pre = await page.evaluate(([id2, y2]) => {
+              const g = window.__game, D = window.__WOW_DEBUG__, N = window.__northshire;
+              const m = g.enemies.mobs.find((x) => x.id === id2);
+              if (!m || m.alive) return { err: m && m.alive ? 'respawned-at-press' : 'body-gone' };
+              const q = D.screenPos(m.pos.x, m.pos.y + y2, m.pos.z);
+              const px = +Math.hypot(g.player.position.x - m.pos.x, g.player.position.z - m.pos.z).toFixed(2);
+              return { at: [Math.round(q.x), Math.round(q.y)], distNow: px };
+            }, [setup.id, hY]);
+            pre.pick = await page.evaluate(PICK_AT, pre.at);
+            if (pre.err) break;
+            driftPx = +Math.hypot(pre.at[0] - b.x, pre.at[1] - b.y).toFixed(1);
+            if (driftPx <= 3) break;
+            pre = { err: `camera-still-easing(${driftPx} px during the press)` };
+          }
+          await sleep(120);
+        }
+        if (pre.err) {
+          row0.err = pre.err; row0.settleTries = tries; out.rows.push(row0);
+          console.log(`  ${String(want).padStart(5)} m/${hName}: REFUSE (${pre.err}) after ${tries} settle reads`);
+          continue;
+        }
+        const row = { ...row0, distAtPress: pre.distNow, cursorAt: pre.at, settleDriftPx: driftPx,
+          settleTries: tries, pickBefore: pre.pick };
+        // ---- the press, and the answer. A real left click at the settled pixel (the button a player
+        // uses to loot); the handler answers corpses on either button, but left is the honest default
+        // and it is also the button whose live-mob branch is SILENT by design (targeting, no swing).
+        const before = await page.evaluate(CHAT);
+        const t0 = Date.now();
+        await page.mouse.click(pre.at[0], pre.at[1], { button: 'left' });
+        await sleep(500);
+        const post = await page.evaluate(([id, prior]) => {
+          const g = window.__game;
           const m = g.enemies.mobs.find((x) => x.id === id);
-          if (!m) return { err: 'body-gone' };
-          if (m.alive) return { err: 'respawned-before-aim' };
-          const q = D.screenPos(m.pos.x, m.pos.y + y, m.pos.z);
-          if (!q.inFront) return { err: 'body-off-screen' };
-          N.aimScreen(Math.round(q.x), Math.round(q.y));
-          const px = +Math.hypot(g.player.position.x - m.pos.x, g.player.position.z - m.pos.z).toFixed(2);
-          return { at: [Math.round(q.x), Math.round(q.y)], distNow: px,
-            pick: N.pick ? N.pick() : 'no-seam' };
-        }, [setup.id, hY]);
-        if (pre.err) { row.err = pre.err; out.rows.push(row); console.log(`  ${want} m/${hName}: refuse (${pre.err})`); continue; }
-        row.pickBefore = pre.pick;
-        row.distAtPress = pre.distNow;
-        row.cursorAt = pre.at;
-
-        // ---- the press, and the answer
-        const post = await page.evaluate(async ([id]) => {
-          const g = window.__game, N = window.__northshire;
-          const before = { charges: g.combat.swings || g.combat.attacks || 0, hp: Math.round(g.player.health),
-            chat: (document.querySelector('#chat-frame .chat-log') ? [...document.querySelectorAll('#chat-frame .chat-line')] : []).map((n) => n.textContent.trim()),
-            win: !!document.querySelector('.loot-win .loot-tile') };
-          N.clickRight();
-          await new Promise((r) => setTimeout(r, 420));
-          const m = g.enemies.mobs.find((x) => x.id === id);
-          const lines = (document.querySelector('#chat-frame .chat-log') ? [...document.querySelectorAll('#chat-frame .chat-line')] : []).map((n) => n.textContent.trim());
-          const seen = new Set(before.chat);
+          const lines = Array.from((document.querySelector('#chat-log .chat-body') || { children: [] }).children)
+            .map((e) => e.textContent);
+          const win = document.getElementById('loot-window');
+          const open = !!win && !win.classList.contains('hidden');
           return {
-            saidNew: lines.filter((t) => !seen.has(t)),
-            windowOpen: !!document.querySelector('.loot-win .loot-tile'),
-            emptyFrame: (() => { const f = document.querySelector('.loot-win'); const e = f && [...f.querySelectorAll('div')].find((x) => x.textContent.trim() === 'Empty.'); return e ? true : !!(f && !document.querySelector('.loot-win .loot-tile') && f.textContent.includes('Empty')); })(),
-            title: (document.querySelector('.loot-title') || {}).textContent || null,
-            chargesAfter: g.combat.swings || g.combat.attacks || 0, chargesBefore: before.charges, hpBefore: before.hp,
-            hpAfter: Math.round(g.player.health),
-            pickAfter: N.pick ? N.pick() : null,
+            saidNew: lines.filter((t) => !prior.includes(t)),
+            windowOpen: open,
+            tiles: open ? win.querySelectorAll('.loot-tile').length : 0,
+            emptyFrame: open ? !!win.querySelector('.loot-empty') : null,
+            title: open ? (win.querySelector('.loot-title') || {}).textContent : null,
+            hpAfter: Math.round(g.combat.playerHp), dead: !!g.combat.playerDead,
             bodyAfter: m ? { alive: m.alive, vanished: m.vanished, looted: !!m.looted } : 'gone',
           };
-        }, [setup.id]);
+        }, [setup.id, before]);
+        post.hpAtPlace = row.hpAtPlace;
+        post.pickAtPressPixel = await page.evaluate(PICK_AT, pre.at);
+        post.windowMs = Date.now() - t0;
         Object.assign(row, post);
         // ---- verdict in plain words, computed by the harness, not by me afterwards
         const spoke = row.saidNew.join(' | ');
-        row.answered = row.windowOpen ? 'window' : (spoke ? 'words' : (row.hpAfter < row.hpBefore || row.chargesAfter > row.chargesBefore ? 'attack' : 'SILENT'));
+        row.answered = row.windowOpen ? 'window' : (spoke ? 'words'
+          : (row.hpAfter < row.hpAtPlace ? 'took-damage-no-answer' : 'SILENT'));
         row.tooFarWords = row.saidNew.some((t) => /too far/i.test(t));
         row.inReachWords = row.wantM <= 4.6;
         out.rows.push(row);

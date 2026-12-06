@@ -49,13 +49,17 @@ measures anything (bundle named from the served HTML + sha256 against its own `d
 | `corpse_clicks_main_merged.json` | the same harness on **merged main bytes** (`faf182a`, `index-Djvl0WZv.js`): 43 presses / 22 opens / 0 self-bandages / 2 silent, open phase 9/16, 56.3 % | `faf182a` (origin/main) | 30-34 | measured (§3.6) |
 | `empty_loot_before.json` / `empty_loot_after.json` | the E answer table on both artifacts — the case the fix exists for: in-reach zero-roll corpse answers with a **chat sentence** (merged) vs the visible **'Empty.' frame** (fix) | `1858597` / `d0ce5c4` | 25-26 | measured (§3.7) |
 | `empty_loot_{before,after}_v2.json` | the same table with the two corrected expectations | `1858597` / `d0ce5c4` | — | **PENDING** (queued) |
+| `click_tap_lane.json` | the router tapped from inside: is the press clean, did it reach `handleClicks`, what did the handler's own pick return, what answered | `1858597` | 27-30 | measured (§3.8) |
+| `reach_probe_settled_lane.json` | the settle law firing: 4 of 12 rows refused as `camera-still-easing` rather than scored | `1858597` | 25-34 | measured (§3.8) |
 | `reach_probe_{before,after}.json` | which distance still resolves a corpse with the **click** seam, and which one speaks `You are too far away.` | `1858597` / `e638cd8` | — | **PENDING** (queued) |
 | `fps_ab6/candle_ab.json` | the paired candle A/B at the boot pose (both conditions pinned in one session) | `1858597` | — | **PENDING** (queued) |
 | `fps_ab6/census_before.json` | what the ungated build compiles at the scored pose: 4 visible point lights at the Abbey (0 lanterns, 3 candles, 1 gold phantom), 8 at the yard; Abbey median 83.3 ms twice; churn 0 flips / 3 swaps in 8 s | `1858597` | 31–36 | measured |
 | `fps_ab6/census_after.json` | the same census with the candle gate installed | `e638cd8` | — | **PENDING** (queued) |
 | `fps_ab6/churn_{before,after}.json` | the strobe test at 18 / 44 / 60 m | `1858597` / `e638cd8` | — | **PENDING** (queued) |
 | `candle_percept/{manifest,rmse}_before.json` | a curve whose x-axis drifted — **discarded**, kept and printed in §9 | `1858597` | 29–37 | measured, disbelieved |
-| `candle_percept/{manifest,rmse}_{before,after}_v2.json` | the converged curve that decides the radius | `1858597` / `e638cd8` | — | **PENDING** (queued) |
+| `candle_percept/{manifest,rmse}_before_v2.json` | the converged curve: x-axis honest (20.01/30/40/46/60 m), 8 m refused itself — and it REFUTES 46 m as a perceptibility number, RMSE 14.6 at "46 m" vs 3.6 at 30 m | `1858597` | 29-34 | measured, but no floor (§9) |
+| `candle_percept/{manifest,rmse}_after_v2.json` | the same curve on the gated arm | `e638cd8` | — | **PENDING** (running) |
+| `candle_percept/{manifest,rmse}_before_v3.json` | the curve WITH a control: on/on/off per distance, so signal can be divided by flicker-plus-camera, plus the fraction of the crop that changed | `1858597` | — | **PENDING** (running) |
 | `corpse_clicks_main_merged.json` | the trio/brackets prophecy on merged bytes | `faf182a` | — | **PENDING** (queued) |
 | `fps_ab3/` | — | — | — | **DEAD**, all six rows, see §6 |
 | `fps_ab/` | an earlier two-arm frame pair | `58cec99`-era | 82–101 | **DATED**, see §6 |
@@ -197,6 +201,43 @@ chat, at 2.3/4.4/4.55/4.7/5.5/8/14/20/26 m and at two aim heights), not asserted
 `Loot.openLoot`. Until that row lands, the claim is: *the words exist in the code on every path out of
 `openLoot`, and no test has yet made a click produce them.*
 
+### 3.8 The tap: where a corpse click actually goes, read from the router itself
+
+Four sweeps on three builds produced `0/4 out-of-range presses spoke "You are too far away."`, and
+reading the source could not explain it, because `handleClicks` emits that sentence on the branch the
+hover pick says was taken. So the reading stopped and the router got wired up. TypeScript's `private` is
+a compile opinion, not a runtime wall: `tools/r3click_tap.cjs` wraps `Combat.prototype.isCleanClick` and
+`Combat.prototype.handleClicks`, reads `ownClicks` and `downInfo` directly, and calls the combat
+system's `pick(nx, ny)` exactly the way `handleClicks` calls it — then a press is a real
+`page.mouse.click` on the real canvas.
+
+What a silent press turns out to be (`click_tap_lane.json`, build `1858597`, the merged bytes):
+
+| pose | press verdict | reached the handler? | the handler's own pick | answer |
+|---|---|---|---|---|
+| `solo-6.5` | CLEAN, travel 0 px, press record present | yes (`handleClicks-enter:1`) | **null** | nothing — the no-hit branch clears the target, silent **by design** |
+| `live-6.5` | CLEAN | yes | **null** | nothing, same branch |
+| `calm-2.9` | CLEAN | yes | `{corpse, 2.9 m}` | **window opens** |
+| camera settled (the pose the sweep never made) | CLEAN | yes | `{corpse, 6.5 m}` | **`You are too far away.`** |
+
+**The words work.** The far-corpse branch in `handleClicks` is correct on the build that is already on
+main. What four sweeps recorded as `0/4` was a projection read off a follow-camera that was still easing
+after the teleport: at 6.5 m a corpse's 1.15 m pick volume subtends a handful of pixels, so a camera
+still lerping between the projection read and the button puts the world off the cursor, the handler's
+re-pick returns nothing, and the click clears your target — which is what Classic does with a click on
+empty ground. The instrument was wrong, not the game, and the silence was honest about being a different
+branch (`clearTarget`) than the one everyone was assuming (`corpse beyond reach`).
+
+That produced a harness law, and the law is now in the instrument rather than in a comment.
+`tools/r3reach_probe.cjs` re-projects the corpse twice 100 ms apart until its pixel stops moving, aims,
+then re-projects at the press instant and **refuses the row** if the body moved more than 3 px while the
+button came down. The first hardened ladder refused **4 of 12 rows** — `camera-still-easing` at
+4 / 21.1 / 7 / 12 px during the press — and those are exactly the rows the older tools would have scored
+as silences. The same tool now also clears live mobs out of the ray (counted per row), runs the ladder at
+full health because the first version lost rows to `You have died.` at 4.55 m, and refuses
+`subject-mismatch` when the pixel holds a different corpse than the row claims: the class that made a v2
+row look silent when the click had actually been answered correctly by a nearer body at 1.43 m.
+
 ## 4. B — the quest gate, and the ladder
 
 Both arms agree, so there is nothing to fix and the honest deliverable is the refutation plus the
@@ -291,7 +332,7 @@ Things in this folder that do not mean what a reader might assume. Naming them i
 
 ## 7. Bugs found by running the instrument, not by reading it
 
-Nine in one night, which is the argument for the instruments existing — and every one of them was invisible
+Eleven in one night, which is the argument for the instruments existing — and every one of them was invisible
 to reading, including two in files I had already read twice.
 
 1. `r3quest_gate.cjs` — `let results_loadAtStart` declared below its first use: a temporal-dead-zone
@@ -320,7 +361,21 @@ to reading, including two in files I had already read twice.
    *supposed* to do nothing on empty air — my expectation called Classic behaviour a defect. The
    committed pair carries both FAILs; the corrected table runs as `*_v2`. The lesson is the same one as
    the drifting ladder: an assertion that fails is information about the instrument first.
-9. `r3light_census.cjs` — the churn row's log line printed `load=undefined` while the JSON row carried
+9. `r3candle_churn.cjs` — **an 8-second window that took two samples.** `SAMPLER` was handed the window
+   length and used it as the sampling interval too, so `setInterval(grab, 8000)` and `setTimeout(…, 8000)`
+   produced two grabs 8 s apart, and the file then divided one holder swap by 8.3 s and printed it as
+   `0.12 changes/s`. The same file's far poses were not isolated either — the hero stood 60 m from the
+   chosen holder while 22 other holders sat nearer, so `gateDarkOutside:false` measured the camp rather
+   than the gate. Fixed by separating the arguments, refusing a pose that is not isolated with the true
+   nearest distance named, and printing `samplesWanted` / `samplingHonest` in every row so a rate computed
+   from too few samples cannot be quoted. The committed rows stay, with this note beside them.
+10. `r3reach_probe.cjs` — **guessed seam names again**: it called `__northshire.aimScreen()` and
+    `__northshire.clickRight()`, and `window.__northshire` is `{version, build}` and nothing else. Now it
+    records `Object.keys(window.__northshire)` into its own artifact, calls the combat system's real
+    `pick(nx, ny)`, and presses with a real `page.mouse.click` — the same lesson the ladder's `gm.xp`
+    taught an hour earlier, learned twice, so it is written down as a rule: enumerate the seam from the
+    page before writing a tool against it.
+11. `r3light_census.cjs` — the churn row's log line printed `load=undefined` while the JSON row carried
    the loadavg: same shape, `churn.loadAtRow` instead of the pushed row's field. Both of these are the
    same lesson twice: a log line is not an artifact, and only the JSON can be trusted to be quoted.
 
@@ -393,12 +448,53 @@ load-26 host, which is this renderer's baseline and not this lane's delta.
   (`candle_percept/manifest_{before,after}_v2.json` + `rmse_*_v2.json`) is PENDING, and the number that
   ships is whatever that curve says — including moving 46 m out or narrowing the claim if a candle still
   reads beyond it.
+* **The converged curve landed, and it does not support 46 m.** With the x-axis fixed (rows
+  photographed at 20.01 / 30.0 / 40.0 / 46.0 / 60.0 m; the 8 m row refused itself — `stuck at 5.54 m,
+  drift 2.46 m`), `candle_percept/rmse_before_v2.json` on the ungated artifact reads:
+
+  | distance | RMSE / 255 |
+  |---|---|
+  | 20 m | 1.77 |
+  | 30 m | 3.56 |
+  | 40 m | 2.20 |
+  | 46 m | **14.59** |
+  | 60 m | **13.00** |
+
+  Read naively this says a candle is *more* visible at 46 m than at 30 m, which is the wrong shape for a
+  falloff curve — and that is the tell that the metric is not yet measuring what it is being asked to.
+  Two reasons, both named rather than smoothed: (1) **there is no floor.** The candle flickers — the same
+  held state logs intensity 2.71 on one row and 2.11 on another straight out of the manifest — so an
+  on/off difference is partly animation phase, and without a same-state pair "imperceptible" has no
+  definition in these units; (2) **RMSE alone ignores area.** A flame 60 m away covers a handful of
+  pixels, and 14/255 concentrated in 40 pixels of a 67 600-pixel crop is not the same claim as 14/255
+  spread over the crop.
+* **The rule was fixed before the next measurement, inside the tool.** `tools/r3candle_rmse.py` now
+  requires a control and computes two metrics: `signal = d(on, off)`, `floor = d(on, on_again)`, plus
+  `compare -metric AE -fuzz 2%` as the fraction of the crop that changed at all. A distance is allowed to
+  be called perceptible only when `signal / floor >= 3` **and** at least 1/1000 of the crop changed.
+  `candle_percept/manifest_before_v3.json` is that measurement (three shots per distance), and **the
+  ceiling moves to wherever the curve actually falls to its floor, or the perceptibility sentence is
+  dropped and the gate ships as a cost decision with its mechanism measured (4 → 1 visible lights at the
+  Abbey) and nothing more.** 46 m stays in the code only if the data supports it; if a candle still reads
+  there, the honest options are a wider ceiling or a narrower claim, and the numbers pick, not me.
 * **The strobe test the radius actually needs** is `tools/r3candle_churn.cjs`: 18 m (light must stay
   ON), ceiling − 2 m (the boundary, where a wander crosses the line), ceiling + 14 m (must stay OFF),
-  each sampled every 100 ms for 8 s, counting visible flips *and* holder swaps. PENDING
-  (`fps_ab6/churn_{before,after}.json`). Verdict rule fixed in advance: more than one state change per
-  second at the boundary is a strobe, and a strobe is not shippable at any fps — the radius moves or a
-  hysteresis goes in, pre-approved as one-frame hysteresis or one light per camp.
+  each sampled every 100 ms for 8 s, counting visible flips *and* holder swaps. Verdict rule fixed in
+  advance: more than one state change per second at the boundary is a strobe, and a strobe is not
+  shippable at any fps — the radius moves or a hysteresis goes in, pre-approved as one-frame hysteresis
+  or one light per camp.
+  **The first pair of those rows is committed and its headline number is wrong.** Both arms print
+  `boundaryFlipsPerSecond: 0.12`, and that is not a rate: `SAMPLER` was handed the window length and used
+  it as the sampling interval too, so an "8 s at 100 ms" run took two grabs eight seconds apart and
+  divided one holder swap by 8.3 s (`samples: 2` in every row, printed in the JSON all along). The same
+  file's far poses also failed to isolate — the hero sat 60 m from the chosen holder while 22 other
+  holders were nearer — so `gateDarkOutside: false` measured the camp, not the gate. Both are fixed
+  (separate arguments; the far poses now teleport to the direction that maximises the distance to the
+  nearest holder of any kind and refuse with that distance named; every row carries `samplesWanted` and
+  `samplingHonest`). What the pair DOES support, coarsely: visible candle lights stayed at 3 across all
+  three poses on both arms with **zero visible-state flips and 0-1 holder swaps per 8 s window**, i.e. no
+  strobe was observed even by an instrument too coarse to rate it. `churn_{before,after}_v2.json` is the
+  measurement.
 * **The `openLoot` empty-roll change (`d0ce5c4`, on the branch, not yet on main).** Measured on both
   artifacts (§3.7): the merged tree answers a zero-copper zero-drop corpse with a chat sentence, the
   branch shows the `Empty.` frame the file already had. Scope, stated small and provable: every one of the
@@ -431,9 +527,20 @@ node tools/r3loot_clicks.cjs --label=after --sha=1858597 --attempts=16 --port=45
 cd /tmp/opencode/baseline-9c9f845 && node tools/r3loot_clicks.cjs \
     --label=before --sha=9c9f845 --attempts=16 --port=4502 --out=$EV
 
-# A — the E answer table (§7): 6 cases, out-of-reach must speak on every path
+# A — the E answer table (§3.7): 6 states forced on a real corpse, real 'e' keypress.
+# The three 6.5 m rows assert NOTHING about words on purpose: E is range-gated with no fallthrough, so
+# E on empty air is silent and that is correct. The 5-yard words are a CLICK-path claim; see the probe.
 node tools/r3empty_loot.cjs --url http://127.0.0.1:4503/ --dist dist --sha 1858597 \
-     --out $EV/empty_loot_before.json
+     --out $EV/empty_loot_before.json      # after arm: --dist /tmp/opencode/candle-wt/dist --sha d0ce5c4
+
+# A — the click path at the reach line: what the hover pick sees, what the press answers, at 9 distances
+#     and two aim heights (a corpse's pick volume sits at y+0.45; harnesses here aim at the y+1.1 chest)
+node tools/r3reach_probe.cjs --url http://127.0.0.1:4601/ --dist dist --sha 1858597 --label before \
+     --out $EV/reach_probe_before.json
+
+# A — v3 of the click harness, dated separately on purpose (the committed pair and the fleet's rows are
+#     all v2, md5 da2cd7d4…, and redefining "silent" mid-comparison would be a silent change of terms)
+node tools/r3loot_clicks_v3.cjs --label=after_v3 --sha=1858597 --attempts=16 --port=4594 --out=$EV
 
 # B — the gate with real clicks, and the level ladder
 node tools/r3quest_gate.cjs --label=after --sha=1858597 --port=4504 --out=$EV
@@ -447,8 +554,15 @@ node tools/r3candle_percept.cjs --url http://127.0.0.1:4508/ --dist dist --sha 1
      --dir $EV/candle_percept --label before && \
   python3 tools/r3candle_rmse.py $EV/candle_percept/manifest_before.json
 
-# what the page was actually served, before you believe any of the above
-node tools/r3served_assert.cjs --url http://127.0.0.1:4509/ --dist dist --sha 1858597
+# the candle gate's two hard questions: does it strobe at the boundary, and is 46 m the real number
+node tools/r3candle_churn.cjs --url http://127.0.0.1:4596/ --dist dist --sha 1858597 --ceiling 46 \
+     --label before --out $EV/fps_ab6/churn_before.json
+node tools/r3candle_ab.cjs --url http://127.0.0.1:4600/ --dist dist --sha 1858597 --label ungated \
+     --windows 6 --seconds 8 --out $EV/fps_ab6/candle_ab.json
+
+# what the page was actually served, before you believe any of the above (this one takes --port, not
+# --url: it reads the RETURNED html over HTTP and sha256s the served bytes against --dist on disk)
+node tools/r3served_assert.cjs --port=4509 --dist=$PWD/dist --sha=1858597 --out=/tmp/assert.json --row=spot
 ```
 
 Servers are started by the tools themselves (`vite preview` on `--port`); every driver closes its

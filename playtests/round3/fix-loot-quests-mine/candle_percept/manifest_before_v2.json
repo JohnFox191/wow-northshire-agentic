@@ -1,0 +1,171 @@
+{
+ "label": "before_v2",
+ "url": "http://127.0.0.1:4598/",
+ "requestedSha": "1858597",
+ "cropPx": 260,
+ "dists": [
+  {
+   "intendedM": 8,
+   "err": "distance-would-not-converge",
+   "actualD": 5.54,
+   "driftM": 2.46,
+   "tries": 7
+  },
+  {
+   "intendedM": 20,
+   "inFront": true,
+   "x": 663,
+   "y": 173,
+   "actualD": 20.01,
+   "mobId": "kobold_vermin_3",
+   "neighbours": 3,
+   "crop": [
+    533,
+    43,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_before_v2_20m_on.jpg",
+    "off": "candle_before_v2_20m_off.jpg"
+   },
+   "actualD_on": 20.01,
+   "hold": {
+    "ok": true,
+    "heldForMs": 1713,
+    "borrowed": false,
+    "intensity": 2.71
+   },
+   "actualD_off": 20.01
+  },
+  {
+   "intendedM": 30,
+   "inFront": true,
+   "x": 652,
+   "y": 142,
+   "actualD": 30,
+   "mobId": "kobold_vermin_3",
+   "neighbours": 10,
+   "crop": [
+    522,
+    12,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_before_v2_30m_on.jpg",
+    "off": "candle_before_v2_30m_off.jpg"
+   },
+   "actualD_on": 30,
+   "hold": {
+    "ok": true,
+    "heldForMs": 1589,
+    "borrowed": false,
+    "intensity": 2.72
+   },
+   "actualD_off": 30
+  },
+  {
+   "intendedM": 40,
+   "inFront": true,
+   "x": 647,
+   "y": 152,
+   "actualD": 40,
+   "mobId": "kobold_vermin_3",
+   "neighbours": 9,
+   "crop": [
+    517,
+    22,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_before_v2_40m_on.jpg",
+    "off": "candle_before_v2_40m_off.jpg"
+   },
+   "actualD_on": 40,
+   "hold": {
+    "ok": true,
+    "heldForMs": 1614,
+    "borrowed": false,
+    "intensity": 2.11
+   },
+   "actualD_off": 40
+  },
+  {
+   "intendedM": 46,
+   "inFront": true,
+   "x": 646,
+   "y": 132,
+   "actualD": 46,
+   "mobId": "kobold_vermin_3",
+   "neighbours": 9,
+   "crop": [
+    516,
+    2,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_before_v2_46m_on.jpg",
+    "off": "candle_before_v2_46m_off.jpg"
+   },
+   "actualD_on": 46,
+   "hold": {
+    "ok": true,
+    "heldForMs": 1586,
+    "borrowed": false,
+    "intensity": 2.76
+   },
+   "actualD_off": 46
+  },
+  {
+   "intendedM": 60,
+   "inFront": true,
+   "x": 644,
+   "y": 111,
+   "actualD": 60,
+   "mobId": "kobold_vermin_3",
+   "neighbours": 7,
+   "crop": [
+    514,
+    0,
+    260,
+    260
+   ],
+   "pairs": {
+    "on": "candle_before_v2_60m_on.jpg",
+    "off": "candle_before_v2_60m_off.jpg"
+   },
+   "actualD_on": 60,
+   "hold": {
+    "ok": true,
+    "heldForMs": 1650,
+    "borrowed": false,
+    "intensity": 2.18
+   },
+   "actualD_off": 60
+  }
+ ],
+ "hostLoadAtStart": [
+  25.09,
+  27.88,
+  30.99
+ ],
+ "servedBundle": "assets/index-IdBvV_YL.js",
+ "bundleBytesMatch": true,
+ "pageBuild": "1858597",
+ "measured": 5,
+ "refused": [
+  {
+   "intendedM": 8,
+   "err": "distance-would-not-converge"
+  }
+ ],
+ "consoleErrors": 0,
+ "hostLoadAtEnd": [
+  34.16,
+  29.67,
+  31.41
+ ]
+}
