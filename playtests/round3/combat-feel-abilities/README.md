@@ -87,7 +87,7 @@ after shot is incidental to the pose, and the earlier hero-out-of-frame gap stil
 
 `tools/gameplay_smoke.cjs http://127.0.0.1:4497/` against `d0ded94` (served `index-BuA5QOT-.js`,
 asserted out of the returned HTML before measuring):
-**88/88 ADMISSIBLE checks passed, 0 FAILED, 0 console errors, 2 UNMEASURABLE** — the two
+**88/88 ADMISSIBLE checks passed, 0 FAILED, 0 console errors, 2 UNMEASURABLE** (90 rows registered in this run; `admissible = pass + fail` by tools/gameplay_smoke.cjs, so UNMEASURABLE is excluded from BOTH sides of the slash and the denominator moves with the rows a run can answer) — the two
 UNMEASURABLE rows are `game still running smoothly` (needs a low-load sandbox to adjudicate) and
 `levelling up resupplies Bandage charges to the table capacity (H-10)` (host cannot supply the
 measurement). They are not counted either way.
@@ -101,3 +101,15 @@ instrument. The counterbalanced swap-port pair I queued to measure the noise die
 `ERR_CONNECTION_REFUSED` when the loopback servers went down with their parent shells — the qa
 fleet's runner-death family — and this clean 88/88 run on the merged content is the row I am
 standing on. Lesson recorded: serve with a parent that outlives the shell call, or in Daytona.
+
+Denominator, spelled out because a moving slash turns two true numbers into a false comparison:
+`tools/gameplay_smoke.cjs` prints `pass / (pass + fail)`, never `total - unmeasurable`, so
+UNMEASURABLE rows leave both sides. Registered rows by run, taken from the row-name sets rather
+than the printed fraction: `4dec7c7` 88 registered (84 pass / 3 fail / 1 unmeasurable, slash 84/87),
+`ee5dd72` 88 registered (85 / 2 / 1, slash 85/87), `d0ded94` 90 registered (88 / 0 / 2, slash 88/88).
+The two extra rows in the last run are both H-10 Bandage-resupply rows (`turning a quest in ...`
+which passed, `levelling up ...` which came back unmeasurable); no row disappeared. So 88/88 and
+81/87 are NOT comparable fractions — the failing row NAMES are the instrument, which is why every
+smoke claim in this file quotes names. Trap for anyone re-deriving counts with grep: the tool also
+prints summary lines starting `FAILED:` and `UNMEASURABLE (not counted either way)`, so `grep -c
+^FAIL` and `grep -c ^UNMEASURABLE` each read one higher than the true row count.
