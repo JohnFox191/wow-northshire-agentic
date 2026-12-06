@@ -1057,6 +1057,51 @@ Two things I did not do, deliberately. I did not touch `World.ts` (outside this 
 "how many spawns got nudged" — the correct home for that is the `HOOK-SNAP` request already filed, and a
 counter I invent inside `Enemy.ts` would be a second source of truth for something the world already knows.
 
+## 11k. GAME-KEY1 went red 3/3 after the merge — the mechanism is the harness's stimulus, not the fix
+
+Three arms on the merged tip (`16bbb15` content, which *includes* `ec91bf2` "auto-attack is a SWITCH, so it
+answers during a GCD") read this row red, while two arms on my pre-merge tip `98294d9` read it green:
+
+| tip | arms | row | host load (1-min) |
+|---|---|---|---|
+| `98294d9` (before the atmo/kit/audio merge) | 2 | **PASS 2/2** — `afterFirstPress: false` | 79 – 102 |
+| merged tip (contains the GAME-KEY1 fix) | 3 | **FAIL 3/3** — `afterFirstPress: true`, `gcdWasLive: true` | 90 – 135 |
+
+That looks like the merge reverted their own fix. It did not. Two probes, in order:
+
+1. **`tools/qa/key_focus_probe.cjs`** — binding resolved from `gm.keys()` (`Digit6`, `fromTable: true`),
+   `document.activeElement` is `BODY`, the window `keydown` counter ticks, and the toggle flips
+   `true → false` on a real press *at load 113*. So the key reaches the page, focus is not stolen by the new
+   chat tab, and `useAbility` answers: `Combat.ts:613` returns for `auto_attack` **before** any cooldown gate,
+   and the only gates above it are `playerDead` / `phase !== 'play'`.
+2. **`tools/qa/press_style_probe.cjs`** — this is the mechanism, and it is a measurement of the *stimulus*:
+
+```
+frame poll: median 250 ms between samples, worst 933.3 ms  (playwright keyboard.press() is a down+up inside ~20 ms)
+press (down+up in ~20 ms)      flips  5/10
+down -> wait 180 ms -> up      flips 10/10
+```
+
+The game reads keys by polling once per frame (`if (inp.pressed(a.code))` in the combat update). At this host's
+load the frame gap is a **quarter of a second**, so a synthetic press that is over in 20 ms can fall entirely
+between two samples and the game never sees a key — **5 of 10 lost**. Holding the key one frame longer is
+**10 of 10**. Nothing in `Combat.ts` is wrong; the row's premise ("the key was pressed") silently stops being
+true on a loaded host, and the row reports it as a game failure. The same class explains the one-off
+`B opens the bag pane` red at load 102 in §11j: both rows drive the game with a single sub-frame keystroke.
+
+Consequences, stated carefully:
+
+- **Harness (this lane can land it, `tools/gameplay_smoke.cjs` is in my fence):** the press helper should
+  hold a key for at least one frame (`down` → wait → `up`) and report whether the game *observed* it, so a
+  dropped stimulus becomes **UNMEASURABLE** rather than a false FAIL. The assertion itself stays byte-identical
+  — this makes a stimulus reliable, it does not soften a claim, and it must be proven **red-then-green** on a
+  loaded host, which is the same discipline P1-2b asks for.
+- **Game (not my fence, a note for the input/UI lane):** a real player at 4 fps would also lose keypresses.
+  Queueing `keydown` events into a per-frame buffer instead of polling held-state would remove the whole class.
+  Not filed as a `GAME-*` defect, because at the framerates the game ships on this is unmeasurable to a human
+  and I refuse to file a defect I cannot show a player experiencing.
+- **Do not read the 3/3 as a regression.** If the fleet re-runs this row on a quiet box it should clear, and if
+  it reds on a quiet box then my mechanism is wrong and the row deserves a real investigation.
 ## 12. Open, outside this lane
 
 Two rows in this table were **my own mis-specifications**, corrected here rather than left for
