@@ -45,6 +45,11 @@ export interface FeelDebug {
   casts: number;
   equips: number;
   popups: number;
+  /** gold crit numbers actually painted by the text layer (a crit that landed as `.floater.crit`).
+   *  Same semantics as `popups`: counts what was drawn, so it stays 0 under `?text=off`. The engine's
+   *  own crit roll is separately on `game.combat.stats.crits` for a cross-check. Incremented by
+   *  CombatText (src/ui/combatText.ts) — the only consumer that both sees the crit and holds this. */
+  crits: number;
   layersDown: string[];
 }
 
@@ -65,7 +70,7 @@ export class FeelHost implements System {
 
   readonly debug: FeelDebug = {
     hitStops: 0, hitStopSeconds: 0, punches: 0, punchMaxDeg: 0,
-    telegraphs: 0, casts: 0, equips: 0, popups: 0, layersDown: [],
+    telegraphs: 0, casts: 0, equips: 0, popups: 0, crits: 0, layersDown: [],
   };
 
   constructor(game: Game) {
