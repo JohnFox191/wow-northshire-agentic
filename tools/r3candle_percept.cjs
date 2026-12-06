@@ -203,7 +203,7 @@ const HOLD = ([uuid, on, ms]) => new Promise((res) => {
       for (const on of [true, true, false]) {
         // re-measure the distance the instant the shutter opens, per state, so the row reports the
         // distance it photographed rather than the one someone planned
-        row['actualD_' + (on ? 'on' : 'off')] = await page.evaluate((id) => {
+        row['actualD_' + tag] = await page.evaluate((id) => {
           const g = window.__game;
           const m = g.enemies.mobs.find((x) => x.id === id);
           return +Math.hypot(g.player.position.x - m.pos.x, g.player.position.z - m.pos.z).toFixed(2);
@@ -213,7 +213,13 @@ const HOLD = ([uuid, on, ms]) => new Promise((res) => {
         const tag = on ? (row.pairs.on ? 'on_b' : 'on') : 'off';
         const file = path.join(DIR, `candle_${LABEL}_${d}m_${tag}.jpg`);
         await page.screenshot({ path: file, type: 'jpeg', quality: 95, clip });
-        row.pairs[on ? 'on' : 'off'] = path.basename(file);
+        // THE BUG THIS LINE USED TO HAVE: it keyed the pair off the boolean, so the second ON shot
+        // overwrote the first file and no on_b key ever existed — the control photographs were taken and
+        // thrown away, and every rmse row printed `floor —`. Keyed off the tag now, and the per-shot hold
+        // record is kept per tag too, because the intensity the flicker happened to be at when THIS
+        // shutter opened is part of what the pair means.
+        row.pairs[tag] = path.basename(file);
+        row['hold_' + tag] = held;
         row.hold = held;
       }
       manifest.dists.push(row);
