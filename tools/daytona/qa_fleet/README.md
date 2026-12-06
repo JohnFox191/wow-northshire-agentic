@@ -58,7 +58,10 @@ fixes stay with owners.
     cost at the Abbey pose is measured free (5.0→5.1 fps), but an fps row carrying them
     must state the extras in its comparison. The records worker's escalation of this idea
     is the real rule: protocol comparability ≠ measurement comparability, so the
-    MEASUREMENT rule travels in the row too.
+    MEASUREMENT rule travels in the row too. Every qa_fleet row now also carries
+    `env_inventory` — which env keys the runner handed the scenario (values
+    redacted except `QA_PROTOCOL_VERSION`), so silent defaulting is catchable by
+    the row itself; a scenario proves its own view by printing its own env.
 11. **Teleportation is a seam too — the rule splits by verdict type, not by driver.**
     `__WOW_DEBUG__.teleport` cannot fire what a walk fires: aggro lines, zone triggers,
     auto-accept on approach. A **pose verdict** (fps at a fixed pose, a projection at a

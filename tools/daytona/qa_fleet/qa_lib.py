@@ -521,12 +521,28 @@ class QaFleetPipeline(fleet.FleetPipeline):
         if self.sandbox_id and not getattr(self.a, "keep", False):
             _ledger_append({"kind": "delete", "name": self.a.name, "sandbox_id": self.sandbox_id})
 
+    def scenario(self):
+        """Runner-boundary self-documentation (Director request, lore-lane lesson):
+        every row records WHICH env arrived at the scenario boundary, so silent
+        defaulting is catchable by the row itself — rule 13 (assert effects, not
+        authorship) at the runner. Values are redacted except the protocol stamp;
+        secrets never appear. Scenarios that want to prove what THEY saw should
+        print their own env in their own telemetry — this only proves what the
+        runner handed over."""
+        super().scenario()
+        env = getattr(self.a, "scenario_env", None) or {}
+        inv = {}
+        for k, v in env.items():
+            inv[k] = str(v) if k == "QA_PROTOCOL_VERSION" else "***"
+        self.env_inventory = inv
+
     def execute(self, tarball: Path, script: Path) -> dict:
         summary = super().execute(tarball, script)
         summary["served_assert"] = getattr(self, "served_assert", None) or {
             "match": False, "why": "preview never reached the assertion"}
         summary["own_dist"] = getattr(self, "own_dist", None)
         summary["protocol"] = protocol_stamp()
+        summary["env_inventory"] = getattr(self, "env_inventory", {})
         # Boot class, read OUT of the phases map rather than assumed — a row whose apt
         # phase is ~0 came from a warm snapshot and its lifetime is not comparable to a
         # cold-boot row (this exact mistake made me accuse the records worker of dead
