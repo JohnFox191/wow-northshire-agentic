@@ -30,8 +30,10 @@ ARM = {
     "abd1a9768bc43b72bf789bc9c8421fbe74d23ce0": "A",
     "322ca157f78572e2772c4268894508e83c59f645": "B",
     "854f6bd1976f4a0ea9dc96321b619242ddc8ad60": "C",
+    "54f8c2e0097baa8c2ec559f268ede5cff18790dc": "Btip",   # B's dist at the lane's CURRENT tip (Loot.ts +9/-2)
 }
-ARM_BUNDLE = {"A": "index-DYiXqbE8.js", "B": "index-B7dE2HY1.js", "C": "index-CAhm_fOK.js"}
+ARM_BUNDLE = {"A": "index-DYiXqbE8.js", "B": "index-B7dE2HY1.js", "C": "index-CAhm_fOK.js",
+              "Btip": "index-DDecfcJQ.js"}
 RASTER_TERM = 737.0   # ms/Mpix, fps-instrument VERDICT (measured on this sandbox class)
 PHASES = ["locked_full", "adaptive", "native_full", "quarter"]
 PHASE_LABEL = {"locked_full": "locked_full (0.92 Mpx fixed)", "adaptive": "adaptive (governor live)",
@@ -69,8 +71,14 @@ def _q(f_ms, mpix_f, mpix_g, g_ms, _unused=None):
     return round((f_ms - g_ms) / dmpix, 1)
 
 
-def row_phase_metrics(tele, phase):
-    p = (tele or {}).get(phase) or {}
+def phases_of(tele):
+    """abbey_fps_loot3 nests every phase under tele['phases'] (abbey_fps-identical)."""
+    t = tele or {}
+    return t.get("phases", t)
+
+
+def row_phase_metrics(phmap, phase):
+    p = (phmap or {}).get(phase) or {}
     if p.get("failed"):
         return None
     three = {"canvas_px": p.get("canvas_px"), "render_scale": p.get("render_scale"),
@@ -100,7 +108,8 @@ def main() -> int:
             name = r.get("sandbox") or r.get("name") or ""
             sha = r.get("build_sha") or ""
             arm = ARM.get(sha, "?" + sha[:8])
-            rnd = "D" if "D1" in name else ("1" if name.endswith("1") else "2" if name.endswith("2") else "?")
+            rnd = ("D" if "D1" in name else "tip" if "tip" in name.lower()
+                   else ("1" if name.endswith("1") else "2" if name.endswith("2") else "?"))
             sa = r.get("served_assert") or {}
             tele = _tele_for_row(w, name, r)
             la0 = tele.get("loadavg_start") or {}
@@ -126,15 +135,16 @@ def main() -> int:
         return "—" if x is None else (f"{x}{suf}" if isinstance(x, (int, float)) else str(x))
     for row in sorted(rows, key=lambda x: (x["arm"], x["round"], x["wave"])):
         tele = row["tele"] or {}
+        pmap = phases_of(tele)
         for ph in PHASES:
-            if ph not in tele:          # phase never ran in this row (e.g. quarter only on D)
+            if ph not in pmap:         # phase never ran in this row (e.g. quarter only on D)
                 continue
-            p = tele.get(ph) or {}
+            p = pmap.get(ph) or {}
             if p.get("failed"):
                 verdict = f"UNMEASURABLE ({str(p.get('failed'))[:40]})"
                 vals = ["—"] * 10
             else:
-                m = row_phase_metrics(tele, ph)
+                m = row_phase_metrics(pmap, ph)
                 if not row["served_ok"]:
                     verdict = "UNMEASURABLE (artifact)"
                 elif not m["has_three"]:
@@ -142,7 +152,7 @@ def main() -> int:
                 elif ph == "adaptive":
                     verdict = "gate PASS" if m["gate_pass"] else "gate FAIL"
                 elif ph == "quarter":
-                    held = (tele.get("quarter") or {}).get("quarter_scale_held")
+                    held = (pmap.get("quarter") or {}).get("quarter_scale_held")
                     verdict = "D calibration (held)" if held else "UNMEASURABLE-for-subtraction (mpix not 0.04)"
                 else:
                     verdict = "measured (cost row)"
@@ -163,15 +173,17 @@ def main() -> int:
         for row in rows:
             if row["arm"] != arm or not row["served_ok"] or row["round"] == "D":
                 continue
-            m = row_phase_metrics(row["tele"], phase)
+            m = row_phase_metrics(phases_of(row["tele"]), phase)
             if m and m["has_three"]:
                 vals.append(m[field])
         return _mean(vals)
 
     def aggmpix(arm, phase):
         vals = [m["effective_mpix"] for row in rows if row["arm"] == arm and row["served_ok"] and row["round"] != "D"
-                for m in [row_phase_metrics(row["tele"], phase)] if m and m["has_three"]]
-        return _mean(vals)
+                for m in [row_phase_metrics(phases_of(row["tele"]), phase)] if m and m["has_three"]]
+        # measured pixels are subtracted, so keep 2 dp (1 dp collapses 0.92->0.9 and hides the
+        # equal-pixel circuit the whole verdict rests on)
+        return round(statistics.fmean(vals), 2) if vals else None
 
     def aggla(arm):   # loadavg pair averaged over that arm's rows (start & end)
         s = [r["la_start"][0] for r in rows if r["arm"] == arm and r["round"] != "D" and r["la_start"][0] is not None]
@@ -179,22 +191,22 @@ def main() -> int:
         return (round(statistics.fmean(s), 2) if s else None, round(statistics.fmean(e), 2) if e else None)
 
     summary = {}
-    for arm in ("A", "B", "C"):
+    for arm in ("A", "B", "C", "Btip"):
         summary[arm] = {ph: {"fps": agg(arm, ph, "fps"), "p50": agg(arm, ph, "p50"),
                               "p95": agg(arm, ph, "p95"), "pct250": agg(arm, ph, "pct250"),
                               "mpix": aggmpix(arm, ph)} for ph in ("locked_full", "adaptive", "native_full")}
         summary[arm]["loadavg_start_end_l1"] = aggla(arm)
     # D arm (single row)
     drow = next((r for r in rows if r["round"] == "D"), None)
-    d_q = row_phase_metrics(drow["tele"], "quarter") if drow else None
-    d_held = bool(((drow or {}).get("tele", {}) or {}).get("quarter", {}).get("quarter_scale_held")) if drow else False
+    d_q = row_phase_metrics(phases_of(drow["tele"]), "quarter") if drow else None
+    d_held = bool(phases_of((drow or {}).get("tele", {})).get("quarter", {}).get("quarter_scale_held")) if drow else False
 
     # ---- ARITHMETIC (the Director's binding; printed as numbers, not prose) --
     def g(arm, ph, f):
         return summary.get(arm, {}).get(ph, {}).get(f)
 
     arith = {}
-    for pair in (("C", "A"), ("B", "C"), ("B", "A")):
+    for pair in (("C", "A"), ("B", "C"), ("B", "A"), ("Btip", "B")):
         f, o = pair
         lk = {"p50_gap_ms": (None if None in (g(f, "locked_full", "p50"), g(o, "locked_full", "p50"))
                               else round(g(f, "locked_full", "p50") - g(o, "locked_full", "p50"), 1)),
