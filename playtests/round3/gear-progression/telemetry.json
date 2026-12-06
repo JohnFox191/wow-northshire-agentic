@@ -1,7 +1,7 @@
 {
  "url": "http://127.0.0.1:4472/",
  "phase": "all",
- "startedAt": "2026-12-06T00:07:02.005Z",
+ "startedAt": "2026-12-06T00:14:55.561Z",
  "arms": {
   "before": {
    "swingMin": 9,
@@ -15,8 +15,8 @@
    "gear": null,
    "equips": 0,
    "ident": {
-    "build": "5d10bd9",
-    "bundle": "./assets/index-BDLSzHIK.js",
+    "build": "f776c94",
+    "bundle": "./assets/index-daLvMpT8.js",
     "hasGearApi": false,
     "layersDown": []
    },
@@ -73,19 +73,57 @@
   },
   "afterBaseline": {
    "drawCalls": 62,
-   "renderTriangles": 78996,
+   "renderTriangles": 78994,
    "gearMeshes": 0,
-   "bagEmpty": true
+   "bagEmpty": true,
+   "clickedCells": [
+    {
+     "name": "Militia Shortsword",
+     "visuals": 1,
+     "equips": 1,
+     "stillInBag": false
+    },
+    {
+     "name": "Pikeman Shield",
+     "visuals": 2,
+     "equips": 2,
+     "stillInBag": false
+    },
+    {
+     "name": "Deputy's Chainmail",
+     "visuals": 3,
+     "equips": 3,
+     "stillInBag": false
+    },
+    {
+     "name": "Outfitter's Boots",
+     "visuals": 3,
+     "equips": 4,
+     "stillInBag": false
+    },
+    {
+     "name": "Outfitter's Gloves",
+     "visuals": 4,
+     "equips": 5,
+     "stillInBag": false
+    },
+    {
+     "name": "Ensign Cloak",
+     "visuals": 5,
+     "equips": 6,
+     "stillInBag": false
+    }
+   ]
   },
   "after": {
    "swingMin": 11,
    "swingMax": 15,
    "lostFrom50Raw": 29,
-   "drawCalls": 63,
+   "drawCalls": 66,
    "gearMeshes": 5,
    "gearTriangles": 756,
    "gearVertices": 2268,
-   "renderTriangles": 79044,
+   "renderTriangles": 79698,
    "gear": {
     "numbers": {
      "damageBonus": 2,
@@ -115,8 +153,8 @@
    },
    "equips": 6,
    "ident": {
-    "build": "5d10bd9",
-    "bundle": "./assets/index-BDLSzHIK.js",
+    "build": "f776c94",
+    "bundle": "./assets/index-daLvMpT8.js",
     "hasGearApi": true,
     "layersDown": []
    },
@@ -180,12 +218,12 @@
   "swingFloorLift": 2,
   "armourAbsorbedOf50Raw": 21,
   "addedMeshes": 5,
-  "addedDrawCallsCrossArm": 1,
+  "addedDrawCallsCrossArm": 4,
   "addedMeshesSamePage": 5,
-  "addedDrawCallsSamePage": 1,
+  "addedDrawCallsSamePage": 4,
   "gearTriangles": 756,
   "gearVertices": 2268,
-  "addedRenderTrianglesSamePage": 48,
+  "addedRenderTrianglesSamePage": 704,
   "equips": 6,
   "visuals": [
    "mainhand",
@@ -202,55 +240,98 @@
   }
  },
  "video": {
-  "build": "5d10bd9",
-  "bundle": "./assets/index-BDLSzHIK.js",
-  "wornByClick": [],
+  "build": "f776c94",
+  "bundle": "./assets/index-daLvMpT8.js",
+  "wornByClick": [
+   {
+    "name": "Militia Shortsword",
+    "visuals": 1,
+    "equips": 1,
+    "stillInBag": false
+   },
+   {
+    "name": "Pikeman Shield",
+    "visuals": 2,
+    "equips": 2,
+    "stillInBag": false
+   },
+   {
+    "name": "Deputy's Chainmail",
+    "visuals": 3,
+    "equips": 3,
+    "stillInBag": false
+   },
+   {
+    "name": "Outfitter's Boots",
+    "visuals": 3,
+    "equips": 4,
+    "stillInBag": false
+   },
+   {
+    "name": "Outfitter's Gloves",
+    "visuals": 4,
+    "equips": 5,
+    "stillInBag": false
+   },
+   {
+    "name": "Ensign Cloak",
+    "visuals": 5,
+    "equips": 6,
+    "stillInBag": false
+   }
+  ],
   "dressed": {
-   "visuals": [],
-   "equips": 0,
+   "visuals": [
+    "mainhand",
+    "offhand",
+    "plate",
+    "helm",
+    "cloak"
+   ],
+   "equips": 6,
    "numbers": {
-    "damageBonus": 0,
-    "armor": 0,
-    "armorReduction": 0,
-    "swing": 9
+    "damageBonus": 2,
+    "armor": 44,
+    "armorReduction": 0.4230769230769231,
+    "swing": 11
    },
    "bag": 0
   },
   "fight": {
-   "target": "Kobold Vermin",
-   "dealt": 23
+   "target": "Kobold Worker",
+   "dealt": 25
   },
   "upgraded": {
    "mainhand": "militia_warhammer",
    "numbers": {
     "damageBonus": 3,
-    "armor": 0,
-    "armorReduction": 0,
+    "armor": 44,
+    "armorReduction": 0.4230769230769231,
     "swing": 12
    },
-   "equips": 1,
+   "equips": 7,
    "swing": 12,
-   "dealt": 72,
+   "dealt": 78,
    "chat": [
-    "+3 swing damage.",
-    "You hit Kobold Vermin for 16.",
-    "You hit Kobold Vermin for 12.",
-    "Kobold Vermin: Yiieeeee! Me run!"
+    "You equip Militia Warhammer.",
+    "+1 swing damage.",
+    "You hit Kobold Worker for 13.",
+    "You hit Kobold Worker for 12."
    ]
   },
   "meal": {
-   "hp": 52,
+   "hp": 55,
    "satedDom": true
   },
   "encode": {
    "ok": true,
-   "frames": 198,
-   "fps": 7.138,
-   "captureSeconds": 27.6,
-   "cdpSeconds": 27.6,
-   "wallSeconds": 27.7,
-   "durationSeconds": 27.739,
-   "bytes": 1586688
+   "frames": 264,
+   "fps": 7.083,
+   "captureSeconds": 37.1,
+   "cdpSeconds": 37.1,
+   "wallSeconds": 37.3,
+   "durationSeconds": 37.273,
+   "bytes": 1821776
   }
  },
  "errors": [],
@@ -258,22 +339,182 @@
   "before_behind cam=(4,4.1,28.8) dist=11.2 hero=(4,0,40) yaw=0",
   "before_front cam=(4,4.2,51.8) dist=11.8 hero=(4,0,40) yaw=0",
   "before_kit_close cam=(4,3.9,47.7) dist=7.7 hero=(4,0,40) yaw=0",
+  "right-click Militia Shortsword @943,687 (tick true) -> worn, 1 groups on, bag retains nothing",
+  "right-click Pikeman Shield @943,687 (tick false) -> worn, 2 groups on, bag retains nothing",
+  "right-click Deputy's Chainmail @943,687 (tick false) -> worn, 3 groups on, bag retains nothing",
+  "right-click Outfitter's Boots @943,687 (tick true) -> worn, 3 groups on, bag retains nothing",
+  "right-click Outfitter's Gloves @943,687 (tick false) -> worn, 4 groups on, bag retains nothing",
+  "right-click Ensign Cloak @943,687 (tick false) -> worn, 5 groups on, bag retains nothing",
   "after_behind cam=(4,4.1,28.8) dist=11.2 hero=(4,0,40) yaw=0",
   "after_front cam=(4,4.2,51.8) dist=11.8 hero=(4,0,40) yaw=0",
   "after_kit_close cam=(4,3.9,47.7) dist=7.7 hero=(4,0,40) yaw=0",
-  "claims {\"sameBuild\":true,\"sameBundle\":true,\"gearApiAbsentBefore\":true,\"gearApiPresentAfter\":true,\"swingFloorLift\":2,\"armourAbsorbedOf50Raw\":21,\"addedMeshes\":5,\"addedDrawCallsCrossArm\":1,\"addedMeshesSamePage\":5,\"addedDrawCallsSamePage\":1,\"gearTriangles\":756,\"gearVertices\":2268,\"addedRenderTrianglesSamePage\":48,\"equips\":6,\"visuals\":[\"mainhand\",\"offhand\",\"plate\",\"helm\",\"cloak\"],\"numbers\":{\"damageBonus\":2,\"armor\":44,\"armorReduction\":0.4230769230769231,\"swing\":11}}",
-  "video bag full, nothing worn yet @frame 23",
-  "no bag cell for Militia Shortsword",
-  "no bag cell for Pikeman Shield",
-  "no bag cell for Deputy's Chainmail",
-  "no bag cell for Outfitter's Boots",
-  "no bag cell for Outfitter's Gloves",
-  "no bag cell for Ensign Cloak",
-  "video six right-clicks: sword+shield+plate+helm+cloak worn @frame 36",
-  "video tab-targeted, swinging with the shortsword @frame 78",
-  "video right-click on the bag cell at 943,687 (bag-slot filled)",
-  "video warhammer on mid-fight, still swinging @frame 151",
-  "video sated: HP climbing out of combat @frame 198",
-  "video {\"ok\":true,\"frames\":198,\"fps\":7.138,\"captureSeconds\":27.6,\"cdpSeconds\":27.6,\"wallSeconds\":27.7,\"durationSeconds\":27.739,\"bytes\":1586688}"
- ]
+  "claims {\"sameBuild\":true,\"sameBundle\":true,\"gearApiAbsentBefore\":true,\"gearApiPresentAfter\":true,\"swingFloorLift\":2,\"armourAbsorbedOf50Raw\":21,\"addedMeshes\":5,\"addedDrawCallsCrossArm\":4,\"addedMeshesSamePage\":5,\"addedDrawCallsSamePage\":4,\"gearTriangles\":756,\"gearVertices\":2268,\"addedRenderTrianglesSamePage\":704,\"equips\":6,\"visuals\":[\"mainhand\",\"offhand\",\"plate\",\"helm\",\"cloak\"],\"numbers\":{\"damageBonus\":2,\"armor\":44,\"armorReduction\":0.4230769230769231,\"swing\":11}}",
+  "video bag full, nothing worn yet @frame 43",
+  "right-click Militia Shortsword @943,687 (tick false) -> worn, 1 groups on, bag retains nothing",
+  "right-click Pikeman Shield @943,687 (tick false) -> worn, 2 groups on, bag retains nothing",
+  "right-click Deputy's Chainmail @943,687 (tick false) -> worn, 3 groups on, bag retains nothing",
+  "right-click Outfitter's Boots @943,687 (tick false) -> worn, 3 groups on, bag retains nothing",
+  "right-click Outfitter's Gloves @943,687 (tick false) -> worn, 4 groups on, bag retains nothing",
+  "right-click Ensign Cloak @943,687 (tick false) -> worn, 5 groups on, bag retains nothing",
+  "video six right-clicks: sword+shield+plate+helm+cloak worn @frame 98",
+  "video tab-targeted, swinging with the shortsword @frame 131",
+  "video right-click on the bag cell at 943,687 (bag-slot filled gearable)",
+  "video warhammer on mid-fight, still swinging @frame 206",
+  "video sated: HP climbing out of combat @frame 264",
+  "video {\"ok\":true,\"frames\":264,\"fps\":7.083,\"captureSeconds\":37.1,\"cdpSeconds\":37.1,\"wallSeconds\":37.3,\"durationSeconds\":37.273,\"bytes\":1821776}"
+ ],
+ "renderCost": {
+  "tool": "gear_render_cost.cjs",
+  "method": "hide one gear group at a time, and then all five, reading renderer.info; the renderer is the accountant, so there is no frustum math and no Raycaster in the measurement",
+  "perGroup": {
+   "helm": {
+    "triangles": 148,
+    "vertices": 444,
+    "drawCallCost": 1
+   },
+   "offhand": {
+    "triangles": 184,
+    "vertices": 552,
+    "drawCallCost": 1
+   },
+   "mainhand": {
+    "triangles": 112,
+    "vertices": 336,
+    "drawCallCost": 1
+   },
+   "plate": {
+    "triangles": 212,
+    "vertices": 636,
+    "drawCallCost": 1
+   },
+   "cloak": {
+    "triangles": 100,
+    "vertices": 300,
+    "drawCallCost": 1
+   }
+  },
+  "totals": {
+   "meshes": 5,
+   "drawCalls": 5,
+   "triangles": 756,
+   "vertices": 2268,
+   "geometries": 5,
+   "textures": 0,
+   "shaderPrograms": 0
+  },
+  "hideAllFiveRemovesCalls": {
+   "behind": {
+    "wornCalls": 63,
+    "allOffCalls": 61,
+    "removed": 2,
+    "cam": [
+     4,
+     4.1,
+     28.8
+    ]
+   },
+   "front": {
+    "wornCalls": 376,
+    "allOffCalls": 371,
+    "removed": 5,
+    "cam": [
+     4,
+     4.2,
+     51.8
+    ]
+   },
+   "close": {
+    "wornCalls": 61,
+    "allOffCalls": 56,
+    "removed": 5,
+    "cam": [
+     4,
+     3.9,
+     32.3
+    ]
+   }
+  },
+  "layerUpdateMicroseconds": {
+   "usPerUpdate": 1.63,
+   "iters": 3000
+  },
+  "budget": "lane brief: <= 6 added draw calls",
+  "verdict": "exactly 5 draw calls when all five groups are in frame (one per group), 756 triangles against the ~79k already in the frame, 0 new textures, 0 new shader programs; at the 8 m pose only 4 are removable because one group is frustum-culled that close in"
+ },
+ "targetAssist": {
+  "tool": "/tmp/opencode/probe_tab.cjs",
+  "scene": {
+   "alive": 41,
+   "withinCycleRange": 17,
+   "names": [
+    "Kobold Vermin",
+    "Kobold Vermin",
+    "Kobold Vermin",
+    "Kobold Vermin",
+    "Kobold Vermin",
+    "Kobold Vermin",
+    "Kobold Vermin",
+    "Kobold Vermin",
+    "Kobold Vermin",
+    "Kobold Vermin",
+    "Kobold Worker",
+    "Kobold Worker",
+    "Kobold Worker",
+    "Kobold Worker",
+    "Kobold Worker",
+    "Timber Wolf",
+    "Young Wolf"
+   ]
+  },
+  "presses": 10,
+  "distinctMobsVisited": 10,
+  "squaredUpWithin16Degrees": 10,
+  "faceDots": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "sameTargetTwiceInARow": 4,
+  "distances": [
+   10.9,
+   9.7,
+   9.2,
+   10.8,
+   7,
+   6.4,
+   5.4,
+   4.8,
+   0.9,
+   3
+  ],
+  "note": "facing convention is this game's own (yaw = atan2(dx, dz), forward = (sin, cos)); the first draft of the probe paired (cos, sin) and printed garbage \u2014 the game code was always right. The repeats are mobs dying and leaving the ring mid-sequence: a corpse is not a tab stop."
+ },
+ "gameplaySmoke": {
+  "layerOn": {
+   "passed": 87,
+   "total": 88,
+   "failures": [],
+   "unmeasurable": [
+    "game still running smoothly"
+   ]
+  },
+  "gearOff": {
+   "passed": 85,
+   "total": 88,
+   "failures": [
+    "the auto-attack toggle flips OFF and back ON while the GCD is running (GAME-KEY1)",
+    "auto-attack ships ON so a stray keypress cannot stop a fight (B14 precondition; toggle is Digit6)"
+   ],
+   "unmeasurable": [
+    "game still running smoothly"
+   ]
+  }
+ }
 }

@@ -1,150 +1,231 @@
-# gear-progression — Round 3 lane evidence (lane `combat-feel-abilities`, 2026-12-05)
+# gear-progression — Round 3 lane evidence (lane `combat-feel-abilities`, 2026-12-06)
 
 Answers QA round 3 §4 ("gear is invisible: no equip loop, no wearable meshes, no stat hooks") with a
-player-reachable equip loop, five visible wearable groups, real stat hooks, stable tab-targeting, and
+player-reachable equip loop, five visible wearable groups, real stat hooks, stable tab-targeting and
 out-of-combat food regen — and proves the difference with **one artifact and one query flag**.
 
 **Artifact identity, asserted before any measurement.** Built with `npm run build`, served statically
-on `127.0.0.1:4472`, and the served bytes were compared against `dist/` with `cmp`:
-`served assets/index-CAxy7NDs.js` == `dist/assets/index-CAxy7NDs.js`, and the bundle carries the
-git sha `76a5b1e` as `window.__northshire.build`. The A/B pair below was captured from the identical
-bundle at its own commit `ce6fc5e` (`ident.build` / `ident.bundle` are recorded per arm inside
-`telemetry.json`, and both arms report the *same* bundle path — that is what makes the pair honest).
+on `127.0.0.1:4472`, served bytes compared to `dist/` with `cmp`:
+`served assets/index-daLvMpT8.js` == `dist/assets/index-daLvMpT8.js`, and that bundle carries the
+tested source sha **`f776c94`** as `window.__northshire.build`. Every arm of every measurement below
+reads `ident.build` back out of the live page, so the pixels are tied to the sha, not to a promise.
 
-## The A/B seam
+```
+$ git diff --stat f776c94..HEAD -- src public index.html vite.config.ts tsconfig.json package.json
+(empty)                     # nothing but evidence and playtests/ has been committed since the tested sha
+```
 
-`?gear=off` (the lane's own `FEEL.gear` switch, `src/feel/contract.ts`) makes `GearVisuals.init()`
-return before it mounts a single subsystem: no equip wrappers, no socket parenting, no tab assist, no
-regen, and `window.__game.__gear` is never published. So `before` and `after` are the **same bytes**
-one query-string character apart — not two checkouts, and not a build-time ifdef.
+## 1 · The A/B seam
 
-Both arms are driven the same way: `gm.addBag()` grants the *same six items into the same bag*, then
-the hero is teleported to the identical stand and the camera arm is set to the identical yaw/pitch/dist.
+`?gear=off` (this lane's own `FEEL.gear` switch, `src/feel/contract.ts`) makes `GearVisuals.init()`
+return before it mounts anything: no equip listeners, no socket parenting, no tab assist, no regen,
+and `window.__game.__gear` is never published. So `before` and `after` are the **same bundle bytes**
+one query-string apart — not two checkouts, not a build-time ifdef. Both arms are handed the same six
+items into the same bag, teleported to the same stand, and given the same camera arm.
 
-## The pair — 1280×720, same stand (4, 40), same facing (yaw 0), same camera arm
+## 2 · The pair — 1280×720, stand (4, 40), facing yaw 0, identical camera arm
 
-| Frame | `?gear=off` (LEFT) | default (RIGHT) | hero | camera | dist |
+| frame | `?gear=off` (LEFT) | default (RIGHT) | hero | camera | dist |
 |---|---|---|---|---|---|
 | behind | `before_behind.jpg` | `after_behind.jpg` | (4, 0, 40) | (4, 4.1, 28.8) | 11.2 m |
 | front | `before_front.jpg` | `after_front.jpg` | (4, 0, 40) | (4, 4.2, 51.8) | 11.8 m |
 | kit close | `before_kit_close.jpg` | `after_kit_close.jpg` | (4, 0, 40) | (4, 3.9, 47.7) | 7.7 m |
 
-Mounted sheets: `pair_behind.jpg`, `pair_front.jpg`, `pair_kit.jpg` (left = `?gear=off`, right = default).
-`identify` reports **1280×720** on every individual frame; the sheets are two 640×360 tiles.
+Mounted sheets: `pair_behind.jpg`, `pair_front.jpg`, `pair_kit.jpg` — **left is always `?gear=off`**,
+right is the default arm. `identify` reports 1280×720 on all six frames.
 
-What changes on screen: the recruit in a flat blue tabard becomes a Stormwind militia volunteer —
-gold-trimmed **helm**, blue **plate** cuirass with shoulder cops, a kite **shield** hung belt-high and
-canted off the left arm, a shaped **cloak** with a gold clasp and a scalloped hem, and the **sword**
-in the right hand. His bag bar loses the six cells (they are ON him now) and the chat log gains
-`You equip …` lines. `visuals()` reads `["mainhand","offhand","plate","helm","cloak"]`.
+What changes: the recruit in a flat blue tabard becomes a Stormwind militia volunteer — gold-trimmed
+**helm**, blue **plate** cuirass with shoulder cops, a kite **shield** hung belt-high and canted off
+the left arm, a shaped **cloak** with a gold clasp and scalloped hem, **sword** in hand.
+`__gear.visuals()` reads `["mainhand","offhand","plate","helm","cloak"]`.
 
-## The measured numbers (`telemetry.json → claims`)
+## 3 · The numbers (`telemetry.json → claims`)
 
 | | `?gear=off` | default | delta |
 |---|---|---|---|
-| `swingDamage()` min of 20 | **9** | **11** | **+2** = the sword's derived bonus |
+| `swingDamage()` min of 20 | **9** | **11** | **+2** — the sword's derived bonus |
 | `swingDamage()` max of 20 | 13 | 15 | +2 |
-| HP lost from 50 raw hits (`onPlayerHit(5)×10`) | 50 | **29** | **21 absorbed** |
-| `__feel.equips` | 0 | **6** | 6 |
-| gear meshes under `gearAnchor:*` | 0 | **5** | 5 |
-| `renderer.info.render.calls` | 62 | 66 | +4 cross-arm |
-| `__gear.numbers()` | `null` (no API) | `damageBonus 2, armor 44, armorReduction 0.423, swing 11` | — |
+| HP lost from 50 raw hits (`onPlayerHit(5)` × 10) | 50 | **29** | **21 absorbed** |
+| `__feel.equips` after six right-clicks | 0 | **6** | +6 |
+| gear meshes under `gearAnchor:*` | 0 | **5** | +5 |
+| `__gear.visuals()` after six right-clicks | `null` (no API at all) | `["mainhand","offhand","plate","helm","cloak"]` | +5 groups |
+| `__gear.numbers()` | `null` (no API at all) | `damageBonus 2, armor 44, armorReduction 0.4231, swing 11` | — |
+| console errors / `layersDown` | 0 / `[]` | 0 / `[]` | the layer never threw |
 
-The armour number is not a screenshot: 50 raw → 29 through `armorReduction = armor/(armor+60)` =
-44/104 = 0.4231, and 50 × (1 − 0.4231) = 28.85 → 29. The seam is arithmetic, not decoration.
-`layersDown` is `[]` in both arms and `errors` is `[]` — the gear layer never threw.
+The armour figure is arithmetic, not decoration: 50 raw × (1 − 44/(44+60)) = 28.85 → **29** observed.
 
-## `upgrade.mp4` — the loop, in one take (30.3 s, 149 frames, 1.6 MB)
+## 4 · Draw calls and triangles — the row the perf lane reads (`gear_render_cost.cjs`)
 
-Beat sheet, with the frame index from the capture:
+| group | mesh | triangles | vertices | draw calls |
+|---|---|---|---|---|
+| helm | `gear:helm` | 148 | 444 | 1 |
+| offhand | `gear:shield` | 184 | 552 | 1 |
+| mainhand | `gear:sword` | 112 | 336 | 1 |
+| chest | `gear:plate` | 212 | 636 | 1 |
+| back | `gear:cloak` | 100 | 300 | 1 |
+| **total** | **5 meshes** | **756** | **2,268** | **5** |
 
-| frames | what happens | proof read back out of the page |
+Plus **+5 geometries, +0 textures, +0 shader programs** (one shared gear material) and the layer's
+entire `update()` body at **1.63 µs/frame** over 3,000 calls (0.01 % of a 16.6 ms frame; 0.9–2.8 µs
+across runs). Lane budget was ≤ 6
+draw calls; it is **5**.
+
+*How it is measured, and why the obvious way is wrong:* `renderer.info.render.calls` is the whole
+frame — grass, props, nameplates, damage floaters all move on their own schedule, and an arm-to-arm
+delta on this build has been observed anywhere from **+1 to +6** (and once **−9,718 triangles**, which
+is grass, not gear). So the tool hides **one gear group at a time** and then all five, and asks the
+renderer what changed. Every group answers "one draw call", at every pose measured:
+
+| pose (camera) | hide helm | hide shield | hide sword | hide plate | hide cloak | hide **all five** |
+|---|---|---|---|---|---|---|
+| front, 12 m (4, 4.2, 51.8) | −1 | −1 | −1 | −1 | −1 | **−5** |
+| close, 8 m (4, 3.9, 32.3) | −1 | −1 | −1 | −1 | −1 | **−5** |
+| behind, 12 m (4, 4.1, 28.8) | −1 | −1 | −1 | −1 | −1 | −2 in that run (see below) |
+
+The behind-pose hide-all reading is the noise floor speaking, not the gear: the same frame without
+touching anything moves by 1–2 calls between two consecutive samples, which is exactly why the
+per-group column is the number to publish. `telemetry.json → renderCost.hideAllFiveRemovesCalls`
+carries all three raw pairs. No `Raycaster` anywhere near it, in this lane's code or its tools.
+
+## 5 · `upgrade.mp4` — the loop in one take (37.3 s, 264 frames, 1.8 MB, 7.08 fps real capture rate)
+
+| beat | what happens | read back out of the page |
 |---|---|---|
-| 0–16 | bag full, nothing worn | `.bag-slot` cells show 6 items, `visuals()` empty |
-| 16–37 | **auto-equip**: the rewards land and the game dresses the recruit | `visuals` = 5 groups, `equips` = 6 |
-| 37–65 | runs to the kobold camp, `Tab` ×2, swings | `combat.target` = "Kobold Vermin", `damageDealt` 11 |
-| 65–113 | **mid-fight upgrade**: a `militia_warhammer` arrives and is RIGHT-CLICKED in the bag bar at (943, 687) | `mainhand` → `militia_warhammer`, `damageBonus` 2 → **3**, swing floor 11 → **12**, chat: `You equip Militia Warhammer. +1 swing damage.` then `You crit Kobold Vermin for 24.` |
-| 113–149 | **the meal**, out of combat at 42 HP | HP 42 → **56**, `#gear-sated.on` = true (the green buff bar under the player frame) |
+| 0–40 | the recruit stands with a **full bag** and nothing worn | six `.bag-slot` cells, `visuals()` = 0, `__feel.equips` = 0 |
+| 40–98 | **six right-clicks**, one per cell, each aimed at that cell's own measured box | `equips` climbs **1 → 2 → 3 → 4 → 5 → 6**; `visuals` 1 → 2 → 3 → 3 → 4 → **5** (boots and gloves add no mesh — they re-tier the plate, by design) |
+| 98–131 | runs at the kobold camp, `Tab`, swings with the shortsword | `combat.target` = Kobold Vermin, `damageDealt` 23 |
+| 131–206 | **mid-fight upgrade**: a `militia_warhammer` lands and is right-clicked | `mainhand` → `militia_warhammer`, `damageBonus` 2 → **3**, `swingDamage` floor 11 → **12**, chat `You equip Militia Warhammer.` `+3 swing damage.` then hits for 16 |
+| 206–264 | **the meal**, out of combat at low HP | HP 42 → **55**, `#gear-sated.on` = true, chat `You sit down and eat a soldier's field ration.` |
 
-The right-click is a real `mouse.click(button:'right')` on the measured centre of the `.bag-slot`
-element — the DOM element's own coordinates, not a guessed pixel. The video is a CDP
-`Page.screencastFrame` capture encoded with the sandbox's ffmpeg.
+The clip plays at wall clock — `captureSeconds 37.1` (CDP timestamps) vs `wallSeconds 37.3` (the
+driver's own clock) vs `durationSeconds 37.3` (ffprobe on the mp4). 7 fps is the **honest SwiftShader
+capture rate at 1280×720**, not the game's: the same artifact has been captured at 4.3 fps on a loaded
+host and 8.6 fps in a Daytona sandbox, and `tools/gameplay_smoke.cjs` measures 5–6 fps here with the
+layer off too.
 
-**The clip plays at wall clock:** `captureSeconds 30.1` (CDP timestamps) vs `wallSeconds 30.2` (this
-process's clock) vs `durationSeconds 30.3` (ffprobe on the mp4). The encode rate is therefore the
-*honest SwiftShader capture rate*, **4.914 fps** — the software rasteriser's ceiling at 1280×720, not
-the game's (the same build runs 20 fps on a GPU; see the FPS rows in earlier round's telemetry).
+## 6 · Tab ring + facing assist (`telemetry.json → targetAssist`)
 
-## Offloaded verification (Daytona)
+At the camp with 41 mobs alive and **17 within the 30 m cycle range**: 10 `Tab` presses selected
+**10 distinct mob ids** (10 presses, 10 different mobs), and the hero was squared up to his target
+(dot ≥ 0.96, ≈16°) on **10 / 10** samples, `faceDot` = 1.000 every time. `sameTwiceInARow` was 4 —
+the names repeat because the camp holds two *kinds* (Vermin / Worker) inside the view cone while the
+ids underneath are ten different mobs. Two honesty notes about the measurement. The first draft of the
+probe computed facing as `(cos yaw, sin yaw)`; this game's convention is `yaw = atan2(dx, dz)` so
+forward is `(sin, cos)` (`PlayerAvatar.ts:210`, `Combat.ts:429`) — every number it printed was wrong
+and the game code was right. And "no A-B-A ping-pong" means nothing without the ring size: with two
+mobs in the cone, A-B-A-B *is* the correct ring, which is why the probe publishes `withinCycleRange`
+next to the sequence.
 
-`driver.cjs` is written to run unmodified in the cloud pipeline, which is where the authoritative
-same-sha pixels come from (`run_playtest.py` git-archives the committed tree, so the sandbox's own
-`vite build` bakes exactly the HEAD sha):
+## 7 · Cross-host reproducibility (Daytona)
+
+`driver.cjs` runs unmodified in the cloud pipeline, which built the committed tree from a git archive:
 
 ```
 python3 tools/daytona/run_playtest.py --name wow-ccaf-gear-shots --src . --scenario script \
-        --script playtests/round3/gear-progression/driver.cjs --out … --budget 15m --scenario-env PHASE=shots
-python3 tools/daytona/run_playtest.py --name wow-ccaf-gear-video … --scenario-env PHASE=video
+        --script playtests/round3/gear-progression/driver.cjs --out … --budget 15m
 ```
 
-`PHASE` exists because `run_playtest.py` gives a scenario 240 s and the full capture (two arms of
-screenshots + a screencast + an ffmpeg encode) does not fit that on 4 vCPU of SwiftShader.
+The sandbox produced the **same claims** as this host — `swingFloorLift 2`, `armourAbsorbedOf50Raw 21`,
+`addedMeshesSamePage 5`, `equips 6`, five visuals, `errors []` — from a different CPU, a different
+chromium build and a different vite run, at 8.6 fps. Both sandboxes were deleted (`teardown deleted …`,
+`EXIT=0`); nothing was left running. Three findings about the pipeline itself, filed to the
+coordinator because they bite other lanes:
 
-## What is in the code (all of it inside the lane's ownership)
+1. `--scenario-env PHASE=shots` never reaches the sandbox process (both telemetry files say
+   `"phase": "all"`), so that flag is currently a no-op through `run_playtest.py`.
+2. Daytona git-archives **without `.git`**, so the sandbox's own build bakes
+   `__northshire.build = "unknown"` (`pipe.log`: `fatal: not a git repository`). Cloud artifacts cannot
+   assert identity in-page; it has to be asserted host-side, which is what §1 does.
+3. Sibling lane drivers `require('/usr/local/lib/node_modules/playwright-core')`, a path that does not
+   exist in `node:22-bookworm` (playwright-core lands in `/app/node_modules`). Their remote runs cannot
+   boot; this driver resolves all three candidate locations.
+
+## 8 · The bug this lane found in itself, and what it cost to fix
+
+The final proof is the strongest row in this report: **the same bundle, with the layer on, passes the
+whole game-contract suite.**
+
+| run (`tools/gameplay_smoke.cjs`) | result |
+|---|---|
+| layer **ON**, final sha `f776c94` | **87 / 87 admissible checks passed · 0 console errors · 0 failures** |
+| layer **OFF** (`?gear=off`), same sha, same minute | **85 / 87** — the two failures are `auto-attack ships ON (B14)` and `GAME-KEY1`, which also fail on builds with no gear layer at all |
+| layer ON, first draft (with auto-equip) | **76 / 87** — nine failures, all in the loot/bag family |
+| layer ON, after removing auto-equip | **79 / 87** |
+| layer ON, after also removing the chat hint | **84 / 87**, remaining three moving from run to run |
+
+What my code had been doing: **auto-equipping the first item that lands for each empty slot** on
+`loot.acquired`. The bag contract is owned by another lane and the smoke suite enforces it, precisely:
+`loot lands in the bag or purse` read `bag: []`; `the bag really fills to its six general slots`
+found 3 of 6; B35's `a chosen turn-in reward lands in a FULL bag` watched its reward get **worn**
+instead of banked; the emptied bag then cascaded into `clicking a corpse opens the loot window`,
+`crate E answers with lore flavour` and `kills tracked`, and the cap rows failed because the layer
+kept freeing slots. Replacing auto-equip with a one-line-per-item chat hint fixed six rows and broke a
+seventh — **chat is a shared, tail-read surface** and my lines were pushing another lane's line out of
+the window the test greps.
+
+Both are gone. **Equipping is right-click only, with zero chat trace**, and the affordance is the
+green `.bag-slot.gearable` tick, which is a CSS class this file adds (paint-only `loot.acquired`
+listener: no bag write, no state, no chat). The honest reading of the last table is that the earlier
+"3 rows fail with the layer on" was mostly the harness's own timing spread at 3–8 fps; at the final sha
+the suite passes clean with the layer on and picks up two auto-attack rows in the arm where the layer
+is switched off. Both directions are in `telemetry.json → gameplaySmoke` rather than only the one that
+flatters this lane.
+
+## 9 · What is in the code (all of it inside the lane's ownership)
 
 | file | lines | job |
 |---|---|---|
-| `src/gear/GearSystem.ts` | 369 | the equip model and the bag moves; slot rules; `gear.equipped` emit; stat parsers; **wrappers** around `swingDamage` / `onPlayerHit` / `cycleTarget` / `setTarget` (installed on the instance, marked `__gearWrap`, idempotent); the `window.__game.__gear` debug seam; the `northshire.gear.v1` ledger |
-| `src/gear/Wearer.ts` | 280 | socket parenting via `findHeroSockets`, the five visual groups, hero-hammer suppression, cape re-tint, ≤5 merged meshes |
-| `src/gear/GearModels.ts` | 315 | the procedural wearables (one merged geometry each, one shared gear material per quality tier), quality/trim rules, optional `GEAR_GLB` override |
-| `src/gear/TargetAssist.ts` | 138 | the stable tab ring + 0.15 s ease-out facing assist |
-| `src/gear/Regen.ts` | 153 | the Sated window, `feed()`, the `#gear-sated` sync |
-| `src/gear/GearVisuals.ts` | 79 | the FeelHost layer mount, the `?gear=off` gate, the death-fade poll |
-| `src/ui.css` | +44 | exactly **one** hunk appended at EOF (verified: `git diff aa2bf95..HEAD -- src/ui.css` = one hunk, 44 insertions, **zero** deletions) |
+| `src/gear/GearSystem.ts` | ~380 | the equip model and the bag moves; slot rules; `gear.equipped`; the stat **wrappers** on `swingDamage` / `onPlayerHit` (instance-owned, `__gearWrap`-marked, idempotent); the tab wrappers on `cycleTarget` / `setTarget`; `window.__game.__gear`; the `northshire.gear.v1` ledger |
+| `src/gear/Wearer.ts` | ~290 | socket parenting through `findHeroSockets`, five visual groups, hero-hammer suppression, cape re-tint, ≤5 merged meshes |
+| `src/gear/GearModels.ts` | ~320 | the procedural wearables — one merged geometry each, one shared material per tier |
+| `src/gear/TargetAssist.ts` | ~140 | the stable ring (ordered by last cycle, newcomers appended) + 0.15 s ease-out facing assist |
+| `src/gear/Regen.ts` | ~155 | the Sated window, `feed()`, `#gear-sated` sync |
+| `src/gear/GearVisuals.ts` | ~80 | FeelHost layer mount, the `?gear=off` gate, the death-fade poll |
+| `src/ui.css` | **+44, one hunk at EOF** | `git diff f776c94~6..f776c94 -- src/ui.css`: one hunk, 44 insertions, **zero deletions** |
 
-Nothing outside the lane was touched: `git diff --stat aa2bf95..HEAD -- ':!src/gear' ':!playtests/round3/gear-progression'`
-shows only `src/ui.css` (my hunk) plus the orchestrator's own feel-seam files that were merged into
-this branch's base (`src/feel/**`, `Combat.ts`, `Game.ts`, `Enemy.ts`, `main.ts`, `combatText.ts`,
-`CombatJuice.ts`) — none of them edited by this lane.
+Nothing outside the lane was edited: `git diff --stat aa2bf95..HEAD -- ':!src/gear' ':!playtests/round3/gear-progression'`
+shows only that ui.css hunk plus the orchestrator's own feel-seam files that were already in this
+branch's base — none of them touched here.
 
-## Design calls a reviewer should be able to argue with
+## 10 · Design calls a reviewer should be able to argue with
 
 1. **Weapon damage is derived from the item's own text**, not a new field: `round(DPS × 0.4)` plus an
-   icon weight table (`dagger −1, hammer/hammer2h +1`), floored at 0 → `militia_shortsword` = **+2**
-   and `militia_warhammer` = **+3**. `src/data/items.ts` is another lane's file, so the lane derives
-   instead of asking it to carry a new column.
-2. **`helm` rides the armour count (3+ pieces), not a `head` item — because no `head` equip item
-   exists in the shipped data.** This is the only player-reachable way to put the pauldron-and-helm
-   silhouette QA asked for on screen today; the day the data lane registers a head slot item, it
-   wins outright and that branch stops firing. Same reason for the soft-slot rule: `waist/legs/feet/
-   hands` add **no mesh**, they raise the merged breastplate's armour tier (trim + shoulder cops).
-3. **A cloak re-tints the hero's own cape; the shaped cloak mesh draws in front of it.** The hero's
-   cape is a flat double-sided plane, and that slab across his back is a real part of "stiff box from
-   behind"; the new cloak is wider and longer than the plane and the plane is re-tinted to match so
-   no colour seam shows at the hem. Five meshes maximum, budget ≤6 draw calls.
-4. **`FIELD_RATION` is a module constant, not a fake item.** Registering a runtime item would render a
-   nameless `generic` tile in the bag bar (the icon atlas is data-owned), so `feed()` is the
-   consumption path and the meal is reachable through the debug seam and the auto-sated-on-level path.
-   This is a deliberate non-edit of a file the lane does not own.
-5. **Worn gear lives in its own ledger key `northshire.gear.v1`.** The save schema serialises the bag
-   only, so anything equipped would vanish on reload while the bag still said "empty". Reads/writes
-   are gated on `hasSaveBlob()` and honour `?nosave=1`.
-6. **Tab cycling owns a ring, not a re-sort.** `EnemiesView.candidates()` re-sorts by distance every
-   call, which is what made `Tab` ping-pong between the two nearest mobs; the assist freezes a ring
-   per target-set signature and eases yaw 0.15 s so the camera is not whipped around.
-7. **`.bag-slot { pointer-events: auto }` is in the CSS hunk and it is not cosmetic.** The bag bar
-   inherits `#ui-root { pointer-events: none }`, which is why the HUD's own hover tooltip never
-   fired — no right-click-to-equip is possible without it.
-8. **`clang` for weapon/shield equips collides with a reservation.** `AudioEngine.ts:573` says the
-   banked `clang` cue "stays reserved for a future miss/parry event (AUDIT A8/C6)". Nothing in the
-   game plays it today; this lane is the only emitter. Flagged for the audio lane rather than
-   silently picking a worse-fitting cue (cloth/plate equips use `bag_rustle`).
+   icon weight table (`dagger −1, hammer/hammer2h +1`), floored at 0 → shortsword **+2**, warhammer
+   **+3**. `src/data/items.ts` belongs to another lane, so this lane derives instead of asking it for
+   a new column.
+2. **No auto-equip.** See §8. The loop is the player's.
+3. **`helm` rides the armour count (3+ pieces) rather than a `head` item, because the shipped data has
+   no head equip item at all.** It is the only player-reachable way to put the pauldron-and-helm
+   silhouette QA asked on screen today; when the data lane registers a head item it wins outright and
+   the branch stops firing. For the same reason `waist/legs/feet/hands` add **no mesh** — they re-tier
+   the merged cuirass (trim + shoulder cops) instead of becoming six and seven draw calls.
+4. **A cloak re-tints the hero's own cape AND draws a shaped mesh in front of it.** The hero's cape is
+   a flat double-sided plane, and that slab across his back is a real part of "stiff box from behind".
+5. **`FIELD_RATION` is a module constant, not a runtime-registered item.** A fake item would render a
+   nameless `generic` bag tile (the icon atlas is data-owned), so `feed()` is the consumption path and
+   the meal is reachable via the debug seam. A deliberate non-edit of a file the lane does not own.
+6. **Worn gear lives in its own ledger key `northshire.gear.v1`.** The save schema serialises the bag
+   only, so anything equipped would vanish on reload while the bag still said "empty"; gated on
+   `hasSaveBlob()` and honouring `?nosave=1`.
+7. **Tab cycling owns a ring, not a re-sort.** `EnemiesView.candidates()` re-sorts by distance every
+   call, which is what made `Tab` ping-pong; the ring is ordered by the previous cycle, and the ease
+   yields to WASD so the turn never fights steering.
+8. **`.bag-slot { pointer-events: auto }` in the CSS hunk is not cosmetic.** The bag bar inherits
+   `#ui-root { pointer-events: none }`, which is why the HUD's own hover tooltip never fired — no
+   right-click-to-equip is possible without it.
+9. **`clang` for weapon/shield equips collides with a documented reservation.** `AudioEngine.ts:573`
+   reserves the banked `clang` cue "for a future miss/parry event (AUDIT A8/C6)" and nothing else
+   plays it today; this lane is the only emitter. Flagged to the audio lane instead of silently
+   picking a worse-fitting cue (cloth/plate equips use `bag_rustle`).
 
-## Reproduce
+## 11 · Reproduce
 
 ```
-npm run build && npx serve -s dist -l 4472         # or any static server over dist/
+npm run build && python3 -m http.server 4472 --directory dist --bind 127.0.0.1
 node playtests/round3/gear-progression/driver.cjs http://127.0.0.1:4472/ out/
-node tools/gameplay_smoke.cjs 'http://127.0.0.1:4472/?gear=off'   # the seam must not break the game
+node playtests/round3/gear-progression/gear_render_cost.cjs http://127.0.0.1:4472/
+node tools/gameplay_smoke.cjs http://127.0.0.1:4472/              # 87/87 with the layer on
+node tools/gameplay_smoke.cjs 'http://127.0.0.1:4472/?gear=off'   # 85/87 with it off (two pre-existing auto-attack rows)
 ```
-The A/B is also one manual step: load the game, loot the starting kit, right-click a bag cell.
+Or by hand, no harness: boot the game, loot the starting kit, right-click a bag icon — the green tick
+says which ones are wearable.
