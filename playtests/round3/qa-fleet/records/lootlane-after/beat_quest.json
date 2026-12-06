@@ -1,0 +1,292 @@
+{
+  "beat": "quest",
+  "build": "322ca15",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "out": {
+    "feature": "§3 Classic L1 quest-flow pacing",
+    "prep": {
+      "willem": {
+        "found": true,
+        "id": "willem",
+        "name": "Deputy Willem",
+        "x": 2.5,
+        "z": 25,
+        "dist": 30.6
+      },
+      "mcbride": {
+        "found": true,
+        "id": "mcbride",
+        "name": "Marshal McBride",
+        "x": 3,
+        "z": -12,
+        "dist": 65.7
+      },
+      "quests_before": [
+        {
+          "internal": "a_threat_within",
+          "title": "A Threat Within",
+          "status": "available",
+          "objectives": [
+            "Speak with Marshal McBride"
+          ]
+        }
+      ]
+    },
+    "audio_capture": {
+      "tap": {
+        "taps": 1,
+        "stream": true,
+        "tracks": 1,
+        "ctx_states": [
+          "running"
+        ],
+        "sample_rates": [
+          44100
+        ],
+        "mirrored_node_classes": [
+          "DynamicsCompressorNode"
+        ],
+        "meters_only": 0,
+        "err": null,
+        "media_recorder": true
+      },
+      "recorder_start": {
+        "ok": true,
+        "mime": "audio/webm;codecs=opus"
+      },
+      "sync_offset_ms": -1115,
+      "recorder_stop": {
+        "ok": true,
+        "bytes": 286150,
+        "mime": "audio/webm;codecs=opus",
+        "record_s": 24.91,
+        "file": "audio/quest.webm"
+      }
+    },
+    "pad_s": 0,
+    "audio_level_at_end": {
+      "rms": 0.03611,
+      "peak": 0.11557
+    },
+    "audio_build": {
+      "present": true,
+      "debug_state": {
+        "enabled": true,
+        "muted": false,
+        "ctx": "running",
+        "bars": 20,
+        "music": 0.276,
+        "beds": true,
+        "headless": false,
+        "reverb": true,
+        "ring": true,
+        "pending": 0,
+        "gains": {
+          "master": 0.9,
+          "music": 0.276,
+          "amb": 0.3,
+          "sfx": 0.9
+        },
+        "lastCue": "window_open",
+        "cues": {
+          "boot": 1,
+          "error": 6,
+          "hit_flesh": 10,
+          "swing": 6,
+          "kobold_squeak": 3,
+          "hit_taken": 4,
+          "charge": 1,
+          "mob_death": 1,
+          "window_open": 2,
+          "page_turn": 1,
+          "quest_accept": 1,
+          "window_close": 1,
+          "objective_ting": 1
+        }
+      }
+    },
+    "notes": {
+      "steps": [
+        {
+          "step": "open_willem_dialogue",
+          "how": "trusted page.mouse.click on the NPC",
+          "ok": true
+        },
+        {
+          "step": "open_mcbride_dialogue",
+          "how": "trusted click on the NPC"
+        }
+      ],
+      "start_level": 1,
+      "willem_dialogue": {
+        "present": true,
+        "hidden": false,
+        "rows": [
+          {
+            "text": "! A Threat Within",
+            "kind": "dq clickable offer"
+          }
+        ],
+        "buttons": [
+          "✕",
+          "!A Threat Within",
+          "Farewell"
+        ],
+        "title": "A Threat Within"
+      },
+      "after_accept": [
+        {
+          "internal": "a_threat_within",
+          "title": "A Threat Within",
+          "status": "active",
+          "objectives": [
+            "Speak with Marshal McBride"
+          ]
+        }
+      ],
+      "q1_active": true,
+      "accepted_via": "dialogue .stone-btn.accept",
+      "mcbride_dialogue_first": {
+        "present": true,
+        "hidden": false,
+        "rows": [
+          {
+            "text": "? A Threat Within Ready for turn-in",
+            "kind": "dq clickable turnin"
+          }
+        ],
+        "buttons": [
+          "✕",
+          "?A Threat WithinReady for turn-in",
+          "Farewell"
+        ],
+        "title": "A Threat Within"
+      },
+      "after_turnin": [
+        {
+          "internal": "a_threat_within",
+          "title": "A Threat Within",
+          "status": "completable",
+          "objectives": [
+            "Speak with Marshal McBride (done)"
+          ]
+        }
+      ],
+      "q1_done": false,
+      "turned_in_via": "no complete button offered (objective not flagged?)",
+      "mcbride_offers_after": {
+        "present": true,
+        "hidden": false,
+        "rows": [
+          {
+            "text": "? A Threat Within Ready for turn-in",
+            "kind": "dq clickable turnin"
+          }
+        ],
+        "buttons": [
+          "✕",
+          "?A Threat WithinReady for turn-in",
+          "Farewell"
+        ],
+        "title": "A Threat Within"
+      },
+      "kobold_offer_present": false,
+      "offer_rows": "? A Threat Within Ready for turn-in",
+      "level_after": 1,
+      "xp_after": {
+        "xp": 35,
+        "xp_next": 400
+      }
+    },
+    "marks": {
+      "start": 7.99,
+      "end": 24.9,
+      "still": 22.9
+    },
+    "raf_stalls": [],
+    "audio_level_final": {
+      "rms": 0.03002,
+      "peak": 0.08269
+    },
+    "capture": {
+      "frames": 50,
+      "fps_capture": 2.1,
+      "fps_capture_raw": 2.05,
+      "fps_basis": "cdp_frame_timestamps",
+      "capture_s": 23.9
+    },
+    "window": {
+      "start": 7.99,
+      "end": 24.9,
+      "note": null
+    },
+    "encode": {
+      "ok": true,
+      "video_path": "/app/artifacts/quest.mp4",
+      "video_bytes": 870356,
+      "crf": 28,
+      "fps": 2.1,
+      "ss": 7.99,
+      "frames_captured": 50,
+      "target_duration_s": 16.91,
+      "audio_track": "quest.webm",
+      "audio_offset_applied_s": -1.115,
+      "audio": "muxed aac from quest.webm",
+      "attempts": [
+        {
+          "crf": 28,
+          "bytes": 870356
+        }
+      ],
+      "cmd": "ffmpeg -hide_banner -loglevel error -y -framerate 2.1 -i frames/frame_%04d.jpg -itsoffset -1.115 -i \"/app/artifacts/audio/quest.webm\" -ss 7.99 -t 16.91 -map 0:v -map 1:a -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest -movflags +faststart \"/app/artifacts/quest.mp4\""
+    },
+    "verify": {
+      "duration_s": 15.72,
+      "size_bytes": 870356,
+      "codec": "h264",
+      "pix_fmt": "yuv420p",
+      "width": 1280,
+      "height": 720,
+      "streams": 2,
+      "audio_streams": 1,
+      "faststart": true
+    },
+    "ok": true,
+    "audio_stream": {
+      "codec_name": "aac",
+      "sample_rate": "48000",
+      "channels": 2,
+      "channel_layout": "stereo",
+      "bit_rate_bps": 67307,
+      "duration_s": 15.72
+    },
+    "audio_level": {
+      "ok": true,
+      "mean_db": -26.2,
+      "max_db": -11.8,
+      "silent_carrier": false
+    },
+    "audio": "present (aac 48000 Hz 2ch, mean -26.2 dB / max -11.8 dB, muxed from quest.webm)",
+    "sheet": {
+      "ok": true,
+      "contact_sheet_path": "/app/artifacts/quest_sheet.jpg",
+      "contact_sheet_bytes": 417247,
+      "quality_step": null,
+      "tool": "montage",
+      "tiles": 16,
+      "font": "DejaVu-Sans",
+      "titled": true
+    },
+    "still": {
+      "ok": true,
+      "still_path": "/app/artifacts/quest_still.jpg",
+      "still_bytes": 146622,
+      "still_at_s": 14.91,
+      "width": 1280,
+      "height": 720,
+      "over_1_5mb": false
+    },
+    "frames_retained": false,
+    "beat_wall_s": 41.2
+  }
+}

@@ -1,0 +1,732 @@
+{
+  "scenario": "rec_capture",
+  "url": "http://127.0.0.1:4173/?nosave=1",
+  "url_used": "http://127.0.0.1:4173/?nosave=1&tier=low&audio=1",
+  "tier_policy": {
+    "locked_tier_low_for": "interior",
+    "unlocked_for": null,
+    "why": "a locked tier keeps a before/after pair from differing because one build’s governor stepped down mid-take; §6 needs the governor free because its own downgrade is the trigger"
+  },
+  "served_bundle": "./assets/index-CM_WzlW-.js",
+  "page_build": "29a638a",
+  "driver_rev": "3f9dca1",
+  "protocol": {
+    "version": "qa-fleet/1",
+    "browser_args": [
+      "--no-sandbox",
+      "--disable-dev-shm-usage",
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader",
+      "--enable-webgl",
+      "--ignore-gpu-blocklist"
+    ],
+    "capture_extra_args": [
+      "--mute-audio",
+      "--autoplay-policy=no-user-gesture-required"
+    ],
+    "raf_unthrottle_flags": false,
+    "served_assert_required": true,
+    "boot_class": "warm",
+    "source": "mirrors qa_lib.protocol_stamp(); the sandbox cannot import the host module, so the row carries its own copy"
+  },
+  "boot": {
+    "phase": "play",
+    "gate": ".boot-go #1",
+    "ready": true,
+    "build": "29a638a"
+  },
+  "webgl_renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "ffmpeg": true,
+  "missing_bins": [],
+  "crf": 28,
+  "max_mb": 14,
+  "every_nth_frame": 1,
+  "jpeg_q": 72,
+  "beats_requested": [
+    "interior"
+  ],
+  "viewport": "1280x720",
+  "beats": {
+    "interior": {
+      "feature": "§5 Abbey interior walk-through",
+      "prep": {
+        "walk_probe": [
+          {
+            "x": 0,
+            "z": 12,
+            "walkable": true,
+            "h": 1.57
+          },
+          {
+            "x": 0,
+            "z": 8,
+            "walkable": true,
+            "h": 1.57
+          },
+          {
+            "x": 0,
+            "z": 4,
+            "walkable": true,
+            "h": 1.57
+          },
+          {
+            "x": 0,
+            "z": 0,
+            "walkable": true,
+            "h": 1.57
+          },
+          {
+            "x": 0,
+            "z": -4,
+            "walkable": true,
+            "h": 1.57
+          },
+          {
+            "x": 0,
+            "z": -8,
+            "walkable": true,
+            "h": 1.57
+          },
+          {
+            "x": 0,
+            "z": -11,
+            "walkable": true,
+            "h": 1.57
+          }
+        ],
+        "start": {
+          "x": 0,
+          "z": -11,
+          "walkable": true,
+          "h": 1.57
+        },
+        "interior_before": {
+          "named": {},
+          "lights": 7,
+          "sconce_lights": 4,
+          "total_meshes": 593,
+          "abbey_meshes": 17,
+          "height_at_nave_centre": 1.57
+        }
+      },
+      "audio_capture": {
+        "tap": {
+          "taps": 1,
+          "stream": true,
+          "tracks": 1,
+          "ctx_states": [
+            "running"
+          ],
+          "sample_rates": [
+            44100
+          ],
+          "mirrored_node_classes": [
+            "DynamicsCompressorNode"
+          ],
+          "meters_only": 0,
+          "err": null,
+          "media_recorder": true
+        },
+        "recorder_start": {
+          "ok": true,
+          "mime": "audio/webm;codecs=opus"
+        },
+        "sync_offset_ms": -697,
+        "recorder_stop": {
+          "ok": true,
+          "bytes": 227382,
+          "mime": "audio/webm;codecs=opus",
+          "record_s": 16.1,
+          "file": "audio/interior.webm"
+        }
+      },
+      "pad_s": 0,
+      "audio_level_at_end": {
+        "rms": 0.04237,
+        "peak": 0.12529
+      },
+      "audio_build": {
+        "present": true,
+        "debug_state": {
+          "enabled": true,
+          "muted": false,
+          "ctx": "running",
+          "bars": 6,
+          "music": 0.275,
+          "beds": true,
+          "headless": false,
+          "reverb": true,
+          "ring": true,
+          "pending": 0,
+          "gains": {
+            "master": 0.9,
+            "music": 0.275,
+            "amb": 0.3,
+            "sfx": 0.9
+          },
+          "lastCue": "boot",
+          "cues": {
+            "boot": 1
+          }
+        }
+      },
+      "notes": {
+        "pans": [
+          {
+            "label": "west-pews",
+            "off": 10.91,
+            "aim": [
+              -7,
+              -11.61
+            ]
+          },
+          {
+            "label": "altar-and-east",
+            "off": 12.41,
+            "aim": [
+              11.5,
+              -3
+            ]
+          },
+          {
+            "label": "piers-and-sconces",
+            "off": 13.92,
+            "aim": [
+              3,
+              -15.61
+            ]
+          },
+          {
+            "label": "rest-on-altar",
+            "off": 15.49,
+            "aim": [
+              0,
+              -21.61
+            ]
+          }
+        ],
+        "nave_metres_walked": 0.61,
+        "trace_points": 17,
+        "trace": [
+          {
+            "t": 12.64929999923706,
+            "x": 0,
+            "y": 1.57,
+            "z": -11,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.4,
+              "z": -5.8
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 13.37629999923706,
+            "x": 0,
+            "y": 1.57,
+            "z": -11.52,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.4,
+              "z": -6.2
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 14.14010000038147,
+            "x": 0,
+            "y": 1.57,
+            "z": -11.52,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.4,
+              "z": -6.4
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 14.84410000038147,
+            "x": 0,
+            "y": 1.57,
+            "z": -11.52,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.4,
+              "z": -6.4
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 15.537199998855591,
+            "x": 0,
+            "y": 1.57,
+            "z": -11.52,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.4,
+              "z": -6.4
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 16.240399999618532,
+            "x": 0,
+            "y": 1.57,
+            "z": -11.52,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.4,
+              "z": -6.4
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 16.9405,
+            "x": 0,
+            "y": 1.57,
+            "z": -11.52,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.4,
+              "z": -6.4
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 17.64979999923706,
+            "x": 0,
+            "y": 1.57,
+            "z": -11.52,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.4,
+              "z": -6.4
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 18.3465,
+            "x": 0,
+            "y": 1.57,
+            "z": -11.61,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.4,
+              "z": -6.4
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 19.139,
+            "x": 0,
+            "y": 1.57,
+            "z": -11.61,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.4,
+              "z": -6.5
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 19.73989999961853,
+            "x": 0,
+            "y": 1.57,
+            "z": -11.61,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.4,
+              "z": -6.5
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 20.43910000038147,
+            "x": 0,
+            "y": 1.57,
+            "z": -11.61,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.4,
+              "z": -6.5
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 21.139,
+            "x": 0,
+            "y": 1.57,
+            "z": -11.61,
+            "anim": "walk",
+            "moving": true,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 0,
+              "y": 4.4,
+              "z": -6.5
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 23.55339999961853,
+            "x": 0,
+            "y": 1.57,
+            "z": -11.61,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": 4.5,
+              "y": 4.4,
+              "z": -11
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 25.05039999961853,
+            "x": 0,
+            "y": 1.57,
+            "z": -11.61,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -2.7,
+              "y": 4.1,
+              "z": -13.9
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 26.56779999923706,
+            "x": 0,
+            "y": 1.57,
+            "z": -11.61,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -3,
+              "y": 4.4,
+              "z": -8
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          },
+          {
+            "t": 28.13919999885559,
+            "x": 0,
+            "y": 1.57,
+            "z": -11.61,
+            "anim": "idle",
+            "moving": false,
+            "level": 1,
+            "xp": 0,
+            "cam": {
+              "x": -0.2,
+              "y": 4.4,
+              "z": -6.6
+            },
+            "fighting": false,
+            "dmg": 0,
+            "fps": 60
+          }
+        ],
+        "player_y_samples": [
+          1.57,
+          1.57,
+          1.57,
+          1.57,
+          1.57,
+          1.57,
+          1.57,
+          1.57,
+          1.57,
+          1.57,
+          1.57,
+          1.57,
+          1.57,
+          1.57,
+          1.57,
+          1.57,
+          1.57
+        ],
+        "interior_census": {
+          "named": {},
+          "lights": 7,
+          "sconce_lights": 4,
+          "total_meshes": 593,
+          "abbey_meshes": 17,
+          "height_at_nave_centre": 1.57
+        },
+        "palette": {
+          "meshes": {
+            "terrain": {
+              "count": 1,
+              "colors": [
+                "#ffffff"
+              ],
+              "emissive": "#000000",
+              "opacity": 1
+            },
+            "riverWater": {
+              "count": 1,
+              "colors": [
+                "#cfe4ee"
+              ],
+              "emissive": "#000000",
+              "opacity": 0.9
+            },
+            "river": {
+              "count": 24,
+              "colors": [
+                "#cfe4ee",
+                "#f2fbff",
+                "#ffffff",
+                "#d8c8a8",
+                "#e8f2e6"
+              ],
+              "emissive": "#000000",
+              "opacity": 1
+            },
+            "waterfall": {
+              "count": 17,
+              "colors": [
+                "#b4a591",
+                "#a89b88",
+                "#bfb09a",
+                "#b7a994",
+                "#ac9e8b",
+                "#b0a28e",
+                "#b9ab95",
+                "#b2a48f",
+                "#a29683"
+              ],
+              "emissive": "#2e3133",
+              "opacity": 1
+            },
+            "grass": {
+              "count": 1,
+              "colors": [
+                "#4f6b34"
+              ],
+              "emissive": "#000000",
+              "opacity": 1
+            }
+          },
+          "lights": {
+            "directional": {
+              "color": "#ffe2b2",
+              "intensity": 1.42,
+              "count": 1,
+              "pos": [
+                -95,
+                62,
+                -84
+              ]
+            },
+            "hemisphere": {
+              "color": "#c9c9cf",
+              "intensity": 0.82,
+              "count": 1
+            },
+            "ambient": {
+              "color": "#e9e0d2",
+              "intensity": 0.6,
+              "count": 1
+            },
+            "point": {
+              "color": "#ffd100",
+              "intensity": 0,
+              "count": 4
+            }
+          },
+          "fog": {
+            "color": "#d8cdb6",
+            "density": 0.005
+          },
+          "sky": "#ffffff"
+        }
+      },
+      "marks": {
+        "start": 0,
+        "end": 16.09,
+        "still": 12.19
+      },
+      "raf_stalls": [],
+      "audio_level_final": {
+        "rms": 0.03874,
+        "peak": 0.10449
+      },
+      "capture": {
+        "frames": 44,
+        "fps_capture": 2.8,
+        "fps_capture_raw": 2.79,
+        "fps_basis": "cdp_frame_timestamps",
+        "capture_s": 15.4
+      },
+      "window": {
+        "start": 0,
+        "end": 16.09,
+        "note": null
+      },
+      "encode": {
+        "ok": true,
+        "video_path": "/app/artifacts/interior.mp4",
+        "video_bytes": 981837,
+        "crf": 28,
+        "fps": 2.8,
+        "ss": 0,
+        "target_duration_s": 16.09,
+        "audio_track": "interior.webm",
+        "audio_offset_applied_s": -0.697,
+        "audio": "muxed aac from interior.webm",
+        "attempts": [
+          {
+            "crf": 28,
+            "bytes": 981837
+          }
+        ],
+        "cmd": "ffmpeg -hide_banner -loglevel error -y -framerate 2.8 -i frames/frame_%04d.jpg -itsoffset -0.697 -i \"/app/artifacts/audio/interior.webm\" -ss 0.00 -t 16.09 -map 0:v -map 1:a -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest -movflags +faststart \"/app/artifacts/interior.mp4\""
+      },
+      "verify": {
+        "duration_s": 15.71,
+        "size_bytes": 981837,
+        "codec": "h264",
+        "pix_fmt": "yuv420p",
+        "width": 1280,
+        "height": 720,
+        "streams": 2,
+        "audio_streams": 1,
+        "faststart": true
+      },
+      "ok": true,
+      "audio_stream": {
+        "codec_name": "aac",
+        "sample_rate": "48000",
+        "channels": 2,
+        "channel_layout": "stereo",
+        "bit_rate_bps": 84478,
+        "duration_s": 15.36
+      },
+      "audio_level": {
+        "ok": true,
+        "mean_db": -27.7,
+        "max_db": -14,
+        "silent_carrier": false
+      },
+      "audio": "present (aac 48000 Hz 2ch, mean -27.7 dB / max -14 dB, muxed from interior.webm)",
+      "sheet": {
+        "ok": true,
+        "contact_sheet_path": "/app/artifacts/interior_sheet.jpg",
+        "contact_sheet_bytes": 417782,
+        "quality_step": null,
+        "tool": "montage",
+        "tiles": 16,
+        "font": "DejaVu-Sans",
+        "titled": true
+      },
+      "still": {
+        "ok": true,
+        "still_path": "/app/artifacts/interior_still.jpg",
+        "still_bytes": 147345,
+        "still_at_s": 12.19,
+        "width": 1280,
+        "height": 720,
+        "over_1_5mb": false
+      },
+      "frames_retained": false,
+      "beat_wall_s": 28.8
+    }
+  },
+  "ok": true,
+  "beats_ok": 1,
+  "beats_tried": 1,
+  "console_errors": [],
+  "console_error_count": 0,
+  "total_s": 38.4
+}

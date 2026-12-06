@@ -1,0 +1,42 @@
+[
+  {
+    "name": "qa3-rec-before-cam",
+    "src": "/tmp/opencode/recbuild/before",
+    "sha": "f181f65",
+    "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+    "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/before-cam",
+    "budget": "40m",
+    "scenario_timeout": 1500,
+    "env": { "REC_BEATS": "sign,parapet,notice", "REC_LABEL": "before (f181f65, pre fix-camera-collision-ui)" }
+  },
+  {
+    "name": "qa3-rec-main-cam",
+    "src": "/tmp/opencode/recbuild/main",
+    "sha": "f658ba7",
+    "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+    "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/main-cam",
+    "budget": "45m",
+    "scenario_timeout": 1700,
+    "env": { "REC_BEATS": "sign,parapet,mine,loot3,notice", "REC_LABEL": "after for §2 sign + §2 parapet + §6 notice (merged fix-camera-collision-ui); before for §2 mine + §1 loot" }
+  },
+  {
+    "name": "qa3-rec-mine-after",
+    "src": "/tmp/opencode/recbuild/mine",
+    "sha": "746313f",
+    "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+    "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/mine-after",
+    "budget": "30m",
+    "scenario_timeout": 1200,
+    "env": { "REC_BEATS": "mine", "REC_LABEL": "after (mine-walk-r3 746313f)" }
+  },
+  {
+    "name": "qa3-rec-atmo-after",
+    "src": "/tmp/opencode/recbuild/atmo",
+    "sha": "fc1326a",
+    "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+    "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/atmo-after",
+    "budget": "30m",
+    "scenario_timeout": 1200,
+    "env": { "REC_BEATS": "water", "REC_LABEL": "after (world-atmosphere-water fc1326a)" }
+  }
+]
