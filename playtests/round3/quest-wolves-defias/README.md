@@ -20,18 +20,28 @@ no new quest, no edit to any shared table). Everything here is the proof.
 ## Reproduce
 
 ```bash
-npx tsc --noEmit                     # 0
-node playtests/round3/quest-wolves-defias/placement_math.cjs   # … OK, exit 0
+npx tsc --noEmit                     # → nothing, exit 0
+npm run build                        # → ✓ built, exit 0
+node playtests/round3/quest-wolves-defias/placement_math.cjs   # → … OK, exit 0
 set -a && . /root/.daytona_env && set +a
-python3 tools/daytona/run_playtest.py --name wow-l3d-wolves-wol \
-  --src "$PWD" --scenario script \
-  --script playtests/round3/quest-wolves-defias/drive_wolves.cjs \
-  --artifacts 'artifacts/**' --out /tmp/opencode/l3d-wolves/wol
-python3 tools/daytona/run_playtest.py --name wow-l3d-wolves-def \
-  --src "$PWD" --scenario script \
-  --script playtests/round3/quest-wolves-defias/drive_defias.cjs \
-  --artifacts 'artifacts/**' --out /tmp/opencode/l3d-wolves/def
+for S in wolves bandanas bounty; do
+  python3 tools/daytona/run_playtest.py --name wow-l3d-wolves-$S --src "$PWD" \
+    --scenario script --script playtests/round3/quest-wolves-defias/drive_$S.cjs \
+    --artifacts 'artifacts/**' --out /tmp/opencode/l3d-wolves/$S
+done
 ```
+
+The three runs and what each one is accountable for:
+
+| Run (`--script`) | Sandbox | Outcome |
+| --- | --- | --- |
+| `drive_wolves.cjs` (`CHAIN=wolves`) | `wow-l3d-wolves-w3` | `ok true`, wolf line end to end, `wolves/` |
+| `drive_bandanas.cjs` (`CHAIN=defias PHASE=brotherhood VIDEO=1`) | `wow-l3d-wolves-b8` | `ok true`, 2 real thug kills + real bandana loot + the video, `bandanas/` |
+| `drive_bounty.cjs` (`CHAIN=defias PHASE=bounty`) | `wow-l3d-wolves-g6` | `ok true`, camp killed in three pulls, head looted off Garrick's corpse, `bounty/` |
+
+`drive_defias.cjs` (`PHASE=full`) walks both Defias quests in one pass and is for a **local**
+`node drive.cjs` run: 240 s of sandbox exec is not enough for the gate, the grind, the camp and
+two reward-choice turn-ins.
 
 Video is recorded **inside** the Daytona sandbox (its Chromium is real GPU-less WebGL2 at a
 playable frame rate; local SwiftShader cannot hold a frame rate worth recording) and downloaded
@@ -104,8 +114,42 @@ reads `Soft Fur-Line[Wolfskin Bracers]oes`.
 | the head | looted off Garrick's actual corpse through `E` + the loot tile: `head_loot[0].taken = ["1 Silver, 30 Copper", "Garrick's Head", "Red Burlap Bandana"]`, `head_by: real_loot_from_garrick_corpse`, **no `gm.addBag` anywhere in the run** |
 | turn-in | `defias_06_bounty_choice.jpg` — *Ready for turn-in*, `340 XP` + reputation, three reward rows (`Tapered Pants` clicked) → Complete → `bounty_garrick_padfoot: done`, head + dagger + 9 bandanas + 1 s 30 c in the bag, level 5 |
 
-`bandanas/` (`wow-l3d-wolves-b6`) carries the *count* half of that line: real thug kills, real
-bandana loots, the tracker at `Red Burlap Bandana: n/8`, and the video.
+`bandanas/` (`wow-l3d-wolves-b8`, `ok: true`) carries the *count* half of that line, and the
+video: A Threat Within walked for real → `offer: Brotherhood of Thieves` → Accept → tracker
+`Red Burlap Bandana: 0/8` → the driver walked to this lane's lane-picket at 99,47.2
+(`hunt_style: walked_to_singly_pullable@99,47.2`) → **two real thug kills** (`target_dead` 9.2 s
+and 8.6 s, Level 4, 129/166 hp afterwards) → the corpse looted through `E` + the loot tile for
+`["32 Copper", "Red Burlap Bandana"]` → tracker `Red Burlap Bandana: 1/8`
+(`defias_02_tracker_1of8.jpg`) → the last 7 bandanas via `gm.addBag` (= `LootSystem.grant`,
+recorded) → Militia-Dagger turn-in → `brotherhood_of_thieves: done`.
+`playtest.mp4` is 4.0 MB, `h264 1280×720 yuv420p`, 77.7 s at 6 fps (466 screencast frames),
+`playtest_filmstrip.jpg` is seven timestamped frames from it for checking without a player.
+
+### Why the linked pack is Garrick + ONE thug (and why the gang is still four bodies)
+
+The task asked for 2–3 thugs on `packId: 'garrick'`. Measured answer: that is a wipe, so the
+entourage was grown *sideways* instead. `Enemy.aggro()` answers a shared `packId` at any distance,
+so every linked body joins every fight at the shack.
+
+```
+probe/telemetry.json (run wow-l3d-wolves-probe1, Level 5, no assistance inside the fight)
+  Garrick + his one linked thug: 178 → 68 hp in 10.4 s of game clock = 10.6 dps incoming,
+  the player dealt ~16 dps, Garrick died. WINNABLE — and that is the shipped camp.
+placement_math.cjs (the same arithmetic off the shipped MOB_STATS)
+  Garrick+0:  5.71 dps in,  survive 53.9 s, need 11.2 s → WINNABLE
+  Garrick+1: 10.46 dps in,  survive 29.4 s, need 18.3 s → WINNABLE   ← what shipped
+  Garrick+2: 15.21 dps in,  survive 20.2 s, need 25.4 s → WIPE
+  Garrick+3: 19.96 dps in,  survive 15.4 s, need 32.5 s → WIPE
+```
+
+A Level-5 volunteer is 188 hp (`Combat.ts`: 100 + 22/level) plus two Bandages (30 + 6·level each)
+≈ 308 effective hp. At Garrick+2 the bounty's own quest becomes uncompletable at its own level,
+which is a dead chain, not difficulty. So the two extra bodies are `packId`-less **pickets** at
+99,47.2 and 125.2,71.4 — 18.6 m and 17.2 m from the door fight even at the edge of their roam
+circles — and the live camp died in three separate pulls (`door_pair` 11.5 s, `picket_lane` 8.8 s,
+`picket_east` 8 s) with each shot taken from ≥ 12 m from the bodies that must not join. Side
+effect: the bandana pool at boot goes 6 → 8, so *Brotherhood of Thieves* is satisfiable by the wave
+that exists at boot rather than boot wave + a respawn wait.
 
 ### Why the driver has a self-imposed deadline
 
@@ -133,9 +177,19 @@ clock is the slow one — that is what makes a 140 s plan take 200 s of wall.
    Willem outside the Abbey (`Bring 8 Red Burlap Bandanas to Deputy Willem outside the Northshire
    Abbey`, `Kill Garrick Padfoot and bring his head to Deputy Willem`), and 5261's objective is
    exactly `Speak with Eagan Peltskinner`.
-4. `src/data/spawns.ts:63` splits the canon wolf pairs unevenly (`wolfA` is timber+young, but
+4. `src/data/spawns.ts:38` parks **five** `defias_thug`s in one SpawnDef with `radius: 15` at the
+   vineyard, and their sight-aggro (9 m) overlaps that footprint, so the "single" pull a Level-3/4
+   bandana-hunter goes looking for is a 3-5 mob fight. Measured: the b5 probe lost a Level-4
+   volunteer in **9.1 s of game clock** to that clump on the *first* of eight required bandanas,
+   and the run then could not turn the quest in (a dead player gets no dialogue). Classic's
+   Northshire thugs are not a stacked wave, and a quest that asks for eight kills has to be
+   killable one at a time — hence this lane's spaced pickets, which the b8 run did kill singly
+   (9.2 s, 8.6 s, ~35 hp each). Splitting that row into 2 + 1 + 1 (or widening its radius) is the
+   spawns lane's call.
+5. `src/data/spawns.ts:63` splits the canon wolf pairs unevenly (`wolfA` is timber+young, but
    `wolfC`/`wolfD` are singletons of mixed kind). Every pair added by this lane is one timber +
-   one young, as the wiki describes it.
-5. `src/world/Vineyard.ts` builds the Battered Chest the wiki places beside Garrick's shack but
+   one young, as the wiki describes it; the orphans are `wolfC` (a lone timber wolf at -55.5,-45.8)
+   and `wolfD` (a lone young wolf at 49,-50, on the wrong side of the valley for a pair).
+6. `src/world/Vineyard.ts` builds the Battered Chest the wiki places beside Garrick's shack but
    nothing gives it an interact handler, so the "sometimes found at the side of his shack"
    loot beat is scenery (loot lane's to pick up).
