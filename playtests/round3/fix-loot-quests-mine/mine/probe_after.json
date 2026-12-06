@@ -1,0 +1,3601 @@
+{
+  "geom": {
+    "mineEntrance": [
+      8,
+      -95
+    ],
+    "mineInterior": [
+      8,
+      -125
+    ],
+    "portalZ": -96.2,
+    "tunLen": 25.35,
+    "mouthFloor": 2.535,
+    "endFloor": -3.965,
+    "descentTotal": 6.5,
+    "tunCeil": 3.3
+  },
+  "straightWalk": {
+    "maxYJump": 0.696,
+    "firstBadStep": null,
+    "firstBlockedAtS": null,
+    "endWalkable": true,
+    "endHeight": -3.965,
+    "endKind": 1,
+    "trace": [
+      {
+        "s": 0,
+        "z": -89,
+        "ground": -0.433,
+        "tunnelFloor": null,
+        "heightAt": -0.433,
+        "walkable": true,
+        "kind": 0,
+        "dy": null
+      },
+      {
+        "s": 0.25,
+        "z": -89.25,
+        "ground": -0.408,
+        "tunnelFloor": null,
+        "heightAt": -0.398,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.034
+      },
+      {
+        "s": 0.5,
+        "z": -89.5,
+        "ground": -0.376,
+        "tunnelFloor": null,
+        "heightAt": -0.364,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.034
+      },
+      {
+        "s": 0.75,
+        "z": -89.75,
+        "ground": -0.339,
+        "tunnelFloor": null,
+        "heightAt": -0.33,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.034
+      },
+      {
+        "s": 1,
+        "z": -90,
+        "ground": -0.295,
+        "tunnelFloor": null,
+        "heightAt": -0.295,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.034
+      },
+      {
+        "s": 1.25,
+        "z": -90.25,
+        "ground": -0.245,
+        "tunnelFloor": null,
+        "heightAt": -0.237,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.058
+      },
+      {
+        "s": 1.5,
+        "z": -90.5,
+        "ground": -0.19,
+        "tunnelFloor": null,
+        "heightAt": -0.178,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.058
+      },
+      {
+        "s": 1.75,
+        "z": -90.75,
+        "ground": -0.129,
+        "tunnelFloor": null,
+        "heightAt": -0.12,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.058
+      },
+      {
+        "s": 2,
+        "z": -91,
+        "ground": -0.062,
+        "tunnelFloor": null,
+        "heightAt": -0.062,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.058
+      },
+      {
+        "s": 2.25,
+        "z": -91.25,
+        "ground": 0.011,
+        "tunnelFloor": null,
+        "heightAt": 0.019,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.081
+      },
+      {
+        "s": 2.5,
+        "z": -91.5,
+        "ground": 0.089,
+        "tunnelFloor": null,
+        "heightAt": 0.1,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.081
+      },
+      {
+        "s": 2.75,
+        "z": -91.75,
+        "ground": 0.173,
+        "tunnelFloor": null,
+        "heightAt": 0.181,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.081
+      },
+      {
+        "s": 3,
+        "z": -92,
+        "ground": 0.262,
+        "tunnelFloor": null,
+        "heightAt": 0.262,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.081
+      },
+      {
+        "s": 3.25,
+        "z": -92.25,
+        "ground": 0.356,
+        "tunnelFloor": null,
+        "heightAt": 0.364,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.102
+      },
+      {
+        "s": 3.5,
+        "z": -92.5,
+        "ground": 0.456,
+        "tunnelFloor": null,
+        "heightAt": 0.466,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.102
+      },
+      {
+        "s": 3.75,
+        "z": -92.75,
+        "ground": 0.561,
+        "tunnelFloor": null,
+        "heightAt": 0.569,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.102
+      },
+      {
+        "s": 4,
+        "z": -93,
+        "ground": 0.671,
+        "tunnelFloor": null,
+        "heightAt": 0.671,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.102
+      },
+      {
+        "s": 4.25,
+        "z": -93.25,
+        "ground": 0.786,
+        "tunnelFloor": null,
+        "heightAt": 0.793,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.122
+      },
+      {
+        "s": 4.5,
+        "z": -93.5,
+        "ground": 0.906,
+        "tunnelFloor": null,
+        "heightAt": 0.915,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.122
+      },
+      {
+        "s": 4.75,
+        "z": -93.75,
+        "ground": 1.03,
+        "tunnelFloor": null,
+        "heightAt": 1.037,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.122
+      },
+      {
+        "s": 5,
+        "z": -94,
+        "ground": 1.159,
+        "tunnelFloor": null,
+        "heightAt": 1.159,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.122
+      },
+      {
+        "s": 5.25,
+        "z": -94.25,
+        "ground": 1.293,
+        "tunnelFloor": null,
+        "heightAt": 1.3,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.14
+      },
+      {
+        "s": 5.5,
+        "z": -94.5,
+        "ground": 1.432,
+        "tunnelFloor": null,
+        "heightAt": 1.44,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.14
+      },
+      {
+        "s": 5.75,
+        "z": -94.75,
+        "ground": 1.574,
+        "tunnelFloor": null,
+        "heightAt": 1.581,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.14
+      },
+      {
+        "s": 6,
+        "z": -95,
+        "ground": 1.721,
+        "tunnelFloor": null,
+        "heightAt": 1.721,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.14
+      },
+      {
+        "s": 6.25,
+        "z": -95.25,
+        "ground": 1.873,
+        "tunnelFloor": null,
+        "heightAt": 1.879,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.157
+      },
+      {
+        "s": 6.5,
+        "z": -95.5,
+        "ground": 2.028,
+        "tunnelFloor": null,
+        "heightAt": 2.036,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.157
+      },
+      {
+        "s": 6.75,
+        "z": -95.75,
+        "ground": 2.188,
+        "tunnelFloor": null,
+        "heightAt": 2.194,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.157
+      },
+      {
+        "s": 7,
+        "z": -96,
+        "ground": 2.351,
+        "tunnelFloor": null,
+        "heightAt": 2.351,
+        "walkable": true,
+        "kind": 0,
+        "dy": 0.157
+      },
+      {
+        "s": 7.25,
+        "z": -96.25,
+        "ground": 2.518,
+        "tunnelFloor": 2.535,
+        "heightAt": 2.535,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.184
+      },
+      {
+        "s": 7.5,
+        "z": -96.5,
+        "ground": 2.689,
+        "tunnelFloor": 2.535,
+        "heightAt": 2.535,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 7.75,
+        "z": -96.75,
+        "ground": 2.864,
+        "tunnelFloor": 2.535,
+        "heightAt": 2.535,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 8,
+        "z": -97,
+        "ground": 3.043,
+        "tunnelFloor": 2.535,
+        "heightAt": 2.535,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 8.25,
+        "z": -97.25,
+        "ground": 3.225,
+        "tunnelFloor": 2.302,
+        "heightAt": 2.302,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 8.5,
+        "z": -97.5,
+        "ground": 3.41,
+        "tunnelFloor": 2.302,
+        "heightAt": 2.302,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 8.75,
+        "z": -97.75,
+        "ground": 3.599,
+        "tunnelFloor": 2.302,
+        "heightAt": 2.302,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 9,
+        "z": -98,
+        "ground": 3.79,
+        "tunnelFloor": 2.07,
+        "heightAt": 2.07,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 9.25,
+        "z": -98.25,
+        "ground": 3.986,
+        "tunnelFloor": 2.07,
+        "heightAt": 2.07,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 9.5,
+        "z": -98.5,
+        "ground": 4.184,
+        "tunnelFloor": 2.07,
+        "heightAt": 2.07,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 9.75,
+        "z": -98.75,
+        "ground": 4.385,
+        "tunnelFloor": 2.07,
+        "heightAt": 2.07,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 10,
+        "z": -99,
+        "ground": 4.589,
+        "tunnelFloor": 1.838,
+        "heightAt": 1.838,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 10.25,
+        "z": -99.25,
+        "ground": 4.796,
+        "tunnelFloor": 1.838,
+        "heightAt": 1.838,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 10.5,
+        "z": -99.5,
+        "ground": 5.005,
+        "tunnelFloor": 1.838,
+        "heightAt": 1.838,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 10.75,
+        "z": -99.75,
+        "ground": 5.217,
+        "tunnelFloor": 1.838,
+        "heightAt": 1.838,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 11,
+        "z": -100,
+        "ground": 5.432,
+        "tunnelFloor": 1.606,
+        "heightAt": 1.606,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 11.25,
+        "z": -100.25,
+        "ground": 5.649,
+        "tunnelFloor": 1.606,
+        "heightAt": 1.606,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 11.5,
+        "z": -100.5,
+        "ground": 5.868,
+        "tunnelFloor": 1.606,
+        "heightAt": 1.606,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 11.75,
+        "z": -100.75,
+        "ground": 6.09,
+        "tunnelFloor": 1.374,
+        "heightAt": 1.374,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 12,
+        "z": -101,
+        "ground": 6.313,
+        "tunnelFloor": 1.374,
+        "heightAt": 1.374,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 12.25,
+        "z": -101.25,
+        "ground": 6.539,
+        "tunnelFloor": 1.374,
+        "heightAt": 1.374,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 12.5,
+        "z": -101.5,
+        "ground": 6.766,
+        "tunnelFloor": 1.374,
+        "heightAt": 1.374,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 12.75,
+        "z": -101.75,
+        "ground": 6.995,
+        "tunnelFloor": 1.142,
+        "heightAt": 1.142,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 13,
+        "z": -102,
+        "ground": 7.226,
+        "tunnelFloor": 1.142,
+        "heightAt": 1.142,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 13.25,
+        "z": -102.25,
+        "ground": 7.458,
+        "tunnelFloor": 1.142,
+        "heightAt": 1.142,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 13.5,
+        "z": -102.5,
+        "ground": 7.692,
+        "tunnelFloor": 1.142,
+        "heightAt": 1.142,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 13.75,
+        "z": -102.75,
+        "ground": 7.927,
+        "tunnelFloor": 0.91,
+        "heightAt": 0.91,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 14,
+        "z": -103,
+        "ground": 8.164,
+        "tunnelFloor": 0.91,
+        "heightAt": 0.91,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 14.25,
+        "z": -103.25,
+        "ground": 8.401,
+        "tunnelFloor": 0.91,
+        "heightAt": 0.91,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 14.5,
+        "z": -103.5,
+        "ground": 8.64,
+        "tunnelFloor": 0.91,
+        "heightAt": 0.91,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 14.75,
+        "z": -103.75,
+        "ground": 8.88,
+        "tunnelFloor": 0.677,
+        "heightAt": 0.677,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 15,
+        "z": -104,
+        "ground": 9.12,
+        "tunnelFloor": 0.677,
+        "heightAt": 0.677,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 15.25,
+        "z": -104.25,
+        "ground": 9.363,
+        "tunnelFloor": 0.677,
+        "heightAt": 0.677,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 15.5,
+        "z": -104.5,
+        "ground": 9.608,
+        "tunnelFloor": 0.445,
+        "heightAt": 0.445,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 15.75,
+        "z": -104.75,
+        "ground": 9.857,
+        "tunnelFloor": 0.445,
+        "heightAt": 0.445,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 16,
+        "z": -105,
+        "ground": 10.109,
+        "tunnelFloor": 0.445,
+        "heightAt": 0.445,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 16.25,
+        "z": -105.25,
+        "ground": 10.363,
+        "tunnelFloor": 0.445,
+        "heightAt": 0.445,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 16.5,
+        "z": -105.5,
+        "ground": 10.62,
+        "tunnelFloor": 0.213,
+        "heightAt": 0.213,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 16.75,
+        "z": -105.75,
+        "ground": 10.88,
+        "tunnelFloor": 0.213,
+        "heightAt": 0.213,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 17,
+        "z": -106,
+        "ground": 11.142,
+        "tunnelFloor": 0.213,
+        "heightAt": 0.213,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 17.25,
+        "z": -106.25,
+        "ground": 11.406,
+        "tunnelFloor": 0.213,
+        "heightAt": 0.213,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 17.5,
+        "z": -106.5,
+        "ground": 11.672,
+        "tunnelFloor": -0.019,
+        "heightAt": -0.019,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 17.75,
+        "z": -106.75,
+        "ground": 11.941,
+        "tunnelFloor": -0.019,
+        "heightAt": -0.019,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 18,
+        "z": -107,
+        "ground": 12.211,
+        "tunnelFloor": -0.019,
+        "heightAt": -0.019,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 18.25,
+        "z": -107.25,
+        "ground": 12.483,
+        "tunnelFloor": -0.019,
+        "heightAt": -0.019,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 18.5,
+        "z": -107.5,
+        "ground": 12.757,
+        "tunnelFloor": -0.251,
+        "heightAt": -0.251,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 18.75,
+        "z": -107.75,
+        "ground": 13.033,
+        "tunnelFloor": -0.251,
+        "heightAt": -0.251,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 19,
+        "z": -108,
+        "ground": 13.31,
+        "tunnelFloor": -0.715,
+        "heightAt": -0.715,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.464
+      },
+      {
+        "s": 19.25,
+        "z": -108.25,
+        "ground": 13.588,
+        "tunnelFloor": -0.715,
+        "heightAt": -0.715,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 19.5,
+        "z": -108.5,
+        "ground": 13.867,
+        "tunnelFloor": -0.948,
+        "heightAt": -0.948,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 19.75,
+        "z": -108.75,
+        "ground": 14.147,
+        "tunnelFloor": -0.948,
+        "heightAt": -0.948,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 20,
+        "z": -109,
+        "ground": 14.429,
+        "tunnelFloor": -0.948,
+        "heightAt": -0.948,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 20.25,
+        "z": -109.25,
+        "ground": 14.711,
+        "tunnelFloor": -0.948,
+        "heightAt": -0.948,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 20.5,
+        "z": -109.5,
+        "ground": 14.993,
+        "tunnelFloor": -1.18,
+        "heightAt": -1.18,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 20.75,
+        "z": -109.75,
+        "ground": 15.276,
+        "tunnelFloor": -1.18,
+        "heightAt": -1.18,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 21,
+        "z": -110,
+        "ground": 15.56,
+        "tunnelFloor": -1.18,
+        "heightAt": -1.18,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 21.25,
+        "z": -110.25,
+        "ground": 15.844,
+        "tunnelFloor": -1.18,
+        "heightAt": -1.18,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 21.5,
+        "z": -110.5,
+        "ground": 16.128,
+        "tunnelFloor": -1.412,
+        "heightAt": -1.412,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 21.75,
+        "z": -110.75,
+        "ground": 16.412,
+        "tunnelFloor": -1.412,
+        "heightAt": -1.412,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 22,
+        "z": -111,
+        "ground": 16.696,
+        "tunnelFloor": -1.412,
+        "heightAt": -1.412,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 22.25,
+        "z": -111.25,
+        "ground": 16.98,
+        "tunnelFloor": -1.412,
+        "heightAt": -1.412,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 22.5,
+        "z": -111.5,
+        "ground": 17.264,
+        "tunnelFloor": -1.644,
+        "heightAt": -1.644,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 22.75,
+        "z": -111.75,
+        "ground": 17.547,
+        "tunnelFloor": -1.644,
+        "heightAt": -1.644,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 23,
+        "z": -112,
+        "ground": 17.83,
+        "tunnelFloor": -1.644,
+        "heightAt": -1.644,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 23.25,
+        "z": -112.25,
+        "ground": 18.113,
+        "tunnelFloor": -1.876,
+        "heightAt": -1.876,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 23.5,
+        "z": -112.5,
+        "ground": 18.394,
+        "tunnelFloor": -1.876,
+        "heightAt": -1.876,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 23.75,
+        "z": -112.75,
+        "ground": 18.676,
+        "tunnelFloor": -1.876,
+        "heightAt": -1.876,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 24,
+        "z": -113,
+        "ground": 18.956,
+        "tunnelFloor": -1.876,
+        "heightAt": -1.876,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 24.25,
+        "z": -113.25,
+        "ground": 19.235,
+        "tunnelFloor": -2.108,
+        "heightAt": -2.108,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 24.5,
+        "z": -113.5,
+        "ground": 19.514,
+        "tunnelFloor": -2.108,
+        "heightAt": -2.108,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 24.75,
+        "z": -113.75,
+        "ground": 19.791,
+        "tunnelFloor": -2.108,
+        "heightAt": -2.108,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 25,
+        "z": -114,
+        "ground": 20.067,
+        "tunnelFloor": -2.108,
+        "heightAt": -2.108,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 25.25,
+        "z": -114.25,
+        "ground": 20.341,
+        "tunnelFloor": -2.34,
+        "heightAt": -2.34,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 25.5,
+        "z": -114.5,
+        "ground": 20.614,
+        "tunnelFloor": -2.34,
+        "heightAt": -2.34,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 25.75,
+        "z": -114.75,
+        "ground": 20.886,
+        "tunnelFloor": -2.34,
+        "heightAt": -2.34,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 26,
+        "z": -115,
+        "ground": 21.156,
+        "tunnelFloor": -2.34,
+        "heightAt": -2.34,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 26.25,
+        "z": -115.25,
+        "ground": 21.424,
+        "tunnelFloor": -2.573,
+        "heightAt": -2.573,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 26.5,
+        "z": -115.5,
+        "ground": 21.69,
+        "tunnelFloor": -2.573,
+        "heightAt": -2.573,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 26.75,
+        "z": -115.75,
+        "ground": 21.955,
+        "tunnelFloor": -2.573,
+        "heightAt": -2.573,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 27,
+        "z": -116,
+        "ground": 22.217,
+        "tunnelFloor": -2.573,
+        "heightAt": -2.573,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 27.25,
+        "z": -116.25,
+        "ground": 22.477,
+        "tunnelFloor": -2.805,
+        "heightAt": -2.805,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 27.5,
+        "z": -116.5,
+        "ground": 22.735,
+        "tunnelFloor": -2.805,
+        "heightAt": -2.805,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 27.75,
+        "z": -116.75,
+        "ground": 22.991,
+        "tunnelFloor": -2.805,
+        "heightAt": -2.805,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 28,
+        "z": -117,
+        "ground": 23.244,
+        "tunnelFloor": -3.037,
+        "heightAt": -3.037,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 28.25,
+        "z": -117.25,
+        "ground": 23.494,
+        "tunnelFloor": -3.037,
+        "heightAt": -3.037,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 28.5,
+        "z": -117.5,
+        "ground": 23.742,
+        "tunnelFloor": -3.037,
+        "heightAt": -3.037,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 28.75,
+        "z": -117.75,
+        "ground": 23.987,
+        "tunnelFloor": -3.037,
+        "heightAt": -3.037,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 29,
+        "z": -118,
+        "ground": 24.229,
+        "tunnelFloor": -3.269,
+        "heightAt": -3.269,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.232
+      },
+      {
+        "s": 29.25,
+        "z": -118.25,
+        "ground": 24.468,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0.696
+      },
+      {
+        "s": 29.5,
+        "z": -118.5,
+        "ground": 24.704,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 29.75,
+        "z": -118.75,
+        "ground": 24.937,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 30,
+        "z": -119,
+        "ground": 25.167,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 30.25,
+        "z": -119.25,
+        "ground": 25.393,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 2,
+        "dy": 0
+      },
+      {
+        "s": 30.5,
+        "z": -119.5,
+        "ground": 25.616,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 30.75,
+        "z": -119.75,
+        "ground": 25.835,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 31,
+        "z": -120,
+        "ground": 26.05,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 31.25,
+        "z": -120.25,
+        "ground": 26.262,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 31.5,
+        "z": -120.5,
+        "ground": 26.47,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 31.75,
+        "z": -120.75,
+        "ground": 26.674,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 32,
+        "z": -121,
+        "ground": 26.873,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 32.25,
+        "z": -121.25,
+        "ground": 27.069,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 32.5,
+        "z": -121.5,
+        "ground": 27.26,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 32.75,
+        "z": -121.75,
+        "ground": 27.446,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 33,
+        "z": -122,
+        "ground": 27.629,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 33.25,
+        "z": -122.25,
+        "ground": 27.806,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 33.5,
+        "z": -122.5,
+        "ground": 27.979,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 33.75,
+        "z": -122.75,
+        "ground": 28.146,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 34,
+        "z": -123,
+        "ground": 28.309,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 34.25,
+        "z": -123.25,
+        "ground": 28.467,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 34.5,
+        "z": -123.5,
+        "ground": 28.619,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 34.75,
+        "z": -123.75,
+        "ground": 28.766,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 35,
+        "z": -124,
+        "ground": 28.908,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 35.25,
+        "z": -124.25,
+        "ground": 29.047,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 35.5,
+        "z": -124.5,
+        "ground": 29.188,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 35.75,
+        "z": -124.75,
+        "ground": 29.329,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      },
+      {
+        "s": 36,
+        "z": -125,
+        "ground": 29.471,
+        "tunnelFloor": -3.965,
+        "heightAt": -3.965,
+        "walkable": true,
+        "kind": 1,
+        "dy": 0
+      }
+    ]
+  },
+  "nav": {
+    "allCells": [
+      {
+        "x": 2,
+        "z": -130,
+        "d": 12.18,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 4,
+        "z": -130,
+        "d": 11.33,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 6,
+        "z": -130,
+        "d": 10.79,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 8,
+        "z": -130,
+        "d": 10.6,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 10,
+        "z": -130,
+        "d": 10.79,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 12,
+        "z": -130,
+        "d": 11.27,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 14,
+        "z": -130,
+        "d": 11.88,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 2,
+        "z": -128,
+        "d": 10.49,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 4,
+        "z": -128,
+        "d": 9.48,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 6,
+        "z": -128,
+        "d": 8.83,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 8,
+        "z": -128,
+        "d": 8.6,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 10,
+        "z": -128,
+        "d": 8.83,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 12,
+        "z": -128,
+        "d": 9.34,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 14,
+        "z": -128,
+        "d": 10.06,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 2,
+        "z": -126,
+        "d": 8.92,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 4,
+        "z": -126,
+        "d": 7.72,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 6,
+        "z": -126,
+        "d": 6.9,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 8,
+        "z": -126,
+        "d": 6.6,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 10,
+        "z": -126,
+        "d": 6.89,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 12,
+        "z": -126,
+        "d": 7.43,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 14,
+        "z": -126,
+        "d": 8.32,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 2,
+        "z": -124,
+        "d": 7.56,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 4,
+        "z": -124,
+        "d": 6.1,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 6,
+        "z": -124,
+        "d": 5.02,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 8,
+        "z": -124,
+        "d": 4.6,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 10,
+        "z": -124,
+        "d": 4.96,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 12,
+        "z": -124,
+        "d": 5.59,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 14,
+        "z": -124,
+        "d": 6.73,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 2,
+        "z": -122,
+        "d": 6.54,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 4,
+        "z": -122,
+        "d": 4.77,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 6,
+        "z": -122,
+        "d": 3.28,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 8,
+        "z": -122,
+        "d": 2.6,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 10,
+        "z": -122,
+        "d": 3.03,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 12,
+        "z": -122,
+        "d": 3.91,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 14,
+        "z": -122,
+        "d": 5.41,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 2,
+        "z": -120,
+        "d": 6.03,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 4,
+        "z": -120,
+        "d": 4.04,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 6,
+        "z": -120,
+        "d": 2.09,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 8,
+        "z": -120,
+        "d": 0.6,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 10,
+        "z": -120,
+        "d": 1.12,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 12,
+        "z": -120,
+        "d": 2.69,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 14,
+        "z": -120,
+        "d": 4.61,
+        "inChamber": true,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 4,
+        "z": -118,
+        "d": 4.24,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 24.85
+      },
+      {
+        "x": 6,
+        "z": -118,
+        "d": 2.44,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.97
+      },
+      {
+        "x": 8,
+        "z": -118,
+        "d": 1.07,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.27
+      },
+      {
+        "x": 10,
+        "z": -118,
+        "d": 0.81,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.27
+      },
+      {
+        "x": 12,
+        "z": -118,
+        "d": 2.69,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -3.5
+      },
+      {
+        "x": 14,
+        "z": -118,
+        "d": 4.61,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 23.1
+      },
+      {
+        "x": 4,
+        "z": -116,
+        "d": 4.14,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 22.79
+      },
+      {
+        "x": 6,
+        "z": -116,
+        "d": 2.26,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -2.57
+      },
+      {
+        "x": 8,
+        "z": -116,
+        "d": 0.38,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -2.57
+      },
+      {
+        "x": 10,
+        "z": -116,
+        "d": 1.5,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -2.8
+      },
+      {
+        "x": 12,
+        "z": -116,
+        "d": 3.37,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 21.53
+      },
+      {
+        "x": 14,
+        "z": -116,
+        "d": 5.25,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 21.15
+      },
+      {
+        "x": 2,
+        "z": -114,
+        "d": 5.34,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 20.79
+      },
+      {
+        "x": 4,
+        "z": -114,
+        "d": 3.46,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 20.58
+      },
+      {
+        "x": 6,
+        "z": -114,
+        "d": 1.58,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -2.11
+      },
+      {
+        "x": 8,
+        "z": -114,
+        "d": 0.3,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -2.11
+      },
+      {
+        "x": 10,
+        "z": -114,
+        "d": 2.18,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -2.34
+      },
+      {
+        "x": 12,
+        "z": -114,
+        "d": 4.06,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 19.43
+      },
+      {
+        "x": 14,
+        "z": -114,
+        "d": 5.94,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 19.07
+      },
+      {
+        "x": 2,
+        "z": -112,
+        "d": 4.66,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 18.47
+      },
+      {
+        "x": 4,
+        "z": -112,
+        "d": 2.78,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -1.41
+      },
+      {
+        "x": 6,
+        "z": -112,
+        "d": 0.9,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -1.41
+      },
+      {
+        "x": 8,
+        "z": -112,
+        "d": 0.98,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -1.64
+      },
+      {
+        "x": 10,
+        "z": -112,
+        "d": 2.86,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -1.88
+      },
+      {
+        "x": 12,
+        "z": -112,
+        "d": 4.74,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 17.26
+      },
+      {
+        "x": 0,
+        "z": -110,
+        "d": 5.85,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 16.27
+      },
+      {
+        "x": 2,
+        "z": -110,
+        "d": 3.97,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 16.12
+      },
+      {
+        "x": 4,
+        "z": -110,
+        "d": 2.09,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -0.95
+      },
+      {
+        "x": 6,
+        "z": -110,
+        "d": 0.21,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -0.95
+      },
+      {
+        "x": 8,
+        "z": -110,
+        "d": 1.67,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -1.18
+      },
+      {
+        "x": 10,
+        "z": -110,
+        "d": 3.55,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 15.32
+      },
+      {
+        "x": 12,
+        "z": -110,
+        "d": 5.43,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 15.05
+      },
+      {
+        "x": 0,
+        "z": -108,
+        "d": 5.5,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 13.94
+      },
+      {
+        "x": 2,
+        "z": -108,
+        "d": 3.5,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 13.8
+      },
+      {
+        "x": 4,
+        "z": -108,
+        "d": 1.5,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -0.48
+      },
+      {
+        "x": 6,
+        "z": -108,
+        "d": 0.47,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -0.48
+      },
+      {
+        "x": 8,
+        "z": -108,
+        "d": 2.35,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -0.72
+      },
+      {
+        "x": 10,
+        "z": -108,
+        "d": 4.23,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 13.1
+      },
+      {
+        "x": 0,
+        "z": -106,
+        "d": 5.84,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 11.69
+      },
+      {
+        "x": 2,
+        "z": -106,
+        "d": 3.91,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 11.58
+      },
+      {
+        "x": 4,
+        "z": -106,
+        "d": 1.99,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -0.02
+      },
+      {
+        "x": 6,
+        "z": -106,
+        "d": 0.06,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": -0.02
+      },
+      {
+        "x": 8,
+        "z": -106,
+        "d": 1.86,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": 0.21
+      },
+      {
+        "x": 10,
+        "z": -106,
+        "d": 3.78,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 10.96
+      },
+      {
+        "x": 12,
+        "z": -106,
+        "d": 5.71,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 10.76
+      },
+      {
+        "x": 2,
+        "z": -104,
+        "d": 4.46,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 9.51
+      },
+      {
+        "x": 4,
+        "z": -104,
+        "d": 2.53,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": 0.45
+      },
+      {
+        "x": 6,
+        "z": -104,
+        "d": 0.61,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": 0.45
+      },
+      {
+        "x": 8,
+        "z": -104,
+        "d": 1.31,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": 0.68
+      },
+      {
+        "x": 10,
+        "z": -104,
+        "d": 3.24,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 8.97
+      },
+      {
+        "x": 12,
+        "z": -104,
+        "d": 5.16,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 8.8
+      },
+      {
+        "x": 2,
+        "z": -102,
+        "d": 5,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 7.56
+      },
+      {
+        "x": 4,
+        "z": -102,
+        "d": 3.08,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 7.46
+      },
+      {
+        "x": 6,
+        "z": -102,
+        "d": 1.15,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": 1.14
+      },
+      {
+        "x": 8,
+        "z": -102,
+        "d": 0.79,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": 1.14
+      },
+      {
+        "x": 10,
+        "z": -102,
+        "d": 2.77,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 7.1
+      },
+      {
+        "x": 12,
+        "z": -102,
+        "d": 4.75,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 6.97
+      },
+      {
+        "x": 2,
+        "z": -100,
+        "d": 5.42,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 5.71
+      },
+      {
+        "x": 4,
+        "z": -100,
+        "d": 3.44,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 5.62
+      },
+      {
+        "x": 6,
+        "z": -100,
+        "d": 1.46,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": 1.61
+      },
+      {
+        "x": 8,
+        "z": -100,
+        "d": 0.52,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": 1.61
+      },
+      {
+        "x": 10,
+        "z": -100,
+        "d": 2.5,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 5.33
+      },
+      {
+        "x": 12,
+        "z": -100,
+        "d": 4.48,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 5.23
+      },
+      {
+        "x": 2,
+        "z": -98,
+        "d": 5.7,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 3.99
+      },
+      {
+        "x": 4,
+        "z": -98,
+        "d": 3.72,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 3.93
+      },
+      {
+        "x": 6,
+        "z": -98,
+        "d": 1.74,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": 2.07
+      },
+      {
+        "x": 8,
+        "z": -98,
+        "d": 0.25,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": true,
+        "height": 2.07
+      },
+      {
+        "x": 10,
+        "z": -98,
+        "d": 2.23,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 3.72
+      },
+      {
+        "x": 12,
+        "z": -98,
+        "d": 4.21,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 3.65
+      },
+      {
+        "x": 2,
+        "z": -96,
+        "d": 5.97,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 2.48
+      },
+      {
+        "x": 4,
+        "z": -96,
+        "d": 3.99,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 2.44
+      },
+      {
+        "x": 6,
+        "z": -96,
+        "d": 2.01,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 2.39
+      },
+      {
+        "x": 8,
+        "z": -96,
+        "d": 0.2,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 2.35
+      },
+      {
+        "x": 10,
+        "z": -96,
+        "d": 2.01,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 2.31
+      },
+      {
+        "x": 12,
+        "z": -96,
+        "d": 4,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 2.27
+      },
+      {
+        "x": 4,
+        "z": -94,
+        "d": 4.57,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 1.19
+      },
+      {
+        "x": 6,
+        "z": -94,
+        "d": 2.97,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 1.17
+      },
+      {
+        "x": 8,
+        "z": -94,
+        "d": 2.2,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 1.16
+      },
+      {
+        "x": 10,
+        "z": -94,
+        "d": 2.97,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 1.14
+      },
+      {
+        "x": 12,
+        "z": -94,
+        "d": 4.57,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 1.13
+      },
+      {
+        "x": 4,
+        "z": -92,
+        "d": 5.8,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 0.25
+      },
+      {
+        "x": 6,
+        "z": -92,
+        "d": 4.65,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 0.25
+      },
+      {
+        "x": 8,
+        "z": -92,
+        "d": 4.2,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 0.26
+      },
+      {
+        "x": 10,
+        "z": -92,
+        "d": 4.65,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 0.27
+      },
+      {
+        "x": 12,
+        "z": -92,
+        "d": 5.8,
+        "inChamber": false,
+        "walkable": true,
+        "tunnel": false,
+        "height": 0.27
+      }
+    ],
+    "reachedFromMouth": [
+      "8,-96",
+      "6,-96",
+      "8,-94",
+      "8,-98",
+      "4,-96",
+      "6,-94",
+      "6,-98",
+      "10,-94",
+      "8,-92",
+      "10,-98",
+      "8,-100",
+      "2,-96",
+      "4,-94",
+      "4,-98",
+      "6,-92",
+      "6,-100",
+      "12,-94",
+      "10,-92",
+      "12,-98",
+      "10,-100",
+      "8,-102",
+      "2,-98",
+      "4,-92",
+      "4,-100",
+      "6,-102",
+      "12,-92",
+      "12,-96",
+      "12,-100",
+      "10,-102",
+      "8,-104",
+      "2,-100",
+      "4,-102",
+      "6,-104",
+      "12,-102",
+      "8,-106",
+      "4,-104",
+      "6,-106",
+      "12,-104",
+      "8,-108",
+      "4,-106",
+      "6,-108",
+      "8,-110",
+      "4,-108",
+      "6,-110",
+      "8,-112",
+      "4,-110",
+      "6,-112",
+      "10,-112",
+      "8,-114",
+      "4,-112",
+      "6,-114",
+      "10,-114",
+      "8,-116",
+      "6,-116",
+      "10,-116",
+      "8,-118",
+      "6,-118",
+      "10,-118",
+      "8,-120",
+      "6,-120",
+      "12,-118",
+      "10,-120",
+      "8,-122",
+      "4,-120",
+      "6,-122",
+      "12,-120",
+      "10,-122",
+      "8,-124",
+      "2,-120",
+      "4,-122",
+      "6,-124",
+      "14,-120",
+      "12,-122",
+      "10,-124"
+    ],
+    "patchJumpCells": [
+      {
+        "cell": "12,-104",
+        "floorAtCell": 8.799,
+        "maxPatchJump": 1.871,
+        "at": [
+          13.9,
+          -102.1,
+          6.93
+        ]
+      },
+      {
+        "cell": "4,-102",
+        "floorAtCell": 7.459,
+        "maxPatchJump": 6.318,
+        "at": [
+          5.9,
+          -102,
+          1.14
+        ]
+      },
+      {
+        "cell": "10,-102",
+        "floorAtCell": 7.098,
+        "maxPatchJump": 1.774,
+        "at": [
+          11.9,
+          -100.1,
+          5.32
+        ]
+      },
+      {
+        "cell": "12,-102",
+        "floorAtCell": 6.967,
+        "maxPatchJump": 1.74,
+        "at": [
+          13.9,
+          -100.1,
+          5.23
+        ]
+      },
+      {
+        "cell": "2,-100",
+        "floorAtCell": 5.706,
+        "maxPatchJump": 1.688,
+        "at": [
+          3.9,
+          -98.1,
+          4.02
+        ]
+      },
+      {
+        "cell": "4,-100",
+        "floorAtCell": 5.624,
+        "maxPatchJump": 4.018,
+        "at": [
+          5.9,
+          -100,
+          1.61
+        ]
+      },
+      {
+        "cell": "10,-100",
+        "floorAtCell": 5.331,
+        "maxPatchJump": 1.599,
+        "at": [
+          11.9,
+          -98.1,
+          3.73
+        ]
+      },
+      {
+        "cell": "12,-100",
+        "floorAtCell": 5.233,
+        "maxPatchJump": 1.565,
+        "at": [
+          13.9,
+          -98.1,
+          3.67
+        ]
+      },
+      {
+        "cell": "4,-98",
+        "floorAtCell": 3.933,
+        "maxPatchJump": 1.862,
+        "at": [
+          5.9,
+          -98,
+          2.07
+        ]
+      }
+    ],
+    "patchJumpCellsInterior": [],
+    "cellsConsidered": 127,
+    "chainMouthToChamberCentre": true,
+    "mouthCellWalkable": true,
+    "chamberCentreWalkable": true,
+    "blockedCellsTouchingTheRoute": [
+      {
+        "x": 10,
+        "z": -96,
+        "d": 2.01,
+        "inChamber": false,
+        "walkable": false,
+        "tunnel": false,
+        "height": 2.31
+      }
+    ],
+    "blockedCount": 1
+  },
+  "descent": {
+    "doorwayS": 24.96,
+    "chamberCentreS": null,
+    "corridorFloorAtDoorway": -3.733,
+    "chamberFloor": -3.965,
+    "floorStepAtDoorway": 0.232,
+    "corridorFloorUnderChamber": -3.965,
+    "exportedDescentBottomsOutAtS": 25,
+    "shippedFloorBottomsOutAtS": 25,
+    "tunFloorAtSIsUsedByShippedFloor": [
+      {
+        "s": 4,
+        "tunnelFloor": 1.606,
+        "tunFloorAtS": 1.606
+      },
+      {
+        "s": 12,
+        "tunnelFloor": -0.483,
+        "tunFloorAtS": -0.483
+      },
+      {
+        "s": 20,
+        "tunnelFloor": -2.573,
+        "tunFloorAtS": -2.573
+      },
+      {
+        "s": 24,
+        "tunnelFloor": -3.501,
+        "tunFloorAtS": -3.501
+      },
+      {
+        "s": 30,
+        "tunnelFloor": -3.965,
+        "tunFloorAtS": -3.965
+      }
+    ],
+    "exportedDescSComment": "Mine.ts claims s~24"
+  },
+  "mouth": {
+    "maxStepHeightIn0m25": 0.233,
+    "atZ": -97.25,
+    "samples": [
+      {
+        "z": -93,
+        "ground": 0.671,
+        "heightAt": 0.671,
+        "tunnel": false,
+        "walkable": true
+      },
+      {
+        "z": -93.25,
+        "ground": 0.786,
+        "heightAt": 0.793,
+        "tunnel": false,
+        "walkable": true
+      },
+      {
+        "z": -93.5,
+        "ground": 0.906,
+        "heightAt": 0.915,
+        "tunnel": false,
+        "walkable": true
+      },
+      {
+        "z": -93.75,
+        "ground": 1.03,
+        "heightAt": 1.037,
+        "tunnel": false,
+        "walkable": true
+      },
+      {
+        "z": -94,
+        "ground": 1.159,
+        "heightAt": 1.159,
+        "tunnel": false,
+        "walkable": true
+      },
+      {
+        "z": -94.25,
+        "ground": 1.293,
+        "heightAt": 1.3,
+        "tunnel": false,
+        "walkable": true
+      },
+      {
+        "z": -94.5,
+        "ground": 1.432,
+        "heightAt": 1.44,
+        "tunnel": false,
+        "walkable": true
+      },
+      {
+        "z": -94.75,
+        "ground": 1.574,
+        "heightAt": 1.581,
+        "tunnel": false,
+        "walkable": true
+      },
+      {
+        "z": -95,
+        "ground": 1.721,
+        "heightAt": 1.721,
+        "tunnel": false,
+        "walkable": true
+      },
+      {
+        "z": -95.25,
+        "ground": 1.873,
+        "heightAt": 1.879,
+        "tunnel": false,
+        "walkable": true
+      },
+      {
+        "z": -95.5,
+        "ground": 2.028,
+        "heightAt": 2.036,
+        "tunnel": false,
+        "walkable": true
+      },
+      {
+        "z": -95.75,
+        "ground": 2.188,
+        "heightAt": 2.194,
+        "tunnel": false,
+        "walkable": true
+      },
+      {
+        "z": -96,
+        "ground": 2.351,
+        "heightAt": 2.351,
+        "tunnel": false,
+        "walkable": true
+      },
+      {
+        "z": -96.25,
+        "ground": 2.518,
+        "heightAt": 2.535,
+        "tunnel": true,
+        "walkable": true
+      },
+      {
+        "z": -96.5,
+        "ground": 2.689,
+        "heightAt": 2.535,
+        "tunnel": true,
+        "walkable": true
+      },
+      {
+        "z": -96.75,
+        "ground": 2.864,
+        "heightAt": 2.535,
+        "tunnel": true,
+        "walkable": true
+      },
+      {
+        "z": -97,
+        "ground": 3.043,
+        "heightAt": 2.535,
+        "tunnel": true,
+        "walkable": true
+      },
+      {
+        "z": -97.25,
+        "ground": 3.225,
+        "heightAt": 2.302,
+        "tunnel": true,
+        "walkable": true
+      },
+      {
+        "z": -97.5,
+        "ground": 3.41,
+        "heightAt": 2.302,
+        "tunnel": true,
+        "walkable": true
+      }
+    ]
+  },
+  "lateral": [
+    {
+      "s": 3,
+      "x": 7.59,
+      "z": -99.17,
+      "offsets": [
+        {
+          "off": 0,
+          "tunnelFloor": 1.838,
+          "heightAt": 1.838,
+          "ground": 4.749,
+          "walkable": true
+        },
+        {
+          "off": 1,
+          "tunnelFloor": 1.838,
+          "heightAt": 1.838,
+          "ground": 4.679,
+          "walkable": true
+        },
+        {
+          "off": 1.6,
+          "tunnelFloor": 1.838,
+          "heightAt": 1.838,
+          "ground": 4.636,
+          "walkable": true
+        },
+        {
+          "off": 2,
+          "tunnelFloor": 1.838,
+          "heightAt": 1.838,
+          "ground": 4.607,
+          "walkable": true
+        },
+        {
+          "off": 2.1,
+          "tunnelFloor": null,
+          "heightAt": 4.602,
+          "ground": 4.6,
+          "walkable": true
+        },
+        {
+          "off": 2.5,
+          "tunnelFloor": null,
+          "heightAt": 4.574,
+          "ground": 4.57,
+          "walkable": true
+        },
+        {
+          "off": 3,
+          "tunnelFloor": null,
+          "heightAt": 4.537,
+          "ground": 4.533,
+          "walkable": true
+        },
+        {
+          "off": 3.5,
+          "tunnelFloor": null,
+          "heightAt": 4.5,
+          "ground": 4.495,
+          "walkable": true
+        },
+        {
+          "off": 4,
+          "tunnelFloor": null,
+          "heightAt": 4.461,
+          "ground": 4.457,
+          "walkable": true
+        },
+        {
+          "off": 4.5,
+          "tunnelFloor": null,
+          "heightAt": 4.422,
+          "ground": 4.417,
+          "walkable": true
+        },
+        {
+          "off": 5,
+          "tunnelFloor": null,
+          "heightAt": 4.382,
+          "ground": 4.377,
+          "walkable": true
+        },
+        {
+          "off": 5.5,
+          "tunnelFloor": null,
+          "heightAt": 4.341,
+          "ground": 4.336,
+          "walkable": true
+        },
+        {
+          "off": 6,
+          "tunnelFloor": null,
+          "heightAt": 4.298,
+          "ground": 4.294,
+          "walkable": true
+        }
+      ],
+      "caveFloorToOffset": 2,
+      "launchOffset": 2.1,
+      "launchHeight": 4.602,
+      "maxOffsetHeight": 4.602
+    },
+    {
+      "s": 6,
+      "x": 7.16,
+      "z": -102.14,
+      "offsets": [
+        {
+          "off": 0,
+          "tunnelFloor": 1.142,
+          "heightAt": 1.142,
+          "ground": 7.408,
+          "walkable": true
+        },
+        {
+          "off": 1,
+          "tunnelFloor": 1.142,
+          "heightAt": 1.142,
+          "ground": 7.212,
+          "walkable": true
+        },
+        {
+          "off": 1.6,
+          "tunnelFloor": 1.142,
+          "heightAt": 1.142,
+          "ground": 7.092,
+          "walkable": true
+        },
+        {
+          "off": 2,
+          "tunnelFloor": 1.142,
+          "heightAt": 1.142,
+          "ground": 7.012,
+          "walkable": true
+        },
+        {
+          "off": 2.1,
+          "tunnelFloor": 1.142,
+          "heightAt": 1.142,
+          "ground": 6.992,
+          "walkable": true
+        },
+        {
+          "off": 2.5,
+          "tunnelFloor": null,
+          "heightAt": 6.915,
+          "ground": 6.911,
+          "walkable": true
+        },
+        {
+          "off": 3,
+          "tunnelFloor": null,
+          "heightAt": 6.813,
+          "ground": 6.81,
+          "walkable": true
+        },
+        {
+          "off": 3.5,
+          "tunnelFloor": null,
+          "heightAt": 6.71,
+          "ground": 6.708,
+          "walkable": false
+        },
+        {
+          "off": 4,
+          "tunnelFloor": null,
+          "heightAt": 6.605,
+          "ground": 6.605,
+          "walkable": false
+        },
+        {
+          "off": 4.5,
+          "tunnelFloor": null,
+          "heightAt": 6.502,
+          "ground": 6.501,
+          "walkable": false
+        },
+        {
+          "off": 5,
+          "tunnelFloor": null,
+          "heightAt": 6.399,
+          "ground": 6.397,
+          "walkable": false
+        },
+        {
+          "off": 5.5,
+          "tunnelFloor": null,
+          "heightAt": 6.295,
+          "ground": 6.291,
+          "walkable": false
+        },
+        {
+          "off": 6,
+          "tunnelFloor": null,
+          "heightAt": 6.189,
+          "ground": 6.185,
+          "walkable": false
+        }
+      ],
+      "caveFloorToOffset": 2.1,
+      "launchOffset": 2.5,
+      "launchHeight": 6.915,
+      "maxOffsetHeight": 6.915
+    },
+    {
+      "s": 10,
+      "x": 6.07,
+      "z": -105.99,
+      "offsets": [
+        {
+          "off": 0,
+          "tunnelFloor": -0.019,
+          "heightAt": -0.019,
+          "ground": 11.286,
+          "walkable": true
+        },
+        {
+          "off": 1,
+          "tunnelFloor": -0.019,
+          "heightAt": -0.019,
+          "ground": 11.068,
+          "walkable": true
+        },
+        {
+          "off": 1.6,
+          "tunnelFloor": -0.019,
+          "heightAt": -0.019,
+          "ground": 10.936,
+          "walkable": true
+        },
+        {
+          "off": 2,
+          "tunnelFloor": -0.019,
+          "heightAt": -0.019,
+          "ground": 10.848,
+          "walkable": true
+        },
+        {
+          "off": 2.1,
+          "tunnelFloor": -0.019,
+          "heightAt": -0.019,
+          "ground": 10.826,
+          "walkable": true
+        },
+        {
+          "off": 2.5,
+          "tunnelFloor": -0.019,
+          "heightAt": -0.019,
+          "ground": 10.737,
+          "walkable": false
+        },
+        {
+          "off": 3,
+          "tunnelFloor": null,
+          "heightAt": 10.628,
+          "ground": 10.625,
+          "walkable": false
+        },
+        {
+          "off": 3.5,
+          "tunnelFloor": null,
+          "heightAt": 10.513,
+          "ground": 10.513,
+          "walkable": false
+        },
+        {
+          "off": 4,
+          "tunnelFloor": null,
+          "heightAt": 10.402,
+          "ground": 10.4,
+          "walkable": false
+        },
+        {
+          "off": 4.5,
+          "tunnelFloor": null,
+          "heightAt": 10.291,
+          "ground": 10.287,
+          "walkable": false
+        },
+        {
+          "off": 5,
+          "tunnelFloor": null,
+          "heightAt": 10.179,
+          "ground": 10.174,
+          "walkable": false
+        },
+        {
+          "off": 5.5,
+          "tunnelFloor": null,
+          "heightAt": 10.066,
+          "ground": 10.06,
+          "walkable": false
+        },
+        {
+          "off": 6,
+          "tunnelFloor": null,
+          "heightAt": 9.951,
+          "ground": 9.946,
+          "walkable": false
+        }
+      ],
+      "caveFloorToOffset": 2.5,
+      "launchOffset": 3,
+      "launchHeight": 10.628,
+      "maxOffsetHeight": 10.628
+    },
+    {
+      "s": 14,
+      "x": 6.15,
+      "z": -109.79,
+      "offsets": [
+        {
+          "off": 0,
+          "tunnelFloor": -0.948,
+          "heightAt": -0.948,
+          "ground": 15.517,
+          "walkable": true
+        },
+        {
+          "off": 1,
+          "tunnelFloor": -0.948,
+          "heightAt": -0.948,
+          "ground": 16,
+          "walkable": true
+        },
+        {
+          "off": 1.6,
+          "tunnelFloor": -0.948,
+          "heightAt": -0.948,
+          "ground": 16.29,
+          "walkable": true
+        },
+        {
+          "off": 2,
+          "tunnelFloor": -0.948,
+          "heightAt": -0.948,
+          "ground": 16.483,
+          "walkable": true
+        },
+        {
+          "off": 2.1,
+          "tunnelFloor": -0.948,
+          "heightAt": -0.948,
+          "ground": 16.531,
+          "walkable": true
+        },
+        {
+          "off": 2.5,
+          "tunnelFloor": -0.948,
+          "heightAt": -0.948,
+          "ground": 16.724,
+          "walkable": false
+        },
+        {
+          "off": 3,
+          "tunnelFloor": null,
+          "heightAt": 16.965,
+          "ground": 16.965,
+          "walkable": false
+        },
+        {
+          "off": 3.5,
+          "tunnelFloor": null,
+          "heightAt": 17.206,
+          "ground": 17.207,
+          "walkable": false
+        },
+        {
+          "off": 4,
+          "tunnelFloor": null,
+          "heightAt": 17.447,
+          "ground": 17.448,
+          "walkable": false
+        },
+        {
+          "off": 4.5,
+          "tunnelFloor": null,
+          "heightAt": 17.689,
+          "ground": 17.689,
+          "walkable": false
+        },
+        {
+          "off": 5,
+          "tunnelFloor": null,
+          "heightAt": 17.93,
+          "ground": 17.931,
+          "walkable": false
+        },
+        {
+          "off": 5.5,
+          "tunnelFloor": null,
+          "heightAt": 18.172,
+          "ground": 18.172,
+          "walkable": false
+        },
+        {
+          "off": 6,
+          "tunnelFloor": null,
+          "heightAt": 18.413,
+          "ground": 18.413,
+          "walkable": false
+        }
+      ],
+      "caveFloorToOffset": 2.5,
+      "launchOffset": 3,
+      "launchHeight": 16.965,
+      "maxOffsetHeight": 18.413
+    },
+    {
+      "s": 18,
+      "x": 7.52,
+      "z": -113.55,
+      "offsets": [
+        {
+          "off": 0,
+          "tunnelFloor": -2.108,
+          "heightAt": -2.108,
+          "ground": 19.638,
+          "walkable": true
+        },
+        {
+          "off": 1,
+          "tunnelFloor": -2.108,
+          "heightAt": -2.108,
+          "ground": 20.144,
+          "walkable": true
+        },
+        {
+          "off": 1.6,
+          "tunnelFloor": -2.108,
+          "heightAt": -2.108,
+          "ground": 20.445,
+          "walkable": true
+        },
+        {
+          "off": 2,
+          "tunnelFloor": -2.108,
+          "heightAt": -2.108,
+          "ground": 20.645,
+          "walkable": false
+        },
+        {
+          "off": 2.1,
+          "tunnelFloor": -2.108,
+          "heightAt": -2.108,
+          "ground": 20.695,
+          "walkable": false
+        },
+        {
+          "off": 2.5,
+          "tunnelFloor": -2.108,
+          "heightAt": -2.108,
+          "ground": 20.895,
+          "walkable": false
+        },
+        {
+          "off": 3,
+          "tunnelFloor": null,
+          "heightAt": 21.139,
+          "ground": 21.143,
+          "walkable": false
+        },
+        {
+          "off": 3.5,
+          "tunnelFloor": null,
+          "heightAt": 21.387,
+          "ground": 21.39,
+          "walkable": false
+        },
+        {
+          "off": 4,
+          "tunnelFloor": null,
+          "heightAt": 21.635,
+          "ground": 21.636,
+          "walkable": false
+        },
+        {
+          "off": 4.5,
+          "tunnelFloor": null,
+          "heightAt": 21.879,
+          "ground": 21.881,
+          "walkable": false
+        },
+        {
+          "off": 5,
+          "tunnelFloor": null,
+          "heightAt": 22.121,
+          "ground": 22.124,
+          "walkable": false
+        },
+        {
+          "off": 5.5,
+          "tunnelFloor": null,
+          "heightAt": 22.361,
+          "ground": 22.366,
+          "walkable": false
+        },
+        {
+          "off": 6,
+          "tunnelFloor": null,
+          "heightAt": 22.602,
+          "ground": 22.606,
+          "walkable": false
+        }
+      ],
+      "caveFloorToOffset": 2.5,
+      "launchOffset": 3,
+      "launchHeight": 21.139,
+      "maxOffsetHeight": 22.602
+    },
+    {
+      "s": 22,
+      "x": 8.89,
+      "z": -117.31,
+      "offsets": [
+        {
+          "off": 0,
+          "tunnelFloor": -3.037,
+          "heightAt": -3.037,
+          "ground": 23.406,
+          "walkable": true
+        },
+        {
+          "off": 1,
+          "tunnelFloor": -3.037,
+          "heightAt": -3.037,
+          "ground": 23.902,
+          "walkable": true
+        },
+        {
+          "off": 1.6,
+          "tunnelFloor": -3.037,
+          "heightAt": -3.037,
+          "ground": 24.196,
+          "walkable": true
+        },
+        {
+          "off": 2,
+          "tunnelFloor": -3.965,
+          "heightAt": -3.965,
+          "ground": 24.39,
+          "walkable": true
+        },
+        {
+          "off": 2.1,
+          "tunnelFloor": -3.965,
+          "heightAt": -3.965,
+          "ground": 24.439,
+          "walkable": true
+        },
+        {
+          "off": 2.5,
+          "tunnelFloor": -3.965,
+          "heightAt": -3.965,
+          "ground": 24.631,
+          "walkable": true
+        },
+        {
+          "off": 3,
+          "tunnelFloor": -3.965,
+          "heightAt": -3.965,
+          "ground": 24.87,
+          "walkable": true
+        },
+        {
+          "off": 3.5,
+          "tunnelFloor": -3.965,
+          "heightAt": -3.965,
+          "ground": 25.106,
+          "walkable": true
+        },
+        {
+          "off": 4,
+          "tunnelFloor": -3.965,
+          "heightAt": -3.965,
+          "ground": 25.34,
+          "walkable": true
+        },
+        {
+          "off": 4.5,
+          "tunnelFloor": -3.965,
+          "heightAt": -3.965,
+          "ground": 25.572,
+          "walkable": true
+        },
+        {
+          "off": 5,
+          "tunnelFloor": -3.965,
+          "heightAt": -3.965,
+          "ground": 25.8,
+          "walkable": true
+        },
+        {
+          "off": 5.5,
+          "tunnelFloor": -3.965,
+          "heightAt": -3.965,
+          "ground": 26.026,
+          "walkable": true
+        },
+        {
+          "off": 6,
+          "tunnelFloor": -3.965,
+          "heightAt": -3.965,
+          "ground": 26.248,
+          "walkable": true
+        }
+      ],
+      "caveFloorToOffset": 1.6,
+      "launchOffset": null,
+      "launchHeight": null,
+      "maxOffsetHeight": -3.037
+    }
+  ]
+}

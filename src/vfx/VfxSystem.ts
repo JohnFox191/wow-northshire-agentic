@@ -337,8 +337,10 @@ export class VfxSystem implements System {
 
     this.level = new LevelUpFx();
     this.group.add(this.level.group);
-    // The golden level-up point light is added ONCE, here, or never — the scene light count must
-    // not change mid-session (that recompiles every material in the game). On lowFx the valley
+    // The golden level-up point light is added ONCE, here, or never — the object stays in the
+    // graph so the scene light count never changes mid-session. It sits HIDDEN and is switched on
+    // only for the burst, because three.js compiles a light into every material from VISIBILITY
+    // (an intensity-0 visible light was costing every frame in the valley). On lowFx the valley
     // runs without it entirely; the pillar + ring + sparkles still carry the moment.
     if (!low) this.group.add(this.level.light);
 

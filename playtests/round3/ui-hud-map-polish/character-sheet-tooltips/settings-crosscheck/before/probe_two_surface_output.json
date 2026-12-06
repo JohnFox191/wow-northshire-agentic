@@ -1,0 +1,86 @@
+{
+  "url": "http://127.0.0.1:34613/",
+  "servedBundle": "assets/index-ChkfoU8L.js",
+  "distBundle": "index-ChkfoU8L.js",
+  "bundleMatch": true,
+  "steps": [],
+  "errors": [],
+  "baseline": {
+    "master": 0.85,
+    "muted": false,
+    "volumeEvents": 0
+  },
+  "escMenuOpen": true,
+  "audioTabClicked": true,
+  "escVolumeSliderFound": true,
+  "escSliderInitialValue": "77",
+  "A_theirsToFader": {
+    "escSliderValue": "67",
+    "engineMaster": 0.67,
+    "busRowsSeen": 10,
+    "movedFrom": 0.85
+  },
+  "A_chipFollowed": {
+    "chipText": "Sound: 67%",
+    "myMasterSlider": "67"
+  },
+  "B_mineToBus": {
+    "mySliderValue": "75",
+    "engineMaster": 0.75,
+    "busRowsSeen": 8
+  },
+  "B_theirSliderStillShows": "67",
+  "rmsAudible": 0.0393,
+  "escMuteFound": true,
+  "rmsMuted": 0,
+  "C_muteFromEsc": {
+    "engineMuted": true,
+    "busRowsSeen": 1,
+    "chipTextAfter": "Sound: off"
+  },
+  "rmsUnmuted": 0.0372,
+  "C_muteFromMine": {
+    "engineMuted": true,
+    "escMuteLabel": "Sound: Muted"
+  },
+  "chipCentre": [
+    821,
+    700
+  ],
+  "chipUnderEscMenu": "(my chip)",
+  "final": {
+    "attached": true,
+    "modules": [
+      "sfx-combat",
+      "sfx-ui",
+      "footsteps",
+      "ambient",
+      "music"
+    ],
+    "moduleErrors": {},
+    "cues": {
+      "mx_lute_phrase": 4,
+      "ax_bird_trill": 3,
+      "ux_window_panel": 1,
+      "mx_motif_answer": 3,
+      "ux_ui_click": 4,
+      "mx_pad_swell": 2,
+      "mx_harp_gliss": 2,
+      "ux_ui_hover": 1,
+      "ax_bell_hour": 1
+    },
+    "levels": {
+      "master": 0.67,
+      "music": 0.7,
+      "ambient": 0.6,
+      "sfx": 1
+    },
+    "muted": false,
+    "ctx": "running",
+    "rms": 0.0371,
+    "forced": true,
+    "volumeEvents": 22
+  },
+  "pass": true
+}
+[two-surface] PASS

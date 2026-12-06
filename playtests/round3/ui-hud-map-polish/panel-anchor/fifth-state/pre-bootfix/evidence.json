@@ -1,0 +1,2047 @@
+{
+  "bundle": "index-BUjiZzq-.js",
+  "url": "http://127.0.0.1:4970/?nosave=1",
+  "viewport": {
+    "VW": 1280,
+    "VH": 720
+  },
+  "host_loadavg": "50.02 49.45 57.69",
+  "stamped_utc": "2026-12-06T01:28:34.365Z",
+  "states": [
+    {
+      "label": "boot (panels present, mostly hidden)",
+      "panels": [
+        {
+          "id": "quest-log",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "fixed",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#quest-log{width,height}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "dialogue",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "fixed",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#dialogue{width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "bigmap",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "fixed",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#bigmap{width,height}",
+            "#ui-root #bigmap{width,height}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "loot-window",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            ".loot-window{position,top,left,bottom,width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "bag-pane",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            ".bag-pane{position,top,left,right,bottom,width,inset}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "esc-menu",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            ".esc-menu{position,top,left,width}",
+            "#esc-menu{position,top,left,width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "trade-window",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#ui-root #trade-window{top,left,bottom,width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        }
+      ]
+    },
+    {
+      "label": "Escape opens the Options window",
+      "panels": [
+        {
+          "id": "quest-log",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "fixed",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#quest-log{width,height}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "dialogue",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "fixed",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#dialogue{width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "bigmap",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "fixed",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#bigmap{width,height}",
+            "#ui-root #bigmap{width,height}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "loot-window",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            ".loot-window{position,top,left,bottom,width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "bag-pane",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            ".bag-pane{position,top,left,right,bottom,width,inset}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "esc-menu",
+          "rect": {
+            "x": 405,
+            "y": 135,
+            "w": 470,
+            "h": 451
+          },
+          "inside": true,
+          "visibleFrac": 1,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            ".esc-menu{position,top,left,width}",
+            "#esc-menu{position,top,left,width}"
+          ],
+          "centre": {
+            "x": 640,
+            "y": 361
+          }
+        },
+        {
+          "id": "trade-window",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#ui-root #trade-window{top,left,bottom,width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        }
+      ]
+    },
+    {
+      "label": "M opens the world map",
+      "panels": [
+        {
+          "id": "quest-log",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "fixed",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#quest-log{width,height}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "dialogue",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "fixed",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#dialogue{width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "bigmap",
+          "rect": {
+            "x": 348,
+            "y": 45,
+            "w": 584,
+            "h": 631
+          },
+          "inside": true,
+          "visibleFrac": 1,
+          "pos": "fixed",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#bigmap{width,height}",
+            "#ui-root #bigmap{width,height}"
+          ],
+          "centre": {
+            "x": 640,
+            "y": 361
+          }
+        },
+        {
+          "id": "loot-window",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            ".loot-window{position,top,left,bottom,width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "bag-pane",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            ".bag-pane{position,top,left,right,bottom,width,inset}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "esc-menu",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            ".esc-menu{position,top,left,width}",
+            "#esc-menu{position,top,left,width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "trade-window",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#ui-root #trade-window{top,left,bottom,width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        }
+      ]
+    },
+    {
+      "label": "C opens the character sheet",
+      "panels": [
+        {
+          "id": "quest-log",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "fixed",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#quest-log{width,height}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "dialogue",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "fixed",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#dialogue{width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "bigmap",
+          "rect": {
+            "x": 348,
+            "y": 45,
+            "w": 584,
+            "h": 631
+          },
+          "inside": true,
+          "visibleFrac": 1,
+          "pos": "fixed",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#bigmap{width,height}",
+            "#ui-root #bigmap{width,height}"
+          ],
+          "centre": {
+            "x": 640,
+            "y": 361
+          }
+        },
+        {
+          "id": "loot-window",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            ".loot-window{position,top,left,bottom,width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "bag-pane",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            ".bag-pane{position,top,left,right,bottom,width,inset}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "esc-menu",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            ".esc-menu{position,top,left,width}",
+            "#esc-menu{position,top,left,width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "trade-window",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#ui-root #trade-window{top,left,bottom,width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        }
+      ]
+    },
+    {
+      "label": "Clicking the merchant (Danil) opens the trade pane",
+      "panels": [
+        {
+          "id": "quest-log",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "fixed",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#quest-log{width,height}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "dialogue",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "fixed",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#dialogue{width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "bigmap",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "fixed",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#bigmap{width,height}",
+            "#ui-root #bigmap{width,height}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "loot-window",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            ".loot-window{position,top,left,bottom,width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "bag-pane",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            ".bag-pane{position,top,left,right,bottom,width,inset}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "esc-menu",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            ".esc-menu{position,top,left,width}",
+            "#esc-menu{position,top,left,width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "trade-window",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#ui-root #trade-window{top,left,bottom,width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        }
+      ]
+    },
+    {
+      "label": "Clicking the warrior trainer (Llane) opens the training pane",
+      "panels": [
+        {
+          "id": "quest-log",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "fixed",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#quest-log{width,height}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "dialogue",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "fixed",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#dialogue{width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "bigmap",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "fixed",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#bigmap{width,height}",
+            "#ui-root #bigmap{width,height}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "loot-window",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            ".loot-window{position,top,left,bottom,width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "bag-pane",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            ".bag-pane{position,top,left,right,bottom,width,inset}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "esc-menu",
+          "rect": {
+            "x": 405,
+            "y": 135,
+            "w": 470,
+            "h": 451
+          },
+          "inside": true,
+          "visibleFrac": 1,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            ".esc-menu{position,top,left,width}",
+            "#esc-menu{position,top,left,width}"
+          ],
+          "centre": {
+            "x": 640,
+            "y": 361
+          }
+        },
+        {
+          "id": "trade-window",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "inside": true,
+          "visibleFrac": 0,
+          "pos": "absolute",
+          "ownsGeometry": true,
+          "geometryFrom": [
+            ".panel{position,top,left}",
+            "#ui-root #trade-window{top,left,bottom,width}"
+          ],
+          "centre": {
+            "x": 0,
+            "y": 0
+          }
+        }
+      ]
+    }
+  ],
+  "livePanels": {
+    "boot": [
+      {
+        "id": "quest-log",
+        "cls": "panel hidden",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          "#quest-log{width,height}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          "#quest-log{width,height}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "fixed",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "dialogue",
+        "cls": "panel hidden",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          "#dialogue{width}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          "#dialogue{width}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "fixed",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "bigmap",
+        "cls": "panel hidden",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          "#bigmap{width,height}",
+          "#ui-root #bigmap{width,height}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          "#bigmap{width,height}",
+          "#ui-root #bigmap{width,height}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "fixed",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "loot-window",
+        "cls": "panel loot-window hidden",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          ".loot-window{position,top,left,bottom,width}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          ".loot-window{position,top,left,bottom,width}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "auto",
+          "left": "360px",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "bag-pane",
+        "cls": "panel bag-pane hidden",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          ".bag-pane{position,top,left,right,bottom,width,inset}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          ".bag-pane{position,top,left,right,bottom,width,inset}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "auto",
+          "left": "auto",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "esc-menu",
+        "cls": "esc-menu hidden panel",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          ".esc-menu{position,top,left,width}",
+          "#esc-menu{position,top,left,width}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          ".esc-menu{position,top,left,width}",
+          "#esc-menu{position,top,left,width}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "trade-window",
+        "cls": "panel trade-window hidden",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          "#ui-root #trade-window{top,left,bottom,width}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          "#ui-root #trade-window{top,left,bottom,width}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "82px",
+          "left": "16px",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "372px",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      }
+    ],
+    "escMenu": [
+      {
+        "id": "quest-log",
+        "cls": "panel hidden",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          "#quest-log{width,height}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          "#quest-log{width,height}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "fixed",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "dialogue",
+        "cls": "panel hidden",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          "#dialogue{width}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          "#dialogue{width}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "fixed",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "bigmap",
+        "cls": "panel hidden",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          "#bigmap{width,height}",
+          "#ui-root #bigmap{width,height}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          "#bigmap{width,height}",
+          "#ui-root #bigmap{width,height}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "fixed",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "loot-window",
+        "cls": "panel loot-window hidden",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          ".loot-window{position,top,left,bottom,width}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          ".loot-window{position,top,left,bottom,width}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "auto",
+          "left": "360px",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "bag-pane",
+        "cls": "panel bag-pane hidden",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          ".bag-pane{position,top,left,right,bottom,width,inset}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          ".bag-pane{position,top,left,right,bottom,width,inset}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "auto",
+          "left": "auto",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "esc-menu",
+        "cls": "esc-menu panel",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          ".esc-menu{position,top,left,width}",
+          "#esc-menu{position,top,left,width}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          ".esc-menu{position,top,left,width}",
+          "#esc-menu{position,top,left,width}"
+        ],
+        "rect": {
+          "x": 405,
+          "y": 135,
+          "w": 470,
+          "h": 451
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "360px",
+          "left": "640px",
+          "transform": "matrix(1, 0, 0, 1, -235, -22"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 1
+      },
+      {
+        "id": "trade-window",
+        "cls": "panel trade-window hidden",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          "#ui-root #trade-window{top,left,bottom,width}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          "#ui-root #trade-window{top,left,bottom,width}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "82px",
+          "left": "16px",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "372px",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      }
+    ],
+    "map": [
+      {
+        "id": "quest-log",
+        "cls": "panel hidden",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          "#quest-log{width,height}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          "#quest-log{width,height}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "fixed",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "dialogue",
+        "cls": "panel hidden",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          "#dialogue{width}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          "#dialogue{width}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "fixed",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "bigmap",
+        "cls": "panel",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          "#bigmap{width,height}",
+          "#ui-root #bigmap{width,height}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          "#bigmap{width,height}",
+          "#ui-root #bigmap{width,height}"
+        ],
+        "rect": {
+          "x": 348,
+          "y": 45,
+          "w": 584,
+          "h": 631
+        },
+        "css": {
+          "pos": "fixed",
+          "top": "360px",
+          "left": "640px",
+          "transform": "matrix(1, 0, 0, 1, -292, -31"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 1
+      },
+      {
+        "id": "loot-window",
+        "cls": "panel loot-window hidden",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          ".loot-window{position,top,left,bottom,width}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          ".loot-window{position,top,left,bottom,width}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "auto",
+          "left": "360px",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "bag-pane",
+        "cls": "panel bag-pane hidden",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          ".bag-pane{position,top,left,right,bottom,width,inset}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          ".bag-pane{position,top,left,right,bottom,width,inset}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "auto",
+          "left": "auto",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "esc-menu",
+        "cls": "esc-menu panel hidden",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          ".esc-menu{position,top,left,width}",
+          "#esc-menu{position,top,left,width}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          ".esc-menu{position,top,left,width}",
+          "#esc-menu{position,top,left,width}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "50%",
+          "left": "50%",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "(none)",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      },
+      {
+        "id": "trade-window",
+        "cls": "panel trade-window hidden",
+        "geometryFrom": [
+          ".panel{position,top,left}",
+          "#ui-root #trade-window{top,left,bottom,width}"
+        ],
+        "ownsGeometry": true,
+        "ownRules": [
+          "#ui-root #trade-window{top,left,bottom,width}"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "css": {
+          "pos": "absolute",
+          "top": "82px",
+          "left": "16px",
+          "transform": "none"
+        },
+        "ownSize": {
+          "w": "372px",
+          "h": "(none)"
+        },
+        "containingBlock": {
+          "tag": "div",
+          "id": "ui-root",
+          "cls": "",
+          "w": 1280,
+          "h": 720,
+          "pos": "fixed",
+          "transformed": false
+        },
+        "fullyInside": true,
+        "offScreen": false,
+        "visibleFrac": 0
+      }
+    ]
+  },
+  "synthetic": {
+    "rootMount": {
+      "id": "__probe_root",
+      "host": "ui-root",
+      "rect": {
+        "x": 589,
+        "y": 339,
+        "w": 101,
+        "h": 42
+      },
+      "css": {
+        "pos": "fixed",
+        "top": "360px",
+        "left": "640px"
+      },
+      "centre": {
+        "x": 640,
+        "y": 360
+      },
+      "capturedBy": "div#ui-root [fixed]",
+      "fullyInside": true
+    },
+    "nestedMount": {
+      "id": "__probe_nested",
+      "host": "ui-root",
+      "rect": {
+        "x": 589,
+        "y": 339,
+        "w": 101,
+        "h": 42
+      },
+      "css": {
+        "pos": "fixed",
+        "top": "360px",
+        "left": "640px"
+      },
+      "centre": {
+        "x": 640,
+        "y": 360
+      },
+      "capturedBy": "div#ui-root [fixed]",
+      "fullyInside": true
+    },
+    "nestedHost": "ui-root",
+    "cornerMount": {
+      "id": "__probe_corner",
+      "host": "__probe_corner_host",
+      "rect": {
+        "x": 589,
+        "y": 339,
+        "w": 101,
+        "h": 42
+      },
+      "css": {
+        "pos": "fixed",
+        "top": "360px",
+        "left": "640px"
+      },
+      "centre": {
+        "x": 640,
+        "y": 360
+      },
+      "capturedBy": "div#__probe_corner_host [absolute]",
+      "fullyInside": true
+    },
+    "insetMount": {
+      "id": "__probe_inset",
+      "host": "__probe_inset_host",
+      "rect": {
+        "x": 589,
+        "y": 339,
+        "w": 101,
+        "h": 42
+      },
+      "css": {
+        "pos": "fixed",
+        "top": "360px",
+        "left": "640px"
+      },
+      "centre": {
+        "x": 640,
+        "y": 360
+      },
+      "capturedBy": "div#__probe_inset_host [absolute]",
+      "fullyInside": true
+    },
+    "edgeHost": {
+      "id": "",
+      "cls": "qmarker offer",
+      "rect": {
+        "x": 936,
+        "y": 109,
+        "w": 15,
+        "h": 46
+      }
+    },
+    "edgeMount": {
+      "id": "__probe_edge",
+      "host": "div",
+      "rect": {
+        "x": 874,
+        "y": 74,
+        "w": 140,
+        "h": 116
+      },
+      "css": {
+        "pos": "fixed",
+        "top": "23px",
+        "left": "7.65625px"
+      },
+      "centre": {
+        "x": 944,
+        "y": 132
+      },
+      "capturedBy": "div (transformed ancestor — it re-captures even a fixed descendant)",
+      "fullyInside": true
+    }
+  },
+  "results": [
+    {
+      "name": "boot (panels present, mostly hidden): every live .panel is fully inside 1280x720",
+      "ok": true,
+      "info": "quest-log 0x0@0,0 · dialogue 0x0@0,0 · bigmap 0x0@0,0 · loot-window 0x0@0,0 · bag-pane 0x0@0,0 · esc-menu 0x0@0,0 · trade-window 0x0@0,0"
+    },
+    {
+      "name": "boot (panels present, mostly hidden): every .panel that does NOT own its geometry is centred on the viewport",
+      "ok": false,
+      "info": "0 floating, all at 640,360 || owned: none"
+    },
+    {
+      "name": "Escape opens the Options window: every live .panel is fully inside 1280x720",
+      "ok": true,
+      "info": "quest-log 0x0@0,0 · dialogue 0x0@0,0 · bigmap 0x0@0,0 · loot-window 0x0@0,0 · bag-pane 0x0@0,0 · esc-menu 470x451@405,135 · trade-window 0x0@0,0"
+    },
+    {
+      "name": "Escape opens the Options window: every .panel that does NOT own its geometry is centred on the viewport",
+      "ok": false,
+      "info": "0 floating, all at 640,360 || owned: esc-menu@405,135 470x451"
+    },
+    {
+      "name": "M opens the world map: every live .panel is fully inside 1280x720",
+      "ok": true,
+      "info": "quest-log 0x0@0,0 · dialogue 0x0@0,0 · bigmap 584x631@348,45 · loot-window 0x0@0,0 · bag-pane 0x0@0,0 · esc-menu 0x0@0,0 · trade-window 0x0@0,0"
+    },
+    {
+      "name": "M opens the world map: every .panel that does NOT own its geometry is centred on the viewport",
+      "ok": false,
+      "info": "0 floating, all at 640,360 || owned: bigmap@348,45 584x631"
+    },
+    {
+      "name": "C opens the character sheet: every live .panel is fully inside 1280x720",
+      "ok": true,
+      "info": "quest-log 0x0@0,0 · dialogue 0x0@0,0 · bigmap 584x631@348,45 · loot-window 0x0@0,0 · bag-pane 0x0@0,0 · esc-menu 0x0@0,0 · trade-window 0x0@0,0"
+    },
+    {
+      "name": "C opens the character sheet: every .panel that does NOT own its geometry is centred on the viewport",
+      "ok": false,
+      "info": "0 floating, all at 640,360 || owned: bigmap@348,45 584x631"
+    },
+    {
+      "name": "Clicking the merchant (Danil) opens the trade pane: every live .panel is fully inside 1280x720",
+      "ok": true,
+      "info": "quest-log 0x0@0,0 · dialogue 0x0@0,0 · bigmap 0x0@0,0 · loot-window 0x0@0,0 · bag-pane 0x0@0,0 · esc-menu 0x0@0,0 · trade-window 0x0@0,0"
+    },
+    {
+      "name": "Clicking the merchant (Danil) opens the trade pane: every .panel that does NOT own its geometry is centred on the viewport",
+      "ok": false,
+      "info": "0 floating, all at 640,360 || owned: none"
+    },
+    {
+      "name": "danil: the pane actually opened (a rect row for a closed window is not coverage)",
+      "ok": false,
+      "info": "{\"open\":false,\"w\":0} after clicking {\"x\":482,\"y\":318,\"inFront\":true} (inFront from npcScreenPos)"
+    },
+    {
+      "name": "danil: the pane reports which rule places it",
+      "ok": true,
+      "info": "absolute, geometry from .panel{position,top,left} + #ui-root #trade-window{top,left,bottom,width}"
+    },
+    {
+      "name": "danil: Escape closes the pane again (so the next state starts clean)",
+      "ok": true,
+      "info": "{\"open\":false,\"w\":0}"
+    },
+    {
+      "name": "Clicking the warrior trainer (Llane) opens the training pane: every live .panel is fully inside 1280x720",
+      "ok": true,
+      "info": "quest-log 0x0@0,0 · dialogue 0x0@0,0 · bigmap 0x0@0,0 · loot-window 0x0@0,0 · bag-pane 0x0@0,0 · esc-menu 470x451@405,135 · trade-window 0x0@0,0"
+    },
+    {
+      "name": "Clicking the warrior trainer (Llane) opens the training pane: every .panel that does NOT own its geometry is centred on the viewport",
+      "ok": false,
+      "info": "0 floating, all at 640,360 || owned: esc-menu@405,135 470x451"
+    },
+    {
+      "name": "llane: the pane actually opened (a rect row for a closed window is not coverage)",
+      "ok": false,
+      "info": "{\"open\":false,\"w\":0} after clicking {\"x\":482,\"y\":318,\"inFront\":true} (inFront from npcScreenPos)"
+    },
+    {
+      "name": "llane: the pane reports which rule places it",
+      "ok": true,
+      "info": "absolute, geometry from .panel{position,top,left} + #ui-root #trade-window{top,left,bottom,width}"
+    },
+    {
+      "name": "llane: Escape closes the pane again (so the next state starts clean)",
+      "ok": true,
+      "info": "{\"open\":false,\"w\":0}"
+    },
+    {
+      "name": "a geometry-less .panel mounted under #ui-root lands on screen",
+      "ok": true,
+      "info": "101x42 @ 589,339 (top=360px left=640px)"
+    },
+    {
+      "name": "a geometry-less .panel nested inside another panel (#ui-root) lands on screen",
+      "ok": true,
+      "info": "101x42 @ 589,339 (top=360px left=640px)"
+    },
+    {
+      "name": "a geometry-less .panel centres on the viewport from any NON-transformed mount",
+      "ok": true,
+      "info": "under #ui-root -> 640,360 | in an inset 20x20 host -> 640,360 | in a 20x20 bottom-right host -> 640,360"
+    },
+    {
+      "name": "a .panel inside a transformed ancestor is captured by it (documented in hud2.css)",
+      "ok": true,
+      "info": "in the shipped #edge corner control: div (transformed ancestor — it re-captures even a fixed descendant), centre 944,132"
+    },
+    {
+      "name": "a geometry-less .panel mounted in a small edge-anchored host (#qmarker offer 15x46 @ 936,109) lands on screen",
+      "ok": true,
+      "info": "140x116 @ 874,74 (top=23px left=7.65625px) — top/left:50% resolves against THIS box"
+    },
+    {
+      "name": "every shipped .panel is a direct child of #ui-root (so absolute and fixed share its containing block)",
+      "ok": true,
+      "info": "7 panels, all mounted on #ui-root: quest-log, dialogue, bigmap, loot-window, bag-pane, esc-menu, trade-window"
+    },
+    {
+      "name": "every .panel in the tree was opened by one of the 6 states (state list = coverage claim)",
+      "ok": false,
+      "info": "never opened: quest-log, dialogue, loot-window, bag-pane, trade-window"
+    },
+    {
+      "name": "no console/page errors",
+      "ok": true,
+      "info": ""
+    }
+  ],
+  "consoleErrors": []
+}

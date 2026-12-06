@@ -1,0 +1,154 @@
+{
+  "root": "/tmp/base-settings",
+  "bundle": "index-ChkfoU8L.js",
+  "url": "http://127.0.0.1:41863/?nosave=1&audio=1",
+  "artifacts": {
+    "laneAtBoot": {
+      "master": 0.85,
+      "muted": false,
+      "volumeEvents": 0
+    },
+    "afterChipMoved": {
+      "attached": true,
+      "modules": [
+        "sfx-combat",
+        "sfx-ui",
+        "footsteps",
+        "ambient",
+        "music"
+      ],
+      "moduleErrors": {},
+      "cues": {
+        "mx_lute_phrase": 2,
+        "ux_window_panel": 2,
+        "ax_bird_trill": 1,
+        "mx_motif_answer": 1,
+        "ux_ui_hover": 1,
+        "ux_ui_click": 1,
+        "mx_pad_swell": 1,
+        "mx_harp_gliss": 1
+      },
+      "levels": {
+        "master": 0.79,
+        "music": 0.7,
+        "ambient": 0.6,
+        "sfx": 1
+      },
+      "muted": false,
+      "ctx": "running",
+      "rms": 0.0274,
+      "forced": true,
+      "volumeEvents": 6
+    },
+    "netZero": {
+      "askedFader": "71",
+      "engineHolds": 0.71,
+      "label": {
+        "text": "Master Volume",
+        "warn": false
+      },
+      "gainBefore": 0.711,
+      "gainAfterLeft": 0.63,
+      "gainAfterRight": 0.639,
+      "oneStepGainDelta": 0.08099999999999996
+    },
+    "oneNudge": {
+      "windowWasOpen": true,
+      "before": 0.71,
+      "after": 0.7,
+      "askedFader": "70",
+      "engineHolds": 0.7,
+      "label": {
+        "text": "Master Volume",
+        "warn": false
+      }
+    },
+    "restingLabel": {
+      "text": "Master Volume (audio bus pending)",
+      "warn": true
+    },
+    "errors": []
+  },
+  "results": [
+    {
+      "name": "the audio lane seam is readable (the probe reads levels the same way)",
+      "state": "PASS",
+      "info": "{\"master\":0.85,\"muted\":false,\"volumeEvents\":0}"
+    },
+    {
+      "name": "Escape opens the Options window (smoke contract)",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "opening Esc shows the level the engine actually holds (no hard-coded seed)",
+      "state": "FAIL",
+      "info": "fader=77 engine holds=0.85 → should print 85"
+    },
+    {
+      "name": "the window is verifiably closed before the other surface is moved",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "the audio chip is present (the other surface)",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "the window is verifiably open again before the fader is read",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "the Esc fader follows a level moved on the OTHER surface (cross-surface re-read)",
+      "state": "FAIL",
+      "info": "chip moved the engine to 0.79; Esc fader reads 71 (it used to freeze at its last emit)"
+    },
+    {
+      "name": "after a net-zero round trip the engine still holds the number the fader shows (control)",
+      "state": "PASS",
+      "info": "{\"askedFader\":\"71\",\"engineHolds\":0.71,\"label\":{\"text\":\"Master Volume\",\"warn\":false},\"gainBefore\":0.711,\"gainAfterLeft\":0.63,\"gainAfterRight\":0.639,\"oneStepGainDelta\":0.08099999999999996}"
+    },
+    {
+      "name": "one 1 % step is INVISIBLE to a change detector (measured gain delta < 0.01) yet the label reads applied",
+      "state": "UNMEASURABLE",
+      "info": "gain 0.711 → 0.63 (Δ=0.08099999999999996, old threshold 0.01); label={\"text\":\"Master Volume\",\"warn\":false}"
+    },
+    {
+      "name": "a single 1 % nudge reaches the bus (engine holds the number the fader asked for)",
+      "state": "PASS",
+      "info": "{\"windowWasOpen\":true,\"before\":0.71,\"after\":0.7,\"askedFader\":\"70\",\"engineHolds\":0.7,\"label\":{\"text\":\"Master Volume\",\"warn\":false}}"
+    },
+    {
+      "name": "and the label then agrees with that measured fact — no \"pending\" over a live bus",
+      "state": "PASS",
+      "info": "{\"text\":\"Master Volume\",\"warn\":false}"
+    },
+    {
+      "name": "at rest, before this window emits, the label still says pending (not deleted honesty)",
+      "state": "PASS",
+      "info": "{\"text\":\"Master Volume (audio bus pending)\",\"warn\":true}"
+    },
+    {
+      "name": "the mute button still exists at #menu-mute (smoke clicks it)",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "clicking it still yields the string the smoke reads",
+      "state": "PASS",
+      "info": "Sound: Muted"
+    },
+    {
+      "name": "Escape closes the window (smoke contract)",
+      "state": "PASS",
+      "info": ""
+    },
+    {
+      "name": "no console/page errors on this build",
+      "state": "PASS",
+      "info": ""
+    }
+  ]
+}

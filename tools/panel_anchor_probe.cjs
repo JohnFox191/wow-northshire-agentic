@@ -67,7 +67,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     page.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
     await page.goto(URL, { waitUntil: 'load' });
     await page.waitForFunction('!!window.__WOW_DEBUG__', null, { timeout: 40000 });
-    await sleep(1500);
+    await sleep(1200);
+    // Enter the world before measuring it. This probe used to press its keys straight away, and the
+    // game happily opened windows OVER THE BOOT CARD — phase stays 'boot' until the card is clicked,
+    // because that click is what starts the world (src/ui/BootCard.ts:50). Panel geometry measured
+    // that way is still geometry, but anything needing a live world is silently impossible: the NPC
+    // click state failed here for exactly that reason, and the tell was two different NPCs
+    // projecting to the same screen point. The vendor lane's instrument had the correct protocol;
+    // it is theirs and it is lifted.
+    for (let i = 0; i < 8; i++) {
+      const ph = await page.evaluate(() => window.__WOW_DEBUG__.state().phase);
+      if (ph === 'play') break;
+      await page.locator('#boot-card .boot-go').first().click().catch(() => {});
+      await sleep(400);
+    }
+    const phase = await page.evaluate(() => window.__WOW_DEBUG__.state().phase);
+    check('the probe is measuring the live world, not the boot card', phase === 'play', `phase=${phase}`);
+    await sleep(800);
 
     // the geometry reader: rect + the three declarations that decide it + who owns the containing block
     const readPanels = () => page.evaluate(() => {
@@ -95,8 +111,40 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const off = r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight;
         const vis = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0))
           * Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+        // Which rules PLACE this window, and which merely size it? Read the stylesheets; do not
+        // infer it from a rect or from a file. `.panel{position,top,left}` is the shared centring, so
+        // a window whose only placement comes from it rides that centring and must sit on the screen
+        // centre. A window that restates placement elsewhere has chosen its own spot — the second,
+        // equally legal answer to the same rule, and the one #trade-window takes because a merchant
+        // frame belongs beside the gossip frame.
+        const geomRules = [];
+        const placesItself = [];
+        for (const sheet of document.styleSheets) {
+          let rules = null;
+          try { rules = sheet.cssRules; } catch (e) { continue; }   // cross-origin: skip, cannot read
+          for (const r of rules) {
+            if (!r.selectorText || !r.style) continue;
+            let m = false;
+            try { m = el.matches(r.selectorText); } catch (e) { continue; }
+            if (!m) continue;
+            const place = ['position', 'top', 'left', 'right', 'bottom', 'inset']
+              .filter((k) => r.style.getPropertyValue(k));
+            const size = ['width', 'height'].filter((k) => r.style.getPropertyValue(k));
+            if (place.length + size.length) geomRules.push(r.selectorText + '{' + place.concat(size).join(',') + '}');
+            // PLACEMENT is what the anchor rule is about; SIZE is not. Every shipped panel declares
+            // its own width/height, and counting that as "owns its geometry" would have made this row
+            // vacuous — measured: all seven looked "owned" until size was separated from placement.
+            // #bigmap, #quest-log and #dialogue declare only a size and are positioned entirely by
+            // .panel's centring trio, so THEY are the panels this rule governs. Only a rule that
+            // restates position/top/left/right/bottom/inset — and is not `.panel` itself — moves a
+            // window off the centre, which is what bag-pane (docked bottom-right) and #trade-window
+            // (placed beside the gossip frame) legitimately do.
+            if (place.length && r.selectorText !== '.panel') placesItself.push(r.selectorText + '{' + place.join(',') + '}');
+          }
+        }
         return {
           id: el.id || '(no id)', cls: (el.className || '').toString().slice(0, 40),
+          geometryFrom: geomRules, placesItself, ownsGeometry: placesItself.length > 0,
           rect: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(w), h: Math.round(h) },
           css: { pos: cs.position, top: cs.top, left: cs.left, transform: cs.transform.slice(0, 28) },
           ownSize: { w: el.style.width || '(none)', h: el.style.height || '(none)' },
@@ -107,30 +155,153 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       return [...document.querySelectorAll('.panel')].map(of);
     });
 
-    const openAndRead = async (label, fn) => {
+    const states = [];
+    // `expect`: the panel id this state must make visible, or null when the state legitimately has
+    // no .panel open — which is itself asserted two ways: boot must open NOTHING (a window leaking
+    // open at boot is a real bug), and the character sheet is measured to not be a .panel at all.
+    const openAndRead = async (label, fn, expect) => {
       await fn();
       await sleep(700);
       const list = await readPanels();
       const named = list.filter((p) => !p.id.startsWith('__probe'));
-      check(`${label}: every live .panel is fully inside ${VW}x${VH}`,
-        named.length > 0 && named.every((p) => p.fullyInside),
-        named.map((p) => `${p.id} ${p.rect.w}x${p.rect.h}@${p.rect.x},${p.rect.y}${p.fullyInside ? '' : ' OFF'}`).join(' · '));
+      const vis = named.filter((p) => p.rect.w > 0);
+      const rects = (arr) => arr.map((p) => `${p.id} ${p.rect.w}x${p.rect.h}@${p.rect.x},${p.rect.y}`).join(' · ');
+      check(`${label}: every VISIBLE .panel is fully inside ${VW}x${VH}`,
+        vis.every((p) => p.fullyInside) && (expect ? vis.some((p) => p.id === expect) : true),
+        (expect && !vis.some((p) => p.id === expect) ? `${expect} DID NOT OPEN — visible: ${rects(vis) || '(none)'}`
+          : `${vis.length} visible: ${rects(vis) || '(none — nothing is open, by design)'}`));
+      const geom = vis.map((p) => {
+        const dx = Math.round(p.rect.x + p.rect.w / 2 - VW / 2);
+        const dy = Math.round(p.rect.y + p.rect.h / 2 - VH / 2);
+        return { p, dx, dy, offCentre: Math.abs(dx) > 2 || Math.abs(dy) > 2 };
+      });
+      const floating = geom.filter((g) => !g.p.ownsGeometry);
+      const stray = floating.filter((g) => g.offCentre);
+      check(`${label}: a .panel that does not own its geometry sits on the viewport centre`,
+        stray.length === 0,
+        (floating.length === 0 ? 'no floating panel visible in this state'
+          : `${floating.length} floating (${floating.map((g) => g.p.id).join(', ')}), all at ${VW / 2},${VH / 2}`)
+        + (stray.length ? ' — OFF-CENTRE: ' + stray.map((g) => `${g.p.id} by ${g.dx},${g.dy}`).join(' · ') : '')
+        + ' || owned: ' + (geom.filter((g) => g.p.ownsGeometry)
+          .map((g) => `${g.p.id}@${g.p.rect.x},${g.p.rect.y}${g.offCentre ? ' (deliberate)' : ''}`).join(' · ') || 'none'));
+      states.push({ label, expect: expect || null, panels: named });
       return list;
     };
 
-    const base = await openAndRead('boot (panels present, mostly hidden)', async () => {});
+    const base = await openAndRead('boot: nothing is open (a window leaking open here is a bug)',
+      async () => {}, null);
     await page.keyboard.press('Escape');
-    const esc = await openAndRead('Escape opens the Options window', async () => {});
+    const esc = await openAndRead('Escape opens the Options window', async () => {}, 'esc-menu');
     await page.keyboard.press('Escape');
     await sleep(400);
     await page.keyboard.press('m');
-    const map = await openAndRead('M opens the world map', async () => {});
+    const map = await openAndRead('M opens the world map', async () => {}, 'bigmap');
     await page.keyboard.press('m');
     await sleep(400);
     await page.keyboard.press('c');
-    await openAndRead('C opens the character sheet', async () => {});
+    // The character sheet is NOT a .panel (measured: pressing C leaves every .panel hidden), so this
+    // state contributes "opening the sheet did not drag any panel open with it". Stated rather than
+    // quietly counted as coverage of a window this rule does not govern.
+    await openAndRead('C opens the character sheet (which is not a .panel)', async () => {}, null);
     await page.keyboard.press('c');
     await sleep(400);
+    await page.keyboard.press('l');
+    await openAndRead('L opens the quest log', async () => {}, 'quest-log');
+    await page.keyboard.press('l');
+    await sleep(400);
+    await page.keyboard.press('b');
+    await openAndRead('B opens the bag pane', async () => {}, 'bag-pane');
+    await page.keyboard.press('b');
+    await sleep(400);
+
+    // ---- states 5 and 6: the merchant and the trainer pane, opened the way a player opens them.
+    // These were missing, and the gap was found from the other side: the vendor/trainer lane had to
+    // write their own one-row instrument (playtests/round3/npcs-vendor-trainer/pane_rect.cjs) because
+    // #trade-window IS a .panel (src/ui/Trade.ts:152) and no state here ever opened it. A probe's list
+    // of states is a COVERAGE CLAIM, so it has to enumerate the classes of window the game can open —
+    // a modal, an overlay, a sheet, and a trade pane — not the four keys that were convenient. The
+    // gesture is theirs, lifted: teleport beside the NPC, project to screen, real mouse click.
+    const openNpcPane = async (npcId) => {
+      await page.evaluate((id) => {
+        const g = window.__WOW_DEBUG__;
+        const n = (g.state().npcs || []).find((x) => x.id === id);
+        if (n) g.teleport(n.x + 2.2, n.z + 2.2);
+      }, npcId);
+      await sleep(1200);
+      const pos = await page.evaluate((id) => {
+        const g = window.__WOW_DEBUG__;
+        const n = (g.state().npcs || []).find((x) => x.id === id);
+        return n ? g.npcScreenPos(n.id) : null;
+      }, npcId);
+      if (pos && pos.inFront) await page.mouse.click(Math.round(pos.x), Math.round(pos.y));
+      await sleep(900);
+      return pos;
+    };
+    const paneOpen = () => page.evaluate(() => {
+      const e = document.getElementById('trade-window');
+      if (!e) return null;
+      const r = e.getBoundingClientRect();
+      return { open: !e.classList.contains('hidden') && r.width > 0, w: Math.round(r.width) };
+    });
+
+    let escapePinned = null;
+    for (const [who, label] of [['danil', 'Clicking the merchant (Danil) opens the trade pane'],
+                               ['llane', 'Clicking the warrior trainer (Llane) opens the training pane']]) {
+      const pos = await openNpcPane(who);
+      const st = await openAndRead(label, async () => {}, 'trade-window');
+      const pane = st.find((p) => p.id === 'trade-window');
+      check(`${who}: the pane reports which rule places it`,
+        !!(pane && pane.geometryFrom && pane.geometryFrom.length > 0),
+        pane ? `${pane.css.pos}, geometry from ${pane.geometryFrom.join(' + ')}` : 'no trade-window in the tree');
+
+      if (who === 'danil') {
+        // Measured, not assumed, because it decides how the NEXT state must be reached: one Escape
+        // with a merchant pane open opens the Options window and leaves the pane AND the dialogue
+        // open. It is not a coincidence — Input.pressed(code) with no owner tag is destructive
+        // ("the first reader wins and everyone else starves", src/core/Input.ts:148) and Hud.ts:71
+        // reads Escape that way, so Trade.ts:206's correctly-tagged `pressed('Escape','trade')`
+        // never sees the key. Their own contract names this as a follow-up. Asserted as behaviour
+        // so the row goes RED on the day Hud tags its read and this stops happening — at which point
+        // the workaround below and this row both get to go.
+        await page.keyboard.press('Escape');
+        await sleep(900);
+        escapePinned = await page.evaluate(() => {
+          const f = (id) => { const e = document.getElementById(id); if (!e) return 'absent';
+            const r = e.getBoundingClientRect(); return r.width > 0 ? 'open' : 'closed'; };
+          return { trade: f('trade-window'), esc: f('esc-menu'), dialogue: f('dialogue') };
+        });
+        check('PINNED: Escape opens Options and does NOT close an open merchant pane (Hud starves the tagged owner)',
+          escapePinned.trade === 'open' && escapePinned.esc === 'open',
+          `one Escape with the pane open -> trade=${escapePinned.trade} esc-menu=${escapePinned.esc} `
+          + `dialogue=${escapePinned.dialogue}; if this goes red, Hud.ts now tags its Escape read and `
+          + 'the ✕-click workaround here should be replaced by the key');
+      }
+
+      // Close the way the code guarantees, not the way the key promises: the ✕ is wired directly
+      // (src/ui/Trade.ts:159-160 `x.addEventListener('click', () => this.close())`).
+      const closed = await page.evaluate(() => {
+        const out = [];
+        for (const id of ['trade-window', 'dialogue', 'esc-menu']) {
+          const e = document.getElementById(id);
+          if (!e || e.getBoundingClientRect().width === 0) continue;
+          const btn = e.querySelector('.pane-close, .panel-close, button');
+          if (btn) { btn.click(); out.push(`${id}:clicked ${btn.className}`); }
+          else out.push(`${id}: NO CLOSE BUTTON TO CLICK`);
+        }
+        return out;
+      });
+      await sleep(700);
+      const still = await page.evaluate(() => ['trade-window', 'dialogue', 'esc-menu']
+        .map((id) => { const e = document.getElementById(id); return e && e.getBoundingClientRect().width > 0 ? id : null; })
+        .filter(Boolean));
+      check(`${who}: the pane is closed again before the next state (so no state inherits an open modal)`,
+        still.length === 0, `closed via ${closed.join(', ') || '(nothing was open)'}; still open: ${still.join(', ') || 'none'}`);
+      // a modal left open would make the NEXT state's click a no-op (Input.ts modal guard), which is
+      // how one unclosed window turned into two unrelated reds on the first run of this state
+      const pos2 = await page.evaluate((id) => { const g = window.__WOW_DEBUG__; const n = (g.state().npcs || []).find((x) => x.id === id); return n ? g.npcScreenPos(n.id) : null; }, who);
+      check(`${who}: the world is interactive again (no modal guard in force)`,
+        !!(pos2 && pos2.inFront), `npcScreenPos -> ${JSON.stringify(pos2)}`);
+    }
 
     // ---- the question the CSS rule cannot answer: what happens to the NEXT panel, the one nobody
     // has hand-tuned yet? Mount two throwaways, measure, remove them.
@@ -253,23 +424,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       captured.length ? captured.map(([n, m]) => `${n}: ${m.capturedBy}, centre ${m.centre.x},${m.centre.y}`)
         .join(' | ') : 'no transformed host was mounted — update the .panel comment if this changed');
 
-    // The invariant worth shipping. Every .panel this game ships IS viewport-centred (measured:
-    // esc-menu 470x451@405,135 and bigmap 584x631@348,45 both centre on 640,360.5). So "a visible
-    // .panel is centred on the viewport" is a true statement about the tree TODAY and the row fails
-    // the day someone mounts one somewhere else and it silently drifts — which is the failure mode
-    // nobody sees in a screenshot they did not think to take.
-    const drift = (list) => list.filter((p) => p.rect.w > 0 && !p.id.startsWith('__probe'))
-      .map((p) => ({
-        id: p.id,
-        dx: Math.round(p.rect.x + p.rect.w / 2 - VW / 2),
-        dy: Math.round(p.rect.y + p.rect.h / 2 - VH / 2),
-      }))
-      .filter((p) => Math.abs(p.dx) > 2 || Math.abs(p.dy) > 2);
-    const off = drift(esc).concat(drift(map));
-    check('every visible .panel is centred on the viewport (else it must own its geometry)',
-      off.length === 0,
-      off.length ? off.map((p) => `${p.id} off-centre by ${p.dx},${p.dy}px`).join(' · ')
-        : 'esc-menu and bigmap both centre on 640,360');
+    // (A single "every visible .panel is centred on the viewport" row used to live here, computed
+    // from two states. It was replaced by the per-state row inside openAndRead, which is both wider
+    // — it now runs for all six states, not two — and narrower in the way that matters: it only
+    // demands centring of a panel that does not own its geometry. Asserted as written it would have
+    // failed the day #trade-window was deliberately placed beside the gossip frame, and the honest
+    // fix at that point would have been to delete the row.)
 
     if (synth.edgeMount) {
       check(`a geometry-less .panel mounted in a small edge-anchored host (#${synth.edgeHost.id || synth.edgeHost.cls} `
@@ -280,11 +440,63 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     } else {
       check('a small edge-anchored host exists to test', false, 'no such element found on this build');
     }
+    // Which shipped windows does the fixed default actually protect? The geometry change is only
+    // neutral where absolute and fixed share a containing block — true for a direct child of
+    // #ui-root, which is position:fixed/inset:0 with no transform. Every .panel in this tree is
+    // supposed to satisfy that; a panel mounted elsewhere (inside a transformed control, or inside
+    // another window) is the one that changes behaviour when the rule changes, and this row names it
+    // instead of leaving it to whoever's screenshot looks wrong.
+    const mounted = await page.evaluate(() => [...document.querySelectorAll('.panel')].map((p) => ({
+      id: p.id || '(no id)',
+      directChildOfUiRoot: p.parentElement && p.parentElement.id === 'ui-root',
+    })));
+    const stray = mounted.filter((p) => !p.directChildOfUiRoot);
+    check(`every shipped .panel is a direct child of #ui-root (so absolute and fixed share its containing block)`,
+      mounted.length > 0 && stray.length === 0,
+      stray.length ? stray.map((p) => p.id).join(', ')
+        : `${mounted.length} panels, all mounted on #ui-root: ${mounted.map((p) => p.id).join(', ')}`);
+
+    // The generalization the vendor lane earned and this probe now enforces: enumerate state CLASSES.
+    // Every .panel that exists must have been VISIBLE in at least one state above, or the probe is
+    // asserting a rule over a window it never opened. Add an eighth panel without adding its state
+    // and this row goes red with the missing id named — which is the only way a coverage claim stays
+    // true as the UI grows.
+    // The generalization the vendor lane earned: a probe's state list is a COVERAGE CLAIM, so it has
+    // to enumerate state CLASSES. Every .panel in the tree must be visible in some state above, or
+    // appear below with a reason naming where it is covered instead. Add an eighth panel and this
+    // row goes red naming the id — silently unmeasured is not an option that stays available.
+    const COVERED_ELSEWHERE = {
+      // Opening the loot window needs a KILL, and this is a geometry probe: the proven recipe lives
+      // in tools/gameplay_smoke.cjs (killOne: target, auto-attack, abilities, chase, retries), and
+      // the cheap way in is closed — measured on this build, __WOW_DEBUG__.killAll() leaves NO
+      // corpse to loot (state.mobs has no dead entry afterwards), so there is nothing to press E on.
+      'loot-window': 'needs a real kill; covered by tools/gameplay_smoke.cjs rows "clicking a corpse '
+        + 'opens the loot window" / "E on a corpse opens the loot window" (killAll() leaves no corpse, measured)',
+    };
+    const allIds = [...new Set(states.flatMap((st) => st.panels.map((p) => p.id)))];
+    const seen = new Set(states.flatMap((st) => st.panels.filter((p) => p.rect.w > 0).map((p) => p.id)));
+    const neverOpened = allIds.filter((id) => !seen.has(id) && !COVERED_ELSEWHERE[id]);
+    check(`every .panel was opened by one of the ${states.length} states, or is excused with a reason`,
+      allIds.length > 0 && neverOpened.length === 0,
+      (neverOpened.length ? 'NEVER OPENED: ' + neverOpened.join(', ')
+        : `opened in-state: ${[...seen].join(', ')}`)
+      + (Object.keys(COVERED_ELSEWHERE).length
+        ? ' || excused: ' + Object.entries(COVERED_ELSEWHERE).map(([k, v]) => `${k} (${v})`).join(' ; ')
+        : ''));
+
     check('no console/page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 
     const machine = {
       bundle: served, url: URL, viewport: { VW, VH }, host_loadavg: loadavg(),
-      stamped_utc: new Date().toISOString(), livePanels: { boot: base, escMenu: esc, map },
+      stamped_utc: new Date().toISOString(),
+      // every state, with every .panel's rect — the per-state rows are readable only if the
+      // rects that produced them ship with the run
+      states: states.map((st) => ({ label: st.label, panels: st.panels.map((q) => ({
+        id: q.id, rect: q.rect, inside: q.fullyInside, visibleFrac: q.visibleFrac,
+        pos: q.css.pos, ownsGeometry: q.ownsGeometry, geometryFrom: q.geometryFrom,
+        centre: { x: q.rect.x + Math.round(q.rect.w / 2), y: q.rect.y + Math.round(q.rect.h / 2) },
+      })) })),
+      livePanels: { boot: base, escMenu: esc, map },
       synthetic: synth, results: rows, consoleErrors: errors,
     };
     fs.writeFileSync(path.join(OUT, 'evidence.json'), JSON.stringify(machine, null, 2));

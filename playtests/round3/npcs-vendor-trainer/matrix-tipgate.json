@@ -1,0 +1,11 @@
+[
+  {
+    "name": "qa3-vendor-trade-tipgate",
+    "script": "../../playtests/round3/npcs-vendor-trainer/drive.cjs",
+    "out": "npcs-vendor-trainer-tipgate",
+    "budget": "26m",
+    "scenario_timeout": 640,
+    "env": { "DRIVER_BUDGET_S": "560", "REC_EVERY": "4", "EXPECT_BUILD_SHA": "9c9fc0d" },
+    "_why": "SECOND GATE for src/ui/Trade.ts, the one file on the shipped tip that gate-(b)'s combat replay never contained. Same drive.cjs, same 67 rows, but pointed at a dist built from the tip tree with BUILD_SHA=9c9fc0d exported, and two rows the first lane run did not have: in_page_build_stamp_is_the_built_commit (window.__northshire.build must equal the sha the host built with and must not be 'unknown' — a stale lane-era bundle cannot pass it) and zero_console_errors over the whole run."
+  }
+]
