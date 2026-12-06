@@ -241,3 +241,42 @@ Checked against the `.forma` sources in `docs/references/forma/src/landmarks/vin
   1,392, barrels 1,040 x5, raid camp 1,306, shack 812), at most 8 materials per asset. The
   scorecard this lane rides is the `?noland=1` A/B in `artifacts/summary.json` plus the abbey
   with/without ratio (where a vineyard dressing pack must cost nothing).
+
+## Disposition — recorded from the coordinator's follow-up (task_4ef7e78c308e / ctx_76d8ef818115)
+
+The close-out (`msg_fcfe9c35b9e7`, `lifecycle=completed`) came back adjudicated as
+"Closed+verified; shack site stands; camp-retirement escalated; fleet findings promoted".
+Recording what each of those leaves in the tree, because three of them are NOT changes I make:
+
+1. **Closed + verified.** The assets, the ten-row table and every measurement above stand as
+   measured. No further spend by this lane: per msg_609330a438f4 there was no polygon target,
+   so no anchor nudge and no arbor rebuild — the ~930 triangles of per-arbor headroom stay
+   UNSPENT, recorded as available.
+2. **Shack site stands.** `garrick_shack` stays at `(96, 51)` `rotY -PI/2` (door west, 2.38 m
+   off the metalled lane, flat to 0.059 m, 7.03 m from the `(105, 63)` spawn) and NOT on
+   `LANDMARKS.garrickShack` (112, 60). No re-scan, no move.
+3. **Camp retirement escalated — and note what it does NOT buy.** Retiring `Vineyard.ts`'s
+   procedural camp (L337+, read-only to this lane) is now the vineyard lane owner's / the
+   Director's call. Retiring it alone does not make the anchor usable: at (112, 60) a
+   door-plane-datum hull buries 1.49 m in the ~15% east-rising bank and 0 of the 103 admissible
+   cells in the x 88..112 / z 42..68 scan lie within 17 m of that point, so the anchor also
+   needs a terraced plinth or an anchor move. Recorded so nobody merges the retirement
+   believing the hut can then simply be re-anchored onto it.
+4. **Fleet findings promoted (A–E below), and none of them is fixed in this branch** —
+   `tools/daytona/run_playtest.py`, `vite.config.ts` and `tools/gameplay_smoke.cjs` are
+   read-only here, so my scenarios carry three workarounds that should be DELETED when the
+   tickets land, not fossilised: (i) the idempotent `ln -sfn` link step in
+   `landmarks_vineyards_smoke.cjs` goes away once `playwright-core` is resolvable or the smoke
+   takes a resolvable path; (ii) `SMOKE_EXTRA_QUERY` exists only because `--scenario-env` is
+   dead, which is why `landmarks_vineyards_smoke_noland.cjs` is a file instead of a flag;
+   (iii) `effectiveVisibleMeshes` in `landmarks_vineyards.cjs` exists because `mesh.visible`
+   over-reports `PropTable`'s tier hiding.
+5. **The merge is NOT done, and that is the one fact that changes what a reader of `main`
+   sees today.** Reproduce it in two commands:
+   `git show origin/main:src/world/landmarks/Vineyards.ts | grep -c "minTier:"` → **0** (main
+   still carries the empty stub table), and
+   `git ls-tree -r --name-only origin/main -- public/models/landmarks/vineyards` → **only
+   `README.md`, no `.glb`**. My tip is not an ancestor of `origin/main` (main is 96 commits
+   past our merge-base as of this dispatch). So: `npm run build` on `main` today ships a
+   vineyard with ZERO Forma props, and the 12,838-triangle family, the 3-of-4 sightline pairs
+   and the abbey ratio 1.03 are facts about `forma-vineyards@2b6308c`, not about `main`.
