@@ -204,7 +204,7 @@ async function main() {
     let reject = null;
     for (let t = 0; t < 3; t++) {
       const side = t % 2 === 0 ? side0 : -side0;
-      await page.evaluate(([id, side]) => {
+      await page.evaluate(([id, side, standAt]) => {
         const D = window.__WOW_DEBUG__, g = window.__game;
         const m = g.enemies.mobs.find((x) => x.id === id);
         if (!m) return;
@@ -286,7 +286,15 @@ async function main() {
         const c = (g.systems || []).find((x) => x.name === 'combat') || g.combat;
         if (c && typeof c.release === 'function') c.release();
       });
-      await sleep(1500);
+      for (let i = 0; i < 20; i++) {
+        const gone = await page.evaluate(() => {
+          const d = document.getElementById('death-overlay');
+          return !d || d.classList.contains('hidden');
+        });
+        if (gone) break;
+        await sleep(400);
+      }
+      await sleep(600);
       st = await page.evaluate(READ);
     }
     for (let i = 0; i < 30 && !st.dead && st.hp < 70; i++) { await calm(); await sleep(600); st = await page.evaluate(READ); }
@@ -383,7 +391,10 @@ async function main() {
     row.heroDied = !!after.dead || after.hp === 0 || fresh.some((t) => /You have died/i.test(t));
     row.answeredBandage = !!row.selfBandage;   // a charge spent, with +30 over the hero: an answer
     row.answered = !!(row.opened || row.emptyMessage || row.tooFar || row.answeredAttack || row.answeredBandage);
-    row.void = !!row.heroDied;
+    // A press that lands on the HUD never reaches the world at all: pointerTarget is read straight
+    // off document.elementFromPoint before the button goes down, so this is measured, not assumed.
+    row.pointerOffCanvas = row.pointerTarget !== 'canvas#game' ? row.pointerTarget : null;
+    row.void = !!row.heroDied || !!row.pointerOffCanvas;
     row.silent = !row.answered && !row.void;
     row.chargesBefore = before.charges; row.chargesAfter = after.charges;
     row.hpBefore = before.hp; row.hpAfter = after.hp;
@@ -747,6 +758,7 @@ async function main() {
     empties: rows.filter((r) => !r.opened && r.emptyMessage).length,
     silentDrops: rows.filter((r) => r.silent).length,
     voidHeroDied: rows.filter((r) => r.void).length,
+    voidPointerOffCanvas: rows.filter((r) => r.pointerOffCanvas).length,
     tooFarAnswers: rows.filter((r) => r.tooFar).length,
     openPhase: Object.assign(tally(withLoot), { firstAttemptSuccess: withLoot.length ? +(100 * withLoot.filter((r) => r.opened).length / withLoot.length).toFixed(1) : null }),
     selfBandageAttempts: rows.filter((r) => r.selfBandage).length,
