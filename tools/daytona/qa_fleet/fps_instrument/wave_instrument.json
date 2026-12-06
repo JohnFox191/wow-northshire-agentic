@@ -1,0 +1,20 @@
+[
+ {
+  "name": "qa3-fpschk-rafctl",
+  "src": "/root/orca/workspaces/wow-northshire-agentic/fps-instrument-check",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fps-instrument-check/tools/daytona/qa_fleet/fps_instrument/raf_control.cjs",
+  "sha": "919997c111e37cd9d49bcbb1619868245c31a30d",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fps-instrument-check/playtests/round3/qa-fleet/fps-instrument/rafctl",
+  "scenario_timeout": 330,
+  "env": { "FC_SAMPLE": "60" }
+ },
+ {
+  "name": "qa3-fpschk-3clocks",
+  "src": "/root/orca/workspaces/wow-northshire-agentic/fps-instrument-check",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fps-instrument-check/tools/daytona/qa_fleet/fps_instrument/three_clocks.cjs",
+  "sha": "919997c111e37cd9d49bcbb1619868245c31a30d",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fps-instrument-check/playtests/round3/qa-fleet/fps-instrument/3clocks",
+  "scenario_timeout": 660,
+  "env": { "TC_ADAPT_WIN": "30", "TC_QUARTER_WIN": "20", "TC_SETTLE_MS": "60000" }
+ }
+]

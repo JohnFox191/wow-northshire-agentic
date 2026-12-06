@@ -1,0 +1,116 @@
+[qa-fleet] pre-flight inventory: total_alive=2 ours_alive=0 cap=18
+[fleet] resolving warm snapshot via auto-ensure: wow-pt-warm-08007833a9
+[tar] git archive (repo root) -> src__919997c111e37cd9d49bcbb1619868245c31a30d.tar.gz (370.5 MB)
+[fleet] launching 2 scenario(s), max 2 concurrent, budget 45m
+[fleet] qa3-fpschk-rafctl: start (src=/root/orca/workspaces/wow-northshire-agentic/fps-instrument-check scenario=boot warm=wow-pt-warm-08007833a9)
+[fleet] qa3-fpschk-3clocks: start (src=/root/orca/workspaces/wow-northshire-agentic/fps-instrument-check scenario=boot warm=wow-pt-warm-08007833a9)
+[fleet] qa3-fpschk-rafctl: WARM-booted from snapshot 'wow-pt-warm-08007833a9' id=55552761-05f4-4820-9345-3eb3f25f8f0f
+[phase] create: 1.2s
+[exec] $ id -u (cwd=. to=30)
+[fleet] qa3-fpschk-3clocks: WARM-booted from snapshot 'wow-pt-warm-08007833a9' id=72de5f14-f079-4c64-bac8-7159105b656e
+[phase] create: 1.3s
+[exec] $ id -u (cwd=. to=30)
+[priv] running as root
+[phase] priv: 0.5s
+[exec] $ mkdir -p /app /app/artifacts && chmod 777 /app/artifacts (cwd=. to=30)
+[priv] running as root
+[phase] priv: 0.6s
+[exec] $ mkdir -p /app /app/artifacts && chmod 777 /app/artifacts (cwd=. to=30)
+[exec] $ cd /app && tar xzf src.tar.gz && rm -f src.tar.gz (cwd=. to=120)
+[exec] $ cd /app && tar xzf src.tar.gz && rm -f src.tar.gz (cwd=. to=120)
+[exec] $ cd /app && ls -1 | head -40 (cwd=. to=30)
+[upload] extracted to /app:
+AGENTS.md
+README.md
+artifacts
+docs
+index.html
+opencode.json
+package-lock.json
+package.json
+playtests
+public
+scenario.cjs
+specs
+src
+tools
+tsconfig.json
+vite.config.ts
+
+[phase] upload: 7.1s
+[exec] $ mkdir -p /app/dist && cd /app && tar xzf dist.tar.gz -C dist && rm -f dist.tar.gz && test -f /app/dist/index.html && echo DIST_UPLOADED (cwd=. to=180)
+[exec] $ cd /app/dist && sha256sum index.html assets/index-DOnJtSf1.js | awk '{print $1}' | tr '\n' ' ' (cwd=. to=60)
+[qa-fleet] [upload-dist] qa3-fpschk-rafctl: assets/index-DOnJtSf1.js (2 assets) remote sha[:16]=['1c9177a5fdcccc09', '3bcb16d57ed32356']
+[phase] upload-dist: 0.5s
+[fleet] qa3-fpschk-rafctl: apt SKIPPED (warm image)
+[phase] apt: 0.0s
+[exec] $ command -v python3 && python3 -c 'import http.server' && echo PY_OK (cwd=. to=60)
+[exec] $ test -d /app/node_modules/playwright-core && echo PW_OK (cwd=. to=30)
+[exec] $ npm install --no-save --no-audit --no-fund --no-progress playwright-core@1.65.2 (cwd=/app to=240)
+[exec] $ cd /app && ls -1 | head -40 (cwd=. to=30)
+[upload] extracted to /app:
+AGENTS.md
+README.md
+artifacts
+docs
+index.html
+opencode.json
+package-lock.json
+package.json
+playtests
+public
+scenario.cjs
+specs
+src
+tools
+tsconfig.json
+vite.config.ts
+
+[phase] upload: 8.3s
+[exec] $ mkdir -p /app/dist && cd /app && tar xzf dist.tar.gz -C dist && rm -f dist.tar.gz && test -f /app/dist/index.html && echo DIST_UPLOADED (cwd=. to=180)
+[exec] $ cd /app/dist && sha256sum index.html assets/index-DOnJtSf1.js | awk '{print $1}' | tr '\n' ' ' (cwd=. to=60)
+[qa-fleet] [upload-dist] qa3-fpschk-3clocks: assets/index-DOnJtSf1.js (2 assets) remote sha[:16]=['1c9177a5fdcccc09', '3bcb16d57ed32356']
+[phase] upload-dist: 0.5s
+[fleet] qa3-fpschk-3clocks: apt SKIPPED (warm image)
+[phase] apt: 0.0s
+[exec] $ command -v python3 && python3 -c 'import http.server' && echo PY_OK (cwd=. to=60)
+[exec] $ test -d /app/node_modules/playwright-core && echo PW_OK (cwd=. to=30)
+[exec] $ npm install --no-save --no-audit --no-fund --no-progress playwright-core@1.65.2 (cwd=/app to=240)
+[exec] $ test -d /app/node_modules/playwright-core && echo PW_OK (cwd=. to=30)
+[exec] $ node -e "require.resolve('playwright-core')" && echo PW_RESOLVED (cwd=/app to=60)
+[phase] install: 2.0s
+[exec] $ test -f /app/dist/index.html && test -d /app/dist/assets && ls /app/dist/assets | wc -l (cwd=. to=60)
+[qa-fleet] [build] SKIPPED (npm-free serve) — uploaded dist assets: 2
+[phase] build: 0.0s
+[exec] $ nohup python3 -m http.server 4173 --bind 127.0.0.1 --directory /app/dist >/app/http.log 2>&1 </dev/null & (cwd=. to=30)
+[exec] $ ok=0; for i in $(seq 1 40); do code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/ || echo 000); if [ "$code" = "200" ]; then echo SERVE_OK $i; ok=1; break; fi; sleep 2; done; if [ "$ok" != "1" ]; then echo SERVE_FAIL code=$code; tail -30 /app/http.log; exit 7; fi (cwd=. to=120)
+[qa-fleet] [preview] SERVE_OK 1
+[exec] $ curl -s http://127.0.0.1:4173/index.html | wc -c (cwd=. to=60)
+[exec] $ curl -s http://127.0.0.1:4173/index.html (cwd=. to=60)
+[exec] $ sha256sum /app/dist/index.html | awk '{print $1}' (cwd=. to=30)
+[qa-fleet] [preview] served=assets/index-DOnJtSf1.js own=assets/index-DOnJtSf1.js match=True
+[phase] preview: 0.2s
+[exec] $ rm -f /app/scenario.log /app/scenario.exit; nohup bash -c 'export FC_SAMPLE=60; node /app/scenario.cjs http://127.0.0.1:4173/?nosave=1 /app/artifacts; echo $? > /app/scenario.exit' >/app/scenario.log 2>&1 </dev/null & echo LAUNCHED $! (cwd=/app to=30)
+[fleet] [scenario] detached launch: LAUNCHED 261 (cap 330s)
+[exec] $ test -d /app/node_modules/playwright-core && echo PW_OK (cwd=. to=30)
+[exec] $ node -e "require.resolve('playwright-core')" && echo PW_RESOLVED (cwd=/app to=60)
+[phase] install: 1.9s
+[exec] $ test -f /app/dist/index.html && test -d /app/dist/assets && ls /app/dist/assets | wc -l (cwd=. to=60)
+[qa-fleet] [build] SKIPPED (npm-free serve) — uploaded dist assets: 2
+[phase] build: 0.0s
+[exec] $ nohup python3 -m http.server 4173 --bind 127.0.0.1 --directory /app/dist >/app/http.log 2>&1 </dev/null & (cwd=. to=30)
+[exec] $ ok=0; for i in $(seq 1 40); do code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/ || echo 000); if [ "$code" = "200" ]; then echo SERVE_OK $i; ok=1; break; fi; sleep 2; done; if [ "$ok" != "1" ]; then echo SERVE_FAIL code=$code; tail -30 /app/http.log; exit 7; fi (cwd=. to=120)
+[qa-fleet] [preview] SERVE_OK 1
+[exec] $ curl -s http://127.0.0.1:4173/index.html | wc -c (cwd=. to=60)
+[exec] $ curl -s http://127.0.0.1:4173/index.html (cwd=. to=60)
+[exec] $ sha256sum /app/dist/index.html | awk '{print $1}' (cwd=. to=30)
+[qa-fleet] [preview] served=assets/index-DOnJtSf1.js own=assets/index-DOnJtSf1.js match=True
+[phase] preview: 0.2s
+[exec] $ rm -f /app/scenario.log /app/scenario.exit; nohup bash -c 'export TC_ADAPT_WIN=30; export TC_QUARTER_WIN=20; export TC_SETTLE_MS=60000; node /app/scenario.cjs http://127.0.0.1:4173/?nosave=1 /app/artifacts; echo $? > /app/scenario.exit' >/app/scenario.log 2>&1 </dev/null & echo LAUNCHED $! (cwd=/app to=30)
+[fleet] [scenario] detached launch: LAUNCHED 263 (cap 660s)
+[fleet] [scenario] still running… 20s elapsed (cap 330s)
+[fleet] [scenario] still running… 20s elapsed (cap 660s)
+[fleet] [scenario] still running… 50s elapsed (cap 330s)
+[fleet] [scenario] still running… 50s elapsed (cap 660s)
+[fleet] [scenario] still running… 80s elapsed (cap 330s)
+[fleet] [scenario] still running… 81s elapsed (cap 660s)

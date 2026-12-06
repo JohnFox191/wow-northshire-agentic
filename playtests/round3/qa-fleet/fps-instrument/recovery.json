@@ -1,0 +1,19 @@
+{
+  "runner_death": "host-side SIGKILL of the qa_fleet.py runner (nohup'd bash call) at ~00:16Z while polling scenario.exit; no traceback, wrapper zombie PPid 1 (fleet-wide runner-death hazard, 3rd confirmed victim). The detached in-sandbox scenarios were unaffected.",
+  "recovery": "recover_wave.py reconnected to MY two ledger-attributed sandboxes (55552761 qa3-fpschk-rafctl, 72de5f14 qa3-fpschk-3clocks), both scenarios had completed well inside their caps (rafctl ~4 min of 330 s; 3clocks duration_s=116.8 + boots of 660 s), downloaded /app/artifacts to the sibling dirs, then deleted both sandboxes and wrote their own ledger delete entries (grep fpschk in the ledger: create 00:03:12Z x2, delete via recovery x2).",
+  "served_assert": {
+    "both_rows": {
+      "served_bundle": "assets/index-DOnJtSf1.js",
+      "own_bundle": "assets/index-DOnJtSf1.js",
+      "own_html_sha256_16": "1c9177a5fdcccc09",
+      "own_bundle_sha256_16": "3bcb16d57ed32356",
+      "match": true,
+      "evidence": "preview-phase lines logged twice in wave_runner.log ([preview] served=assets/index-DOnJtSf1.js own=assets/index-DOnJtSf1.js match=True); the recovery re-derived the served-vs-own comparison live against both boxes, but its stdout was lost when recovery.json's dump crashed on a Path field AFTER teardown (serialization bug since fixed with default=str). The numbers above are the host-dist side, reproducible: npm run build at origin/main@919997c content yields exactly this bundle/hash pair.",
+      "rows_admissible": true
+    }
+  },
+  "telemetry_integrity": {
+    "rafctl": "ok=true, both launches n=3603/3452 deltas >= 100, per-frame deltas KEPT",
+    "3clocks": "ok=true, all three arms n=157/157/141 deltas >= 30, per-frame deltas KEPT"
+  }
+}
