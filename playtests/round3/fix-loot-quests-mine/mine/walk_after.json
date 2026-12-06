@@ -1,12 +1,12 @@
 {
-  "url": "http://127.0.0.1:4315/",
+  "url": "http://127.0.0.1:4318/",
   "tag": "after",
-  "expectedBuild": "9a08cdd",
+  "expectedBuild": "c027c07",
   "assertions": [
     {
       "name": "served artifact is dist/index.html bundle + page build sha",
       "ok": true,
-      "detail": "assets/index-B3UR1V0a.js build=9a08cdd"
+      "detail": "assets/index-DkZdy1js.js build=c027c07"
     },
     {
       "name": "teleported to the mine yard",
@@ -16,17 +16,17 @@
     {
       "name": "KeyW and KeyA actually move the avatar",
       "ok": true,
-      "detail": "W=3.03m A=2.08m"
+      "detail": "W=2.08m A=2.08m"
     },
     {
       "name": "walk-in reaches the Laborer chamber",
       "ok": true,
-      "detail": "end=[7.935,-3.965,-120.202] kind=1"
+      "detail": "end=[8.242,-3.965,-120.498] kind=1"
     },
     {
       "name": "no y jump > 1.5 m in the trace",
       "ok": true,
-      "detail": "maxYJump=0.74 at [1.59,8.609,0.463,-92.49]"
+      "detail": "maxYJump=0.66 at [3.32,7.138,0.317,-92.142]"
     },
     {
       "name": "no stuck window longer than 2 s",
@@ -41,7 +41,7 @@
     {
       "name": "screenshots are not flat images",
       "ok": true,
-      "detail": "after_02_mouth_approach.jpgσ=26.8 after_03_inside_drift.jpgσ=27.1 after_04_laborer_chamber.jpgσ=18.8"
+      "detail": "after_02_mouth_approach.jpgσ=27.0 after_03_inside_drift.jpgσ=24.1 after_04_laborer_chamber.jpgσ=17.4"
     },
     {
       "name": "console errors empty",
@@ -59,9 +59,9 @@
     "maxTex": 8192
   },
   "artifact": {
-    "asset": "assets/index-B3UR1V0a.js",
-    "assetSha256": "6ead5d4534c8f9016fc45cb0418c9a6e8f515a198c8bb7b814830b3eeb0fd133",
-    "pageBuild": "9a08cdd"
+    "asset": "assets/index-DkZdy1js.js",
+    "assetSha256": "6e66f4ffdd8c9c5a143cb4fc239808e1cdced00738955d2fd0cd32a0fcfb7986",
+    "pageBuild": "c027c07"
   },
   "abbey": {
     "tag": "after",
@@ -102,83 +102,83 @@
     "renderScale": 1,
     "mineLightsOn": {
       "seconds": 12,
-      "frames": 57,
-      "fps": 4.75,
-      "slowFrames": 50,
-      "slowPct": 87.7,
+      "frames": 70,
+      "fps": 5.82,
+      "slowFrames": 55,
+      "slowPct": 78.6,
       "drawCalls": 368,
       "frameTris": 122792
     },
     "mineLightsOff": {
       "seconds": 12,
-      "frames": 63,
-      "fps": 5.24,
-      "slowFrames": 51,
-      "slowPct": 81,
+      "frames": 59,
+      "fps": 4.91,
+      "slowFrames": 55,
+      "slowPct": 93.2,
       "drawCalls": 368,
       "frameTris": 122792
     },
     "mineLightsOnAgain": {
       "seconds": 12,
-      "frames": 75,
-      "fps": 6.24,
-      "slowFrames": 46,
-      "slowPct": 61.3,
+      "frames": 54,
+      "fps": 4.49,
+      "slowFrames": 51,
+      "slowPct": 94.4,
       "drawCalls": 368,
       "frameTris": 122792
     },
-    "deltaOnMinusOffFps": -0.49,
-    "noiseAgainMinusOnFps": 1.49
+    "deltaOnMinusOffFps": 0.91,
+    "noiseAgainMinusOnFps": -1.33
   },
   "keyBasis": {
     "W": {
       "dx": 0,
-      "dz": -3.0330000000000013,
-      "len": 3.0330000000000013
+      "dz": -2.0799999999999983,
+      "len": 2.0799999999999983
     },
     "A": {
-      "dx": 2.0790000000000006,
+      "dx": 2.08,
       "dz": 0,
-      "len": 2.0790000000000006
+      "len": 2.08
     }
   },
   "video": {
     "ok": true,
     "crf": 28,
-    "fps": 7.3,
-    "frames": 80,
-    "bytes": 1233129,
-    "human": "1.18 MB",
-    "durationSec": 10.959,
-    "captureSeconds": 11,
+    "fps": 4,
+    "frames": 79,
+    "bytes": 1587818,
+    "human": "1.51 MB",
+    "durationSec": 19.75,
+    "captureSeconds": 22.8,
     "file": "playtests/round3/fix-loot-quests-mine/mine/playtest_mine_after.mp4"
   },
   "shots": [
     {
       "name": "after_02_mouth_approach.jpg",
       "file": "playtests/round3/fix-loot-quests-mine/mine/after_02_mouth_approach.jpg",
-      "bytes": 142542,
+      "bytes": 143749,
       "metrics": {
         "full": {
-          "stddev": 26.76,
-          "stddevNorm": 0.104946,
-          "mean": 0.207035,
+          "stddev": 26.97,
+          "stddevNorm": 0.105778,
+          "mean": 0.209235,
           "width": 1280,
           "height": 720,
           "crop": null
         },
         "band": {
-          "stddev": 22.99,
-          "stddevNorm": 0.0901388,
-          "mean": 0.213393,
+          "stddev": 22.73,
+          "stddevNorm": 0.0891228,
+          "mean": 0.215439,
           "width": 640,
           "height": 300,
           "crop": "640x300+320+120"
         },
         "sky": {
-          "stddev": 28.41,
-          "stddevNorm": 0.111393,
-          "mean": 0.165615,
+          "stddev": 28.22,
+          "stddevNorm": 0.110672,
+          "mean": 0.167082,
           "width": 1280,
           "height": 140,
           "crop": "1280x140+0+0"
@@ -189,28 +189,28 @@
     {
       "name": "after_03_inside_drift.jpg",
       "file": "playtests/round3/fix-loot-quests-mine/mine/after_03_inside_drift.jpg",
-      "bytes": 97628,
+      "bytes": 95931,
       "metrics": {
         "full": {
-          "stddev": 27.11,
-          "stddevNorm": 0.106313,
-          "mean": 0.210757,
+          "stddev": 24.15,
+          "stddevNorm": 0.0947198,
+          "mean": 0.226313,
           "width": 1280,
           "height": 720,
           "crop": null
         },
         "band": {
-          "stddev": 11.76,
-          "stddevNorm": 0.0461161,
-          "mean": 0.246636,
+          "stddev": 12.51,
+          "stddevNorm": 0.0490508,
+          "mean": 0.247625,
           "width": 640,
           "height": 300,
           "crop": "640x300+320+120"
         },
         "sky": {
-          "stddev": 25.92,
-          "stddevNorm": 0.101646,
-          "mean": 0.215214,
+          "stddev": 23.65,
+          "stddevNorm": 0.0927567,
+          "mean": 0.229785,
           "width": 1280,
           "height": 140,
           "crop": "1280x140+0+0"
@@ -221,28 +221,28 @@
     {
       "name": "after_04_laborer_chamber.jpg",
       "file": "playtests/round3/fix-loot-quests-mine/mine/after_04_laborer_chamber.jpg",
-      "bytes": 97082,
+      "bytes": 79113,
       "metrics": {
         "full": {
-          "stddev": 18.82,
-          "stddevNorm": 0.0738181,
-          "mean": 0.132549,
+          "stddev": 17.43,
+          "stddevNorm": 0.0683636,
+          "mean": 0.134022,
           "width": 1280,
           "height": 720,
           "crop": null
         },
         "band": {
-          "stddev": 13.49,
-          "stddevNorm": 0.0528966,
-          "mean": 0.129496,
+          "stddev": 11.9,
+          "stddevNorm": 0.0466525,
+          "mean": 0.130866,
           "width": 640,
           "height": 300,
           "crop": "640x300+320+120"
         },
         "sky": {
-          "stddev": 24.01,
-          "stddevNorm": 0.0941584,
-          "mean": 0.151863,
+          "stddev": 23.15,
+          "stddevNorm": 0.0907735,
+          "mean": 0.159732,
           "width": 1280,
           "height": 140,
           "crop": "1280x140+0+0"
@@ -252,18 +252,18 @@
     }
   ],
   "walk": {
-    "traceSeconds": 9.62,
-    "samples": 32,
+    "traceSeconds": 21.22,
+    "samples": 72,
     "reachedChamber": true,
     "died": false,
-    "maxYJump": 0.74,
+    "maxYJump": 0.66,
     "jumpAt": {
-      "t": 1.59,
-      "x": 8.609,
-      "y": 0.463,
-      "z": -92.49,
+      "t": 3.32,
+      "x": 7.138,
+      "y": 0.317,
+      "z": -92.142,
       "walkable": true,
-      "heightAt": 0.463,
+      "heightAt": 0.317,
       "kind": 0,
       "hp": 100
     },
@@ -275,9 +275,9 @@
       1
     ],
     "endPos": [
-      7.935,
+      8.242,
       -3.965,
-      -120.202
+      -120.498
     ],
     "endKind": 1,
     "minY": -3.965,
@@ -286,320 +286,720 @@
   },
   "trace": [
     {
-      "t": 0,
-      "x": 10.079,
-      "y": -0.435,
-      "z": -87.033,
+      "t": 0.01,
+      "x": 10.08,
+      "y": -0.424,
+      "z": -86.08,
       "walkable": true,
-      "heightAt": -0.435,
+      "heightAt": -0.424,
       "kind": 0,
       "hp": 100
     },
     {
-      "t": 0.3,
-      "x": 9.344,
-      "y": -0.444,
-      "z": -88.289,
+      "t": 0.28,
+      "x": 9.712,
+      "y": -0.431,
+      "z": -86.448,
       "walkable": true,
-      "heightAt": -0.444,
+      "heightAt": -0.431,
       "kind": 0,
       "hp": 100
     },
     {
-      "t": 0.57,
+      "t": 0.55,
+      "x": 9.345,
+      "y": -0.439,
+      "z": -86.815,
+      "walkable": true,
+      "heightAt": -0.439,
+      "kind": 0,
+      "hp": 100
+    },
+    {
+      "t": 0.82,
+      "x": 9.345,
+      "y": -0.446,
+      "z": -87.335,
+      "walkable": true,
+      "heightAt": -0.446,
+      "kind": 0,
+      "hp": 100
+    },
+    {
+      "t": 1.1,
+      "x": 8.977,
+      "y": -0.454,
+      "z": -87.703,
+      "walkable": true,
+      "heightAt": -0.454,
+      "kind": 0,
+      "hp": 100
+    },
+    {
+      "t": 1.39,
+      "x": 8.977,
+      "y": -0.45,
+      "z": -88.223,
+      "walkable": true,
+      "heightAt": -0.45,
+      "kind": 0,
+      "hp": 100
+    },
+    {
+      "t": 1.67,
+      "x": 8.977,
+      "y": -0.385,
+      "z": -89.263,
+      "walkable": true,
+      "heightAt": -0.385,
+      "kind": 0,
+      "hp": 100
+    },
+    {
+      "t": 1.97,
+      "x": 8.977,
+      "y": -0.385,
+      "z": -89.263,
+      "walkable": true,
+      "heightAt": -0.385,
+      "kind": 0,
+      "hp": 100
+    },
+    {
+      "t": 2.24,
       "x": 8.609,
-      "y": -0.422,
-      "z": -89.024,
+      "y": -0.339,
+      "z": -89.631,
       "walkable": true,
-      "heightAt": -0.422,
+      "heightAt": -0.339,
       "kind": 0,
       "hp": 100
     },
     {
-      "t": 0.84,
-      "x": 8.609,
-      "y": -0.274,
-      "z": -90.064,
+      "t": 3.32,
+      "x": 7.138,
+      "y": 0.317,
+      "z": -92.142,
       "walkable": true,
-      "heightAt": -0.274,
+      "heightAt": 0.317,
       "kind": 0,
       "hp": 100
     },
     {
-      "t": 1.59,
-      "x": 8.609,
-      "y": 0.463,
-      "z": -92.49,
+      "t": 3.58,
+      "x": 7.138,
+      "y": 0.762,
+      "z": -93.182,
       "walkable": true,
-      "heightAt": 0.463,
+      "heightAt": 0.762,
       "kind": 0,
       "hp": 100
     },
     {
-      "t": 1.85,
-      "x": 8.609,
-      "y": 0.927,
-      "z": -93.53,
+      "t": 3.85,
+      "x": 7.506,
+      "y": 0.942,
+      "z": -93.549,
       "walkable": true,
-      "heightAt": 0.927,
+      "heightAt": 0.942,
       "kind": 0,
       "hp": 100
     },
     {
-      "t": 2.12,
-      "x": 8.609,
-      "y": 1.473,
-      "z": -94.57,
+      "t": 4.12,
+      "x": 7.506,
+      "y": 1.202,
+      "z": -94.069,
       "walkable": true,
-      "heightAt": 1.473,
+      "heightAt": 1.202,
       "kind": 0,
       "hp": 100
     },
     {
-      "t": 2.38,
-      "x": 8.609,
-      "y": 2.094,
-      "z": -95.61,
+      "t": 4.39,
+      "x": 7.506,
+      "y": 1.496,
+      "z": -94.589,
       "walkable": true,
-      "heightAt": 2.094,
+      "heightAt": 1.496,
       "kind": 0,
       "hp": 100
     },
     {
-      "t": 2.65,
-      "x": 8.609,
+      "t": 4.65,
+      "x": 7.506,
+      "y": 1.798,
+      "z": -95.109,
+      "walkable": true,
+      "heightAt": 1.798,
+      "kind": 0,
+      "hp": 100
+    },
+    {
+      "t": 4.92,
+      "x": 7.506,
+      "y": 2.127,
+      "z": -95.629,
+      "walkable": true,
+      "heightAt": 2.127,
+      "kind": 0,
+      "hp": 100
+    },
+    {
+      "t": 5.18,
+      "x": 7.506,
+      "y": 2.127,
+      "z": -95.629,
+      "walkable": true,
+      "heightAt": 2.127,
+      "kind": 0,
+      "hp": 100
+    },
+    {
+      "t": 5.45,
+      "x": 7.506,
+      "y": 2.466,
+      "z": -96.149,
+      "walkable": true,
+      "heightAt": 2.466,
+      "kind": 0,
+      "hp": 100
+    },
+    {
+      "t": 5.73,
+      "x": 7.506,
       "y": 2.535,
-      "z": -96.65,
+      "z": -96.669,
       "walkable": true,
       "heightAt": 2.535,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 2.91,
-      "x": 7.874,
+      "t": 6,
+      "x": 7.506,
+      "y": 2.535,
+      "z": -96.669,
+      "walkable": true,
+      "heightAt": 2.535,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 6.27,
+      "x": 7.506,
       "y": 2.375,
-      "z": -97.386,
+      "z": -97.189,
       "walkable": true,
       "heightAt": 2.302,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 3.19,
-      "x": 7.874,
-      "y": 1.838,
-      "z": -98.946,
+      "t": 6.54,
+      "x": 7.506,
+      "y": 2.302,
+      "z": -97.709,
+      "walkable": true,
+      "heightAt": 2.302,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 6.81,
+      "x": 7.506,
+      "y": 2.142,
+      "z": -98.229,
+      "walkable": true,
+      "heightAt": 2.07,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 7.08,
+      "x": 7.506,
+      "y": 2.142,
+      "z": -98.229,
+      "walkable": true,
+      "heightAt": 2.07,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 7.37,
+      "x": 7.506,
+      "y": 2.142,
+      "z": -98.229,
+      "walkable": true,
+      "heightAt": 2.07,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 7.64,
+      "x": 7.506,
+      "y": 2.07,
+      "z": -98.749,
+      "walkable": true,
+      "heightAt": 2.07,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 7.91,
+      "x": 7.506,
+      "y": 1.91,
+      "z": -99.269,
       "walkable": true,
       "heightAt": 1.838,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 3.48,
+      "t": 8.18,
       "x": 7.138,
-      "y": 1.678,
-      "z": -99.681,
+      "y": 1.838,
+      "z": -99.637,
       "walkable": true,
-      "heightAt": 1.606,
+      "heightAt": 1.838,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 3.76,
+      "t": 8.46,
       "x": 7.138,
-      "y": 1.606,
-      "z": -100.201,
+      "y": 1.374,
+      "z": -100.677,
       "walkable": true,
-      "heightAt": 1.606,
+      "heightAt": 1.374,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 4.68,
+      "t": 9.48,
       "x": 7.138,
-      "y": 0.91,
-      "z": -102.54,
+      "y": 0.982,
+      "z": -102.844,
       "walkable": true,
       "heightAt": 0.91,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 4.96,
-      "x": 6.158,
+      "t": 9.76,
+      "x": 7.138,
       "y": 0.677,
-      "z": -103.52,
+      "z": -103.364,
       "walkable": true,
       "heightAt": 0.677,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 5.22,
-      "x": 6.158,
-      "y": 0.517,
-      "z": -104.04,
+      "t": 10.03,
+      "x": 7.138,
+      "y": 0.677,
+      "z": -103.364,
+      "walkable": true,
+      "heightAt": 0.677,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 10.3,
+      "x": 7.138,
+      "y": 0.677,
+      "z": -103.364,
+      "walkable": true,
+      "heightAt": 0.677,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 10.59,
+      "x": 7.138,
+      "y": 0.677,
+      "z": -103.884,
+      "walkable": true,
+      "heightAt": 0.677,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 10.87,
+      "x": 7.138,
+      "y": 0.445,
+      "z": -104.924,
       "walkable": true,
       "heightAt": 0.445,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 5.48,
-      "x": 6.158,
+      "t": 11.14,
+      "x": 7.138,
+      "y": 0.445,
+      "z": -104.924,
+      "walkable": true,
+      "heightAt": 0.445,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 11.42,
+      "x": 7.138,
       "y": 0.285,
-      "z": -105.08,
+      "z": -105.444,
       "walkable": true,
       "heightAt": 0.213,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 5.76,
-      "x": 6.158,
-      "y": -0.019,
-      "z": -106.554,
+      "t": 11.7,
+      "x": 7.138,
+      "y": 0.213,
+      "z": -105.964,
+      "walkable": true,
+      "heightAt": 0.213,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 11.97,
+      "x": 7.138,
+      "y": 0.213,
+      "z": -105.964,
+      "walkable": true,
+      "heightAt": 0.213,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 12.24,
+      "x": 7.138,
+      "y": 0.053,
+      "z": -106.484,
       "walkable": true,
       "heightAt": -0.019,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 6.03,
-      "x": 6.158,
-      "y": -0.251,
-      "z": -107.594,
+      "t": 12.52,
+      "x": 6.403,
+      "y": -0.179,
+      "z": -107.219,
       "walkable": true,
       "heightAt": -0.251,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 6.3,
-      "x": 6.158,
+      "t": 12.8,
+      "x": 6.403,
+      "y": -0.483,
+      "z": -107.739,
+      "walkable": true,
+      "heightAt": -0.483,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 13.08,
+      "x": 6.403,
       "y": -0.715,
-      "z": -108.634,
+      "z": -108.779,
       "walkable": true,
       "heightAt": -0.715,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 6.57,
-      "x": 6.893,
-      "y": -0.948,
-      "z": -109.369,
+      "t": 13.35,
+      "x": 6.403,
+      "y": -0.715,
+      "z": -108.779,
+      "walkable": true,
+      "heightAt": -0.715,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 13.64,
+      "x": 6.771,
+      "y": -0.875,
+      "z": -109.147,
       "walkable": true,
       "heightAt": -0.948,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 6.84,
-      "x": 6.893,
-      "y": -1.18,
-      "z": -110.409,
+      "t": 13.92,
+      "x": 6.771,
+      "y": -0.948,
+      "z": -109.667,
+      "walkable": true,
+      "heightAt": -0.948,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 14.22,
+      "x": 6.771,
+      "y": -0.948,
+      "z": -109.667,
+      "walkable": true,
+      "heightAt": -0.948,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 14.49,
+      "x": 6.771,
+      "y": -1.108,
+      "z": -110.187,
       "walkable": true,
       "heightAt": -1.18,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 7.11,
-      "x": 6.893,
-      "y": -1.412,
-      "z": -111.449,
+      "t": 14.77,
+      "x": 6.771,
+      "y": -1.108,
+      "z": -110.187,
+      "walkable": true,
+      "heightAt": -1.18,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 15.05,
+      "x": 6.771,
+      "y": -1.18,
+      "z": -110.707,
+      "walkable": true,
+      "heightAt": -1.18,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 15.35,
+      "x": 7.138,
+      "y": -1.34,
+      "z": -111.075,
       "walkable": true,
       "heightAt": -1.412,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 7.39,
-      "x": 7.567,
-      "y": -1.644,
-      "z": -112.123,
+      "t": 15.63,
+      "x": 7.138,
+      "y": -1.34,
+      "z": -111.075,
+      "walkable": true,
+      "heightAt": -1.412,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 15.91,
+      "x": 7.138,
+      "y": -1.412,
+      "z": -111.595,
+      "walkable": true,
+      "heightAt": -1.412,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 16.18,
+      "x": 7.138,
+      "y": -1.572,
+      "z": -112.115,
       "walkable": true,
       "heightAt": -1.644,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 7.69,
-      "x": 7.935,
-      "y": -2.108,
-      "z": -113.878,
+      "t": 16.47,
+      "x": 7.506,
+      "y": -1.876,
+      "z": -112.482,
+      "walkable": true,
+      "heightAt": -1.876,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 16.75,
+      "x": 7.506,
+      "y": -1.876,
+      "z": -113.002,
+      "walkable": true,
+      "heightAt": -1.876,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 17.02,
+      "x": 7.506,
+      "y": -2.036,
+      "z": -113.522,
       "walkable": true,
       "heightAt": -2.108,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 7.97,
-      "x": 7.935,
-      "y": -2.452,
-      "z": -115.264,
+      "t": 17.32,
+      "x": 7.874,
+      "y": -2.108,
+      "z": -113.89,
+      "walkable": true,
+      "heightAt": -2.108,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 17.63,
+      "x": 7.874,
+      "y": -2.268,
+      "z": -114.41,
+      "walkable": true,
+      "heightAt": -2.34,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 17.89,
+      "x": 7.874,
+      "y": -2.34,
+      "z": -114.93,
+      "walkable": true,
+      "heightAt": -2.34,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 18.19,
+      "x": 8.242,
+      "y": -2.5,
+      "z": -115.298,
       "walkable": true,
       "heightAt": -2.573,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 8.24,
-      "x": 8.67,
+      "t": 18.46,
+      "x": 8.242,
+      "y": -2.573,
+      "z": -115.818,
+      "walkable": true,
+      "heightAt": -2.573,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 18.73,
+      "x": 8.242,
+      "y": -2.573,
+      "z": -115.818,
+      "walkable": true,
+      "heightAt": -2.573,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 19,
+      "x": 8.242,
       "y": -2.733,
-      "z": -116,
+      "z": -116.338,
       "walkable": true,
       "heightAt": -2.805,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 8.51,
-      "x": 8.67,
+      "t": 19.27,
+      "x": 8.242,
       "y": -2.805,
-      "z": -116.347,
+      "z": -116.858,
       "walkable": true,
       "heightAt": -2.805,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 8.81,
-      "x": 8.67,
-      "y": -3.197,
-      "z": -117.907,
+      "t": 19.54,
+      "x": 8.242,
+      "y": -2.805,
+      "z": -116.858,
       "walkable": true,
-      "heightAt": -3.269,
+      "heightAt": -2.805,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 9.08,
-      "x": 8.67,
+      "t": 19.81,
+      "x": 8.242,
+      "y": -2.965,
+      "z": -117.378,
+      "walkable": true,
+      "heightAt": -3.037,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 20.09,
+      "x": 8.242,
       "y": -3.269,
-      "z": -118.427,
+      "z": -117.898,
       "walkable": true,
       "heightAt": -3.269,
       "kind": 2,
       "hp": 100
     },
     {
-      "t": 9.35,
-      "x": 7.935,
-      "y": -3.749,
-      "z": -119.162,
+      "t": 20.36,
+      "x": 8.242,
+      "y": -3.269,
+      "z": -117.898,
+      "walkable": true,
+      "heightAt": -3.269,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 20.64,
+      "x": 8.242,
+      "y": -3.429,
+      "z": -118.418,
+      "walkable": true,
+      "heightAt": -3.733,
+      "kind": 2,
+      "hp": 100
+    },
+    {
+      "t": 20.91,
+      "x": 8.242,
+      "y": -3.965,
+      "z": -119.458,
       "walkable": true,
       "heightAt": -3.965,
-      "kind": 2,
+      "kind": 1,
       "hp": 100
     },
     {
-      "t": 9.62,
-      "x": 7.935,
+      "t": 21.22,
+      "x": 8.242,
       "y": -3.965,
-      "z": -120.202,
+      "z": -120.498,
       "walkable": true,
       "heightAt": -3.965,
       "kind": 1,
@@ -610,179 +1010,209 @@
     "samples": [
       {
         "t": 2,
-        "fps": 6,
-        "slowFrames": 9
+        "fps": 6.5,
+        "slowFrames": 8
       },
       {
         "t": 4,
-        "fps": 5.7,
-        "slowFrames": 19
+        "fps": 6,
+        "slowFrames": 17
       },
       {
         "t": 6,
-        "fps": 5.7,
-        "slowFrames": 30
+        "fps": 5.5,
+        "slowFrames": 25
       },
       {
-        "t": 10,
+        "t": 9,
         "fps": 3.7,
+        "slowFrames": 26
+      },
+      {
+        "t": 11,
+        "fps": 4,
         "slowFrames": 31
       },
       {
-        "t": 12,
-        "fps": 3.9,
-        "slowFrames": 39
-      },
-      {
-        "t": 14,
-        "fps": 4.1,
-        "slowFrames": 47
-      },
-      {
-        "t": 16,
-        "fps": 4.1,
-        "slowFrames": 56
-      },
-      {
-        "t": 18,
-        "fps": 4.2,
-        "slowFrames": 65
-      },
-      {
-        "t": 20,
-        "fps": 4.2,
-        "slowFrames": 74
-      },
-      {
-        "t": 22,
+        "t": 13,
         "fps": 4.3,
+        "slowFrames": 41
+      },
+      {
+        "t": 15,
+        "fps": 4.5,
+        "slowFrames": 52
+      },
+      {
+        "t": 17,
+        "fps": 4.6,
+        "slowFrames": 63
+      },
+      {
+        "t": 19,
+        "fps": 4.8,
+        "slowFrames": 73
+      },
+      {
+        "t": 21,
+        "fps": 4.9,
         "slowFrames": 82
       },
       {
-        "t": 24,
-        "fps": 4.4,
-        "slowFrames": 91
+        "t": 23,
+        "fps": 4.8,
+        "slowFrames": 90
       },
       {
-        "t": 26,
-        "fps": 4.5,
-        "slowFrames": 101
+        "t": 25,
+        "fps": 4.8,
+        "slowFrames": 100
       },
       {
-        "t": 28,
-        "fps": 4.5,
-        "slowFrames": 110
-      },
-      {
-        "t": 30,
-        "fps": 4.5,
-        "slowFrames": 120
-      },
-      {
-        "t": 32,
-        "fps": 4.5,
-        "slowFrames": 127
-      },
-      {
-        "t": 34,
-        "fps": 4.6,
-        "slowFrames": 135
-      },
-      {
-        "t": 36,
-        "fps": 4.7,
-        "slowFrames": 143
-      },
-      {
-        "t": 38,
-        "fps": 4.7,
-        "slowFrames": 152
-      },
-      {
-        "t": 40,
+        "t": 27,
         "fps": 4.9,
-        "slowFrames": 160
+        "slowFrames": 109
       },
       {
-        "t": 42,
+        "t": 29,
         "fps": 4.9,
-        "slowFrames": 166
+        "slowFrames": 119
       },
       {
-        "t": 44,
-        "fps": 5,
-        "slowFrames": 176
+        "t": 31,
+        "fps": 4.9,
+        "slowFrames": 128
       },
       {
-        "t": 46,
-        "fps": 5,
+        "t": 33,
+        "fps": 4.9,
+        "slowFrames": 138
+      },
+      {
+        "t": 35,
+        "fps": 4.9,
+        "slowFrames": 146
+      },
+      {
+        "t": 37,
+        "fps": 4.8,
+        "slowFrames": 154
+      },
+      {
+        "t": 39,
+        "fps": 4.8,
+        "slowFrames": 165
+      },
+      {
+        "t": 41,
+        "fps": 4.8,
+        "slowFrames": 172
+      },
+      {
+        "t": 43,
+        "fps": 4.8,
         "slowFrames": 182
       },
       {
-        "t": 48,
-        "fps": 5.1,
-        "slowFrames": 188
+        "t": 45,
+        "fps": 4.8,
+        "slowFrames": 191
       },
       {
-        "t": 50,
-        "fps": 5.1,
-        "slowFrames": 198
+        "t": 47,
+        "fps": 4.8,
+        "slowFrames": 201
       },
       {
-        "t": 52,
-        "fps": 5.1,
+        "t": 49,
+        "fps": 4.7,
         "slowFrames": 208
       },
       {
-        "t": 54,
-        "fps": 5.2,
-        "slowFrames": 210
+        "t": 51,
+        "fps": 4.7,
+        "slowFrames": 215
       },
       {
-        "t": 56,
-        "fps": 5.3,
-        "slowFrames": 213
+        "t": 53,
+        "fps": 4.7,
+        "slowFrames": 223
       },
       {
-        "t": 58,
-        "fps": 5.4,
-        "slowFrames": 218
-      },
-      {
-        "t": 60,
-        "fps": 5.5,
-        "slowFrames": 224
-      },
-      {
-        "t": 62,
-        "fps": 5.6,
-        "slowFrames": 228
-      },
-      {
-        "t": 64,
-        "fps": 5.6,
+        "t": 55,
+        "fps": 4.8,
         "slowFrames": 233
       },
       {
-        "t": 66,
-        "fps": 5.7,
-        "slowFrames": 243
+        "t": 57,
+        "fps": 4.7,
+        "slowFrames": 240
       },
       {
-        "t": 68,
-        "fps": 5.7,
-        "slowFrames": 248
+        "t": 59,
+        "fps": 4.7,
+        "slowFrames": 247
       },
       {
-        "t": 70,
-        "fps": 5.8,
-        "slowFrames": 255
+        "t": 61,
+        "fps": 4.7,
+        "slowFrames": 252
+      },
+      {
+        "t": 63,
+        "fps": 4.6,
+        "slowFrames": 257
+      },
+      {
+        "t": 65,
+        "fps": 4.6,
+        "slowFrames": 263
+      },
+      {
+        "t": 67,
+        "fps": 4.6,
+        "slowFrames": 269
+      },
+      {
+        "t": 69,
+        "fps": 4.5,
+        "slowFrames": 274
+      },
+      {
+        "t": 71,
+        "fps": 4.4,
+        "slowFrames": 280
+      },
+      {
+        "t": 73,
+        "fps": 4.4,
+        "slowFrames": 286
+      },
+      {
+        "t": 75,
+        "fps": 4.4,
+        "slowFrames": 292
+      },
+      {
+        "t": 77,
+        "fps": 4.4,
+        "slowFrames": 300
+      },
+      {
+        "t": 79,
+        "fps": 4.4,
+        "slowFrames": 308
+      },
+      {
+        "t": 81,
+        "fps": 4.4,
+        "slowFrames": 314
       }
     ],
-    "frames": 406,
-    "slowFrames": 258,
-    "peak": 60.2,
-    "median": 5,
+    "frames": 358,
+    "slowFrames": 317,
+    "peak": 59.9,
+    "median": 4.7,
     "min": 3.7
   }
 }
