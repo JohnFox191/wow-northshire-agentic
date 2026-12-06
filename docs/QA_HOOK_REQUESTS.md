@@ -567,3 +567,88 @@ catalog — accept a quest, wait for a real write, reload, dismiss the boot card
 and made my first probe report a false negative), click `#save-resume`, assert hydration — and call
 `assertFreshBoot(…, { saveScenario: true })` on that scenario so the isolation precondition stops being
 dead code. Two lines of plumbing, because the branch is already written.
+
+## J. The H-10b round: what the measurement produced (gameplay-data, 2026-12-06)
+
+Three entries. One is a finding about the game's economy that is *not* mine to fix, one is a copy
+contradiction in another lane's fence, one is a seam my own instrument needed. Plus the harness claim for
+the `P1 spacing` row the audio lane handed me.
+
+### GAME-RECOVERY · a Level-1 player who only fights is arithmetically doomed, and the bridge is found by pressing `Q` with an empty bag
+
+Measured, with the instruments in this branch (`tools/qa/recovery_probe.cjs`, `tools/qa/l2_v2.cjs`):
+
+- Nine kills buy Level 2. Median damage taken per kill on the shipped build is **28** (max 46) against
+  **100 HP**, so the grind's bill is **≈250 damage**.
+- The entire supply of health for that bill is: **100** (pool) + **72** (two bandages at 39, H-10's refill
+  rule) + about **10-25** of out-of-combat regen per kill *if* the player ever stands still long enough.
+  Regen is **3.2 HP per sim second** and needs the 6-second post-combat hold to expire (`Combat.ts:808`,
+  `Combat.ts:191`) — and during a grind it never expires: `inCombatAtStart` was true on **39/39** pulls,
+  median gap between pulls **0.9 sim seconds**, because the flag is refreshed by the player's own swings.
+  **≈172 available against ≈250 needed.**
+- The economy that closes the gap already exists and works. With the driver told to use it — loot the
+  copper, walk to Danil, buy `tough_hunk_of_bread` (25c), eat from the Provisions tray, retreat when broke —
+  the *harshest* pacing arm (teleport between fights, zero travel) finished the whole grind: **9 kills, 0
+  deaths, low-water HP 41, no bandage charge used, two hunks of bread bought**. One eat returns **25 HP**
+  (20 instant + a 15-second Well-Fed trickle) for **1.6 kills' worth of copper**.
+
+**What I am NOT asking for.** Not a stat nerf, not more bandages, and not my own chase-speed idea (I
+measured it: wolves at 4.45/4.35 m/s, under the player's 5.2 walk, changed nothing in the death rate —
+3/4 with it, 3/4 without — and numbers are combat-feel's fence anyway, so the edit is dropped).
+
+**Ask (quests / content-copy lane):** one discoverability beat *before* the wolves, using systems that
+already exist. Candidates, cheapest first: (a) Goldwell's or Danil's dialogue names the bread and the eat
+key while the player still has 100 HP, instead of the game only saying it after the bag is empty
+(`src/ui/Trade.ts`'s refusal line: *"You have no provisions. Brother Danil sells bread by the hunk."*);
+(b) the *Barely Dull* practice beat at the post teaches `Q`; (c) a `hp < 30%` whisper from Danil. Any of
+these is a copy/quest change, none is a mechanics change, and the measurement of the effect is already in
+this branch's `L2_PLAY_LOOP` arm — flip that behaviour off and the arm shows exactly how much the beat is
+worth. **This lane will re-run the gate on whatever lands.**
+
+### HOOK-COPY · Danil advertises the recovery economy as free, and then charges 25 copper for it
+
+`src/data/npcs.ts:134` — Brother Danil's gossip line offers his food as **"free for the taking"**.
+`src/content/vendorTrainer.ts:189` prices `tough_hunk_of_bread` at **25 copper** and the ship's whole
+Level-1 economy runs on 8-18 copper per wolf. A player dying of the spiral above is being pointed at the
+one mechanic that saves them *with the wrong price attached*, and the wrong direction: the line teaches
+"take food from the crates", and the crate path is `food_store` rows, not bread. Reproducing it is one
+interaction with the vendor that the recovery probe already performs. **Ask (content-copy lane):** pick
+one truth and make the other match it. Either the gossip is "a hunk is 25 copper, and I will not haggle
+with a bleeding boy", or the bread is actually free at Level 1 — and if the second, the arithmetic in
+GAME-RECOVERY changes and I will re-measure it.
+
+### HOOK-TARGET · an additive way to acquire a named mob without standing in melee
+
+`Tab` is camera-cone gated *and* short-ranged: the campaign driver has to teleport to about **2.5 m** from
+the wolf before a tap acquires it (`tools/qa/l2_v2.cjs` `pull()`), and `tools/qa/retreat_probe.cjs` could
+not acquire a wolf at 16 m even with the wolf dead-centre on screen (`enemyScreenPos` → `x 639, y 271,
+inFront: true`). That forces every "can a player break off?" experiment to begin *inside* the fight it is
+trying to escape, which biases exactly the question H-10b asks. **Ask (UI/combat seam owner):** either
+`__WOW_DEBUG__.target(id)` (acquire the way `frame(id)` already aims at it, going through the same
+`setTarget` the shipped handler uses), or a `tabRange` number on the snapshot so a driver knows before it
+teleports. Additive, debug-only, no gameplay path touched. My workaround for this round is documented in
+the probe's header rather than hidden.
+
+### H-P1ROW · harness claim — the row was wrong twice, and the audio lane's red was telling the truth
+
+The audio lane's control (`SMOKE_QUIETBOX.json`, same commit, `AudioRoot` mounted vs not, three Daytona
+boxes) red exactly one row, `P1 spacing`, in the arm with *no* audio. Ruled **not** audio, and the two
+hypotheses they offered were half-right each; full write-up in audit §11o. The short version: respawn does
+**not** re-cluster (`Enemy.respawn()` walks a mob back to its validated `home`, measured across kill waves
+by `tools/qa/respawn_cluster.cjs`), placement does **not** vary boot-to-boot (`tools/qa/
+placement_variance.cjs`, 8 boots, identical gaps), but **my placement guard exempted any pack from being
+separated from anyone** and ignored the roam budget — `doWander` picks `Math.random() * def.radius`
+(`Enemy.ts:386-394`), so Garrick's radius-6 companion and a radius-3 vineyard thug with 12.4 m between
+their homes could stand **3.4 m** apart, inside the 11.2 m chain threshold. The closeness was real; only
+its timing moved with frame cadence, which is what an audio arm changes.
+
+`Enemy.clearanceFrom` now requires, per pair, `max(aggroA, aggroB) + ATTACK_RANGE + radiusA + radiusB + 2`,
+and exempts only a neighbour that shares the incoming mob's own `packId`; the spiral scales with the
+requirement instead of stopping at a hardcoded 16 m. Sight-aggro `defias_thug` nearest-home gaps went
+**[12.4, 12.4, 13.81, …] → [19.18, 19.18, 19.34, 19.47, …]**, `spawnSeparated 2 → 4`, `spawnCrowded 0 → 0`,
+`spawnNudged 3 → 3`. The row itself now gates on `mobs[].homeX/homeZ` (new additive fields) *and* on live
+positions only between mobs nobody has aggroed, printing `aggroedAtSample` so an exclusion is auditable.
+**Claim:** green 6/6 on this branch (`smoke_mine_r1-6.txt`), worst live unengaged gap 17.7 m against an
+11.2 m threshold. **Residual, not mine to keep quiet:** the loot-click family (`clicking a corpse opens the
+loot window` and its two dependents) reds intermittently on this host at load 24-140 — 3 of those 6 runs,
+on a `a418de3` control build too — which is §11k's stimulus-shape family, not spawn placement.

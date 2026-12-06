@@ -50,7 +50,17 @@ const ATTACK_RANGE = 2.2;
  * lane quotes as their acceptance oracle is therefore: same-kind, non-pack neighbours must sit no closer
  * than stats.aggro + 2.2 + 7 (defias_thug: 9 + 2.2 + 7 = 18.2 m), measured on live spawn positions.
  */
-const SPAWN_CLEARANCE_MARGIN = 7;
+const SPAWN_CLEARANCE_MARGIN = 2;
+/**
+ * P1-FLAKE: the roam a mob performs AFTER placement. doWander picks `r = Math.random() * m.def.radius`
+ * (Enemy.ts:386-394), so every mob can stand anywhere inside its own SpawnDef radius at any moment,
+ * forever. Separating the HOME points by `aggro + melee + margin` therefore does not bound the live
+ * configuration at all: two `defias_thug` spawns 12.4 m apart with radii 6 and 3 can meet 3.4 m apart,
+ * inside the 11.2 m chain threshold, which is the hazard the vineyard split was supposed to end. It is
+ * also why a live-position spacing row reads red in one arm and green in another on a byte-identical
+ * build: wander is `Math.random()`-scheduled, so the closeness is real and only its timing moves.
+ * The requirement is now per-pair and includes BOTH roam budgets.
+ */
 
 /**
  * EnemySystem — bestiary spawns + Classic AI FSM (plan §5, lore §6).
@@ -163,21 +173,54 @@ export class EnemySystem implements System {
     // the Enemy seam is shared with combat-feel (the H-10b precedent), and the probe above is its
     // acceptance oracle whenever it is made.
     const crateClear = this.awayFromInteractables(spot);
-    if (def.packId || !(stats.aggro > 0)) return crateClear;
-    const required = stats.aggro + ATTACK_RANGE + SPAWN_CLEARANCE_MARGIN;
-    const tooClose = (x: number, z: number) => this.mobs.some((m) =>
-      m.alive && m.kind === def.kind && !m.def.packId
-      && Math.hypot(m.pos.x - x, m.pos.z - z) < required);
+    if (!(stats.aggro > 0)) return crateClear;   // a kind with no sight cannot chain, proven in 11i
+    // P1-FLAKE: the pack exemption was too wide. The intent was "do not pull a wolf off its partner",
+    // and what the code said was "a mob in ANY pack need not be separated from ANYONE" -- so Garrick's
+    // companion (radius 6, packId 'garrick') was parked 12.4 m from a vineyard thug, roam included 3.4 m
+    // from it. A pack is exempt from being separated from ITS OWN pack only; every other same-kind
+    // sight-aggro neighbour still has to be kept out of sight.
+    const tooClose = (x: number, z: number) => this.mobs.some((m) => {
+      if (!m.alive || m.kind !== def.kind) return false;
+      if (def.packId && m.def.packId === def.packId) return false;      // same designed pack only
+      const sight = Math.max(stats.aggro, m.stats?.aggro ?? 0);         // whoever can see the player
+      if (!(sight > 0)) return false;
+      const need = sight + ATTACK_RANGE + (def.radius ?? 0) + (m.def.radius ?? 0) + SPAWN_CLEARANCE_MARGIN;
+      return Math.hypot(m.pos.x - x, m.pos.z - z) < need;
+    });
     const free = this.awayFromInteractables(spot);
     if (!tooClose(free.x, free.z)) return free;
+    // GATE-j — THE GUARD MUST NOT CURE ONE CHAIN PULL BY BUILDING ANOTHER. The spiral used to ask only
+    // "is this point far enough from the same kind I was too close to?", and an earlier version of this
+    // file answered that question for the lore lane's bounty picket by putting it 8.1 m from Garrick
+    // Padfoot, whose sight is also 9 m and whose pack answers at any distance: the vineyard separation
+    // then required 18+ m of a body that was standing inside the door fight's. A Level-6 volunteer died
+    // twice at Garrick with him left on 51 hp (landmark lane, l3-shack-swap-a11). Separation that lands
+    // the mob in the NEXT camp is not separation; it is the same defect with better paperwork.
+    // So every candidate point is also asked whether it sits inside a DIFFERENT camp's neighbourhood —
+    // any sight-aggro mob of another kind, over its own roam budget and this mob's. If no such point
+    // exists, the guard does not improvise: it keeps the authored home and counts `spawnCrowded`, which
+    // the smoke row reads. Two designed camps that cannot both stand where they were designed is a DATA
+    // conflict for the owning lanes to settle in data, loudly — never something to hide by relocating a
+    // quest-critical body at load time.
+    const hostileCamp = (x: number, z: number) => this.mobs.some((m) => {
+      if (!m.alive || m.kind === def.kind) return false;
+      const sight = Math.max(m.stats?.aggro ?? 0, 0);
+      if (!(sight > 0)) return false;                        // a body that cannot see the player cannot chain
+      if (m.def.packId && m.def.packId === def.packId) return false;   // its own camp is its own camp
+      const need = sight + ATTACK_RANGE + (m.def.radius ?? 0) + (def.radius ?? 0) + SPAWN_CLEARANCE_MARGIN;
+      return Math.hypot(m.pos.x - x, m.pos.z - z) < need;
+    });
+    // the search has to reach at least the widest pair requirement (aggro + melee + both radii + margin),
+    // so 16 m is not enough for a radius-7 pack neighbour: scale the ring with the requirement
+    const reach = 2 + Math.max(8, stats.aggro + ATTACK_RANGE + 2 * (def.radius ?? 0) + SPAWN_CLEARANCE_MARGIN);
     const indoors = w.isIndoors(spot.x, spot.z);
-    for (let r = 2; r <= 16; r += 1.5) {
+    for (let r = 2; r <= reach; r += 1.5) {
       for (let k = 0; k < 20; k++) {
         const a = (k / 20) * Math.PI * 2 + r * 0.7;          // spiral, so rings do not share angles
         const nx = spot.x + Math.cos(a) * r, nz = spot.z + Math.sin(a) * r;
         if (!w.isWalkable(nx, nz) || w.inRiver(nx, nz)) continue;
         if (w.isIndoors(nx, nz) !== indoors) continue;        // same-volume rule as walkableNear
-        if (tooClose(nx, nz)) continue;
+        if (tooClose(nx, nz) || hostileCamp(nx, nz)) continue;
         this.spawnSeparated++;
         return { x: nx, z: nz };
       }
