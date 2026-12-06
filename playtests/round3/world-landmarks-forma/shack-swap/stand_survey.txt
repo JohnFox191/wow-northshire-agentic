@@ -18,3 +18,21 @@ Verdict: none of these stands is outside every mob reach — the site is a defen
 a lane that ends at its door, and the lane runs through the reach. So the sightlines are
 taken with gm.setHp topped and the hover mouse parked, the fight is recorded per shot as
 nearest_mob, and the after arm adds one quiet picture once the bounty is actually dead.
+
+  + the SLID lane picket (measured at 105.7,51.5 in both Daytona arms, leash 3, sight 9):
+    lane_approach  (on the lane, door-on)          6.98 m from him → he can put himself within 3.98 m of the camera: SEES THE STAND
+    three_quarter  (SW of the terrace, face + stair) 3.57 m from him → he can put himself within 0.57 m of the camera: SEES THE STAND
+    from_the_bank  (up the bank, looking back W)   18.44 m from him → he can put himself within 15.44 m of the camera: out of sight
+    both_huts_wide (N shoulder, site + the (96,51) row) 15.10 m from him → he can put himself within 12.10 m of the camera: out of sight
+    REJECTED first cut (6 m, inside the camp)      9.14 m from him → he can put himself within 6.14 m of the camera: SEES THE STAND
+    REJECTED second cut (13 m, in the dressed trees) 11.70 m from him → he can put himself within 8.70 m of the camera: SEES THE STAND
+    REJECTED third cut (12.8 m, still 0.3 m outside the keepout) 7.47 m from him → he can put himself within 4.47 m of the camera: SEES THE STAND
+
+  + the SLID lane picket (measured at 105.7,51.5 in both Daytona arms, leash 3, sight 9):
+    lane_approach  (on the lane, door-on)             6.98 m from him → he can be within   3.98 m of the camera: SEES THE STAND
+    three_quarter  (SW of the terrace, face + stair)  3.57 m from him → he can be within   0.57 m of the camera: SEES THE STAND
+    from_the_bank  (up the bank, looking back W)     18.44 m from him → he can be within  15.44 m of the camera: out of sight
+    both_huts_wide (N shoulder, site + the (96,51) row) 15.10 m from him → he can be within  12.10 m of the camera: out of sight
+    REJECTED first cut (6 m, inside the camp)         9.14 m from him → he can be within   6.14 m of the camera: SEES THE STAND
+    REJECTED second cut (13 m, in the dressed trees) 11.70 m from him → he can be within   8.70 m of the camera: SEES THE STAND
+    REJECTED third cut (12.8 m, still 0.3 m outside the keepout)  7.47 m from him → he can be within   4.47 m of the camera: SEES THE STAND

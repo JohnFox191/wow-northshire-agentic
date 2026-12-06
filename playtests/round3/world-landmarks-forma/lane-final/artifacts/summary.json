@@ -1,0 +1,15 @@
+{
+ "scenario": "landmarks_lane_final",
+ "pass": false,
+ "notes": [
+  "full boot: TimeoutError: page.waitForFunction: Timeout 30000ms exceeded.",
+  "packs_on: TimeoutError: page.waitForFunction: Timeout 30000ms exceeded.",
+  "packs_off_noland: TimeoutError: page.waitForFunction: Timeout 30000ms exceeded."
+ ],
+ "env_lane_sha": "094248a",
+ "fps": {},
+ "page_errors": 0,
+ "errors": [],
+ "elapsed_s_wall": 140.2,
+ "steps": 0
+}

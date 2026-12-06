@@ -1,25 +1,30 @@
 {
   "built_on_host": {
-    "utc": "2026-12-06T01:15:15Z",
+    "utc": "2026-12-06T01:48:47Z",
     "cores": 24,
-    "load_avg_1_5_15": "43.13 51.13 70.27",
-    "note": "the host was loaded by the rest of the fleet; every figure in this lane is measured in a Daytona sandbox, the host is only where the trees were archived"
+    "load_avg_1_5_15": "33.94 31.25 38.53",
+    "note": "the host is loaded by the rest of the fleet; every fps, telemetry and pixel figure in this lane is measured in a Daytona sandbox. The host is only where the trees were archived and where tsc/build and the CPU auditors were run — and the CPU auditors make no timing claim."
   },
-  "after_sha": "e466ec7c7a04fba53e6176a5286d1abd03186a27",
-  "before_sha": "1c3c752cdb11ec15165d5ff1e16a4010131cc123",
+  "after_sha": "5dc42bd26a0bb94d0ec3e037c86083373e37fb2f",
+  "before_sha": "b2f86da0534be133a459b97de52cb019a2e88fff",
+  "bisect_sha": "1c3c752cdb11ec15165d5ff1e16a4010131cc123",
   "git_archive_sha256": {
-    "after": "0084e4b84008560896a62a7fc4ecb1a6de24c69a8c3bb5e5eb6ce4545a7be5d8",
-    "before": "1f1e04fa9a78ddb148ec20e8f1480e37f9beee19b88c830664472833f8aea16a",
-    "note": "git archive of each tree, uncompressed - the exact bytes run_playtest.py uploads to its sandbox. The after value is the tree one commit before the final docs commit of this lane; the sandbox bundle hash in after_run/artifacts/telemetry.json is what the page actually executed."
+    "after": "329ab2abca1b59db8d0351188502c7ab6a24e2991fabffd8eb4eae18b1b6858b",
+    "before": "8e6b74c4fa10ffcc958a02e80ce6202a1a53c7eddb72f3ebbc6898ba58fea4db",
+    "bisect_premain": "1f1e04fa9a78ddb148ec20e8f1480e37f9beee19b88c830664472833f8aea16a",
+    "note": "git archive of each tree, uncompressed — the exact bytes run_playtest.py uploads. The after value is this commit; the sandbox bundle hashes below are what the pages actually executed."
   },
   "host_build_bundle": {
-    "file": "dist/assets/index-xdyIxBgT.js",
-    "sha256": "3e2975b429b318283d6a439804bc8b1411bc16f59a42c1cbcc6aa8e4b44a0e3b",
-    "note": "NOT comparable to a sandbox bundle: vite.config.ts:20 bakes `git rev-parse --short HEAD` into the artifact, and a git-archive tree has no .git, so a sandbox bundle is named differently by construction. Provenance therefore runs inside each sandbox (served basename == the basename that sandbox built, plus the sha256 of those bytes, both in each run telemetry.json) and the page-side identity seam window.__northshire.build, which reads unknown in an archive-built bundle."
+    "file": "dist/assets/index-t8BGVRSl.js",
+    "sha256": "ba5a0d89cc0a888b4123b36f2a909042bed5a033c08040afb72eb8db6995a41c",
+    "note": "NOT comparable to a sandbox bundle: vite.config.ts bakes git rev-parse --short HEAD into the artifact name and a git-archive tree has no .git, so a sandbox bundle is named differently by construction. Provenance runs inside each sandbox (served basename == the basename that sandbox built, plus the sha256 of those bytes) and through the page-side identity seam window.__northshire.build, which reads unknown in an archive-built bundle — that is the anti-stranger-server proof."
   },
   "sandbox_bundles": {
-    "after": "148f4c5232859723a490b6b2be35e85ac642b16012bfedfa57d555fe24d74688",
-    "before": "67771030eaf066292892a57b2eb5167e2215a14c69b33bbd643e2bf3987fd25e",
-    "note": "reproduced identically across the a4/a5 and b4/b5 repeats of the two trees"
+    "after_a11": "ba5a0d89cc0a888b4123b36f2a909042bed5a033c08040afb72eb8db6995a41c",
+    "after_a10": "722fc7b3855fdaba17507db5203fc0796b97fb345453c1d85f8d27d3a1c2cd2c",
+    "after_a9": "cdd77f80096ffc24604e604b22ce856d6e508b5bcc61bdcf30d695152811ba37",
+    "after_a8": "8ca2d05b93ec0e53dac69d5e158a37f9586fb57edb69c60b26b661b8cde50e7f",
+    "before_b8_and_bisect_b9": "see before_run/artifacts/telemetry.json and premain_spawn/artifacts/telemetry.json",
+    "note": "each after run differs only in the scenario/docs commits, so each has its own hash; all four read VERIFIED against their own /app/dist."
   }
 }

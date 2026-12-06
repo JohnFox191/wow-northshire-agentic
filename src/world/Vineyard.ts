@@ -422,12 +422,14 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
   torn.rotation.y = 1.2;
   ctx.registerBanner(torn, 0.16, 2.4);
   g.add(torn);
-  k.cylT(mats.plankDark, 'bark', 0.1, 0.12, 3.2, 5, { p: [sh.x - 2.6, sy + 1.6, sh.z - 1.5], r: [0, 0, 0.1] }, 1.1, 1);
+  // the banner post moved with the hut (its old spot was on top of the new hull), so it too is posed
+  // off the ground under its own base rather than the anchor's sample
+  k.cylT(mats.plankDark, 'bark', 0.1, 0.12, 3.2, 5, { p: [sh.x - 2.6, groundHeight(sh.x - 2.6, sh.z - 1.5) + 1.6, sh.z - 1.5], r: [0, 0, 0.1] }, 1.1, 1);
   // campfire, bedroll, crate-stool, and the Battered Chest — the camp's dressing stays exactly
   // where it stood: all five props are on natural ground OUTSIDE the terrace footprint, and the
   // fire's offset is load-bearing (CampGlow.ts:36 lights point+(-3.2,+3.4) — same offset here).
   const cf = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), mats.glowWarm);
-  cf.position.set(sh.x - 3.2, sy + 0.7, sh.z + 3.4);
+  cf.position.set(sh.x - 3.2, groundHeight(sh.x - 3.2, sh.z + 3.4) + 0.7, sh.z + 3.4);
   cf.rotation.x = -Math.PI / 2.6;
   ctx.registerFlicker(mats.glowWarm, 0.85, 0.25, 6.5);
   g.add(cf);
@@ -441,15 +443,18 @@ export function buildVineyard(ctx: Ctx, mats: Mats): Vineyard {
   }
   k.cylT(mats.hay, 'plaster', 0.34, 0.34, 1.7, 7, { p: [sh.x - 1.2, groundHeight(sh.x - 1.2, sh.z + 4.6) + 0.3, sh.z + 4.6], r: [0, 0.7, Math.PI / 2] }, 1.3, 0.9);
   // the chest, moved 3 m in from the lane side of the doorway so it sits on the fire apron where a
-  // player walking up the lane finds it (the old spot was against the plank shack's south wall,
-  // which the Forma hut's terrace now covers)
+  // player walking up the lane finds it (the old spot was against the plank shack's south wall, which
+  // the Forma hut's terrace now covers). Because it moves, it takes the round-3 grounding rule with
+  // it: `sy` is the ground at the ANCHOR, and the apron it now stands on is 0.59 m lower, so posed on
+  // `sy` the chest would float over the very prop the bounty points at (same rule this block now
+  // applies to the fire ring and the bedroll).
   const chest = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.85, 0.9), lam('chest', { map: mats.plank.map ?? null, color: 0x7a5a33 }));
-  chest.position.set(sh.x - 2.05, sy + 0.42, sh.z + 2.35);
+  chest.position.set(sh.x - 2.05, groundHeight(sh.x - 2.05, sh.z + 2.35) + 0.42, sh.z + 2.35);
   chest.rotation.y = 0.8;
   chest.name = 'batteredChest';       // the quest handle — stays its own named mesh
   g.add(chest);
   // iron band: was a loose Mesh, now merged into the flat bucket (same place/size/tilt)
-  k.flatBox(0x63666a, 1.36, 0.14, 0.96, { p: [sh.x - 2.05, sy + 0.52, sh.z + 2.35], r: [0, 0.8, 0] });
+  k.flatBox(0x63666a, 1.36, 0.14, 0.96, { p: [sh.x - 2.05, groundHeight(sh.x - 2.05, sh.z + 2.35) + 0.52, sh.z + 2.35], r: [0, 0.8, 0] });
   // crooked signpost — V2-17: two posts, near-upright, board text fitted so it cannot
   // run off the edge, and the board is big enough to read at quest distance
   for (const s of [-1, 1]) k.cylT(mats.plankDark, 'bark', 0.1, 0.12, 2.5, 5, { p: [sh.x - 5.4 + s * 1.0, sy + 1.25, sh.z + 5.6], r: [0.03, 0, s * 0.05] }, 1.1, 1);
