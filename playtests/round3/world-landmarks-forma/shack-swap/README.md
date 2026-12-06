@@ -90,6 +90,8 @@ $EB playtests/round3/world-landmarks-forma/shack-swap/shack_plinth.ts --bundle -
     --format=cjs --outfile=/tmp/sp.cjs && node /tmp/sp.cjs        # → shack_plinth.txt, 0 FAILs
 $EB playtests/round3/world-landmarks-forma/shack-swap/picket_clearance.ts --bundle --platform=node \
     --format=cjs --outfile=/tmp/pc.cjs && node /tmp/pc.cjs         # → picket_clearance.txt, 0 FAILs
+$EB playtests/round3/world-landmarks-forma/shack-swap/stand_survey.ts --bundle --platform=node \
+    --format=cjs --outfile=/tmp/ss.cjs && node /tmp/ss.cjs          # → stand_survey.txt
 node playtests/round3/world-landmarks-forma/shack-swap/glb_hull.cjs  # hull of either .glb, from its accessors
 ```
 
@@ -121,10 +123,13 @@ identical file and the identical poses produced both arms.
 
 | run | sandbox | tree | wall |
 |---|---|---|---|
-| `after_run/` | `l3-shack-swap-a4` | after sha | — |
-| `before_run/` | `l3-shack-swap-b4` | before sha | — |
-| `before_run2/` | `l3-shack-swap-before` / `-b3` | before sha | 114.8 s / 118 s — kept: an independent second abbey A/B on the base build |
+| `after_run/` | **`l3-shack-swap-a5`** (and `l3-shack-swap-a4` before it — same tree, same verdict, `148f4c52…` bundle in both) | after sha | 164.2 s (141.2 s) |
+| `before_run/` | **`l3-shack-swap-b5`** (and `l3-shack-swap-b4`, `l3-shack-swap-before`) | before sha | 117.8 s (105.3 s / 114.8 s) |
+| `before_run2/` | `l3-shack-swap-before` | before sha | 114.8 s — kept: the same file on the base build two camera-stand revisions earlier |
 | `host_stamp.json` | — | both | the host-side anchor: the two shas, the `git archive` sha256 of each tree (the exact bytes uploaded), the host build's bundle hash, and the host load average at the time — which is why nothing was measured here |
+
+The base-arm runs also carry the abbey `?noland=1` A/B measured on the **pre-swap** build, which is the
+fair denominator for §5's ratio table. No playtest in this lane ran on the host.
 
 **The pictures** (`_before.jpg` / `_after.jpg` exist for every pose, same file, same stand, same aim;
 the stands are chosen in `stand_survey.{ts,txt}`, all four inside the 11 m forest keepout so no dressed
@@ -141,37 +146,51 @@ tree can stand in front of the hut):
 | `site_quiet_after_kill_after` | (102.5, 57.7) → (112.4, 60.9) | the same lane sightline with the bounty dead: the quiet architectural read |
 
 **The chain, as measured in the after sandbox** (all of it on real input; the two seams that are not
-real keystrokes are named in the telemetry, and neither was needed):
+real keystrokes are named in the telemetry, and neither was needed). "Interactable" for a hostile is
+target-lock and the combat loop — `CombatSystem.interactNearest` routes the E key to crates, corpses
+and NPCs only (`Combat.ts:231-240`), and that is exactly how the head is taken off Garrick below:
 
 ```
-mode after · pass true · gates a…i all true · console/page errors 0 · 146.3 s
-prephoto           L1 → L5, hour 12 (posed, it never drifts), hp 188/188
-assets in scene    forma-garrick-shack 812 tris · forma-shack-plinth 196 tris · batteredChest 12 tris
-trellis in the hut's plan 0 instances · in the terrace's plan 0 instances
-walk under W       4.16 m up the lane (100.5,60.4 → 104.7,60.2)
-Garrick            found at the site, level 5, 190 hp · targeted via Tab
-kill               real auto-attack loop, 58.3 s, 14 swings, 7 combat.hit rows, hp → 0 (no gm fallback)
-loot               one E at 1.6 m off the corpse → the window's rows read
-                   "1 Silver, 3 Copper | Garrick's Head" → that tile clicked → head_looted true
-turn-in            Willem's dialogue DOM: row "?Bounty on Garrick Padfoot — Ready for turn-in" →
-                   3 reward cells → the Complete button → status 'done' (gm.turnIn never used)
-bundle             served basename == the basename this sandbox built, sha256 recorded; page-side
-                   window.__northshire.build == 'unknown', which is what an archive-built sandbox
-                   bundle must say, and is the anti-stranger-server proof vite.config.ts:3-11 exists for
+mode after · pass true · gates a…i all true · console/page errors 0 · 164.2 s
+prephoto            L1 → L5, hour 12 (posed; it never drifts), hp topped to 188/188 before every shutter
+assets in scene     forma-garrick-shack 812 tris at x 111.16-115.78 × z 57.52-62.60, y 1.46-5.05
+                    forma-shack-plinth  196 tris at x 111.00-115.90 × z 57.04-62.76, y 0.47-1.47
+                    batteredChest        12 tris at (109.95, 62.35) — the fire apron
+                    (the live hull is the predicted hull to 2 cm, and the hut's sole is the terrace
+                     top 1.466 m to 4 mm: shack_plinth.ts's numbers, measured off the running scene)
+plank camp, retired 6284 → 6164 triangles in the vineyard's merged bucket group: −120, which is the
+                    camp's 10 Kit primitives × 12, exactly, and nothing else in the group moved
+trellis in the hut's plan 0 instances · in the terrace's plan 0 instances (runtime, per InstancedMesh)
+walk under W        4.16 m up the lane (100.5, 60.4 → 104.7, 60.3)
+Garrick             at the site, level 5, targeted via Tab (the world-click fallback was never needed),
+                    14 swings and 10 combat.hit rows over 59.2 s of real auto-attack → hp 0. No gm.killAll.
+loot                E from 1.6 m stood the volunteer too near the Battered Chest (interactNearest tries
+                    the crate first), so the loop stepped to 2.2 m and the corpse's window opened:
+                    rows "1 Silver, 3 Copper | Garrick's Head", that tile clicked, `garricks_head x1`
+                    on loot.acquired — and the quest counter moved with it
+turn-in             Willem's dialogue DOM: row "?Bounty on Garrick Padfoot — Ready for turn-in" → 3
+                    reward cells → the stone "Complete" button → status 'done'. gm.turnIn never used.
+bundle              served basename == the basename this sandbox built, sha256
+                    148f4c52… (byte-identical across three runs of this tree); page-side
+                    window.__northshire.build == 'unknown', which is what an archive-built sandbox
+                    bundle must say, and is the anti-stranger-server proof vite.config.ts:3-11 exists for
 ```
 
-**What the pair costs at the two sightlines the perf fleet actually uses** (median rAF delta):
+**What the pair costs at the sightline the perf fleet actually measures** (median rAF delta, abbey
+plaza, `tier=low`; five independent measurements of the same pose, three of them of the base build):
 
-| | with the packs | through `?noland=1` | ratio |
-|---|---|---|---|
-| abbey plaza, after build | 2.50 fps | 2.50 fps | **1.00** |
-| abbey plaza, before build | 2.50 fps | 2.61 fps | 0.96 |
-| the vineyards lane's own quote of this pose | 2.58 fps | 2.50 fps | 1.03 |
+| build | run | with the packs | through `?noland=1` | ratio |
+|---|---|---|---|---|
+| before | the vineyards lane's own quote | 2.58 fps | 2.50 fps | 1.03 |
+| before | `l3-shack-swap-before` | 2.40 fps | 2.50 fps | 0.96 |
+| before | `l3-shack-swap-b4` | 2.50 fps | 2.50 fps | 1.00 |
+| before | `l3-shack-swap-b5` | 2.73 fps | 2.50 fps | 1.09 |
+| **after** | `l3-shack-swap-a4`/`a5` | 2.61 / 2.50 fps | 2.61 / 2.50 fps | **1.00 / 1.00** |
 
-The three measurements of the same pose straddle 1.00 (1.03 / 0.96 / 1.00), so the swap's cost at that
-sightline is inside SwiftShader's own noise and **the abbey is neutral**. The absolute 10 fps gate is
-not met on this renderer by any lane and is not what is being claimed; the site sightline measures
-3.16 fps at `tier=full` on SwiftShader.
+The base build's own spread on that pose is 0.96-1.09; the swap measures 1.00 twice. **The abbey is
+neutral** and the honest statement of the margin is the spread, not any one number. The absolute 10 fps
+gate is not met on SwiftShader by any lane and is not what is being claimed; the site sightline itself
+measures 3.33 fps at `tier=full` on this renderer (before: same order).
 
 ## 6 · Known limits, stated rather than discovered by the reviewer
 
