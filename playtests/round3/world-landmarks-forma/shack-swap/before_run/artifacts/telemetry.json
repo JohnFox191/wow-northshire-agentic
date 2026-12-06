@@ -1,0 +1,373 @@
+{
+  "scenario": "drive_shack_swap",
+  "boot_url": "http://127.0.0.1:4173/?nosave=1",
+  "viewport": "1280x720",
+  "site": {
+    "x": 112,
+    "z": 60
+  },
+  "hull": {
+    "x0": 111.162,
+    "x1": 115.784,
+    "z0": 57.522,
+    "z1": 62.598
+  },
+  "deck": {
+    "x0": 111.95,
+    "x1": 115.9,
+    "z0": 57.3,
+    "z1": 62.75
+  },
+  "skipped": [],
+  "notes": [
+    "chain skipped: this build has no forma-garrick-shack object, so it is the BEFORE side of the pair"
+  ],
+  "phase_after_boot": "play",
+  "boot_isolation": {
+    "enforced": true,
+    "reads": 0,
+    "writes": 0
+  },
+  "provenance": {
+    "served_bundle": [
+      "index-BqSW_2_W.js"
+    ],
+    "own_dist_bundle": [
+      "index-BqSW_2_W.js"
+    ],
+    "served_matches_own_dist": "VERIFIED",
+    "dist_bundle_sha256": "67771030eaf066292892a57b2eb5167e2215a14c69b33bbd643e2bf3987fd25e",
+    "note": "vite names the asset by a content hash AND the sha256 below is of the exact bytes read off disk in this sandbox, so \"VERIFIED\" means the page ran the bytes this sandbox built from the uploaded tree"
+  },
+  "presence": {
+    "shack": {
+      "present": false,
+      "name": "forma-garrick-shack"
+    },
+    "plinth": {
+      "present": false,
+      "name": "forma-shack-plinth"
+    },
+    "chest": {
+      "present": true,
+      "name": "batteredChest",
+      "triangles": 12,
+      "effectiveVisible": true,
+      "origin": [
+        112.6,
+        1.45,
+        64.2
+      ],
+      "world_box": {
+        "x": [
+          111.82,
+          113.38
+        ],
+        "y": [
+          1.02,
+          1.87
+        ],
+        "z": [
+          63.42,
+          64.98
+        ]
+      },
+      "ground_at_origin": 1.194
+    },
+    "waited_ms": {
+      "shack": 30214,
+      "plinth": 15294,
+      "chest": 2
+    },
+    "method": "scene-graph walk for the names Vineyard.ts gives the two Forma instances, polled until they land"
+  },
+  "mode": "before",
+  "census_before_or_after": {
+    "present": true,
+    "is_top_level": false,
+    "children": 7,
+    "triangles": 9678,
+    "per_child": [
+      {
+        "name": "Mesh",
+        "triangles": 1500
+      },
+      {
+        "name": "Mesh",
+        "triangles": 1600
+      },
+      {
+        "name": "Mesh",
+        "triangles": 240
+      },
+      {
+        "name": "Mesh",
+        "triangles": 40
+      },
+      {
+        "name": "Mesh",
+        "triangles": 2
+      },
+      {
+        "name": "batteredChest",
+        "triangles": 12
+      },
+      {
+        "name": "vineyard",
+        "triangles": 6284
+      }
+    ],
+    "instanced": [
+      {
+        "label": "BoxGeometry 0.11x1.9x0.11x1",
+        "instances": 125,
+        "insideHull": 0,
+        "insideDeck": 0,
+        "sample": []
+      },
+      {
+        "label": "BufferGeometry ",
+        "instances": 200,
+        "insideHull": 0,
+        "insideDeck": 0,
+        "sample": []
+      },
+      {
+        "label": "BufferGeometry ",
+        "instances": 60,
+        "insideHull": 0,
+        "insideDeck": 0,
+        "sample": []
+      }
+    ]
+  },
+  "trellis": {
+    "per_instanced": [
+      {
+        "label": "BoxGeometry 0.11x1.9x0.11x1",
+        "instances": 125,
+        "insideHull": 0,
+        "insideDeck": 0,
+        "sample": []
+      },
+      {
+        "label": "BufferGeometry ",
+        "instances": 200,
+        "insideHull": 0,
+        "insideDeck": 0,
+        "sample": []
+      },
+      {
+        "label": "BufferGeometry ",
+        "instances": 60,
+        "insideHull": 0,
+        "insideDeck": 0,
+        "sample": []
+      }
+    ],
+    "inside_hull_total": 0,
+    "inside_deck_total": 0,
+    "gate": "0 instanced vine elements may stand inside the hut plan or the terrace plan (shack_plinth.ts §6 says the guard removes nothing today; this proves it at runtime)"
+  },
+  "shots": [
+    {
+      "key": "site_lane_approach",
+      "shot": "site_lane_approach_before.jpg",
+      "bytes": 52903,
+      "settle_frames": {
+        "got": 5,
+        "ms": 1501,
+        "timed_out": false
+      },
+      "why": "up the vineyard lane to the door: terrace, hut frontage, fire apron and the Battered Chest",
+      "in_frame": {
+        "shack": {
+          "present": false
+        },
+        "plinth": {
+          "present": false
+        },
+        "chest": {
+          "present": true,
+          "screen": [
+            803,
+            264
+          ],
+          "in_frame": true,
+          "dist_m": 16.6
+        },
+        "sibling_hut_placed_by_the_vineyards_lane": {
+          "present": true,
+          "screen": [
+            17527,
+            -6397
+          ],
+          "in_frame": false,
+          "dist_m": 9.3
+        }
+      }
+    },
+    {
+      "key": "site_three_quarter",
+      "shot": "site_three_quarter_before.jpg",
+      "bytes": 52280,
+      "settle_frames": {
+        "got": 5,
+        "ms": 1700,
+        "timed_out": false
+      },
+      "why": "south-west three-quarter: the terrace retaining face, the stair, and the hill banking the rear wall",
+      "in_frame": {
+        "shack": {
+          "present": false
+        },
+        "plinth": {
+          "present": false
+        },
+        "chest": {
+          "present": true,
+          "screen": [
+            509,
+            264
+          ],
+          "in_frame": true,
+          "dist_m": 16.7
+        },
+        "sibling_hut_placed_by_the_vineyards_lane": {
+          "present": true,
+          "screen": [
+            770,
+            -423
+          ],
+          "in_frame": false,
+          "dist_m": 5.8
+        }
+      }
+    },
+    {
+      "key": "site_from_the_bank",
+      "shot": "site_from_the_bank_before.jpg",
+      "bytes": 61810,
+      "settle_frames": {
+        "got": 5,
+        "ms": 2281,
+        "timed_out": false
+      },
+      "why": "looking back west down the bank: the terrace edge that dies in the hill and the roofline over it",
+      "in_frame": {
+        "shack": {
+          "present": false
+        },
+        "plinth": {
+          "present": false
+        },
+        "chest": {
+          "present": true,
+          "screen": [
+            156,
+            -553
+          ],
+          "in_frame": false,
+          "dist_m": 3.1
+        },
+        "sibling_hut_placed_by_the_vineyards_lane": {
+          "present": true,
+          "screen": [
+            751,
+            306
+          ],
+          "in_frame": true,
+          "dist_m": 19.4
+        }
+      }
+    },
+    {
+      "key": "both_huts_wide",
+      "shot": "both_huts_wide_before.jpg",
+      "bytes": 56869,
+      "settle_frames": {
+        "got": 5,
+        "ms": 3084,
+        "timed_out": false
+      },
+      "why": "the duplicate-hut record: this site and the vineyards lane’s own shipped garrick_shack row at (96,51) in one frame (12.0 m hull-to-hull)",
+      "in_frame": {
+        "shack": {
+          "present": false
+        },
+        "plinth": {
+          "present": false
+        },
+        "chest": {
+          "present": true,
+          "screen": [
+            1624,
+            374
+          ],
+          "in_frame": false,
+          "dist_m": 11.7
+        },
+        "sibling_hut_placed_by_the_vineyards_lane": {
+          "present": true,
+          "screen": [
+            77,
+            363
+          ],
+          "in_frame": true,
+          "dist_m": 17
+        }
+      }
+    }
+  ],
+  "fps_site": {
+    "fps": 3.33,
+    "counted_frames": 32,
+    "median_frame_ms": 300,
+    "window_ms": 10000,
+    "method": "median rAF delta inside the window (excludes the screenshot stalls)",
+    "pose": "site_lane_approach @106.5,60.6 aim 112.6,60.9 tier=full"
+  },
+  "abbey_with": {
+    "fps": 2.5,
+    "counted_frames": 25,
+    "median_frame_ms": 399.9,
+    "window_ms": 10000,
+    "method": "median rAF delta inside the window (excludes the screenshot stalls)",
+    "label": "landmark packs IN (default seams)",
+    "query": "nosave=1&tier=low"
+  },
+  "abbey_without": {
+    "fps": 2.61,
+    "counted_frames": 28,
+    "median_frame_ms": 383.2,
+    "window_ms": 10000,
+    "method": "median rAF delta inside the window (excludes the screenshot stalls)",
+    "label": "landmark packs OUT (?noland=1)",
+    "query": "nosave=1&tier=low&noland=1"
+  },
+  "abbey": {
+    "pose": "teleport(0,22) aimAt(0,-2) — the perf_auto/perf_native abbey plaza pose, tier=low",
+    "with_pack": 2.5,
+    "without_pack_land_seam": 2.61,
+    "ratio": 0.96,
+    "quote_against": "the vineyards lane baseline measured the same pose at ratio 1.03 (2.58 fps with the packs vs 2.50 without); SwiftShader is draw-bound and its absolute 10 fps gate is NOT met on this renderer by any lane"
+  },
+  "gates": {
+    "a_shack_and_plinth_in_scene": false,
+    "a_chest_still_present": true,
+    "a_plank_camp_retired_as_a_number": true,
+    "b_three_sightlines_captured": true,
+    "c_trellis_clear_of_the_site": true,
+    "d_player_walked_to_the_site": false,
+    "e_garrick_reachable_and_targetable": false,
+    "f_kill_then_real_loot": false,
+    "g_bounty_turned_in_at_willem": false,
+    "h_provenance_not_mismatch": true,
+    "i_no_page_errors": true
+  },
+  "gates_note": "mode=before: the gameplay gates are not applicable to the pre-swap build; this row exists to supply the same-pose BEFORE pixels and the plank-camp census number",
+  "pass": true,
+  "duration_s_wall": 114.8,
+  "errors_total": 0,
+  "errors": []
+}
