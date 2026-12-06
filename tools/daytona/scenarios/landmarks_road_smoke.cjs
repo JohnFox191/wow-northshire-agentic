@@ -96,7 +96,14 @@ function harvest(log) {
   //   ROAD_SMOKE_SCALE='' selects full resolution; --fps-admissible stays on so the FPS row is
   //              adjudicated instead of UNMEASURABLE. Attempt files for every configuration are
   //              kept, and telemetry records the configuration each run used.
-  const SCALE = process.env.ROAD_SMOKE_SCALE === undefined ? '0.5' : process.env.ROAD_SMOKE_SCALE;
+  // 'none' / 'off' / 'full' / '' all select FULL resolution. This exists because attempt 5 was
+  // launched with `--scenario-env ROAD_SMOKE_SCALE=` (empty value) and still booted at 0.5 -
+  // an empty assignment never reached the scenario process, so the knob's own empty path was
+  // never exercised. A knob that silently does nothing is worse than no knob, so the literal
+  // env value the process actually saw is recorded in telemetry (env_as_seen).
+  const RAW_SCALE = process.env.ROAD_SMOKE_SCALE === undefined ? '<unset>' : process.env.ROAD_SMOKE_SCALE;
+  const SCALE = /^\s*(none|off|full)?\s*$/i.test(RAW_SCALE) && RAW_SCALE !== '<unset>' ? ''
+    : (RAW_SCALE === '<unset>' ? '0.5' : RAW_SCALE.trim());
   const FPSAD = process.env.ROAD_SMOKE_FPS_ADMISSIBLE !== '0';
   const url = (() => { try { const x = new URL(URL_); x.searchParams.set('tier', 'low'); x.searchParams.set('hour', '13'); if (SCALE) x.searchParams.set('scale', SCALE); return x.toString(); } catch (e) { return URL_; } })();
   const out = fs.openSync(LOG, 'w');
@@ -141,6 +148,7 @@ function harvest(log) {
     cmd: `node ${SMOKE} ${url}`,
     playwright_core_shim: shim,
     smoke_boot_params: { tier: 'low', hour: '13', scale: SCALE || 'full resolution', flag: FPSAD ? '--fps-admissible' : 'none',
+      env_as_seen: { ROAD_SMOKE_SCALE: RAW_SCALE, ROAD_SMOKE_FPS_ADMISSIBLE: process.env.ROAD_SMOKE_FPS_ADMISSIBLE === undefined ? '<unset>' : process.env.ROAD_SMOKE_FPS_ADMISSIBLE },
       why: 'lane seams for software rendering: scale=0.5 keeps the harness wait seam honest at SwiftShader frame rates; --fps-admissible lets the FPS row be adjudicated on an exclusive sandbox' },
     load_at_start: load(),
     load_at_end: load(),
