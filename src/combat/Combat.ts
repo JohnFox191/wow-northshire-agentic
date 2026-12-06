@@ -81,6 +81,8 @@ const RAGE_MAX = 100;
  */
 const CORPSE_PICK_R = 1.15;
 const SELF_PICK_R2 = 0.42;
+/** how far away a corpse can still be *seen* by a click, so an unreachable one can say so (m) */
+const FAR_CORPSE_SEE = 24;
 /** click and `E` share the exact same reach, straight from the loot system (B38) */
 const E_LOOT_RANGE = LOOT_REACH;
 const LOOT_RANGE = LOOT_REACH;
@@ -333,7 +335,10 @@ export class CombatSystem implements System {
         // B38: every corpse click answers. Either the window opens, or the corpse says it is empty,
         // or the hero says he is too far away — never a click that evaporates.
         const m = RT.enemy?.find(hit.id);
-        if (!m || m.alive || m.vanished) continue;
+        if (!m || m.alive || m.vanished) {
+          game.bus.emit('chat', { channel: 'system', text: 'That corpse is gone.' });
+          continue;
+        }
         if (hit.dist > LOOT_RANGE) {
           game.bus.emit('chat', { channel: 'system', text: 'You are too far away.' });
           continue;
@@ -419,8 +424,11 @@ export class CombatSystem implements System {
       if (m.alive) {
         near(m.pos.x, m.pos.y, m.pos.z, 0.85, m.kind.includes('kobold') ? 0.85 : 1.05, 'mob', m.id);
       } else {
-        // a corpse lies flat: pick it as the VOLUME it occupies, not as a 0.35 m pebble
-        near(m.pos.x, m.pos.y, m.pos.z, 0.45, CORPSE_PICK_R, 'corpse', m.id, LOOT_RANGE);
+        // a corpse lies flat: pick it as the VOLUME it occupies, not as a 0.35 m pebble. The reach
+        // limit is applied below, not here, so a corpse the player aimed at but cannot yet reach
+        // still answers ("You are too far away.") instead of leaving the click to the hero's own
+        // torso sphere — which is what made those clicks look dead.
+        near(m.pos.x, m.pos.y, m.pos.z, 0.45, CORPSE_PICK_R, 'corpse', m.id, FAR_CORPSE_SEE);
       }
     }
     for (const n of RT.npc?.npcs ?? []) near(n.pos.x, n.pos.y, n.pos.z, 1.1, 1.0, 'npc', n.id);
@@ -428,17 +436,24 @@ export class CombatSystem implements System {
       if (c.taken) continue;
       near(c.pos.x, c.pos.y, c.pos.z, 0.5, 0.8, 'crate', c.id);
     }
-    if (cand.length) {
+    // Corpses beyond loot reach are not selectable, but they are not nothing either: keeping the
+    // nearest one lets the click say "You are too far away." instead of bandaging the hero.
+    const inReach = cand.filter((c) => c.type !== 'corpse' || c.dist <= LOOT_RANGE);
+    const farCorpse = cand
+      .filter((c) => c.type === 'corpse' && c.dist > LOOT_RANGE)
+      .sort((a, b) => a.t - b.t)[0];
+
+    if (inReach.length) {
       // keep a real mesh hit ahead of a near-miss on something further along the same ray
-      const reached = cand.filter((c) => c.t <= limit + 0.001);
-      const pool = reached.length ? reached : cand.slice().sort((a, b) => a.t - b.t).slice(0, 1);
+      const reached = inReach.filter((c) => c.t <= limit + 0.001);
+      const pool = reached.length ? reached : inReach.slice().sort((a, b) => a.t - b.t).slice(0, 1);
       pool.sort((a, b) => a.t - b.t);
       const best = pool[0];
-      // Corpses sit on the ground under the things standing over them. When a live mob and a corpse
-      // are the same click, the nearer one wins — but a corpse the click actually HIT keeps its claim
-      // (step 1 already pushed it), so loot stays looterble without ever punching through a mob.
+      // A live mob standing over a corpse is the nearer object and takes the click; that is Classic,
+      // and the click is answered (it targets and swings), not swallowed.
       return { type: best.type, id: best.id, dist: best.dist };
     }
+    if (farCorpse) return { type: 'corpse', id: farCorpse.id, dist: farCorpse.dist };
 
     // 3. nothing interactable: only now is the hero's own body a target (Bandage on self-click)
     if (p) {
