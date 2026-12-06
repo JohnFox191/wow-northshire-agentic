@@ -16,6 +16,7 @@ time three lists of that existed they disagreed.
 from __future__ import annotations
 import argparse
 import json
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -112,6 +113,7 @@ def main() -> int:
     protocols: dict[str, str] = {}
     durations: dict[str, object] = {}
     sandboxes: list[str] = []
+    revs: dict[str, str] = {}   # leg name -> the sandbox name whose row decided it
     for rf in sorted(Path(a.results).glob("**/results.json")):
         try:
             data = json.loads(rf.read_text())
@@ -121,10 +123,21 @@ def main() -> int:
             nm = row.get("sandbox") or row.get("name")
             if not nm:
                 continue
+            # results.json is keyed by SANDBOX name (qa3-<driver rev>-<leg>) while this lane's
+            # directories are the bare leg name. Keyed as-is, every row came back
+            # "unmatched-row" and the table would have declared ten admissible captures
+            # inadmissible. Stripping the rev prefix is the same fact the name encodes; files are
+            # processed in sorted order, so a later wave re-filming a leg legitimately overrides
+            # the earlier wave's verdict for that leg name (and _rev records which wave answered).
             sa = row.get("served_assert") or {}
             ph = row.get("phases") or {}
             sandboxes.append(nm)
-            admissible[nm] = bool(sa.get("match")) and not row.get("error")
+            base = re.sub(r"^qa3-[0-9a-f]{7,40}-", "", nm)
+            ok = bool(sa.get("match")) and not row.get("error")
+            admissible[nm] = ok
+            if base != nm:
+                admissible[base] = ok
+                revs[base] = nm
             # boot class, read from the phases rather than assumed: apt 0.0 means the warm snapshot
             boots[nm] = "warm" if ph.get("apt") in (0, 0.0) else "cold"
             durations[nm] = row.get("duration_s")
