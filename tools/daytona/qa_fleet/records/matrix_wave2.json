@@ -148,5 +148,20 @@
    "REC_LABEL": "AFTER record at the current tip 16bbb15 (>= fe021b4), the tree that also carries the audio lane: this is the row that has to show a real master-bus track",
    "REC_BOOT_CLASS": "warm"
   }
+ },
+ {
+  "name": "qa3-d637622-maintip-atmo",
+  "src": "/tmp/opencode/recbuild/maintip",
+  "sha": "16bbb15",
+  "script": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/tools/daytona/qa_fleet/records/rec_capture.cjs",
+  "out": "/root/orca/workspaces/wow-northshire-agentic/fleet-records/playtests/round3/qa-fleet/records/maintip-atmo",
+  "budget": "30m",
+  "scenario_timeout": 1200,
+  "env": {
+   "REC_BEATS": "water,interior",
+   "REC_DRIVER_SHA": "d637622",
+   "REC_LABEL": "QUIET-POSE AUDIO CONTENT discriminator: the two no-combat, no-click poses (bridge/falls pan, abbey nave) filmed at the tip 16bbb15 so volumedetect can be compared against the SAME poses on f658ba7 (main-visual). Presence was already established pre-lane; this measures whether ambient BEDS are what changed.",
+   "REC_BOOT_CLASS": "warm"
+  }
  }
 ]

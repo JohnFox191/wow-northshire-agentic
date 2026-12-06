@@ -64,6 +64,28 @@ def load_leg(root: Path, name: str):
     return leg, t, beats
 
 
+def audio_cell(b: dict) -> str:
+    """The three numbers that make 'audio present' a fact, plus the honest discriminator for
+    'did the audio LANE change anything': mirrored_node_classes is which nodes actually reach
+    ctx.destination, and the master GainNode is what 16bbb15's lane contributed. Presence is not
+    content, so the quiet-pose dB is quoted separately by REPORT.md."""
+    if not b:
+        return "unmeasured"
+    tap = ((b.get("audio_capture") or {}).get("tap") or {})
+    nodes = tap.get("mirrored_node_classes")
+    lv = b.get("audio_level") or {}
+    st = b.get("audio_stream") or {}
+    bits = [str(b.get("audio") or "unmeasured")]
+    if nodes is not None:
+        gain = "GainNode" in (nodes or [])
+        bits.append(f"nodes={nodes} master_fader={'yes' if gain else 'no (no master GainNode reaches destination)'}")
+    if st:
+        bits.append(f"stream={st.get('codec_name')}/{st.get('sample_rate')}Hz/{st.get('channels')}ch @{st.get('bit_rate_bps')}bps dur={st.get('duration_s')}s")
+    if lv:
+        bits.append(f"level mean={lv.get('mean_db')}dB max={lv.get('max_db')}dB silent_carrier={lv.get('silent_carrier')}")
+    return " | ".join(bits)
+
+
 def size_of(b: dict) -> str:
     n = (b.get("verify") or {}).get("size_bytes")
     return f"{n / 1048576:.2f} MB" if n else "unmeasured"
@@ -153,9 +175,9 @@ def main() -> int:
         else:
             verdict_lines.append("- after: PENDING — the lane branch has no commits ahead of main, so there is "
                                  "nothing to film; the before record stands alone and the row says so.")
-        verdict_lines.append(f"- audio (before): {bv.get('audio', 'unmeasured')}")
+        verdict_lines.append(f"- audio (before): {audio_cell(bv)}")
         if av:
-            verdict_lines.append(f"- audio (after): {av.get('audio', 'unmeasured')}")
+            verdict_lines.append(f"- audio (after): {audio_cell(av)}")
         verdict_lines.append("")
 
     # the tip leg of the Defias pair is quoted separately: it is the one that must show the track
@@ -166,8 +188,7 @@ def main() -> int:
         verdict_lines.append(f"- build `{(tt or {}).get('page_build')}` served_assert={admissible.get(DEFIAS_TIP[0], 'unmatched-row')} "
                              f"boot={boots.get(DEFIAS_TIP[0], '?')}")
         verdict_lines.append("  - " + motion_line(DEFIAS_TIP[1], tv))
-        verdict_lines.append(f"- audio: {tv.get('audio', 'unmeasured')}")
-        verdict_lines.append(f"- audio_stream: {json.dumps(tv.get('audio_stream'))} audio_level: {json.dumps(tv.get('audio_level'))}")
+        verdict_lines.append(f"- audio: {audio_cell(tv)}")
         verdict_lines.append(f"- audio_capture: {json.dumps(tv.get('audio_capture'))[:600]}")
         verdict_lines.append("")
 

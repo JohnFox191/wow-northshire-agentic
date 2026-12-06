@@ -53,12 +53,34 @@ this beat, and the telemetry alone is the point. Its game-side facts are still c
 served bundle was the 16bbb15 dist (`index-3vkoKcq8.js`), which is also what `INDEX.md`'s tip row
 for the pair cites.
 
-## The other superseded set: wave 2's cloud Defias legs
+## The other superseded set: wave 2's cloud Defias legs (and three more legs of the same wave)
 
-The two Daytona legs filmed with this instrument (`main-defias`, `mainfix-defias`) produced **no
-artifacts at all** — every leg of that wave died in the encode stage (the `-itsoffset`/`-i` options
-sat after the output options, so ffmpeg read `-pix_fmt`/`-movflags` as belonging to the audio file
-and rejected both inputs; fixed in d3bed12). Their local `results.json` was deleted when the wave
-was cleared, so the surviving record of those rows is the shared fleet ledger on
-`qa-review-daytona-fleet`, not this directory. They are excluded from `INDEX.md`, and this file is
-the reason, stated with numbers.
+These legs **did** produce artifacts, and then I destroyed them. The precise record, from the
+surviving runner console (`wave2_cloud_legs_console.log` is an excerpt of
+`/tmp/opencode/qa3rec/wave2.err`, kept here because `/tmp` does not outlive the machine):
+
+| sandbox | build served | bundle served | lifetime | what the runner downloaded | mp4 |
+|---|---|---|---|---|---|
+| `qa3-rec-main-defias` | `0bb2929` | `index-BDOB9wiO.js` | 51.5 s (ledger: 23:55:42Z→23:56:32Z) | `telemetry.json`, `audio/defias.webm`, `beat_defias.json` (103,623 B) | none |
+| `qa3-rec-maintip-defias` | `16bbb15` | `index-3vkoKcq8.js` | 48.1 s (ledger: 23:56:24Z→23:57:11Z) | `telemetry.json` (111,478 B), `audio/defias.webm`, `beat_defias.json` | none |
+| `qa3-rec-mainfix-defias` | `fe021b4` | `index-D8m7LIZA.js` | 53.4 s (ledger: 23:56:21Z→23:57:14Z) | `telemetry.json` (118,491 B), `audio/defias.webm` (266,729 B), `beat_defias.json` (110,183 B) | none |
+| `qa3-rec-atmo-after` (`water`), `qa3-rec-mine-after` (`mine`), `qa3-rec-interior-after` (`interior`) | `fc1326a` / `746313f` / `29a638a` | `index-EUcXb0tG.js` / `index-mQwOTo9i.js` / `index-CM_WzlW-.js` | — | same shape | none |
+
+Every leg of that wave failed at one stage, with one surviving message:
+`"no crf produced an mp4 under the size cap"` and `"attempts": null` — see
+`wave2_cloud_legs_errors.txt`, extracted from the runner's own JSON lines. The `served_assert` side
+was fine on all of them (each bundle matches its build), so the rows died on the instrument's
+ffmpeg invocation, not on the game: `-itsoffset`/`-i` sat **after** the output options, so ffmpeg
+read `-pix_fmt`/`-movflags` as belonging to the audio file and rejected both inputs. The detailed
+stderr died with that runner — `attempts` was not being recorded at that rev — which is exactly why
+d3bed12 made every encode attempt carry ffmpeg's last four lines instead of a wrapper sentence.
+
+**My error, stated plainly:** I later ran `rm -rf playtests/round3/qa-fleet/records/*` to clear the
+wave for a re-shoot, and that deleted the only copies of those `telemetry.json` and `beat_defias.json`
+files — including the cloud record of the position-window census. So the honest statement is not
+"those legs left no artifacts"; it is "those legs left artifacts and I removed them while clearing a
+wave, which is the same mistake the coordinator asked me not to make." The reproducible re-film above
+is what stands in their place. The remedy is now in the tooling: `collect_legs.sh` moves a failed
+leg's artifacts into `_instrument_history/` instead of the wave directory, and the wave clear is a
+`git clean` on tracked output only.
+

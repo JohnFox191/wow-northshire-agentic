@@ -26,6 +26,26 @@ for adir in "$ROOT"/*/artifacts; do
   rmdir "$adir" 2>/dev/null || { echo "LEFT $adir (not empty)"; continue; }
 done
 echo "collect_legs: moved=$moved kept=$skipped"
+
+# ── a FAILED leg is evidence too. If a leg produced no mp4, its telemetry / beat json / master-bus
+#    webm are the only record of what the instrument actually measured, so they go to
+#    _instrument_history/ (which the summariser and the INDEX both skip) rather than sitting in the
+#    wave directory where a future "clear the wave for a re-shoot" would destroy them — which is
+#    exactly what happened to wave 2's six failed legs, and why this block exists.
+HIST="$ROOT/_instrument_history"
+for leg in "$ROOT"/*/; do
+  [ -d "$leg" ] || continue
+  case "$(basename "$leg")" in _*) continue;; esac
+  nmp4=$(find "$leg" -maxdepth 1 -name '*.mp4' | wc -l)
+  [ "$nmp4" -eq 0 ] || continue
+  files=$(find "$leg" -maxdepth 1 -type f \( -name '*.json' -o -name '*.webm' -o -name '*.wav' -o -name '*.jpg' \) | wc -l)
+  [ "$files" -gt 0 ] || continue
+  stamp=$(date -u +%Y%m%dT%H%M%SZ)
+  dest="$HIST/$(basename "$leg")__FAILED-no-mp4__$stamp"
+  mkdir -p "$dest"
+  find "$leg" -maxdepth 1 -type f -exec mv {} "$dest/" \;
+  echo "PRESERVE $(basename "$leg"): no mp4, so $files artifact file(s) moved to ${dest#$ROOT/} (a failed leg's telemetry is the only record of what it measured)"
+done
 for leg in "$ROOT"/*/; do
   [ -d "$leg" ] || continue
   printf '%-46s mp4=%s sheet=%s still=%s telemetry=%s\n' "${leg#$ROOT/}" \
