@@ -68,3 +68,38 @@ console.log('\nVerdict: none of these stands is outside every mob reach — the 
 console.log('a lane that ends at its door, and the lane runs through the reach. So the sightlines are');
 console.log('taken with gm.setHp topped and the hover mouse parked, the fight is recorded per shot as');
 console.log('nearest_mob, and the after arm adds one quiet picture once the bounty is actually dead.');
+
+// ── addendum, added after the rebase onto b2f86da ───────────────────────────────────────────────
+// The reach model above lists three groups: Garrick, his linked thug, and the vineyard gang. That was
+// complete on 1c3c752. It is not complete here, because main's placement slide MOVED the quest lane's
+// lane picket out of his designed home and into this site's neighbourhood (README §4b): the Daytona
+// census measures him at (105.7, 51.5) — 8.1 m from Garrick's home, on a 3 m leash. Add him to every
+// stand's worst case below; the verdict does not change (no stand was ever outside the reach), but the
+// margin numbers above are optimistic by one body, and the honest file says so.
+{
+  const SLID = { x: 105.7, z: 51.5, leash: 3, sight: 9 };
+  console.log('\n  + the SLID lane picket (measured at 105.7,51.5 in both Daytona arms, leash 3, sight 9):');
+  for (const [label, x, z] of STANDS) {
+    const d = Math.hypot(x - SLID.x, z - SLID.z);
+    console.log(`    ${label.padEnd(46)} ${f(d, 2)} m from him → he can put himself within `
+      + `${f(Math.max(0, d - SLID.leash), 2)} m of the camera: ${d - SLID.leash <= SLID.sight ? 'SEES THE STAND' : 'out of sight'}`);
+  }
+}
+
+// ── addendum, added after the rebase onto b2f86da ───────────────────────────────────────────────
+// The reach model above lists three groups: Garrick, his linked thug, and the vineyard gang. That was
+// complete on 1c3c752. It is not complete here, because main's placement slide MOVED the quest lane's
+// lane picket out of his designed home and into this site's neighbourhood (README §4b): the Daytona
+// census measures him at (105.7, 51.5) — 8.1 m from Garrick's home, on a 3 m leash. Add him to every
+// stand's worst case below. The verdict does not change (no stand was ever outside the reach), but the
+// margins printed above are optimistic by one body, and the honest file has to say so.
+{
+  const SLID = { x: 105.7, z: 51.5, leash: 3, sight: 9 };
+  console.log('\n  + the SLID lane picket (measured at 105.7,51.5 in both Daytona arms, leash 3, sight 9):');
+  for (const [label, x, z] of STANDS) {
+    const d = d2(x, z, SLID.x, SLID.z);
+    console.log('    ' + label.padEnd(48) + d.toFixed(2).padStart(6) + ' m from him → he can be within '
+      + Math.max(0, d - SLID.leash).toFixed(2).padStart(6) + ' m of the camera: '
+      + (d - SLID.leash <= SLID.sight ? 'SEES THE STAND' : 'out of sight'));
+  }
+}
