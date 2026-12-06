@@ -2418,3 +2418,9 @@ proximity.
 Three bugs, one pattern: each made the instrument *quieter and cleaner-looking* rather than wrong-looking — which is
 what made them survivable. The rule I'd extract, and it is the round's in one sentence: **a check must be able to prove
 it ran, not just that it found nothing.**
+
+## Register entry — npcs-vendor-trainer (child 3, lore fleet) — split status, 2026-12-06
+- **SHIPPED & PROVEN**: merchant pane (purse/bag signature re-render, tray cells, blocked quest-item Sell row) — in main 234aa8a via lore lane merge, independently proven by the lane's own after-build telemetry `playtests/round3/lore-quests-npcs/after/telemetry.json` (ok:true, 19/19, real clicks, bundle-asserted).
+- **UNSHIPPED (claims not banked)**: say-window fix, quest-acceptance gating (`canAccept`), teach-when-busy rule, footstep greetings. Repo-audited twice: the claimed symbols score 0 across `git show npcs-vendor-trainer:src/ui/Trade.ts|src/entities/Npc.ts|src/ui/Dialogue.ts`; quoted head `9844780` is not a repo object; evidence dir holds no telemetry.json, no shots, no video; all three fleet logs `ok:false`. Director reproduced the symbol absence independently.
+- **STATUS**: worker live and active (commits 2 min ago, all driver-only so far) — this is in-flight iteration, not abandonment. Gate for status change: a pushed branch + committed `ok:true` telemetry.json. Lane's `NpcSystem.update IS called` refutation (Game.ts:199) stands as the counter to the worker's stated mechanism.
+- **Precedent**: a child report may not enter the register through its parent's relay; only through the repo. The parent's refusal + re-audit against the repo (not the report) is the pattern.
