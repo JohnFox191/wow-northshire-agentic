@@ -91,6 +91,9 @@ async function stuffBag(page) {
 async function equipByClick(page, names, log) {
   const wornList = [];
   for (const name of names) {
+    // Re-measure EVERY time: equipping removes the cell and the HUD re-renders the bar, so a cached
+    // box from the previous iteration points at a cell that is no longer there. (That is how the
+    // first version of this helper clicked five empty pixels and wore nothing.)
     const cell = await page.evaluate((want) => {
       const el = Array.from(document.querySelectorAll('.bag-slot')).find((s) => s.dataset.item === want);
       if (!el) return null;
