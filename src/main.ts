@@ -32,6 +32,7 @@ import { VfxSystem } from './vfx/VfxSystem';
 // lore-quests-npcs (content round 3): lane content registry + the vendor/trainer windows.
 import { installLoreContent } from './content/install';
 import { TradeUi } from './ui/Trade';
+import { EscapeRouter } from './ui/EscapeRouter';
 import { FeelHost } from './feel/FeelHost';
 // B13 save chain (Director-applied per docs/SAVE_WIRING_REQUEST.md §2 — main.ts is Director-owned).
 import { SaveSystem, makeCombatSaveHost } from './state/save';
@@ -61,13 +62,22 @@ const combat = new CombatSystem(game); game.combat = combat; game.registerSystem
 const loot = new LootSystem(game); game.loot = loot; game.registerSystem(loot);
 const floaters = new FloatingText(game); game.floaters = floaters; game.registerSystem(floaters);
 const quests = new QuestSystem(game); game.quests = quests; game.registerSystem(quests);
-game.registerSystem(new Hud(game));
+// The four windows that can swallow a key, named so the Escape owner below can hold them. Their
+// registration ORDER is unchanged; only the router is new, and it goes first on purpose (it spends
+// the Escape press before any of them can see it — see src/ui/EscapeRouter.ts).
+const hud = new Hud(game);
+const questLog = new QuestLog(game);
+const dialogue = new Dialogue(game);
+const bigMap = new BigMap(game);
+const trade = new TradeUi(game);
+game.registerSystem(new EscapeRouter(game, { hud, trade, dialogue, questLog, bigMap, loot }));
+game.registerSystem(hud);
 game.registerSystem(new Minimap(game));
 game.registerSystem(new Nameplates(game));
-game.registerSystem(new QuestLog(game));
-game.registerSystem(new Dialogue(game));
+game.registerSystem(questLog);
+game.registerSystem(dialogue);
 game.registerSystem(new Chat(game));
-game.registerSystem(new BigMap(game));
+game.registerSystem(bigMap);
 game.registerSystem(new LevelUpFx(game));
 game.registerSystem(new BootCard(game));
 game.registerSystem(new AudioEngine(game));
@@ -80,7 +90,7 @@ game.registerSystem(new AudioEngine(game));
 // data arrays, then the trade windows. MUST stay before game.start() — QuestSystem.init() reads
 // QUESTS, NpcSystem.init() reads NPCS, EnemySystem.init() reads SPAWNS, and all three run in start().
 installLoreContent();
-game.registerSystem(new TradeUi(game));
+game.registerSystem(trade);   // constructed above for the Escape owner; registration point unchanged
 // audio-soundscape lane (L2): mounts the lane's procedural modules (combat earcons, UI/quest
 // earcons, surface footsteps, world ambience, music bed) into AudioEngine's existing context.
 // Registered right after AudioEngine on purpose — it attaches only once RT.audio has opened a

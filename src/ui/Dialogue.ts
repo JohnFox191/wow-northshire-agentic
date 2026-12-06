@@ -48,7 +48,8 @@ export class Dialogue implements System {
   update(dt: number, _now: number): void {
     void dt;
     if (!this.npcId || !this.game.input) return;
-    if (this.game.input.pressed('Escape')) { this.close(); return; }
+    // Escape belongs to src/ui/EscapeRouter.ts (one destructive owner per shared key): this used to
+    // read it untagged, which did nothing but compete with Hud for a key that never reached here.
     const npc = RT.npc?.byId(this.npcId);
     const p = this.game.player;
     if (npc && p && dist2D(npc.pos.x, npc.pos.z, p.position.x, p.position.z) > CLOSE_DISTANCE) this.close();

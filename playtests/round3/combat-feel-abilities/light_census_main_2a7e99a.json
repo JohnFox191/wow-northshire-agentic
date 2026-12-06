@@ -1,0 +1,60 @@
+{
+ "tag": "main_settle_predicate",
+ "url": "http://127.0.0.1:4531/",
+ "census": {
+  "build": "2a7e99a",
+  "tier": "full",
+  "lowFx": false,
+  "lights_total": 11,
+  "lights_counted": 6,
+  "gold_phantom_counted_at_rest": 0,
+  "phantom": {
+   "name": "vfx.levelup.light",
+   "type": "PointLight",
+   "intensity": 0,
+   "selfVisible": false,
+   "counted": false
+  },
+  "byType": {
+   "DirectionalLight": 1,
+   "HemisphereLight": 1,
+   "AmbientLight": 1,
+   "PointLight": 3
+  },
+  "draws": 579,
+  "programs": 31
+ },
+ "burst": {
+  "frames": 1,
+  "worstFrameMs": 3809.2,
+  "medianFrameMs": 3809.2,
+  "firstFramesMs": [
+   3809.2
+  ],
+  "goldVisibleDuringBurst": 1,
+  "lightsCountedDuringBurstMax": 7,
+  "programsBefore": 53,
+  "programsAfter": 53,
+  "programsMax": 53,
+  "phantomIntensityPeak": 18.83
+ },
+ "during": {
+  "lights_counted": 7,
+  "gold_phantom_counted": 1,
+  "phantomSelfVisible": true,
+  "phantomIntensity": 16.76,
+  "draws": 633,
+  "programs": 53
+ },
+ "after": {
+  "settledByPredicate": true,
+  "settleWallMs": 5274,
+  "lights_counted": 6,
+  "gold_phantom_counted": 0,
+  "phantomSelfVisible": false,
+  "phantomIntensity": 0,
+  "draws": 626,
+  "programs": 54
+ },
+ "errors": []
+}

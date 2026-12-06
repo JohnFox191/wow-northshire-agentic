@@ -255,14 +255,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         pane ? `${pane.css.pos}, geometry from ${pane.geometryFrom.join(' + ')}` : 'no trade-window in the tree');
 
       if (who === 'danil') {
-        // Measured, not assumed, because it decides how the NEXT state must be reached: one Escape
-        // with a merchant pane open opens the Options window and leaves the pane AND the dialogue
-        // open. It is not a coincidence — Input.pressed(code) with no owner tag is destructive
-        // ("the first reader wins and everyone else starves", src/core/Input.ts:148) and Hud.ts:71
-        // reads Escape that way, so Trade.ts:206's correctly-tagged `pressed('Escape','trade')`
-        // never sees the key. Their own contract names this as a follow-up. Asserted as behaviour
-        // so the row goes RED on the day Hud tags its read and this stops happening — at which point
-        // the workaround below and this row both get to go.
+        // FIXED BEHAVIOUR, asserted as behaviour. This row used to pin the OPPOSITE: one Escape with a
+        // merchant pane open opened the Options window and left the pane (and the dialogue) behind,
+        // because `Input.pressed(code)` with no owner tag is destructive ("the first reader wins and
+        // everyone else starves", src/core/Input.ts) and Hud.update read Escape that way, so
+        // Trade.ts's correctly-tagged `pressed('Escape','trade')` never saw the key. The named
+        // follow-up in that contract is now done: every `pressed()` call site carries an owner tag and
+        // Escape has exactly ONE decision-making owner, src/ui/EscapeRouter.ts, which closes the
+        // topmost open window and only falls back to the Options menu when nothing is open. If this
+        // goes red, Escape has gone back to racing between windows.
         await page.keyboard.press('Escape');
         await sleep(900);
         escapePinned = await page.evaluate(() => {
@@ -270,15 +271,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
             const r = e.getBoundingClientRect(); return r.width > 0 ? 'open' : 'closed'; };
           return { trade: f('trade-window'), esc: f('esc-menu'), dialogue: f('dialogue') };
         });
-        check('PINNED: Escape opens Options and does NOT close an open merchant pane (Hud starves the tagged owner)',
-          escapePinned.trade === 'open' && escapePinned.esc === 'open',
+        check('Escape closes the open merchant pane and does NOT open Options (one owner, topmost first)',
+          escapePinned.trade === 'closed' && escapePinned.esc === 'closed',
           `one Escape with the pane open -> trade=${escapePinned.trade} esc-menu=${escapePinned.esc} `
-          + `dialogue=${escapePinned.dialogue}; if this goes red, Hud.ts now tags its Escape read and `
-          + 'the ✕-click workaround here should be replaced by the key');
+          + `dialogue=${escapePinned.dialogue}; the dialogue staying open is correct — the key closes `
+          + 'the topmost window, not every window at once');
       }
 
-      // Close the way the code guarantees, not the way the key promises: the ✕ is wired directly
-      // (src/ui/Trade.ts:159-160 `x.addEventListener('click', () => this.close())`).
+      // Sweep-multipane teardown still goes through the wired ✕ (src/ui/Trade.ts `x.addEventListener
+      // ('click', () => this.close())`), because one Escape closes ONE window by design and this loop
+      // has to clear two or three at a time. Single-window dismissal by key is asserted above.
       const closed = await page.evaluate(() => {
         const out = [];
         for (const id of ['trade-window', 'dialogue', 'esc-menu']) {
