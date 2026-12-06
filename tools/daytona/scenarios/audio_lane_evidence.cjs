@@ -217,21 +217,18 @@ function writeWav(b64, sampleRate, file) {
     await browser.close().catch(() => {});   // hygiene rule (1): always close
   }
 
-  // 6 — the repo's own gameplay smoke, on a quiet box, same served artifact.
-  // Its summary lines go to STDERR, not stdout (my first run captured stdout only and
-  // printed an empty summary — an instrument gap that looked like a result). Merge both.
-  // The git archive carries no playtests/dev (nothing tracked lives there), and the smoke
-  // writes screenshots into it, so create it first or the smoke throws before its summary.
-  fs.mkdirSync('/app/playtests/dev', { recursive: true });
-  const smk = spawnSync('node', ['tools/gameplay_smoke.cjs', URL0], {
-    cwd: '/app', encoding: 'utf8', timeout: 12 * 60 * 1000, maxBuffer: 32 * 1024 * 1024,
-  });
-  const combined = String(smk.stdout || '') + '\n' + String(smk.stderr || '');
-  const tail = combined.split('\n').filter((l) => /ADMISSIBLE|FAILED:|UNMEASURABLE/.test(l)).slice(-6);
+  // 6 — the repo's own gameplay smoke CANNOT run here, and this run is what proved it.
+  // tools/gameplay_smoke.cjs:14 does `require('/usr/local/lib/node_modules/playwright-core')`,
+  // an ABSOLUTE HOST path that does not exist in a sandbox (Playwright installs to
+  // /app/node_modules), so the spawn dies with MODULE_NOT_FOUND before any check runs. That is
+  // three of my runs failing the same way, so the block is REMOVED rather than retried: an empty
+  // "smoke" field wearing a result's clothes is worse than an honest absence. Fixing it is a
+  // one-line fallback in a harness this lane does not own; it is reported to the Director instead.
+  // The quotable smoke stays the load-stamped host A/B (pre-audio control vs this build).
   out.gameplaySmoke = {
-    exit: smk.status, signal: smk.signal, spawnError: smk.error ? String(smk.error.message || smk.error) : null,
-    summary: tail,
-    rawTail: tail.length ? undefined : combined.trim().split('\n').slice(-6).join(' | ').slice(0, 600),
+    ran: false,
+    reason: 'tools/gameplay_smoke.cjs:14 requires the absolute host path /usr/local/lib/node_modules/playwright-core; MODULE_NOT_FOUND in-sandbox (verified exit 1 on runs 1-3)',
+    needs: "a fallback require('playwright-core') in that harness (owned by the QA lane)",
   };
 
   console.log(JSON.stringify(out));

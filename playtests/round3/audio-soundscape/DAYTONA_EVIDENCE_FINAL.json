@@ -1,0 +1,123 @@
+{
+  "source": "Daytona sandbox audio-ev-3 (clean box) against lane tip 6d3f0d9, i.e. the tree AFTER the ui.volume type cleanup",
+  "sandbox": "audio-ev-3",
+  "ok": true,
+  "duration_s": 180.4,
+  "artifactProvenance": {
+    "pageSelfReportedBuild": {
+      "version": "0.1.0-ci1",
+      "build": "6d3f0d9"
+    },
+    "servedBundle": "assets/index-CmRYiEeS.js",
+    "distBundle": "index-CmRYiEeS.js",
+    "bundleMatch": true,
+    "note": "window.__northshire.build reads out of the page itself (BUILD_SHA is baked at build time by vite.config), so the footage self-identifies the commit that produced it"
+  },
+  "laneState": {
+    "attached": true,
+    "ctx": "running",
+    "modules": [
+      "sfx-combat",
+      "sfx-ui",
+      "footsteps",
+      "ambient",
+      "music"
+    ],
+    "moduleErrors": {}
+  },
+  "footstepsBySurface": {
+    "grass": {
+      "teleportHeld": true,
+      "newSteps": {
+        "fx_step_grass": 5
+      }
+    },
+    "cobble": {
+      "teleportHeld": true,
+      "newSteps": {
+        "fx_step_cobble": 5
+      }
+    },
+    "dirt": {
+      "teleportHeld": true,
+      "newSteps": {
+        "fx_step_dirt": 6
+      }
+    },
+    "stone": {
+      "teleportHeld": true,
+      "newSteps": {
+        "fx_step_cobble": 9
+      }
+    },
+    "wood": {
+      "teleportHeld": true,
+      "newSteps": {
+        "fx_step_dirt": 7,
+        "fx_step_wood": 4,
+        "fx_step_water": 2
+      }
+    }
+  },
+  "noonVsNight": {
+    "noon_idle_masterRms": 0.0511,
+    "posed_hour": 22,
+    "ax_crickets_at_22": 3
+  },
+  "masterRmsTrace": {
+    "idle": 0.0511,
+    "night": 0.0465,
+    "ui": 0.0799,
+    "combat": 0.0372,
+    "muted": 0,
+    "unmuted": 0.0668
+  },
+  "muteProof": "combat 0.0372 audible -> muted 0.0000 -> unmuted 0.0668, measured at the master bus",
+  "volumeBusRowsSeenFromTheChip": 2,
+  "finalCueLedger": {
+    "mx_lute_phrase": 13,
+    "mx_motif_answer": 12,
+    "ax_bird_trill": 5,
+    "mx_pad_swell": 6,
+    "mx_harp_gliss": 6,
+    "ax_crickets": 3,
+    "ax_bell_hour": 1,
+    "fx_step_grass": 5,
+    "fx_step_cobble": 9,
+    "fx_step_dirt": 7,
+    "ax_wind_cold": 1,
+    "ax_river_sparkle": 20,
+    "fx_step_wood": 4,
+    "fx_step_water": 5,
+    "ux_ui_hover": 1,
+    "ux_ui_click": 5,
+    "ux_window_panel": 6,
+    "ux_bag_open": 1,
+    "ux_bag_close": 1,
+    "cx_growl_aggro_kobold": 1,
+    "cx_growl_hit": 3,
+    "cx_player_hurt": 2,
+    "cx_heroic_windup": 1,
+    "cx_block_clang": 1
+  },
+  "distinctCues": 24,
+  "consoleErrors": [],
+  "video": {
+    "mp4_bytes": 3288187,
+    "wav_bytes": 7938048,
+    "frames": 450,
+    "captureSeconds": 105.2,
+    "encodedAtFps": 4,
+    "files": [
+      "playtests/round3/audio-soundscape/lane_evidence_final.mp4",
+      "playtests/round3/audio-soundscape/master_bus_final.wav"
+    ],
+    "verified": "ffprobe: h264 video + aac audio"
+  },
+  "inSandboxGameplaySmoke": {
+    "ran": false,
+    "reason": "tools/gameplay_smoke.cjs:14 requires the ABSOLUTE host path /usr/local/lib/node_modules/playwright-core, which does not exist in a sandbox (Playwright installs to /app/node_modules) -> MODULE_NOT_FOUND, exit 1, in all three of my cloud runs",
+    "decision": "the block is deleted from my scenario rather than retried; the quotable smoke is the load-stamped host A/B (pre-audio control vs this build)",
+    "proposedOneLineFix": "a fallback require('playwright-core') in that harness, which this lane does not own"
+  }
+}
