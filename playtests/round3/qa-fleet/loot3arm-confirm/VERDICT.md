@@ -66,16 +66,35 @@ Adaptive rows (secondary, same as loot3arm): all arms settle `tier=minimal` 0.15
 slowest (4.8 fps, 7–9 % >250 ms) with no arm near the ≥10 fps bar — that is the standing
 whole-game SwiftShader condition, not a gate artifact.
 
-## WALK-CROSSING (`wave_walk_a1_stalled` + `wave_walk_b`) — the boundary priced separately
+## WALK-CROSSING (`wave_walk_c/qa3-l2gate-W1c`, PASS) — the boundary priced separately
 
-*(filled from `build_verdict_gate.py` output; honest label: ONE walking row, `tier=full`
-0.92 Mpix frozen while the camera moves, held keys along the shipped `mineN` road spline,
-position+camYaw sampled at 4 Hz — rule 11/18 shape, no pose-protocol claims.)*
+Honest label: **ONE walking row, no pose-protocol claims**. `tier=full` (0.92 Mpix frozen while
+the camera moves), keys held (`w`, NO sprint), sampler 4 Hz carrying **position + camYaw** per
+sample (rule 18), gate flip 0↔4 lanterns read from the live ancestor-effective scene (rule 11:
+the crossing event is walked). v1 (`wave_walk_a1_stalled`) and v2 (`wave_walk_b`) both stalled
+at the same terrain barrier near (0,−12) on the straight/road routes — named blockers kept,
+no verdict made of them (rule 19); v3 crosses in the yard segment the lane's own
+`r3mine_walk.cjs` proves walkable. **The approach is POSED** (teleport to (8,−72), 38.6 m from
+the anchor — outside the footprint); every crossing below is walked. The gate's shipped set was
+read back live: `{x:8, z:−110.6, r:34.4, lights:4}` — matching `bc9ce56`.
 
-PENDING — filled after `qa3-l2gate-W1b` lands (v1 `qa3-l2gate-W1` stalled at (4.0,−11.2): the
-straight line to the portal is not walkable terrain; its telemetry still captured the gate's
-BOOT-SETTLE flip (4→0 at spawn, first gated update): **max frame 2233 ms vs 583 ms steady p50**
-— the recompile hitch is real and one-time; the crossing rows price it in both directions).
+The gate's own flips, from the sampler (the game's toggling, not my radius arithmetic):
+
+| flip | phase | position | gate dist | max frame ±2.5 s | local steady p50 (before) | hitch above local steady |
+|---|---|---|---|---|---|---|
+| 4→0 | boot-settle (first gated update at spawn) | (−12, 52) | 163.8 m | **2083 ms** | (boot frames — not attributed; three.js first-compile rides along) | — |
+| 0→4 | **leg_in** (walked south into the radius) | (8, −77.7) | **32.9 m** ✓ <34.4 | **733 ms** | 217 ms | **≈ +516 ms, one-time** |
+| 4→0 | **leg_out** (walked north back out) | (8, −75.1) | 35.5 m ✓ >34.4 | **1217 ms** | 500 ms | **≈ +717 ms, one-time** |
+
+Flip-at-distance 32.9/35.5 m against the shipped r = 34.4 m is the mechanism confirming itself
+with the walker's own feet. Sustained (flip windows ±3 s excluded, same build, same measured
+pixels both sides): inside 300 ms p50 (n=297) vs outside 283 ms p50 (n=101) — these windows
+contain WALKING frames at a different pose (motion + near geometry ride in), so they are NOT
+the idle-attribution number; the locked_full pose rows are the instrument for that. The crossing
+hitches are: **sub-second (0.5–0.7 s above local steady), one-time per boundary event**; against
+the pose-row steady saving of 150 ms/frame at the Abbey, the hitch re-earns itself within a few
+seconds of play outside the footprint — the measured shape the owner's pre-stated ladder
+("two lanterns ~0.25 fps back") hangs on, at sub-second cost. **They decide; I measured.**
 
 ## Caveats, kept honest
 

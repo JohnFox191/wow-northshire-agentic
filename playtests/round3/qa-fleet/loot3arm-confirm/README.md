@@ -31,12 +31,19 @@ arm) and a **light-loop census** every phase (`lights_in_light_loop` =
 ancestor-effective visible chain = three.js projectObject's pushLight condition;
 mine lanterns split by colour 0xffb066 like the owner's own `r3light_census.cjs`).
 
-WALK row: `wave_walk/qa3-l2gate-W1` — ONE walking row on G's bytes (`walk_crossing.cjs`,
-`?tier=full` so pixels are frozen while the camera moves; held-key legs IN and OUT,
-rule 11; sampler carries position+camYaw per sample, rule 18; the gate's own
-0↔4 lantern flip is the boundary event, frame cost before/around/after each flip
-reported, sustained inside-vs-outside with flip windows ±3 s excluded). No
-fixed-pose claims.
+WALK row: **`wave_walk_c/qa3-l2gate-W1c` (PASS)** — ONE walking row on G's bytes
+(`walk_crossing.cjs` v3, `?tier=full` so pixels are frozen while the camera moves;
+held-key legs IN and OUT, rule 11; sampler carries position+camYaw per sample, rule 18;
+the gate's own 0↔4 lantern flip is the boundary event, frame cost before/around/after
+each flip reported, sustained inside-vs-outside with flip windows ±3 s excluded). The
+approach is POSED at (8,−72) outside the r=34.4 footprint (38.6 m) in the yard segment
+the lane's own `tools/r3mine_walk.cjs` proves walkable; both boundary crossings
+(0→4 at 32.9 m, 4→0 at 35.5 m) are WALKED. No fixed-pose claims.
+Earlier attempts kept as evidence, not verdict: `wave_walk_a1_stalled/qa3-l2gate-W1`
+(v1, straight-line route, stalled at (4.0,−11.2)) and `wave_walk_b/qa3-l2gate-W1b`
+(v2, mineN road spline, stalled at (−1.6,−11.9) after 4 steer-nudges — same terrain
+barrier twice near z≈−12; rule 19 says stop hammering that route, so v3 crosses in the
+lane-proven yard instead).
 
 ## Pre-registered classification (stated before rows arrived)
 
