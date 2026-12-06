@@ -216,19 +216,28 @@ export class LootSystem implements System {
       this.game.bus.emit('sfx', { name: 'error' });
     };
     if (m.vanished) { say('That corpse is gone.'); return; }
-    if (m.looted || (m.copper <= 0 && m.drops.length === 0)) {
-      const p = this.game.player;
-      if (p && dist2D(p.position.x, p.position.z, m.pos.x, m.pos.z) > LOOT_REACH) {
-        say('You are too far away.'); return;
-      }
-      say(`The corpse of ${m.name} is empty.`);
-      return;
-    }
+    // One reach test for every path out of here. It used to be written twice — once inside the
+    // already-looted branch, once below — which is the sort of duplication that ends with one branch
+    // honouring the 5-yard line and the other not.
     const p = this.game.player;
     if (p && dist2D(p.position.x, p.position.z, m.pos.x, m.pos.z) > LOOT_REACH) {
       say('You are too far away.');
       return;
     }
+    // ALREADY LOOTED: answer with the sentence, no window. (The wording is unchanged on purpose —
+    // the QA closure register classifies this exact string as an ANSWERED press.)
+    if (m.looted) {
+      say(`The corpse of ${m.name} is empty.`);
+      return;
+    }
+    // UNLOOTED BUT ROLLED NOTHING: open the window, which has an 'Empty.' frame for exactly this
+    // case (see the `if (!row.children.length)` below). My first pass here collapsed "you have not
+    // looted it yet" with "you already did" and answered with a sentence instead of showing the
+    // frame, which made an interaction the player can act on look like a non-interaction: the
+    // shipped smoke's "E on a corpse opens the loot window" check failed on any mob that rolled
+    // zero copper and zero drops, and a corpse that has never been opened is precisely the case
+    // where the player needs to SEE the empty frame to know the loot is not hiding behind a tile.
+    // A press on a body you can reach is never answered with a shrug.
     this.lootMob = m;
     const win = this.lootWin;
     win.innerHTML = '';
