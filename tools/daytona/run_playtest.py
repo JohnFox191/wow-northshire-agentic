@@ -403,6 +403,18 @@ class Pipeline:
             if not have_pw:
                 raise RuntimeError("playwright-core never installed after 3 attempts")
             log("[install] node " + self.run("node -v", cwd="/app", step_timeout=30).strip())
+            # Cloud-smoke unlock (audio lane's close-out, Director bake-order
+            # 2026-12-06): gameplay_smoke.cjs is host-coupled ONLY by its
+            # require('/usr/local/lib/node_modules/playwright-core') and its
+            # playtests/dev writes. Two idempotent lines and the repo's own smoke
+            # runs UNMODIFIED in the cloud — audio lane got 91/91 with-lane vs
+            # 90/91 lane-off quiet-box controls this way. The accused can run
+            # their own clean-box control the same hour: ablation-before-blame,
+            # self-serve.
+            self.run("mkdir -p /usr/local/lib/node_modules /app/playtests/dev && "
+                     "ln -sfn /app/node_modules/playwright-core "
+                     "/usr/local/lib/node_modules/playwright-core && echo SMOKE_UNLOCK_OK",
+                     step_timeout=30)
 
     def build(self):
         with self.phase("build"):

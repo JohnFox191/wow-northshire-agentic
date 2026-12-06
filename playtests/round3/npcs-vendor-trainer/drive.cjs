@@ -89,8 +89,10 @@ const INIT = () => {
       trainRows: rows('#trade-window [data-trade="train"]'),
       chat: (() => { const e = document.querySelector('#chat-log'); return e ? (e.innerText || '').replace(/\s+/g, ' ').trim().slice(-1200) : null; })(),
       // the same log as ENTRIES, so a quote can be attributed to the line that actually carried it
-      chatLines: (() => { const e = document.querySelector('#chat-log'); if (!e) return null;
-        return Array.from(e.querySelectorAll('.line, .chat-line, > *')).map((x) => (x.innerText || '').replace(/\s+/g, ' ').trim()).filter(Boolean).slice(-16); })(),
+      // (Chat.ts:185 appends one div per line into .chat-body — an invalid selector here once took
+      // the whole driver down in both environments, which is why it is written out plainly).
+      chatLines: (() => Array.from(document.querySelectorAll('#chat-log .chat-body > div'))
+        .map((x) => (x.innerText || '').replace(/\s+/g, ' ').trim()).filter(Boolean).slice(-16))(),
       tracker: (() => { const e = document.querySelector('#quest-tracker'); return e ? (e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 400) : null; })(),
     };
   };
@@ -172,6 +174,8 @@ function pixelStats(im, file) {
     return r;
   }
   const run = { scenario: 'npcs-vendor-trainer', url: URL_, budget_s: BUDGET_S };
+  /** the sha the host built the served dist with, when the caller passes one (see the stamp row) */
+  const wantStamp = process.env.EXPECT_BUILD_SHA || null;
   let video = null, chatter = null, patrolReport = null, rendBefore = null, rendAfter = null, bandBefore = null, bandAfter = null, prov = null;
   function writeTelemetry(extra) {
     const failed = checks.filter((c) => !c.ok);
@@ -219,6 +223,21 @@ function pixelStats(im, file) {
     };
   } catch (e) { prov = { error: String(e) }; }
   step('provenance_served_is_own_build', !!prov && (prov.match === 'VERIFIED' || prov.match === 'local-preview'), prov);
+
+  // ── build identity, from the PAGE rather than from a filename ───────────────
+  // A bundle NAME proves which bytes were served; it does not prove which COMMIT built them.
+  // vite.config.ts:9-20 bakes __BUILD_SHA__ from process.env.BUILD_SHA (falling back to
+  // `git rev-parse --short HEAD`, which a stripped tarball answers with 'unknown'), and
+  // src/main.ts:142 publishes it as window.__northshire.build. So this is the row that makes a
+  // stale lane-era bundle impossible to pass with: measure index-CDav9HAy.js all you like, the
+  // page will say which commit it came from. EXPECT_BUILD_SHA is the sha the host built with.
+  const pageBuild = await page.evaluate(() => (window.__northshire ? { version: window.__northshire.version, build: window.__northshire.build } : null));
+  if (prov) { prov.page_build = pageBuild && pageBuild.build ? pageBuild.build : null; prov.stamp_expected = wantStamp; }
+  step('in_page_build_stamp_is_the_built_commit',
+    !!pageBuild && !!pageBuild.build && pageBuild.build !== 'unknown' && (!wantStamp || pageBuild.build === wantStamp),
+    { page_build: prov && prov.page_build, expected: wantStamp, version: pageBuild && pageBuild.version,
+      served_bundle: prov && prov.served_bundle,
+      why: 'a dist built without BUILD_SHA exported stamps "unknown", which is how a stale bundle measures the past' });
   step('lore_chain_installed', loreLines.some((l) => /vendor-trainer/.test(l)), { lines: loreLines.slice(0, 2) });
 
   // ── world helpers ───────────────────────────────────────────────────────────
@@ -308,89 +327,126 @@ function pixelStats(im, file) {
     step(`bandage_heal_${tag}`, res.healed > 0 && res.charges_after === res.charges_before - 1, res);
     return res;
   }
+  /**
+   * Rend's evidence is a damage-per-second reading, and three earlier drafts of this function were
+   * wrong in three different measurable ways, all recorded in their own traces:
+   *   · standing there swinging measured the weapon, not the bleed (a targeted hero auto-attacks);
+   *   · stepping 21 m away put the kobold back into `wander`, where the bleed stops ticking
+   *     (trace: 65, 65, 65 … with a cast Rend on it);
+   *   · clicking a kobold that had wandered 14 m off in the woods never targeted anything at all,
+   *     so the cast had no subject (trace: `targeted:false`, every sample `wander`).
+   * What works: switch Auto-Attack off with the action-bar toggle BEFORE a target exists, take a
+   * target that is physically next to the hero (and re-take it if the mob wanders away), keep the
+   * one the engine actually selected, and sample that entity's own hp.
+   */
   async function measureRendTick(tag) {
-    // Rend's evidence is a Damage-over-Time PER SECOND reading, so the only honest way to take it
-    // is with nothing else damaging the target: pick akobold, apply Rend with a real keypress, then
-    // walk out of melee range (a teleport 20 m away) and read the mob's own hp record once a
-    // simulated second. Standing next to it would only measure my own auto-attack.
     await teleport(2, -48);                                  // the kobold woods north of the Abbey
-    await frames(24, 60000);
-    let mob = null;
-    for (let i = 0; i < 6; i++) {
+    await frames(20, 60000);
+    const autoAttackBefore = (((await st()) || {}).combat || {}).autoAttack;
+    if (autoAttackBefore !== false) { await page.keyboard.press('Digit6'); await frames(10, 30000); }
+    const autoAttack = (((await st()) || {}).combat || {}).autoAttack;   // src/combat/Combat.ts:647
+
+    const liveMob = async (id) => {
       const mobs = await dbg('mobs');
-      const alive = (Array.isArray(mobs) ? mobs : []).filter((m) => m.alive && m.kind === 'kobold_vermin' && m.hp >= 40);
-      alive.sort((a, b) => a.dist - b.dist);
-      if (alive.length) { mob = alive[0]; break; }
-      await simWait(6);                                       // corpse-time + respawn is ~27 simulated seconds
-    }
-    if (!mob) { const r = { ok: false, why: 'no healthy alive kobold_vermin' }; step(`rend_tick_${tag}`, false, r); return r; }
-    await teleport(mob.x + 1.8, mob.z + 1.8);
-    await frames(24, 60000);
-    const sp = await dbg('enemyScreenPos', mob.id);
-    if (!sp || sp.__missing || !sp.inFront) { const r = { ok: false, why: 'mob not on screen', sp }; step(`rend_tick_${tag}`, false, r); return r; }
-    await page.mouse.click(Math.round(sp.x), Math.round(sp.y));      // REAL target click
-    await frames(12, 30000);
-    let sBefore = await st();
-    if (!sBefore.target || sBefore.target.id !== mob.id) {
-      await page.keyboard.press('Tab');                        // the same Tab-target the player uses
+      const m = (Array.isArray(mobs) ? mobs : []).find((x) => x.id === id);
+      return m && m.alive ? m : null;
+    };
+    let subject = null, attempts = [], intended = null;
+    for (let a = 0; a < 5 && !subject; a++) {
+      const mobs = await dbg('mobs');
+      const mine = (Array.isArray(mobs) ? mobs : []).filter((m) => m.alive && m.kind === 'kobold_vermin' && m.hp >= 55);
+      mine.sort((x, y) => x.dist - y.dist);
+      if (!mine.length) { attempts.push({ a, why: 'no healthy alive kobold_vermin' }); await simWait(5); continue; }
+      const mob = mine[0];
+      intended = mob.id;
+      await teleport(mob.x + 1.5, mob.z + 1.5);
       await frames(10, 30000);
-      sBefore = await st();
+      const now = await liveMob(mob.id);                     // kobolds wander; it may already be gone
+      if (!now || now.dist > 4) { attempts.push({ a, why: 'target wandered off', dist: now ? now.dist : null }); continue; }
+      const sp = await dbg('enemyScreenPos', mob.id);
+      if (!sp || sp.__missing || !sp.inFront) { attempts.push({ a, why: 'not on screen', sp }); continue; }
+      await page.mouse.click(Math.round(sp.x), Math.round(sp.y));    // REAL target click
+      await frames(10, 30000);
+      let s1 = await st();
+      if (!s1.target || s1.target.id !== mob.id) {
+        await page.keyboard.press('Tab');                     // the same Tab-target the player uses
+        await frames(8, 30000);
+        s1 = await st();
+      }
+      const t = s1.target;
+      if (t && t.kind !== 'npc') {
+        const tm = await liveMob(t.id);
+        if (tm && tm.dist <= 6) subject = { id: t.id, intended, dist: tm.dist, via: t.id === mob.id ? 'click' : 'tab' };
+        else attempts.push({ a, why: 'target exists but is not beside the hero', id: t.id, dist: tm ? tm.dist : null });
+      } else attempts.push({ a, why: 'nothing targeted' });
     }
-    const targeted = !!sBefore.target && sBefore.target.id === mob.id;
+    if (!subject) {
+      const r = { ok: false, why: 'never got a kobold target within reach', attempts, auto_attack_off: autoAttack === false };
+      step(`rend_tick_${tag}`, false, r);
+      if (autoAttack === false && autoAttackBefore !== false) { await page.keyboard.press('Digit6'); await frames(8, 30000); }
+      return r;
+    }
+
+    // Close into MELEE before casting, and this is the reason, from the tip's own source:
+    // src/combat/Combat.ts:622 — `else if (def.id === 'rend' && !this.canReachTarget()) { usable =
+    // false; reason = 'Target too far'; }`. The tip added a reach gate to the ability, so the cast
+    // my earlier draft made from 5-12 m out was simply refused, and a refused cast measures a mob
+    // standing at 65 hp for 7 seconds (that is the trace that failed the first tip gate run: dist
+    // 8.7, 9.7, 10.5, 12.2 … hp flat at 65). Being in reach is also what puts the kobold in combat,
+    // and the bleed only ticks in combat — measured the hard way at 21 m, where the same cast on a
+    // wandering kobold also produced 65, 65, 65.
+    const pre = await liveMob(subject.id);
+    if (pre) { await teleport(pre.x + 1.6, pre.z + 1.6); await frames(12, 30000); }
+    const inReach = await liveMob(subject.id);
     await gm('damagePlayer', 30);                            // Classic rage: +5 per 10% health lost
     await frames(8, 30000);
     const rage = ((await st()) || {}).player.rage;
+    const chatBefore = await page.evaluate(() => { const e = document.querySelector('#chat-log .chat-body');
+      return e ? Array.from(e.querySelectorAll('div')).map((x) => (x.innerText || '').trim()).filter(Boolean).slice(-3) : []; });
     await page.keyboard.press('Digit4');                     // REAL Rend keypress
     await frames(12, 30000);
-    // Out of melee range, but NOT out of the fight: 20 m away the kobold leashes and runs home,
-    // and the reading is a corpse. So the hero kites — teleport out whenever the mob closes to 7 m,
-    // step back in whenever it drifts past 11 m — which keeps my swing out of range (auto-attack is
-    // melee-only) while the bleed keeps paying. Every sample carries the mob's own state, so the
-    // trace says what was happening rather than leaving it to be inferred.
-    const holdDistance = (mx, mz) => page.evaluate(([x, z]) => {
-      const g = window.__game, w = g.world;
-      const p = g.player ? g.player.position : null;
-      if (!p) return null;
-      const d = Math.hypot(p.x - x, p.z - z);
-      if (d > 7 && d < 11) return +d.toFixed(1);
-      const tx = x + 9, tz = z;
-      try { if (w.isWalkable(tx, tz)) { window.__WOW_DEBUG__.teleport(tx, tz); return 9; } } catch (e) { }
-      return +d.toFixed(1);
-    }, [mx, mz]);
-    const sampleMob = async () => {
-      const mobs = await dbg('mobs');
-      const m = (Array.isArray(mobs) ? mobs : []).find((x) => x.id === mob.id);
-      return m ? { hp: m.alive ? Math.round(m.hp) : null, state: m.state, dist: m.dist } : null;
+    // A refusal has to be READ, not inferred from a flat trace: the bar states its own reason.
+    const chatAfter = await page.evaluate(() => { const e = document.querySelector('#chat-log .chat-body');
+      return e ? Array.from(e.querySelectorAll('div')).map((x) => (x.innerText || '').trim()).filter(Boolean).slice(-4) : []; });
+    const refusal = chatAfter.filter((l) => !chatBefore.includes(l) && /too far|not enough rage|must face|no target|out of range/i.test(l));
+    const hpNow = async () => {
+      const s = await st();
+      return s && s.target && s.target.id === subject.id ? Math.round(s.target.hp) : null;
     };
-    await holdDistance(mob.x, mob.z);
-    await frames(8, 30000);
-    await simWait(2.2);                                       // let the swing already in the air land
     const trace = [];
-    for (let i = 0; i < 16; i++) {
-      const k = await sampleMob();
-      const keep = await holdDistance(mob.x, mob.z);
-      trace.push({ i, hp: k ? k.hp : null, state: k ? k.state : 'gone', dist: k ? k.dist : null, kept_at: keep });
-      if (!k || k.hp === null) break;
+    for (let i = 0; i < 14; i++) {
+      const s = await st();
+      const ml = await liveMob(subject.id);
+      trace.push({ i, hp: s.target && s.target.id === subject.id ? Math.round(s.target.hp) : null,
+        state: ml ? ml.state : 'gone', dist: +(s.target ? Math.hypot(s.target.x - s.player.x, s.target.z - s.player.z) : 0).toFixed(1) });
+      if (!s.target || s.target.id !== subject.id) break;
       await simWait(0.5);
     }
-    // damage attributed to the bleed only: strictly-decreasing consecutive samples, summed over
-    // each whole simulated second, and the mode of the nonzero per-second totals is the tick.
-    // only damage taken while the hero stood clear of melee range counts (my swing is melee-only),
-    // and a drop bigger than any bleed can explain is discarded as a swing that landed anyway.
+    // put the swing back exactly as this measurement found it, for the rest of the drive
+    if (autoAttack === false && autoAttackBefore !== false) { await page.keyboard.press('Digit6'); await frames(8, 30000); }
+
+    // The hero's weapon is off, so any drop is the DoT — but a drop bigger than any rank can
+    // explain is still discarded, because a kill blow is not a tick.
     const drops = [];
     for (let i = 1; i < trace.length; i++) {
       const a = trace[i - 1], b = trace[i];
       if (a.hp == null || b.hp == null || !(b.hp < a.hp)) continue;
-      if (!(a.dist > 6 && b.dist > 6)) continue;
       if (a.hp - b.hp > 10) continue;
       drops.push(a.hp - b.hp);
     }
     const counts = {};
     for (const d of drops) counts[d] = (counts[d] || 0) + 1;
-    const mode = Object.keys(counts).sort((a, b) => (counts[b] - counts[a]) || (b - a))[0];
-    const res = { mob: mob.id, mob_hp_at_start: mob.hp, targeted, rage_before_cast: rage,
-      trace, damage_drops: drops, tick_mode: mode === undefined ? null : Number(mode), tick_counts: counts };
-    step(`rend_tick_${tag}`, targeted && res.tick_mode != null && drops.length >= 2, res);
+    const mode = Object.keys(counts).sort((x, y) => (counts[y] - counts[x]) || (y - x))[0];
+    const firstHp = trace.length ? trace[0].hp : null;
+    const res = { mob: subject.id, intended, acquired_by: subject.via, acquired_at_dist: subject.dist,
+      cast_from_dist: inReach ? inReach.dist : null, mob_states_seen: Array.from(new Set(trace.map((x) => x.state))),
+      cast_refusal: refusal.length ? refusal : null, chat_after_cast: chatAfter.slice(-2),
+      attempts, mob_hp_at_start: (await liveMob(subject.id) || {}).hp, hp_at_first_sample: firstHp,
+      targeted: true, auto_attack_before: autoAttackBefore, auto_attack_off: autoAttack === false,
+      rage_before_cast: rage, trace, damage_drops: drops,
+      tick_mode: mode === undefined ? null : Number(mode), tick_counts: counts };
+    step(`rend_tick_${tag}`, autoAttack === false && firstHp != null && firstHp >= 45
+      && res.tick_mode != null && drops.length >= 2, res);
     return res;
   }
   bandBefore = await measureBandage('before_training');
@@ -663,6 +719,13 @@ function pixelStats(im, file) {
   await closeTrade();
   const dlgNow = await dom();
   step('dialogue_reopened_for_the_turnin', dlgNow.dialogueOpen, { rects: dlgNow.rects });
+  // Classic again: the gossip frame lists the quest and does nothing until the player picks the
+  // row — src/ui/Dialogue.ts:102 only sets mode='turnin' inside the row's own click handler, and
+  // the Complete button is built in that branch. Three earlier attempts of mine looked for a
+  // button that the frame has no reason to have drawn yet.
+  await clickRow('#dialogue .dq.turnin', 'pick_the_letter_row_for_turnin');
+  const rowSeen = await page.locator('#dialogue .dq.turnin').count().catch(() => 0);
+  step('turnin_row_was_offered', rowSeen > 0, { rows: rowSeen, dlg: (await dom()).dialogueOpen });
   try { await page.locator('#dialogue .stone-btn.complete').first().click({ timeout: 6000 }); await frames(14, 30000); }
   catch (e) { step('simple_letter_complete_click', false, { err: String(e).slice(0, 140), dom: await dom() }); }
   const letterFinal = (((await st()) || {}).quests || []).find((q) => q.internal === 'simple_letter');
@@ -795,10 +858,16 @@ function pixelStats(im, file) {
   const endState = await st();
   step('hud_purse_is_still_the_truth_after_the_windows_close', hudEnd.tradeOpen === false && !!hudEnd.hudPurse,
     { hud: hudEnd.hudPurse, snapshot_money: endState && endState.money });
+  // The whole drive runs real UI clicks across three windows, the tray, three chatter voices and
+  // two combat readings; any console error or uncaught page error anywhere in that is a defect in
+  // what this lane ships or in what the tip shipped around it, so it is a row, not a footnote.
+  step('zero_console_errors', errors.length === 0,
+    { count: errors.length, first: errors.slice(0, 6), note: 'pageerror + console.error collected from the whole run' });
   const out = writeTelemetry({ steps_skipped_for_budget: checks.filter((c) => c.data && c.data.skipped === 'budget').map((c) => c.name) });
   console.log(JSON.stringify({
     ok: out.ok, ok_count: checks.length - out.failed.length, fail_count: out.failed.length, failed: out.failed,
     video: video && video.ok ? video.file + ':' + video.bytes : null, provenance: prov && prov.match,
+    page_build: prov && prov.page_build, expected_build: wantStamp, console_errors: errors.length,
     bandage_heal: out.bandage_heal && { untrained: out.bandage_heal.untrained, trained: out.bandage_heal.trained },
     rend_tick: out.rend_tick, chatter: !!chatter, shots: Object.keys(shots).length, wall_s: out.wall_s,
   }));

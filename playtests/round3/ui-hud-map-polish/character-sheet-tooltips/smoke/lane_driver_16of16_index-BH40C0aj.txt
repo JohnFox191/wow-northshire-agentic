@@ -1,0 +1,20 @@
+bundle: built=index-BH40C0aj.js served=index-BH40C0aj.js
+PASS        debug api + first frame :: fps=60 build=0.1.0-ci1
+PASS        page runs MY bundle :: index-BH40C0aj.js
+PASS        phase = play :: play
+PASS        M opens the world map
+PASS        map canvas painted
+PASS        M closes the world map
+PASS        C opens the character sheet
+PASS        C closes the character sheet
+PASS        item tooltip shows on a real bag slot :: Militia Shortsword Uncommon · Main Hand Damage: 4.8 per second
+PASS        ability tooltip shows on an action slot :: Charge Key 1 20 Rage · 10 sec cooldown Leap to an enemy up to 18 yards away and stun it for 1.5 sec. Requires 20 Rage. N
+PASS        Escape opens the options menu (1st)
+governor: {"tier":"low","scale":0.85,"buf":"1088x612"}
+PASS        Escape closes the options menu (1st)
+PASS        Escape reopens the options menu
+PASS        Escape closes the options menu (2nd)
+PASS        mute button still id-addressable
+PASS        no console/page errors :: 
+STAMP bundle=index-BH40C0aj.js loadavg=41.80 55.02 72.41 utc=2026-12-06T00:40:22.099Z
+SUMMARY bundle=index-BH40C0aj.js PASS=16 FAIL=0 UNMEASURABLE=0 of 16

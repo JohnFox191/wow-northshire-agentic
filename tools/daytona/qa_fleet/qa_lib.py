@@ -22,6 +22,13 @@ scenario launch + short polling, name-conflict resolution, teardown sweep,
     file to `/app/scenario.cjs`; a sibling `require()` CANNOT resolve in the sandbox.
     Be self-contained, or stage helpers under `/app/tools/` yourself and require
     those absolute paths. Copy helpers from `qa_fleet/probes.cjs` into your file.
+  * **quest turn-in flows must click the QUEST ROW first** (Director driver-trap,
+    2026-12-06, from vendor/trainer re-land): `Dialogue.ts:102` sets
+    `mode=turnin` ONLY inside the quest-row click handler — a gossip-mode window
+    has NO `.stone-btn.complete` button at all. Click NPC → look for Complete
+    reports a FALSE game defect (missing button = your premise, not the game's;
+    rule 15 shape: the row is INCONCLUSIVE-harness when the row-click never
+    happened). Every complete-button assertion names the quest row it clicked.
   * **visibility probes must be ancestor-effective** (Director trap-D): three.js
     `obj.visible`/`isVisible()` per-mesh checks OVER-REPORT — PropTable-style
     landmark groups hide via a ROOT `.visible=false`, which leaves every child
@@ -520,6 +527,18 @@ class QaFleetPipeline(fleet.FleetPipeline):
             # resolves playwright-core from /app/node_modules because scenarios run cwd=/app.
             self.run("node -e \"require.resolve('playwright-core')\" && echo PW_RESOLVED",
                      cwd="/app", step_timeout=60)
+            # Cloud-smoke unlock (audio lane's close-out, Director bake-order
+            # 2026-12-06): gameplay_smoke.cjs is host-coupled ONLY by its
+            # require('/usr/local/lib/node_modules/playwright-core') and its
+            # playtests/dev writes — two idempotent lines and the repo's own
+            # smoke runs UNMODIFIED in the cloud (that's how the audio lane got
+            # 91/91 with-lane vs 90/91 lane-off quiet-box controls). The accused
+            # can now run their own clean-box control the same hour —
+            # ablation-before-blame, self-serve.
+            self.run("mkdir -p /usr/local/lib/node_modules /app/playtests/dev && "
+                     "ln -sfn /app/node_modules/playwright-core "
+                     "/usr/local/lib/node_modules/playwright-core && echo SMOKE_UNLOCK_OK",
+                     step_timeout=30)
 
     # -- build: nothing builds in here -----------------------------------------
     def build(self):
