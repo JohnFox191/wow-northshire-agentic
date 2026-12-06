@@ -389,3 +389,26 @@ number that looks like one. Measured that way on main: rest 6 counted lights wit
 **5274 ms** of wall time for 2.3 s of game time) back to 6 counted, phantom invisible, intensity **0**,
 programs 54, 0 console errors — which is the table above, now backed by a row that can actually observe
 it. `light_census_main_2a7e99a.json` is that run.
+
+### `wait_sig_proof.cjs` — the citable home of the arg-slot proof (branch `feel-evidence-waitsig`)
+
+`wait_sig_proof.cjs` in this directory is the acceptance artifact for the fleet's `settledWait` helper
+(`tools/daytona/qa_fleet/probes.cjs` on `qa-review-daytona-fleet`): it proves that
+`page.waitForFunction(fn, { timeout })` does **not** apply the timeout, because playwright's second
+parameter is the *argument* slot, so a helper written that way hands every caller the 30 s default
+no matter what ceiling it is passed. Run it with `node playtests/round3/combat-feel-abilities/wait_sig_proof.cjs`
+(no args, no game, ~32 s: the wrong-slot arm is *supposed* to burn the full default). It prints one line:
+
+    {"playwright_default_timeout_ms":30000,"ceiling_passed":1500,"options_in_arg_slot_ms":30012,"options_in_options_slot_ms":1504}
+
+Read it as two orders of magnitude, not as fixed integers — the committed run above printed 30012/1504
+and the run that raised the finding printed 30008/1505, and any rerun drifts by a few ms. The
+discriminator is 30 s versus 1.5 s from the SAME requested 1.5 s ceiling; a claim that rests on the
+exact digits would be its own wrong-unit trap.
+
+Why it lives here: the fleet's preamble law (`qa_lib.py` in `143b18a`) ends
+*"helper: probes.cjs settledWait()"*, so a law naming an instrument ships that instrument's state to
+every lane that reads it — and the pointer's defect had to be provable by someone other than the person
+who will fix it. It is the pre-landed acceptance test for the gate now written in the register: the fleet
+branch does not merge until the arg-slot fix, the sweep, and a ceiling-proven row are **in the branch**.
+The lane that found it kept the proof instead of lending it out of `/tmp`.
