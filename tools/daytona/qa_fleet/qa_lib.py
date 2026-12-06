@@ -264,18 +264,51 @@ def reap_stale(grace_s: float = 600.0) -> dict:
     """
     live = {getattr(s, "id", None) for s in client().v0.list()}
     now = time.time()
-    reaped, kept = [], []
-    for sid, _owner in owned_ids().items():
+    reaped, kept, live_orphans = [], [], []
+
+    def _pid_alive(pid) -> bool:
+        if not pid:
+            return True   # legacy row without the field: assume alive (grace rules)
+        try:
+            import os as _os
+            _os.kill(int(pid), 0)
+            return True
+        except (ProcessLookupError, ValueError):
+            return False
+        except PermissionError:
+            return True
+
+    for sid, owner in owned_ids().items():
+        created, rpid = _create_ts.get(sid, (None, None))
         if sid in live:
+            # records worker's signal: runner gone + sandbox alive = orphan by
+            # definition. REPORTED here (nameable per lane: "orphans whose runner
+            # pid N no longer exists"), never deleted by us -- deletion stays the
+            # owner's call via reap_on_conflict or their own teardown.
+            if (created and now - created > 600 and not _pid_alive(rpid)
+                    and owner != "l2"):
+                live_orphans.append({"sandbox_id": sid, "owner": owner,
+                                      "runner_pid": rpid,
+                                      "age_s": round(now - created)})
             continue
-        created = _create_ts.get(sid)
-        if created is None or now - created < grace_s:
+        if created is None:
+            kept.append(sid)
+            continue
+        age = now - created
+        # Dead runner waives the grace window: nobody slow is holding this row,
+        # nobody will write its delete, and a recycled pid can only make closure
+        # early-but-still-correct (the sandbox is absent either way).
+        if age < grace_s and _pid_alive(rpid):
             kept.append(sid)          # too young to trust a transient list() miss
             continue
         _ledger_append({"kind": "delete", "sandbox_id": sid, "via": "reap",
-                        "reason": f"absent from live list >{grace_s:.0f}s after create"})
+                        "reason": (f"absent from live list >{age:.0f}s after create "
+                                   f"(runner pid {rpid} dead)"
+                                   if not _pid_alive(rpid) else
+                                   f"absent from live list >{grace_s:.0f}s after create")})
         reaped.append(sid)
-    return {"reaped": reaped, "pending_grace": kept}
+    return {"reaped": reaped, "pending_grace": kept,
+            "live_orphans_dead_runner": live_orphans}
 
 
 _create_ts: dict[str, float] = {}
@@ -293,7 +326,7 @@ def _load_create_times() -> None:
         except Exception:
             continue
         if e.get("kind") == "create" and e.get("sandbox_id"):
-            _create_ts[e["sandbox_id"]] = float(e.get("ts") or 0)
+            _create_ts[e["sandbox_id"]] = (float(e.get("ts") or 0), e.get("runner_pid"))
 
 
 _load_create_times()
@@ -419,7 +452,18 @@ class QaFleetPipeline(fleet.FleetPipeline):
         if self.sandbox_id:
             owner = str(getattr(self.a, "name", "?")).split("-")[1:2]
             _ledger_append({"kind": "create", "owner": (owner[0] if owner else "?"),
-                            "name": self.a.name, "sandbox_id": self.sandbox_id})
+                            "name": self.a.name, "sandbox_id": self.sandbox_id,
+                            # runner_pid (records worker's proposal, 2026-12-06):
+                            # who is RESPONSIBLE for this sandbox, not just when it
+                            # was born. A dead runner_pid means every live sandbox
+                            # under it is an orphan by definition — a signal that
+                            # needs neither a name collision nor a grace-period
+                            # guess. Pid reuse is the known hazard: the liveness
+                            # check in reap_stale therefore only ACCELERATES
+                            # reaping (dead pid => grace waived); it never blocks
+                            # it, so a recycled pid can only make convergence
+                            # early-but-still-real, never wrong about ownership.
+                            "runner_pid": os.getpid()})
 
     # -- upload: source tar (inherited) + our own prebuilt dist --------------
     def upload(self, tarball: Path, script: Path):
