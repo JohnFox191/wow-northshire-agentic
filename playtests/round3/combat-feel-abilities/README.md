@@ -287,3 +287,24 @@ Why the replay is safe against current main: `git diff --stat a418de3..origin/ma
 rule 21, ancestry now lies about this lane (the landed-then-reverted merge keeps `d0ded94` an
 ancestor of main while the content is gone), so post-replay merge verification must be a content
 grep — `git grep -c combatText src/` / `__feel` at the new tip — not `merge-base --is-ancestor`.
+
+## Known shipped defect: the "wearable" tick flickers (`driver_tick_coverage.cjs`)
+
+The bag affordance is `.bag-slot.gearable`, a class `GearSystem.syncBagHints` adds. Sampled every
+500 ms for 4 s with six equippable items in the bag, counting cells carrying the class:
+
+| artifact | `ticked` over 8 samples | fraction lit |
+|---|---|---|
+| lane head `index-C3rKbZDl.js` (stamp `9849dc2`) | `0 6 0 0 6 0 0 6` | 3 / 8 |
+| Director merge tree `index-CEVLDmnm.js` (stamp `fcaf40b`) | `0 6 0 0 6 0 0 0` | 2 / 8 |
+
+Mechanism, from the child's own follow-up (`f075990`, on `ccaf-gear`, NOT in this lane or the merge
+tree): `Hud.renderBagSlots` wipes and rewrites the cells and assigns `className`, so a slow poll
+re-draws the tick less often than it loses it. The child's fix is a `MutationObserver` scoped to
+`#bag-bar` with the clock demoted to a retry.
+
+So: the right-click-to-equip **function** works (six `equip()` calls returned true, swing damage and
+armour changed accordingly, both arms measured above), while its **affordance** is lit roughly a
+third of the time. I am reporting that as a defect my lane ships rather than letting the merge
+message imply "5 wearables, tick marks them", and I will merge `f075990` as its own verified layer
+after the current merge lands, with a content check that the class survives a bag repaint.
