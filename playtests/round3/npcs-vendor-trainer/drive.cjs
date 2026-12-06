@@ -174,6 +174,8 @@ function pixelStats(im, file) {
     return r;
   }
   const run = { scenario: 'npcs-vendor-trainer', url: URL_, budget_s: BUDGET_S };
+  /** the sha the host built the served dist with, when the caller passes one (see the stamp row) */
+  const wantStamp = process.env.EXPECT_BUILD_SHA || null;
   let video = null, chatter = null, patrolReport = null, rendBefore = null, rendAfter = null, bandBefore = null, bandAfter = null, prov = null;
   function writeTelemetry(extra) {
     const failed = checks.filter((c) => !c.ok);
@@ -221,6 +223,21 @@ function pixelStats(im, file) {
     };
   } catch (e) { prov = { error: String(e) }; }
   step('provenance_served_is_own_build', !!prov && (prov.match === 'VERIFIED' || prov.match === 'local-preview'), prov);
+
+  // ── build identity, from the PAGE rather than from a filename ───────────────
+  // A bundle NAME proves which bytes were served; it does not prove which COMMIT built them.
+  // vite.config.ts:9-20 bakes __BUILD_SHA__ from process.env.BUILD_SHA (falling back to
+  // `git rev-parse --short HEAD`, which a stripped tarball answers with 'unknown'), and
+  // src/main.ts:142 publishes it as window.__northshire.build. So this is the row that makes a
+  // stale lane-era bundle impossible to pass with: measure index-CDav9HAy.js all you like, the
+  // page will say which commit it came from. EXPECT_BUILD_SHA is the sha the host built with.
+  const pageBuild = await page.evaluate(() => (window.__northshire ? { version: window.__northshire.version, build: window.__northshire.build } : null));
+  if (prov) { prov.page_build = pageBuild && pageBuild.build ? pageBuild.build : null; prov.stamp_expected = wantStamp; }
+  step('in_page_build_stamp_is_the_built_commit',
+    !!pageBuild && !!pageBuild.build && pageBuild.build !== 'unknown' && (!wantStamp || pageBuild.build === wantStamp),
+    { page_build: prov && prov.page_build, expected: wantStamp, version: pageBuild && pageBuild.version,
+      served_bundle: prov && prov.served_bundle,
+      why: 'a dist built without BUILD_SHA exported stamps "unknown", which is how a stale bundle measures the past' });
   step('lore_chain_installed', loreLines.some((l) => /vendor-trainer/.test(l)), { lines: loreLines.slice(0, 2) });
 
   // ── world helpers ───────────────────────────────────────────────────────────
@@ -370,11 +387,28 @@ function pixelStats(im, file) {
       return r;
     }
 
+    // Close into MELEE before casting, and this is the reason, from the tip's own source:
+    // src/combat/Combat.ts:622 — `else if (def.id === 'rend' && !this.canReachTarget()) { usable =
+    // false; reason = 'Target too far'; }`. The tip added a reach gate to the ability, so the cast
+    // my earlier draft made from 5-12 m out was simply refused, and a refused cast measures a mob
+    // standing at 65 hp for 7 seconds (that is the trace that failed the first tip gate run: dist
+    // 8.7, 9.7, 10.5, 12.2 … hp flat at 65). Being in reach is also what puts the kobold in combat,
+    // and the bleed only ticks in combat — measured the hard way at 21 m, where the same cast on a
+    // wandering kobold also produced 65, 65, 65.
+    const pre = await liveMob(subject.id);
+    if (pre) { await teleport(pre.x + 1.6, pre.z + 1.6); await frames(12, 30000); }
+    const inReach = await liveMob(subject.id);
     await gm('damagePlayer', 30);                            // Classic rage: +5 per 10% health lost
     await frames(8, 30000);
     const rage = ((await st()) || {}).player.rage;
+    const chatBefore = await page.evaluate(() => { const e = document.querySelector('#chat-log .chat-body');
+      return e ? Array.from(e.querySelectorAll('div')).map((x) => (x.innerText || '').trim()).filter(Boolean).slice(-3) : []; });
     await page.keyboard.press('Digit4');                     // REAL Rend keypress
     await frames(12, 30000);
+    // A refusal has to be READ, not inferred from a flat trace: the bar states its own reason.
+    const chatAfter = await page.evaluate(() => { const e = document.querySelector('#chat-log .chat-body');
+      return e ? Array.from(e.querySelectorAll('div')).map((x) => (x.innerText || '').trim()).filter(Boolean).slice(-4) : []; });
+    const refusal = chatAfter.filter((l) => !chatBefore.includes(l) && /too far|not enough rage|must face|no target|out of range/i.test(l));
     const hpNow = async () => {
       const s = await st();
       return s && s.target && s.target.id === subject.id ? Math.round(s.target.hp) : null;
@@ -382,9 +416,9 @@ function pixelStats(im, file) {
     const trace = [];
     for (let i = 0; i < 14; i++) {
       const s = await st();
+      const ml = await liveMob(subject.id);
       trace.push({ i, hp: s.target && s.target.id === subject.id ? Math.round(s.target.hp) : null,
-        state: s.target && s.target.id === subject.id ? s.target.kind : 'untargeted',
-        dist: +(s.target ? Math.hypot(s.target.x - s.player.x, s.target.z - s.player.z) : 0).toFixed(1) });
+        state: ml ? ml.state : 'gone', dist: +(s.target ? Math.hypot(s.target.x - s.player.x, s.target.z - s.player.z) : 0).toFixed(1) });
       if (!s.target || s.target.id !== subject.id) break;
       await simWait(0.5);
     }
@@ -405,6 +439,8 @@ function pixelStats(im, file) {
     const mode = Object.keys(counts).sort((x, y) => (counts[y] - counts[x]) || (y - x))[0];
     const firstHp = trace.length ? trace[0].hp : null;
     const res = { mob: subject.id, intended, acquired_by: subject.via, acquired_at_dist: subject.dist,
+      cast_from_dist: inReach ? inReach.dist : null, mob_states_seen: Array.from(new Set(trace.map((x) => x.state))),
+      cast_refusal: refusal.length ? refusal : null, chat_after_cast: chatAfter.slice(-2),
       attempts, mob_hp_at_start: (await liveMob(subject.id) || {}).hp, hp_at_first_sample: firstHp,
       targeted: true, auto_attack_before: autoAttackBefore, auto_attack_off: autoAttack === false,
       rage_before_cast: rage, trace, damage_drops: drops,
@@ -822,10 +858,16 @@ function pixelStats(im, file) {
   const endState = await st();
   step('hud_purse_is_still_the_truth_after_the_windows_close', hudEnd.tradeOpen === false && !!hudEnd.hudPurse,
     { hud: hudEnd.hudPurse, snapshot_money: endState && endState.money });
+  // The whole drive runs real UI clicks across three windows, the tray, three chatter voices and
+  // two combat readings; any console error or uncaught page error anywhere in that is a defect in
+  // what this lane ships or in what the tip shipped around it, so it is a row, not a footnote.
+  step('zero_console_errors', errors.length === 0,
+    { count: errors.length, first: errors.slice(0, 6), note: 'pageerror + console.error collected from the whole run' });
   const out = writeTelemetry({ steps_skipped_for_budget: checks.filter((c) => c.data && c.data.skipped === 'budget').map((c) => c.name) });
   console.log(JSON.stringify({
     ok: out.ok, ok_count: checks.length - out.failed.length, fail_count: out.failed.length, failed: out.failed,
     video: video && video.ok ? video.file + ':' + video.bytes : null, provenance: prov && prov.match,
+    page_build: prov && prov.page_build, expected_build: wantStamp, console_errors: errors.length,
     bandage_heal: out.bandage_heal && { untrained: out.bandage_heal.untrained, trained: out.bandage_heal.trained },
     rend_tick: out.rend_tick, chatter: !!chatter, shots: Object.keys(shots).length, wall_s: out.wall_s,
   }));
